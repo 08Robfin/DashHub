@@ -45,7 +45,7 @@ class Host:
         folders = [f for root in (PLUGINS, USER_PLUGINS) if root.exists() for f in sorted(root.iterdir())]
         for folder in folders:
             file = folder / "plugin.py"
-            if not file.exists() or any(p.folder and p.folder.name == folder.name for p in self.plugins.values()):
+            if folder.name.startswith(("_", ".")) or not file.exists() or any(p.folder and p.folder.name == folder.name for p in self.plugins.values()):
                 continue
             try:
                 name = f"dashhub_ext_{folder.name}"
@@ -57,9 +57,9 @@ class Host:
                     if isinstance(cls, type) and issubclass(cls, Plugin) and cls.__module__ == name:
                         self._add(cls, folder)
             except ImportError as e:
-                print(f"Extension {folder.name} indisponible sur ce système: {e}", flush=True)
+                print(f"Extension {folder.name} is not available on this system: {e}", flush=True)
             except Exception:
-                print(f"Extension {folder.name} illisible:\n{traceback.format_exc()}", flush=True)
+                print(f"Extension {folder.name} failed to load:\n{traceback.format_exc()}", flush=True)
 
     def _add(self, cls, folder):
         plugin = cls(self, folder)
@@ -93,7 +93,7 @@ class Host:
             await plugin.start()
         except Exception as e:
             plugin.error = str(e) or type(e).__name__
-            print(f"{plugin.id}: démarrage impossible:\n{traceback.format_exc()}", flush=True)
+            print(f"{plugin.id}: failed to start:\n{traceback.format_exc()}", flush=True)
             return
         for kind, registry in (("action", self.actions), ("control", self.controls)):
             for key, (meta, fn) in plugin.declared(kind).items():

@@ -70,5 +70,5 @@ class Http(Plugin):
     ])
     async def get_json(self, name="", url="", path="", headers=""):
         data = json.loads(await self._call("GET", url, headers, ""))
-        self.values[name or "valeur"] = resolve(data, render(path, self.host.state)) if path else data
+        self.values[name or "value"] = resolve(data, render(path, self.host.state)) if path else data
         self.publish(dict(self.values))

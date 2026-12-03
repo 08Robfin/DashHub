@@ -52,7 +52,7 @@ Pages slide with a swipe. Widgets go anywhere on a free grid in half-button step
 
 A button can run several actions in a row, branch on a condition, do something else on a long press or a double tap, and change its look when a variable changes. Automations run actions on their own at startup, at a set time, or when a condition turns true.
 
-Every integration lives in its own extension folder, and you turn each one on or off in the editor. A simple extension is a Python file of about thirty lines (see [docs/EXTENSIONS.md](docs/EXTENSIONS.md)).
+Every integration lives in its own extension folder, and you turn each one on or off in the editor. A simple extension is a Python file of about thirty lines: start from the template in [plugins/_template/](plugins/_template/) and read [docs/PLUGINS.md](docs/PLUGINS.md).
 
 ## Get started
 
@@ -60,7 +60,7 @@ Download the latest installer from the Releases page: `DashHub_x.y.z_x64-setup.e
 
 On first launch, an assistant walks you through:
 
-1. the language (English or French, your system's by default)
+1. the language: English by default, French, or the same as your system
 2. this PC's address and a port, picked for you
 3. your screen: a Cast device found on the network, with a button to show DashHub on it right away, or the address to open in a browser and the devices allowed to use it
 4. linking Discord
@@ -179,11 +179,11 @@ This starts the server alone, with its data in `data/` at the root of the reposi
 ```
 server/dashhub/           the core: web server, action engine, extension loader, casting, translations
 server/dashhub/builtin/   Windows, keyboard, mouse, hardware, action chains
-plugins/                  one extension per folder (plugin.py, plus widget.js when it has a widget)
+plugins/                  one extension per folder (plugin.py, plus widget.js when it has a widget); _template/ is a starting point
 web/                      the interface: Hub, editor and assistant (Preact, Vite, TypeScript)
 desktop/                  the desktop app (Tauri): window and tray icon
 packaging/                the server bundle (PyInstaller)
 data/                     your data in development, created on first launch (never committed)
 ```
 
-Extensions translate their text with a `locales/en.json` file in their folder. Button logic is documented in [docs/LOGIC.md](docs/LOGIC.md).
+Writing an extension is covered in [docs/PLUGINS.md](docs/PLUGINS.md), with the full reference in [docs/PLUGIN_API.md](docs/PLUGIN_API.md). Button logic is documented in [docs/LOGIC.md](docs/LOGIC.md). [docs/](docs/README.md) lists everything.

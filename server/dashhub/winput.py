@@ -28,7 +28,7 @@ def vk(key):
         return 0x60 + int(key[6:])
     if key.startswith("f") and key[1:].isdigit() and 1 <= int(key[1:]) <= 24:
         return 0x6F + int(key[1:])
-    raise ValueError(f"touche inconnue: {key}")
+    raise ValueError(f"unknown key: {key}")
 
 
 def hotkey(combo):

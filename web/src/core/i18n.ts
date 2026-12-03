@@ -8,9 +8,9 @@ function load(code: string) {
   return out;
 }
 
-const FALLBACK = load("fr");
+const FALLBACK = load("en");
 
-export const lang = signal("fr");
+export const lang = signal("en");
 let table = FALLBACK;
 let fromPlugins: Record<string, string> = {};
 

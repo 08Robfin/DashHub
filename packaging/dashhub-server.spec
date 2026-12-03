@@ -9,7 +9,7 @@ WEB = ROOT / "web" / "dist"
 ICON = ROOT / "desktop" / "src-tauri" / "icons" / "icon.ico"
 
 if not (WEB / "index.html").exists():
-    raise SystemExit("web/dist est absent: lance d'abord pnpm build dans web/ (ou packaging/build.py sans --skip-web).")
+    raise SystemExit("web/dist is missing: run pnpm build in web/ first (or packaging/build.py without --skip-web).")
 
 
 def tree(source, target):
@@ -28,7 +28,11 @@ def imports(files):
     return found
 
 
-sources = [*PLUGINS.glob("*/*.py"), *(SERVER / "dashhub").rglob("*.py")]
+def shipped(folder):
+    return not folder.name.startswith(("_", "."))
+
+
+sources = [*(f for f in PLUGINS.glob("*/*.py") if shipped(f.parent)), *(SERVER / "dashhub").rglob("*.py")]
 hidden = imports(sources) | {
     "aiohttp", "psutil", "PIL.Image", "pychromecast", "pychromecast.controllers.dashcast", "pychromecast.discovery",
     "zeroconf", "zeroconf.asyncio", "hid",
@@ -42,7 +46,8 @@ hidden = {name for name in hidden if not name.startswith(("winsdk", "win32", "py
           or sys.platform == "win32"}
 hidden = sorted(hidden)
 
-datas = tree(PLUGINS, "plugins") + tree(WEB, "web/dist")
+datas = [d for folder in PLUGINS.iterdir() if folder.is_dir() and shipped(folder)
+         for d in tree(folder, f"plugins/{folder.name}")] + tree(WEB, "web/dist")
 if (SERVER / "dashhub" / "locales").exists():
     datas += tree(SERVER / "dashhub" / "locales", "dashhub/locales")
 

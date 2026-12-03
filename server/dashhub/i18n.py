@@ -5,8 +5,8 @@ from pathlib import Path
 
 from .paths import read_json
 
-SOURCE = "fr"
-LANGUAGES = {"fr": "Français", "en": "English"}
+SOURCE = "en"
+LANGUAGES = {"en": "English", "fr": "Français"}
 CORE = Path(__file__).resolve().parent / "locales"
 
 _lang = SOURCE

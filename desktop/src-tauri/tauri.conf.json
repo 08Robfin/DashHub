@@ -24,7 +24,7 @@
     "active": true,
     "targets": "all",
     "category": "Utility",
-    "shortDescription": "Un Stream Deck tactile pour le PC, sur un Nest Hub ou dans un navigateur",
+    "shortDescription": "A touch control deck for your PC, on a Nest Hub or in a browser",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

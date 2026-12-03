@@ -129,7 +129,7 @@ fn main() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("démarrage de DashHub")
+        .expect("failed to start DashHub")
         .run(|app, event| match event {
             RunEvent::ExitRequested { api, code: None, .. } => api.prevent_exit(),
             RunEvent::Exit => stop(app),

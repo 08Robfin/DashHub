@@ -603,7 +603,7 @@ async def _watch_address(app):
             continue
         current = await asyncio.to_thread(local_ip, app["settings"]["hub_ip"] or "192.168.0.1")
         if current != app["settings"]["pc_ip"] and current != "127.0.0.1":
-            print(f"Adresse du PC changée: {app['settings']['pc_ip']} -> {current}, redémarrage.", flush=True)
+            print(f"PC address changed: {app['settings']['pc_ip']} -> {current}, restarting.", flush=True)
             app["exit"] = RESTART
             app["stop"].set()
             return
@@ -661,7 +661,7 @@ async def _run(state):
     except OSError:
         await runner.cleanup()
         port = free_port()
-        print(f"Port {settings['port']} occupé, passage au port {port}.", flush=True)
+        print(f"Port {settings['port']} is busy, switching to port {port}.", flush=True)
         save_settings({"port": port})
         return RESTART
     state["app"], state["loop"] = app, asyncio.get_running_loop()
@@ -669,7 +669,7 @@ async def _run(state):
         state["listening"] = True
         _listen_stdin(state)
     _announce(app, "ready")
-    print(f"DashHub écoute sur le port {settings['port']}.", flush=True)
+    print(f"DashHub is listening on port {settings['port']}.", flush=True)
     try:
         await app["stop"].wait()
     finally:

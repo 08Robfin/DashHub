@@ -50,7 +50,7 @@ def _device(kind):
     try:
         fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
     except PermissionError:
-        raise RuntimeError("/dev/uinput: permission refusée (voir docs/LINUX.md)")
+        raise RuntimeError("/dev/uinput: permission denied (see docs/LINUX.md)")
     if kind == "keyboard":
         _ioctl(fd, UI_SET_EVBIT, EV_KEY)
         for code in range(1, 256):
@@ -192,7 +192,7 @@ def keycode(key):
             return found[0]
         if key in QWERTY:
             return QWERTY[key]
-    raise ValueError(f"touche inconnue: {key}")
+    raise ValueError(f"unknown key: {key}")
 
 
 def hotkey(combo):
@@ -239,7 +239,7 @@ def type_text(text):
             break
     if keys is None:
         if not _clipboard(text):
-            raise RuntimeError("caractères absents de la disposition du clavier")
+            raise RuntimeError("some characters are not on the keyboard layout")
         time.sleep(0.1)
         return hotkey("ctrl+v")
     with _lock:

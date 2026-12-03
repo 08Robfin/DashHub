@@ -1,11 +1,11 @@
-# Données locales: configuration, secrets Discord, journal
+# Local data: settings, Discord secrets, log
 data/
 
-# Dépendances et interface compilée (pnpm build la régénère)
+# Dependencies and the built interface (pnpm build regenerates it)
 web/node_modules/
 web/dist/
 
-# Compilation du serveur empaqueté (packaging/build.py)
+# Bundled server build output (packaging/build.py)
 packaging/build/
 
 __pycache__/

@@ -167,7 +167,7 @@ def headset(state):
 
 
 def slug(name):
-    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "appareil"
+    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "device"
 
 
 def kind_of(name, source=""):

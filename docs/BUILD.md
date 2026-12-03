@@ -1,116 +1,116 @@
-# Compiler et publier l'appli de bureau
+# Building and releasing the desktop app
 
-L'appli de bureau (`desktop/`, Tauri 2 en Rust) lance le serveur Python empaqueté par PyInstaller, affiche ses pages dans une fenêtre et reste dans la zone de notification. Le serveur continue de tourner quand on ferme la fenêtre, pour que le Hub reste utilisable.
+The desktop app (`desktop/`, Tauri 2 in Rust) starts the Python server bundled by PyInstaller, shows its pages in a window and stays in the notification area. The server keeps running when the window closes, so the Hub stays usable.
 
-## Prérequis
+## Requirements
 
-- Python 3.11, puis `python -m pip install -r server/requirements.txt pyinstaller`
-- Node et pnpm 10 (pour `web/`)
+- Python 3.11, then `python -m pip install -r server/requirements.txt pyinstaller`
+- Node and pnpm 10 (for `web/`)
 - Rust stable
-- La CLI Tauri : `cargo install tauri-cli --version "^2" --locked`, ou sans installation `pnpm dlx @tauri-apps/cli@2` à la place de `cargo tauri`
-- Linux (Ubuntu 22.04) : `sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf build-essential libssl-dev libxdo-dev`
-- Linux (Arch, Manjaro) : `sudo pacman -S --needed webkit2gtk-4.1 libayatana-appindicator librsvg rust nodejs`. Sans pnpm installé, `npx pnpm@10` fait l'affaire. Si la compilation manque de mémoire (LTO complet), `CARGO_PROFILE_RELEASE_LTO=thin CARGO_BUILD_JOBS=6` la soulage pour un build local.
-- macOS : les outils en ligne de commande de Xcode (`xcode-select --install`)
+- The Tauri CLI: `cargo install tauri-cli --version "^2" --locked`, or, without installing it, `pnpm dlx @tauri-apps/cli@2` in place of `cargo tauri`
+- Linux (Ubuntu 22.04): `sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf build-essential libssl-dev libxdo-dev`
+- Linux (Arch, Manjaro): `sudo pacman -S --needed webkit2gtk-4.1 libayatana-appindicator librsvg rust nodejs`. Without pnpm installed, `npx pnpm@10` does the job. If the build runs out of memory (full LTO), `CARGO_PROFILE_RELEASE_LTO=thin CARGO_BUILD_JOBS=6` eases it for a local build.
+- macOS: the Xcode command line tools (`xcode-select --install`)
 
-## Compiler en local
+## Building locally
 
-Les étapes sont les mêmes sur Windows, macOS et Linux :
+The steps are the same on Windows, macOS and Linux:
 
 ```sh
-python packaging/build.py          # pnpm build dans web/, puis PyInstaller
+python packaging/build.py          # pnpm build in web/, then PyInstaller
 cd desktop/src-tauri
-cargo tauri build                  # appli et installeurs
+cargo tauri build                  # app and installers
 ```
 
-`packaging/build.py --skip-web` réutilise `web/dist` sans le recompiler. Le serveur empaqueté (un dossier `dashhub-server/`, pas un seul fichier : il démarre plus vite et les antivirus s'en méfient moins) arrive dans `desktop/src-tauri/resources/server/`, que Tauri joint à l'appli.
+`packaging/build.py --skip-web` reuses `web/dist` without rebuilding it. The bundled server (a `dashhub-server/` folder rather than a single file: it starts faster and antivirus software trusts it more) lands in `desktop/src-tauri/resources/server/`, which Tauri ships with the app. Plugin folders whose name starts with `_`, such as the template, are left out of the bundle.
 
-Ce que produit `cargo tauri build`, dans `desktop/src-tauri/target/release/bundle/` :
+What `cargo tauri build` produces, in `desktop/src-tauri/target/release/bundle/`:
 
-- Windows : `nsis/DashHub_0.1.0_x64-setup.exe` (installation pour l'utilisateur, sans droits d'administrateur). `cargo tauri build --bundles nsis` évite d'avoir à installer WiX pour le `.msi`.
-- macOS : `macos/DashHub.app` et `dmg/DashHub_0.1.0_aarch64.dmg`, non signés
-- Linux : `deb/`, `rpm/` et `appimage/`. Le `.deb` et le `.rpm` posent la règle udev `packaging/linux/70-dashhub.rules` (casque SteelSeries en hidraw, `/dev/uinput`). `sh packaging/install-linux.sh` installe plutôt le build local dans `~/.local`, sans droits root (voir [LINUX.md](LINUX.md)).
+- Windows: `nsis/DashHub_0.1.0_x64-setup.exe` (per-user install, no admin rights). `cargo tauri build --bundles nsis` saves you from installing WiX for the `.msi`.
+- macOS: `macos/DashHub.app` and `dmg/DashHub_0.1.0_aarch64.dmg`, unsigned.
+- Linux: `deb/`, `rpm/` and `appimage/`. The `.deb` and `.rpm` install the udev rule `packaging/linux/70-dashhub.rules` (SteelSeries headsets over hidraw, `/dev/uinput`). `sh packaging/install-linux.sh` installs the local build into `~/.local` instead, without root (see [LINUX.md](LINUX.md)).
 
-## Développer sans recompiler le serveur
+## Developing without rebuilding the server
 
-En version de développement (`cargo run` ou `cargo tauri dev`), la variable `DASHHUB_SERVER_CMD` lance le serveur depuis les sources, dans `server/` :
+In a development build (`cargo run` or `cargo tauri dev`), the `DASHHUB_SERVER_CMD` variable starts the server from source, in `server/`:
 
 ```sh
 cd desktop/src-tauri
 DASHHUB_SERVER_CMD="python -m dashhub" DASHHUB_DATA=/tmp/dashhub-dev cargo run
 ```
 
-Sous PowerShell : `$env:DASHHUB_SERVER_CMD = "python -m dashhub"` avant `cargo run`. Une version de développement ne s'inscrit jamais au démarrage du système.
+In PowerShell: `$env:DASHHUB_SERVER_CMD = "python -m dashhub"` before `cargo run`. A development build never registers itself to start with the system.
 
-## Comment l'appli et le serveur se parlent
+## How the app and the server talk
 
-L'appli lance `dashhub-server --managed --data <dossier>`, avec l'entrée et la sortie standard reliées à elle (et sans console sous Windows).
+The app starts `dashhub-server --managed --data <folder>`, with standard input and output connected to it (and no console window on Windows).
 
-- Sur la sortie standard, le serveur n'écrit que des annonces, une par ligne : `DASHHUB {"event": "ready", "port": …, "url": "http://127.0.0.1:<port>/app", "hub_url": …, "lang": "fr", "autostart": true}`. `ready` arrive quand il écoute, et de nouveau après un redémarrage sur place (changement de port ou d'adresse). `settings` arrive quand les réglages changent. Tout le reste part dans `<dossier>/dashhub.log`.
-- À `ready`, la fenêtre charge `url`. À `ready` et à `settings`, l'appli refait le menu de la zone de notification dans la langue reçue et active ou retire le lancement à l'ouverture de session (avec `--hidden` : l'appli démarre alors dans la zone de notification, sans fenêtre).
-- Sur l'entrée standard, l'appli envoie `recast`, `uncast` ou `quit`. Si l'entrée se ferme, le serveur s'arrête : il ne survit jamais à l'appli.
-- Si le serveur s'arrête sans qu'on le lui demande, l'appli le relance après 2 s. Après trois arrêts de suite à moins de 30 s du lancement, elle n'essaie plus et affiche une page d'erreur avec le chemin du journal et un bouton Réessayer.
-- Quitter (menu de la zone de notification) envoie `quit`, attend jusqu'à 3 s, puis arrête le serveur de force.
-- Les liens vers autre chose que `http://127.0.0.1` ou `http://localhost` s'ouvrent dans le navigateur du système.
+- On standard output, the server only writes announcements, one per line: `DASHHUB {"event": "ready", "port": …, "url": "http://127.0.0.1:<port>/app", "hub_url": …, "lang": "en", "autostart": true}`. `ready` arrives when it listens, and again after an in-place restart (new port or address). `settings` arrives when the settings change. Everything else goes to `<folder>/dashhub.log`.
+- On `ready`, the window loads `url`. On `ready` and `settings`, the app rebuilds the tray menu in the language it received and turns start-at-sign-in on or off (with `--hidden`: the app then starts in the notification area, without a window).
+- On standard input, the app sends `recast`, `uncast` or `quit`. If the input closes, the server stops: it never outlives the app.
+- If the server stops without being asked, the app restarts it after 2 s. After three stops in a row, each less than 30 s after starting, it gives up and shows an error page with the path of the log and a Retry button.
+- Quit (in the tray menu) sends `quit`, waits up to 3 s, then kills the server.
+- Links to anything other than `http://127.0.0.1` or `http://localhost` open in the system browser.
 
-## Où vivent les données
+## Where data lives
 
-Réglages, pages, configuration des extensions, icônes et journal sont dans le dossier de données de l'appli :
+Settings, pages, plugin configuration, icons and the log are in the app's data folder:
 
-- Windows : `%APPDATA%\com.dashhub.desktop\`
-- macOS : `~/Library/Application Support/com.dashhub.desktop/`
-- Linux : `~/.local/share/com.dashhub.desktop/`
+- Windows: `%APPDATA%\com.dashhub.desktop\`
+- macOS: `~/Library/Application Support/com.dashhub.desktop/`
+- Linux: `~/.local/share/com.dashhub.desktop/`
 
-La variable `DASHHUB_DATA` le remplace par un autre dossier (pratique pour les essais). Le journal est `dashhub.log` dans ce dossier, et le menu « Ouvrir le journal » l'ouvre directement.
+The `DASHHUB_DATA` variable replaces it with another folder (handy for testing). The log is `dashhub.log` in that folder, and the tray menu's **Open the log** opens it directly.
 
-## Publier une version
+## Releasing a version
 
-1. Mettre le même numéro dans `desktop/src-tauri/tauri.conf.json` et `desktop/src-tauri/Cargo.toml`.
-2. Pousser une étiquette : `git tag v0.2.0 && git push origin v0.2.0`. On peut aussi lancer le workflow `release` à la main depuis l'onglet Actions.
-3. `.github/workflows/release.yml` compile sur Windows, macOS et Linux, signe les mises à jour et joint les installeurs et `latest.json` à un brouillon de version `v<numéro>`. Il reste à relire le brouillon et à le publier : les applis installées ne voient la version qu'une fois publiée.
+1. Set the same version number in `desktop/src-tauri/tauri.conf.json` and `desktop/src-tauri/Cargo.toml`.
+2. Push a tag: `git tag v0.2.0 && git push origin v0.2.0`. You can also run the `release` workflow by hand from the Actions tab.
+3. `.github/workflows/release.yml` builds on Windows, macOS and Linux, signs the updates, and attaches the installers and `latest.json` to a draft release `v<version>`. Review the draft and publish it: installed apps only see the version once it's published.
 
-Les builds macOS ne sont pas signés tant qu'on n'ajoute pas les secrets Apple décrits en tête du workflow. Sans signature, macOS refuse d'ouvrir l'appli au premier lancement (clic droit, Ouvrir, pour passer outre). L'installeur Windows n'est pas signé non plus, et SmartScreen peut avertir au premier lancement.
+macOS builds are unsigned until you add the Apple secrets listed at the top of the workflow. Without a signature, macOS refuses to open the app on first launch (right click, Open, to get past it). The Windows installer isn't signed either, and SmartScreen may warn on first launch.
 
-## Mises à jour
+## Updates
 
-L'appli se met à jour avec le [plugin updater de Tauri](https://v2.tauri.app/plugin/updater/). Au démarrage puis toutes les 6 heures, elle lit `latest.json` sur la dernière version publiée, télécharge le paquet qui correspond à son installation et vérifie sa signature. Elle l'installe quand on clique sur « Redémarrer et mettre à jour », dans Réglages ou dans l'icône de la barre des tâches. Réglages → Mises à jour permet aussi de couper la recherche automatique.
+The app updates itself with the [Tauri updater plugin](https://v2.tauri.app/plugin/updater/). At startup and then every 6 hours, it reads `latest.json` from the latest published release, downloads the package that matches its install, and checks its signature. It installs it when the user clicks **Restart to update**, in Settings or in the tray menu. **Settings → Updates** can also turn automatic checks off.
 
-Ce qui se met à jour tout seul :
+What updates itself:
 
-- Windows : l'installeur NSIS (`.exe`) et le `.msi`. L'installeur tourne en mode passif puis relance DashHub.
-- Linux : l'AppImage, remplacée sur place. Les `.deb` et `.rpm` aussi, avec une demande de mot de passe administrateur (pkexec).
-- macOS : l'appli `.app`.
+- Windows: the NSIS installer (`.exe`) and the `.msi`. The installer runs in passive mode, then starts DashHub again.
+- Linux: the AppImage, replaced in place. The `.deb` and `.rpm` too, with an administrator password prompt (pkexec).
+- macOS: the `.app`.
 
-Une installation faite avec `packaging/install-linux.sh` ou lancée depuis le dépôt ne se met pas à jour : Réglages l'indique, et c'est `git pull` qui la met à jour.
+An install made with `packaging/install-linux.sh`, or run from the repository, doesn't update itself: Settings says so, and `git pull` updates it.
 
-### Clés et secrets
+### Keys and secrets
 
-Les mises à jour sont signées avec une clé minisign. La clé publique est dans `tauri.conf.json` (`plugins.updater.pubkey`). La clé privée ne doit jamais entrer dans le dépôt. Si elle est perdue, les applis déjà installées ne pourront plus accepter de mise à jour et il faudra les réinstaller à la main.
+Updates are signed with a minisign key. The public key is in `tauri.conf.json` (`plugins.updater.pubkey`). The private key must never enter the repository. If it's lost, installed apps can no longer accept updates and have to be reinstalled by hand.
 
-Dans les réglages du dépôt GitHub, Secrets and variables → Actions :
+In the GitHub repository settings, under Secrets and variables → Actions:
 
-- secret `TAURI_SIGNING_PRIVATE_KEY` : le contenu du fichier de clé privée.
-- secret `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` : son mot de passe, vide si la clé n'en a pas.
+- secret `TAURI_SIGNING_PRIVATE_KEY`: the content of the private key file.
+- secret `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: its password, empty if the key has none.
 
-Pour créer une nouvelle paire : `npx @tauri-apps/cli@2 signer generate -w ~/.tauri/dashhub.key`, puis remplacer `pubkey` dans `tauri.conf.json`.
+To create a new pair: `npx @tauri-apps/cli@2 signer generate -w ~/.tauri/dashhub.key`, then replace `pubkey` in `tauri.conf.json`.
 
-### Où l'appli cherche les versions
+### Where the app looks for releases
 
-Par défaut, `https://github.com/<ce dépôt>/releases/latest/download/latest.json`. L'appli n'envoie aucun jeton : le dépôt qui porte les versions doit être public. Pour garder le code privé, créer un dépôt public qui ne contient que les versions, puis :
+By default, `https://github.com/<this repository>/releases/latest/download/latest.json`. The app sends no token, so the repository that holds the releases must be public. To keep the code private, create a public repository that only holds the releases, then set:
 
-- variable `DASHHUB_RELEASES_REPO` : `propriétaire/nom` de ce dépôt public ;
-- secret `DASHHUB_RELEASES_TOKEN` : un jeton à accès fin, limité à ce dépôt, avec Contents en lecture et écriture.
+- variable `DASHHUB_RELEASES_REPO`: `owner/name` of that public repository;
+- secret `DASHHUB_RELEASES_TOKEN`: a fine-grained token limited to that repository, with read and write access to Contents.
 
-Le workflow publie alors le brouillon dans ce dépôt et grave son adresse dans les applis qu'il compile.
+The workflow then publishes the draft in that repository and builds its address into the apps it compiles.
 
-### Construire une AppImage en local
+### Building an AppImage locally
 
-`linuxdeploy` doit trouver les bibliothèques fournies par les wheels Python, qui n'ont pas de chemin de recherche :
+`linuxdeploy` has to find the libraries shipped in the Python wheels, which have no search path:
 
 ```sh
 export LD_LIBRARY_PATH=$PWD/desktop/src-tauri/resources/server/_internal/hidapi.libs
 cd desktop && npx @tauri-apps/cli@2 build --bundles appimage
 ```
 
-## Installer sur son propre PC depuis le dépôt
+## Installing on your own PC from the repository
 
-`packaging/install-windows.ps1` arrête l'ancien lancement par le dépôt (la tâche planifiée « DashHub »), reprend la configuration de `data/` si l'appli n'en a pas encore, installe le dernier installeur compilé et lance l'appli. Lance-le dans une session Windows normale (clic droit, Exécuter avec PowerShell). Depuis une appli du Microsoft Store, Windows redirige le dossier AppData vers le stockage privé de cette appli : l'installation y serait invisible pour le reste du système.
+`packaging/install-windows.ps1` stops the old launch from the repository (the "DashHub" scheduled task), carries over the configuration from `data/` if the app has none yet, installs the latest built installer and starts the app. Run it in a normal Windows session (right click, Run with PowerShell). From a Microsoft Store app, Windows redirects AppData to that app's private storage, and the install would be invisible to the rest of the system.

@@ -1,40 +1,40 @@
-# Logique, gestes, états et automatisations
+# Logic, gestures, states and automations
 
-Ce document décrit comment `data/deck.json` enregistre ce que fait un bouton, et ce que le serveur en fait. L'éditeur, le Hub et le serveur suivent tous ce format.
+This document describes how `data/deck.json` records what a button does, and what the server does with it. The editor, the Hub and the server all follow this format.
 
-## Une action
+## An action
 
 ```json
-{ "do": "discord.mute", "off": true, "note": "coupe aussi le micro du stream" }
+{ "do": "discord.mute", "off": true, "note": "also mutes the stream mic" }
 ```
 
-- `do` : l'action, `<extension>.<action>`. Les autres clés sont ses réglages.
-- `off` : action désactivée. Elle reste dans la liste mais n'est pas exécutée (l'interrupteur de la carte dans l'éditeur).
-- `note` : un commentaire libre, jamais exécuté.
+- `do`: the action, `<plugin>.<action>`. The other keys are its settings.
+- `off`: the action is turned off. It stays in the list but doesn't run (the switch on its card in the editor).
+- `note`: a free comment, never run.
 
-## Les gestes d'un bouton
+## A button's gestures
 
 ```json
 { "type": "button", "actions": [], "holdActions": [], "doubleActions": [] }
 ```
 
-- `actions` : appui court.
-- `holdActions` : appui long. Sa durée se règle avec `holdTime` (en secondes, de 0,3 à 3, 0,6 par défaut). Pendant ce temps, un anneau se remplit autour de l'icône. Un toucher et un appui long réussi font aussi rebondir la touche (rien de tout cela en mode « mouvement réduit », sauf l'anneau).
-- `doubleActions` : double appui. Quand cette liste est vide, l'appui court part tout de suite. Quand elle ne l'est pas, le Hub attend 250 ms un second appui avant de lancer l'appui court.
+- `actions`: short press.
+- `holdActions`: long press. Its duration is set by `holdTime` (in seconds, from 0.3 to 3, 0.6 by default). While the finger is down, a ring fills around the icon. A tap and a successful long press also make the key bounce (none of that with reduced motion, except the ring).
+- `doubleActions`: double tap. When this list is empty, a short press fires right away. When it isn't, the Hub waits 250 ms for a second tap before running the short press.
 
-Le Hub envoie `POST /api/press/<widget>?gesture=tap|hold|double` (`?hold=1` reste compris).
+The Hub sends `POST /api/press/<widget>?gesture=tap|hold|double` (`?hold=1` is still understood).
 
-## Les conditions
+## Conditions
 
-Une condition porte sur une variable de l'état en direct (`media.playing`, `discord.mute`, `vars.stream_live`…) :
+A condition checks a variable of the live state (`media.playing`, `discord.mute`, `vars.stream_live`…):
 
 ```json
 { "path": "system.cpu", "op": ">", "value": "80" }
 ```
 
-Opérateurs : `true`, `false`, `==`, `!=`, `>`, `<`, `>=`, `<=`, `contains`. Plusieurs conditions se combinent avec `"join": "and"` (toutes vraies) ou `"join": "or"` (au moins une).
+Operators: `true`, `false`, `==`, `!=`, `>`, `<`, `>=`, `<=`, `contains`. Several conditions combine with `"join": "and"` (all true) or `"join": "or"` (at least one).
 
-## Si, Sinon si, Sinon
+## If, Else if, Else
 
 ```json
 {
@@ -47,91 +47,91 @@ Opérateurs : `true`, `false`, `==`, `!=`, `>`, `<`, `>=`, `<=`, `contains`. Plu
 }
 ```
 
-La première branche dont les conditions sont vraies s'exécute (Si, puis chaque Sinon si). Sinon, `else`. L'ancienne forme à une seule condition (`path`, `op`, `value`, `then`, `else`) reste comprise.
+The first branch whose conditions are true runs (If, then each Else if). Otherwise, `else` runs. The older single-condition form (`path`, `op`, `value`, `then`, `else`) is still understood.
 
-## Répéter, attendre
+## Repeat, wait
 
 ```json
 { "do": "flow.repeat", "times": 3, "actions": [] }
 { "do": "flow.delay", "ms": 500 }
 ```
 
-`times` va de 1 à 50. `ms` va jusqu'à 10 000.
+`times` goes from 1 to 50. `ms` goes up to 10,000.
 
 ## Variables
 
 ```json
 { "do": "flow.set", "name": "stream_live", "op": "toggle" }
 { "do": "flow.set", "name": "deaths", "op": "add", "value": "1" }
-{ "do": "flow.set", "name": "scene", "op": "set", "value": "Jeu" }
+{ "do": "flow.set", "name": "scene", "op": "set", "value": "Game" }
 ```
 
-Les variables sont publiées dans l'état sous `vars` (`vars.stream_live`) et gardées dans `vars.json` du dossier de données. `"true"` et `"false"` deviennent des booléens, un nombre devient un nombre. Un libellé peut les afficher : `{vars.deaths} morts`.
+Variables are published in the state under `vars` (`vars.stream_live`) and kept in `vars.json` in the data folder. `"true"` and `"false"` become booleans, and a number becomes a number. A label can show them: `{vars.deaths} deaths`.
 
-## Requêtes HTTP en cascade
+## Chained HTTP requests
 
-`http.request` peut garder sa réponse. Il suffit de lui donner un nom :
+`http.request` can keep its response. Give it a name:
 
 ```json
-{ "do": "http.request", "method": "GET", "url": "https://api.exemple.fr/user", "name": "user", "path": "data.id" }
+{ "do": "http.request", "method": "GET", "url": "https://api.example.com/user", "name": "user", "path": "data.id" }
 ```
 
-La réponse est alors publiée sous `http.user` :
+The response is then published under `http.user`:
 
-- `status` : le code de la réponse (0 si la requête n'a pas pu partir), `ok` : vrai sous 400, `error` : le message quand elle n'a pas pu partir.
-- `text` : le texte brut (tronqué à 10 000 caractères), `json` : la réponse lue comme du JSON (vide si ce n'en est pas), `value` : ce que désigne `path` dans le JSON.
+- `status`: the response code (0 if the request couldn't be sent), `ok`: true below 400, `error`: the message when it couldn't be sent.
+- `text`: the raw text (cut at 10,000 characters), `json`: the response read as JSON (empty if it isn't JSON), `value`: what `path` points to in the JSON.
 
-Un nom rend la réponse « à traiter » : un code 404 ou 500 ne coupe plus l'enchaînement, c'est à un `flow.if` de décider (`http.user.ok` est faux, `http.user.status` `==` `404`…). Sans nom, une réponse en erreur remonte comme une erreur d'action, comme avant.
+A name makes the response "yours to handle": a 404 or 500 no longer stops the chain, and a `flow.if` decides what to do (`http.user.ok` is false, `http.user.status` `==` `404`…). Without a name, a failed response comes back as an action error, as before.
 
-L'adresse, les en-têtes, le corps et `path` acceptent des variables entre accolades. Une requête suivante peut donc utiliser la première :
+The URL, the headers, the body and `path` accept variables in braces. A later request can therefore use the first one:
 
 ```json
 [
-  { "do": "http.request", "url": "https://api.exemple.fr/user", "name": "user" },
+  { "do": "http.request", "url": "https://api.example.com/user", "name": "user" },
   { "do": "flow.if",
     "branches": [{ "conds": [{ "path": "http.user.ok", "op": "true" }],
-                   "then": [{ "do": "http.request", "method": "POST", "url": "https://api.exemple.fr/users/{http.user.json.id}/ping", "name": "ping" }] }],
-    "else": [{ "do": "flow.set", "name": "erreur", "op": "set", "value": "indisponible" }] }
+                   "then": [{ "do": "http.request", "method": "POST", "url": "https://api.example.com/users/{http.user.json.id}/ping", "name": "ping" }] }],
+    "else": [{ "do": "flow.set", "name": "error", "op": "set", "value": "unavailable" }] }
 ]
 ```
 
-## États d'un bouton
+## A button's states
 
 ```json
 {
-  "type": "button", "label": "Micro", "icon": "mic",
-  "rules": [{ "name": "Coupé", "path": "discord.mute", "op": "true", "label": "Coupé", "icon": "mic-off", "color": "#6b1a22", "active": true }],
+  "type": "button", "label": "Mic", "icon": "mic",
+  "rules": [{ "name": "Muted", "path": "discord.mute", "op": "true", "label": "Muted", "icon": "mic-off", "color": "#6b1a22", "active": true }],
   "cycle": false
 }
 ```
 
-- L'état par défaut est l'apparence du bouton lui-même. Chaque élément de `rules` est un état de plus, avec son nom, son apparence, et la condition qui l'active (associée à une variable). Le premier état dont la condition est vraie s'affiche.
-- `cycle: true` : les conditions sont ignorées, et chaque appui court passe à l'état suivant (le défaut, puis chaque état, puis de nouveau le défaut). Le serveur garde l'état en cours dans `state.states[<widget>]` (0 pour le défaut).
+- The default state is the button's own look. Each item in `rules` is one more state, with its name, its look, and the condition that turns it on (tied to a variable). The first state whose condition is true is shown.
+- `cycle: true`: the conditions are ignored, and each short press moves to the next state (the default, then each state, then the default again). The server keeps the current state in `state.states[<widget>]` (0 for the default).
 
-## Affichage conditionnel
+## Conditional display
 
-`showWhen` (une condition, comme ci-dessus) masque l'élément sur le Hub tant qu'elle est fausse. Sa place ne reste pas vide : un voisin visible qui partage tout un bord avec lui la reprend. On cherche d'abord à gauche puis à droite (même ligne, même hauteur), puis au-dessus puis en dessous (même colonne, même largeur). Sans voisin de ce genre, la place reste vide. Le deck enregistré ne change pas : c'est seulement l'affichage qui s'adapte.
+`showWhen` (a condition, as above) hides the item on the Hub while it's false. Its space doesn't stay empty: a visible neighbour that shares a whole edge with it takes it over. DashHub looks left then right first (same row, same height), then above then below (same column, same width). With no such neighbour, the space stays empty. The saved deck doesn't change: only the display adapts.
 
-Exemple des pages par défaut : la touche Quitter n'apparaît qu'en vocal (`discord.channel` vrai). Hors vocal, la touche Casque à sa gauche s'élargit.
+An example from the default pages: the Leave key only shows during a voice call (`discord.channel` is true). Outside a call, the Headset key on its left widens.
 
-## Automatisations
+## Automations
 
-Des enchaînements qui se lancent sans bouton, dans `deck.json` :
+Chains that run without a button, in `deck.json`:
 
 ```json
 "automations": [
   {
-    "id": "a1b2c3d4", "name": "Stream du soir", "enabled": true,
+    "id": "a1b2c3d4", "name": "Evening stream", "enabled": true,
     "trigger": { "kind": "time", "at": "18:00", "days": [1, 2, 3, 4, 5] },
     "actions": []
   }
 ]
 ```
 
-Déclencheurs (`trigger.kind`) :
+Triggers (`trigger.kind`):
 
-- `time` : chaque jour à l'heure `at` (heure du PC, sur 24 h), seulement les jours de `days` (1 lundi, 7 dimanche, vide pour tous).
-- `when` : quand ses conditions (`conds`, `join`) deviennent vraies. Il faut qu'elles aient été fausses avant : rester vrai ne relance rien.
-- `start` : au démarrage de DashHub, une fois les extensions prêtes.
+- `time`: every day at `at` (the PC's time, 24-hour clock), only on the days in `days` (1 is Monday, 7 is Sunday, empty for every day).
+- `when`: when its conditions (`conds`, `join`) become true. They have to have been false before: staying true doesn't run it again.
+- `start`: when DashHub starts, once the plugins are ready.
 
-`POST /api/admin/automation/<id>/run` lance une automatisation tout de suite (bouton Lancer de l'éditeur).
+`POST /api/admin/automation/<id>/run` runs an automation right away (the editor's Run button).

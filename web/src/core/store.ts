@@ -103,7 +103,7 @@ export async function loadPlugins() {
         try {
           await import(/* @vite-ignore */ p.script);
         } catch (e) {
-          console.error(`Extension ${p.id}: widget.js illisible`, e);
+          console.error(`Extension ${p.id}: widget.js failed to load`, e);
         }
       }
     }),

@@ -191,7 +191,7 @@ class Discord:
                     try:
                         self._event(msg.get("evt"), msg.get("data") or {})
                     except Exception as e:
-                        print("discord: événement illisible:", repr(e), flush=True)
+                        print("discord: unreadable event:", repr(e), flush=True)
 
     async def cmd(self, name, args=None, evt=None, timeout=15):
         if not self.transport:

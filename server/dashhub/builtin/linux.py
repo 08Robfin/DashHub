@@ -138,7 +138,7 @@ async def _first(*attempts):
 
 def _launch(*cmd):
     if not xdg.which(cmd[0]):
-        raise RuntimeError(f"{cmd[0]} introuvable")
+        raise RuntimeError(f"{cmd[0]} not found")
     xdg.spawn(list(cmd))
 
 

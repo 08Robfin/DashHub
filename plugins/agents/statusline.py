@@ -7,9 +7,9 @@ from pathlib import Path
 
 def language():
     try:
-        chosen = json.loads((Path(__file__).resolve().parents[1] / "settings.json").read_text("utf-8")).get("language", "auto")
+        chosen = json.loads((Path(__file__).resolve().parents[1] / "settings.json").read_text("utf-8")).get("language", "en")
     except (OSError, ValueError, AttributeError):
-        chosen = "auto"
+        chosen = "en"
     return chosen if chosen != "auto" else (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "")[:2]
 
 

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "La page locale (attente et erreur) peut relancer le serveur. Les pages du serveur n'ont aucun accès.",
+  "description": "The local page (loading and error) can restart the server. Pages served by the server get no access.",
   "windows": ["main"],
   "permissions": ["allow-retry"]
 }

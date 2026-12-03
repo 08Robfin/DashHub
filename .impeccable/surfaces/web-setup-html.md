@@ -25,6 +25,6 @@ STORY: The owner sees how short this is, picks with keys, watches the miniature 
 
 FIRST VIEWPORT: Three columns. Left, a 248px `--shell` rail: the mark and name, then the seven steps as 40px rows (current step on the accent fill, done steps with a check), and "Tout passer" at the foot. Centre, the step: a 26px title, a 15px explanation in `--text-2` at most 60ch, then a row of keys (about 148 by 116px), then fields when the step needs them, and a footer with "Passer" (ghost) and "Continuer" (primary) at the bottom right. Right, a 360px column on `--ground` with a framed 1024x600 Hub miniature at about a third scale, dark until a Hub answers, then showing the live deck, with a one-line status under it.
 
-FORM: Keys in a deck, user pinned. seed: none (pinned) "Touches + Hub (Recommandé)": "Étapes en colonne à gauche, et les choix présentés comme de grosses touches du Stream Deck (langue, Hub trouvé, services). À droite, un mini Nest Hub qui s'allume quand la page s'affiche dessus."
+FORM: Keys in a deck, user pinned. seed: none (pinned) "Keys + Hub (Recommended)": "Steps in a column on the left, and the choices shown as big Stream Deck keys (language, Hub found, services). On the right, a mini Nest Hub that lights up when the page shows on it." (translated from French)
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

@@ -39,9 +39,9 @@ class Automations:
         try:
             out = await self.host.run(auto.get("actions"))
             for error in out["errors"]:
-                print(f"Automatisation « {name} »: {error}", flush=True)
+                print(f"Automation \"{name}\": {error}", flush=True)
         except Exception:
-            print(f"Automatisation « {name} » en échec:\n{traceback.format_exc()}", flush=True)
+            print(f"Automation \"{name}\" failed:\n{traceback.format_exc()}", flush=True)
 
     async def _loop(self):
         await asyncio.sleep(START_DELAY)
@@ -58,7 +58,7 @@ class Automations:
                 try:
                     self._check(auto, now, new_minute, was)
                 except Exception as e:
-                    print(f"Automatisation « {auto.get('name')} » illisible: {e!r}", flush=True)
+                    print(f"Automation \"{auto.get('name')}\" is unreadable: {e!r}", flush=True)
             await asyncio.sleep(1)
 
     def _check(self, auto, now, new_minute, was):

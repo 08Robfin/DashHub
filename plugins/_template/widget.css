@@ -1,0 +1,31 @@
+/* Prefix every class with the plugin id: all plugin styles share one page. */
+/* Use the theme variables so the widget follows the user's accent color. */
+.template-counter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.template-count {
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.template-counter.big .template-count {
+  font-size: 3rem;
+}
+
+.template-caption {
+  color: var(--text-2);
+}
+
+/* The tile is a CSS container, so the widget can adapt to its size. */
+@container (max-width: 200px) {
+  .template-caption {
+    display: none;
+  }
+}

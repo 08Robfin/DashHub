@@ -33,7 +33,7 @@ async def _logind():
     try:
         await dbus.on_signal("type='signal',sender='org.freedesktop.login1',interface='org.freedesktop.login1.Manager'", signal, system=True)
     except Exception as e:
-        print(f"logind indisponible: {e!r}", flush=True)
+        print(f"logind unavailable: {e!r}", flush=True)
 
 
 def _emit(event):

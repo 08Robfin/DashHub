@@ -11,7 +11,7 @@ def run_script():
     i = sys.argv.index("--script")
     path = (PLUGINS / sys.argv[i + 1]).resolve()
     if PLUGINS.resolve() not in path.parents or path.suffix != ".py" or not path.is_file():
-        sys.exit(f"Script inconnu: {sys.argv[i + 1]}")
+        sys.exit(f"Unknown script: {sys.argv[i + 1]}")
     sys.argv = [str(path), *sys.argv[i + 2:]]
     runpy.run_path(str(path), run_name="__main__")
 

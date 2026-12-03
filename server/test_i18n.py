@@ -6,8 +6,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LIT = re.compile(r'''"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`([^`$\\\n]*)`''')
 CALL = re.compile(r"\bt\(([^()]*)")
+SOURCE = "en"
+OTHERS = ("fr",)
 
-web = sorted((ROOT / "web/src/i18n/fr").glob("*.json"))
+web = sorted((ROOT / "web/src/i18n" / SOURCE).glob("*.json"))
 groups = [([ROOT / "server/dashhub/locales"], list((ROOT / "server/dashhub").rglob("*.py")))]
 groups += [([p / "locales"], list(p.rglob("*.py")) + list(p.rglob("*.js"))) for p in sorted((ROOT / "plugins").iterdir()) if (p / "locales").is_dir()]
 errors = []
@@ -26,14 +28,14 @@ def literals(files):
 
 
 catalogs = {}
-for fr in web + [ROOT / "server/dashhub/locales/fr.json"] + sorted(ROOT.glob("plugins/*/locales/fr.json")):
-    keys = read(fr)
-    ns = fr.stem if fr.parent.name == "fr" else ("core" if fr.parts[-3] == "dashhub" else fr.parts[-3])
-    catalogs[fr] = set(keys)
+for ref in web + [ROOT / f"server/dashhub/locales/{SOURCE}.json"] + sorted(ROOT.glob(f"plugins/*/locales/{SOURCE}.json")):
+    keys = read(ref)
+    ns = ref.stem if ref.parent.name == SOURCE else ("core" if ref.parts[-3] == "dashhub" else ref.parts[-3].lstrip("_"))
+    catalogs[ref] = set(keys)
     for k in keys:
         if not k.startswith(ns + "."):
-            errors.append(f"{fr.relative_to(ROOT)}: {k} should start with {ns}.")
-    langs = [fr.parents[1] / lang / fr.name for lang in ("en",)] if fr.parent.name == "fr" else [fr.with_name("en.json")]
+            errors.append(f"{ref.relative_to(ROOT)}: {k} should start with {ns}.")
+    langs = [ref.parents[1] / lang / ref.name for lang in OTHERS] if ref.parent.name == SOURCE else [ref.with_name(f"{lang}.json") for lang in OTHERS]
     for other in langs:
         if not other.exists():
             errors.append(f"{other.relative_to(ROOT)} is missing")
@@ -42,13 +44,13 @@ for fr in web + [ROOT / "server/dashhub/locales/fr.json"] + sorted(ROOT.glob("pl
         for k in sorted(set(keys) - theirs):
             errors.append(f"{other.relative_to(ROOT)}: missing {k}")
         for k in sorted(theirs - set(keys)):
-            errors.append(f"{other.relative_to(ROOT)}: {k} is not in French")
+            errors.append(f"{other.relative_to(ROOT)}: {k} is not in English")
 
 web_keys = set().union(*(catalogs[f] for f in web))
-core_keys = catalogs[ROOT / "server/dashhub/locales/fr.json"]
+core_keys = catalogs[ROOT / f"server/dashhub/locales/{SOURCE}.json"]
 plugin_keys = set().union(*(k for f, k in catalogs.items() if "plugins" in f.parts))
 scopes = [(list((ROOT / "web/src").rglob("*.ts*")), web_keys | plugin_keys), (list((ROOT / "server/dashhub").rglob("*.py")), core_keys)]
-scopes += [(files, set(read(folders[0] / "fr.json")) | core_keys | web_keys) for folders, files in groups[1:]]
+scopes += [(files, set(read(folders[0] / f"{SOURCE}.json")) | core_keys | web_keys) for folders, files in groups[1:]]
 
 sources = ""
 for files, known in scopes:
@@ -64,9 +66,9 @@ for files, known in scopes:
                 elif re.search(r"[À-ÿ]|[A-Za-z]\s+[A-Za-z]", s) and not s.startswith(("http", "{")):
                     errors.append(f"{f.relative_to(ROOT)}: text instead of a key in t(): {s!r}")
 
-for fr, keys in catalogs.items():
+for ref, keys in catalogs.items():
     for k in sorted(k for k in keys if not re.search(f"[\"'`]{re.escape(k)}[\"'`]", sources)):
-        errors.append(f"{fr.relative_to(ROOT)}: {k} is never used")
+        errors.append(f"{ref.relative_to(ROOT)}: {k} is never used")
 
 print("\n".join(errors) or f"ok: {sum(len(k) for k in catalogs.values())} keys")
 sys.exit(1 if errors else 0)

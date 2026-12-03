@@ -42,7 +42,7 @@ It runs on hardware the owner already has, talks to the local APIs of the tools 
 
 ## Brand Commitments
 
-Name: DashHub. Interface languages: French and English, following the system unless the owner picks one. French is the source text. Pinned look, in the owner's words: "épuré", "Bento design, mais minimaliste", "dark mode", "couleurs d'accent rouge très foncé, qui se confond limite un petit peu avec le noir", "il faut pas que ça m'éclate les yeux". The accent colour is user-editable.
+Name: DashHub. Interface languages: English and French. English is the default and the fallback for any missing text; the owner can pick French or follow the system. Pinned look, in the owner's words (translated from French): "clean", "Bento design, but minimalist", "dark mode", "a very dark red accent colour, one that almost blends into the black", "it must not hurt my eyes". The accent colour is user-editable.
 
 ## Evidence on Hand
 
