@@ -348,13 +348,14 @@ function Usage() {
   }
   const top = rows.reduce((a, b) => (b.pct > a.pct ? b : a));
   const resets = a.codex?.resets?.length ?? 0;
+  const soon = expiring(a.codex?.resets, now)[0];
   const open = () => !editing.value && openSheet(UsageSheet);
   // a div, not a button: the list scrolls when the tile is too small for it
   return html`
     <div class="au" role="button" tabIndex="0" aria-label=${t("agents.open_agent_usage")} onClick=${open}
       onKeyDown=${(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}>
       <span class=${`au-top${top.pct >= 80 ? " high" : ""}`} aria-hidden="true">
-        <b>${top.pct}<small> %</small></b><span>${top.label}</span>
+        <b>${top.pct}<small> %</small>${soon && html`<i class="au-alert" />`}</b><span>${top.label}</span>
       </span>
       ${rows.map((r) => html`
         <div key=${r.label} class=${`au-row${r.pct >= 80 ? " high" : ""}`}>
@@ -363,7 +364,9 @@ function Usage() {
           <span class="au-track"><span class="au-fill" style=${{ width: `${Math.min(100, r.pct)}%` }} /></span>
           <span class="au-note">${r.note}</span>
         </div>`)}
-      ${resets > 0 && html`
+      ${soon ? html`
+        <span class="au-resets soon" role="status"><${Icon} name="alert" size=${16} /><span class="long">${t("agents.a_codex_reset_expires", { when: within(soon.expires, now) })}</span><span class="short">${t("agents.expires_when", { when: within(soon.expires, now) })}</span></span>`
+      : resets > 0 && html`
         <span class="au-resets"><${Icon} name="repeat" size=${16} /><span class="long">${t(resets > 1 ? "agents.n_codex_resets_stored" : "agents.n_codex_reset_stored", { n: resets })}</span><span class="short">${t(resets > 1 ? "agents.n_resets" : "agents.n_reset", { n: resets })}</span></span>`}
     </div>`;
 }
@@ -376,6 +379,14 @@ const windowsOf = (usage) => Object.entries(usage ?? {})
 const at = (resetsAt) => new Date(resetsAt * 1000).toLocaleString(locale(), resetsAt * 1000 - Date.now() > 20 * 3600e3
   ? { weekday: "short", hour: "2-digit", minute: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
 
+const SOON = 3 * 86400e3;
+const expiring = (resets, now) => (resets ?? []).filter((c) => c.expires && c.expires * 1000 - now < SOON).sort((a, b) => a.expires - b.expires);
+function within(seconds, now) {
+  const hours = (seconds * 1000 - now) / 3600e3;
+  if (hours < 1) return t("agents.in_under_an_hour");
+  if (hours < 36) return t("agents.in_n_hours", { n: Math.round(hours) });
+  return t("agents.in_n_days", { n: Math.round(hours / 24) });
+}
 const day = (seconds) => new Date(seconds * 1000).toLocaleDateString(locale(), { day: "numeric", month: "long" });
 const OUTCOMES = {
   nothingToReset: "agents.nothing_to_reset_right_now_you",
@@ -384,7 +395,7 @@ const OUTCOMES = {
 };
 
 /** Les resets de quota que Codex garde sur le compte. Un reset utilisé remet les deux fenêtres à zéro, puis la vue se ferme. */
-function Resets({ resets, reading, failed }) {
+function Resets({ resets, reading, failed, now }) {
   const [confirming, setConfirming] = hooks.useState(null);
   const [busy, setBusy] = hooks.useState(false);
   const [note, setNote] = hooks.useState("");
@@ -413,7 +424,7 @@ function Resets({ resets, reading, failed }) {
       ${!resets ? html`<p class="us-quiet">${failed ? t("agents.codex_didnt_answer_your_resets_will") : t("agents.checking_your_resets")}</p>`
         : !resets.length ? html`<p class="us-quiet">${t("agents.no_stored_resets_right_now")}</p>`
         : resets.map((c) => html`
-          <div key=${c.id} class=${`us-credit${confirming === c.id ? " on" : ""}`}>
+          <div key=${c.id} class=${`us-credit${confirming === c.id ? " on" : ""}${expiring([c], now).length ? " soon" : ""}`}>
             ${confirming === c.id ? html`
               <p class="us-confirm">${t("agents.use_this_reset_your_codex_5")}</p>
               <div class="us-actions">
@@ -422,7 +433,9 @@ function Resets({ resets, reading, failed }) {
               </div>` : html`
               <span class="us-credit-main">
                 <span class="us-credit-title">${c.title || t("agents.full_reset")}</span>
-                ${c.expires && html`<span class="us-quiet">${t("agents.expires_date", { date: day(c.expires) })}</span>`}
+                ${c.expires && (expiring([c], now).length
+                  ? html`<span class="us-soon"><${Icon} name="alert" size=${14} />${t("agents.expires_when_on_date", { when: within(c.expires, now), date: day(c.expires) })}</span>`
+                  : html`<span class="us-quiet">${t("agents.expires_date", { date: day(c.expires) })}</span>`)}
               </span>
               <button class="us-btn" disabled=${reading} onClick=${() => { setNote(""); setConfirming(c.id); }}>${t("agents.use")}</button>`}
           </div>`)}
@@ -450,7 +463,7 @@ function UsageCard({ agent, usage, now, reading, failed }) {
           </div>`)}
       </div>
       ${credits && html`<p class="us-credits"><span>${t("agents.credits")}</span><b>${credits.unlimited ? t("agents.unlimited") : credits.balance}</b></p>`}
-      ${agent === "codex" && html`<${Resets} resets=${usage.resets ?? (reading || failed ? null : [])} reading=${reading} failed=${failed} />`}
+      ${agent === "codex" && html`<${Resets} resets=${usage.resets ?? (reading || failed ? null : [])} reading=${reading} failed=${failed} now=${now} />`}
     </section>`;
 }
 

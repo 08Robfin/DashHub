@@ -114,5 +114,11 @@
   "agents.close_the_conversation": "Close the conversation",
   "agents.nothing_to_read_in_this_conversation": "Nothing to read in this conversation yet.",
   "agents.the_start_of_this_conversation_is": "The start of this conversation is too long, only the end is shown.",
-  "agents.no_output": "(no output)"
+  "agents.no_output": "(no output)",
+  "agents.a_codex_reset_expires": "A Codex reset expires {when}",
+  "agents.expires_when": "Expires {when}",
+  "agents.expires_when_on_date": "expires {when}, on {date}",
+  "agents.in_under_an_hour": "in under an hour",
+  "agents.in_n_hours": "in {n} h",
+  "agents.in_n_days": "in {n} days"
 }

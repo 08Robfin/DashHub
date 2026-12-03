@@ -1427,3 +1427,37 @@
   flex: none;
   height: 1px;
 }
+
+.au-resets.soon {
+  color: var(--accent-hi);
+  font-weight: 500;
+}
+
+.au-alert {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--accent-hi);
+  vertical-align: super;
+  animation: ag-pulse 1.6s ease-in-out infinite;
+}
+
+.us-credit.soon {
+  box-shadow: inset 0 0 0 1px var(--accent-hi);
+}
+
+.us-soon {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent-hi);
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .au-alert {
+    animation: none;
+  }
+}
