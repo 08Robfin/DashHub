@@ -115,5 +115,7 @@
   "Démarre…": "Starting…",
   "Terminé": "Done",
   "Sous-agent lancé: {name}": "Subagent started: {name}",
-  "Sous-agent terminé: {name}": "Subagent done: {name}"
+  "Sous-agent terminé: {name}": "Subagent done: {name}",
+  "{n} resets": "{n} resets",
+  "{n} reset": "{n} reset"
 }

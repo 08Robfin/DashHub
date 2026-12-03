@@ -298,8 +298,16 @@ function Usage() {
   if (!rows.length) {
     return html`<${Empty} icon="battery" title=${t("Usage pas encore connu")} hint=${t("Il s'affichera après ton prochain message à Claude ou à Codex.")} />`;
   }
+  const top = rows.reduce((a, b) => (b.pct > a.pct ? b : a));
+  const resets = a.codex?.resets?.length ?? 0;
+  const open = () => !editing.value && openSheet(UsageSheet);
+  // a div, not a button: the list scrolls when the tile is too small for it
   return html`
-    <button class="au" aria-label=${t("Ouvrir l'usage des agents")} onClick=${() => !editing.value && openSheet(UsageSheet)}>
+    <div class="au" role="button" tabIndex="0" aria-label=${t("Ouvrir l'usage des agents")} onClick=${open}
+      onKeyDown=${(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}>
+      <span class=${`au-top${top.pct >= 80 ? " high" : ""}`} aria-hidden="true">
+        <b>${top.pct}<small> %</small></b><span>${top.label}</span>
+      </span>
       ${rows.map((r) => html`
         <div key=${r.label} class=${`au-row${r.pct >= 80 ? " high" : ""}`}>
           <span class="au-label">${r.label}</span>
@@ -307,9 +315,9 @@ function Usage() {
           <span class="au-track"><span class="au-fill" style=${{ width: `${Math.min(100, r.pct)}%` }} /></span>
           <span class="au-note">${r.note}</span>
         </div>`)}
-      ${a.codex?.resets?.length > 0 && html`
-        <span class="au-resets"><${Icon} name="repeat" size=${16} />${t(a.codex.resets.length > 1 ? "{n} resets Codex en réserve" : "{n} reset Codex en réserve", { n: a.codex.resets.length })}</span>`}
-    </button>`;
+      ${resets > 0 && html`
+        <span class="au-resets"><${Icon} name="repeat" size=${16} /><span class="long">${t(resets > 1 ? "{n} resets Codex en réserve" : "{n} reset Codex en réserve", { n: resets })}</span><span class="short">${t(resets > 1 ? "{n} resets" : "{n} reset", { n: resets })}</span></span>`}
+    </div>`;
 }
 
 // fenêtres connues d'abord, dans cet ordre; une autre fenêtre envoyée par l'agent garde son nom
