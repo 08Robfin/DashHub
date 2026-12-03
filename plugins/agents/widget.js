@@ -273,7 +273,7 @@ function Usage() {
     return html`<${Empty} icon="battery" title=${t("Usage pas encore connu")} hint=${t("Il s'affichera après ton prochain message à Claude ou à Codex.")} />`;
   }
   return html`
-    <div class="au">
+    <button class="au" aria-label=${t("Ouvrir l'usage des agents")} onClick=${() => !editing.value && openSheet(UsageSheet)}>
       ${rows.map((r) => html`
         <div key=${r.label} class=${`au-row${r.pct >= 80 ? " high" : ""}`}>
           <span class="au-label">${r.label}</span>
@@ -281,6 +281,74 @@ function Usage() {
           <span class="au-track"><span class="au-fill" style=${{ width: `${Math.min(100, r.pct)}%` }} /></span>
           <span class="au-note">${r.note}</span>
         </div>`)}
+    </button>`;
+}
+
+// fenêtres connues d'abord, dans cet ordre; une autre fenêtre envoyée par l'agent garde son nom
+const WINDOW_NAMES = { five_hour: "5 heures", seven_day: "7 jours", seven_day_opus: "7 jours, Opus", seven_day_sonnet: "7 jours, Sonnet" };
+const windowsOf = (usage) => Object.entries(usage ?? {})
+  .filter(([, w]) => w && typeof w.pct === "number")
+  .sort(([a], [b]) => (Object.keys(WINDOW_NAMES).indexOf(a) + 1 || 99) - (Object.keys(WINDOW_NAMES).indexOf(b) + 1 || 99));
+const at = (resetsAt) => new Date(resetsAt * 1000).toLocaleString(locale(), resetsAt * 1000 - Date.now() > 20 * 3600e3
+  ? { weekday: "short", hour: "2-digit", minute: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
+
+/** Une carte par agent: chaque fenêtre avec son niveau et son retour, l'offre, les crédits, et l'effacement du relevé. */
+function UsageCard({ agent, usage, now, confirming, setConfirming }) {
+  const name = NAMES[agent];
+  const credits = usage.credits;
+  async function reset() {
+    try {
+      await fetch("/p/agents/usage-reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ agent }) });
+    } catch {}
+    closeSheet();
+  }
+  return html`
+    <section class="us-card" aria-label=${name}>
+      <header class="us-head">
+        <span class="us-name">${name}</span>
+        ${usage.plan && html`<span class="us-plan">${usage.plan[0].toUpperCase() + usage.plan.slice(1)}</span>`}
+      </header>
+      <div class="us-windows">
+        ${windowsOf(usage).map(([key, w]) => html`
+          <div key=${key} class=${`us-window${w.pct >= 80 ? " high" : ""}`}>
+            <span class="us-label">${t(WINDOW_NAMES[key] ?? key.replace(/_/g, " "))}</span>
+            <span class="us-pct">${w.pct}<small> %</small></span>
+            <span class="us-track"><span class="us-fill" style=${{ width: `${Math.min(100, w.pct)}%` }} /></span>
+            <span class="us-reset">${when(w.resets_at, now)}<span class="us-at">${t("à {time}", { time: at(w.resets_at) })}</span></span>
+          </div>`)}
+      </div>
+      ${credits && html`<p class="us-credits"><span>${t("Crédits")}</span><b>${credits.unlimited ? t("Illimités") : credits.balance}</b></p>`}
+      <footer class="us-foot">
+        ${confirming === agent ? html`
+          <p class="us-confirm">${t("Effacer le relevé de {name} ? Il reviendra au prochain message.", { name })}</p>
+          <div class="us-actions">
+            <button class="us-btn" onClick=${() => setConfirming(null)}>${t("Annuler")}</button>
+            <button class="us-btn primary" onClick=${reset}>${t("Effacer")}</button>
+          </div>` : html`
+          <button class="us-btn" onClick=${() => setConfirming(agent)}>${t("Effacer le relevé")}</button>`}
+      </footer>
+    </section>`;
+}
+
+function UsageSheet() {
+  const a = state.value.agents ?? {};
+  const [confirming, setConfirming] = hooks.useState(null);
+  const [now, setNow] = hooks.useState(Date.now());
+  hooks.useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(id);
+  }, []);
+  const agents = ["claude", "codex"].filter((agent) => windowsOf(a[agent]).length);
+  return html`
+    <div class="sheet-body us">
+      <h2 class="sheet-title">${t("Usage des agents")}</h2>
+      <p class="sheet-sub">${t("Les quotas reviennent à zéro tout seuls, à l'heure indiquée par chaque agent.")}</p>
+      ${agents.length ? html`
+        <div class="us-grid">
+          ${agents.map((agent) => html`<${UsageCard} key=${agent} agent=${agent} usage=${a[agent]} now=${now}
+            confirming=${confirming} setConfirming=${setConfirming} />`)}
+        </div>`
+        : html`<${Empty} icon="battery" title=${t("Usage pas encore connu")} hint=${t("Il s'affichera après ton prochain message à Claude ou à Codex.")} />`}
     </div>`;
 }
 

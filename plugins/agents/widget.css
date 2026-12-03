@@ -751,3 +751,172 @@
     display: none;
   }
 }
+
+/* La tuile d'usage ouvre sa vue en grand */
+button.au {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.au:active {
+  transform: scale(0.985);
+}
+
+/* Vue en grand de l'usage: une carte par agent */
+.us .sheet-sub {
+  padding-right: 60px;
+}
+
+.us-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.us-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--r);
+  background: var(--tile);
+}
+
+.us-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.us-name {
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.us-plan {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.us-windows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.us-window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+
+.us-label {
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.us-pct {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.us-pct small {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.us-track {
+  grid-column: 1 / -1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--raise);
+}
+
+.us-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--text-2);
+  transition: width 600ms var(--ease);
+}
+
+.us-window.high .us-fill {
+  background: var(--accent-hi);
+}
+
+.us-window.high .us-pct {
+  color: var(--accent-hi);
+}
+
+.us-reset {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.us-credits {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.us-credits b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.us-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.us-confirm {
+  margin: 0;
+  font-size: 14px;
+}
+
+.us-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.us-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--raise);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.us-btn.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.us-btn:active {
+  transform: scale(0.97);
+}

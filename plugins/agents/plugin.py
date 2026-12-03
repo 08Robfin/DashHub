@@ -103,7 +103,7 @@ class Agents(Plugin):
 
     def routes(self):
         return [("POST", "statusline", self.claude_statusline), ("POST", "decide", self.decide),
-                ("GET", "diff", self.diff), ("POST", "dismiss", self.dismiss),
+                ("GET", "diff", self.diff), ("POST", "dismiss", self.dismiss), ("POST", "usage-reset", self.usage_reset),
                 *[("POST", agent, self.agent_hook) for agent in AGENTS],
                 *[("POST", f"{agent}-approval", self.approval_hook) for agent in APPROVERS]]
 
@@ -164,6 +164,26 @@ class Agents(Plugin):
         self._emit()
         return web.json_response({"ok": bool(gone)})
 
+    async def usage_reset(self, req):
+        """Forgets the saved usage reading of one agent. The quota itself belongs to the provider and stays as it is."""
+        origin = req.headers.get("Origin")
+        if origin and origin != f"http://{req.host}":
+            raise web.HTTPForbidden()
+        try:
+            agent = (await req.json())["agent"]
+        except (ValueError, KeyError, TypeError):
+            raise web.HTTPBadRequest()
+        if agent == "claude":
+            self.claude_usage = {}
+            write_json(self.store, {})
+        elif agent == "codex":
+            # an empty reading dated now: older lines in the session files are not read back, the next message brings a new one
+            self.codex_usage = (time.strftime("%Y-%m-%dT%H:%M:%S.999Z", time.gmtime()), {})
+        else:
+            raise web.HTTPBadRequest()
+        self._emit()
+        return web.json_response({"ok": True})
+
     async def diff(self, req):
         found = self.diffs.get(req.query.get("id", ""))
         if not found:
@@ -197,7 +217,7 @@ class Agents(Plugin):
         for name, usage in (("claude", self.claude_usage), ("codex", self.codex_usage[1])):
             windows = {k: v for k, v in (usage or {}).items() if isinstance(v, dict) and v.get("resets_at", 0) > now}
             if windows:
-                state[name] = {**windows, **({"plan": usage["plan"]} if usage.get("plan") else {})}
+                state[name] = {**windows, **{k: usage[k] for k in ("plan", "credits") if usage.get(k)}}
         self.publish({r["id"]: r for requests in approvals.values() for r in requests}, part="approvals")
         self.publish(state)
 
@@ -361,9 +381,8 @@ class Agents(Plugin):
         except ValueError:
             raise web.HTTPBadRequest()
         usage = {}
-        for window in ("five_hour", "seven_day"):
-            w = limits.get(window)
-            if isinstance(w, dict) and "used_percentage" in w:
+        for window, w in (limits.items() if isinstance(limits, dict) else ()):  # five_hour, seven_day, and any model window
+            if isinstance(w, dict) and "used_percentage" in w and w.get("resets_at"):
                 usage[window] = {"pct": round(float(w["used_percentage"])), "resets_at": int(w.get("resets_at") or 0)}
         if usage and usage != self.claude_usage:
             self.claude_usage = usage
@@ -477,7 +496,9 @@ class Agents(Plugin):
     def _codex_limits(self, limits, stamp):
         if stamp <= str(self.codex_usage[0]):
             return
-        usage = {"plan": limits.get("plan_type")}
+        credits = limits.get("credits") if isinstance(limits.get("credits"), dict) else {}
+        usage = {"plan": limits.get("plan_type"),
+                 "credits": credits if credits.get("has_credits") or credits.get("unlimited") else None}
         for slot in ("primary", "secondary"):
             w = limits.get(slot) or {}
             window = WINDOWS.get(w.get("window_minutes"))

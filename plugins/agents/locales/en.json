@@ -79,5 +79,19 @@
   "Session terminée": "Session ended",
   "Session de {who} terminée": "{who} session ended",
   "Retirer {project} de la liste": "Remove {project} from the list",
-  "{who} n'a modifié aucun fichier dans cette session.": "{who} didn't change any files in this session."
+  "{who} n'a modifié aucun fichier dans cette session.": "{who} didn't change any files in this session.",
+  "Ouvrir l'usage des agents": "Open agent usage",
+  "5 heures": "5 hours",
+  "7 jours": "7 days",
+  "7 jours, Opus": "7 days, Opus",
+  "7 jours, Sonnet": "7 days, Sonnet",
+  "à {time}": "at {time}",
+  "Crédits": "Credits",
+  "Illimités": "Unlimited",
+  "Effacer le relevé de {name} ? Il reviendra au prochain message.": "Clear the {name} reading? It comes back with your next message.",
+  "Annuler": "Cancel",
+  "Effacer": "Clear",
+  "Effacer le relevé": "Clear reading",
+  "Usage des agents": "Agent usage",
+  "Les quotas reviennent à zéro tout seuls, à l'heure indiquée par chaque agent.": "Quotas go back to zero on their own, at the time each agent shows."
 }
