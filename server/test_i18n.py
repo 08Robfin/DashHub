@@ -1,8 +1,3 @@
-"""Self-check for the translation files: python server/test_i18n.py
-
-Every language has the same keys as French, every key starts with its namespace, every t("...") in the code names a key
-that exists, and every key is used somewhere in the code.
-"""
 import json
 import re
 import sys
@@ -12,12 +7,10 @@ ROOT = Path(__file__).resolve().parents[1]
 LIT = re.compile(r'''"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`([^`$\\\n]*)`''')
 CALL = re.compile(r"\bt\(([^()]*)")
 
-# (dossier de traductions, fichiers de code qui s'en servent, clés visibles depuis ce code)
 web = sorted((ROOT / "web/src/i18n/fr").glob("*.json"))
 groups = [([ROOT / "server/dashhub/locales"], list((ROOT / "server/dashhub").rglob("*.py")))]
 groups += [([p / "locales"], list(p.rglob("*.py")) + list(p.rglob("*.js"))) for p in sorted((ROOT / "plugins").iterdir()) if (p / "locales").is_dir()]
 errors = []
-# le web et les extensions partagent une seule table dans le navigateur: un préfixe n'appartient qu'à un seul dossier
 for ns in {f.stem for f in web} & ({p.name for p in (ROOT / "plugins").iterdir()} | {"core"}):
     errors.append(f"web/src/i18n/*/{ns}.json uses the prefix of an extension or of the server")
 
@@ -32,7 +25,7 @@ def literals(files):
         yield f, [next(g for g in m.groups() if g is not None) for m in LIT.finditer(src)], CALL.findall(src)
 
 
-catalogs = {}  # chemin du fichier fr -> clés
+catalogs = {}
 for fr in web + [ROOT / "server/dashhub/locales/fr.json"] + sorted(ROOT.glob("plugins/*/locales/fr.json")):
     keys = read(fr)
     ns = fr.stem if fr.parent.name == "fr" else ("core" if fr.parts[-3] == "dashhub" else fr.parts[-3])

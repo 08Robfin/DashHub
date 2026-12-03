@@ -1,11 +1,3 @@
-"""Traductions.
-
-Le code n'écrit que des clés: t("core.page"). Chaque langue a un fichier locales/<langue>.json qui associe
-chaque clé à son texte. Une clé absente d'une langue prend le texte français (fr.json).
-Le noyau a ses fichiers dans server/dashhub/locales/ (clés en core.), chaque extension dans plugins/<id>/locales/
-(clés préfixées par l'id de l'extension).
-Pour ajouter une langue: la déclarer dans LANGUAGES, puis ajouter les fichiers <code>.json.
-"""
 import locale
 import os
 import sys
@@ -22,7 +14,6 @@ _catalogs = {}
 
 
 def system_language():
-    """La langue de l'interface du système, réduite à une langue gérée (anglais à défaut)."""
     code = ""
     if sys.platform == "win32":
         try:
@@ -58,7 +49,6 @@ def current():
 
 
 def catalog(folder=None):
-    """Les traductions d'un dossier (celui du noyau par défaut) pour la langue courante, complétées par le français."""
     folder = Path(folder) if folder else CORE
     key = str(folder)
     if key not in _catalogs:
@@ -67,7 +57,6 @@ def catalog(folder=None):
 
 
 def t(text, folder=None, **values):
-    """Traduit une clé, puis remplace les {noms} par leurs valeurs. Un texte qui n'est pas une clé revient tel quel."""
     if not isinstance(text, str) or not text:
         return text
     out = catalog(folder).get(text) or (catalog().get(text) if folder else None) or text
@@ -78,7 +67,6 @@ TEXT_KEYS = ("label", "help", "description", "short", "plus", "minus", "zero", "
 
 
 def translate_field(f, folder=None):
-    """Copie traduite d'une description de champ (libellé, aide, choix)."""
     out = {k: (t(v, folder) if k in TEXT_KEYS else v) for k, v in f.items()}
     if "choices" in f:
         out["choices"] = [[value, t(label, folder)] for value, label in f["choices"]]
@@ -88,7 +76,6 @@ def translate_field(f, folder=None):
 
 
 def translate_widget(w, folder=None):
-    """Copie traduite d'un widget préfait ou d'une description de widget."""
     out = {k: (t(v, folder) if k in ("label", "text") else v) for k, v in w.items()}
     if "fields" in w:
         out["fields"] = [translate_field(x, folder) for x in w["fields"]]
@@ -98,7 +85,6 @@ def translate_widget(w, folder=None):
 
 
 def strings(folders):
-    """Toutes les traductions de l'interface pour la langue courante: le noyau puis les extensions."""
     out = {}
     for folder in folders:
         out.update(catalog(folder / "locales") if folder else {})

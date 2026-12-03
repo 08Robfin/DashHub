@@ -1,4 +1,3 @@
-// Réglages de connexion et de langue, dans la fenêtre Réglages de l'éditeur.
 import { useEffect, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";

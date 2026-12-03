@@ -1,4 +1,3 @@
-// Bibliothèque: les catégories à gauche, les éléments de la catégorie choisie à droite. Un clic pose l'élément sur la page.
 import { useMemo, useState } from "preact/hooks";
 import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
@@ -27,7 +26,6 @@ function useCategories(): Category[] {
       id: "core", name: t("editor.essentials"), icon: "grid",
       items: CORE_WIDGETS.map((m) => ({ key: m.type, label: t(m.label), icon: m.icon, hint: `${units(m.w)} × ${units(m.h)}`, add: () => addWidget(m.type) })),
     };
-    // une extension peut se ranger dans la catégorie d'une autre (le matériel avec Windows)
     const groups = new Map<string, PluginInfo[]>();
     for (const p of plugins.value) if (p.enabled) groups.set(p.category, [...(groups.get(p.category) ?? []), p]);
     const rest = [...groups].map(([id, members]) => {
@@ -58,7 +56,6 @@ export function Library() {
   const [open, setOpen] = useState("core");
   const q = query.trim().toLowerCase();
   const current = categories.find((c) => c.id === open) ?? categories[0];
-  // en recherche, on parcourt toutes les catégories et on montre d'où vient chaque résultat
   const found = q
     ? categories.map((c) => ({ ...c, items: c.items.filter((i) => `${i.label} ${c.name} ${i.hint}`.toLowerCase().includes(q)) })).filter((c) => c.items.length)
     : [];

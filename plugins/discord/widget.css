@@ -99,7 +99,6 @@
   color: var(--on-accent);
 }
 
-/* Affichage compact: une rangée de visages, celui qui parle est cerclé */
 .dv-compact {
   flex-flow: row wrap;
   align-content: center;
@@ -124,8 +123,6 @@
 .dv-face.quiet {
   opacity: 0.45;
 }
-
-/* ---------- Messages d'un salon ---------- */
 
 .dc-list {
   padding: 0 8px;
@@ -169,8 +166,6 @@
   color: var(--text-2);
   font-size: calc(13px * var(--ts, 1));
 }
-
-/* ---------- Vue en grand: une personne ---------- */
 
 .dm {
   justify-content: center;
@@ -227,7 +222,6 @@
   background: color-mix(in oklch, var(--accent) 62%, var(--tile));
 }
 
-/* repère du volume normal (100 %), au milieu d'une échelle qui va jusqu'à 200 % */
 .dm-mark {
   position: absolute;
   top: 18px;
@@ -258,8 +252,6 @@
   color: var(--on-accent);
 }
 
-/* ---------- Plusieurs salons, images et aperçus de liens ---------- */
-
 .dc-tabs {
   display: flex;
   flex: none;
@@ -289,7 +281,6 @@
   white-space: nowrap;
 }
 
-/* serveur du salon, quand les salons suivis viennent de plusieurs serveurs */
 .dc-tab > small {
   overflow: hidden;
   max-width: 7em;
@@ -299,7 +290,6 @@
   white-space: nowrap;
 }
 
-/* Une page par salon, côte à côte: on glisse ou on touche un onglet, et la piste défile jusqu'au salon */
 .dc-tabs {
   position: relative;
 }
@@ -327,7 +317,6 @@
   scroll-snap-stop: always;
 }
 
-/* le balayage horizontal doit passer au conteneur, qui change de salon */
 .dc-page .dc-list {
   touch-action: auto;
 }
@@ -362,7 +351,6 @@
   display: block;
   max-width: 100%;
   max-height: 180px;
-  /* les images sont souvent claires: on les atténue pour la nuit, la vue en grand les montre telles quelles */
   filter: brightness(0.82);
 }
 
@@ -461,8 +449,6 @@
   max-height: 100%;
   border-radius: var(--r);
 }
-
-/* ---------- Fiche d'une personne: boutons côte à côte ---------- */
 
 .dm-pair {
   display: grid;

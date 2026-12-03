@@ -1,4 +1,3 @@
-"""Configuration des pages et des widgets (data/deck.json)."""
 import os
 import uuid
 
@@ -25,7 +24,6 @@ def save(cfg):
 
 
 def clean(cfg):
-    """Complète ce qui manque pour que l'interface n'ait pas à tout vérifier."""
     if not isinstance(cfg, dict) or not isinstance(cfg.get("pages"), list) or not cfg["pages"]:
         raise ValueError(i18n.t("core.you_need_at_least_one_page"))
     cfg.setdefault("theme", {}).setdefault("accent", "#6b1a22")
@@ -62,7 +60,6 @@ def find(cfg, wid):
 
 
 def all_actions(cfg):
-    """Toutes les actions configurées, y compris celles imbriquées (conditions, répétitions, gestes, automatisations)."""
     def walk(actions):
         for a in actions or []:
             yield a
@@ -79,12 +76,11 @@ def all_actions(cfg):
 
 
 def default():
-    """Les pages d'une installation neuve. Chaque page garde la musique à portée de main."""
     start = os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "Microsoft", "Windows", "Start Menu", "Programs")
     user = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs")
 
     def w(kind, x, y, width, height, **props):
-        if "label" in props:  # les libellés sont écrits une fois, dans la langue choisie au premier lancement
+        if "label" in props:
             props["label"] = i18n.t(props["label"])
         return {"id": new_id(), "type": kind, "x": x, "y": y, "w": width, "h": height, **props}
 
@@ -93,7 +89,6 @@ def default():
         return w("button", x, y, width, height, label=label, icon=icon, actions=[action], **extra)
 
     def app(x, y, label, icon, shortcut, process, width=2, height=2):
-        # une appli absente de ce PC ne reçoit pas de bouton: la case reste libre plutôt que de porter un bouton qui échoue
         if not os.path.isfile(shortcut):
             return None
         return key(x, y, label, icon, {"do": "windows.app", "path": shortcut, "process": process, "mode": "open"}, width, height)
@@ -105,18 +100,15 @@ def default():
         return key(x, y, label, icon, {"do": "windows.settings", "page": page}, height=height)
 
     def hold(x, y, label, what):
-        # rien au simple toucher: il faut un appui long pour éteindre ou redémarrer
         return w("button", x, y, 4, 2, label=label, icon="power", actions=[], holdActions=[{"do": "windows.power", "what": what}])
 
     def state(name, when, **look):
-        """Un état de bouton: son apparence quand la condition `when` (chemin, opérateur, valeur) est vraie."""
         path, op, *value = when
         for k in ("name", "label"):
             if k in look and "{" not in look[k]:
                 look[k] = i18n.t(look[k])
         return {"name": i18n.t(name), "conds": [{"path": path, "op": op, **({"value": value[0]} if value else {})}], "join": "and", **look}
 
-    # Discord: la touche dit ce qu'elle règle, et son état dit où on en est (micro coupé, sourdine)
     def mic(x, y, height=2):
         return w("button", x, y, 2, height, label="core.mic", icon="mic", actions=[{"do": "discord.mute"}],
                  rules=[state("core.off", ("discord.mute", "true"), label="core.mic_off", icon="mic-off", active=True)])
@@ -126,12 +118,10 @@ def default():
                  rules=[state("core.deafened", ("discord.deaf", "true"), label="core.deafened", icon="headphones-off", active=True)])
 
     def leave(x, y, width=1, height=2):
-        # seulement en vocal, avec le nom du salon. Absente, sa place revient à la touche voisine.
         return w("button", x, y, width, height, label="core.leave", icon="phone-off", actions=[{"do": "discord.leave"}],
                  showWhen={"path": "discord.channel", "op": "true"})
 
     def in_voice(widget):
-        # le salon vocal ne s'affiche que quand on y est: hors vocal, le voisin s'agrandit
         return {**widget, "showWhen": {"path": "discord.channel", "op": "true"}}
 
     def sonar_mute(x, y, channel, label, icon, icon_off, muted_label, mix="monitoring"):
@@ -140,18 +130,15 @@ def default():
                  rules=[state("core.off", (path, "true"), label=muted_label, icon=icon_off, active=True)])
 
     def play(x, y, width=2, height=2):
-        # comme sur un casque: un appui lance ou met en pause, deux appuis passent au titre suivant, un appui long revient au précédent
         return w("button", x, y, width, height, label="core.music", icon="play", actions=[{"do": "media.toggle"}],
                  doubleActions=[{"do": "media.next"}], holdActions=[{"do": "media.prev"}],
                  rules=[state("core.playing", ("media.playing", "true"), label="{media.title}", icon="pause", active=True)])
 
     def capture(x, y, width=2, height=2):
-        # un appui: la capture d'une zone. Un appui long: tout l'écran, enregistré dans Images.
         return w("button", x, y, width, height, label="core.screenshot", icon="camera", actions=[{"do": "windows.screenshot"}],
                  holdActions=[{"do": "keyboard.hotkey", "keys": "win+printscreen"}])
 
     def game_bar(x, y):
-        # un appui ouvre la Game Bar. Un appui long garde les 30 dernières secondes de jeu en vidéo.
         return w("button", x, y, 2, 2, label="core.game_bar", icon="layers", actions=[{"do": "keyboard.hotkey", "keys": "win+g"}],
                  holdActions=[{"do": "keyboard.hotkey", "keys": "win+alt+g"}])
 
@@ -160,22 +147,18 @@ def default():
                  rules=[state("core.off", ("windows.muted", "true"), label="core.sound_off", icon="volume-off", active=True)])
 
     def hold(x, y, label, what, icon="power"):
-        # rien au simple toucher: le texte dit qu'il faut maintenir, pour ne jamais éteindre le PC par mégarde
         return w("button", x, y, 4, 2, label=label, icon=icon, actions=[], holdActions=[{"do": "windows.power", "what": what}])
 
     def terminal(x, y):
         return key(x, y, "core.terminal", "terminal", {"do": "windows.open", "target": "wt.exe"})
 
     def discord_volume(x, y, width, height):
-        # le volume de sortie de Discord lui-même: marche avec ou sans SteelSeries Sonar
         return w("slider", x, y, width, height, control="discord.output", label="core.discord", icon="headphones")
 
     steam = (os.path.join(start, "Steam", "Steam.lnk"), "Steam.exe")
     code = (os.path.join(start, "Visual Studio Code", "Visual Studio Code.lnk"), "Code.exe")
     brave = (os.path.join(start, "Brave.lnk"), "brave.exe")
 
-    # Accueil: l'heure, la météo, la musique et ses paroles, et Discord à portée de doigt.
-    # Hors vocal, l'horloge reprend la place du salon. Sans musique, le lecteur prend aussi celle des paroles.
     home = [
         w("clock", 0, 0, 6, 3),
         in_voice(w("discord.voice", 0, 3, 6, 2, compact=True)),
@@ -186,8 +169,6 @@ def default():
         w("media.player", 6, 0, 10, 5),
         {**w("media.lyrics", 6, 5, 10, 5), "showWhen": {"path": "media.has", "op": "true"}},
     ]
-    # Discord et jeu: le salon et ses messages, les volumes de partie, la musique.
-    # Hors vocal, les messages prennent la place du salon, et le Casque celle de Quitter.
     game = [
         in_voice(w("discord.voice", 0, 0, 5, 6)),
         w("discord.channel", 5, 0, 6, 6),
@@ -202,7 +183,6 @@ def default():
         w("battery.list", 11, 8, 2, 2),
         w("clock", 13, 8, 3, 2),
     ]
-    # Musique: la pochette en grand, les paroles, le volume, l'heure, et Discord en petit
     music = [
         w("media.player", 0, 0, 7, 10, design="cover"),
         w("media.lyrics", 7, 0, 9, 6),
@@ -210,7 +190,6 @@ def default():
         w("clock", 7, 8, 5, 2),
         mic(12, 8), headset(14, 8),
     ]
-    # Travail: les sessions Claude et Codex, leur usage, les applis de dev, un minuteur de concentration
     work = [
         w("agents.sessions", 0, 0, 8, 6),
         w("agents.usage", 8, 0, 4, 4),
@@ -224,7 +203,6 @@ def default():
         w("media.player", 0, 8, 8, 2, design="bar"),
         w("notifications.list", 8, 6, 8, 4),
     ]
-    # Mixage: un curseur par canal (toucher l'icône coupe le canal), et les coupures les plus utiles en touches
     mixer = [
         slider(0, 0, "master", "core.master", "volume", 2, 10),
         slider(2, 0, "game", "core.game", "gamepad", 2, 10),
@@ -238,7 +216,6 @@ def default():
         w("slider", 10, 6, 6, 2, control="windows.volume", label="core.pc_sound", icon="volume"),
         discord_volume(10, 8, 6, 2),
     ]
-    # PC: les gestes Windows de tous les jours, l'état de la machine, et la musique
     pc = [
         w("slider", 0, 0, 2, 6, control="windows.volume", label="core.pc_sound", icon="volume"),
         key(2, 0, "core.lock", "lock", {"do": "windows.lock"}),

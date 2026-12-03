@@ -1,7 +1,5 @@
-// Discord: salon vocal (qui est là, qui parle), réglages par personne, messages de plusieurs salons avec images et aperçus de liens.
 const { html, hooks, state, editing, registerWidget, Icon, run, openSheet, t, locale, Empty } = window.DashHub;
 
-// état de la connexion: un titre, et ce qu'il faut faire
 const MESSAGES = {
   no_app: ["discord.discord_isnt_connected", "discord.connect_it_from_the_editor_on"],
   connecting: ["discord.connecting_to_discord_2", ""],
@@ -19,14 +17,13 @@ function Avatar({ m, size = 32 }) {
     : html`<span class="dv-avatar dv-initial" style=${style}>${(m.name || "?").slice(0, 1).toUpperCase()}</span>`;
 }
 
-/** Réglette large, à glisser au doigt. snap: une valeur qui accroche. */
 function Level({ value, max, snap, label, onSet }) {
   const [drag, setDrag] = hooks.useState(null);
   const shown = drag ?? value;
   const at = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
     const v = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * max);
-    return snap !== undefined && Math.abs(v - snap) <= max * 0.03 ? snap : v; // le volume normal accroche, pour le retrouver sans viser
+    return snap !== undefined && Math.abs(v - snap) <= max * 0.03 ? snap : v; 
   };
   return html`
     <div class="dm-row"><span class="dm-label">${label}</span><span class="dm-value">${shown} %</span></div>
@@ -45,7 +42,6 @@ const Toggle = ({ on, icon, iconOn, label, onClick }) => html`
     <${Icon} name=${on ? iconOn : icon} size=${24} />${label}
   </button>`;
 
-/** Une personne du salon. Pour soi: micro, sourdine et volumes. Pour les autres: leur volume et les couper pour soi. */
 function MemberSheet({ w, id }) {
   const d = state.value.discord ?? {};
   const m = (d.members ?? []).find((x) => x.id === id);
@@ -113,7 +109,6 @@ function Voice({ w }) {
 
 const hour = (iso) => (iso ? new Date(iso).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) : "");
 
-/** Image ou vidéo ouverte en grand. */
 function MediaSheet({ file }) {
   return html`
     <div class="dc-view">
@@ -149,7 +144,6 @@ function Attachments({ m }) {
       </div>`)}`;
 }
 
-/** Les messages d'un salon. Chaque salon a sa page, et reste calé sur son dernier message. */
 function Page({ chat, media }) {
   const list = hooks.useRef(null);
   const count = chat?.messages?.length ?? 0;
@@ -179,10 +173,9 @@ const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function Channel({ w }) {
   const d = state.value.discord ?? { status: "connecting" };
   const chats = state.value.discord_chat ?? {};
-  // plusieurs salons, de plusieurs serveurs: une page chacun, côte à côte. L'ancien réglage à un seul salon reste lu.
   const followed = [...(w.channels ?? []), ...(w.channel ? [{ value: w.channel, label: "" }] : [])];
   const many = followed.length > 1;
-  const named = new Set(followed.map((c) => c.group).filter(Boolean)).size > 1; // le serveur ne se montre que s'il aide à s'y retrouver
+  const named = new Set(followed.map((c) => c.group).filter(Boolean)).size > 1; 
   const [current, setCurrent] = hooks.useState(0);
   const at = Math.min(current, followed.length - 1);
   const track = hooks.useRef(null);
@@ -196,12 +189,10 @@ function Channel({ w }) {
     const i = Math.round(e.currentTarget.scrollLeft / (e.currentTarget.clientWidth || 1));
     if (i !== now.current) setCurrent(i);
   };
-  // la barre d'onglets suit le salon affiché
   hooks.useEffect(() => {
     const el = tabs.current, tab = el?.children[at];
     if (tab) el.scrollTo({ left: tab.offsetLeft - (el.clientWidth - tab.offsetWidth) / 2, behavior: reduced() ? "auto" : "smooth" });
   }, [at]);
-  // défilement automatique: il attend un tour complet après chaque geste, et se tait pendant l'édition
   hooks.useEffect(() => {
     if (w.rotate !== true || followed.length < 2) return;
     const every = Math.max(3, Number(w.every) || 10) * 1000;

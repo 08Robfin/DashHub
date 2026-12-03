@@ -1,7 +1,5 @@
-// Batteries, la plus faible en premier. En liste dans une grande tuile, en jauge en arc dans une petite.
 const { html, state, registerWidget, Icon, t, Empty } = window.DashHub;
 
-// arc de 240 degrés, ouvert vers le bas
 const ARC = "M13.6 71 A42 42 0 1 1 86.4 71";
 
 function Batteries() {

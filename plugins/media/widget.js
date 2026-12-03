@@ -1,29 +1,21 @@
-// Lecture en cours: lecteur, vue en grand avec paroles, widget paroles, et teinte de l'interface selon la pochette.
 const { html, hooks, effect, state, editing, ambient, now, registerWidget, Icon, run, openSheet, t, Empty } = window.DashHub;
 
 const clock = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, "0")}`;
 const artUrl = (m) => `/p/media/art?t=${encodeURIComponent(`${m.title}|${m.artist}`)}`;
 
-// Après un déplacement fait ici, on garde la position choisie jusqu'au prochain relevé du PC.
 let override = null;
 
-/**
- * Où en est le titre maintenant: le dernier relevé du PC, avancé du temps écoulé depuis.
- * Le relevé est daté (m.at), donc le résultat est juste même pour un écran qui vient de s'ouvrir.
- */
 function positionNow(m) {
   const base = override && override.key === `${m.title}|${m.at}` ? override : { pos: m.pos ?? 0, at: m.at ?? now() };
   const pos = m.playing ? base.pos + (now() - base.at) : base.pos;
   return Math.max(0, m.dur ? Math.min(m.dur, pos) : pos);
 }
 
-/** Position de lecture, rafraîchie à intervalle régulier pendant la lecture. */
 function usePosition(m, every = 1000) {
   const [, tick] = hooks.useState(0);
   hooks.useEffect(() => {
     if (!m.playing) return;
     let id = 0;
-    // le compteur se cale sur le changement de seconde du titre: un intervalle fixe glisse peu à peu et finit par sauter une seconde
     const arm = () => {
       id = setTimeout(() => { tick((n) => n + 1); arm(); }, every >= 1000 ? (1 - (positionNow(m) % 1)) * 1000 + 15 : every);
     };
@@ -76,7 +68,6 @@ function Art({ m, onClick, label }) {
   return onClick ? html`<button class="mp-artbtn" aria-label=${label} onClick=${onClick}>${img}</button>` : img;
 }
 
-/** Paroles, avec la ligne en cours mise en avant quand elles sont synchronisées. */
 function useLyrics(m) {
   const key = m.has ? `${m.title}|${m.artist}` : "";
   const [data, setData] = hooks.useState({ lines: [], synced: false, key: "" });
@@ -95,17 +86,13 @@ function Lines({ m, pos }) {
   const box = hooks.useRef(null);
   const inner = hooks.useRef(null);
   let current = -1;
-  // ligne par ligne, on affiche un peu en avance pour avoir le temps de lire. Mot par mot, on reste exact.
-  // m.offset: l'avance choisie dans les réglages, pour rattraper le temps que met le son à sortir
   const lead = (m.offset ?? 0) + (data.words ? 0 : 0.3);
   if (data.synced) for (let i = 0; i < data.lines.length; i++) if (data.lines[i][0] <= pos + lead) current = i;
   hooks.useEffect(() => {
     const line = inner.current?.children[Math.max(0, current)];
     if (!data.synced || !line || !box.current) return;
-    // la ligne en cours reste au milieu
     inner.current.style.transform = `translateY(${box.current.clientHeight / 2 - line.offsetTop - line.offsetHeight / 2}px)`;
   }, [current, data.key, data.synced]);
-  // sans minutage mot par mot, la ligne en cours s'allume quand même lettre par lettre, au rythme estimé du chant
   const sung = hooks.useMemo(() => (data.synced && current >= 0 ? karaoke(data.lines, current) : null), [data.key, data.synced, current]);
   if (data.loading) return html`<${Empty} icon="music" title=${t("media.looking_for_lyrics")} />`;
   if (!data.lines.length) {
@@ -121,8 +108,6 @@ function Lines({ m, pos }) {
     </div>`;
 }
 
-/** La ligne en cours prête pour Words: ses vrais mots minutés, ou, à défaut, des mots dont le moment est estimé:
- * la ligne est chantée à partir de son début, à un rythme d'à peu près 13 lettres par seconde, sans déborder sur la suivante. */
 function karaoke(lines, i) {
   const [start, text, words] = lines[i];
   if (words?.length) return lines[i];
@@ -141,19 +126,17 @@ function karaoke(lines, i) {
   return [start, text, timed];
 }
 
-/** La ligne en cours, lettre par lettre: chaque lettre s'allume en douceur pendant que son mot est chanté. */
 function Words({ m, line }) {
   const ref = hooks.useRef(null);
   hooks.useEffect(() => {
     let frame = 0;
-    const lit = []; // nombre de lettres déjà allumées dans chaque mot
+    const lit = []; 
     const paint = () => {
       const pos = positionNow(m) + (m.offset ?? 0);
       const words = ref.current?.children ?? [];
       line[2].forEach(([start, end, text], i) => {
         const p = pos >= end ? 1 : pos <= start ? 0 : (pos - start) / Math.max(0.05, end - start);
         const count = Math.ceil(p * text.trimEnd().length);
-        // on ne touche aux lettres que quand leur nombre change: la transition CSS fait le fondu
         if (words[i] && lit[i] !== count) {
           lit[i] = count;
           const letters = words[i].children;
@@ -175,7 +158,6 @@ function PlayerSheet({ w }) {
   const m = state.value.media ?? {};
   const [pos, jump] = usePosition(m, 250);
   if (!m.has) return html`<${Empty} icon="music" title=${t("media.nothing_playing")} hint=${t("media.play_something_on_spotify_or_in")} />`;
-  // immersif: la pochette, floutée et assombrie, sert de fond à toute la vue
   const immersive = w.immersive !== false;
   return html`
     <div class=${`ps${immersive ? " immersive" : ""}`}>
@@ -198,7 +180,6 @@ function Player({ w }) {
   const [pos, jump] = usePosition(m);
   if (!m.has) return html`<${Empty} icon="music" title=${t("media.nothing_playing")} hint=${t("media.play_something_on_spotify_or_in_2")} />`;
   const design = w.design || "ambient";
-  // au toucher de la pochette: la vue en grand, ou lecture et pause si elle est désactivée
   const tap = w.expand === false ? () => !editing.value && run(w, "media.toggle") : () => openSheet(PlayerSheet, { w });
   const seek = w.seek !== false && design !== "minimal" && design !== "art";
   return html`
@@ -225,7 +206,6 @@ function LyricsWidget() {
 registerWidget("media.player", Player);
 registerWidget("media.lyrics", LyricsWidget);
 
-// Teinte de l'interface: la couleur la plus vive de la pochette devient l'accent (le thème la garde sombre).
 let tinted = "";
 effect(() => {
   const m = state.value.media;
@@ -246,7 +226,7 @@ effect(() => {
     let r = 0, g = 0, b = 0, total = 0;
     for (let i = 0; i < px.length; i += 4) {
       const max = Math.max(px[i], px[i + 1], px[i + 2]), min = Math.min(px[i], px[i + 1], px[i + 2]);
-      const weight = (max - min) ** 2 + 1; // les pixels colorés comptent bien plus que les gris
+      const weight = (max - min) ** 2 + 1; 
       r += px[i] * weight; g += px[i + 1] * weight; b += px[i + 2] * weight; total += weight;
     }
     ambient.value = `rgb(${Math.round(r / total)} ${Math.round(g / total)} ${Math.round(b / total)})`;

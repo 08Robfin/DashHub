@@ -1,4 +1,3 @@
-"""Cœur de DashHub: charge les extensions, tient l'état, diffuse aux écrans, exécute les actions."""
 import asyncio
 import importlib.util
 import inspect
@@ -16,7 +15,7 @@ from .paths import DATA, PLUGINS, USER_PLUGINS, read_json, save_disabled, write_
 
 _depth = ContextVar("depth", default=0)
 _budget = ContextVar("budget", default=None)
-MAX_ACTIONS = 500  # par appui ou par lancement: une répétition de répétitions ne s'emballe pas
+MAX_ACTIONS = 500
 VARS = DATA / "vars.json"
 STATES = DATA / "states.json"
 
@@ -34,10 +33,9 @@ class Host:
         self.tasks = {}
         self.kicks = {}
         self.disabled = set(settings.get("disabled", []))
-        self.notify_sink = None  # l'extension notifications s'y branche
+        self.notify_sink = None
         self.http = None
 
-    # ----- extensions -----
 
     def discover(self):
         from .builtin import BUILTIN
@@ -59,7 +57,6 @@ class Host:
                     if isinstance(cls, type) and issubclass(cls, Plugin) and cls.__module__ == name:
                         self._add(cls, folder)
             except ImportError as e:
-                # une extension liée à un autre système (Windows seulement, par exemple) est simplement absente ici
                 print(f"Extension {folder.name} indisponible sur ce système: {e}", flush=True)
             except Exception:
                 print(f"Extension {folder.name} illisible:\n{traceback.format_exc()}", flush=True)
@@ -126,7 +123,7 @@ class Host:
                     if state is not None:
                         self.set_state(plugin.id, state)
                 except Exception as e:
-                    if plugin.error is None:  # une seule ligne dans le journal par panne
+                    if plugin.error is None:
                         print(f"{plugin.id}: {e!r}", flush=True)
                     plugin.error = str(e) or type(e).__name__
             try:
@@ -153,7 +150,7 @@ class Host:
         plugin = self.plugins[plugin_id]
         for f in plugin.settings:
             key = f["key"]
-            if key in values and not (f["kind"] == "secret" and values[key] == ""):  # secret vide: on garde l'ancien
+            if key in values and not (f["kind"] == "secret" and values[key] == ""):
                 plugin.config[key] = values[key]
         write_json(DATA / "plugins" / f"{plugin_id}.json", plugin.config)
         if self.enabled(plugin):
@@ -163,7 +160,6 @@ class Host:
 
     @staticmethod
     def _presets(plugin):
-        """Boutons préfaits: un par action qui a un libellé court, plus ceux que l'extension déclare."""
         out = []
         for key, (meta, _) in plugin.declared("action").items():
             if meta.get("short"):
@@ -206,7 +202,6 @@ class Host:
             out.append(entry)
         return {"plugins": out, "ops": OPS, "lang": i18n.current(), "languages": i18n.LANGUAGES}
 
-    # ----- état et diffusion -----
 
     def publish(self, event, data):
         for queue in self.clients:
@@ -222,7 +217,6 @@ class Host:
         write_json(VARS, self.state["vars"])
 
     def advance(self, widget):
-        """Bouton à états en boucle: passe à l'état suivant (0 est l'apparence par défaut)."""
         states = dict(self.state["states"])
         states[widget["id"]] = (states.get(widget["id"], 0) + 1) % (len(widget.get("rules") or []) + 1)
         self.set_state("states", states)
@@ -244,10 +238,8 @@ class Host:
         self.publish("deck", self.deck)
         self.kick()
 
-    # ----- actions -----
 
     async def run(self, actions):
-        """Exécute une liste d'actions. Renvoie celles que l'écran doit faire lui-même, et les erreurs."""
         out = {"client": [], "errors": []}
         depth = _depth.get()
         if depth > 8:
@@ -287,7 +279,7 @@ class Host:
             if budget is not None:
                 _budget.reset(budget)
         if depth == 0:
-            out["errors"] = list(dict.fromkeys(out["errors"]))  # une répétition ne répète pas la même erreur
+            out["errors"] = list(dict.fromkeys(out["errors"]))
             self.kick()
         return out
 
@@ -297,7 +289,6 @@ class Host:
         await fn(value=min(max(float(value), 0.0), 1.0), **params)
 
     def widget_may(self, widget, do):
-        """Un widget d'extension ne peut lancer que les actions de sa propre extension."""
         return do in self.actions and do.split(".")[0] == widget["type"].split(".")[0]
 
 

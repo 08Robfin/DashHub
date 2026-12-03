@@ -1,8 +1,3 @@
-"""Claude Code et Codex: état des sessions (travaille, attend une permission, a terminé) et niveaux d'usage.
-
-Les agents transmettent leurs demandes de permission par un hook local (voir install.py).
-Les fichiers de session Codex complètent l'état des conversations et les niveaux d'usage.
-"""
 import asyncio
 import glob
 import json
@@ -25,11 +20,11 @@ from .install import AGENTS, change_hooks, hook_status
 
 LOCAL = {"127.0.0.1", "::1"}
 ORDER = ["approval", "waiting", "error", "working", "done", "idle", "ended"]
-KEEP = 12 * 3600  # a session and its history stay this long after their last change, unless removed from the Hub
+KEEP = 12 * 3600
 NAMES = {"claude": "Claude", "codex": "Codex", "copilot": "Copilot", "gemini": "Gemini", "cursor": "Cursor",
          "muse": "Muse", "antigravity": "Antigravity", "opencode": "OpenCode", "amp": "Amp", "hermes": "Hermes"}
 APPROVAL_TIMEOUT = 45
-MAX_DIFFS = 200  # full diffs kept in memory (a few hundred KB in practice, 12 MB at worst), the oldest go first
+MAX_DIFFS = 200
 CODEX_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$", re.I)
 CLAUDE_EVENTS = {
     "SessionStart": "idle", "UserPromptSubmit": "working", "PreToolUse": "working", "PostToolUse": "working",
@@ -46,7 +41,6 @@ def project_of(cwd):
 
 
 def what(event):
-    """Résumé court de ce que l'outil veut faire, pour l'afficher à côté de la demande de permission."""
     tool, args = event.get("tool_name", ""), event.get("tool_input") or {}
     if not isinstance(args, dict):
         return str(tool)
@@ -60,7 +54,7 @@ class Agents(Plugin):
     icon = "bot"
     description = "agents.live_sessions_permission_requests_and_usage"
     interval = 5
-    always = True  # pour prévenir même si l'écran vient de se reconnecter
+    always = True
     settings = [
         field("notify_approval", "agents.alert_me_when_a_session_needs", kind="bool", default=True, quick=True),
         field("notify_done", "agents.alert_me_when_a_session_finishes", kind="bool", default=True, quick=True),
@@ -78,18 +72,18 @@ class Agents(Plugin):
     async def start(self):
         self.sessions = {}
         self.pending = {}
-        self.diffs = OrderedDict()  # id -> full diff, sent only when a step is opened
-        self.files = {}      # fichier de session Codex -> position de lecture
+        self.diffs = OrderedDict()
+        self.files = {}
         self.codex_usage = (0, None)
         self.codex_resets = []
         self.codex_lock = asyncio.Lock()
         self.codex_read_at, self.codex_task = 0, None
-        self.codex_parents = {}  # fichier de session Codex -> session parente quand c'est un sous-agent
-        self.briefs = {}  # session -> descriptions des sous-agents demandés, en attente de leur démarrage
-        self.transcripts = {}  # session Claude -> fichier de sa conversation, pour lire son titre
-        self.titled = {}  # session -> dernière lecture du titre
-        self.sub_files = {}  # (agent, session, sous-agent) -> fichier de sa conversation, jamais publié
-        self.codex_titles = (0, {})  # date de session_index.jsonl, id -> nom donné par Codex
+        self.codex_parents = {}
+        self.briefs = {}
+        self.transcripts = {}
+        self.titled = {}
+        self.sub_files = {}
+        self.codex_titles = (0, {})
         self.store = self.data_dir / "agents.json"
         self.claude_usage = read_json(self.store, {})
         self.hooked = set()
@@ -118,7 +112,6 @@ class Agents(Plugin):
                 *[("POST", agent, self.agent_hook) for agent in AGENTS],
                 *[("POST", f"{agent}-approval", self.approval_hook) for agent in APPROVERS]]
 
-    # ----- sessions -----
 
     def _set(self, session, status, detail="", quiet=False):
         if (session["status"], session["detail"]) == (status, detail):
@@ -144,7 +137,6 @@ class Agents(Plugin):
         session["log"] = (session.get("log", []) + [{"t": round(time.time()), **entry}])[-40:]
 
     def _edit(self, session, file, lines, by=None):
-        """One file change: +N -M in the steps, the full diff kept aside until someone opens it."""
         added, removed, text, cut = edits.summary(lines)
         name = os.path.basename(file.replace("\\", "/").rstrip("/")) or file
         diff_id = uuid.uuid4().hex[:16]
@@ -156,7 +148,6 @@ class Agents(Plugin):
                             **({"by": by} if by else {})})
 
     def _sub(self, session, sub_id, kind, name=""):
-        """A sub-agent of the session, created on first sight. The list only exists once a session has one."""
         subs = session.setdefault("subagents", {})
         sub = subs.get(sub_id)
         if sub is None:
@@ -174,7 +165,6 @@ class Agents(Plugin):
         self._log(session, {"status": "sub", "text": self.t("agents.subagent_done_name", name=sub["name"] or sub["type"])})
 
     def _claude_title(self, key, s):
-        """The name Claude gave the session (the app's title or /rename), read at most once a minute."""
         path = self.transcripts.get(key)
         if not path or time.time() - self.titled.get(key, 0) < 60:
             return
@@ -201,13 +191,11 @@ class Agents(Plugin):
             s["title"] = title.strip()[:120]
 
     def _claude_sub(self, s, e, name):
-        """Claude marks every hook fired inside a sub-agent with agent_id. Returns the sub-agent, or None for the session itself."""
         sub_id = e.get("agent_id")
         key = (s["agent"], s["id"])
         if not isinstance(sub_id, str) or not sub_id:
             args = e.get("tool_input")
             if name == "PreToolUse" and e.get("tool_name") in ("Agent", "Task") and isinstance(args, dict):
-                # what the sub-agent was asked, matched to it when it starts
                 self.briefs.setdefault(key, []).append((str(args.get("subagent_type") or ""), str(args.get("description") or "")[:120]))
                 del self.briefs[key][:-8]
             return None
@@ -233,7 +221,6 @@ class Agents(Plugin):
         return sub
 
     async def dismiss(self, req):
-        """Removes a session from the list. It comes back on its next event, with a fresh history."""
         origin = req.headers.get("Origin")
         if origin and origin != f"http://{req.host}":
             raise web.HTTPForbidden()
@@ -246,7 +233,7 @@ class Agents(Plugin):
             raise web.HTTPBadRequest()
         for pending in self.pending.values():
             if pending["key"] == key and not pending["answer"].done():
-                pending["answer"].set_result("defer")  # the agent asks in its own window instead
+                pending["answer"].set_result("defer")
         gone = self.sessions.pop(key, None)
         for sub_key in [k for k in self.sub_files if k[:2] == key]:
             del self.sub_files[sub_key]
@@ -255,14 +242,13 @@ class Agents(Plugin):
         self._emit()
         return web.json_response({"ok": bool(gone)})
 
-    # ----- Codex quota resets: stored on the account, read and used through the local app-server -----
 
     async def _codex_read(self):
         self.codex_read_at = time.time()
         result = await codex_app.call("account/rateLimits/read")
         limits = result.get("rateLimits") or {}
         credits = limits.get("credits") or {}
-        self._codex_limits({  # same shape as the session files
+        self._codex_limits({
             "plan_type": limits.get("planType"),
             "credits": {"has_credits": credits.get("hasCredits"), "unlimited": credits.get("unlimited"), "balance": credits.get("balance")},
             **{slot: {"used_percent": w["usedPercent"], "window_minutes": w.get("windowDurationMins"), "resets_at": w.get("resetsAt")}
@@ -276,7 +262,6 @@ class Agents(Plugin):
         self._emit()
 
     async def codex_limits(self, req):
-        """Fresh Codex levels and the resets the account holds. Only asked when the usage view opens."""
         async with self.codex_lock:
             try:
                 await self._codex_read()
@@ -285,7 +270,6 @@ class Agents(Plugin):
         return web.json_response({"resets": self.codex_resets})
 
     async def codex_reset(self, req):
-        """Uses one stored reset: both Codex windows go back to zero. Only on a confirmed tap in the usage view."""
         origin = req.headers.get("Origin")
         if req.content_type != "application/json" or (origin and origin != f"http://{req.host}"):
             raise web.HTTPForbidden()
@@ -306,7 +290,6 @@ class Agents(Plugin):
         return web.json_response({"outcome": outcome, "resets": self.codex_resets})
 
     async def subagent(self, req):
-        """A sub-agent's conversation, read from its own file. Only files DashHub found itself are served."""
         q = req.query
         path = self.sub_files.get((q.get("agent", ""), q.get("id", ""), q.get("sub", "")))
         if not path:
@@ -336,7 +319,7 @@ class Agents(Plugin):
         for key, session in self.sessions.items():
             requests = approvals.get(key)
             if not requests and not session.get("log"):
-                continue  # opened and nothing done yet: often a short run another program started
+                continue
             if requests:
                 session = {**session, "status": "approval", "detail": requests[0]["tool"],
                            "approvals": [request["id"] for request in requests]}
@@ -357,7 +340,6 @@ class Agents(Plugin):
         self.publish({r["id"]: r for requests in approvals.values() for r in requests}, part="approvals")
         self.publish(state)
 
-    # ----- Live requests: the decision only answers the waiting hook -----
 
     async def approval_hook(self, req):
         if req.remote not in LOCAL or req.headers.get("Origin"):
@@ -449,7 +431,6 @@ class Agents(Plugin):
             "id": sid, "agent": agent, "project": "Session", "status": "idle", "detail": "", "since": time.time(),
         })
 
-    # ----- Hooks: every agent arrives with Claude's field names (see approval_hook.normalize) -----
 
     async def agent_hook(self, req):
         if req.remote not in LOCAL or req.headers.get("Origin"):
@@ -470,7 +451,7 @@ class Agents(Plugin):
         if not isinstance(sid, str) or not sid or len(sid) > 2048 or not name:
             return
         if str(e.get("entrypoint") or "").startswith("sdk"):
-            return  # Claude run by another program (Agent SDK, claude -p): nobody to show it to
+            return
         key = (agent, sid)
         if name == "SessionEnd":
             for pending in self.pending.values():
@@ -478,7 +459,7 @@ class Agents(Plugin):
                     pending["answer"].set_result("defer")
             ended = self.sessions.get(key)
             self.briefs.pop(key, None)
-            if ended and ended.get("log"):  # keep what it did until it is removed from the Hub
+            if ended and ended.get("log"):
                 for sub in ended.get("subagents", {}).values():
                     self._sub_done(ended, sub)
                 self._set(ended, "ended", quiet=True)
@@ -519,7 +500,6 @@ class Agents(Plugin):
             self._emit()
 
     async def claude_statusline(self, req):
-        """Reçoit les données de la ligne d'état de Claude Code, qui contiennent les niveaux d'usage."""
         if req.remote not in LOCAL:
             raise web.HTTPForbidden()
         try:
@@ -527,7 +507,7 @@ class Agents(Plugin):
         except ValueError:
             raise web.HTTPBadRequest()
         usage = {}
-        for window, w in (limits.items() if isinstance(limits, dict) else ()):  # five_hour, seven_day, and any model window
+        for window, w in (limits.items() if isinstance(limits, dict) else ()):
             if isinstance(w, dict) and "used_percentage" in w and w.get("resets_at"):
                 usage[window] = {"pct": round(float(w["used_percentage"])), "resets_at": int(w.get("resets_at") or 0)}
         if usage and usage != self.claude_usage:
@@ -536,15 +516,12 @@ class Agents(Plugin):
             self._emit()
         return web.json_response({"ok": True})
 
-    # ----- Codex: fichiers de session -----
 
     def _codex(self):
         home = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
         now = time.time()
-        # une session reste dans le dossier du jour où elle a commencé, même reprise des semaines plus tard
         paths = glob.glob(os.path.join(home, "sessions", "*", "*", "*", "rollout-*.jsonl"))
         if self.codex_usage[1] is None and paths:
-            # la date du fichier ne suit pas toujours la dernière écriture: on lit les plus récents et on garde le relevé le plus récent
             for path in sorted(paths, key=lambda p: os.path.getmtime(p) if os.path.exists(p) else 0)[-6:]:
                 self._codex_last_limits(path)
         for path in paths:
@@ -555,7 +532,7 @@ class Agents(Plugin):
             if now - mtime > 12 * 3600:
                 continue
             first = path not in self.files
-            offset = self.files.get(path, max(0, size - 400_000))  # première lecture: la fin du fichier suffit
+            offset = self.files.get(path, max(0, size - 400_000))
             if size < offset:
                 offset = 0
             if size == offset:
@@ -563,17 +540,17 @@ class Agents(Plugin):
             with open(path, "rb") as f:
                 f.seek(offset)
                 chunk = f.read()
-            end = chunk.rfind(b"\n") + 1  # on ne consomme que des lignes complètes
+            end = chunk.rfind(b"\n") + 1
             self.files[path] = offset + end
             lines = chunk[:end].split(b"\n")
             if first and offset:
-                lines = lines[1:]  # première ligne sans doute coupée
+                lines = lines[1:]
             filename = os.path.basename(path).removesuffix(".jsonl")
             match = CODEX_ID.search(filename)
             key = ("codex", match.group().lower() if match else filename)
             parent = self._codex_parent(path)
             sub = None
-            if parent:  # a sub-agent writes its own file: its work goes to the session that started it
+            if parent:
                 key = ("codex", parent["id"])
             s = self.sessions.get(key) or {"id": key[1], "agent": "codex", "project": "Codex", "status": "idle", "detail": "", "since": mtime}
             if parent:
@@ -621,14 +598,13 @@ class Agents(Plugin):
                 if s["project"] == "Codex":
                     s["project"] = self._codex_project(path)
                 if first:
-                    s["since"] = mtime  # une vieille session ne doit pas paraître active au démarrage
+                    s["since"] = mtime
                 self.sessions[key] = s
         titles = self._codex_names(home)
         for (agent, sid), s in self.sessions.items():
             if agent == "codex" and titles.get(sid):
                 s["title"] = titles[sid]
         for (agent, _), s in self.sessions.items():
-            # l'appli fermée en plein travail ne l'écrit pas: sans activité depuis dix minutes, on considère la session au repos
             if agent == "codex" and s["status"] == "working" and now - s["since"] > 600:
                 s["status"] = "idle"
 
@@ -643,7 +619,6 @@ class Agents(Plugin):
             return "Codex"
 
     def _codex_names(self, home):
-        """Thread names Codex keeps in session_index.jsonl (the last line for an id wins), read again only when it changes."""
         index = os.path.join(home, "session_index.jsonl")
         try:
             mtime = os.path.getmtime(index)
@@ -663,7 +638,6 @@ class Agents(Plugin):
         return self.codex_titles[1]
 
     def _codex_parent(self, path):
-        """The session that spawned this file's thread, when it is a sub-agent (source subagent.thread_spawn)."""
         if path not in self.codex_parents:
             found = None
             try:
@@ -682,7 +656,6 @@ class Agents(Plugin):
         return self.codex_parents[path]
 
     def _codex_last_limits(self, path):
-        """Les derniers niveaux d'usage connus, même si Codex n'a pas servi depuis des heures: la limite de la semaine vaut encore."""
         try:
             with open(path, "rb") as f:
                 f.seek(max(0, os.path.getsize(path) - 400_000))
@@ -720,7 +693,6 @@ class Agents(Plugin):
     async def poll(self):
         if self.config.get("codex", True):
             self._codex()
-            # the account's levels and resets: one short app-server run every half hour, nothing in between
             if time.time() - self.codex_read_at > 1800 and codex_app.executable():
                 self.codex_read_at = time.time()
                 self.codex_task = asyncio.create_task(self._codex_refresh())

@@ -1,12 +1,11 @@
-"""Requêtes HTTP: appeler une adresse depuis un bouton, garder la réponse, l'utiliser dans un Si ou dans la requête suivante."""
 import json
 
 from dashhub.api import Plugin, action, field
 from dashhub.logic import render, resolve
 
 METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
-KEEP_TEXT = 10_000  # shortcut: le texte brut gardé est tronqué, pour ne pas renvoyer une grosse page à chaque écran
-KEEP_JSON = 200_000  # au-delà, le JSON n'est pas gardé en entier: demander un chemin pour n'en garder qu'une valeur
+KEEP_TEXT = 10_000
+KEEP_JSON = 200_000
 
 NAME_HELP = "http.after_sending_the_response_is_available"
 
@@ -21,7 +20,6 @@ class Http(Plugin):
         self.values = {}
 
     async def _call(self, method, url, headers, body, name="", path=""):
-        """Envoie la requête. Avec un nom, garde la réponse sous http.<nom> et ne lève jamais d'erreur de réponse."""
         state = self.host.state
         url, headers, body, path = (render(x, state) if x else "" for x in (url, headers, body, path))
         try:

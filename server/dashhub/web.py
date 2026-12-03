@@ -1,8 +1,3 @@
-"""Serveur web de DashHub.
-
-Seuls le Hub et ce PC peuvent s'y connecter. L'éditeur et tout ce qui modifie
-la configuration ne répondent qu'en local (127.0.0.1).
-"""
 import asyncio
 import ipaddress
 import json
@@ -23,7 +18,7 @@ from .paths import ICONS, LOG, WEB, free_port, load_settings, local_ip, port_fre
 
 if sys.platform == "win32":
     from .builtin.windows import app_icon, browse_program, installed_apps, process_list, running_apps
-else:  # le choix d'applis et leurs icônes ne sont proposés que sous Windows
+else:
     def app_icon(*_):
         return None
 
@@ -40,7 +35,7 @@ else:  # le choix d'applis et leurs icônes ne sont proposés que sous Windows
         return []
 
 LOCAL = {"127.0.0.1", "::1"}
-PC_ONLY = {"/edit", "/setup", "/app"}  # éditeur et assistant: ce PC seulement
+PC_ONLY = {"/edit", "/setup", "/app"}
 RESTART = "restart"
 VIRTUAL = re.compile(r"vEthernet|WSL|Hyper-V|VirtualBox|VMware|Loopback|docker|veth|virbr", re.I)
 ICON_TYPES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
@@ -58,10 +53,10 @@ def guard(settings):
         local = req.remote in LOCAL
         if not local and req.remote != settings["hub_ip"]:
             raise web.HTTPForbidden()
-        if req.host not in hosts:  # contre le DNS rebinding
+        if req.host not in hosts:
             raise web.HTTPForbidden()
         origin = req.headers.get("Origin")
-        if origin and origin.removeprefix("http://") not in hosts:  # contre une page web tierce ouverte sur ce PC
+        if origin and origin.removeprefix("http://") not in hosts:
             raise web.HTTPForbidden()
         if req.method != "GET" and not origin and req.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
             raise web.HTTPForbidden()
@@ -87,7 +82,6 @@ def _sse(event, data):
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n".encode()
 
 
-# ---------- Écran (Hub et PC) ----------
 
 @routes.get("/")
 async def hub_page(_):
@@ -103,18 +97,18 @@ async def events(req):
     host.clients.add(queue)
     host.kick()
     try:
-        await resp.write(_sse("time", time.time()))  # l'heure de ce PC: l'écran cale son horloge dessus
-        index = WEB / "index.html"  # la date de compilation: l'écran se recharge quand elle change
+        await resp.write(_sse("time", time.time()))
+        index = WEB / "index.html"
         await resp.write(_sse("build", index.stat().st_mtime if index.exists() else 0))
         await resp.write(_sse("deck", host.deck) + _sse("state", host.state))
         while True:
             try:
                 event, data = await asyncio.wait_for(queue.get(), 20)
-                if event is None:  # arrêt du serveur
+                if event is None:
                     break
                 await resp.write(_sse(event, data))
             except asyncio.TimeoutError:
-                await resp.write(_sse("time", time.time()))  # garde la connexion ouverte et recale l'horloge de l'écran
+                await resp.write(_sse("time", time.time()))
     except (ConnectionResetError, asyncio.CancelledError):
         pass
     finally:
@@ -124,7 +118,7 @@ async def events(req):
 
 @routes.get("/api/ping")
 async def ping(_):
-    return web.Response(text="ok", headers=NO_CACHE)  # le Hub vérifie ici que le PC répond encore
+    return web.Response(text="ok", headers=NO_CACHE)
 
 
 @routes.get("/api/manifest")
@@ -134,7 +128,6 @@ async def manifest(req):
 
 @routes.post("/api/press/{wid}")
 async def press(req):
-    """?gesture=tap|hold|double (ou l'ancien ?hold=1). Un geste sans actions à lui lance celles de l'appui court."""
     host, widget = _host(req), _widget(req)
     gesture = req.query.get("gesture") or ("hold" if req.query.get("hold") else "tap")
     if gesture == "tap" and widget.get("cycle"):
@@ -154,7 +147,6 @@ async def control(req):
 
 @routes.post("/api/tap/{wid}")
 async def tap(req):
-    """Toucher l'icône d'un curseur lance l'action associée au contrôle (couper le son, en général)."""
     host, widget = _host(req), _widget(req)
     entry = host.controls.get(widget.get("control"))
     if not entry or not entry[0].get("tap"):
@@ -195,11 +187,9 @@ async def extension_route(req):
     raise web.HTTPNotFound()
 
 
-# ---------- Éditeur et assistant (ce PC seulement) ----------
 
 @routes.get("/app")
 async def app_entry(_):
-    """Ce qu'ouvre la fenêtre de l'appli: l'assistant au premier lancement, l'éditeur ensuite."""
     raise web.HTTPFound("/edit" if raw_settings()["onboarded"] else "/setup")
 
 
@@ -221,7 +211,6 @@ def _ipv4(value):
 
 
 def _interfaces():
-    """Les adresses IPv4 de ce PC sur un réseau local (sans la boucle locale ni les adresses de secours)."""
     out = []
     for name, addrs in psutil.net_if_addrs().items():
         for a in addrs:
@@ -244,7 +233,6 @@ async def get_settings(req):
 
 @routes.put("/api/admin/settings")
 async def put_settings(req):
-    """Enregistre les réglages. Ceux qui touchent au réseau du serveur demandent un redémarrage (renvoyé dans restart)."""
     body = await req.json()
     app, running = req.app, req.app["settings"]
     patch, errors = {}, []
@@ -276,11 +264,10 @@ async def put_settings(req):
     if "language" in patch:
         i18n.set_language(saved["language"])
         if not saved["onboarded"]:
-            # pendant l'assistant, les pages sont encore celles par défaut: on les recrée dans la langue choisie
             _host(req).set_deck(deck.default())
-        _host(req).publish("manifest", {})  # les écrans rechargent leurs textes
+        _host(req).publish("manifest", {})
     if "hub_ip" in patch and patch["hub_ip"] != running["hub_ip"]:
-        running["hub_ip"] = patch["hub_ip"]  # le filtre d'accès lit cette valeur à chaque requête
+        running["hub_ip"] = patch["hub_ip"]
         app["cast"].stop()
         app["cast"] = CastKeeper(running["hub_ip"], running["hub_url"])
         app["cast"].start()
@@ -292,7 +279,6 @@ async def put_settings(req):
 
 @routes.post("/api/admin/restart")
 async def restart_route(req):
-    """Relance le serveur dans le même processus (nouveau port, nouvelle adresse). Répond avant de s'arrêter."""
     req.app["exit"] = RESTART
     asyncio.get_running_loop().call_later(0.3, req.app["stop"].set)
     return web.json_response({"ok": True, "port": raw_settings()["port"]})
@@ -324,7 +310,6 @@ async def discover_route(_):
 
 @routes.post("/api/admin/cast")
 async def cast_route(req):
-    """recast ou uncast sur le Hub enregistré, ou essai sur une autre adresse (pendant l'assistant)."""
     body = await req.json()
     app = req.app
     if body.get("hub_ip") and body["hub_ip"] != app["settings"]["hub_ip"]:
@@ -430,7 +415,6 @@ async def processes(_):
 
 @routes.post("/api/admin/browse")
 async def browse(_):
-    """Ouvre la fenêtre Windows de choix de fichier sur ce PC et renvoie le programme choisi."""
     path = await asyncio.to_thread(browse_program)
     return web.json_response({"path": path, "process": os.path.basename(path) if path and path.lower().endswith(".exe") else ""})
 
@@ -452,10 +436,8 @@ async def upload_icon(req):
     return web.json_response({"name": name})
 
 
-# ---------- Démarrage ----------
 
 def _announce(app, event):
-    """Prévient l'appli de bureau qui a lancé le serveur (une ligne JSON sur la sortie standard)."""
     if not app["managed"]:
         return
     running = app["settings"]
@@ -465,10 +447,6 @@ def _announce(app, event):
 
 
 def _listen_stdin(state):
-    """Commandes de l'appli de bureau: recast, uncast, quit. Fin de l'entrée standard = l'appli est partie: on s'arrête.
-
-    state["app"] et state["loop"] suivent le serveur en cours, qui change à chaque redémarrage sur place.
-    """
     def handle(command):
         app = state["app"]
         if command in ("recast", "uncast"):
@@ -488,13 +466,11 @@ def _listen_stdin(state):
 
 
 async def _close_streams(app):
-    """Termine les flux d'événements ouverts: sinon l'arrêt attend qu'ils se ferment d'eux-mêmes (jusqu'à une minute)."""
     for queue in list(app["host"].clients):
         queue.put_nowait((None, None))
 
 
 def _on_power(app, loop, event):
-    """Veille ou arrêt: le Hub passe à l'horloge de nuit sans alerte. Réveil: on revérifie le cast tout de suite."""
     if event == "sleep":
         loop.call_soon_threadsafe(app["host"].publish, "power", {"state": "sleep"})
     else:
@@ -502,8 +478,6 @@ def _on_power(app, loop, event):
 
 
 async def _watch_address(app):
-    """Adresse automatique: au démarrage de Windows le réseau arrive parfois après DashHub, et le DHCP peut la changer.
-    Quand elle change, le serveur redémarre sur place avec la bonne, et le Hub est remis dessus."""
     while True:
         await asyncio.sleep(10)
         if raw_settings()["pc_ip"] not in ("", "auto"):
@@ -554,17 +528,15 @@ async def _run(state):
     i18n.set_language(settings["language"])
     app = make_app(settings, state["managed"])
     app["loop"] = asyncio.get_running_loop()
-    # après un redémarrage avec une nouvelle adresse, le Hub affiche encore l'ancienne page: on la recharge
     app["recast"] = state.get("hub_url") not in (None, settings["hub_url"])
     state["hub_url"] = settings["hub_url"]
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
     try:
-        # 0.0.0.0: le démarrage ne plante pas si l'IP n'est pas encore attribuée au login. Le filtre est dans guard().
         await web.TCPSite(runner, "0.0.0.0", settings["port"]).start()
     except OSError:
         await runner.cleanup()
-        port = free_port()  # port pris entre-temps par une autre appli: on en change plutôt que de ne pas démarrer
+        port = free_port()
         print(f"Port {settings['port']} occupé, passage au port {port}.", flush=True)
         save_settings({"port": port})
         return RESTART
@@ -582,10 +554,6 @@ async def _run(state):
 
 
 def serve(managed=False):
-    """Lance le serveur, et le relance sur place quand les réglages réseau changent.
-
-    managed: lancé par l'appli de bureau, qui lit les annonces sur la sortie standard et envoie ses commandes sur l'entrée.
-    """
     state = {"managed": managed}
     while True:
         try:

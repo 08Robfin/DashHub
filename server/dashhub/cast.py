@@ -1,10 +1,8 @@
-"""Affichage sur le Nest Hub: met la page par Cast, la remet si elle disparaît, et trouve les appareils du réseau."""
 import os
 import threading
 import time
 import traceback
 
-# Pillow charge numpy s'il est installé, et numpy réserve des centaines de Mo par cœur. Un seul fil suffit ici.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import pychromecast  # noqa: E402
@@ -12,11 +10,10 @@ from pychromecast.controllers.dashcast import DashCastController  # noqa: E402
 from pychromecast.discovery import discover_chromecasts  # noqa: E402
 
 DASHCAST_ID = "84912283"
-CHECK_EVERY = 30  # secondes
+CHECK_EVERY = 30
 
 
 def discover(timeout=5):
-    """Les appareils Cast du réseau local, les Nest Hub (écran tactile) en premier."""
     devices, browser = discover_chromecasts(timeout=timeout)
     browser.stop_discovery()
     found = [{"name": d.friendly_name, "model": d.model_name or "", "ip": d.host, "hub": "hub" in (d.model_name or "").lower()}
@@ -25,7 +22,6 @@ def discover(timeout=5):
 
 
 def _drop(dev):
-    """Ferme une connexion au Hub sans attendre: disconnect lève une erreur quand il ne peut pas attendre la fin."""
     try:
         dev.disconnect(timeout=0)
     except Exception:
@@ -33,7 +29,6 @@ def _drop(dev):
 
 
 class CastKeeper:
-    """Garde la page affichée sur le Hub, dans un fil à part (pychromecast est bloquant)."""
 
     def __init__(self, hub_ip, hub_url):
         self.hub_ip = hub_ip
@@ -46,7 +41,6 @@ class CastKeeper:
         self.lock = threading.Lock()
 
     def start(self, force=False):
-        """force: recharger la page même si le Hub l'affiche déjà (l'adresse du serveur a changé)."""
         self.force_first = force
         if self.hub_ip:
             threading.Thread(target=self._loop, daemon=True, name="cast").start()
@@ -58,7 +52,6 @@ class CastKeeper:
             _drop(self.dev)
 
     def _device(self):
-        """Une seule connexion au Hub, gardée ouverte: en recréer une à chaque tour faisait fuir la mémoire."""
         dev = self.dev
         if dev is None or not dev.socket_client.is_connected:
             if dev is not None:
@@ -69,13 +62,11 @@ class CastKeeper:
         return dev
 
     def cast(self, force=False):
-        """Met la page sur le Hub. Sans force, ne fait rien si elle y est déjà. Renvoie True si tout s'est bien passé."""
         with self.lock:
             try:
                 dev = self._device()
                 showing = dev.status is not None and dev.status.app_id == DASHCAST_ID
                 if force and showing:
-                    # une fois la page chargée, DashCast n'écoute plus: il faut le fermer pour recharger
                     dev.quit_app()
                     time.sleep(3)
                 if force or not showing:
@@ -86,7 +77,7 @@ class CastKeeper:
                 return True
             except Exception as e:
                 self.dev = None
-                if self.last_error != str(e):  # une seule ligne dans le journal par panne
+                if self.last_error != str(e):
                     print(f"cast: {traceback.format_exc()}", flush=True)
                 self.last_error = str(e) or type(e).__name__
                 return False
@@ -96,7 +87,7 @@ class CastKeeper:
         return self.cast(force=True)
 
     def uncast(self):
-        self.auto = False  # sinon la boucle remettrait la page 30 s plus tard
+        self.auto = False
         with self.lock:
             try:
                 self._device().quit_app()
@@ -106,13 +97,12 @@ class CastKeeper:
                 return False
 
     def _loop(self):
-        time.sleep(2)  # le temps que le serveur écoute
+        time.sleep(2)
         force = getattr(self, "force_first", False)
         while not self.stopped:
             ok = True
             if self.auto:
                 ok = self.cast(force=force)
-                force = force and not ok  # on insiste tant que le rechargement forcé n'a pas abouti
-            # Hub injoignable (réseau pas encore prêt au démarrage, par exemple): on réessaie plus vite
+                force = force and not ok
             self.wake.wait(CHECK_EVERY if ok else 10)
             self.wake.clear()

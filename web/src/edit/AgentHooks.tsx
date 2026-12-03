@@ -4,7 +4,6 @@ import { Icon } from "../core/icons";
 import { api } from "../core/store";
 import { Switch } from "./ui";
 
-// approve: permission requests can be answered from DashHub. next: what to do once the hooks are written.
 const RESTART = "hooks.restart_name_to_load_the_hooks";
 const AGENTS = [
   { id: "claude", name: "Claude Code", icon: "bot", approve: true, next: "hooks.start_a_new_claude_code_session" },

@@ -62,7 +62,6 @@
   font-size: calc(13px * var(--ts, 1));
 }
 
-/* une ligne suit le doigt quand on la balaie, puis revient ou s'en va */
 .nl-item {
   touch-action: pan-y;
   transition: transform 260ms var(--ease), opacity 260ms var(--ease);

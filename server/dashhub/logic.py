@@ -1,11 +1,9 @@
-"""Variables, conditions et modèles de texte. La même logique existe côté interface (web/src/core/logic.ts)."""
 import re
 
 OPS = ["true", "false", "==", "!=", ">", "<", ">=", "<=", "contains"]
 
 
 def resolve(state, path):
-    """Lit une variable par son chemin, par exemple "discord.mute"."""
     node = state
     for part in str(path).split("."):
         if isinstance(node, dict):
@@ -42,13 +40,11 @@ def test(state, path, op, value=None):
 
 
 def test_all(state, conds, join="and"):
-    """Plusieurs conditions: toutes vraies ("and") ou au moins une ("or"). Sans condition: faux."""
     results = [test(state, c.get("path", ""), c.get("op", "true"), c.get("value")) for c in conds or [] if isinstance(c, dict)]
     return bool(results) and (any(results) if join == "or" else all(results))
 
 
 def convert(value):
-    """Valeur d'une variable: "true" et "false" deviennent des booléens, un nombre devient un nombre."""
     if not isinstance(value, str):
         return value
     text = value.strip()
@@ -62,7 +58,6 @@ def convert(value):
 
 
 def render(template, state):
-    """Remplace {chemin.de.variable} dans un texte."""
     def sub(m):
         v = resolve(state, m.group(1))
         return "" if v is None else str(v)

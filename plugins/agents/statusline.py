@@ -1,13 +1,9 @@
-"""Ligne d'état pour Claude Code: transmet les niveaux d'usage à DashHub et affiche une ligne courte.
-
-Claude Code lance ce script et lui donne un JSON sur l'entrée standard. Le port de DashHub est en argument.
-"""
 import json
 import sys
 import urllib.request
 from pathlib import Path
 
-try:  # le libellé de la semaine suit la langue de DashHub, en français si le noyau est introuvable
+try:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "server"))
     from dashhub import i18n, paths
 
@@ -22,7 +18,7 @@ try:
     request = urllib.request.Request(f"http://127.0.0.1:{port}/p/agents/statusline", raw.encode("utf-8"), {"Content-Type": "application/json"})
     urllib.request.urlopen(request, timeout=1)
 except Exception:
-    pass  # DashHub éteint: la ligne d'état s'affiche quand même
+    pass
 
 try:
     data = json.loads(raw)

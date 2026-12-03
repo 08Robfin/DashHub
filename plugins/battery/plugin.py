@@ -1,4 +1,3 @@
-"""Batteries des appareils sans fil: Bluetooth (Windows), Logitech (G HUB), manettes Xbox et PlayStation 5."""
 import asyncio
 import ctypes
 import re
@@ -12,7 +11,6 @@ from dashhub.api import Plugin, field
 
 LOCALES = Path(__file__).parent / "locales"
 
-# ---------- Bluetooth: propriétés des périphériques Windows (cfgmgr32), lues en une dizaine de millisecondes ----------
 
 
 class _GUID(ctypes.Structure):
@@ -40,15 +38,14 @@ def _prop(cfg, inst, key):
     buf = ctypes.create_string_buffer(512)
     if cfg.CM_Get_DevNode_PropertyW(inst, ctypes.byref(key), ctypes.byref(kind), buf, ctypes.byref(size), 0):
         return None
-    if kind.value == 3:  # octet
+    if kind.value == 3:
         return buf.raw[0]
-    if kind.value == 17:  # booléen
+    if kind.value == 17:
         return buf.raw[0] != 0
     return ctypes.wstring_at(buf) if kind.value == 18 else None
 
 
 def bluetooth(offline=False):
-    """offline: garder aussi les appareils déconnectés, avec leur dernier niveau connu."""
     cfg = ctypes.WinDLL("cfgmgr32")
     size = ctypes.c_ulong()
     cfg.CM_Get_Device_ID_List_SizeW(ctypes.byref(size), None, PRESENT)
@@ -65,7 +62,6 @@ def bluetooth(offline=False):
         connected = _prop(cfg, inst, CONNECTED) is not False
         if level is None or not (connected or offline):
             continue
-        # un même appareil apparaît une fois par profil Bluetooth: on garde le nom sans le suffixe du profil
         name = PROFILE.sub("", _prop(cfg, inst, FRIENDLY) or _prop(cfg, inst, NAME) or i18n.t("battery.bluetooth_device", LOCALES))
         entry = {"name": name, "level": level, "charging": False, "source": "Bluetooth", "offline": not connected}
         if name not in found or (found[name]["offline"] and connected):
@@ -73,7 +69,6 @@ def bluetooth(offline=False):
     return list(found.values())
 
 
-# ---------- Manettes Xbox (XInput): quatre niveaux seulement ----------
 
 class _XBattery(ctypes.Structure):
     _fields_ = [("type", ctypes.c_ubyte), ("level", ctypes.c_ubyte)]
@@ -95,7 +90,6 @@ def xbox():
     return out
 
 
-# ---------- Manettes PlayStation 5 (rapport HID). Demande le paquet hidapi. ----------
 
 SONY, DUALSENSE = 0x054C, {0x0CE6: "DualSense", 0x0DF2: "DualSense Edge"}
 
@@ -113,11 +107,11 @@ def dualsense():
         device = hid.device()
         try:
             device.open_path(info["path"])
-            device.get_feature_report(0x05, 41)  # en Bluetooth, la manette n'envoie le rapport complet qu'après cette demande
+            device.get_feature_report(0x05, 41)
             data = device.read(100, 400)
             if not data:
                 continue
-            offset = {0x01: 53, 0x31: 54}.get(data[0])  # rapport USB ou Bluetooth
+            offset = {0x01: 53, 0x31: 54}.get(data[0])
             if offset is None or len(data) <= offset:
                 continue
             level, status = data[offset] & 0x0F, data[offset] >> 4
@@ -130,7 +124,6 @@ def dualsense():
     return out
 
 
-# ---------- Extension ----------
 
 def slug(name):
     return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "appareil"
@@ -162,11 +155,10 @@ class Battery(Plugin):
         self.warned = set()
 
     async def _logitech(self):
-        """Souris et claviers Logitech, par l'API locale de G HUB (ws://localhost:9010)."""
         try:
             ws = await self.http.ws_connect("ws://localhost:9010", protocols=["json"], origin="file://")
         except (aiohttp.ClientError, OSError):
-            return []  # G HUB n'est pas lancé
+            return []
         out = []
         try:
             async def ask(path):
@@ -194,15 +186,14 @@ class Battery(Plugin):
         found = await self._logitech()
         for source in (bluetooth, xbox, dualsense):
             try:
-                args = (True,) if source is bluetooth else ()  # Bluetooth déconnecté compris: on peut le choisir dans la liste
+                args = (True,) if source is bluetooth else ()
                 found += await asyncio.to_thread(source, *args)
             except Exception as e:
                 print(f"battery: {source.__name__}: {e!r}", flush=True)
         wanted = set(self.config.get("shown") or [])
         devices = {}
         for d in found:
-            devices.setdefault(slug(d["name"]), {**d, "icon": kind_of(d["name"], d["source"])})  # la première source trouvée l'emporte
-        # sans choix, tout ce qui est connecté. Avec un choix, seulement ces appareils, connectés ou non.
+            devices.setdefault(slug(d["name"]), {**d, "icon": kind_of(d["name"], d["source"])})
         shown = sorted((d for d in devices.values() if (d["name"] in wanted if wanted else not d.get("offline"))), key=lambda d: d["level"])
         low = float(self.config.get("low") or 0)
         for d in shown:

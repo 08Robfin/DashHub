@@ -1,4 +1,3 @@
-// Widgets du noyau: bouton, curseur, horloge, minuteur, valeur, jauge, graphique, texte, charge du PC.
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
@@ -9,10 +8,9 @@ import { actionMeta, api, controlMeta, editing, say, send, state, type Rule } fr
 import { chosen, DEFAULT_METRICS } from "./measures";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const HOLD_MS = 600; // durée par défaut de l'appui long, réglable par bouton (holdTime, en secondes)
-const DOUBLE_MS = 250; // attente d'un second appui, seulement quand le bouton a un double appui
+const HOLD_MS = 600; 
+const DOUBLE_MS = 250; 
 
-/** Braise: un halo d'accent qui part du point touché. */
 export function ember(el: HTMLElement, e: PointerEvent) {
   const glow = el.querySelector<HTMLElement>(".ember");
   if (!glow || calm()) return;
@@ -27,7 +25,6 @@ export function ember(el: HTMLElement, e: PointerEvent) {
   );
 }
 
-/** Rebond de la touche quand elle part: un léger creux, puis un dépassement qui revient. Plus marqué quand l'appui long aboutit. */
 function pop(el: HTMLElement, strong = false) {
   if (calm()) return;
   el.animate(
@@ -41,8 +38,6 @@ type KeyProps = {
   onPress: () => void; onHold?: () => void; onDouble?: () => void; children: ComponentChildren;
 };
 
-/** Touche pressable. Le toucher ne compte pas si le doigt a glissé (changement de page). Un appui long lance onHold,
- * jamais onPress. Avec onDouble, l'appui court attend DOUBLE_MS un second appui avant de partir. */
 export function Key(props: KeyProps) {
   const start = useRef<{ x: number; y: number; held: boolean } | null>(null);
   const timer = useRef(0);
@@ -85,7 +80,6 @@ export function Key(props: KeyProps) {
         el.classList.add("down");
         ember(el, e);
         if (props.onHold) {
-          // l'anneau se remplit pendant toute la durée de l'appui, et n'apparaît qu'après un instant pour ne pas clignoter sur un simple toucher
           sweep.current = ring.current?.animate(
             [{ "--p": "0deg", opacity: 0 }, { opacity: 1, offset: 0.15 }, { "--p": "360deg", opacity: 1 }],
             { duration: holdMs, easing: "linear", fill: "forwards" },
@@ -118,7 +112,7 @@ export function Key(props: KeyProps) {
       onPointerCancel={(e) => stop(e.currentTarget)}
       onPointerLeave={(e) => stop(e.currentTarget)}
       onClick={(e) => {
-        if (e.detail !== 0 || editing.value) return; // activation au clavier
+        if (e.detail !== 0 || editing.value) return; 
         pop(e.currentTarget);
         tap();
       }}
@@ -139,7 +133,6 @@ function Button({ w }: WidgetProps) {
   let background: string | undefined;
   if (active && w.iconOn) icon = w.iconOn;
   const rules = (w.rules ?? []) as Rule[];
-  // Les états: 0 est l'apparence du bouton, k est rules[k - 1]. En cycle, c'est le serveur qui tient l'état en cours.
   const rule = w.cycle
     ? rules[(s.states?.[w.id] ?? 0) - 1]
     : rules.find((r) => (r.conds?.length ? testAll(s, r.conds, r.join) : r.path && test(s, r.path, r.op, r.value)));
@@ -191,7 +184,6 @@ function Slider({ w }: WidgetProps) {
       push(next);
     }
     clearTimeout(hold.current);
-    // on garde la valeur locale un instant: l'état du serveur arrive avec un léger retard
     if (final) hold.current = window.setTimeout(() => setLocal(null), 1200);
   };
   useEffect(() => () => clearTimeout(hold.current), []);
@@ -199,7 +191,6 @@ function Slider({ w }: WidgetProps) {
   const at = (e: PointerEvent) => (vertical ? -e.clientY : e.clientX);
   const design = w.design || "fill";
   const length = (el: HTMLElement) => {
-    // avec un rail, la course du doigt est la longueur du rail: le bouton suit le doigt
     const rail = el.querySelector<HTMLElement>(".slider-rail");
     if (rail) return Math.max(40, vertical ? rail.clientHeight : rail.clientWidth);
     return Math.max(40, (vertical ? el.clientHeight : el.clientWidth) - 24);
@@ -286,7 +277,6 @@ const span = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${two((s % 360
 function Timer({ w }: WidgetProps) {
   const total = Math.max(1, Number(w.minutes) || 5) * 60;
   const down = w.mode !== "up";
-  // on garde l'heure de départ plutôt qu'un compteur: le minuteur reste juste même si l'écran ralentit
   const [run, setRun] = useState<{ since: number; before: number } | null>(null);
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -311,7 +301,6 @@ function Timer({ w }: WidgetProps) {
   );
 }
 
-/** Réduit le texte jusqu'à ce qu'il tienne en largeur dans sa case (jamais en dessous de 9px, où il garde ses points de suite). */
 function useFit(on: boolean, text: string) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
@@ -325,8 +314,7 @@ function useFit(on: boolean, text: string) {
     };
     fit();
     const watch = new ResizeObserver(fit);
-    watch.observe(el.parentElement ?? el); // la case, pas le texte: changer sa taille ne doit pas relancer la mesure
-    // la police arrive parfois après la première mesure et élargit le texte
+    watch.observe(el.parentElement ?? el); 
     document.fonts?.addEventListener("loadingdone", fit);
     document.fonts?.ready.then(fit);
     return () => { watch.disconnect(); document.fonts?.removeEventListener("loadingdone", fit); };
@@ -348,7 +336,6 @@ function Value({ w }: WidgetProps) {
   );
 }
 
-/** Barre de mesure: neutre en temps normal, elle passe à l'accent clair quand le niveau demande l'attention. */
 export function Bar({ label, text, short, ratio, alert = 0.85 }: { label: string; text: string; short?: string; ratio: number; alert?: number }) {
   const r = Math.min(1, Math.max(0, ratio || 0));
   return (
@@ -416,13 +403,9 @@ function SystemStats({ w }: WidgetProps) {
   return <div class="bars">{metrics.map((m) => rows[m] && <Bar key={m} {...rows[m]!} />)}</div>;
 }
 
-// Anneau compact: arc de 300 degrés ouvert vers le bas, centre (50, 50), rayon 42.
 const RING = "M29 86.37 A42 42 0 1 1 71 86.37";
-// Anneau en carte: arc de 270 degrés, centre (50, 50), rayon 40. Le creux du bas porte l'icône d'état.
 const CARD = "M21.72 78.28 A40 40 0 1 1 78.28 78.28";
 
-/** Jauges en anneau, une par mesure: l'arc neutre passe à l'accent clair quand le niveau demande l'attention.
- * Deux présentations: l'anneau compact (icône dans l'anneau, nom dessous) et la carte (titre en haut, grand anneau, chiffre au centre). */
 function Rings({ w }: WidgetProps) {
   const rings = chosen(state.value, w.metrics?.length ? w.metrics : DEFAULT_METRICS, w.device);
   if (!rings.length) {
@@ -477,9 +460,6 @@ registerWidget("text", Text);
 registerWidget("system.stats", SystemStats);
 registerWidget("rings", Rings);
 
-// Les extensions réutilisent la touche et la barre de mesure du noyau.
-/** État vide d'un widget: une icône posée dans un disque, un titre qui dit ce qui se passe, et ce qu'il faut faire.
- * Le détail disparaît dans une petite tuile, le titre dans une demi-tuile: l'icône reste toujours. */
 export function Empty({ icon, title, hint }: { icon: string; title: string; hint?: string }) {
   return (
     <div class="empty-state">

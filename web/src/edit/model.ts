@@ -1,4 +1,3 @@
-// État de l'éditeur et opérations sur la configuration.
 import { signal } from "@preact/signals";
 import { t } from "../core/i18n";
 import { allWidgets } from "../core/registry";
@@ -25,7 +24,6 @@ function scheduleSave() {
   }, 350);
 }
 
-/** Modifie une copie de la configuration, puis l'enregistre. Le Hub se met à jour dans la foulée. */
 export function mutate(change: (draft: Deck) => void) {
   if (!deck.value) return;
   const draft = structuredClone(deck.value);
@@ -62,7 +60,6 @@ function freeSpot(page: Page, w: number, h: number) {
   return null;
 }
 
-/** Pose un widget sur la page en cours, à la première place libre. Réduit sa taille si la sienne ne rentre pas. */
 function drop(base: Record<string, any> & { type: string; w: number; h: number }) {
   const page = currentPage();
   if (!page) return;
@@ -81,7 +78,6 @@ export function addWidget(type: string) {
   drop({ type, w: meta.w, h: meta.h, ...defaults, ...extra });
 }
 
-/** Ajoute un bouton ou un curseur préfait fourni par une extension, déjà réglé. */
 export function addPreset(widget: Record<string, any>) {
   drop(widget as { type: string; w: number; h: number });
 }

@@ -1,4 +1,3 @@
-// Ce que le Hub affiche quand le PC ne répond plus: une alerte, puis au choix une horloge de nuit.
 import { useEffect, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
@@ -21,7 +20,7 @@ export function LinkLayer() {
   if (mode === "up") return null;
 
   const asleep = mode === "sleep";
-  const weather = state.value.weather; // dernier relevé reçu avant la coupure
+  const weather = state.value.weather; 
   const time = now.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 
   if (asleep) {

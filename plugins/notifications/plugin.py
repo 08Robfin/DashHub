@@ -1,4 +1,3 @@
-"""Notifications Windows, plus celles que les autres extensions envoient."""
 from winsdk.windows.ui.notifications import KnownNotificationBindings, NotificationKinds
 from winsdk.windows.ui.notifications.management import UserNotificationListener
 
@@ -11,7 +10,7 @@ class Notifications(Plugin):
     icon = "bell"
     description = "notifications.shows_windows_and_extension_notifications_as"
     interval = 2
-    always = True  # pour ne rien rater quand l'écran se reconnecte
+    always = True
     settings = [
         field("banner", "notifications.show_a_banner_when_one_arrives", kind="bool", default=True, quick=True),
         field("seconds", "notifications.banner_duration_in_seconds", kind="number", default=6, quick=True),
@@ -48,7 +47,6 @@ class Notifications(Plugin):
             self.host.publish("notify", item)
 
     def push(self, item):
-        """Notification envoyée par une autre extension."""
         self._arrive(item)
         self.publish(self._state())
 
@@ -72,7 +70,7 @@ class Notifications(Plugin):
             items.append({"id": n.id, "app": app, "title": texts[0] if texts else app,
                           "body": " ".join(texts[1:]), "time": n.creation_time.timestamp()})
         items.sort(key=lambda i: i["time"])
-        if self.seen is None:  # premier relevé: on remplit l'historique sans bandeau
+        if self.seen is None:
             self.apps.update(i["app"] for i in items)
             self.history = sorted(items + self.history, key=lambda item: item["time"])[-40:]
         else:

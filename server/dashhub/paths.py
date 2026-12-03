@@ -1,8 +1,3 @@
-"""Emplacements et réglages de DashHub.
-
-En développement, tout vit dans le dépôt (data/). Dans l'appli installée, le code et l'interface sont
-dans le paquet, et les données de l'utilisateur dans son dossier d'applications (ou là où pointe --data).
-"""
 import json
 import os
 import random
@@ -11,7 +6,6 @@ import sys
 from pathlib import Path
 
 FROZEN = getattr(sys, "frozen", False)
-# le code et l'interface: à côté de l'exécutable une fois empaqueté, la racine du dépôt sinon
 BUNDLE = Path(getattr(sys, "_MEIPASS", "")) if FROZEN else Path(__file__).resolve().parents[2]
 
 
@@ -30,7 +24,6 @@ def _data_dir():
         return Path(chosen)
     if not FROZEN:
         return BUNDLE / "data"
-    # le même dossier que celui que l'appli de bureau passe avec --data (son identifiant Tauri)
     if sys.platform == "win32":
         return Path(os.environ.get("APPDATA", Path.home())) / APP_ID
     if sys.platform == "darwin":
@@ -40,15 +33,14 @@ def _data_dir():
 
 DATA = _data_dir()
 PLUGINS = BUNDLE / "plugins"
-USER_PLUGINS = DATA / "extensions"  # extensions ajoutées par l'utilisateur, à côté de celles fournies
+USER_PLUGINS = DATA / "extensions"
 WEB = BUNDLE / "web" / "dist"
 ICONS = DATA / "icons"
 SETTINGS = DATA / "settings.json"
 LOG = DATA / "dashhub.log"
 
-# pc_ip "auto": l'adresse de ce PC sur le réseau, recalculée à chaque démarrage
 DEFAULTS = {"hub_ip": "", "pc_ip": "auto", "port": 0, "language": "auto", "onboarded": False, "autostart": True, "disabled": []}
-PORTS = range(40000, 49000)  # assez haut pour éviter les outils de développement courants
+PORTS = range(40000, 49000)
 
 
 def read_json(path, default):
@@ -59,7 +51,6 @@ def read_json(path, default):
 
 
 def write_json(path, value):
-    """Écriture atomique: pas de fichier tronqué si le PC s'éteint au mauvais moment."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(value, ensure_ascii=False, indent=1), "utf-8")
@@ -67,11 +58,10 @@ def write_json(path, value):
 
 
 def raw_settings():
-    """Les réglages tels qu'enregistrés, sans résoudre « auto »."""
     stored = read_json(SETTINGS, None)
     settings = {**DEFAULTS, **(stored or {})}
     if stored is not None and "onboarded" not in stored:
-        settings["onboarded"] = bool(stored.get("hub_ip"))  # installation d'avant l'assistant: déjà configurée
+        settings["onboarded"] = bool(stored.get("hub_ip"))
     if not settings["port"]:
         settings["port"] = free_port()
     if stored != settings:
@@ -86,7 +76,6 @@ def save_settings(patch):
 
 
 def load_settings():
-    """Les réglages prêts à l'emploi: l'adresse du PC est résolue."""
     settings = raw_settings()
     if settings["pc_ip"] in ("", "auto"):
         settings["pc_ip"] = local_ip(settings["hub_ip"] or "192.168.0.1")
@@ -94,7 +83,6 @@ def load_settings():
 
 
 def local_ip(toward):
-    """Adresse de ce PC sur le réseau qui mène à `toward`. N'envoie aucun paquet."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         try:
             s.connect((toward, 9))
@@ -113,7 +101,6 @@ def port_free(port):
 
 
 def free_port():
-    """Un port libre tiré au hasard: peu de chances de croiser une autre appli."""
     for _ in range(200):
         port = random.choice(PORTS)
         if port_free(port):

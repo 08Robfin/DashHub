@@ -1,4 +1,3 @@
-"""Discord: micro, casque, salon vocal, réglages par personne et messages d'un salon, par l'API locale du client Discord."""
 import asyncio
 import copy
 
@@ -66,19 +65,18 @@ class Discord(Plugin):
         self.rpc.configure(self.config.get("client_id"), self.config.get("client_secret"))
 
     def _changed(self):
-        state = copy.deepcopy(self.rpc.state)  # une copie: sans elle, un changement fait sur place passerait pour « rien de neuf »
-        state["input_ratio"], state["output_ratio"] = state["input"] / 100, state["output"] / 100  # pour les curseurs
-        self.publish(state.pop("channels"), part="chat")  # les messages à part: ils ne repartent pas à chaque prise de parole
+        state = copy.deepcopy(self.rpc.state)
+        state["input_ratio"], state["output_ratio"] = state["input"] / 100, state["output"] / 100
+        self.publish(state.pop("channels"), part="chat")
         self.publish(state)
 
     async def poll(self):
-        """Suit les salons choisis dans les widgets « Messages d'un salon »."""
         wanted = set()
         for page in self.host.deck["pages"]:
             for w in page["widgets"]:
                 if w["type"] == "discord.channel":
                     wanted.update(c["value"] for c in w.get("channels") or [])
-                    if w.get("channel"):  # ancien réglage, à un seul salon
+                    if w.get("channel"):
                         wanted.add(w["channel"])
         if wanted != self.rpc.watched:
             await self.rpc.watch(wanted)
@@ -92,7 +90,6 @@ class Discord(Plugin):
             return self.t("discord.connected_as_user", user=state.get("user")) + tail
         return self.t(STATUS.get(state["status"]))
 
-    # ----- listes pour l'éditeur (ce PC seulement) -----
 
     def routes(self):
         return [("GET", "guilds", self.list_guilds), ("GET", "channels", self.list_channels)]
@@ -115,14 +112,12 @@ class Discord(Plugin):
             return web.json_response([])
         try:
             channels = await self.rpc.channels(guild)
-            # le nom du serveur reste attaché aux salons suivis: on s'y retrouve quand ils viennent de plusieurs serveurs
             name = next((g["name"] for g in await self.rpc.guilds() if g["id"] == guild), "") if kind == 0 else ""
         except Exception as e:
             raise web.HTTPServiceUnavailable(text=self.t("discord.discord_is_not_responding_error", error=e))
         return web.json_response([{"value": c["id"], "label": c["name"], **({"group": name} if name else {})}
                                   for c in channels if c.get("type") == kind])
 
-    # ----- actions -----
 
     @action("mute", "discord.mute_or_unmute_the_mic", icon="mic", icon_on="mic-off", short="discord.mute_text", active="discord.mute")
     async def mute(self):

@@ -1,5 +1,3 @@
-// Éditeur de logique, inspiré de Macro Deck: des cartes d'action repliables (glisser, activer, résumé sur une ligne),
-// des blocs Si / Sinon si / Sinon et Répéter, les gestes d'un bouton et ses états. Format: docs/LOGIC.md.
 import { useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
@@ -19,7 +17,6 @@ export const ops = (): [string, string][] => [
 const needsValue = (op: string) => op !== "true" && op !== "false";
 const defaultsOf = (fields: Field[]) => Object.fromEntries(fields.filter((f) => f.default !== undefined).map((f) => [f.key, f.default]));
 
-// ---------- Résumé d'une action, sur une ligne ----------
 
 function show(v: unknown): string {
   if (Array.isArray(v)) return v.map((x) => (typeof x === "object" && x ? x.label ?? x.value ?? "" : String(x))).filter(Boolean).join(", ");
@@ -31,7 +28,6 @@ function condText(c: Cond) {
   return c.path ? `${c.path} ${op}${needsValue(c.op) ? ` ${c.value ?? ""}` : ""}` : t("logic.condition_to_pick");
 }
 
-/** Ce que fait l'action, en une ligne: ses réglages remplis, séparés par des points. */
 export function summarize(a: Action): string {
   if (a.do === "flow.if") {
     const first = branchesOf(a).branches[0];
@@ -58,15 +54,14 @@ export function summarize(a: Action): string {
     .join(" · ");
 }
 
-// ---------- Liste d'actions ----------
 
 let dragging: { list: object; index: number } | null = null;
 
 export function ActionList({ actions, onChange, nested }: { actions: Action[]; onChange: (v: Action[]) => void; nested?: boolean }) {
-  const list = useRef({}).current; // on ne glisse qu'à l'intérieur d'une même liste
+  const list = useRef({}).current; 
   const [over, setOver] = useState<number | null>(null);
   const [fresh, setFresh] = useState<number | null>(null);
-  const [version, setVersion] = useState(0); // après un déplacement, les cartes repartent repliées à leur nouvelle place
+  const [version, setVersion] = useState(0); 
   const options: Option[] = plugins.value.flatMap((p) =>
     p.actions.filter((a) => !a.hidden).map((a) => ({ value: a.id, label: a.label, group: p.name, icon: a.icon ?? p.icon })));
   const patch = (i: number, a: Action) => onChange(actions.map((x, j) => (j === i ? a : x)));
@@ -87,7 +82,6 @@ export function ActionList({ actions, onChange, nested }: { actions: Action[]; o
           onDragOver={(e) => { if (dragging?.list === list) { e.preventDefault(); setOver(i); } }}
           onDrop={() => { drop(i); setOver(null); }} />
       ))}
-      {/* une zone sous la dernière carte, pour y déposer */}
       {actions.length > 1 && (
         <div class={`acts-end${over === actions.length ? " drop" : ""}`}
           onDragOver={(e) => { if (dragging?.list === list) { e.preventDefault(); setOver(actions.length); } }}
@@ -170,7 +164,6 @@ function ActionCard({ a, startOpen, over, onChange, onRemove, onDragStart, onDra
   );
 }
 
-// ---------- Conditions ----------
 
 export function CondList({ conds, join, onChange }: { conds: Cond[]; join?: string; onChange: (conds: Cond[], join: "and" | "or") => void }) {
   const j = join === "or" ? "or" : "and";
@@ -186,7 +179,6 @@ export function CondList({ conds, join, onChange }: { conds: Cond[]; join?: stri
       )}
       {conds.map((c, i) => {
         const now = c.path ? resolve(state.value, c.path) : undefined;
-        // une variable qui n'existe pas encore (créée plus tard par « Changer une variable ») reste un choix normal
         const options = c.path && !vars.some((v) => v.value === c.path) ? [{ value: c.path, label: c.path, group: c.path.split(".")[0] }, ...vars] : vars;
         return (
           <div key={i} class="cond">
@@ -210,9 +202,7 @@ export function CondList({ conds, join, onChange }: { conds: Cond[]; join?: stri
   );
 }
 
-// ---------- Si, Sinon si, Sinon ----------
 
-/** Les branches d'un Si, ancienne forme comprise (une seule condition, then et else). */
 function branchesOf(a: Action): { branches: Branch[]; otherwise: Action[] | undefined } {
   const branches: Branch[] = Array.isArray(a.branches) && a.branches.length
     ? a.branches.map((b: Branch) => ({ join: b.join, conds: b.conds?.length ? b.conds : [{ path: "", op: "true" }], then: b.then ?? [] }))
@@ -222,7 +212,6 @@ function branchesOf(a: Action): { branches: Branch[]; otherwise: Action[] | unde
 
 function IfBlock({ a, onChange }: { a: Action; onChange: (a: Action) => void }) {
   const { branches, otherwise } = branchesOf(a);
-  // la forme moderne seulement: path, op, value et then disparaissent dès la première modification
   const save = (b: Branch[], e: Action[] | undefined) => {
     const { path: _p, op: _o, value: _v, then: _t, ...rest } = a;
     onChange({ ...rest, branches: b, else: e });
@@ -266,7 +255,6 @@ function IfBlock({ a, onChange }: { a: Action; onChange: (a: Action) => void }) 
   );
 }
 
-// ---------- Gestes d'un bouton ----------
 
 const GESTURES: [keyof Widget & string, string, string][] = [
   ["actions", "logic.tap", ""],
@@ -292,7 +280,6 @@ export function Gestures({ w, onChange }: { w: Widget; onChange: (patch: Values)
   );
 }
 
-// ---------- États d'un bouton ----------
 
 const look = (): Field[] => [
   { key: "label", label: t("editor.text_shown"), kind: "text" },
@@ -301,7 +288,6 @@ const look = (): Field[] => [
   { key: "active", label: t("editor.on_or_off"), kind: "select", choices: [["", t("editor.dont_change")], ["on", t("editor.on")], ["off", t("editor.off")]] },
 ];
 
-/** Aperçu d'un état: la touche en petit, avec son fond, son icône et son texte. */
 function KeyPreview({ bg, icon, label, on }: { bg?: string; icon?: string; label?: string; on?: boolean }) {
   return (
     <span class={`state-key${on ? " on" : ""}`} style={bg ? { background: bg } : undefined} aria-hidden="true">

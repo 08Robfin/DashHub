@@ -1,10 +1,8 @@
-"""Météo, par Open-Meteo (gratuit, sans compte). Seul le nom de la ville est envoyé."""
 from dashhub import i18n
 from dashhub.api import Plugin, field
 
 GEOCODE = "https://geocoding-api.open-meteo.com/v1/search"
 FORECAST = "https://api.open-meteo.com/v1/forecast"
-# Codes météo de l'OMM regroupés: (libellé, icône)
 CODES = [
     ((0,), "weather.clear_sky", "sun"), ((1, 2), "weather.partly_cloudy", "cloud-sun"), ((3,), "weather.overcast", "cloud"),
     ((45, 48), "weather.fog", "fog"), ((51, 53, 55, 56, 57), "weather.drizzle", "rain"),
@@ -40,7 +38,7 @@ class Weather(Plugin):
         if not city:
             return {}
         lang = i18n.current()
-        if self.place is None or self.place.get("lang") != lang:  # le nom de la ville suit la langue
+        if self.place is None or self.place.get("lang") != lang:
             async with self.http.get(GEOCODE, params={"name": city, "count": 1, "language": lang}) as r:
                 results = (await r.json()).get("results") or []
             if not results:

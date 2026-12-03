@@ -1,10 +1,9 @@
-"""Turn an agent's file edit into (file, diff lines). Runs only on edits, with hard size caps."""
 import difflib
 import json
 import re
 
-MAX_DIFF = 60_000      # characters of diff text kept per edit
-MAX_LINES = 3000       # beyond this, list old and new lines without running difflib (it grows quadratically)
+MAX_DIFF = 60_000
+MAX_LINES = 3000
 PATCH_FILE = re.compile(r"\*\*\* (Add|Update|Delete) File: (.+)")
 
 
@@ -16,11 +15,10 @@ def _diff(old, new):
     old, new = old.splitlines(), new.splitlines()
     if len(old) > MAX_LINES or len(new) > MAX_LINES:
         return ["-" + line for line in old] + ["+" + line for line in new]
-    return list(difflib.unified_diff(old, new, lineterm="", n=2))[2:]  # without the ---/+++ header
+    return list(difflib.unified_diff(old, new, lineterm="", n=2))[2:]
 
 
 def from_tool(tool_input, tool_response=None):
-    """[(file, lines)] for a finished Claude-shaped tool call, [] when it did not edit a file."""
     args = tool_input if isinstance(tool_input, dict) else {}
     response = tool_response if isinstance(tool_response, dict) else {}
     patch = patch_text(_text(args, "patch", "input"))
@@ -30,7 +28,7 @@ def from_tool(tool_input, tool_response=None):
     if not file:
         return []
     hunks = response.get("structuredPatch")
-    if isinstance(hunks, list) and hunks:  # Claude Code: real line numbers
+    if isinstance(hunks, list) and hunks:
         lines = []
         for hunk in hunks:
             if isinstance(hunk, dict) and isinstance(hunk.get("lines"), list):
@@ -49,7 +47,6 @@ def from_tool(tool_input, tool_response=None):
 
 
 def patch_text(value):
-    """The apply_patch text in a tool input, raw or inside a code string literal (Codex)."""
     if not isinstance(value, str) or "*** Begin Patch" not in value:
         return None
     start = value.index("*** Begin Patch")
@@ -76,7 +73,6 @@ def from_patch(text):
 
 
 def summary(lines):
-    """+N, -M and the diff text, cut to MAX_DIFF."""
     added = sum(line.startswith("+") for line in lines)
     removed = sum(line.startswith("-") for line in lines)
     text = "\n".join(lines)

@@ -1,4 +1,3 @@
-"""Clavier et souris."""
 import asyncio
 
 from .. import winput

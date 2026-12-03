@@ -1,4 +1,3 @@
-"""Applications, commandes et session Windows."""
 import asyncio
 import ctypes
 import os
@@ -22,7 +21,6 @@ def process_of(path, process=""):
 
 
 def installed_apps():
-    """Raccourcis du menu Démarrer, avec le nom du programme qu'ils lancent."""
     import pythoncom
     from win32com.client import Dispatch
 
@@ -46,7 +44,6 @@ def installed_apps():
 
 
 def running_apps():
-    """Applis qui ont une fenêtre ouverte, avec leur programme."""
     import win32gui
     import win32process
 
@@ -54,7 +51,7 @@ def running_apps():
 
     def visit(hwnd, _):
         title = win32gui.GetWindowText(hwnd)
-        if not win32gui.IsWindowVisible(hwnd) or not title or win32gui.GetWindow(hwnd, 4):  # 4: fenêtre secondaire
+        if not win32gui.IsWindowVisible(hwnd) or not title or win32gui.GetWindow(hwnd, 4):
             return
         try:
             exe = psutil.Process(win32process.GetWindowThreadProcessId(hwnd)[1]).exe()
@@ -70,7 +67,6 @@ def running_apps():
 
 
 def process_list():
-    """Noms des processus en cours, avec leur nombre d'instances."""
     found = {}
     for p in psutil.process_iter(["name", "exe"]):
         name = p.info["name"]
@@ -85,10 +81,6 @@ _icons = {}
 
 
 def app_icon(exe, process=""):
-    """Icône d'un programme, en PNG. Gardée en mémoire: l'extraction est lente.
-
-    process: si le programme lancé n'a pas d'icône (un lanceur comme Update.exe), on prend celle du processus qui tourne sous ce nom.
-    """
     key = os.path.normcase(os.path.abspath(exe)) if exe else ""
     if key not in _icons:
         _icons[key] = _extract_icon(key) if key.endswith(".exe") and os.path.isfile(key) else None
@@ -121,7 +113,7 @@ def _extract_icon(exe):
         memory.SelectObject(bitmap)
         memory.DrawIcon((0, 0), large[0])
         image = Image.frombuffer("RGBA", (32, 32), bitmap.GetBitmapBits(True), "raw", "BGRA", 0, 1)
-        if image.getextrema()[3][1] == 0:  # vieille icône sans transparence: le noir du fond devient transparent
+        if image.getextrema()[3][1] == 0:
             image.putalpha(image.convert("L").point(lambda v: 255 if v else 0))
         out = io.BytesIO()
         image.save(out, "PNG")
@@ -134,7 +126,6 @@ def _extract_icon(exe):
 
 
 def browse_program():
-    """Fenêtre Windows de choix d'un programme. Renvoie le chemin, ou None si on annule."""
     import win32con
     import win32gui
 
@@ -145,7 +136,7 @@ def browse_program():
             Flags=win32con.OFN_EXPLORER | win32con.OFN_FILEMUSTEXIST | win32con.OFN_NOCHANGEDIR)
         return path
     except Exception:
-        return None  # annulé
+        return None
 
 
 SETTINGS_PAGES = [["", "core.home"], ["sound", "core.sound"], ["display", "core.display"], ["bluetooth", "core.bluetooth_devices"],
@@ -154,7 +145,6 @@ SETTINGS_PAGES = [["", "core.home"], ["sound", "core.sound"], ["display", "core.
 
 
 def master_volume(volume=None, mute=None):
-    """Lit le volume général de Windows, et le règle si on lui donne une valeur. Renvoie (volume de 0 à 1, coupé)."""
     import comtypes
     from pycaw.pycaw import AudioUtilities
 
@@ -195,10 +185,9 @@ class Windows(Plugin):
         try:
             out["volume"], out["muted"] = await asyncio.to_thread(master_volume)
         except Exception:
-            pass  # pas de sortie audio pour l'instant
+            pass
         return out
 
-    # ----- son -----
 
     @control("volume", "core.windows_master_volume", icon="volume", value="windows.volume", muted="windows.muted", tap="windows.mute")
     async def volume(self, value):
@@ -216,7 +205,6 @@ class Windows(Plugin):
         level, _ = await asyncio.to_thread(master_volume)
         await asyncio.to_thread(master_volume, level + float(step) / 100)
 
-    # ----- alimentation et session -----
 
     @action("power", "core.shut_down_restart_or_sign_out", icon="power", fields=[
         field("what", "core.action", kind="select", default="shutdown",
@@ -228,9 +216,8 @@ class Windows(Plugin):
 
     @action("screen_off", "core.turn_off_the_displays", icon="monitor", short="core.screen_off")
     def screen_off(self):
-        ctypes.windll.user32.PostMessageW(0xFFFF, 0x0112, 0xF170, 2)  # à toutes les fenêtres: mise en veille des écrans
+        ctypes.windll.user32.PostMessageW(0xFFFF, 0x0112, 0xF170, 2)
 
-    # ----- raccourcis système -----
 
     @action("screenshot", "core.capture_part_of_the_screen", icon="camera", short="core.screenshot_2")
     async def screenshot(self):
@@ -255,14 +242,13 @@ class Windows(Plugin):
     @action("settings", "core.open_a_windows_settings_page", icon="settings", short="core.settings", fields=[
         field("page", "core.page", kind="select", choices=SETTINGS_PAGES, default=""),
     ])
-    def open_settings(self, page=""):  # pas « settings »: ce nom est celui de la liste des réglages de l'extension
+    def open_settings(self, page=""):
         os.startfile(f"ms-settings:{page}")
 
     @action("recycle", "core.empty_recycle_bin", icon="trash", short="core.empty_recycle_bin")
     def recycle(self):
-        ctypes.windll.shell32.SHEmptyRecycleBinW(None, None, 7)  # 7: sans confirmation, sans fenêtre, sans son
+        ctypes.windll.shell32.SHEmptyRecycleBinW(None, None, 7)
 
-    # ----- applis -----
 
     @action("app", "core.open_or_close_an_app", icon="app", active="windows.running.{process|lower}", fields=[
         field("path", "core.program", kind="app"),

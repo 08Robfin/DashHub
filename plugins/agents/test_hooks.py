@@ -1,4 +1,3 @@
-"""Self-check for the agent hooks: python plugins/agents/test_hooks.py (writes only to a temporary home)."""
 import json
 import os
 import sys
@@ -18,7 +17,6 @@ import conversation  # noqa: E402
 import edits  # noqa: E402
 import install  # noqa: E402
 
-# edits: Claude hunks, plain old/new strings, a new file, a Codex patch inside JS code
 hunk = {"oldStart": 3, "oldLines": 1, "newStart": 3, "newLines": 2, "lines": [" a", "-b", "+c", "+d"]}
 [(file, lines)] = edits.from_tool({"file_path": "C:/p/x.py"}, {"structuredPatch": [hunk]})
 assert file == "C:/p/x.py" and lines[0] == "@@ -3,1 +3,2 @@" and edits.summary(lines)[:2] == (2, 1)
@@ -28,12 +26,11 @@ assert edits.summary(edits.from_tool({"path": "n.md", "file_text": "1\n2\n3"})[0
 assert edits.from_tool({"file_path": "r.py"}) == [] and edits.from_tool({"command": "ls"}) == []
 code = 'const patch = "*** Begin Patch\\n*** Update File: a.py\\n@@\\n-x\\n+y\\n*** Add File: b.md\\n+hi\\n*** End Patch";'
 assert [(f, edits.summary(l)[:2]) for f, l in edits.from_patch(edits.patch_text(code))] == [("a.py", (1, 1)), ("b.md", (1, 0))]
-assert edits.summary(["+" + "x" * 100] * 1000)[3] is True  # long diffs are cut
+assert edits.summary(["+" + "x" * 100] * 1000)[3] is True
 trimmed = relay.normalize({"tool_response": {"originalFile": "big", "structuredPatch": [hunk], "filePath": "x"},
                            "transcript_path": "t", "session_id": "s"}, "PostToolUse")
 assert trimmed["tool_response"] == {"structuredPatch": [hunk], "filePath": "x"} and trimmed["transcript_path"] == "t"
 
-# sub-agent conversations: Claude blocks and Codex items, host notes hidden, a repeated prompt shown once
 talk = Path(home) / "talk.jsonl"
 talk.write_text("\n".join(json.dumps(o) for o in [
     {"type": "user", "message": {"role": "user", "content": "Find the bug"}},
@@ -48,7 +45,6 @@ talk.write_text("\n".join(json.dumps(o) for o in [
 assert [(e["role"], e["text"]) for e in conversation.read(talk)[0]] == [
     ("user", "Find the bug"), ("tool", "dismiss"), ("result", "a.js:3"), ("tool", "ls"), ("assistant", "Done")]
 
-# payloads from each agent end up with Claude's field names
 copilot = relay.normalize({"toolName": "bash", "toolArgs": '{"command": "ls"}', "sessionId": "s1", "workdir": "C:/p"},
                           "PermissionRequest")
 assert copilot["tool_name"] == "bash" and copilot["tool_input"] == {"command": "ls"}
@@ -59,7 +55,6 @@ assert agy["tool_input"] == {"command": "dir"} and agy["session_id"] == "c1" and
 assert relay.normalize({"status": "error", "conversation_id": "x"}, "Stop")["hook_event_name"] == "StopFailure"
 assert relay.normalize({"hook_event_name": "Stop", "cwd": "E:/a"})["session_id"] == "E:/a"
 
-# no click never means allow
 allow = {"hookSpecificOutput": {"hookEventName": "PermissionRequest", "decision": {"behavior": "allow"}}}
 assert relay.reply("copilot", "PermissionRequest", None) == {"permissionDecision": "ask"}
 assert relay.reply("copilot", "PermissionRequest", allow) == {"permissionDecision": "allow"}
@@ -68,7 +63,6 @@ assert relay.reply("antigravity", "PreToolUse", None) == {"decision": "ask"}
 assert relay.reply("claude", "PermissionRequest", allow) == allow and relay.reply("claude", "PermissionRequest", {}) is None
 assert relay.reply("cursor", "Stop", None) is None and relay.reply("gemini", "Stop", None) == {}
 
-# install, keep the user's own hooks, remove
 claude = install.config_path("claude")
 claude.parent.mkdir(parents=True)
 foreign = {"type": "command", "command": "echo mine"}
@@ -77,7 +71,7 @@ port = 8765
 assert install.change_hooks(install.AGENTS, port) == {}
 status = install.hook_status(port)
 assert all(s["state"] == "installed" for s in status.values()), status
-assert install.change_hooks(install.AGENTS, port) == {}  # a second install changes nothing
+assert install.change_hooks(install.AGENTS, port) == {}
 assert all(s["state"] == "installed" for s in install.hook_status(port).values())
 assert install.hook_status(port + 1)["gemini"]["state"] == "outdated"
 assert install.change_hooks(install.AGENTS, port, remove=True) == {}

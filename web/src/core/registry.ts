@@ -1,4 +1,3 @@
-// Registre des widgets, et API offerte aux extensions (window.DashHub).
 import { locale, t } from "./i18n";
 import { effect, signal } from "@preact/signals";
 import htm from "htm";
@@ -13,7 +12,7 @@ import { ambient, closeSheet, deck, editing, now, openSheet, plugins, send, stat
 export type WidgetProps = { w: Widget };
 
 const registry = new Map<string, ComponentType<WidgetProps>>();
-export const registered = signal(0); // change quand une extension ajoute un widget après le premier rendu
+export const registered = signal(0); 
 
 export function registerWidget(type: string, component: ComponentType<WidgetProps>) {
   registry.set(type, component);
@@ -21,7 +20,7 @@ export function registerWidget(type: string, component: ComponentType<WidgetProp
 }
 
 export function widgetFor(type: string) {
-  registered.value; // abonne l'appelant
+  registered.value; 
   return registry.get(type);
 }
 
@@ -29,21 +28,16 @@ const text = (key: string, label: string, extra: Partial<Field> = {}): Field => 
 const bool = (key: string, label: string, value: boolean): Field => ({ key, label, kind: "bool", default: value });
 const choice = (key: string, label: string, choices: [string, string][], value: string): Field => ({ key, label, kind: "select", choices, default: value });
 
-// Les libellés se traduisent à la lecture, pas au chargement du module: la langue arrive plus tard.
-/** Champ commun à tous les widgets: le fond de la tuile. */
 export const BACKGROUND: Field = { key: "bg", get label() { return t("editor.background_color"); }, kind: "bgcolor" };
 
-/** Champ commun à tous les widgets: la taille des textes, en proportion de la taille d'origine. */
 export const TEXT_SIZES: Record<string, number> = { s: 0.85, m: 1, l: 1.2, xl: 1.45 };
 export const TEXT_SIZE: Field = {
   key: "textSize", get label() { return t("hub.text_size"); }, kind: "select", default: "m",
   get choices(): [string, string][] { return [["s", t("hub.small_2")], ["m", t("hub.normal")], ["l", t("hub.large_2")], ["xl", t("hub.extra_large")]]; },
 };
 
-/** Champ commun à tous les widgets: n'apparaître que si une variable le demande. */
 export const SHOW_WHEN: Field = { key: "showWhen", get label() { return t("hub.show_only_if"); }, kind: "condition" };
 
-/** Widgets du noyau, décrits comme ceux des extensions pour que l'éditeur les traite pareil. Textes en français: allWidgets() les traduit. */
 export const CORE_WIDGETS: WidgetMeta[] = [
   {
     type: "button", label: "hub.empty_button", icon: "app", w: 2, h: 2,
@@ -144,7 +138,6 @@ const translateField = (f: Field): Field => ({
   ...(f.choices && { choices: f.choices.map(([value, label]): [any, string] => [value, t(label)]) }),
 });
 
-/** Widgets du noyau traduits dans la langue en cours, puis ceux des extensions (déjà traduits par le serveur). */
 export function allWidgets(): WidgetMeta[] {
   const core = CORE_WIDGETS.map((m) => ({ ...m, label: t(m.label), fields: m.fields.map(translateField) }));
   return [...core, ...plugins.value.flatMap((p) => p.widgets)];
@@ -152,15 +145,10 @@ export function allWidgets(): WidgetMeta[] {
 
 export const html = htm.bind(h);
 
-// Les extensions écrivent leurs widgets sans étape de compilation, avec cette API.
 (window as any).DashHub = {
   h, html, hooks, effect, Icon, Approval, registerWidget, state, deck, editing, ambient, resolve, render, test, lookup,
-  /** Traduit un texte de l'extension (voir locales/ dans son dossier), et code de langue pour les dates. */
   t, locale,
-  /** L'heure du PC en secondes, pour comparer à un relevé daté par une extension. */
   now,
-  /** Lance une action de l'extension propriétaire du widget, par exemple run(w, "media.next"). */
   run: (w: Widget, action: string, params: Record<string, unknown> = {}) => send(`/api/do/${w.id}`, { do: action, ...params }),
-  /** Ouvre un composant en grand par-dessus les pages. Il reçoit ses props et une fonction close. */
   openSheet, closeSheet,
 };

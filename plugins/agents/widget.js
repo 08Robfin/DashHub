@@ -1,7 +1,5 @@
-// Sessions des agents IA, détail d'une session en grand, et niveaux d'usage.
 const { html, hooks, state, editing, registerWidget, Icon, openSheet, closeSheet, Approval, t, locale, Empty } = window.DashHub;
 
-// traduits au rendu: la langue arrive après le chargement
 const STATUS = {
   approval: "agents.who_is_waiting_for_permission",
   waiting: "agents.who_is_waiting_for_your_answer",
@@ -19,8 +17,8 @@ const NAMES = {
 const ATTENTION = ["approval", "waiting", "error"];
 const hour = (t) => new Date(t * 1000).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
-const MAX_SHOWN = 400; // lines drawn per diff, the Hub stays smooth with long files
-const cache = new Map(); // diff id -> fetched diff, the last few only
+const MAX_SHOWN = 400;
+const cache = new Map();
 
 async function loadDiff(id) {
   if (!cache.has(id)) {
@@ -31,11 +29,10 @@ async function loadDiff(id) {
   return cache.get(id);
 }
 
-/** Lines with their number in the new file (old file for a removed line), read from the @@ headers. */
 function numbered(text) {
   let oldN = 0, newN = 0;
   return text.split("\n").map((line) => {
-    if (line.startsWith("@@")) { // Codex patches give no line numbers
+    if (line.startsWith("@@")) {
       const head = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(line);
       oldN = head ? +head[1] : 0;
       newN = head ? +head[2] : 0;
@@ -50,7 +47,6 @@ function numbered(text) {
   });
 }
 
-/** Five blocks like a code review: lit in proportion to the added and removed lines. */
 function Blocks({ add, del }) {
   const total = add + del || 1;
   const lit = Math.round((add / total) * 5);
@@ -95,7 +91,6 @@ const askTitle = (s) => s.approvals?.length || s.status === "approval" ? "agents
   : s.status === "waiting" ? "agents.an_answer_is_needed" : "agents.the_session_stopped";
 const askIcon = (s) => s.status === "error" ? "alert" : s.status === "waiting" ? "chat" : "lock";
 
-/** Ce que la session attend de toi: la demande de permission avec ses boutons, ou une question à régler sur le PC. */
 function AskPane({ s }) {
   const [first, ...others] = s.approvals ?? [];
   return html`
@@ -126,14 +121,13 @@ function EmptyPane({ s }) {
     </section>`;
 }
 
-/** Détail d'une session: ses étapes à gauche, à droite la demande en attente, le diff choisi ou un état calme. */
 function SessionSheet({ agent, id }) {
   const [picked, setPicked] = hooks.useState(null);
-  const [talk, setTalk] = hooks.useState(null); // the sub-agent whose conversation is open
+  const [talk, setTalk] = hooks.useState(null);
   const s = (state.value.agents?.sessions ?? []).find((x) => x.agent === agent && x.id === id);
   const request = s?.approvals?.[0];
-  hooks.useEffect(() => { if (request) { setPicked(null); setTalk(null); } }, [request]); // une nouvelle demande passe devant le reste
-  hooks.useEffect(() => { // la session est finie: la vue n'a plus rien à montrer
+  hooks.useEffect(() => { if (request) { setPicked(null); setTalk(null); } }, [request]);
+  hooks.useEffect(() => {
     if (s) return;
     const timer = setTimeout(closeSheet, 1500);
     return () => clearTimeout(timer);
@@ -142,7 +136,6 @@ function SessionSheet({ agent, id }) {
   const log = [...(s.log ?? [])].reverse();
   const changes = log.filter((e) => e.diff);
   const asking = Boolean(request) || ATTENTION.includes(s.status);
-  // sans choix, la vue suit la dernière modification, sauf quand la session attend quelque chose
   const shown = changes.find((e) => e.diff === picked) ?? (asking ? null : changes[0]);
   const files = new Set(changes.map((e) => e.file)).size;
   const added = changes.reduce((n, e) => n + e.add, 0), removed = changes.reduce((n, e) => n + e.del, 0);
@@ -188,12 +181,11 @@ function SessionSheet({ agent, id }) {
     </div>`;
 }
 
-/** La conversation d'un sous-agent: sa consigne, ses réponses, ses outils. Relue toutes les 3 s tant qu'il travaille. */
 function SubTalk({ s, sub, onClose }) {
   const x = s.subagents[sub];
   const [talk, setTalk] = hooks.useState(undefined);
   const end = hooks.useRef(null);
-  const follow = hooks.useRef(true); // stays at the bottom unless the reader scrolled up
+  const follow = hooks.useRef(true);
   hooks.useEffect(() => {
     let live = true;
     setTalk(undefined);
@@ -229,7 +221,6 @@ function SubTalk({ s, sub, onClose }) {
 
 const running = (s) => Object.values(s.subagents ?? {}).filter((x) => x.status === "working").length;
 
-/** Les sous-agents d'une session, ceux qui travaillent d'abord. Rien n'est affiché tant que la session n'en a pas lancé. */
 function SubAgents({ subs, open, onOpen }) {
   const list = Object.entries(subs ?? {})
     .sort(([, a], [, b]) => (a.status === "working" ? 0 : 1) - (b.status === "working" ? 0 : 1) || b.since - a.since);
@@ -272,7 +263,6 @@ function dismiss(s) {
   }).catch(() => {});
 }
 
-/** Une session de la liste. Un glissé vers la gauche ou la croix la retire, un glissé vers la droite reste celui des pages. */
 function SessionRow({ s, w }) {
   const [dx, setDx] = hooks.useState(0);
   const [leaving, setLeaving] = hooks.useState(false);
@@ -288,12 +278,12 @@ function SessionRow({ s, w }) {
     if (!d) return;
     const x = e.clientX - d.x, y = e.clientY - d.y;
     if (!d.on) {
-      if (Math.abs(y) > 12 && Math.abs(y) > Math.abs(x)) drag.current = null; // défilement de la liste
+      if (Math.abs(y) > 12 && Math.abs(y) > Math.abs(x)) drag.current = null;
       if (x > -10 || Math.abs(x) < Math.abs(y) * 1.5) return;
       d.on = true;
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     }
-    e.stopPropagation(); // la page ne suit pas ce glissé
+    e.stopPropagation();
     d.dx = Math.min(0, x);
     setDx(d.dx);
   };
@@ -350,7 +340,6 @@ function Usage() {
   const resets = a.codex?.resets?.length ?? 0;
   const soon = expiring(a.codex?.resets, now)[0];
   const open = () => !editing.value && openSheet(UsageSheet);
-  // a div, not a button: the list scrolls when the tile is too small for it
   return html`
     <div class="au" role="button" tabIndex="0" aria-label=${t("agents.open_agent_usage")} onClick=${open}
       onKeyDown=${(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}>
@@ -371,7 +360,6 @@ function Usage() {
     </div>`;
 }
 
-// fenêtres connues d'abord, dans cet ordre; une autre fenêtre envoyée par l'agent garde son nom
 const WINDOW_NAMES = { five_hour: "agents.5_hours", seven_day: "agents.7_days", seven_day_opus: "agents.7_days_opus", seven_day_sonnet: "agents.7_days_sonnet", spend_limit: "agents.extra_usage" };
 const windowsOf = (usage) => Object.entries(usage ?? {})
   .filter(([, w]) => w && typeof w.pct === "number")
@@ -394,7 +382,6 @@ const OUTCOMES = {
   alreadyRedeemed: "agents.this_reset_was_already_used",
 };
 
-/** Les resets de quota que Codex garde sur le compte. Un reset utilisé remet les deux fenêtres à zéro, puis la vue se ferme. */
 function Resets({ resets, reading, failed, now }) {
   const [confirming, setConfirming] = hooks.useState(null);
   const [busy, setBusy] = hooks.useState(false);
@@ -443,7 +430,6 @@ function Resets({ resets, reading, failed, now }) {
     </div>`;
 }
 
-/** Une carte par agent: chaque fenêtre avec son niveau et son retour, l'offre, les crédits, et pour Codex les resets en réserve. */
 function UsageCard({ agent, usage, now, reading, failed }) {
   const name = NAMES[agent];
   const credits = usage.credits;
@@ -474,7 +460,6 @@ function UsageSheet() {
   const [now, setNow] = hooks.useState(Date.now());
   hooks.useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30000);
-    // levels and resets straight from Codex, once per opening: the answer lands in the shared state
     fetch("/p/agents/codex-limits").then((r) => setFailed(!r.ok), () => setFailed(true)).finally(() => setReading(false));
     return () => clearInterval(id);
   }, []);

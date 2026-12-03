@@ -1,5 +1,3 @@
-// Assistant de premier lancement: langue, ce PC, le Nest Hub, Discord, agents IA, extensions.
-// Chaque étape se passe, et tout se règle ensuite dans l'éditeur.
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { lang, t } from "../core/i18n";
@@ -26,7 +24,6 @@ type Ctx = {
   go: (s: Step) => void;
 };
 
-/** Un choix présenté comme une touche du deck: la touche choisie prend la couleur d'accent. */
 function Choice(props: { on?: boolean; icon?: string; mark?: string; title: string; hint?: string; disabled?: boolean; nav?: boolean; onClick: () => void }) {
   return (
     <button type="button" class={`su-key${props.on ? " on" : ""}`} aria-pressed={props.nav ? undefined : props.on} disabled={props.disabled}
@@ -49,13 +46,12 @@ async function save(patch: Parameters<typeof saveSettings>[0], ctx: Ctx) {
   return v;
 }
 
-// ---------- Étapes ----------
 
 function Welcome({ ctx }: { ctx: Ctx }) {
   const s = ctx.view.settings;
   const pick = async (language: string) => {
     await save({ language }, ctx);
-    await loadPlugins(); // nouvelle langue: les textes suivent
+    await loadPlugins(); 
   };
   return (
     <>
@@ -124,7 +120,7 @@ function Hub({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) 
     try {
       const found = (await discoverDevices()).devices;
       setDevices(found);
-      if (!ip && found.filter((d) => d.hub).length === 1) setIp(found.find((d) => d.hub)!.ip); // un seul Hub: il est choisi d'office
+      if (!ip && found.filter((d) => d.hub).length === 1) setIp(found.find((d) => d.hub)!.ip); 
     } finally {
       setScanning(false);
     }
@@ -136,7 +132,6 @@ function Hub({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) 
   const show = async () => {
     setTest("busy");
     try {
-      // le Hub n'a le droit de charger les pages qu'une fois son adresse enregistrée
       if (ip !== ctx.view.settings.hub_ip) await save({ hub_ip: ip }, ctx);
       const r = await castTo();
       setTest(r.ok ? "ok" : "fail");
@@ -292,9 +287,7 @@ function Done({ ctx }: { ctx: Ctx }) {
   );
 }
 
-// ---------- Cadre ----------
 
-/** Le Nest Hub en miniature: éteint tant qu'aucune page n'y est affichée, puis le vrai deck, en direct. */
 function HubPreview({ ctx, step }: { ctx: Ctx; step: Step }) {
   const s = ctx.view.settings;
   const tips: Partial<Record<Step, string>> = {
@@ -330,14 +323,13 @@ export function Setup() {
   const [agentsDone, setAgentsDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // l'étape affichée confie ici ce qu'elle doit enregistrer quand on continue (rien pour celles qui enregistrent tout de suite)
   const pending = useRef<(() => Promise<void>) | null>(null);
   const onReady = (fn: () => Promise<void>) => (pending.current = fn);
 
   useEffect(() => {
     void getSettings().then((v) => {
       setView(v);
-      setHubLit(!!v.settings.hub_ip && v.settings.onboarded); // assistant relancé: le Hub affiche déjà les pages
+      setHubLit(!!v.settings.hub_ip && v.settings.onboarded); 
     });
   }, []);
   void lang.value;

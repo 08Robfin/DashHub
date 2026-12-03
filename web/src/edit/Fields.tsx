@@ -1,4 +1,3 @@
-// Formulaires de l'éditeur, générés à partir de la description des champs (noyau et extensions).
 import { signal } from "@preact/signals";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
@@ -19,12 +18,10 @@ const ops = (): [string, string][] => [
   [">", t("editor.is_greater_than")], ["<", t("editor.is_less_than")], [">=", t("editor.is_at_least")], ["<=", t("editor.is_at_most")], ["contains", t("editor.contains")],
 ];
 
-/** Fonds de tuile: des teintes sombres, pour que l'écran reste doux la nuit. */
 const TILE_COLORS: [string, string][] = [
   ["", "editor.default"], ["#2a1618", "editor.red"], ["#2b1c12", "editor.orange"], ["#2a2212", "editor.amber"], ["#14241a", "editor.green"], ["#112526", "editor.teal"],
   ["#141f2e", "editor.blue"], ["#1b1b33", "editor.indigo"], ["#251a30", "editor.purple"], ["#2c1826", "editor.pink"], ["#2a2a2d", "editor.gray"],
 ];
-/** Fonds d'un bouton allumé: les mêmes teintes, plus soutenues. */
 const ON_COLORS: [string, string][] = [
   ["", "editor.accent"], ["#6b1a22", "editor.red"], ["#6b3413", "editor.orange"], ["#5c4a12", "editor.amber"], ["#1c5133", "editor.green"], ["#145055", "editor.teal"],
   ["#1c3f6e", "editor.blue"], ["#2f2f7a", "editor.indigo"], ["#4c2470", "editor.purple"], ["#6b1d4d", "editor.pink"], ["#4a4a50", "editor.gray"],
@@ -48,7 +45,6 @@ export function Fields({ fields, values, onChange }: { fields: Field[]; values: 
   );
 }
 
-/** Vignette d'une appli: son icône Windows, ou son initiale si elle n'en a pas. */
 function AppBadge({ exe, name, process }: { exe?: string; name: string; process?: string }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [exe, process]);
@@ -135,7 +131,6 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
       control = <ConditionField value={value} set={set} />;
       break;
     case "range": {
-      // réglette avec sa valeur en clair: « 0,5 s d'avance », « 0,3 s de retard », « Aucun décalage »
       const x = f as Field & { min?: number; max?: number; step?: number; plus?: string; minus?: string; zero?: string };
       const v = Number(value) || 0;
       const text = v === 0 && x.zero ? x.zero : `${Math.abs(v).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${v < 0 ? x.minus ?? "" : x.plus ?? ""}`;
@@ -204,7 +199,6 @@ function ColorField({ value, set, colors, label }: { value: string; set: (v: str
   );
 }
 
-/** Liste de choix fournie par une extension (serveurs et salons Discord, par exemple). */
 function RemoteField({ id, field, value, values, set }: { id: string; field: Field; value: string; values: Values; set: (v: string) => void }) {
   const url = (field.url ?? "").replace(/\{(\w+)\}/g, (_, key) => encodeURIComponent(values[key] ?? ""));
   const [options, setOptions] = useState<Option[] | null>(null);
@@ -237,7 +231,6 @@ function useRemote(field: Field, values: Values) {
   return options;
 }
 
-/** Plusieurs choix dans une liste fournie par une extension: des pastilles, et un bouton pour en ajouter. */
 function RemoteList({ field, value, values, set }: { field: Field; value: Option[]; values: Values; set: (v: Option[]) => void }) {
   const options = useRemote(field, values);
   const free = (options ?? []).filter((o) => !value.some((v) => v.value === o.value));
@@ -259,7 +252,6 @@ function RemoteList({ field, value, values, set }: { field: Field; value: Option
   );
 }
 
-/** Condition d'affichage: une variable, une comparaison, et une valeur si besoin. */
 function ConditionField({ value, set }: { value?: { path?: string; op?: string; value?: string }; set: (v: unknown) => void }) {
   const rule = value ?? {};
   const patch = (p: Values) => set({ op: "true", ...rule, ...p });
@@ -312,7 +304,7 @@ function KeysField({ id, value, set }: { id: string; value: string; set: (v: str
     const onKey = (e: KeyboardEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return; // on attend la touche principale
+      if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return; 
       const mods = [e.ctrlKey && "ctrl", e.shiftKey && "shift", e.altKey && "alt", e.metaKey && "win"].filter(Boolean);
       const code = e.code.startsWith("Numpad") && /\d$/.test(e.code) ? `numpad${e.code.slice(-1)}` : "";
       set([...mods, code || KEY_NAMES[e.key] || e.key.toLowerCase()].join("+"));
@@ -334,7 +326,6 @@ function KeysField({ id, value, set }: { id: string; value: string; set: (v: str
   );
 }
 
-/** Choix d'une appli: celles qui sont ouvertes, celles qui sont installées, ou un programme à chercher sur le disque. */
 function AppField({ value, process, onChange }: { value: string; process: string; onChange: Change }) {
   const [open, setOpen] = useState(false);
   const [apps, setApps] = useState<{ running: App[]; installed: App[] } | null>(null);
@@ -353,7 +344,6 @@ function AppField({ value, process, onChange }: { value: string; process: string
   };
   const q = query.trim().toLowerCase();
   const list = (apps?.[tab] ?? []).filter((a) => !q || `${a.name} ${a.title ?? ""} ${a.process}`.toLowerCase().includes(q));
-  // le nom du processus dit mieux quelle appli c'est que le fichier lancé (Discord passe par Update.exe)
   const name = (process || value.split(/[\\/]/).pop() || "").replace(/\.(exe|lnk)$/i, "");
   return (
     <>
@@ -395,7 +385,6 @@ function AppField({ value, process, onChange }: { value: string; process: string
   );
 }
 
-/** Choix d'un processus parmi ceux qui tournent, ou saisie libre. */
 function ProcessField({ value, set }: { value: string; set: (v: string) => void }) {
   const [open, setOpen] = useState(false);
   const [list, setList] = useState<{ name: string; count: number; exe?: string }[] | null>(null);

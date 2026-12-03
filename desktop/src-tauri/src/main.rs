@@ -1,7 +1,3 @@
-//! DashHub de bureau: lance le serveur empaqueté, montre ses pages dans une fenêtre, et vit dans la zone de notification.
-//!
-//! Le serveur parle par des lignes « DASHHUB {json} » sur sa sortie standard (ready, settings),
-//! et reçoit recast, uncast ou quit sur son entrée standard. Il s'arrête de lui-même quand l'appli disparaît.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::io::{BufRead, BufReader, Write};
@@ -20,15 +16,14 @@ use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder}
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_opener::OpenerExt;
 
-const QUICK: Duration = Duration::from_secs(30); // un arrêt avant ce délai compte comme un plantage rapide
+const QUICK: Duration = Duration::from_secs(30);
 const MAX_CRASHES: u32 = 3;
-// adresse des pages locales de Tauri (http://tauri.localhost sous Windows). window.url() donne about:blank tant que la page n'est pas chargée.
 const SPLASH: &str = if cfg!(windows) { "http://tauri.localhost/index.html" } else { "tauri://localhost/index.html" };
-const HIDDEN: &str = "--hidden"; // lancement à l'ouverture de session: dans la zone de notification seulement
+const HIDDEN: &str = "--hidden";
 
 #[derive(Default)]
 struct Server {
-    gen: u64, // numéro du lancement en cours: un arrêt voulu l'incrémente, le guetteur sait alors que ce n'est pas un plantage
+    gen: u64,
     child: Option<Child>,
     stdin: Option<ChildStdin>,
     crashes: u32,
@@ -37,13 +32,12 @@ struct Server {
 struct State {
     server: Mutex<Server>,
     data: PathBuf,
-    splash: Url, // la page locale d'attente, qui sert aussi de page d'erreur
-    page: Mutex<Option<Url>>, // la page que la fenêtre doit montrer quand on l'ouvre (le serveur prêt, ou l'erreur)
+    splash: Url,
+    page: Mutex<Option<Url>>,
 }
 
 fn main() {
     tauri::Builder::default()
-        // en premier: un second lancement montre la fenêtre existante puis s'arrête
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![HIDDEN])))
         .plugin(tauri_plugin_opener::init())
@@ -80,20 +74,14 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("démarrage de DashHub")
         .run(|app, event| match event {
-            // fermer la fenêtre ne quitte pas l'appli: le serveur continue, le Hub aussi. Seul Quitter (code donné) arrête tout.
             RunEvent::ExitRequested { api, code: None, .. } => api.prevent_exit(),
             RunEvent::Exit => stop(app),
-            // macOS: un clic sur l'icône du Dock ramène la fenêtre cachée
             #[cfg(target_os = "macos")]
             RunEvent::Reopen { .. } => show(app),
             _ => {}
         });
 }
 
-// ---------- Fenêtre ----------
-
-/// Montre la fenêtre, en la créant si elle n'existe pas. Elle est détruite à la fermeture:
-/// WebView2 et ses processus (près de 200 Mo) ne tournent que pendant qu'on s'en sert.
 fn show(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
@@ -105,14 +93,14 @@ fn show(app: &AppHandle) {
     let page = state.page.lock().unwrap().clone();
     let url = match page {
         Some(url) => WebviewUrl::External(url),
-        None => WebviewUrl::App("index.html".into()), // le serveur démarre encore: la page d'attente
+        None => WebviewUrl::App("index.html".into()),
     };
     let (nav, popup) = (app.clone(), app.clone());
     let built = WebviewWindowBuilder::new(app, "main", url)
         .title("DashHub")
         .inner_size(1280.0, 820.0)
         .min_inner_size(1024.0, 700.0)
-        .background_color(Color(8, 7, 13, 255)) // --ground de DESIGN.md: pas d'éclair blanc au chargement
+        .background_color(Color(8, 7, 13, 255))
         .center()
         .focused(true)
         .on_navigation(move |url| local(url) || external(&nav, url))
@@ -125,16 +113,12 @@ fn show(app: &AppHandle) {
         let _ = window.set_focus();
     }
 }
-
-/// Retient la page à montrer, et y emmène la fenêtre si elle est ouverte.
 fn go(app: &AppHandle, url: Url) {
     *app.state::<State>().page.lock().unwrap() = Some(url.clone());
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.navigate(url);
     }
 }
-
-/// Le serveur local et la page d'attente restent dans la fenêtre.
 fn local(url: &Url) -> bool {
     match url.scheme() {
         "http" => matches!(url.host_str(), Some("127.0.0.1" | "localhost" | "tauri.localhost")),
@@ -142,16 +126,12 @@ fn local(url: &Url) -> bool {
         _ => false,
     }
 }
-
-/// Le reste (la documentation en ligne, par exemple) part dans le navigateur. Renvoie false: la fenêtre ne le charge pas.
 fn external(app: &AppHandle, url: &Url) -> bool {
     if matches!(url.scheme(), "http" | "https" | "mailto") {
         let _ = app.opener().open_url(url.as_str(), None::<&str>);
     }
     false
 }
-
-/// Après trois plantages rapides: la page locale, en mode erreur, avec le chemin du journal et un bouton Réessayer.
 fn show_error(app: &AppHandle) {
     let state = app.state::<State>();
     let mut url = state.splash.clone();
@@ -167,11 +147,9 @@ fn retry(app: AppHandle) {
     let state = app.state::<State>();
     state.server.lock().unwrap().crashes = 0;
     go(&app, state.splash.clone());
-    *state.page.lock().unwrap() = None; // la page d'attente n'est pas une destination à retenir
+    *state.page.lock().unwrap() = None;
     start(&app);
 }
-
-// ---------- Zone de notification ----------
 
 fn tray_menu(app: &AppHandle, fr: bool) -> tauri::Result<Menu<tauri::Wry>> {
     let item = |id: &str, fr_text: &str, en_text: &str| MenuItem::with_id(app, id, if fr { fr_text } else { en_text }, true, None::<&str>);
@@ -196,7 +174,6 @@ fn on_menu(app: &AppHandle, id: &str) {
             let log = app.state::<State>().data.join("dashhub.log");
             let _ = app.opener().open_path(log.to_string_lossy(), None::<&str>);
         }
-        // arrêter le serveur peut prendre jusqu'à 3 s: hors du fil de l'interface
         "restart" => {
             let app = app.clone();
             thread::spawn(move || {
@@ -214,11 +191,9 @@ fn on_menu(app: &AppHandle, id: &str) {
         _ => {}
     }
 }
-
-/// Lancement à l'ouverture de session, tel que réglé dans DashHub.
 fn autostart(app: &AppHandle, wanted: bool) {
     if cfg!(debug_assertions) {
-        return; // une version de développement ne s'inscrit jamais au démarrage du système
+        return;
     }
     let launcher = app.autolaunch();
     if launcher.is_enabled().unwrap_or(!wanted) != wanted {
@@ -226,13 +201,9 @@ fn autostart(app: &AppHandle, wanted: bool) {
     }
 }
 
-// ---------- Serveur ----------
-
 fn server_command(app: &AppHandle) -> Command {
-    // en développement, DASHHUB_SERVER_CMD="python -m dashhub" lance le serveur depuis les sources (dossier server/)
     #[cfg(debug_assertions)]
     if let Ok(line) = std::env::var("DASHHUB_SERVER_CMD") {
-        // shortcut: découpé aux espaces, sans guillemets. Suffit pour « python -m dashhub ».
         let mut parts = line.split_whitespace();
         let mut cmd = Command::new(parts.next().unwrap_or("python"));
         cmd.args(parts).current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../server"));
@@ -246,7 +217,7 @@ fn start(app: &AppHandle) {
     let state = app.state::<State>();
     let mut server = state.server.lock().unwrap();
     if server.child.is_some() {
-        return; // déjà lancé (double clic sur Réessayer, par exemple)
+        return;
     }
     let mut cmd = server_command(app);
     cmd.arg("--managed").arg("--data").arg(&state.data);
@@ -254,7 +225,7 @@ fn start(app: &AppHandle) {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW: pas de console à l'écran
+        cmd.creation_flags(0x0800_0000);
     }
     server.gen += 1;
     let gen = server.gen;
@@ -265,12 +236,9 @@ fn start(app: &AppHandle) {
         let app = app.clone();
         thread::spawn(move || read(&app, stdout));
     }
-    // un lancement raté passe par le même chemin qu'un plantage
     let app = app.clone();
     thread::spawn(move || watch(&app, gen, Instant::now()));
 }
-
-/// Les annonces du serveur, ligne par ligne.
 fn read(app: &AppHandle, stdout: ChildStdout) {
     for line in BufReader::new(stdout).lines().map_while(Result::ok) {
         let Some(msg) = line.strip_prefix("DASHHUB ").and_then(|json| serde_json::from_str::<Value>(json).ok()) else {
@@ -278,7 +246,6 @@ fn read(app: &AppHandle, stdout: ChildStdout) {
         };
         let event = msg["event"].as_str().unwrap_or_default();
         if event == "ready" {
-            // aussi après un redémarrage sur place, avec un nouveau port
             if let Some(url) = msg["url"].as_str().and_then(|u| Url::parse(u).ok()) {
                 go(app, url);
             }
@@ -291,16 +258,13 @@ fn read(app: &AppHandle, stdout: ChildStdout) {
         }
     }
 }
-
-/// Guette la fin du serveur. On regarde le processus et non la sortie standard:
-/// un programme lancé par le serveur peut en hériter et la garder ouverte.
 fn watch(app: &AppHandle, gen: u64, started: Instant) {
     let state = app.state::<State>();
     loop {
         thread::sleep(Duration::from_millis(500));
         let mut server = state.server.lock().unwrap();
         if server.gen != gen {
-            return; // arrêt voulu: redémarrage ou sortie
+            return;
         }
         if let Some(child) = server.child.as_mut() {
             if matches!(child.try_wait(), Ok(None)) {
@@ -327,8 +291,6 @@ fn send(app: &AppHandle, command: &str) {
         let _ = writeln!(stdin, "{command}");
     }
 }
-
-/// Arrêt voulu: quit, puis jusqu'à 3 s d'attente, puis on force.
 fn stop(app: &AppHandle) {
     let state = app.state::<State>();
     let (child, stdin) = {
@@ -338,7 +300,7 @@ fn stop(app: &AppHandle) {
     };
     if let Some(mut stdin) = stdin {
         let _ = stdin.write_all(b"quit\n");
-    } // l'entrée se ferme ici, ce qui suffit aussi à arrêter le serveur
+    }
     if let Some(mut child) = child {
         let deadline = Instant::now() + Duration::from_secs(3);
         while matches!(child.try_wait(), Ok(None)) && Instant::now() < deadline {

@@ -28,7 +28,7 @@ def main():
     args = parser.parse_args()
 
     if not args.skip_web:
-        pnpm = shutil.which("pnpm")  # pnpm.cmd sous Windows: which le trouve, subprocess seul non
+        pnpm = shutil.which("pnpm")
         if not pnpm:
             sys.exit("pnpm introuvable: installe-le, ou compile web/ toi-même et passe --skip-web.")
         if not (ROOT / "web" / "node_modules").exists():
@@ -40,7 +40,6 @@ def main():
          ROOT / "packaging" / "dashhub-server.spec"], ROOT)
 
     shutil.rmtree(TARGET, ignore_errors=True)
-    # symlinks=True: le dossier produit sous macOS contient des liens symboliques à garder tels quels
     shutil.copytree(BUILD / "dist" / "dashhub-server", TARGET, symlinks=True)
     exe = TARGET / ("dashhub-server.exe" if sys.platform == "win32" else "dashhub-server")
     assert exe.exists(), f"{exe} manque après la compilation"

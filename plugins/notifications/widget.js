@@ -1,4 +1,3 @@
-// Liste des dernières notifications, la plus récente en haut. On en retire une en la balayant sur le côté.
 const { html, hooks, state, editing, registerWidget, Icon, run, Approval, t, locale, Empty } = window.DashHub;
 
 const hour = (t) => new Date(t * 1000).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
@@ -17,7 +16,6 @@ function Item({ w, n }) {
         const d = drag.current;
         if (!d) return;
         const dx = e.clientX - d.x;
-        // on ne prend la main que si le geste est franchement horizontal: sinon c'est la liste qui défile
         if (!d.on && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(e.clientY - d.y) * 1.5) {
           d.on = true;
           e.currentTarget.setPointerCapture(e.pointerId);

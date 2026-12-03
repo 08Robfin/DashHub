@@ -1,5 +1,3 @@
-// Automatisations: des enchaînements qui se lancent sans bouton (à une heure, quand une condition devient vraie, au démarrage).
-// La liste à gauche, le détail à droite, comme la fenêtre Extensions. Format: docs/LOGIC.md.
 import { useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
@@ -11,7 +9,6 @@ import { Modal, Select, Switch } from "./ui";
 type Trigger = { kind: "time" | "when" | "start"; at?: string; days?: number[]; conds?: Cond[]; join?: "and" | "or" };
 type Automation = { id: string; name: string; enabled: boolean; trigger: Trigger; actions: Action[] };
 
-// noms des jours dans la langue choisie: 1 lundi ... 7 dimanche (le 5 janvier 2026 est un lundi)
 const dayName = (d: number, style: "long" | "narrow") => new Date(2026, 0, 4 + d).toLocaleDateString(locale(), { weekday: style });
 
 const list = (): Automation[] => (deck.value as any)?.automations ?? [];

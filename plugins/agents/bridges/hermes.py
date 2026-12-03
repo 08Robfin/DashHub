@@ -1,5 +1,3 @@
-# DashHub plugin for Hermes Agent, written by DashHub. Remove it from the DashHub hook settings.
-# It only reports what Hermes does. Hermes keeps every approval to itself.
 import json
 import os
 import subprocess

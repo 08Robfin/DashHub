@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>DashHub</title>
   <style>
-    /* jetons de DESIGN.md pour l'accent par défaut */
     :root {
       --ground: #08070d;
       --raise: #27252e;
@@ -30,7 +29,6 @@
     }
     main { display: grid; justify-items: center; gap: 20px; max-width: 520px; padding: 0 24px; text-align: center; }
     svg { width: 56px; height: 56px; }
-    /* attente: les trois barres de la marque respirent doucement, comme le point d'un agent au travail */
     .bar { animation: breathe 1.6s var(--ease) infinite alternate; }
     .bar:nth-child(2) { animation-delay: 0.2s; }
     .bar:nth-child(3) { animation-delay: 0.4s; }
@@ -85,7 +83,6 @@
     </section>
   </main>
   <script>
-    // page d'attente, et page d'erreur quand l'appli ajoute ?error=1&log=<chemin du journal>
     const fr = (navigator.language || "").toLowerCase().startsWith("fr");
     const text = fr
       ? { starting: "DashHub démarre…", title: "Le serveur n'a pas pu démarrer", body: "DashHub a essayé de le lancer trois fois. Le journal indique peut-être pourquoi :", retry: "Réessayer" }

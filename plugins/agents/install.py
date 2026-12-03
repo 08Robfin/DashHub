@@ -26,7 +26,6 @@ CLAUDE_EVENTS = (
     "PermissionRequest", "PermissionDenied", "Notification", "SubagentStart", "SubagentStop", "Stop", "StopFailure",
     "SessionEnd",
 )
-# config event name -> event name passed to the relay
 GEMINI_EVENTS = {"SessionStart": "SessionStart", "SessionEnd": "SessionEnd", "BeforeTool": "PreToolUse",
                  "AfterTool": "PostToolUse", "BeforeAgent": "UserPromptSubmit", "AfterAgent": "Stop"}
 CURSOR_EVENTS = {"sessionStart": "SessionStart", "sessionEnd": "SessionEnd", "beforeSubmitPrompt": "UserPromptSubmit",
@@ -36,10 +35,10 @@ COPILOT_EVENTS = {"sessionStart": "SessionStart", "userPromptSubmitted": "UserPr
                   "permissionRequest": "PermissionRequest", "postToolUse": "PostToolUse", "agentStop": "Stop",
                   "sessionEnd": "SessionEnd", "notification": "Notification"}
 MUSE_EVENTS = ("SessionStart", "UserPromptSubmit", "PreToolUse", "PermissionRequest", "PostToolUse", "Stop", "SessionEnd")
-MATCHER = {"gemini", "muse"}       # groups that need "matcher": "*"
-FLAT = {"cursor"}                  # handlers listed straight under each event, without groups
-FILES = {"copilot", "opencode", "amp", "hermes"}  # files that belong to DashHub alone
-KEY = "dashhub"                    # Antigravity: DashHub's named group in hooks.json
+MATCHER = {"gemini", "muse"}
+FLAT = {"cursor"}
+FILES = {"copilot", "opencode", "amp", "hermes"}
+KEY = "dashhub"
 
 
 def t(text, **values):
@@ -63,7 +62,6 @@ def config_path(agent):
 
 
 def relay(port, agent):
-    """argv that runs the relay, for plugins that start it without a shell."""
     if getattr(sys, "frozen", False):
         return [sys.executable, "--script", f"agents/{SCRIPT}", agent, str(port)]
     return [sys.executable, "-I", Path(__file__).with_name(SCRIPT).resolve().as_posix(), agent, str(port)]
@@ -74,7 +72,6 @@ def powershell(text):
 
 
 def command(shell, script, args):
-    """Command line for one agent's shell: sh (Git Bash on Windows), cmd or ps (PowerShell)."""
     exe = Path(sys.executable)
     windows = sys.platform == "win32"
     if getattr(sys, "frozen", False):
@@ -82,7 +79,7 @@ def command(shell, script, args):
                       else shlex.quote(exe.as_posix()))
         return f"{executable} --script agents/{script} {args}"
     file = Path(__file__).with_name(script).resolve().as_posix()
-    if windows and shell == "cmd":  # cmd /C strips the outer quotes when there are more than two
+    if windows and shell == "cmd":
         return f'python -I "{file}" {args}'
     if windows and shell == "ps":
         return f"& {powershell(str(exe))} -I {powershell(file)} {args}"
@@ -90,16 +87,15 @@ def command(shell, script, args):
 
 
 def desired_hooks(agent, port):
-    """Handlers merged into a file the agent shares with the user's own hooks, by config event name."""
     run = lambda shell, args: command(shell, SCRIPT, f"{agent} {port} {args}".strip())
     if agent == "claude":
         hooks = dict.fromkeys(CLAUDE_EVENTS, {"type": "command", "command": run("sh", ""), "async": True, "timeout": 5})
         return {**hooks, "PermissionRequest": {"type": "command", "command": run("sh", ""), "timeout": 55}}
     if agent == "codex":
         return {"PermissionRequest": {"type": "command", "command": run("cmd", ""), "timeout": 55}}
-    if agent == "gemini":  # milliseconds
+    if agent == "gemini":
         return {event: {"type": "command", "command": run("ps", name), "timeout": 5000} for event, name in GEMINI_EVENTS.items()}
-    if agent == "muse":  # milliseconds
+    if agent == "muse":
         return {event: {"type": "command", "command": run("cmd", event),
                         "timeout": 55000 if event == "PermissionRequest" else 5000} for event in MUSE_EVENTS}
     if agent == "cursor":
@@ -108,7 +104,6 @@ def desired_hooks(agent, port):
 
 
 def desired_key(port):
-    """Antigravity's named group: tool events take matcher groups, lifecycle events take handlers."""
     handler = lambda name: {"type": "command", "command": command("cmd", SCRIPT, f"antigravity {port} {name}"), "timeout": 10}
     return {
         "PreToolUse": [{"matcher": "*", "hooks": [handler("PreToolUse")]}],

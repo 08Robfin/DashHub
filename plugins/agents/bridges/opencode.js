@@ -1,6 +1,3 @@
-// DashHub plugin for OpenCode, written by DashHub. Remove it from the DashHub hook settings.
-// Session and tool events are sent without waiting. A permission request waits for a click in DashHub
-// and falls back to OpenCode's own prompt when there is none.
 import { spawn } from "node:child_process";
 
 const RELAY = {RELAY};
@@ -38,7 +35,7 @@ function decision(out) {
   return "ask";
 }
 
-const calls = new Map(); // callID -> arguments, so the after event can show the edit
+const calls = new Map();
 const tool = (input, cwd, extra = {}) => ({ session_id: input?.sessionID || "", cwd, tool_name: String(input?.tool || ""), ...extra });
 
 export const DashHubPlugin = async ({ directory = "" } = {}) => ({

@@ -1,4 +1,3 @@
-// L'écran: rail de pages à gauche, pages qui suivent le doigt, vues en grand, veille, bandeau de notification.
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
@@ -17,11 +16,6 @@ export function place(b: Box) {
   return { gridColumn: `${b.x + 1} / span ${b.w}`, gridRow: `${b.y + 1} / span ${b.h}` };
 }
 
-/**
- * Place de chaque élément sur la page, une fois les éléments masqués retirés.
- * Un élément masqué laisse sa place à un voisin visible qui partage tout un bord avec lui: même hauteur à gauche
- * ou à droite, même largeur au-dessus ou en dessous (dans cet ordre de préférence). Sans voisin de ce genre, la place reste vide.
- */
 export function arrange(widgets: Widget[], shown: (w: Widget) => boolean): Map<string, Box> {
   const boxes = new Map<string, Box>(widgets.map((w) => [w.id, { x: w.x, y: w.y, w: w.w, h: w.h }]));
   const visible = widgets.filter(shown);
@@ -49,13 +43,11 @@ export function arrange(widgets: Widget[], shown: (w: Widget) => boolean): Map<s
   return boxes;
 }
 
-/** Un widget peut n'apparaître que quand une variable le demande (« Quitter le vocal » seulement en vocal). */
 export function isShown(w: Widget) {
   const rule = w.showWhen;
   return !rule?.path || test(state.value, rule.path, rule.op ?? "true", rule.value);
 }
 
-/** Fond choisi et taille de texte de la tuile. --ts multiplie toutes les tailles de texte des widgets (voir deck.css). */
 export function tileStyle(w: Widget) {
   const scale = TEXT_SIZES[w.textSize] ?? 1;
   return { ...(w.bg ? { background: w.bg } : {}), ...(scale !== 1 ? { "--ts": scale } : {}) };
@@ -85,7 +77,6 @@ export function PageGrid({ page }: { page: Page }) {
   const grid = useRef<HTMLDivElement>(null);
   const sizes = useRef(new Map<string, [number, number, number, number]>());
   useLayoutEffect(() => {
-    // un élément qui grandit pour combler une place libérée se découvre depuis son ancienne taille, sans se déformer
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const next = new Map<string, [number, number, number, number]>();
     for (const el of Array.from(grid.current?.children ?? []) as HTMLElement[]) {
@@ -106,7 +97,6 @@ export function PageGrid({ page }: { page: Page }) {
   );
 }
 
-/** Applique la couleur d'accent: celle des réglages, ou celle qu'une extension impose (la pochette en cours). */
 export function useTheme(d: DeckConfig | null) {
   const tint = editing.value ? null : ambient.value;
   useEffect(() => {
@@ -125,7 +115,6 @@ function useIdle(seconds: number, enabled: boolean) {
       clearTimeout(timer);
       timer = window.setTimeout(() => setDim(true), seconds * 1000);
       if (dimmed.current) {
-        // le premier toucher ne fait que réveiller l'écran
         e.stopPropagation();
         e.preventDefault();
         setDim(false);
@@ -146,7 +135,6 @@ function Banner() {
   const approval = approvalId && state.value.agents_approvals?.[approvalId];
   const last = useRef(current);
   if (current) last.current = current;
-  // une demande qui attend une réponse reste affichée bien plus longtemps
   const seconds = current?.sticky ? 45 : Number(state.value.notifications?.seconds) || 6;
   useEffect(() => {
     if (!current) return;
@@ -154,7 +142,6 @@ function Banner() {
     return () => clearTimeout(id);
   }, [current]);
   const n = last.current;
-  // on l'enlève en le touchant, ou en le balayant vers le côté ou vers le haut
   const drag = useRef<{ x: number; y: number } | null>(null);
   const slide = (el: HTMLElement, dx: number, dy: number) => {
     el.style.transition = dx || dy ? "none" : "";
@@ -182,7 +169,7 @@ function Banner() {
         if (d && (Math.abs(e.clientX - d.x) > 60 || d.y - e.clientY > 30 || Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8)) banner.value = null;
       }}
       onPointerCancel={(e) => { drag.current = null; slide(e.currentTarget, 0, 0); }}
-      onClick={(e) => e.detail === 0 && (banner.value = null) /* clavier */}>
+      onClick={(e) => e.detail === 0 && (banner.value = null) }>
       {n && (
         <>
           <span class="banner-app">{n.app}</span>
@@ -194,7 +181,6 @@ function Banner() {
   );
 }
 
-/** Vue en grand: un widget l'ouvre par-dessus les pages (lecteur, prévisions, détail d'une session). */
 function SheetLayer() {
   const current = sheet.value;
   const last = useRef(current);
@@ -259,7 +245,6 @@ export function Deck() {
           if (!s) return;
           const dx = e.clientX - s.x, dy = e.clientY - s.y;
           if (!s.on && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.5) s.on = true;
-          // aux extrémités la page résiste au lieu de suivre
           if (s.on) shift((index === 0 && dx > 0) || (index === count - 1 && dx < 0) ? dx / 4 : dx, false);
         }}
         onPointerUp={(e) => {

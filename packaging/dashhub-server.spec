@@ -1,8 +1,3 @@
-# Serveur DashHub empaqueté en un dossier (dashhub-server/), lancé par l'appli de bureau.
-# Un dossier plutôt qu'un seul fichier: démarrage plus rapide, moins de faux positifs des antivirus.
-# Console et non fenêtré: l'appli lit la sortie standard et écrit sur l'entrée, et cache la console elle-même.
-#
-#   python -m PyInstaller packaging/dashhub-server.spec   (ou simplement python packaging/build.py)
 import ast
 import sys
 from pathlib import Path
@@ -18,13 +13,11 @@ if not (WEB / "index.html").exists():
 
 
 def tree(source, target):
-    """Les fichiers d'un dossier, sans les caches de Python."""
     return [(str(f), str(Path(target) / f.parent.relative_to(source)))
             for f in source.rglob("*") if f.is_file() and "__pycache__" not in f.parts and f.suffix != ".pyc"]
 
 
 def imports(files):
-    """Modules importés par ces fichiers. Les extensions sont chargées à la volée: PyInstaller ne les voit pas."""
     found = set()
     for file in files:
         for node in ast.walk(ast.parse(file.read_text("utf-8"), str(file))):
@@ -37,7 +30,6 @@ def imports(files):
 
 sources = [*PLUGINS.glob("*/*.py"), *(SERVER / "dashhub").rglob("*.py")]
 hidden = imports(sources) | {
-    # dépendances que l'analyse ne voit pas toujours (imports faits à l'exécution par ces paquets)
     "aiohttp", "psutil", "PIL.Image", "pychromecast", "pychromecast.controllers.dashcast", "pychromecast.discovery",
     "zeroconf", "zeroconf.asyncio", "hid",
 }
@@ -55,7 +47,6 @@ a = Analysis(
     pathex=[str(SERVER)],
     datas=datas,
     hiddenimports=hidden,
-    # numpy: Pillow l'essaie sans en avoir besoin (37 Mo). cryptography: tiré par l'analyse, jamais chargé.
     excludes=["tkinter", "numpy", "cryptography"],
     noarchive=False,
 )

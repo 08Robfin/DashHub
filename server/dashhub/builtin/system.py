@@ -1,4 +1,3 @@
-"""Charge du PC: processeur, mémoire, carte graphique, disque, réseau."""
 import os
 import re
 import sys
@@ -14,7 +13,6 @@ GB = 2 ** 30
 
 
 def vram_sizes():
-    """Mémoire de chaque carte graphique, lue dans le registre (valable pour toutes les marques)."""
     base = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"
     if sys.platform != "win32":
         return []
@@ -34,7 +32,6 @@ LUID = re.compile(r"luid_0x[0-9a-f]+_0x([0-9a-f]+)", re.I)
 
 
 def adapter(luid):
-    """(nom, mémoire vidéo en octets) de la carte graphique qui porte ce luid, lus dans le registre DirectX. None si elle n'y est pas."""
     if sys.platform != "win32":
         return None
     import winreg
@@ -48,14 +45,13 @@ def adapter(luid):
                         if winreg.QueryValueEx(key, "AdapterLuid")[0] & 0xFFFFFFFF == luid:
                             return winreg.QueryValueEx(key, "Description")[0], winreg.QueryValueEx(key, "DedicatedVideoMemory")[0]
                     except OSError:
-                        continue  # une entrée plus ancienne, sans luid
+                        continue
     except OSError:
         pass
     return None
 
 
 def disks():
-    """Les disques fixes (et amovibles), le disque système en premier."""
     system = os.environ.get("SystemDrive", "C:").upper()
     out = []
     for part in psutil.disk_partitions(all=False):
@@ -64,7 +60,7 @@ def disks():
         try:
             use = psutil.disk_usage(part.mountpoint)
         except OSError:
-            continue  # lecteur vide ou pas prêt
+            continue
         name = part.mountpoint.rstrip("\\/")
         out.append({"name": name, "percent": round(use.percent), "used": round(use.used / GB), "total": round(use.total / GB),
                     "system": name.upper() == system})
@@ -76,7 +72,7 @@ class System(Plugin):
     name = "core.hardware"
     icon = "cpu"
     description = "core.cpu_memory_graphics_card_disk_and"
-    category = "windows"  # rangé avec Windows dans la bibliothèque
+    category = "windows"
     interval = 2
     presets = [
         preset("core.cpu", "cpu", "gauge", w=4, h=2, label="core.cpu", path="system.cpu", max=100, unit="%"),
@@ -96,12 +92,12 @@ class System(Plugin):
 
     async def start(self):
         self.gpu = None
-        self.cards = {}  # luid -> (nom, mémoire vidéo), lus une seule fois
+        self.cards = {}
         self.sizes = vram_sizes()
         self.net = (time.time(), psutil.net_io_counters())
         self.speed = (0.0, 0.0)
         psutil.cpu_percent(None)
-        try:  # compteurs de performance Windows: fonctionnent pour NVIDIA, AMD et Intel
+        try:
             import win32pdh
 
             self.pdh = win32pdh
@@ -123,9 +119,8 @@ class System(Plugin):
         mem = psutil.virtual_memory()
         now, counters = time.time(), psutil.net_io_counters()
         then, old = self.net
-        if now - then >= 0.5:  # deux relevés trop rapprochés donnent un débit faux: on garde le précédent
+        if now - then >= 0.5:
             span = now - then
-            # max(0, ...): les compteurs repartent de zéro quand une carte réseau est réinitialisée
             self.speed = tuple(round(max(0, new - before) * 8 / span / 1e6, 1) for new, before in
                                ((counters.bytes_recv, old.bytes_recv), (counters.bytes_sent, old.bytes_sent)))
             self.net = (now, counters)
@@ -158,19 +153,18 @@ class System(Plugin):
                 for luid, bytes_used in used.items():
                     if luid not in self.cards:
                         name, total = adapter(luid) or ("GPU", 0)
-                        # DirectX retranche un peu de mémoire réservée: on préfère la taille nominale de la carte
                         self.cards[luid] = (name, next((v for v in sorted(self.sizes) if total <= v <= total * 1.1), total or max(self.sizes, default=0)))
                     name, total = self.cards[luid]
                     if name.startswith("Microsoft"):
-                        continue  # le pilote d'affichage de base, qui n'est pas une vraie carte
+                        continue
                     card = {"name": name, "gpu": round(min(load.get(luid, 0), 100)), "vram_used": round(bytes_used / GB, 1)}
                     if total:
                         card.update(vram_total=round(total / GB, 1), vram=round(bytes_used / total * 100))
                     cards.append((total, card))
-                gpus = [card for _, card in sorted(cards, key=lambda c: -c[0])]  # la plus grosse carte en premier
+                gpus = [card for _, card in sorted(cards, key=lambda c: -c[0])]
                 if gpus:
                     out["gpus"] = gpus
-                    out.update({k: v for k, v in gpus[0].items() if k != "name"})  # gpu, vram...: la première carte, comme avant
+                    out.update({k: v for k, v in gpus[0].items() if k != "name"})
             except Exception:
-                pass  # un jeu qui démarre peut faire disparaître un compteur le temps d'un relevé
+                pass
         return out

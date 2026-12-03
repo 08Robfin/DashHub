@@ -1,7 +1,5 @@
-// Météo du moment, et prévisions en grand au toucher.
 const { html, state, registerWidget, Icon, Key, openSheet, t, locale, Empty } = window.DashHub;
 
-// appelée pendant le rendu, jamais au chargement: la langue arrive après
 const dayName = (iso, i) => (i === 0 ? t("weather.today") : new Date(`${iso}T12:00`).toLocaleDateString(locale(), { weekday: "long" }));
 
 function Forecast() {

@@ -1,4 +1,3 @@
-// Extensions: la liste à gauche, le détail à droite. Chaque extension a la même fiche, qu'elle ait des réglages ou non.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
@@ -86,13 +85,11 @@ export function Extensions({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Réglages d'une extension montrés directement dans les réglages d'un de ses widgets. Enregistrés au fil de l'eau. */
 export function QuickSettings({ p }: { p: PluginInfo }) {
   const fields = (p.settings ?? []).filter((f) => f.quick);
   const [draft, setDraft] = useState<Record<string, any>>(p.config ?? {});
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
-  // un réglage changé ailleurs (autre onglet, fenêtre Extensions) arrive ici aussi, sinon on enregistrerait une vieille valeur par-dessus
   const saved = JSON.stringify(p.config ?? {});
   useEffect(() => setDraft(JSON.parse(saved)), [saved]);
   if (!fields.length) return null;

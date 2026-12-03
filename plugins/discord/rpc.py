@@ -1,8 +1,3 @@
-"""Client RPC local de Discord (pipe discord-ipc sous Windows, socket Unix sous macOS et Linux).
-
-Demande une application développeur Discord créée par l'utilisateur.
-Les identifiants et le jeton restent sur ce PC, dans data/plugins/.
-"""
 import asyncio
 import json
 import os
@@ -19,15 +14,14 @@ LOCALES = Path(__file__).parent / "locales"
 REDIRECT = "http://localhost"
 TOKEN_URL = "https://discord.com/api/oauth2/token"
 BASE = ["identify", "rpc"]
-NOTIFS = "rpc.notifications.read"   # Discord peut refuser ces deux scopes: on retombe alors sur le minimum
+NOTIFS = "rpc.notifications.read"
 MESSAGES = "messages.read"
 VOICE_EVENTS = ["VOICE_STATE_CREATE", "VOICE_STATE_UPDATE", "VOICE_STATE_DELETE", "SPEAKING_START", "SPEAKING_STOP"]
 MESSAGE_EVENTS = ["MESSAGE_CREATE", "MESSAGE_UPDATE", "MESSAGE_DELETE"]
-KEEP = 40  # messages gardés par salon
+KEEP = 40
 
 
 def media_preview(url, width, height, limit=480):
-    """Adresse d'une vignette légère (une image fixe pour une vidéo), servie par Discord."""
     if not url:
         return None
     if width and height:
@@ -43,7 +37,6 @@ def avatar_url(user):
 
 
 def ipc_paths():
-    """Où trouver l'IPC de Discord: pipes nommés sous Windows, sockets Unix ailleurs (y compris Snap et Flatpak)."""
     if sys.platform == "win32":
         return [rf"\\.\pipe\discord-ipc-{i}" for i in range(10)]
     xdg = os.environ.get("XDG_RUNTIME_DIR")
@@ -70,11 +63,10 @@ class Discord:
         self.transport = None
         self.pending = {}
         self.channel_id = None
-        self.watched = set()        # salons textuels dont on suit les messages
+        self.watched = set()
         self.subscribed = set()
         self.restart = asyncio.Event()
 
-    # ----- réglages -----
 
     def _save(self):
         self.path.write_text(json.dumps(self.creds.get("token") or {}), "utf-8")
@@ -87,7 +79,7 @@ class Discord:
         if (client_id, client_secret) == (self.creds["client_id"], self.creds["client_secret"]):
             return
         if self.creds["client_id"] and client_id != self.creds["client_id"]:
-            self.creds.pop("token", None)  # le jeton appartient à l'ancienne application
+            self.creds.pop("token", None)
         self.creds.update(client_id=client_id, client_secret=client_secret)
         self.reconnect()
 
@@ -103,7 +95,6 @@ class Discord:
     def scopes(self):
         return (self.creds.get("token") or {}).get("scope", "").split()
 
-    # ----- boucle de connexion -----
 
     async def run(self):
         while True:
@@ -128,7 +119,7 @@ class Discord:
                     fut.cancel()
                 self.pending.clear()
                 self._set(channel=None, members=[])
-            try:  # Discord fermé ou refus: on réessaie plus tard, ou tout de suite si les réglages changent
+            try:
                 await asyncio.wait_for(self.restart.wait(), 10)
             except asyncio.TimeoutError:
                 pass
@@ -160,7 +151,7 @@ class Discord:
                 try:
                     await self.cmd("SUBSCRIBE", evt=evt)
                 except Exception:
-                    pass  # NOTIFICATION_CREATE échoue sans le scope dédié
+                    pass
             self._voice(await self.cmd("GET_VOICE_SETTINGS"), quiet=True)
             self._set(status="ready", user=user.get("global_name") or user.get("username"), user_id=user.get("id"),
                       messages=MESSAGES in self.scopes())
@@ -170,7 +161,6 @@ class Discord:
         finally:
             reading.cancel()
 
-    # ----- protocole -----
 
     def _send(self, op, payload):
         data = json.dumps(payload).encode()
@@ -215,7 +205,6 @@ class Discord:
         self._send(1, payload)
         return await asyncio.wait_for(fut, timeout)
 
-    # ----- autorisation -----
 
     async def _token(self, **fields):
         data = {"client_id": self.creds["client_id"], "client_secret": self.creds["client_secret"], **fields}
@@ -235,13 +224,12 @@ class Discord:
     async def _auth(self):
         tok = self.creds.get("token")
         if tok and self.watched and MESSAGES not in self.scopes() and not tok.get("asked_messages"):
-            # un widget de salon vient d'être ajouté: on redemande l'accord avec la lecture des messages, une seule fois
             self._set(status="need_auth")
             try:
                 tok = await self._authorize(BASE + [NOTIFS, MESSAGES])
             except Exception:
                 pass
-            tok["asked_messages"] = True  # accordé ou non, on ne redemande pas à chaque connexion
+            tok["asked_messages"] = True
             self._save()
         if tok:
             try:
@@ -253,8 +241,8 @@ class Discord:
                         self._save()
                 return (await self.cmd("AUTHENTICATE", {"access_token": tok["access_token"]}))["user"]
             except Exception:
-                pass  # jeton périmé ou révoqué: on redemande l'accord
-        self._set(status="need_auth")  # Discord affiche une fenêtre d'accord sur le PC
+                pass
+        self._set(status="need_auth")
         error = None
         wanted = [BASE + [NOTIFS, MESSAGES]] if self.watched else []
         for scopes in wanted + [BASE + [NOTIFS], BASE]:
@@ -267,7 +255,6 @@ class Discord:
             raise error
         return (await self.cmd("AUTHENTICATE", {"access_token": tok["access_token"]}))["user"]
 
-    # ----- voix -----
 
     def _voice(self, settings, quiet=False):
         changes = {"mute": settings.get("mute", False), "deaf": settings.get("deaf", False)}
@@ -289,7 +276,7 @@ class Discord:
             "avatar": avatar_url(u),
             "mute": bool(vs.get("mute") or vs.get("self_mute")),
             "deaf": bool(vs.get("deaf") or vs.get("self_deaf")),
-            "local_mute": bool(v.get("mute")),   # coupé pour toi seulement
+            "local_mute": bool(v.get("mute")),
             "volume": round(v.get("volume", 100)),
             "speaking": False,
         }
@@ -308,15 +295,14 @@ class Discord:
         members = [self._member(v) for v in chan.get("voice_states", [])] if chan else []
         self._set(channel=chan["name"] if chan else None, members=members)
 
-    # ----- salons textuels -----
 
     @staticmethod
     def _message(m):
         author = m.get("author") or {}
         names = {u.get("id"): u.get("global_name") or u.get("username") for u in m.get("mentions") or []}
         text = m.get("content") or ""
-        text = re.sub(r"<@!?(\d+)>", lambda x: "@" + (names.get(x.group(1)) or i18n.t("discord.someone", LOCALES)), text)   # mentions
-        text = re.sub(r"<a?:(\w+):\d+>", r":\1:", text)                                              # émojis du serveur
+        text = re.sub(r"<@!?(\d+)>", lambda x: "@" + (names.get(x.group(1)) or i18n.t("discord.someone", LOCALES)), text)
+        text = re.sub(r"<a?:(\w+):\d+>", r":\1:", text)
         text = re.sub(r"<#\d+>", i18n.t("discord.channel_text", LOCALES), text)
         files = []
         for a in m.get("attachments") or []:
@@ -338,13 +324,12 @@ class Discord:
                 "files": files, "embeds": embeds}
 
     async def watch(self, channel_ids):
-        """Suit les messages de ces salons. Demande l'accord de lecture si le jeton ne l'a pas encore."""
         self.watched = set(channel_ids)
         if not self.transport or self.state["status"] != "ready":
             return
         tok = self.creds.get("token") or {}
         if self.watched and MESSAGES not in self.scopes() and not tok.get("asked_messages"):
-            return self.reconnect()  # _auth redemandera l'accord avec le bon scope
+            return self.reconnect()
         for cid in self.subscribed - self.watched:
             for evt in MESSAGE_EVENTS:
                 try:
@@ -369,14 +354,13 @@ class Discord:
     async def channels(self, guild_id):
         return (await self.cmd("GET_CHANNELS", {"guild_id": guild_id})).get("channels", [])
 
-    # ----- événements -----
 
     def _event(self, evt, data):
         members = self.state["members"]
         if evt == "VOICE_SETTINGS_UPDATE":
             self._voice(data)
         elif evt == "VOICE_CHANNEL_SELECT":
-            asyncio.create_task(self._channel())  # pas d'attente ici: on est dans la boucle de lecture
+            asyncio.create_task(self._channel())
         elif evt in ("VOICE_STATE_CREATE", "VOICE_STATE_UPDATE"):
             m = self._member(data)
             old = next((x for x in members if x["id"] == m["id"]), None)
@@ -403,7 +387,6 @@ class Discord:
                 chan["messages"] = [self._message(msg) if m["id"] == msg["id"] else m for m in chan["messages"]]
             self.on_change()
 
-    # ----- actions -----
 
     async def set_mute(self, value=None):
         await self.cmd("SET_VOICE_SETTINGS", {"mute": (not self.state["mute"]) if value is None else bool(value)})

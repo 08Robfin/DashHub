@@ -1,18 +1,15 @@
-"""Turns a sub-agent transcript (Claude JSONL or Codex session file) into a short list of messages for the Hub."""
 import json
 import os
 
-MAX_BYTES = 6 << 20   # a longer transcript is read from its end, the first message is kept apart
+MAX_BYTES = 6 << 20
 MAX_ENTRIES = 150
 TEXT = 3000
 RESULT = 600
-# messages the agent's host adds around the real ones
 HIDDEN = ("<environment_context>", "<user_instructions>", "<permissions", "# AGENTS.md", "<system-reminder>", "<external_",
           "<command-", "<local-command", "<task-notification>")
 
 
 def _tool_text(args):
-    """One line for a tool call: its command, file or pattern, else its arguments as JSON."""
     if isinstance(args, str):
         try:
             args = json.loads(args)
@@ -72,13 +69,12 @@ def _codex(o):
 
 
 def read(path):
-    """[{role: user|assistant|tool|result, text, name?, error?}], oldest first, and whether the start was cut."""
     size = os.path.getsize(path)
     with open(path, "rb") as f:
         first = f.readline(1 << 20)
         if size > MAX_BYTES:
             f.seek(size - MAX_BYTES)
-            f.readline()  # skip the partial line
+            f.readline()
         body = f.read()
     entries, opening, said = [], [], set()
     for n, raw in enumerate([first, *body.split(b"\n")] if size > MAX_BYTES else (first + body).split(b"\n")):
@@ -89,13 +85,13 @@ def read(path):
         if not isinstance(o, dict):
             continue
         found = [e for e in (_codex(o) if "payload" in o else _claude(o))
-                 if not (e["role"] == "user" and e["text"].strip()[:200] in said or said.add(e["text"].strip()[:200]))]  # a prompt sent twice shows once
+                 if not (e["role"] == "user" and e["text"].strip()[:200] in said or said.add(e["text"].strip()[:200]))]
         if n == 0 and size > MAX_BYTES:
             opening = found[:1]
         else:
             entries.extend(found)
     cut = len(entries) > MAX_ENTRIES or bool(opening)
-    task = opening or [e for e in entries[:3] if e["role"] == "user"][:1]  # what it was asked stays on top
+    task = opening or [e for e in entries[:3] if e["role"] == "user"][:1]
     entries = entries[-MAX_ENTRIES:]
     if task and task[0] not in entries:
         entries = task + entries

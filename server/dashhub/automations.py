@@ -1,11 +1,10 @@
-"""Automatisations: des enchaînements lancés par l'heure, une condition ou le démarrage (voir docs/LOGIC.md)."""
 import asyncio
 import datetime
 import traceback
 
 from .logic import test_all
 
-START_DELAY = 3  # secondes après le démarrage des extensions
+START_DELAY = 3
 
 
 def _at(text):
@@ -49,13 +48,13 @@ class Automations:
         for auto in self.host.deck.get("automations", []):
             if auto.get("enabled", True) and auto.get("trigger", {}).get("kind") == "start":
                 self.launch(auto)
-        was = {}  # dernier résultat des conditions de chaque « when »: on ne lance que sur le passage de faux à vrai
+        was = {}
         minute = None
         while True:
             now = datetime.datetime.now()
             new_minute = now.strftime("%Y-%m-%d %H:%M") != minute
             minute = now.strftime("%Y-%m-%d %H:%M")
-            for auto in list(self.host.deck.get("automations", [])):  # lu à chaque tour: le deck change en direct
+            for auto in list(self.host.deck.get("automations", [])):
                 try:
                     self._check(auto, now, new_minute, was)
                 except Exception as e:
@@ -67,7 +66,7 @@ class Automations:
         kind = trigger.get("kind")
         if kind == "when":
             true = test_all(self.host.state, trigger.get("conds"), trigger.get("join"))
-            before = was.get(auto["id"], true)  # première fois: simple référence, sans lancer
+            before = was.get(auto["id"], true)
             was[auto["id"]] = true
             if on and true and not before:
                 self.launch(auto)

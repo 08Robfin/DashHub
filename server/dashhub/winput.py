@@ -1,4 +1,3 @@
-"""Entrées clavier et souris de bas niveau (SendInput)."""
 import ctypes
 import time
 from ctypes import wintypes
@@ -33,7 +32,6 @@ def vk(key):
 
 
 def hotkey(combo):
-    """Envoie un raccourci comme "ctrl+shift+m"."""
     codes = [vk(k) for k in combo.split("+") if k.strip()]
     for up in (False, True):
         for code in (reversed(codes) if up else codes):
@@ -55,7 +53,6 @@ class _INPUT(ctypes.Structure):
 
 
 def type_text(text):
-    """Tape un texte dans la fenêtre active, caractère par caractère (Unicode)."""
     units = text.encode("utf-16-le")
     events = []
     for i in range(0, len(units), 2):

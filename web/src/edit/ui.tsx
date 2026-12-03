@@ -1,4 +1,3 @@
-// Briques de l'éditeur: liste de choix, fenêtre modale, interrupteur, réglette, choix de couleur.
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
@@ -9,16 +8,12 @@ export type Option = { value: string; label: string; group?: string; icon?: stri
 type SelectProps = {
   value: string; options: Option[]; onChange: (value: string) => void;
   placeholder?: string; label?: string; id?: string;
-  /** Champ de recherche. Activé d'office au-delà de huit choix. */
   search?: boolean;
-  /** Permet de valider un texte libre qui n'est pas dans la liste. */
   custom?: boolean;
-  /** Bouton d'ajout: n'affiche jamais de valeur choisie. */
   adder?: boolean;
   loading?: boolean;
 };
 
-/** Décale le panneau ouvert, horizontalement, pour qu'il ne sorte pas de l'écran. */
 function keepOnScreen(el: HTMLElement) {
   const edge = 12;
   el.style.setProperty("--shift", "0px");
@@ -27,7 +22,6 @@ function keepOnScreen(el: HTMLElement) {
   if (shift) el.style.setProperty("--shift", `${Math.round(shift)}px`);
 }
 
-/** Liste de choix maison: recherche, groupes, icônes, flèches du clavier. Le panneau s'ouvre au-dessus de tout, ancré à son bouton. */
 export function Select(props: SelectProps) {
   const { value, options, onChange } = props;
   const uid = useId().replace(/[^a-z0-9]/gi, "");
@@ -50,12 +44,10 @@ export function Select(props: SelectProps) {
     pop.current?.hidePopover();
   };
   useEffect(() => {
-    // à l'ouverture: on part du choix en cours, et la recherche prend le clavier
     setActive(Math.max(0, shown.findIndex((o) => o.value === value)));
     if (open) search.current?.focus();
   }, [open]);
   useEffect(() => setActive(0), [query]);
-  // la largeur suit le contenu (la recherche la fait varier): on revérifie qu'elle tient dans l'écran
   useLayoutEffect(() => {
     if (open && pop.current) keepOnScreen(pop.current);
   }, [open, shown]);
@@ -121,22 +113,20 @@ export function Select(props: SelectProps) {
   );
 }
 
-/** Fenêtre modale. Se ferme avec Échap, la croix ou un clic en dehors. */
 export function Modal(props: { title: string; onClose: () => void; wide?: boolean; children: ComponentChildren; footer?: ComponentChildren }) {
   const ref = useRef<HTMLDialogElement>(null);
-  // ouverture dès le montage, sans attendre le prochain affichage: le clic répond tout de suite
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || el.open) return;
     try {
       el.showModal();
     } catch {
-      el.setAttribute("open", ""); // secours si le navigateur refuse la fenêtre modale
+      el.setAttribute("open", ""); 
     }
   }, []);
   return (
     <dialog ref={ref} class={`modal${props.wide ? " wide" : ""}`} aria-label={props.title} onClose={props.onClose}
-      onClick={(e) => e.target === ref.current && ref.current?.close() /* clic sur le fond */}>
+      onClick={(e) => e.target === ref.current && ref.current?.close() }>
       <header class="modal-head">
         <h2>{props.title}</h2>
         <button type="button" class="mini" aria-label={t("editor.close")} onClick={() => ref.current?.close()}><Icon name="x" size={16} /></button>
@@ -158,7 +148,6 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
 
 type TrackProps = { value: number; min: number; max: number; step?: number; onChange: (v: number) => void; label: string; background?: string };
 
-/** Réglette: on clique ou on glisse, et les flèches du clavier ajustent. Avec background, c'est une bande de couleur. */
 export function Track({ value, min, max, step = (max - min) / 20, onChange, label, background }: TrackProps) {
   const at = (e: PointerEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -182,7 +171,6 @@ export function Track({ value, min, max, step = (max - min) / 20, onChange, labe
 
 type ColorProps = { value: string; onChange: (v: string) => void; lightness: [number, number]; chroma: number; active: boolean; label: string };
 
-/** Couleur libre: une teinte et une luminosité, bornées pour rester dans les tons sombres du thème. */
 export function ColorPop({ value, onChange, lightness, chroma, active, label }: ColorProps) {
   const uid = useId().replace(/[^a-z0-9]/gi, "");
   const parsed = /oklch\(([\d.]+) [\d.]+ ([\d.]+)\)/.exec(value);
@@ -211,7 +199,6 @@ export function ColorPop({ value, onChange, lightness, chroma, active, label }: 
           background={`linear-gradient(to right, oklch(${lightness[0]} ${chroma} ${h}), oklch(${lightness[1]} ${chroma} ${h}))`} />
         <span class="label">{t("editor.or_a_color_code")}</span>
         <input value={text} placeholder="#2a1618" aria-label={t("editor.color_code")} onInput={(e) => {
-          // on n'applique que quand le code est une vraie couleur: sinon l'écran changerait à chaque lettre tapée
           const v = e.currentTarget.value.trim();
           setText(v);
           if (CSS.supports("color", v)) onChange(v);

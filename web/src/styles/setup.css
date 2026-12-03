@@ -1,13 +1,9 @@
-/* Assistant de premier lancement. Même monde que le Hub et l'éditeur: les choix sont des touches du deck. */
-
 .ed.su {
-  --screen: 280px; /* largeur de l'écran du Hub en miniature */
-  --s: 0.2734375; /* son échelle: 280 / 1024 */
+  --screen: 280px;
+  --s: 0.2734375;
   grid-template: "rail main hub" minmax(0, 1fr) / 248px minmax(0, 1fr) 360px;
   background: var(--panel);
 }
-
-/* ---------- Colonne des étapes ---------- */
 
 .su-rail {
   grid-area: rail;
@@ -28,7 +24,6 @@
   font-weight: 600;
 }
 
-/* la marque: trois touches de mixage sur la couleur d'accent */
 .su-logo {
   display: flex;
   align-items: flex-end;
@@ -118,8 +113,6 @@
   margin-top: auto;
 }
 
-/* ---------- Étape ---------- */
-
 .su-main {
   grid-area: main;
   display: grid;
@@ -175,7 +168,6 @@
   margin-top: 0;
 }
 
-/* Les choix: des touches du Hub, en plus petit. La touche choisie prend la couleur d'accent. */
 .su-keys {
   display: flex;
   flex-wrap: wrap;
@@ -332,7 +324,6 @@
   text-decoration-color: var(--accent-hi);
 }
 
-/* Le tuto Discord: des étapes numérotées, chacune une action */
 .su-steps {
   display: flex;
   flex-direction: column;
@@ -413,8 +404,6 @@
   font-size: 13px;
 }
 
-/* ---------- Le Nest Hub en miniature ---------- */
-
 .su-hub {
   grid-area: hub;
   display: flex;
@@ -443,7 +432,6 @@
   background: var(--ground);
 }
 
-/* le vrai deck, à l'échelle de l'écran miniature */
 .su-screen iframe {
   position: absolute;
   top: 0;
@@ -457,7 +445,6 @@
   animation: su-wake 900ms var(--ease);
 }
 
-/* le moment où le Hub s'allume */
 @keyframes su-wake {
   from {
     opacity: 0;

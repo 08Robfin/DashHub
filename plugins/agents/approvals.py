@@ -1,4 +1,3 @@
-"""Translate native permission suggestions into choices bound to one live hook."""
 import json
 from pathlib import Path
 
@@ -52,8 +51,7 @@ def describe(agent, event):
     if not isinstance(tool, str) or not tool or not isinstance(args, dict):
         return None
     if agent == "claude" and tool in {"AskUserQuestion", "ExitPlanMode"}:
-        return None  # These dialogs need tool-specific input, not a yes/no.
-    # Keep all arguments visible for review, including network targets and file contents.
+        return None
     detail = json.dumps(args, ensure_ascii=False, indent=2)
     if len(detail) > 12000:
         return None

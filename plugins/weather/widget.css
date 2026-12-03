@@ -55,7 +55,6 @@
   }
 }
 
-/* Un bouton de large: l'icône au-dessus de la température, centrées */
 @container (max-width: 150px) and (min-height: 75px) {
   .wx {
     flex-direction: column;
@@ -101,8 +100,6 @@
     font-size: calc(20px * var(--ts, 1));
   }
 }
-
-/* ---------- Vue en grand: prévisions ---------- */
 
 .wf-hours,
 .wf-days {

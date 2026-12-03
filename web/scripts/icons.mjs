@@ -1,9 +1,6 @@
-// Génère web/src/core/remix.ts: le tracé Remix Icon de chaque icône de DashHub.
-// À relancer après avoir changé la table NAMES: node scripts/icons.mjs
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-// nom DashHub -> nom Remix Icon (https://remixicon.com). Les noms DashHub restent ceux que les pages enregistrées utilisent.
 const NAMES = {
   home: "home-line", grid: "layout-grid-line", mic: "mic-line", "mic-wave": "voiceprint-line", "mic-off": "mic-off-line",
   headphones: "headphone-line", "headphones-off": "volume-mute-line", volume: "volume-up-line", "volume-off": "volume-mute-line",
@@ -20,7 +17,6 @@ const NAMES = {
   settings: "settings-3-line", alert: "alert-line", image: "image-line", plus: "add-line", minus: "subtract-line", x: "close-line",
   check: "check-line", trash: "delete-bin-line", copy: "file-copy-line",
   "chevron-up": "arrow-up-s-line", "chevron-down": "arrow-down-s-line", "chevron-left": "arrow-left-s-line", "chevron-right": "arrow-right-s-line",
-  // ajouts pour les batteries, le réseau et les lecteurs
   bluetooth: "bluetooth-line", "battery-charging": "battery-2-charge-line", "battery-low": "battery-low-line",
   download: "download-2-line", upload: "upload-2-line", shuffle: "shuffle-line", wifi: "wifi-line", speed: "speed-line",
 };

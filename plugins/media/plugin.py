@@ -1,4 +1,3 @@
-"""Lecture en cours, via la session média de Windows. Spotify est prioritaire s'il tourne."""
 import datetime as dt
 import json
 import re
@@ -25,10 +24,6 @@ def _unquote(value):
 
 
 def parse_lyricsfile(text):
-    """Lit le format lyricsfile de lrclib.net: des lignes, et pour chacune ses mots avec leur début et leur fin.
-
-    Renvoie [[début en secondes, texte, [[début, fin, mot], ...]], ...].
-    """
     lines, line, word = [], None, None
     for raw in text.splitlines():
         m = re.match(r"^(\s*)(- )?(\w+):\s?(.*)$", raw)
@@ -40,7 +35,7 @@ def parse_lyricsfile(text):
             lines.append(line)
             word = None
         elif line is None:
-            continue  # l'en-tête (version, metadata)
+            continue
         elif indent == 2 and dash and key == "text":
             word = {"text": _unquote(value)}
             line["words"].append(word)
@@ -103,7 +98,7 @@ class Media(Plugin):
         try:
             return await self._read()
         except OSError:
-            self.manager = None  # la session Windows a expiré: on en redemande une au prochain tour
+            self.manager = None
             raise
 
     async def _read(self):
@@ -115,10 +110,9 @@ class Media(Plugin):
             t = s.get_timeline_properties()
             playing = s.get_playback_info().playback_status == Status.PLAYING
             pos = t.position.total_seconds()
-            if playing:  # Windows ne met la position à jour que de temps en temps
+            if playing:
                 pos += (dt.datetime.now(dt.timezone.utc) - t.last_updated_time).total_seconds()
             dur = t.end_time.total_seconds()
-            # at: l'heure de ce PC au moment du relevé. L'écran s'en sert pour savoir où en est le titre, même s'il s'ouvre plus tard.
             state = {"has": True, "title": p.title, "artist": p.artist, "playing": playing, "at": round(time.time(), 2),
                      "ambient": bool(self.config.get("ambient")), "offset": float(self.config.get("offset") or 0),
                      "pos": round(min(pos, dur) if dur else pos, 1), "dur": round(dur, 1)}
@@ -127,7 +121,7 @@ class Media(Plugin):
         moving = ("pos", "at")
         same = {k: v for k, v in state.items() if k not in moving} == {k: v for k, v in old.items() if k not in moving}
         if same and abs(state.get("pos", 0) - expected) < 1.5:
-            return None  # l'écran avance la position tout seul entre deux envois
+            return None
         self.last, self.sent_at = state, time.time()
         return state
 
@@ -142,7 +136,6 @@ class Media(Plugin):
         return web.Response(body=bytes(memoryview(buf)), content_type="image/png", headers={"Cache-Control": "max-age=3600"})
 
     async def lyrics(self, _req):
-        """Paroles du titre en cours, synchronisées quand lrclib.net les a."""
         m = self.last
         if not self.config.get("lyrics", True) or not m.get("title"):
             return web.json_response({"lines": [], "synced": False})
@@ -159,7 +152,7 @@ class Media(Plugin):
             async with self.http.get("https://lrclib.net/api/get", params={**params, **({"duration": round(duration)} if duration else {})}, headers=headers) as r:
                 if r.status == 200:
                     data = await r.json()
-            if not data:  # titre avec suffixe (Single Version, Remaster...): on cherche plus large
+            if not data:
                 async with self.http.get("https://lrclib.net/api/search", params={**params, "track_name": re.split(r" [-(]", title)[0]}, headers=headers) as r:
                     found = await r.json() if r.status == 200 else []
                 data = (next((x for x in found if x.get("hasWordSync")), None) or next((x for x in found if x.get("syncedLyrics")), None)
@@ -167,7 +160,6 @@ class Media(Plugin):
         except Exception:
             data = None
         if data and not data.get("hasWordSync") and self.config.get("words", True):
-            # cette fiche n'a pas le mot par mot: une autre fiche du même titre, de même durée, l'a peut-être
             try:
                 async with self.http.get("https://lrclib.net/api/search", params=params, headers=headers) as r:
                     others = await r.json() if r.status == 200 else []

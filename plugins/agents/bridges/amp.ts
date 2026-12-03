@@ -1,5 +1,3 @@
-// DashHub plugin for Amp, written by DashHub. Remove it from the DashHub hook settings.
-// It only reports what Amp does and never decides anything for it.
 import { spawn } from "node:child_process";
 
 const RELAY: string[] = {RELAY};
@@ -18,7 +16,6 @@ export default function (amp: any): void {
   const session = (e: any) => ({ session_id: e?.thread?.id ?? "" });
   amp.on("session.start", (e: any) => send("SessionStart", session(e)));
   amp.on("agent.start", (e: any) => send("UserPromptSubmit", session(e)));
-  // tool.result rather than tool.call: tool.call would expect a verdict back
   amp.on("tool.result", (e: any) => send("PostToolUse", { ...session(e), tool_name: String(e?.tool ?? ""), tool_input: e?.input ?? {} }));
   amp.on("agent.end", (e: any) => send("Stop", { ...session(e), status: e?.status ?? "" }));
 }

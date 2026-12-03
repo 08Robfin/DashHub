@@ -1,4 +1,3 @@
-"""Enchaînements: conditions, répétitions, variables, pauses, changement de page."""
 import asyncio
 
 from .. import i18n
@@ -27,14 +26,14 @@ class Flow(Plugin):
         field("else", "core.else", kind="actions"),
     ])
     async def if_(self, branches=None, path="", op="true", value=None, then=None, **rest):
-        if branches is None:  # ancienne forme à une seule condition
+        if branches is None:
             branches = [{"conds": [{"path": path, "op": op, "value": value}], "then": then}]
         state = self.host.state
         chosen = next((b.get("then") for b in branches if isinstance(b, dict) and test_all(state, b.get("conds"), b.get("join"))),
                       rest.get("else"))
         return await self.host.run(chosen or [])
 
-    if_._dh["legacy"] = ["path", "op", "value", "then"]  # transmis à l'action sans être affichés dans l'éditeur
+    if_._dh["legacy"] = ["path", "op", "value", "then"]
 
     @action("repeat", "core.repeat", icon="repeat", fields=[
         field("times", "core.number_of_times", kind="number", default=2),

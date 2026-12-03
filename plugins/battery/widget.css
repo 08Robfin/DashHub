@@ -63,7 +63,6 @@
   color: var(--text-2);
 }
 
-/* batterie faible: la barre et le chiffre passent à l'accent clair */
 .bt-item.low .bt-fill {
   background: var(--accent-hi);
 }
@@ -108,7 +107,6 @@
   }
 }
 
-/* Tuile étroite: l'icône et le chiffre, sans nom ni barre */
 @container (max-width: 150px) {
   .bt {
     align-items: center;
@@ -146,10 +144,8 @@
   }
 }
 
-/* Un bouton de large: le nom en haut, la jauge en arc, le pourcentage au milieu */
 @container (min-width: 90px) and (max-width: 150px) and (min-height: 90px) {
   .bt {
-    /* ce qui ne tient pas en entier passe dans une colonne hors champ, plutôt que d'être coupé en deux */
     flex-wrap: wrap;
     align-content: flex-start;
     gap: 8px 40px;
@@ -206,7 +202,6 @@
   }
 }
 
-/* Grande tuile: des chiffres lisibles d'un coup d'œil */
 @container (min-height: 200px) and (min-width: 300px) {
   .bt {
     gap: 18px;

@@ -1,11 +1,9 @@
-// État partagé de l'interface: configuration, variables en direct, extensions.
 import { computed, signal } from "@preact/signals";
 import type { ComponentType } from "preact";
 import { setLanguage, t } from "./i18n";
 import type { Cond, State } from "./logic";
 
 export type Action = { do: string; [key: string]: any };
-/** Un état du bouton: son apparence, et la condition (ou les conditions) qui l'active. */
 export type Rule = {
   name?: string; path: string; op: string; value?: string; conds?: Cond[]; join?: "and" | "or";
   label?: string; icon?: string; color?: string; active?: boolean;
@@ -14,7 +12,6 @@ export type Widget = { id: string; type: string; x: number; y: number; w: number
 export type Page = { id: string; name: string; icon: string; cols: number; rows: number; widgets: Widget[] };
 export type Deck = { theme: { accent: string }; idle: { seconds: number; level: number }; pages: Page[] };
 export type Field = { key: string; label: string; kind: string; default?: any; choices?: [any, string][]; help?: string; source?: string; url?: string; advanced?: boolean; quick?: boolean; multi?: boolean;
-  /** Choix qui dépendent de l'état en direct (les disques, les cartes graphiques, les appareils), recalculés à chaque affichage. */
   choicesFrom?: (state: any, current: any[]) => [any, string][] };
 export type Meta = { id: string; label: string; fields: Field[]; icon?: string; active?: string; value?: string; muted?: string; tap?: string; short?: string; hidden?: boolean };
 export type Preset = { label: string; icon: string; kind: "button" | "slider" | "widget"; widget: Record<string, any> };
@@ -35,9 +32,7 @@ export const banner = signal<Notif | null>(null);
 export const toast = signal<string | null>(null);
 export const pageIndex = signal(0);
 export const editing = signal(false);
-/** Vue ouverte en grand par-dessus les pages (lecteur, prévisions, détail d'une session). */
 export const sheet = signal<Sheet | null>(null);
-/** Couleur d'accent imposée par une extension (la pochette en cours), ou null pour celle des réglages. */
 export const ambient = signal<string | null>(null);
 
 export function openSheet(component: ComponentType<any>, props: Record<string, any> = {}) {
@@ -68,7 +63,6 @@ export function say(message: string) {
   toastTimer = window.setTimeout(() => (toast.value = null), 4000);
 }
 
-/** Lance une action côté serveur et applique ce que l'écran doit faire lui-même (changer de page). */
 export async function send(url: string, body?: unknown) {
   try {
     const out = await api("POST", url, body ?? {});
@@ -90,10 +84,8 @@ export function goToPage(target: string | number) {
 
 const loaded = new Set<string>();
 
-/** Charge la liste des extensions, puis leurs widgets (widget.js) et leurs styles. */
 export async function loadPlugins() {
   const data = await api<{ plugins: PluginInfo[]; lang: string }>("GET", "/api/manifest");
-  // la langue avant les widgets: ils affichent leurs textes dès leur chargement
   setLanguage(data.lang, Object.assign({}, ...data.plugins.map((p) => p.strings ?? {})));
   await Promise.all(
     data.plugins.map(async (p) => {
@@ -114,18 +106,14 @@ export async function loadPlugins() {
   plugins.value = data.plugins;
 }
 
-// Écart entre l'horloge de l'écran et celle du PC. Les extensions datent leurs relevés à l'heure du PC.
 let skew = 0;
-/** L'heure du PC, en secondes. */
 export const now = () => Date.now() / 1000 + skew;
 
-/** Lien avec le PC vu du Hub: "up" (interface normale), "down" (écran d'alerte), "sleep" (horloge de nuit). */
 export const link = signal<"up" | "down" | "sleep">("up");
-/** Change à chaque vérification, pour relancer la jauge de l'écran d'alerte. */
 export const cycle = signal(0);
-export const PING_EVERY = 30; // secondes
-const SLEEP_PING_EVERY = 30; // une requête minuscule: le retour du PC se voit vite, même si le flux s'est fermé
-let muted = false; // « Continuer »: l'alerte reste cachée jusqu'à ce que le PC réponde de nouveau
+export const PING_EVERY = 30; 
+const SLEEP_PING_EVERY = 30; 
+let muted = false; 
 let pingTimer = 0;
 
 function schedule() {
@@ -133,11 +121,9 @@ function schedule() {
   pingTimer = window.setTimeout(() => void check(), (link.value === "sleep" ? SLEEP_PING_EVERY : PING_EVERY) * 1000);
 }
 
-/** Demande au PC s'il répond. `tap`: l'utilisateur a touché l'horloge de nuit, un échec rouvre l'alerte. */
 export async function check(tap = false) {
   const ok = await fetch("/api/ping", { cache: "no-store", signal: AbortSignal.timeout(5000) }).then((r) => r.ok, () => false);
   if (ok) {
-    // le PC répond mais le flux reste coupé: seul un rechargement remet l'écran d'aplomb
     if ((link.value !== "up" || muted) && !online.value) return location.reload();
     muted = false;
     link.value = "up";
@@ -163,24 +149,20 @@ export function connect() {
   source.addEventListener("time", (e) => (skew = Number((e as MessageEvent).data) - Date.now() / 1000));
   source.onopen = () => {
     online.value = true;
-    // le PC est de retour (c'est lui qui ouvre le flux): fin de l'alerte ou de la veille
     muted = false;
     link.value = "up";
   };
   source.onerror = () => {
     online.value = false;
-    // le navigateur se reconnecte tout seul, sauf s'il a fermé le flux (réponse refusée pendant un redémarrage)
     if (source.readyState === EventSource.CLOSED) setTimeout(() => location.reload(), 5000);
   };
   let build: string | null = null;
   source.addEventListener("build", (e) => {
-    // après une mise à jour de l'interface, l'écran se recharge tout seul à la reconnexion
     const next = (e as MessageEvent).data;
     if (build !== null && build !== next) location.reload();
     build = next;
   });
   source.addEventListener("deck", (e) => {
-    // l'éditeur fait autorité sur la configuration: il ne prend que le premier envoi
     if (!editing.value || !deck.value) deck.value = JSON.parse((e as MessageEvent).data);
   });
   source.addEventListener("state", (e) => {
@@ -192,11 +174,9 @@ export function connect() {
     state.value = next;
   });
   source.addEventListener("notify", (e) => (banner.value = JSON.parse((e as MessageEvent).data)));
-  // le PC part en veille ou s'éteint: horloge de nuit tout de suite, sans passer par l'alerte
   source.addEventListener("power", (e) => {
     if (JSON.parse((e as MessageEvent).data).state === "sleep" && !editing.value) goToSleep();
   });
-  // plusieurs changements d'affilée ne déclenchent qu'un seul rechargement de la liste des extensions
   let reload = 0;
   source.addEventListener("manifest", () => {
     clearTimeout(reload);

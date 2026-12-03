@@ -1,4 +1,3 @@
-"""SteelSeries Sonar: volumes et coupures par canal, pour le mixage d'écoute et celui du stream."""
 import json
 
 import aiohttp
@@ -35,7 +34,6 @@ class Sonar(Plugin):
         self.last = None
 
     async def _call(self, method, path):
-        """Appelle l'API Sonar. Redécouvre l'adresse si Sonar a redémarré."""
         for attempt in range(2):
             if self.base is None or attempt:
                 async with self.http.get(GG_URL, ssl=False) as r:
@@ -61,7 +59,7 @@ class Sonar(Plugin):
             out[mix] = {"master": pick(data["masters"], mix)}
             for channel, _ in CHANNELS[1:]:
                 out[mix][channel] = pick(data["devices"][channel], mix)
-        out["both"] = out["monitoring"]  # un bouton réglé sur « les deux » suit l'état de l'écoute
+        out["both"] = out["monitoring"]
         self.last = out
         return out
 

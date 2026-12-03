@@ -1,4 +1,3 @@
-// Éditeur: bibliothèque à gauche, aperçu du Hub au centre, réglages de la sélection à droite.
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
@@ -21,13 +20,11 @@ const HUB = { w: 1024, h: 600 };
 const SIZES: [number, number][] = [[1, 4], [2, 2], [4, 2], [2, 4], [4, 4], [8, 4], [2, 6]];
 const units = (n: number) => (n / 2).toLocaleString(locale());
 
-/** Ouvre une fenêtre. Si une fenêtre fermée était restée en mémoire, elle est d'abord retirée pour repartir propre. */
 function openDialog(name: "plugins" | "settings" | "automations") {
   dialog.value = null;
   queueMicrotask(() => (dialog.value = name));
 }
 
-/** Bords et coins par lesquels on redimensionne: quel côté bouge (gauche, haut, droite, bas). */
 const EDGES: Record<string, [number, number, number, number]> = {
   n: [0, 1, 0, 0], s: [0, 0, 0, 1], w: [1, 0, 0, 0], e: [0, 0, 1, 0],
   nw: [1, 1, 0, 0], ne: [0, 1, 1, 0], sw: [1, 0, 0, 1], se: [0, 0, 1, 1],
@@ -51,7 +48,6 @@ function Stage({ page }: { page: Page }) {
     return () => observer.disconnect();
   }, []);
 
-  /** edge absent: on déplace le widget. Sinon on tire le bord ou le coin nommé. */
   const begin = (e: PointerEvent, w: Widget, edge?: string) => {
     e.stopPropagation();
     e.preventDefault();
@@ -64,7 +60,6 @@ function Stage({ page }: { page: Page }) {
       const dx = Math.round((ev.clientX - from.x) / stepX), dy = Math.round((ev.clientY - from.y) / stepY);
       let box = { x: w.x + dx, y: w.y + dy, w: w.w, h: w.h };
       if (edge) {
-        // le bord opposé reste en place: on borne le déplacement pour garder au moins un demi-bouton
         const left = l ? Math.min(dx, w.w - 1) : 0, top = u ? Math.min(dy, w.h - 1) : 0;
         box = { x: w.x + left, y: w.y + top, w: Math.max(1, w.w - left + (r ? dx : 0)), h: Math.max(1, w.h - top + (b ? dy : 0)) };
       }
@@ -122,11 +117,9 @@ function Stage({ page }: { page: Page }) {
   );
 }
 
-// ---------- Réglages de la sélection ----------
 
 const APPEARANCE = new Set(["icon", "iconOn", "iconSize", "showLabel", "bg", "bgOn", "size", "align", "direction", "showValue", "compact", "seek", "hours", "design", "textSize"]);
 const BEHAVIOUR = new Set(["actions", "holdActions", "holdTime", "doubleActions", "rules", "cycle", "expand"]);
-// sur un bouton, ces champs ont leur propre présentation: les gestes en onglets, les états avec leur aperçu
 const BUTTON_LOGIC = new Set(["actions", "holdActions", "doubleActions", "rules", "cycle"]);
 
 function Section({ title, children, closed }: { title: string; children: any; closed?: boolean }) {
@@ -151,16 +144,13 @@ function Stepper({ label, value, min, max, text, onChange }: { label: string; va
 
 function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
   const meta = allWidgets().find((m) => m.type === w.type);
-  // le widget Texte a déjà sa propre taille
   const fields: Field[] = [...(meta?.fields ?? []), ...(w.type === "text" ? [] : [TEXT_SIZE]), BACKGROUND];
-  // les réglages utiles de l'extension du widget sont proposés ici, sans passer par la fenêtre Extensions
   const owner = plugins.value.find((p) => p.id === w.type.split(".")[0] && p.settings?.some((f) => f.quick));
   const groups: [string, Field[]][] = [
     [t("editor.content"), fields.filter((f) => !APPEARANCE.has(f.key) && !BEHAVIOUR.has(f.key))],
     [t("editor.behavior"), fields.filter((f) => BEHAVIOUR.has(f.key) && !(w.type === "button" && BUTTON_LOGIC.has(f.key)))],
     [t("editor.appearance"), fields.filter((f) => APPEARANCE.has(f.key))],
   ];
-  // sous le nom: ce que fait le bouton, plutôt que son type
   const what = w.type === "button" ? actionMeta.value.get(w.actions?.[0]?.do)?.label ?? t("editor.button") : meta?.label ?? t("editor.extension_turned_off");
   const tryBox = (patch: Partial<Widget>) => {
     const box = { x: w.x, y: w.y, w: w.w, h: w.h, ...patch };
@@ -261,7 +251,6 @@ function PagePanel({ page }: { page: Page }) {
   );
 }
 
-// ---------- Fenêtres: extensions et réglages ----------
 
 function SettingsBody() {
   const d = deck.value!;
