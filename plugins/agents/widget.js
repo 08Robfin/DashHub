@@ -1,5 +1,5 @@
 // Sessions des agents IA, détail d'une session en grand, et niveaux d'usage.
-const { html, hooks, state, editing, registerWidget, Icon, openSheet, Approval, t, locale, Empty } = window.DashHub;
+const { html, hooks, state, editing, registerWidget, Icon, openSheet, closeSheet, Approval, t, locale, Empty } = window.DashHub;
 
 // traduits au rendu: la langue arrive après le chargement
 const STATUS = {
@@ -90,15 +90,57 @@ function DiffView({ entry }) {
     </section>`;
 }
 
-/** Détail d'une session: où elle en est, ce qu'elle demande, ses fichiers modifiés en direct et ses étapes. */
+const askTitle = (s) => s.approvals?.length || s.status === "approval" ? "Permission demandée"
+  : s.status === "waiting" ? "Une réponse est attendue" : "La session s'est arrêtée";
+const askIcon = (s) => s.status === "error" ? "alert" : s.status === "waiting" ? "chat" : "lock";
+
+/** Ce que la session attend de toi: la demande de permission avec ses boutons, ou une question à régler sur le PC. */
+function AskPane({ s }) {
+  const [first, ...others] = s.approvals ?? [];
+  return html`
+    <section class="as-pane as-ask">
+      <header class="as-ask-head">
+        <${Icon} name=${askIcon(s)} size=${22} />
+        <span class="as-ask-title">${t(askTitle(s))}</span>
+        ${others.length > 0 && html`<span class="as-ask-more">${t("+{n} autres", { n: others.length })}</span>`}
+      </header>
+      ${first ? html`<${Approval} key=${first} id=${first} expanded />` : html`
+        <div class="as-ask-body">
+          ${s.detail && html`<code class="as-ask-detail">${s.detail}</code>`}
+          <span class="as-ask-how">${t("Réponds dans {who} sur le PC.", { who: NAMES[s.agent] })}</span>
+        </div>`}
+    </section>`;
+}
+
+function EmptyPane({ s }) {
+  const who = NAMES[s.agent];
+  return html`
+    <section class="as-pane as-empty">
+      ${s.status === "working"
+        ? html`<${Empty} icon="branch" title=${t("Aucun fichier modifié pour l'instant")}
+            hint=${t("Chaque fichier que {who} modifie s'affiche ici, avec ses lignes ajoutées et retirées.", { who })} />`
+        : html`<${Empty} icon="folder" title=${t("Aucun fichier modifié")}
+            hint=${t("{who} n'a encore rien modifié dans cette session.", { who })} />`}
+    </section>`;
+}
+
+/** Détail d'une session: ses étapes à gauche, à droite la demande en attente, le diff choisi ou un état calme. */
 function SessionSheet({ agent, id }) {
   const [picked, setPicked] = hooks.useState(null);
   const s = (state.value.agents?.sessions ?? []).find((x) => x.agent === agent && x.id === id);
-  if (!s) return html`<div class="sheet-body"><h2 class="sheet-title">${t("Cette session est terminée")}</h2></div>`;
+  const request = s?.approvals?.[0];
+  hooks.useEffect(() => { if (request) setPicked(null); }, [request]); // une nouvelle demande passe devant le diff
+  hooks.useEffect(() => { // la session est finie: la vue n'a plus rien à montrer
+    if (s) return;
+    const timer = setTimeout(closeSheet, 1500);
+    return () => clearTimeout(timer);
+  }, [!s]);
+  if (!s) return html`<div class="sheet-body"><${Empty} icon="check" title=${t("Cette session est terminée")} /></div>`;
   const log = [...(s.log ?? [])].reverse();
   const changes = log.filter((e) => e.diff);
-  // sans choix, la vue suit la dernière modification
-  const shown = changes.find((e) => e.diff === picked) ?? changes[0];
+  const asking = Boolean(request) || ATTENTION.includes(s.status);
+  // sans choix, la vue suit la dernière modification, sauf quand la session attend quelque chose
+  const shown = changes.find((e) => e.diff === picked) ?? (asking ? null : changes[0]);
   const files = new Set(changes.map((e) => e.file)).size;
   const added = changes.reduce((n, e) => n + e.add, 0), removed = changes.reduce((n, e) => n + e.del, 0);
   return html`
@@ -110,13 +152,7 @@ function SessionSheet({ agent, id }) {
           ${changes.length > 0 && html`<span class="as-total">${t(files > 1 ? "{n} fichiers" : "{n} fichier", { n: files })} <${Counts} add=${added} del=${removed} /></span>`}
         </p>
       </header>
-      ${s.approvals?.length ? s.approvals.map((id) => html`<${Approval} key=${id} id=${id} expanded />`) : ATTENTION.includes(s.status) && html`
-        <div class="as-ask">
-          <span class="as-ask-title">${t(s.status === "approval" ? "Permission demandée" : s.status === "waiting" ? "Une réponse est attendue" : "La session s'est arrêtée")}</span>
-          ${s.detail && html`<code class="as-ask-detail">${s.detail}</code>`}
-          <span class="as-ask-how">${t("Réponds dans {who} sur le PC.", { who: NAMES[s.agent] })}</span>
-        </div>`}
-      <div class=${`as-body${shown ? " split" : ""}`}>
+      <div class="as-body">
         <ol class="as-log" aria-label=${t("Dernières étapes")}>
           ${log.length ? log.map((e, i) => e.diff ? html`
             <li key=${e.diff} class="edit">
@@ -132,9 +168,15 @@ function SessionSheet({ agent, id }) {
             <li key=${e.t + "-" + i} class=${`step ${e.status}`}>
               <span class="as-time">${hour(e.t)}</span><span class="as-text">${e.text}</span>
             </li>`)
-            : html`<li class="step"><span class="as-text">${t("Pas encore d'étape enregistrée pour cette session.")}</span></li>`}
+            : html`<li class="as-log-empty">${t("Pas encore d'étape enregistrée pour cette session.")}</li>`}
         </ol>
-        ${shown && html`<${DiffView} entry=${shown} />`}
+        <div class="as-side">
+          ${asking && shown && html`
+            <button class="as-back" onClick=${() => setPicked(null)}>
+              <${Icon} name=${askIcon(s)} size=${20} /><span>${t(askTitle(s))}</span><span class="as-back-go">${t("Voir")}</span>
+            </button>`}
+          ${shown ? html`<${DiffView} entry=${shown} />` : asking ? html`<${AskPane} s=${s} />` : html`<${EmptyPane} s=${s} />`}
+        </div>
       </div>
     </div>`;
 }

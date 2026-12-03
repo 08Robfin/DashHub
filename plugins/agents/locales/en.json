@@ -69,5 +69,11 @@
   "Ce détail n'est plus disponible.": "This change is no longer available.",
   "La suite est trop longue pour s'afficher ici.": "The rest is too long to show here.",
   "{n} fichiers": "{n} files",
-  "{n} fichier": "{n} file"
+  "{n} fichier": "{n} file",
+  "Voir": "View",
+  "+{n} autres": "+{n} more",
+  "Aucun fichier modifié pour l'instant": "No files changed yet",
+  "Aucun fichier modifié": "No files changed",
+  "Chaque fichier que {who} modifie s'affiche ici, avec ses lignes ajoutées et retirées.": "Each file {who} changes shows up here, with the lines it added and removed.",
+  "{who} n'a encore rien modifié dans cette session.": "{who} hasn't changed anything in this session yet."
 }
