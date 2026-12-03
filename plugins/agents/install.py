@@ -23,7 +23,8 @@ AGENTS = ("claude", "codex", "copilot", "gemini", "cursor", "muse", "antigravity
 LOCK = Lock()
 CLAUDE_EVENTS = (
     "SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure",
-    "PermissionRequest", "PermissionDenied", "Notification", "Stop", "StopFailure", "SessionEnd",
+    "PermissionRequest", "PermissionDenied", "Notification", "SubagentStart", "SubagentStop", "Stop", "StopFailure",
+    "SessionEnd",
 )
 # config event name -> event name passed to the relay
 GEMINI_EVENTS = {"SessionStart": "SessionStart", "SessionEnd": "SessionEnd", "BeforeTool": "PreToolUse",

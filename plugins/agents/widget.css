@@ -475,6 +475,12 @@
   white-space: nowrap;
 }
 
+/* vert et rouge des diffs, tirés de l'accent: même clarté, même intensité, teinte un peu tirée vers lui, pour qu'ils restent dans le thème */
+.as {
+  --plus: color-mix(in oklch, oklch(from var(--accent-hi) clamp(0.68, l, 0.8) clamp(0.09, c, 0.14) 150) 82%, var(--accent-hi));
+  --minus: color-mix(in oklch, oklch(from var(--accent-hi) clamp(0.62, l, 0.74) clamp(0.1, c, 0.15) 22) 82%, var(--accent-hi));
+}
+
 .as-counts {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -485,11 +491,11 @@
 }
 
 .as-counts .a {
-  color: var(--accent-hi);
+  color: var(--plus);
 }
 
 .as-counts .d {
-  color: var(--text-2);
+  color: var(--minus);
 }
 
 /* corps: les étapes seules, ou les étapes à gauche et la modification choisie à droite */
@@ -604,11 +610,11 @@
 }
 
 .as-blocks i.a {
-  background: var(--accent-hi);
+  background: var(--plus);
 }
 
 .as-blocks i.d {
-  background: var(--text-2);
+  background: var(--minus);
 }
 
 .as-edit.on .as-blocks i {
@@ -700,21 +706,25 @@
   color: var(--text-2);
 }
 
-/* ajouts: la couleur de l'accent clair, en marge et en fond léger. Retraits: éteints, sur le fond le plus sombre */
+/* ajouts en vert, retraits en rouge, en marge et en fond léger */
 .as-line.add {
-  background: color-mix(in oklch, var(--accent-hi) 13%, transparent);
+  background: color-mix(in oklch, var(--plus) 14%, transparent);
 }
 
 .as-line.add .as-n {
-  color: var(--accent-hi);
+  color: var(--plus);
 }
 
 .as-line.del {
-  background: var(--ground);
+  background: color-mix(in oklch, var(--minus) 13%, transparent);
+}
+
+.as-line.del .as-n {
+  color: var(--minus);
 }
 
 .as-line.del .as-src {
-  color: color-mix(in oklch, var(--text-2) 75%, var(--ground));
+  color: color-mix(in oklch, var(--text) 80%, var(--minus));
 }
 
 .as-line.hunk {
@@ -750,4 +760,364 @@
   .au-note {
     display: none;
   }
+}
+
+/* La tuile d'usage ouvre sa vue en grand */
+button.au {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.au:active {
+  transform: scale(0.985);
+}
+
+/* Vue en grand de l'usage: une carte par agent */
+.us .sheet-sub {
+  padding-right: 60px;
+}
+
+.us-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.us-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--r);
+  background: var(--tile);
+}
+
+.us-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.us-name {
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.us-plan {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.us-windows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.us-window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+
+.us-label {
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.us-pct {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.us-pct small {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.us-track {
+  grid-column: 1 / -1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--raise);
+}
+
+.us-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--text-2);
+  transition: width 600ms var(--ease);
+}
+
+.us-window.high .us-fill {
+  background: var(--accent-hi);
+}
+
+.us-window.high .us-pct {
+  color: var(--accent-hi);
+}
+
+.us-reset {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.us-credits {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.us-credits b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.us-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.us-confirm {
+  margin: 0;
+  font-size: 14px;
+}
+
+.us-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.us-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--raise);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.us-btn.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.us-btn:active {
+  transform: scale(0.97);
+}
+
+/* Codex garde des resets de quota: la tuile le dit en une ligne */
+.au-resets {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-hi);
+  font-size: calc(12px * var(--ts, 1));
+}
+
+/* Resets en réserve, dans la carte Codex */
+.us-resets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.us-resets-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.us-resets-head b {
+  margin-left: auto;
+  color: var(--accent-hi);
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.us-credit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 14px;
+  border-radius: var(--r);
+  background: var(--raise);
+}
+
+.us-credit.on {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 14px;
+}
+
+.us-credit .us-btn {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.us-credit.on .us-btn:not(.primary) {
+  background: var(--tile);
+  color: var(--text);
+}
+
+.us-credit-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.us-credit-title {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.us-quiet {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.us-note {
+  margin: 0;
+  color: var(--accent-hi);
+  font-size: 13px;
+}
+
+.us-btn:disabled {
+  opacity: 0.5;
+}
+
+/* Sous-agents: un compteur discret dans la liste, une bande de cartes dans le détail */
+.ag-subs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  padding: 1px 7px 1px 5px;
+  border-radius: 999px;
+  background: var(--raise);
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts, 1));
+  font-weight: 400;
+  vertical-align: 2px;
+}
+
+.as-subs {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.as-subs-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.as-subs-list {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.as-sub-card {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  width: 220px;
+  padding: 10px 12px;
+  border-radius: var(--r);
+  background: var(--tile);
+}
+
+.as-sub-card.working {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.as-sub-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.as-sub-name,
+.as-sub-info {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-sub-name {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.as-sub-info {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.as-sub-card.done .as-sub-name {
+  color: var(--text-2);
+}
+
+.as-by {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-edit.on .as-by {
+  color: var(--on-accent);
+}
+
+.as-log li.sub .as-text::before {
+  content: "↳ ";
+  color: var(--accent-hi);
 }

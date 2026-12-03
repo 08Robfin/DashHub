@@ -18,7 +18,7 @@ from dashhub.paths import read_json, write_json
 from .approvals import choices, describe
 from collections import OrderedDict
 
-from . import edits
+from . import codex_app, edits
 from .approval_hook import APPROVERS
 from .install import AGENTS, change_hooks, hook_status
 
@@ -80,6 +80,11 @@ class Agents(Plugin):
         self.diffs = OrderedDict()  # id -> full diff, sent only when a step is opened
         self.files = {}      # fichier de session Codex -> position de lecture
         self.codex_usage = (0, None)
+        self.codex_resets = []
+        self.codex_lock = asyncio.Lock()
+        self.codex_read_at, self.codex_task = 0, None
+        self.codex_parents = {}  # fichier de session Codex -> session parente quand c'est un sous-agent
+        self.briefs = {}  # session -> descriptions des sous-agents demandés, en attente de leur démarrage
         self.store = self.data_dir / "agents.json"
         self.claude_usage = read_json(self.store, {})
         self.hooked = set()
@@ -104,6 +109,7 @@ class Agents(Plugin):
     def routes(self):
         return [("POST", "statusline", self.claude_statusline), ("POST", "decide", self.decide),
                 ("GET", "diff", self.diff), ("POST", "dismiss", self.dismiss),
+                ("GET", "codex-limits", self.codex_limits), ("POST", "codex-reset", self.codex_reset),
                 *[("POST", agent, self.agent_hook) for agent in AGENTS],
                 *[("POST", f"{agent}-approval", self.approval_hook) for agent in APPROVERS]]
 
@@ -132,7 +138,7 @@ class Agents(Plugin):
     def _log(session, entry):
         session["log"] = (session.get("log", []) + [{"t": round(time.time()), **entry}])[-40:]
 
-    def _edit(self, session, file, lines):
+    def _edit(self, session, file, lines, by=None):
         """One file change: +N -M in the steps, the full diff kept aside until someone opens it."""
         added, removed, text, cut = edits.summary(lines)
         name = os.path.basename(file.replace("\\", "/").rstrip("/")) or file
@@ -141,7 +147,52 @@ class Agents(Plugin):
         while len(self.diffs) > MAX_DIFFS:
             self.diffs.popitem(last=False)
         session.update(detail=f"{name} +{added} −{removed}", since=time.time())
-        self._log(session, {"status": "edit", "text": name, "file": file[-300:], "add": added, "del": removed, "diff": diff_id})
+        self._log(session, {"status": "edit", "text": name, "file": file[-300:], "add": added, "del": removed, "diff": diff_id,
+                            **({"by": by} if by else {})})
+
+    def _sub(self, session, sub_id, kind, name=""):
+        """A sub-agent of the session, created on first sight. The list only exists once a session has one."""
+        subs = session.setdefault("subagents", {})
+        sub = subs.get(sub_id)
+        if sub is None:
+            sub = subs[sub_id] = {"type": kind or "Agent", "name": name, "status": "working", "detail": "", "since": time.time()}
+            self._log(session, {"status": "sub", "text": self.t("agents.subagent_started_name", name=name or sub["type"])})
+            for old in sorted((k for k, v in subs.items() if v["status"] == "done"), key=lambda k: subs[k]["since"])[:max(0, len(subs) - 12)]:
+                del subs[old]
+        return sub
+
+    def _sub_done(self, session, sub, message=""):
+        if sub["status"] == "done":
+            return
+        first = next((line.strip() for line in str(message or "").splitlines() if line.strip()), "")
+        sub.update(status="done", detail=first[:160], since=time.time())
+        self._log(session, {"status": "sub", "text": self.t("agents.subagent_done_name", name=sub["name"] or sub["type"])})
+
+    def _claude_sub(self, s, e, name):
+        """Claude marks every hook fired inside a sub-agent with agent_id. Returns the sub-agent, or None for the session itself."""
+        sub_id = e.get("agent_id")
+        key = (s["agent"], s["id"])
+        if not isinstance(sub_id, str) or not sub_id:
+            args = e.get("tool_input")
+            if name == "PreToolUse" and e.get("tool_name") in ("Agent", "Task") and isinstance(args, dict):
+                # what the sub-agent was asked, matched to it when it starts
+                self.briefs.setdefault(key, []).append((str(args.get("subagent_type") or ""), str(args.get("description") or "")[:120]))
+                del self.briefs[key][:-8]
+            return None
+        kind = str(e.get("agent_type") or "")[:60]
+        name_of = ""
+        if sub_id not in s.get("subagents", {}):
+            briefs = self.briefs.get(key, [])
+            brief = next((b for b in briefs if b[0] in (kind, "")), None)
+            if brief:
+                briefs.remove(brief)
+                name_of = brief[1]
+        sub = self._sub(s, sub_id[:80], kind, name_of)
+        if name == "SubagentStop":
+            self._sub_done(s, sub, e.get("last_assistant_message"))
+        elif e.get("tool_name"):
+            sub.update(detail=str(e["tool_name"])[:90], since=time.time())
+        return sub
 
     async def dismiss(self, req):
         """Removes a session from the list. It comes back on its next event, with a fresh history."""
@@ -163,6 +214,56 @@ class Agents(Plugin):
             self.diffs.pop(entry.get("diff"), None)
         self._emit()
         return web.json_response({"ok": bool(gone)})
+
+    # ----- Codex quota resets: stored on the account, read and used through the local app-server -----
+
+    async def _codex_read(self):
+        self.codex_read_at = time.time()
+        result = await codex_app.call("account/rateLimits/read")
+        limits = result.get("rateLimits") or {}
+        credits = limits.get("credits") or {}
+        self._codex_limits({  # same shape as the session files
+            "plan_type": limits.get("planType"),
+            "credits": {"has_credits": credits.get("hasCredits"), "unlimited": credits.get("unlimited"), "balance": credits.get("balance")},
+            **{slot: {"used_percent": w["usedPercent"], "window_minutes": w.get("windowDurationMins"), "resets_at": w.get("resetsAt")}
+               for slot in ("primary", "secondary") if isinstance(w := limits.get(slot), dict)},
+        }, time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime()))
+        summary = result.get("rateLimitResetCredits") or {}
+        self.codex_resets = [
+            {"id": c["id"], "title": c.get("title"), "expires": c.get("expiresAt"), "granted": c.get("grantedAt")}
+            for c in summary.get("credits") or [] if c.get("status") == "available" and isinstance(c.get("id"), str)
+        ]
+        self._emit()
+
+    async def codex_limits(self, req):
+        """Fresh Codex levels and the resets the account holds. Only asked when the usage view opens."""
+        async with self.codex_lock:
+            try:
+                await self._codex_read()
+            except (OSError, RuntimeError, ValueError, asyncio.TimeoutError) as error:
+                return web.json_response({"error": str(error)[:200]}, status=502)
+        return web.json_response({"resets": self.codex_resets})
+
+    async def codex_reset(self, req):
+        """Uses one stored reset: both Codex windows go back to zero. Only on a confirmed tap in the usage view."""
+        origin = req.headers.get("Origin")
+        if req.content_type != "application/json" or (origin and origin != f"http://{req.host}"):
+            raise web.HTTPForbidden()
+        try:
+            credit = (await req.json())["credit"]
+            if not isinstance(credit, str) or credit not in {c["id"] for c in self.codex_resets}:
+                raise ValueError()
+        except (ValueError, KeyError, TypeError):
+            raise web.HTTPBadRequest()
+        async with self.codex_lock:
+            try:
+                result = await codex_app.call("account/rateLimitResetCredit/consume",
+                                              {"idempotencyKey": str(uuid.uuid4()), "creditId": credit})
+                outcome = (result or {}).get("outcome") or "unknown"
+                await self._codex_read()
+            except (OSError, RuntimeError, ValueError, asyncio.TimeoutError) as error:
+                return web.json_response({"error": str(error)[:200]}, status=502)
+        return web.json_response({"outcome": outcome, "resets": self.codex_resets})
 
     async def diff(self, req):
         found = self.diffs.get(req.query.get("id", ""))
@@ -197,7 +298,10 @@ class Agents(Plugin):
         for name, usage in (("claude", self.claude_usage), ("codex", self.codex_usage[1])):
             windows = {k: v for k, v in (usage or {}).items() if isinstance(v, dict) and v.get("resets_at", 0) > now}
             if windows:
-                state[name] = {**windows, **({"plan": usage["plan"]} if usage.get("plan") else {})}
+                state[name] = {**windows, **{k: usage[k] for k in ("plan", "credits") if usage.get(k)}}
+        resets = [c for c in self.codex_resets if not c["expires"] or c["expires"] > now]
+        if resets:
+            state.setdefault("codex", {})["resets"] = resets
         self.publish({r["id"]: r for requests in approvals.values() for r in requests}, part="approvals")
         self.publish(state)
 
@@ -321,14 +425,20 @@ class Agents(Plugin):
                 if pending["key"] == key and not pending["answer"].done():
                     pending["answer"].set_result("defer")
             ended = self.sessions.get(key)
+            self.briefs.pop(key, None)
             if ended and ended.get("log"):  # keep what it did until it is removed from the Hub
+                for sub in ended.get("subagents", {}).values():
+                    self._sub_done(ended, sub)
                 self._set(ended, "ended", quiet=True)
             else:
                 self.sessions.pop(key, None)
             return self._emit()
         s = self._session(agent, sid)
-        if e.get("cwd"):
+        if e.get("cwd") and not e.get("agent_id"):
             s["project"] = project_of(e["cwd"])
+        sub = self._claude_sub(s, e, name)
+        if name in ("SubagentStart", "SubagentStop"):
+            return self._emit()
         status = CLAUDE_EVENTS.get(name)
         detail = ""
         if name == "PermissionRequest":
@@ -348,7 +458,7 @@ class Agents(Plugin):
             self._set(s, status, detail)
         for file, lines in changes:
             s["status"] = "working"
-            self._edit(s, file, lines)
+            self._edit(s, file, lines, by=sub and (sub["name"] or sub["type"]))
         if status or changes:
             self._emit()
 
@@ -361,9 +471,8 @@ class Agents(Plugin):
         except ValueError:
             raise web.HTTPBadRequest()
         usage = {}
-        for window in ("five_hour", "seven_day"):
-            w = limits.get(window)
-            if isinstance(w, dict) and "used_percentage" in w:
+        for window, w in (limits.items() if isinstance(limits, dict) else ()):  # five_hour, seven_day, and any model window
+            if isinstance(w, dict) and "used_percentage" in w and w.get("resets_at"):
                 usage[window] = {"pct": round(float(w["used_percentage"])), "resets_at": int(w.get("resets_at") or 0)}
         if usage and usage != self.claude_usage:
             self.claude_usage = usage
@@ -406,7 +515,13 @@ class Agents(Plugin):
             filename = os.path.basename(path).removesuffix(".jsonl")
             match = CODEX_ID.search(filename)
             key = ("codex", match.group().lower() if match else filename)
+            parent = self._codex_parent(path)
+            sub = None
+            if parent:  # a sub-agent writes its own file: its work goes to the session that started it
+                key = ("codex", parent["id"])
             s = self.sessions.get(key) or {"id": key[1], "agent": "codex", "project": "Codex", "status": "idle", "detail": "", "since": mtime}
+            if parent:
+                sub = self._sub(s, filename[-36:], parent["type"], parent["name"])
             seen = False
             for raw in lines:
                 if not raw.strip():
@@ -423,11 +538,18 @@ class Agents(Plugin):
                     patch = edits.patch_text(payload.get("input") or payload.get("arguments"))
                     for file, change in edits.from_patch(patch) if patch else []:
                         seen = True
-                        self._edit(s, file, change)
+                        self._edit(s, file, change, by=sub and (sub["name"] or sub["type"]))
                 if o.get("type") != "event_msg":
                     continue
                 if kind == "token_count" and payload.get("rate_limits"):
                     self._codex_limits(payload["rate_limits"], o.get("timestamp") or "")
+                if sub and kind in ("task_started", "task_complete", "turn_aborted"):
+                    seen = True
+                    if kind == "task_started":
+                        sub.update(status="working", since=time.time())
+                    else:
+                        self._sub_done(s, sub, payload.get("last_agent_message"))
+                    continue
                 status = {"task_started": "working", "task_complete": "done", "turn_aborted": "idle"}.get(kind)
                 if "approval" in kind:
                     status = "approval"
@@ -458,6 +580,25 @@ class Agents(Plugin):
         except (OSError, ValueError):
             return "Codex"
 
+    def _codex_parent(self, path):
+        """The session that spawned this file's thread, when it is a sub-agent (source subagent.thread_spawn)."""
+        if path not in self.codex_parents:
+            found = None
+            try:
+                with open(path, "rb") as f:
+                    head = f.readline(1 << 20).decode("utf-8", "replace")
+                meta = json.loads(head).get("payload") or {}
+                source = meta.get("source") if isinstance(meta.get("source"), dict) else {}
+                sub = source.get("subagent") if isinstance(source.get("subagent"), dict) else {}
+                spawn = sub.get("thread_spawn") if isinstance(sub.get("thread_spawn"), dict) else {}
+                if isinstance(spawn.get("parent_thread_id"), str):
+                    found = {"id": spawn["parent_thread_id"].lower(), "type": str(spawn.get("agent_role") or "")[:60],
+                             "name": str(spawn.get("agent_nickname") or "")[:120]}
+            except (OSError, ValueError, AttributeError):
+                pass
+            self.codex_parents[path] = found
+        return self.codex_parents[path]
+
     def _codex_last_limits(self, path):
         """Les derniers niveaux d'usage connus, même si Codex n'a pas servi depuis des heures: la limite de la semaine vaut encore."""
         try:
@@ -477,7 +618,9 @@ class Agents(Plugin):
     def _codex_limits(self, limits, stamp):
         if stamp <= str(self.codex_usage[0]):
             return
-        usage = {"plan": limits.get("plan_type")}
+        credits = limits.get("credits") if isinstance(limits.get("credits"), dict) else {}
+        usage = {"plan": limits.get("plan_type"),
+                 "credits": credits if credits.get("has_credits") or credits.get("unlimited") else None}
         for slot in ("primary", "secondary"):
             w = limits.get(slot) or {}
             window = WINDOWS.get(w.get("window_minutes"))
@@ -485,7 +628,18 @@ class Agents(Plugin):
                 usage[window] = {"pct": round(float(w["used_percent"])), "resets_at": int(w.get("resets_at") or 0)}
         self.codex_usage = (stamp, usage)
 
+    async def _codex_refresh(self):
+        async with self.codex_lock:
+            try:
+                await self._codex_read()
+            except (OSError, RuntimeError, ValueError, asyncio.TimeoutError):
+                pass
+
     async def poll(self):
         if self.config.get("codex", True):
             self._codex()
+            # the account's levels and resets: one short app-server run every half hour, nothing in between
+            if time.time() - self.codex_read_at > 1800 and codex_app.executable():
+                self.codex_read_at = time.time()
+                self.codex_task = asyncio.create_task(self._codex_refresh())
         self._emit()

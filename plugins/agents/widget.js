@@ -154,6 +154,7 @@ function SessionSheet({ agent, id }) {
           ${changes.length > 0 && html`<span class="as-total">${t(files > 1 ? "agents.n_files" : "agents.n_file", { n: files })} <${Counts} add=${added} del=${removed} /></span>`}
         </p>
       </header>
+      <${SubAgents} subs=${s.subagents} />
       <div class="as-body">
         <ol class="as-log" aria-label=${t("agents.latest_steps")}>
           ${log.length ? log.map((e, i) => e.diff ? html`
@@ -161,6 +162,7 @@ function SessionSheet({ agent, id }) {
               <button class=${`as-edit${e === shown ? " on" : ""}`} aria-pressed=${e === shown} onClick=${() => setPicked(e.diff)}>
                 <span class="as-edit-main">
                   <span class="as-edit-name">${e.text}</span>
+                  ${e.by && html`<span class="as-by">${e.by}</span>`}
                   <span class="as-time">${hour(e.t)}</span>
                 </span>
                 <${Counts} add=${e.add} del=${e.del} />
@@ -181,6 +183,30 @@ function SessionSheet({ agent, id }) {
         </div>
       </div>
     </div>`;
+}
+
+const running = (s) => Object.values(s.subagents ?? {}).filter((x) => x.status === "working").length;
+
+/** Les sous-agents d'une session, ceux qui travaillent d'abord. Rien n'est affiché tant que la session n'en a pas lancé. */
+function SubAgents({ subs }) {
+  const list = Object.entries(subs ?? {})
+    .sort(([, a], [, b]) => (a.status === "working" ? 0 : 1) - (b.status === "working" ? 0 : 1) || b.since - a.since);
+  if (!list.length) return null;
+  const busy = list.filter(([, x]) => x.status === "working").length;
+  return html`
+    <section class="as-subs" aria-label=${t("agents.subagents")}>
+      <p class="as-subs-head">
+        <${Icon} name="bot" size=${16} />
+        <span>${busy ? t(busy > 1 ? "agents.n_subagents_working" : "agents.n_subagent_working", { n: busy }) : t("agents.subagents_done")}</span>
+      </p>
+      <ul class="as-subs-list" data-noswipe>
+        ${list.map(([id, x]) => html`
+          <li key=${id} class=${`as-sub-card ${x.status}`}>
+            <span class="as-sub-top"><span class=${`as-dot ${x.status}`} /><span class="as-sub-name">${x.name || x.type}</span></span>
+            <span class="as-sub-info">${x.name && x.type !== "Agent" ? x.type : ""}${x.name && x.type !== "Agent" && x.detail ? ", " : ""}${x.detail || (x.status === "working" ? t("agents.starting") : t("agents.done"))}</span>
+          </li>`)}
+      </ul>
+    </section>`;
 }
 
 function Sessions({ w }) {
@@ -237,7 +263,7 @@ function SessionRow({ s, w }) {
         onClick=${() => !editing.value && !dx && openSheet(SessionSheet, { agent: s.agent, id: s.id })}>
         <span class="ag-dot" />
         <span class="ag-main">
-          <span class="ag-project">${s.project}</span>
+          <span class="ag-project">${s.project}${running(s) > 0 && html`<span class="ag-subs"><${Icon} name="bot" size=${14} />${running(s)}</span>`}</span>
           <span class="ag-status">${status(s)}${s.detail ? `, ${s.detail}` : ""}</span>
         </span>
       </button>
@@ -273,7 +299,7 @@ function Usage() {
     return html`<${Empty} icon="battery" title=${t("agents.usage_not_known_yet")} hint=${t("agents.it_will_show_up_after_your")} />`;
   }
   return html`
-    <div class="au">
+    <button class="au" aria-label=${t("agents.open_agent_usage")} onClick=${() => !editing.value && openSheet(UsageSheet)}>
       ${rows.map((r) => html`
         <div key=${r.label} class=${`au-row${r.pct >= 80 ? " high" : ""}`}>
           <span class="au-label">${r.label}</span>
@@ -281,6 +307,119 @@ function Usage() {
           <span class="au-track"><span class="au-fill" style=${{ width: `${Math.min(100, r.pct)}%` }} /></span>
           <span class="au-note">${r.note}</span>
         </div>`)}
+      ${a.codex?.resets?.length > 0 && html`
+        <span class="au-resets"><${Icon} name="repeat" size=${16} />${t(a.codex.resets.length > 1 ? "agents.n_codex_resets_stored" : "agents.n_codex_reset_stored", { n: a.codex.resets.length })}</span>`}
+    </button>`;
+}
+
+// fenêtres connues d'abord, dans cet ordre; une autre fenêtre envoyée par l'agent garde son nom
+const WINDOW_NAMES = { five_hour: "agents.5_hours", seven_day: "agents.7_days", seven_day_opus: "agents.7_days_opus", seven_day_sonnet: "agents.7_days_sonnet", spend_limit: "agents.extra_usage" };
+const windowsOf = (usage) => Object.entries(usage ?? {})
+  .filter(([, w]) => w && typeof w.pct === "number")
+  .sort(([a], [b]) => (Object.keys(WINDOW_NAMES).indexOf(a) + 1 || 99) - (Object.keys(WINDOW_NAMES).indexOf(b) + 1 || 99));
+const at = (resetsAt) => new Date(resetsAt * 1000).toLocaleString(locale(), resetsAt * 1000 - Date.now() > 20 * 3600e3
+  ? { weekday: "short", hour: "2-digit", minute: "2-digit" } : { hour: "2-digit", minute: "2-digit" });
+
+const day = (seconds) => new Date(seconds * 1000).toLocaleDateString(locale(), { day: "numeric", month: "long" });
+const OUTCOMES = {
+  nothingToReset: "agents.nothing_to_reset_right_now_you",
+  noCredit: "agents.this_reset_isnt_available_anymore",
+  alreadyRedeemed: "agents.this_reset_was_already_used",
+};
+
+/** Les resets de quota que Codex garde sur le compte. Un reset utilisé remet les deux fenêtres à zéro, puis la vue se ferme. */
+function Resets({ resets, reading, failed }) {
+  const [confirming, setConfirming] = hooks.useState(null);
+  const [busy, setBusy] = hooks.useState(false);
+  const [note, setNote] = hooks.useState("");
+  async function use(credit) {
+    setBusy(true);
+    setNote("");
+    try {
+      const r = await fetch("/p/agents/codex-reset", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ credit }),
+      });
+      const body = await r.json().catch(() => ({}));
+      if (body.outcome === "reset") return closeSheet();
+      setNote(t(OUTCOMES[body.outcome] ?? "agents.codex_couldnt_use_this_reset_try"));
+    } catch {
+      setNote(t("agents.codex_couldnt_use_this_reset_try"));
+    }
+    setBusy(false);
+    setConfirming(null);
+  }
+  return html`
+    <div class="us-resets">
+      <p class="us-resets-head">
+        <${Icon} name="repeat" size=${18} /><span>${t("agents.stored_resets")}</span>
+        ${resets && html`<b>${resets.length}</b>`}
+      </p>
+      ${!resets ? html`<p class="us-quiet">${failed ? t("agents.codex_didnt_answer_your_resets_will") : t("agents.checking_your_resets")}</p>`
+        : !resets.length ? html`<p class="us-quiet">${t("agents.no_stored_resets_right_now")}</p>`
+        : resets.map((c) => html`
+          <div key=${c.id} class=${`us-credit${confirming === c.id ? " on" : ""}`}>
+            ${confirming === c.id ? html`
+              <p class="us-confirm">${t("agents.use_this_reset_your_codex_5")}</p>
+              <div class="us-actions">
+                <button class="us-btn" disabled=${busy} onClick=${() => setConfirming(null)}>${t("agents.cancel")}</button>
+                <button class="us-btn primary" disabled=${busy} onClick=${() => use(c.id)}>${busy ? t("agents.using_it") : t("agents.use")}</button>
+              </div>` : html`
+              <span class="us-credit-main">
+                <span class="us-credit-title">${c.title || t("agents.full_reset")}</span>
+                ${c.expires && html`<span class="us-quiet">${t("agents.expires_date", { date: day(c.expires) })}</span>`}
+              </span>
+              <button class="us-btn" disabled=${reading} onClick=${() => { setNote(""); setConfirming(c.id); }}>${t("agents.use")}</button>`}
+          </div>`)}
+      ${note && html`<p class="us-note" role="status">${note}</p>`}
+    </div>`;
+}
+
+/** Une carte par agent: chaque fenêtre avec son niveau et son retour, l'offre, les crédits, et pour Codex les resets en réserve. */
+function UsageCard({ agent, usage, now, reading, failed }) {
+  const name = NAMES[agent];
+  const credits = usage.credits;
+  return html`
+    <section class="us-card" aria-label=${name}>
+      <header class="us-head">
+        <span class="us-name">${name}</span>
+        ${usage.plan && html`<span class="us-plan">${usage.plan[0].toUpperCase() + usage.plan.slice(1)}</span>`}
+      </header>
+      <div class="us-windows">
+        ${windowsOf(usage).map(([key, w]) => html`
+          <div key=${key} class=${`us-window${w.pct >= 80 ? " high" : ""}`}>
+            <span class="us-label">${t(WINDOW_NAMES[key] ?? key.replace(/_/g, " "))}</span>
+            <span class="us-pct">${w.pct}<small> %</small></span>
+            <span class="us-track"><span class="us-fill" style=${{ width: `${Math.min(100, w.pct)}%` }} /></span>
+            <span class="us-reset">${when(w.resets_at, now)}<span class="us-at">${t("agents.at_time", { time: at(w.resets_at) })}</span></span>
+          </div>`)}
+      </div>
+      ${credits && html`<p class="us-credits"><span>${t("agents.credits")}</span><b>${credits.unlimited ? t("agents.unlimited") : credits.balance}</b></p>`}
+      ${agent === "codex" && html`<${Resets} resets=${usage.resets ?? (reading || failed ? null : [])} reading=${reading} failed=${failed} />`}
+    </section>`;
+}
+
+function UsageSheet() {
+  const a = state.value.agents ?? {};
+  const [reading, setReading] = hooks.useState(true);
+  const [failed, setFailed] = hooks.useState(false);
+  const [now, setNow] = hooks.useState(Date.now());
+  hooks.useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30000);
+    // levels and resets straight from Codex, once per opening: the answer lands in the shared state
+    fetch("/p/agents/codex-limits").then((r) => setFailed(!r.ok), () => setFailed(true)).finally(() => setReading(false));
+    return () => clearInterval(id);
+  }, []);
+  const agents = ["claude", "codex"].filter((agent) => windowsOf(a[agent]).length || (agent === "codex" && a.codex?.resets));
+  return html`
+    <div class="sheet-body us">
+      <h2 class="sheet-title">${t("agents.agent_usage")}</h2>
+      <p class="sheet-sub">${t("agents.quotas_go_back_to_zero_on")}</p>
+      ${agents.length ? html`
+        <div class="us-grid">
+          ${agents.map((agent) => html`<${UsageCard} key=${agent} agent=${agent} usage=${a[agent]} now=${now} reading=${reading} failed=${failed} />`)}
+        </div>`
+        : reading ? html`<${Empty} icon="battery" title=${t("agents.checking_usage")} />`
+        : html`<${Empty} icon="battery" title=${t("agents.usage_not_known_yet")} hint=${t("agents.it_will_show_up_after_your")} />`}
     </div>`;
 }
 
