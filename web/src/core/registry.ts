@@ -69,6 +69,8 @@ export const CORE_WIDGETS: WidgetMeta[] = [
       { key: "control", label: "Réglage", kind: "control" },
       text("label", "Texte"),
       { key: "icon", label: "Icône", kind: "icon" },
+      choice("design", "Style", [["fill", "Remplissage: la tuile se remplit"], ["glass", "Verre: rail gradué et bulle de valeur"],
+        ["rail", "Rail fin: un trait et une pastille"], ["seg", "Segments: barres de niveau"]], "fill"),
       choice("direction", "Sens", [["auto", "Selon la forme de la tuile"], ["v", "Vertical"], ["h", "Horizontal"]], "auto"),
       bool("showValue", "Afficher le pourcentage", true),
     ],

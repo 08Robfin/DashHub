@@ -425,6 +425,293 @@ button {
   }
 }
 
+/* ---------- Curseur: styles à rail ---------- */
+
+.slider.rail {
+  --rt: 14px;
+}
+
+.slider-rail {
+  position: absolute;
+  border-radius: 999px;
+  background: var(--raise);
+}
+
+.slider-rail-fill {
+  position: absolute;
+  border-radius: inherit;
+  background: color-mix(in oklch, var(--accent) 62%, var(--tile));
+  transition: width 90ms var(--ease), height 90ms var(--ease), background 180ms var(--ease);
+}
+
+.slider-knob {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: left 90ms var(--ease), bottom 90ms var(--ease), background 180ms var(--ease);
+}
+
+.slider.muted .slider-rail-fill {
+  background: var(--line);
+}
+
+.slider.muted .slider-knob {
+  background: var(--text-2);
+}
+
+/* vertical: rail entre le titre et le bouton du bas */
+.slider.rail.v .slider-rail {
+  top: 84px;
+  bottom: 66px;
+  left: calc(50% - var(--rt) / 2);
+  width: var(--rt);
+}
+
+.slider.rail.v .slider-rail-fill {
+  inset: auto 0 0;
+  height: var(--v);
+}
+
+.slider.rail.v .slider-knob {
+  bottom: var(--v);
+  left: 50%;
+  translate: -50% 50%;
+}
+
+.slider.rail.v .slider-label {
+  top: 14px;
+  right: 6px;
+  bottom: auto;
+  left: 6px;
+}
+
+.slider.rail.v .slider-pct {
+  top: 38px;
+  right: 6px;
+  bottom: auto;
+  left: 6px;
+}
+
+.slider.rail.v .slider-tap {
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  width: auto;
+}
+
+/* horizontal: le titre et la valeur au-dessus du rail, le bouton à gauche */
+.slider.rail.h .slider-rail {
+  top: calc(50% + 6px);
+  right: 22px;
+  left: 74px;
+  height: var(--rt);
+}
+
+.slider.rail.h .slider-rail-fill {
+  inset: 0 auto 0 0;
+  width: var(--v);
+}
+
+.slider.rail.h .slider-knob {
+  left: var(--v);
+  top: 50%;
+  translate: -50% -50%;
+}
+
+.slider.rail.h .slider-label {
+  top: calc(50% - 28px);
+  right: 90px;
+  left: 74px;
+}
+
+.slider.rail.h .slider-pct {
+  top: calc(50% - 28px);
+  right: 22px;
+  left: auto;
+  color: var(--text-2);
+}
+
+/* Verre: rail gradué, valeur dans une bulle, bouton large en bas */
+.slider.d-glass {
+  background: linear-gradient(color-mix(in oklch, var(--accent-hi) 12%, transparent), transparent 65%);
+}
+
+.slider.d-glass .slider-rail {
+  --rt: 16px;
+  background: color-mix(in oklch, var(--accent) 6%, #1c1c1e);
+}
+
+.slider.d-glass .slider-rail-fill {
+  background: linear-gradient(to top, color-mix(in oklch, var(--accent) 62%, var(--tile)), var(--accent-hi));
+}
+
+.slider.d-glass .slider-knob {
+  outline: 4px solid color-mix(in oklch, var(--accent-hi) 30%, transparent);
+}
+
+/* graduations de chaque côté du rail */
+.slider.d-glass .slider-rail::before,
+.slider.d-glass .slider-rail::after {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px calc(100% + 8px);
+  width: 8px;
+  background: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px 22px);
+}
+
+.slider.d-glass .slider-rail::before {
+  inset: 4px calc(100% + 8px) 4px auto;
+}
+
+.slider.d-glass.h .slider-rail::before,
+.slider.d-glass.h .slider-rail::after,
+.slider.d-glass.h .slider-ico {
+  display: none;
+}
+
+.slider.d-glass .slider-ico {
+  position: absolute;
+  top: 12px;
+  right: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.slider.d-glass.v .slider-label {
+  top: 42px;
+}
+
+.slider.d-glass.v .slider-pct {
+  top: 66px;
+  right: auto;
+  left: 50%;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--raise);
+  translate: -50% 0;
+  font-size: calc(13px * var(--ts, 1));
+}
+
+.slider.d-glass.v .slider-rail {
+  top: 108px;
+}
+
+.slider.d-glass .slider-tap {
+  background: var(--raise);
+}
+
+/* Rail fin: un trait, une pastille */
+.slider.d-rail {
+  --rt: 4px;
+}
+
+.slider.d-rail .slider-rail {
+  background: var(--line);
+}
+
+.slider.d-rail .slider-rail-fill {
+  background: var(--accent-hi);
+}
+
+.slider.d-rail .slider-knob {
+  width: 20px;
+  height: 20px;
+  background: var(--accent-hi);
+}
+
+/* Segments: un indicateur de niveau, une barre par cran */
+.slider.d-seg {
+  --rt: 24px;
+}
+
+.slider.d-seg .slider-rail {
+  border-radius: 6px;
+  background: var(--raise);
+  mask: repeating-linear-gradient(to top, #000 0 9px, transparent 9px 13px);
+}
+
+.slider.d-seg.h .slider-rail {
+  mask: repeating-linear-gradient(to right, #000 0 9px, transparent 9px 13px);
+}
+
+.slider.d-seg .slider-rail-fill {
+  border-radius: 0;
+  background: var(--accent-hi);
+}
+
+.slider.d-seg.muted .slider-rail-fill {
+  background: var(--line);
+}
+
+.slider.d-seg .slider-knob {
+  display: none;
+}
+
+/* Rail fin et segments: le bouton du bas reste une icône centrée */
+.slider.d-rail.v .slider-tap,
+.slider.d-seg.v .slider-tap {
+  right: auto;
+  left: calc(50% - 22px);
+  width: 44px;
+}
+
+/* Tuile moins haute: on garde le rail, la valeur et le bouton */
+@container (max-height: 260px) {
+  .slider.rail.v .slider-label,
+  .slider.d-glass .slider-ico {
+    display: none;
+  }
+
+  .slider.rail.v .slider-pct,
+  .slider.d-glass.v .slider-pct {
+    top: 10px;
+  }
+
+  .slider.rail.v .slider-rail,
+  .slider.d-glass.v .slider-rail {
+    top: 44px;
+  }
+}
+
+@container (max-height: 160px) {
+  .slider.rail.v .slider-tap {
+    display: none;
+  }
+
+  .slider.rail.v .slider-rail {
+    bottom: 18px;
+  }
+}
+
+/* Une case de large: le rail seul, sans graduations, bouton centré */
+@container (max-width: 74px) {
+  .slider.d-glass .slider-rail::before,
+  .slider.d-glass .slider-rail::after {
+    display: none;
+  }
+
+  .slider.rail.v .slider-tap {
+    right: auto;
+    left: calc(50% - 22px);
+    width: 44px;
+  }
+}
+
+@container (max-height: 74px) {
+  .slider.rail.h .slider-label,
+  .slider.rail.h .slider-pct {
+    top: calc(50% - 24px);
+  }
+
+  .slider.rail.h .slider-rail {
+    top: calc(50% + 4px);
+  }
+}
+
 /* ---------- Horloge, valeur, jauges ---------- */
 
 .clock,

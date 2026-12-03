@@ -197,12 +197,19 @@ function Slider({ w }: WidgetProps) {
   useEffect(() => () => clearTimeout(hold.current), []);
 
   const at = (e: PointerEvent) => (vertical ? -e.clientY : e.clientX);
-  const length = (el: HTMLElement) => Math.max(40, (vertical ? el.clientHeight : el.clientWidth) - 24);
+  const design = w.design || "fill";
+  const length = (el: HTMLElement) => {
+    // avec un rail, la course du doigt est la longueur du rail: le bouton suit le doigt
+    const rail = el.querySelector<HTMLElement>(".slider-rail");
+    if (rail) return Math.max(40, vertical ? rail.clientHeight : rail.clientWidth);
+    return Math.max(40, (vertical ? el.clientHeight : el.clientWidth) - 24);
+  };
   const pct = t("{n} %", { n: Math.round(value * 100) });
 
   return (
     <div
-      class={`slider ${vertical ? "v" : "h"}${muted ? " muted" : ""}`}
+      class={`slider ${vertical ? "v" : "h"}${design === "fill" ? "" : ` rail d-${design}`}${muted ? " muted" : ""}`}
+      style={{ "--v": `${value * 100}%` }}
       data-noswipe
       role="slider"
       tabIndex={0}
@@ -231,7 +238,10 @@ function Slider({ w }: WidgetProps) {
         if (step && !editing.value) set(value + step, true);
       }}
     >
-      <div class="slider-fill" style={vertical ? { height: `${value * 100}%` } : { width: `${value * 100}%` }} />
+      {design === "fill"
+        ? <div class="slider-fill" style={vertical ? { height: `${value * 100}%` } : { width: `${value * 100}%` }} />
+        : <div class="slider-rail"><i class="slider-rail-fill" /><i class="slider-knob" /></div>}
+      {design === "glass" && <span class="slider-ico" aria-hidden="true"><Icon name={w.icon || "volume"} size={22} /></span>}
       <button
         class="slider-tap"
         aria-label={t(muted ? "Rétablir {name}" : "Couper {name}", { name: w.label ?? "" })}
@@ -316,7 +326,10 @@ function useFit(on: boolean, text: string) {
     fit();
     const watch = new ResizeObserver(fit);
     watch.observe(el.parentElement ?? el); // la case, pas le texte: changer sa taille ne doit pas relancer la mesure
-    return () => watch.disconnect();
+    // la police arrive parfois après la première mesure et élargit le texte
+    document.fonts?.addEventListener("loadingdone", fit);
+    document.fonts?.ready.then(fit);
+    return () => { watch.disconnect(); document.fonts?.removeEventListener("loadingdone", fit); };
   }, [on, text]);
   return ref;
 }

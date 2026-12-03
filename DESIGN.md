@@ -559,6 +559,10 @@ The whole tile is the control. Drag anywhere to set the level.
 - **Horizontal:** tap target on the left, label at 15px with the percentage at 13px in `--text-2` under it, both left of the level edge. Under 74px high the label (13px) and the percentage share one line.
 - **Direction:** a tile at least as tall as it is wide renders vertical, so a square slider is vertical. The owner can force either direction.
 - **Mute:** the 44px tap target with a 12px radius holds the icon. When muted the fill turns `--raise`, the edge turns `--line`, and the icon turns `--accent-hi`.
+- **Styles:** the owner picks one of four per tile. *Fill* is the one above. The three others draw a rail (`.slider-rail`) with a fill and a knob, and the drag distance equals the rail length so the knob follows the finger. The knob is `--text` (a muted one is `--text-2`) and the fill is dark or `--accent-hi`, never a white surface. Title and percentage sit above the rail, the 44px tap target below it. Under 260px high the title goes, under 160px the tap target goes.
+  - *Glass:* a 16px rail in `--field` with a gradient fill (dark accent mix to `--accent-hi`), a 26px knob with a 4px `--accent-hi` ring at 30%, graduations every 22px on both sides of the rail, the tile icon above the title, the percentage in a `--raise` pill and a full width tap target in `--raise`. The tile takes a top-down wash of `--accent-hi` at 12%. Horizontal, it drops the ticks and the icon.
+  - *Thin rail:* a 4px `--line` rail, an `--accent-hi` fill and a 20px `--accent-hi` knob.
+  - *Segments:* a 24px rail masked into 9px bars every 13px, `--accent-hi` for the lit ones and `--raise` for the rest, no knob.
 
 ### Rail
 - **Style:** `--shell` column, 44px buttons with a 12px radius, 24px icons in `--text-2`.
