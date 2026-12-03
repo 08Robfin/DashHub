@@ -74,4 +74,16 @@ pnpm build
 
 On an isolated Windows x64 VM or Windows CI, generate a throwaway key and at least three versions with the same package identity, install the Setup EXE, and test adjacent and skipped delta, local state preservation, full fallback, corrupt/unsigned data, interruption, low disk space, real tray quit/restart, and stable/beta switching. Test the MSI separately for per-user install location and duplicate/uninstall behavior. Use a disposable public GitHub Releases repo with disposable keys for end-to-end discovery/HTTPS testing, or the Windows fixture workflow for no-publication native tests. Don't use a production data path or signing key in tests.
 
+### Measurements on synthetic fixtures
+
+The pinned `vpk` ran on Linux with three synthetic signed packages, not installed Windows builds. It generated and reapplied every delta, and the reconstructed archive matched the signed file index in every case:
+
+| Versions | Delta | Full | Saved |
+| --- | ---: | ---: | ---: |
+| 0.1.1 → 0.1.2 | 2,356 B | 3,169,965 B | 99.93% |
+| 0.1.1 → 0.1.3 | 3,385 B | 3,170,989 B | 99.89% |
+| 0.1.2 → 0.1.3 | 2,357 B | 3,170,989 B | 99.93% |
+
+These fixtures intentionally keep most bytes unchanged. Use Windows CI to measure actual packaged builds and to test the installed helper. Neither fixture verification nor Rust cross-target checking proves that a production Windows installation works.
+
 Planned future adapters: macOS signed manifests and explicit system-compatible distribution, without imposing Apple Developer membership on Windows or Linux; review Gatekeeper and notarization separately before public macOS auto-install. Linux AppImage can use its own artifact/install adapter. Apt, RPM, Flatpak and other managed installs should defer to their package manager. Windows ARM64 is represented in the client metadata but not a published/tested target in this change.

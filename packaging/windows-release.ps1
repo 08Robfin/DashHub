@@ -35,7 +35,7 @@ if ($env:DASHHUB_UPDATE_REPOSITORY -cnotmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$
 $privateKey = $env:DASHHUB_UPDATE_PRIVATE_KEY
 Remove-Item Env:DASHHUB_UPDATE_PRIVATE_KEY
 $vpk = if ($env:VPK_EXE) { $env:VPK_EXE } else { 'vpk' }
-if ((& $vpk --version | Out-String) -notmatch '(?<![0-9.])1\.3\.39-g8d2844f(?![0-9a-f])') {
+if ((& $vpk --help | Out-String) -notmatch '(?<![0-9.])1\.3\.39-g8d2844f(?![0-9a-f])') {
     throw 'Expected Velopack CLI 1.3.39-g8d2844f.'
 }
 
