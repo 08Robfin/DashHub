@@ -1,16 +1,17 @@
 import json
+import os
 import sys
 import urllib.request
 from pathlib import Path
 
-try:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "server"))
-    from dashhub import i18n, paths
 
-    i18n.set_language(paths.read_json(paths.SETTINGS, {}).get("language", "auto"))
-    WEEK = i18n.t("agents.7_d", Path(__file__).parent / "locales")
-except Exception:
-    WEEK = "agents.7_d"
+def language():
+    try:
+        chosen = json.loads((Path(__file__).resolve().parents[1] / "settings.json").read_text("utf-8")).get("language", "auto")
+    except (OSError, ValueError, AttributeError):
+        chosen = "auto"
+    return chosen if chosen != "auto" else (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "")[:2]
+
 
 raw = sys.stdin.read()
 port = sys.argv[1] if len(sys.argv) > 1 else "47615"
@@ -24,7 +25,8 @@ try:
     data = json.loads(raw)
     parts = [(data.get("model") or {}).get("display_name", "")]
     limits = data.get("rate_limits") or {}
-    for key, label in (("five_hour", "agents.5_h"), ("seven_day", WEEK)):
+    week = "7 j" if language() == "fr" else "7 d"
+    for key, label in (("five_hour", "5 h"), ("seven_day", week)):
         if key in limits:
             parts.append(f"{label}: {round(limits[key]['used_percentage'])} %")
     print("  ".join(p for p in parts if p))

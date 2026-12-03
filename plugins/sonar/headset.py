@@ -94,10 +94,17 @@ def usb_names():
     return names
 
 
+_name = (0.0, "")
+
+
 def headset_name():
+    global _name
+    if time.monotonic() - _name[0] < 30:
+        return _name[1]
     names = usb_names()
     known = next((n for pid, n in names.items() if any(pid in f["pids"] for f in FAMILIES)), None)
-    return known or next((n for n in names.values() if "arctis" in n.lower() or "nova" in n.lower()), "SteelSeries")
+    _name = (time.monotonic(), known or next((n for n in names.values() if "arctis" in n.lower() or "nova" in n.lower()), "SteelSeries"))
+    return _name[1]
 
 
 def find():

@@ -16,7 +16,7 @@ from collections import OrderedDict
 
 from . import codex_app, conversation, edits
 from .approval_hook import APPROVERS
-from .install import AGENTS, change_hooks, hook_status
+from .install import AGENTS, change_hooks, hook_status, refresh
 
 LOCAL = {"127.0.0.1", "::1"}
 ORDER = ["approval", "waiting", "error", "working", "done", "idle", "ended"]
@@ -87,12 +87,18 @@ class Agents(Plugin):
         self.store = self.data_dir / "agents.json"
         self.claude_usage = read_json(self.store, {})
         self.hooked = set()
+        asyncio.get_running_loop().run_in_executor(None, self._refresh_hooks)
+
+    def _refresh_hooks(self):
+        try:
+            refresh(self.host.settings["port"])
+        except Exception as error:
+            print(f"agents: hooks: {error!r}", flush=True)
 
     async def stop(self):
         self.defer_pending_approvals()
 
     def defer_pending_approvals(self):
-        # Let the agent's own approval dialog take over; never resolve on its behalf.
         for pending in self.pending.values():
             if not pending["answer"].done():
                 pending["answer"].set_result("defer")

@@ -61,7 +61,31 @@ def config_path(agent):
     }[agent]
 
 
+def light_python():
+    if not getattr(sys, "frozen", False) or not sys.platform.startswith("linux"):
+        return None
+    found = shutil.which("python3")
+    return os.path.abspath(found) if found else None
+
+
+def staged(script):
+    return paths.DATA / "hooks" / script
+
+
+def stage_scripts():
+    folder = paths.DATA / "hooks"
+    folder.mkdir(parents=True, exist_ok=True)
+    for script in (SCRIPT, "statusline.py"):
+        source = Path(__file__).with_name(script).read_bytes()
+        target = folder / script
+        if not target.exists() or target.read_bytes() != source:
+            write(target, source.decode("utf-8"))
+
+
 def relay(port, agent):
+    python = light_python()
+    if python:
+        return [python, "-I", staged(SCRIPT).as_posix(), agent, str(port)]
     if getattr(sys, "frozen", False):
         return [sys.executable, "--script", f"agents/{SCRIPT}", agent, str(port)]
     return [sys.executable, "-I", Path(__file__).with_name(SCRIPT).resolve().as_posix(), agent, str(port)]
@@ -74,6 +98,9 @@ def powershell(text):
 def command(shell, script, args):
     exe = Path(sys.executable)
     windows = sys.platform == "win32"
+    python = light_python()
+    if python:
+        return f"{shlex.quote(python)} -I {shlex.quote(staged(script).as_posix())} {args}"
     if getattr(sys, "frozen", False):
         executable = (f'"{exe}"' if windows and shell == "cmd" else f"& {powershell(str(exe))}" if windows and shell == "ps"
                       else shlex.quote(exe.as_posix()))
@@ -137,7 +164,7 @@ def desired_statusline(port):
 def owned_command(entry, script):
     value = entry.get("command", "") if isinstance(entry, dict) else ""
     value = value.replace("\\", "/") if isinstance(value, str) else ""
-    return f"--script agents/{script} " in value or f"/plugins/agents/{script}" in value
+    return f"--script agents/{script} " in value or f"/plugins/agents/{script}" in value or f"/hooks/{script} " in value
 
 
 def owned_hook(entry):
@@ -289,8 +316,16 @@ def change_files(agent, port, remove, dry_run):
         folder.rmdir()
 
 
+def refresh(port):
+    stage_scripts()
+    stale = [agent for agent, status in hook_status(port).items() if status["state"] == "outdated"]
+    return change_hooks(stale, port) if stale else {}
+
+
 def change_hooks(agents, port, *, remove=False, statusline=None, dry_run=False):
     errors = {}
+    if not remove and not dry_run and light_python():
+        stage_scripts()
     with LOCK:
         for agent in agents:
             try:

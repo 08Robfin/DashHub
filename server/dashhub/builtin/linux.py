@@ -4,8 +4,9 @@ import shlex
 
 import psutil
 
-from .. import deck, i18n, linput, pulse, xdg
+from .. import i18n, linput, pulse, xdg
 from .. import dbus
+from .apps import AppWatch
 from ..api import Plugin, action, button, control, field, slider
 
 SETTINGS_PAGES = [["", "core.home"], ["sound", "core.sound"], ["display", "core.display"], ["bluetooth", "core.bluetooth_devices"],
@@ -159,13 +160,11 @@ class Linux(Plugin):
         button("core.command", "terminal", "windows.command", cmd=""),
     ]
 
+    async def start(self):
+        self.apps = AppWatch(process_of, running_processes)
+
     async def poll(self):
-        watched = {process_of(a.get("path"), a.get("process")) for a in deck.all_actions(self.host.deck)
-                   if a.get("do") == "windows.app"} - {""}
-        out = {"running": {}}
-        if watched:
-            running = await asyncio.to_thread(running_processes)
-            out["running"] = {name: True for name in sorted(watched & running)}
+        out = {"running": await self.apps.state(self.host.deck)}
         try:
             out["volume"], out["muted"] = await master_volume()
         except Exception:
@@ -271,6 +270,7 @@ class Linux(Plugin):
     async def app(self, path="", args="", process="", mode="toggle"):
         name = await asyncio.to_thread(process_of, path, process)
         running = name in await asyncio.to_thread(running_processes)
+        self.apps.changed()
         if mode == "close" or (mode == "toggle" and running):
             await asyncio.to_thread(self._kill, name)
             return
