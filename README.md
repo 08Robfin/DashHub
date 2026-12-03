@@ -1,54 +1,134 @@
-# DashHub
+<h1 align="center">DashHub</h1>
 
-DashHub transforme un Google Nest Hub en Stream Deck pour ton PC (Windows d'abord, macOS et Linux en partie). L'écran tactile affiche une grille de widgets que tu composes toi-même : boutons, curseurs de volume, lecteur de musique, salon vocal Discord, notifications, charge du PC.
+<p align="center">
+  <strong>Turn the Google Nest Hub on your desk into a touch control deck for your PC.</strong><br>
+  Music, Discord, audio mixing, apps, notifications and your AI coding agents, one tap away.
+</p>
 
-Le PC sert l'interface sur le réseau local, et le Hub l'affiche par Cast. Rien ne passe par un service en ligne, sauf ce qu'une extension demande explicitement (la météo, par exemple).
+<p align="center">
+  <img src="docs/media/hero.webp" alt="Two Nest Hub screens running DashHub: a home page with the clock, Discord voice, weather, a music player and synced lyrics, and a work page with AI agent sessions, usage quotas and notifications" width="100%">
+</p>
 
-## Ce que ça fait
+DashHub runs on your PC and casts a grid of widgets to a Nest Hub over your local network. You build the pages yourself in a desktop editor: drag a widget in, resize it, wire a button to a hotkey or an app, and the Hub updates while you edit. Everything stays on your network, and the Hub doesn't need an account. The only data that leaves the PC is what an integration needs, listed under Privacy below.
 
-- Des pages qu'on change en glissant, avec une grille libre. Les tailles vont par demi-bouton : 0,5 × 2, 1 × 1, 2 × 2, 4 × 2.
-- Un éditeur sur le PC pour ajouter, déplacer, redimensionner et régler les widgets. Le Hub se met à jour pendant que tu modifies.
-- Des boutons qui enchaînent plusieurs actions, avec des conditions (si, sinon) et une apparence qui suit une variable.
-- Des extensions : chaque intégration vit dans son dossier et s'active depuis l'éditeur.
+It's built for a dark room at night: low glare, large targets, and a red accent you can change.
 
-| Intégré au noyau | Extensions fournies |
-|---|---|
-| Applis Windows (ouvrir, fermer), commandes, verrouillage | SteelSeries Sonar (volumes et coupures par canal) |
-| Clavier (raccourcis, texte) et souris | Lecture en cours (Spotify, navigateur) |
-| Matériel : processeur, mémoire, carte graphique, disque, réseau | Discord (micro, sourdine, salon vocal) |
-| Conditions, pauses, changement de page | Notifications Windows, HTTP, météo |
-| | Batteries (Bluetooth, Logitech G HUB, manettes Xbox et PS5) |
-| | Agents IA : Claude Code, Codex, Copilot CLI, Gemini CLI, Cursor, Muse, Antigravity, OpenCode, Amp, Hermes (sessions en cours, permissions en attente, usage) |
+## What it does
 
-## Installation
+### Keep an eye on your AI agents
 
-Télécharge l'installeur de la dernière version (page Releases du dépôt) : `DashHub_x.y.z_x64-setup.exe` pour Windows. L'installation se fait pour ton compte, sans droits d'administrateur. Des versions macOS et Linux sont construites aussi, avec moins d'intégrations (voir plus bas).
+<img src="docs/media/agents.webp" alt="The work page with agent sessions and a pending permission request, next to the agent usage sheet with Claude and Codex quotas and two stored Codex resets" width="100%">
 
-Au premier lancement, un assistant te guide :
+DashHub follows Claude Code, Codex, GitHub Copilot CLI, Gemini CLI, Cursor, Muse, Antigravity, OpenCode, Amp and Hermes Agent through their hooks. Each session shows its real name and what it's doing right now.
 
-1. la langue (français ou anglais, celle du système par défaut)
-2. l'adresse de ce PC et le port, choisis tout seuls (un port libre tiré au hasard)
-3. la recherche de ton Nest Hub sur le réseau, et un bouton pour afficher la page dessus tout de suite
-4. Discord, avec les étapes pour créer ton application
-5. les agents IA (Claude Code, Codex et les autres)
-6. la ville pour la météo et les extensions à activer.
+- Answer permission requests from the Hub: allow, deny, or allow for the rest of the session, without switching windows on the PC.
+- The usage tile shows Claude and Codex limits and when they reset. It warns you when a stored Codex reset expires within three days, and you can spend one from the usage sheet after a confirmation.
+- Swipe a finished session away, or let it clear itself twelve hours after its last activity.
 
-Chaque étape peut être passée, et tout se règle ensuite dans l'éditeur (bouton Réglages : langue, adresse du Hub, adresse du PC, port, redémarrage).
+<img src="docs/media/sessions.webp" alt="A session sheet showing a live diff of the file the agent just edited, and a sub-agent conversation with its tool calls" width="100%">
 
-DashHub reste dans la zone de notification. Fermer la fenêtre ne l'arrête pas, pour que le Hub continue de marcher. Le menu de l'icône permet de rouvrir l'éditeur, de remettre la page sur le Hub, de redémarrer le serveur ou de quitter.
+Tap a session to open its log. Every file the agent touches shows up with a live diff, and sub-agents get their own cards. When the agent supports it, you can open a sub-agent's conversation and read what it was asked and what it found.
 
-Tes réglages et tes pages sont dans ton dossier d'applications (`%APPDATA%\com.dashhub.desktop` sous Windows).
+### Pages for everything else
 
-### Systèmes
+<img src="docs/media/pages.webp" alt="Four DashHub pages: Discord voice and text chat, a full cover player with synced lyrics, a SteelSeries Sonar mixer with vertical faders, and a PC page with power buttons, system load and batteries" width="100%">
 
-| | Windows | macOS et Linux |
+- **Discord:** see who's in your voice channel and who's talking, mute, deafen or leave, and read a text channel.
+- **Now playing:** cover art, controls and lyrics synced word by word when they're available. Works with Spotify and your browser.
+- **Mixing:** SteelSeries Sonar channel volumes and mutes, Windows volume and Discord output, as faders or buttons.
+- **Your PC:** open and close apps, lock, sleep, turn the screen off, run commands, and watch CPU, RAM, GPU, disk and network load.
+- **Notifications:** Windows notifications, with a short banner and a list you can filter by app.
+- **Batteries:** Bluetooth devices, Logitech G HUB, Xbox controllers and PS5 controllers.
+- **Weather:** current conditions and an hourly forecast.
+
+### An editor that stays out of the way
+
+<img src="docs/media/editor.webp" alt="The DashHub editor with a widget library on the left, a live preview of the Hub in the middle and the settings of the selected music player on the right" width="100%">
+
+Pages slide with a swipe. Widgets go anywhere on a free grid in half-button steps, from 0.5 × 2 up to 4 × 2 and beyond.
+
+A button can run several actions in a row, branch on a condition, do something else on a long press or a double tap, and change its look when a variable changes. Automations run actions on their own at startup, at a set time, or when a condition turns true.
+
+Every integration lives in its own extension folder, and you turn each one on or off in the editor. A simple extension is a Python file of about thirty lines (see [docs/EXTENSIONS.md](docs/EXTENSIONS.md)).
+
+## Get started
+
+Download the latest installer from the Releases page: `DashHub_x.y.z_x64-setup.exe` for Windows. It installs for your account only, without admin rights. macOS and Linux builds exist too, with fewer integrations.
+
+On first launch, an assistant walks you through:
+
+1. the language (English or French, your system's by default)
+2. this PC's address and a port, picked for you
+3. finding your Nest Hub on the network, with a button to show DashHub on it right away
+4. linking Discord
+5. linking your AI agents
+6. your city for the weather, and which extensions to turn on.
+
+You can skip any step and change it later in the editor's **Settings**.
+
+DashHub lives in the notification area. Closing the window doesn't stop it, so the Hub keeps working. From the tray icon you can reopen the editor, cast the page to the Hub again, restart the server or quit.
+
+Your settings and pages are stored in `%APPDATA%\com.dashhub.desktop` on Windows.
+
+### Platforms
+
+| | Windows | macOS and Linux |
 |---|---|---|
-| Hub, pages, éditeur, météo, HTTP, Discord, agents IA | oui | oui |
-| Applis, clavier, souris, son du PC, SteelSeries Sonar, lecture en cours, notifications, batteries | oui | non, ces extensions s'appuient sur des API de Windows |
+| Hub, pages, editor, weather, HTTP, Discord, AI agents | yes | yes |
+| Apps, keyboard, mouse, PC sound, SteelSeries Sonar, now playing, notifications, batteries | yes | no, these rely on Windows APIs |
 
-## Développer
+## Privacy and security
 
-Il faut Python 3.11, Node.js avec pnpm, et Rust pour l'appli de bureau.
+- Only your Nest Hub (by its IP address) and the PC itself can connect. Every other device on the network is refused.
+- The editor and anything that changes your setup answer only on `127.0.0.1`.
+- The Hub can only run the actions of widgets you set up. It can't send arbitrary commands.
+- The server checks the `Host` header and the origin of each request, so a web page open on your PC can't drive it.
+- Data leaves your PC only when an integration needs it: your city name goes to Open-Meteo for the weather, the track title and artist go to lrclib.net for lyrics, and Discord runs its own sign-in.
+
+The server uses about 50 MB of memory and less than 0.2% of the CPU. The compiled interface is under 20 KB compressed.
+
+## Link Discord
+
+1. Open https://discord.com/developers/applications and create an application.
+2. In OAuth2, add the redirect `http://localhost`.
+3. Paste the Client ID and Client Secret in the assistant, or later in the editor under **Extensions**.
+4. Discord shows an authorization window on your PC. Accept it.
+
+The ID, secret and token stay on your PC.
+
+## Link your AI agents
+
+Install the hooks in the **AI agents** step of the first run, or later in **Editor → Extensions → AI agents**. Each agent has its own card that shows the state of its hooks and lets you install, update or remove them. DashHub backs up every settings file before it changes it.
+
+| Agent | File changed | Permissions from DashHub |
+|---|---|---|
+| Claude Code | `~/.claude/settings.json` | yes |
+| Codex | `~/.codex/hooks.json` | yes |
+| GitHub Copilot CLI | `~/.copilot/hooks/dashhub.json` | yes |
+| Muse Code | `~/.config/muse/settings.json` | yes |
+| OpenCode | `~/.config/opencode/plugins/dashhub.js` | yes |
+| Gemini CLI | `~/.gemini/settings.json` | no, tracking only |
+| Cursor | `~/.cursor/hooks.json` | no, tracking only |
+| Antigravity | `~/.gemini/config/hooks.json` (group `dashhub`) | no, tracking only |
+| Amp | `~/.config/amp/plugins/dashhub.ts` | no, tracking only |
+| Hermes Agent | `~/.hermes/plugins/dashhub/` | no, tracking only |
+
+After that, open a new Claude Code session, approve the Codex hook in `/hooks` (CLI) or **Settings → Hooks** (desktop app), turn on the Hermes extension with `hermes plugins enable dashhub`, and restart the other agents.
+
+The banner, the **Notifications** widget and the **AI agent sessions** widget can all allow or deny a pending request. **Details and options** shows the full action and, for Claude, any suggested permission rules with their scope. **Answer in the agent** hands the request back to the agent's own dialog, as if it had timed out.
+
+DashHub reads Codex session files for task state and usage levels, and asks the Codex app for your stored resets. The **Show Claude usage limits** switch on the Claude card adds a small Claude Code status line that passes your quotas to DashHub. It works when your plan exposes those quotas, and DashHub leaves your own status line alone if you already have one.
+
+## Batteries
+
+- **Bluetooth:** read from Windows. Only connected devices that report their battery show up.
+- **Logitech:** read from G HUB, which needs to be running.
+- **Xbox controllers:** four levels only, which is all Windows provides.
+- **PS5 controllers:** read straight from the controller, over USB or Bluetooth.
+
+## Build from source
+
+You need Python 3.11, Node.js with pnpm, and Rust for the desktop app.
 
 ```powershell
 cd server
@@ -66,78 +146,16 @@ cd server
 python -m dashhub
 ```
 
-Le serveur seul se lance ainsi, avec ses données dans `data/` à la racine du dépôt. Ouvre `http://127.0.0.1:<port>/app` : l'assistant au premier lancement, l'éditeur ensuite. Le port est dans `data/settings.json`. Pour compiler l'appli de bureau et les installeurs, voir [docs/BUILD.md](docs/BUILD.md).
-
-## Sécurité
-
-- Seuls le Hub (son adresse IP) et le PC lui-même peuvent se connecter. Toute autre machine du réseau reçoit un refus.
-- L'éditeur et tout ce qui modifie la configuration ne répondent qu'en local, sur `127.0.0.1`.
-- Le Hub ne peut lancer que les actions des widgets que tu as configurés. Il ne peut pas envoyer de commande arbitraire.
-- Le serveur vérifie l'en-tête `Host` et l'origine des requêtes, pour qu'une page web ouverte sur le PC ne puisse pas le piloter.
-
-## Organisation du projet
+This starts the server alone, with its data in `data/` at the root of the repository. Open `http://127.0.0.1:<port>/app` for the first-run assistant, then the editor. The port is in `data/settings.json`. To build the desktop app and the installers, see [docs/BUILD.md](docs/BUILD.md).
 
 ```
-server/dashhub/   le noyau : serveur web, moteur d'actions, chargement des extensions, affichage sur le Hub, traductions
-server/dashhub/builtin/   Windows, clavier, souris, matériel, enchaînements
-plugins/          une extension par dossier (plugin.py, et widget.js si elle a un widget)
-web/              l'interface : le Hub, l'éditeur et l'assistant (Preact, Vite, TypeScript)
-desktop/          l'appli de bureau (Tauri) : fenêtre, icône de la zone de notification
-packaging/        l'empaquetage du serveur (PyInstaller)
-data/             tes données en développement, créées au premier lancement (jamais versionnées)
+server/dashhub/           the core: web server, action engine, extension loader, casting, translations
+server/dashhub/builtin/   Windows, keyboard, mouse, hardware, action chains
+plugins/                  one extension per folder (plugin.py, plus widget.js when it has a widget)
+web/                      the interface: Hub, editor and assistant (Preact, Vite, TypeScript)
+desktop/                  the desktop app (Tauri): window and tray icon
+packaging/                the server bundle (PyInstaller)
+data/                     your data in development, created on first launch (never committed)
 ```
 
-Le serveur est en Python avec aiohttp. À l'usage il occupe environ 50 Mo de mémoire et moins de 0,2 % du processeur. L'interface compilée pèse moins de 20 Ko compressée.
-
-## Écrire une extension
-
-Voir [docs/EXTENSIONS.md](docs/EXTENSIONS.md). Une extension simple tient en un fichier Python d'une trentaine de lignes. Ses textes se traduisent avec un fichier `locales/en.json` dans son dossier.
-
-## Relier Discord
-
-1. Ouvre https://discord.com/developers/applications et crée une application.
-2. Dans OAuth2, ajoute la redirection `http://localhost`.
-3. Colle l'identifiant (Client ID) et le secret (Client Secret) dans l'assistant, ou plus tard dans l'éditeur, bouton Extensions.
-4. Discord affiche une fenêtre d'accord sur le PC. Accepte.
-
-L'identifiant, le secret et le jeton restent sur ton PC, dans `data/plugins/`.
-
-## Relier les agents IA
-
-Installe les hooks dans l’étape **Agents IA** du premier lancement ou dans
-**Éditeur → Extensions → Agents IA**. Chaque agent a sa fiche, qui affiche l’état de ses hooks
-et permet de les installer, les mettre à jour ou les retirer. DashHub sauvegarde les fichiers
-de réglages avant chaque modification.
-
-| Agent | Fichier modifié | Permissions depuis DashHub |
-|---|---|---|
-| Claude Code | `~/.claude/settings.json` | oui |
-| Codex | `~/.codex/hooks.json` | oui |
-| GitHub Copilot CLI | `~/.copilot/hooks/dashhub.json` | oui |
-| Muse Code | `~/.config/muse/settings.json` | oui |
-| OpenCode | `~/.config/opencode/plugins/dashhub.js` | oui |
-| Gemini CLI | `~/.gemini/settings.json` | non, suivi seulement |
-| Cursor | `~/.cursor/hooks.json` | non, suivi seulement |
-| Antigravity | `~/.gemini/config/hooks.json` (groupe `dashhub`) | non, suivi seulement |
-| Amp | `~/.config/amp/plugins/dashhub.ts` | non, suivi seulement |
-| Hermes Agent | `~/.hermes/plugins/dashhub/` | non, suivi seulement |
-
-Ouvre ensuite une nouvelle session Claude Code, valide le hook Codex dans `/hooks` (CLI)
-ou **Paramètres → Hooks** (application de bureau), active l’extension Hermes avec
-`hermes plugins enable dashhub`, et redémarre les autres agents.
-
-Le bandeau, le widget **Notifications** et celui des **Sessions des agents IA** permettent
-d'autoriser ou de refuser une demande en attente. **Détails et options** affiche l'action complète
-et, pour Claude, les éventuelles règles d'autorisation proposées avec leur portée.
-**Répondre dans l'agent** rend la main au dialogue d'origine, comme à l’expiration de la demande.
-
-DashHub lit les fichiers de session Codex pour l’état des tâches et les niveaux d’usage.
-L’option **Afficher les quotas Claude** utilise la ligne d’état de Claude Code lorsque
-l’abonnement expose ces quotas et qu’aucune ligne d’état personnalisée n’est configurée.
-
-## Batteries
-
-- **Bluetooth** : lu dans Windows. Seuls les appareils connectés qui annoncent leur batterie apparaissent.
-- **Logitech** : lu dans G HUB, qui doit tourner.
-- **Manettes Xbox** : quatre niveaux seulement, c'est tout ce que Windows fournit.
-- **Manettes PS5** : lu directement sur la manette, en USB ou en Bluetooth.
+Extensions translate their text with a `locales/en.json` file in their folder. Button logic is documented in [docs/LOGIC.md](docs/LOGIC.md).
