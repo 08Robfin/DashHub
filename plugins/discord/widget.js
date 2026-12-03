@@ -213,7 +213,7 @@ function Channel({ w }) {
   }, [w.rotate, w.every, followed.length]);
 
   if (d.status !== "ready") return empty(MESSAGES[d.status] ?? MESSAGES.error);
-  if (!followed.length) return empty(["Aucun salon suivi", "Choisis des salons dans l'éditeur."]);
+  if (!followed.length) return empty(["Aucun salon suivi", "Choisis un serveur et des salons dans l'éditeur."]);
   if (!d.messages) return empty(["Lecture des messages en attente", "Accepte la demande de Discord sur le PC."]);
   const touch = () => (touched.current = Date.now());
   return html`
