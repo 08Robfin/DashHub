@@ -64,11 +64,16 @@ La variable `DASHHUB_DATA` le remplace par un autre dossier (pratique pour les e
 
 ## Publier une version
 
-1. Mettre le même numéro dans `desktop/src-tauri/tauri.conf.json` et `desktop/src-tauri/Cargo.toml`.
-2. Pousser une étiquette : `git tag v0.1.0 && git push origin v0.1.0`. On peut aussi lancer le workflow `release` à la main depuis l'onglet Actions.
-3. `.github/workflows/release.yml` compile sur Windows, macOS et Linux et joint les installeurs à un brouillon de version `v<numéro>`. Il reste à relire le brouillon et à le publier.
+Pour Windows, suivre [UPDATE_SYSTEM.md](../UPDATE_SYSTEM.md) : le workflow
+`windows-release` construit les installeurs Velopack, signe et vérifie les mises
+à jour, puis publie les binaires dans le dépôt de distribution configuré.
+Mettre à jour la version dans `tauri.conf.json`, `Cargo.toml` et `Cargo.lock`.
+Les anciennes builds Windows Tauri (NSIS/WiX) restent des builds de développement
+ou de migration et ne contiennent pas le client automatique.
 
-Les builds macOS ne sont pas signés tant qu'on n'ajoute pas les secrets Apple décrits en tête du workflow. Sans signature, macOS refuse d'ouvrir l'appli au premier lancement (clic droit, Ouvrir, pour passer outre). L'installeur Windows n'est pas signé non plus, et SmartScreen peut avertir au premier lancement.
+Le workflow historique `release` garde les builds macOS et Linux séparés. Les builds
+macOS ne sont pas signés tant qu'on n'ajoute pas les secrets Apple décrits dans
+le workflow. Aucun compte Apple n'est nécessaire pour les mises à jour Windows.
 
 ## Installer sur son propre PC depuis le dépôt
 

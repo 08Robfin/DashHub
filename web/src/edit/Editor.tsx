@@ -15,6 +15,7 @@ import {
   removePage, removeWidget, saving, selected,
 } from "./model";
 import { ColorPop, Modal, Track } from "./ui";
+import { Updates, useUpdates } from "./Updates";
 
 const HUB = { w: 1024, h: 600 };
 const SIZES: [number, number][] = [[1, 4], [2, 2], [4, 2], [2, 4], [4, 4], [8, 4], [2, 6]];
@@ -252,7 +253,7 @@ function PagePanel({ page }: { page: Page }) {
 }
 
 
-function SettingsBody() {
+function SettingsBody({ updates }: { updates: ReturnType<typeof useUpdates> }) {
   const d = deck.value!;
   const presets = ["#6b1a22", "#6b3413", "#5c4a12", "#1c5133", "#145055", "#1c3f6e", "#2f2f7a", "#4c2470", "#6b1d4d"];
   return (
@@ -279,6 +280,7 @@ function SettingsBody() {
       </div>
       <span class="hint">{t("editor.to_tint_the_screen_to_match")}</span>
       <Connection />
+      <Updates model={updates} />
     </div>
   );
 }
@@ -286,6 +288,7 @@ function SettingsBody() {
 export function Editor() {
   const d = deck.value;
   useTheme(d);
+  const updates = useUpdates(dialog.value === "settings");
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
@@ -346,7 +349,7 @@ export function Editor() {
       )}
       {dialog.value === "automations" && <Automations onClose={() => (dialog.value = null)} />}
       {dialog.value === "settings" && (
-        <Modal title={t("editor.settings")} onClose={() => (dialog.value = null)}><SettingsBody /></Modal>
+        <Modal title={t("editor.settings")} onClose={() => (dialog.value = null)}><SettingsBody updates={updates} /></Modal>
       )}
       <div class={`toast${toast.value ? " show" : ""}`} role="status">{toast.value}</div>
     </div>

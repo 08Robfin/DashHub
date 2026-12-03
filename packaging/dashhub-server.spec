@@ -1,4 +1,5 @@
 import ast
+import os
 import sys
 from pathlib import Path
 
@@ -43,6 +44,8 @@ hidden = {name for name in hidden if not name.startswith(("winsdk", "win32", "py
 hidden = sorted(hidden)
 
 datas = tree(PLUGINS, "plugins") + tree(WEB, "web/dist")
+if config := os.environ.get("DASHHUB_UPDATE_BUILD_CONFIG"):
+    datas.append((config, "."))
 if (SERVER / "dashhub" / "locales").exists():
     datas += tree(SERVER / "dashhub" / "locales", "dashhub/locales")
 
@@ -51,7 +54,7 @@ a = Analysis(
     pathex=[str(SERVER)],
     datas=datas,
     hiddenimports=hidden,
-    excludes=["tkinter", "numpy", "cryptography"],
+    excludes=["tkinter", "numpy"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)

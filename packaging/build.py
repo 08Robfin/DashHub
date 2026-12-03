@@ -7,6 +7,9 @@ Résultat: desktop/src-tauri/resources/server/dashhub-server(.exe), prêt pour c
 Prérequis: python -m pip install -r server/requirements.txt pyinstaller, et pnpm pour web/.
 """
 import argparse
+import json
+import os
+import tempfile
 import shutil
 import subprocess
 import sys
@@ -35,9 +38,32 @@ def main():
             run([pnpm, "install", "--frozen-lockfile"], ROOT / "web")
         run([pnpm, "build"], ROOT / "web")
 
-    run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
-         "--distpath", BUILD / "dist", "--workpath", BUILD / "work",
-         ROOT / "packaging" / "dashhub-server.spec"], ROOT)
+    command = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
+               "--distpath", BUILD / "dist", "--workpath", BUILD / "work",
+               ROOT / "packaging" / "dashhub-server.spec"]
+    repo = os.environ.get("DASHHUB_UPDATE_REPOSITORY")
+    keys = os.environ.get("DASHHUB_UPDATE_PUBLIC_KEYS")
+    # Keep the trust roots immutable in the application bundle, never in user settings.
+    if sys.platform == "win32" and (repo or keys):
+        sys.path.insert(0, str(ROOT / "server"))
+        from dashhub.update_security import REPOSITORY, public_keys
+        if not repo or not keys or not REPOSITORY.fullmatch(repo):
+            parser.error("Provide a public release OWNER/REPO and the update public key(s)")
+        public_keys(keys)
+        platform = os.environ.get("DASHHUB_UPDATE_PLATFORM", "windows-x64")
+        if platform not in ("windows-x64", "windows-arm64"):
+            parser.error("Unrecognized updater platform")
+        with tempfile.TemporaryDirectory() as work:
+            config = Path(work) / "dashhub-update-config.json"
+            config.write_text(json.dumps({"repository": repo, "keys": keys, "platform": platform}), encoding="utf-8")
+            os.environ["DASHHUB_UPDATE_BUILD_CONFIG"] = str(config)
+            try:
+                run(command, ROOT)
+            finally:
+                os.environ.pop("DASHHUB_UPDATE_BUILD_CONFIG", None)
+    else:
+        os.environ.pop("DASHHUB_UPDATE_BUILD_CONFIG", None)
+        run(command, ROOT)
 
     shutil.rmtree(TARGET, ignore_errors=True)
     shutil.copytree(BUILD / "dist" / "dashhub-server", TARGET, symlinks=True)
