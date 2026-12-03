@@ -129,6 +129,8 @@ export async function check(tap = false) {
     link.value = "up";
   } else if (tap || (link.value === "up" && !muted)) {
     link.value = "down";
+  } else if (link.value === "down") {
+    link.value = "sleep";
   }
   cycle.value++;
   schedule();
