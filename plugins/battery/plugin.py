@@ -66,7 +66,7 @@ def bluetooth(offline=False):
         if level is None or not (connected or offline):
             continue
         # un même appareil apparaît une fois par profil Bluetooth: on garde le nom sans le suffixe du profil
-        name = PROFILE.sub("", _prop(cfg, inst, FRIENDLY) or _prop(cfg, inst, NAME) or i18n.t("Appareil Bluetooth", LOCALES))
+        name = PROFILE.sub("", _prop(cfg, inst, FRIENDLY) or _prop(cfg, inst, NAME) or i18n.t("battery.bluetooth_device", LOCALES))
         entry = {"name": name, "level": level, "charging": False, "source": "Bluetooth", "offline": not connected}
         if name not in found or (found[name]["offline"] and connected):
             found[name] = entry
@@ -90,7 +90,7 @@ def xbox():
         if xinput.XInputGetBatteryInformation(slot, 0, ctypes.byref(info)) or info.type in (0, 0xFF):
             continue
         wired = info.type == 1
-        out.append({"name": i18n.t("Manette Xbox {n}", LOCALES, n=slot + 1),"level": 100 if wired else (5, 33, 66, 100)[min(info.level, 3)],
+        out.append({"name": i18n.t("battery.xbox_controller_n", LOCALES, n=slot + 1),"level": 100 if wired else (5, 33, 66, 100)[min(info.level, 3)],
                     "charging": wired, "source": "Xbox"})
     return out
 
@@ -147,16 +147,16 @@ def kind_of(name, source=""):
 
 class Battery(Plugin):
     id = "battery"
-    name = "Batteries"
+    name = "battery.batteries"
     icon = "battery"
-    description = "Niveau de batterie des souris, casques, téléphones et manettes sans fil."
+    description = "battery.battery_level_of_wireless_mice_headsets"
     interval = 60
     settings = [
-        field("low", "Prévenir sous ce niveau, en %", kind="number", default=15, quick=True, help="Mets 0 pour ne jamais prévenir."),
-        field("shown", "Appareils à afficher", kind="list", default=[], source="battery.names", quick=True,
-              help="Laisse vide pour afficher les appareils connectés. Un appareil Bluetooth choisi ici reste affiché déconnecté, avec son dernier niveau connu."),
+        field("low", "battery.warn_below_this_level", kind="number", default=15, quick=True, help="battery.use_0_to_turn_warnings_off"),
+        field("shown", "battery.devices_to_show", kind="list", default=[], source="battery.names", quick=True,
+              help="battery.leave_empty_to_show_connected_devices"),
     ]
-    widgets = [dict(type="battery.list", label="Batteries", icon="battery", w=4, h=4, fields=[])]
+    widgets = [dict(type="battery.list", label="battery.batteries", icon="battery", w=4, h=4, fields=[])]
 
     async def start(self):
         self.warned = set()
@@ -208,7 +208,7 @@ class Battery(Plugin):
         for d in shown:
             if d["level"] <= low and not d["charging"] and not d.get("offline") and d["name"] not in self.warned:
                 self.warned.add(d["name"])
-                self.notify(self.t("Batterie faible: {name}", name=d["name"]), self.t("Il reste {level} %.", level=d["level"]))
+                self.notify(self.t("battery.low_battery_name", name=d["name"]), self.t("battery.level_left", level=d["level"]))
             elif d["level"] > low + 5 or d["charging"]:
                 self.warned.discard(d["name"])
         return {

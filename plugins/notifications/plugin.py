@@ -7,19 +7,19 @@ from dashhub.api import Plugin, action, field
 
 class Notifications(Plugin):
     id = "notifications"
-    name = "Notifications"
+    name = "notifications.notifications"
     icon = "bell"
-    description = "Affiche les notifications de Windows et des extensions, en bandeau et en liste."
+    description = "notifications.shows_windows_and_extension_notifications_as"
     interval = 2
     always = True  # pour ne rien rater quand l'écran se reconnecte
     settings = [
-        field("banner", "Afficher un bandeau à l'arrivée", kind="bool", default=True, quick=True),
-        field("seconds", "Durée du bandeau en secondes", kind="number", default=6, quick=True),
-        field("mode", "Applis", kind="select", default="all", quick=True,
-              choices=[["all", "Toutes"], ["only", "Seulement celles de la liste"], ["except", "Toutes sauf celles de la liste"]]),
-        field("apps", "Liste d'applis", kind="list", default=[], source="notifications.apps", quick=True),
+        field("banner", "notifications.show_a_banner_when_one_arrives", kind="bool", default=True, quick=True),
+        field("seconds", "notifications.banner_duration_in_seconds", kind="number", default=6, quick=True),
+        field("mode", "notifications.apps_text", kind="select", default="all", quick=True,
+              choices=[["all", "notifications.all"], ["only", "notifications.only_those_in_the_list"], ["except", "notifications.all_except_those_in_the_list"]]),
+        field("apps", "notifications.app_list", kind="list", default=[], source="notifications.apps", quick=True),
     ]
-    widgets = [dict(type="notifications.list", label="Notifications", icon="bell", w=6, h=4, fields=[])]
+    widgets = [dict(type="notifications.list", label="notifications.notifications", icon="bell", w=6, h=4, fields=[])]
 
     async def start(self):
         self.seen = None
@@ -52,7 +52,7 @@ class Notifications(Plugin):
         self._arrive(item)
         self.publish(self._state())
 
-    @action("dismiss", "Retirer une notification", hidden=True, fields=[field("id", "Notification")])
+    @action("dismiss", "notifications.dismiss_a_notification", hidden=True, fields=[field("id", "notifications.notification")])
     def dismiss(self, id=""):
         self.history = [n for n in self.history if str(n["id"]) != str(id)]
         self.publish(self._state())

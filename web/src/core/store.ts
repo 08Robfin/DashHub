@@ -57,7 +57,7 @@ export async function api<T = any>(method: string, url: string, body?: unknown):
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (!res.ok) throw new Error((await res.text()) || t("Erreur {status}", { status: res.status }));
+  if (!res.ok) throw new Error((await res.text()) || t("hub.error_status", { status: res.status }));
   return res.json();
 }
 

@@ -3,13 +3,13 @@ const { html, hooks, state, editing, registerWidget, Icon, openSheet, closeSheet
 
 // traduits au rendu: la langue arrive après le chargement
 const STATUS = {
-  approval: "{who} attend une permission",
-  waiting: "{who} attend ta réponse",
-  error: "{who} s'est arrêté sur une erreur",
-  working: "{who} travaille",
-  done: "{who} a terminé",
-  idle: "{who} au repos",
-  ended: "Session de {who} terminée",
+  approval: "agents.who_is_waiting_for_permission",
+  waiting: "agents.who_is_waiting_for_your_answer",
+  error: "agents.who_stopped_on_an_error",
+  working: "agents.who_is_working",
+  done: "agents.who_is_done",
+  idle: "agents.who_is_idle",
+  ended: "agents.who_session_ended",
 };
 const status = (s) => t(STATUS[s.status], { who: NAMES[s.agent] });
 const NAMES = {
@@ -75,24 +75,24 @@ function DiffView({ entry }) {
   const lines = diff ? numbered(diff.diff) : [];
   const parts = entry.file.replace(/\\/g, "/").split("/");
   return html`
-    <section class="as-diff" aria-label=${t("Modification de {file}", { file: entry.text })}>
+    <section class="as-diff" aria-label=${t("agents.change_to_file", { file: entry.text })}>
       <header class="as-diff-head">
         <span class="as-diff-name">${entry.text}</span>
         <span class="as-diff-path">${parts.slice(0, -1).join("/")}</span>
         <${Counts} add=${entry.add} del=${entry.del} />
       </header>
-      ${diff === undefined ? html`<p class="as-diff-note">${t("Chargement…")}</p>`
-        : diff === null ? html`<p class="as-diff-note">${t("Ce détail n'est plus disponible.")}</p>`
+      ${diff === undefined ? html`<p class="as-diff-note">${t("agents.loading")}</p>`
+        : diff === null ? html`<p class="as-diff-note">${t("agents.this_change_is_no_longer_available")}</p>`
         : html`<div class="as-code">
             ${lines.slice(0, MAX_SHOWN).map((l, i) => html`
               <div key=${i} class=${`as-line ${l.kind}`}><span class="as-n">${l.n}</span><span class="as-src">${l.text || " "}</span></div>`)}
-            ${(lines.length > MAX_SHOWN || diff.truncated) && html`<p class="as-diff-note">${t("La suite est trop longue pour s'afficher ici.")}</p>`}
+            ${(lines.length > MAX_SHOWN || diff.truncated) && html`<p class="as-diff-note">${t("agents.the_rest_is_too_long_to")}</p>`}
           </div>`}
     </section>`;
 }
 
-const askTitle = (s) => s.approvals?.length || s.status === "approval" ? "Permission demandée"
-  : s.status === "waiting" ? "Une réponse est attendue" : "La session s'est arrêtée";
+const askTitle = (s) => s.approvals?.length || s.status === "approval" ? "agents.permission_requested"
+  : s.status === "waiting" ? "agents.an_answer_is_needed" : "agents.the_session_stopped";
 const askIcon = (s) => s.status === "error" ? "alert" : s.status === "waiting" ? "chat" : "lock";
 
 /** Ce que la session attend de toi: la demande de permission avec ses boutons, ou une question à régler sur le PC. */
@@ -103,12 +103,12 @@ function AskPane({ s }) {
       <header class="as-ask-head">
         <${Icon} name=${askIcon(s)} size=${22} />
         <span class="as-ask-title">${t(askTitle(s))}</span>
-        ${others.length > 0 && html`<span class="as-ask-more">${t("+{n} autres", { n: others.length })}</span>`}
+        ${others.length > 0 && html`<span class="as-ask-more">${t("agents.n_more", { n: others.length })}</span>`}
       </header>
       ${first ? html`<${Approval} key=${first} id=${first} expanded />` : html`
         <div class="as-ask-body">
           ${s.detail && html`<code class="as-ask-detail">${s.detail}</code>`}
-          <span class="as-ask-how">${t("Réponds dans {who} sur le PC.", { who: NAMES[s.agent] })}</span>
+          <span class="as-ask-how">${t("agents.answer_in_who_on_the_pc", { who: NAMES[s.agent] })}</span>
         </div>`}
     </section>`;
 }
@@ -118,11 +118,11 @@ function EmptyPane({ s }) {
   return html`
     <section class="as-pane as-empty">
       ${s.status === "working"
-        ? html`<${Empty} icon="branch" title=${t("Aucun fichier modifié pour l'instant")}
-            hint=${t("Chaque fichier que {who} modifie s'affiche ici, avec ses lignes ajoutées et retirées.", { who })} />`
-        : html`<${Empty} icon="folder" title=${t("Aucun fichier modifié")}
-            hint=${t(s.status === "ended" ? "{who} n'a modifié aucun fichier dans cette session."
-              : "{who} n'a encore rien modifié dans cette session.", { who })} />`}
+        ? html`<${Empty} icon="branch" title=${t("agents.no_files_changed_yet")}
+            hint=${t("agents.each_file_who_changes_shows_up", { who })} />`
+        : html`<${Empty} icon="folder" title=${t("agents.no_files_changed")}
+            hint=${t(s.status === "ended" ? "agents.who_didnt_change_any_files_in"
+              : "agents.who_hasnt_changed_anything_in_this", { who })} />`}
     </section>`;
 }
 
@@ -137,7 +137,7 @@ function SessionSheet({ agent, id }) {
     const timer = setTimeout(closeSheet, 1500);
     return () => clearTimeout(timer);
   }, [!s]);
-  if (!s) return html`<div class="sheet-body"><${Empty} icon="check" title=${t("Cette session est terminée")} /></div>`;
+  if (!s) return html`<div class="sheet-body"><${Empty} icon="check" title=${t("agents.this_session_has_ended")} /></div>`;
   const log = [...(s.log ?? [])].reverse();
   const changes = log.filter((e) => e.diff);
   const asking = Boolean(request) || ATTENTION.includes(s.status);
@@ -151,11 +151,11 @@ function SessionSheet({ agent, id }) {
         <h2 class="sheet-title">${s.project}</h2>
         <p class="as-sub">
           <span class=${`as-dot ${s.status}`} />${status(s)}
-          ${changes.length > 0 && html`<span class="as-total">${t(files > 1 ? "{n} fichiers" : "{n} fichier", { n: files })} <${Counts} add=${added} del=${removed} /></span>`}
+          ${changes.length > 0 && html`<span class="as-total">${t(files > 1 ? "agents.n_files" : "agents.n_file", { n: files })} <${Counts} add=${added} del=${removed} /></span>`}
         </p>
       </header>
       <div class="as-body">
-        <ol class="as-log" aria-label=${t("Dernières étapes")}>
+        <ol class="as-log" aria-label=${t("agents.latest_steps")}>
           ${log.length ? log.map((e, i) => e.diff ? html`
             <li key=${e.diff} class="edit">
               <button class=${`as-edit${e === shown ? " on" : ""}`} aria-pressed=${e === shown} onClick=${() => setPicked(e.diff)}>
@@ -170,12 +170,12 @@ function SessionSheet({ agent, id }) {
             <li key=${e.t + "-" + i} class=${`step ${e.status}`}>
               <span class="as-time">${hour(e.t)}</span><span class="as-text">${e.text}</span>
             </li>`)
-            : html`<li class="as-log-empty">${t("Pas encore d'étape enregistrée pour cette session.")}</li>`}
+            : html`<li class="as-log-empty">${t("agents.no_steps_recorded_for_this_session")}</li>`}
         </ol>
         <div class="as-side">
           ${asking && shown && html`
             <button class="as-back" onClick=${() => setPicked(null)}>
-              <${Icon} name=${askIcon(s)} size=${20} /><span>${t(askTitle(s))}</span><span class="as-back-go">${t("Voir")}</span>
+              <${Icon} name=${askIcon(s)} size=${20} /><span>${t(askTitle(s))}</span><span class="as-back-go">${t("agents.view")}</span>
             </button>`}
           ${shown ? html`<${DiffView} entry=${shown} />` : asking ? html`<${AskPane} s=${s} />` : html`<${EmptyPane} s=${s} />`}
         </div>
@@ -187,7 +187,7 @@ function Sessions({ w }) {
   const all = state.value.agents?.sessions ?? [];
   const sessions = w.only && w.only !== "all" ? all.filter((s) => s.agent === w.only) : all;
   if (!sessions.length) {
-    return html`<${Empty} icon="bot" title=${t("Aucune session en cours")} hint=${t("Les sessions de tes agents apparaîtront ici.")} />`;
+    return html`<${Empty} icon="bot" title=${t("agents.no_sessions_running")} hint=${t("agents.your_agent_sessions_will_show_up")} />`;
   }
   return html`<ul class="ag">${sessions.map((s) => html`<${SessionRow} key=${s.agent + s.id} s=${s} w=${w} />`)}</ul>`;
 }
@@ -241,7 +241,7 @@ function SessionRow({ s, w }) {
           <span class="ag-status">${status(s)}${s.detail ? `, ${s.detail}` : ""}</span>
         </span>
       </button>
-      <button class="ag-x" aria-label=${t("Retirer {project} de la liste", { project: s.project })} onClick=${remove}>
+      <button class="ag-x" aria-label=${t("agents.remove_project_from_the_list", { project: s.project })} onClick=${remove}>
         <${Icon} name="x" size=${18} />
       </button>
       ${s.approvals?.map((id) => html`<${Approval} key=${id} id=${id} />`)}
@@ -250,9 +250,9 @@ function SessionRow({ s, w }) {
 
 function when(resetsAt, now) {
   const minutes = Math.max(0, Math.round((resetsAt * 1000 - now) / 60000));
-  if (minutes < 60) return t("revient dans {n} min", { n: minutes });
-  if (minutes < 48 * 60) return t("revient dans {n} h", { n: Math.round(minutes / 60) });
-  return t("revient dans {n} j", { n: Math.round(minutes / 1440) });
+  if (minutes < 60) return t("agents.resets_in_n_min", { n: minutes });
+  if (minutes < 48 * 60) return t("agents.resets_in_n_h", { n: Math.round(minutes / 60) });
+  return t("agents.resets_in_n_d", { n: Math.round(minutes / 1440) });
 }
 
 function Usage() {
@@ -264,13 +264,13 @@ function Usage() {
   }, []);
   const rows = [];
   for (const agent of ["claude", "codex"]) {
-    for (const [key, label] of [["five_hour", t("5 h")], ["seven_day", t("7 j")]]) {
+    for (const [key, label] of [["five_hour", t("agents.5_h")], ["seven_day", t("agents.7_d")]]) {
       const w = a[agent]?.[key];
       if (w) rows.push({ label: `${NAMES[agent]}, ${label}`, pct: w.pct, note: when(w.resets_at, now) });
     }
   }
   if (!rows.length) {
-    return html`<${Empty} icon="battery" title=${t("Usage pas encore connu")} hint=${t("Il s'affichera après ton prochain message à Claude ou à Codex.")} />`;
+    return html`<${Empty} icon="battery" title=${t("agents.usage_not_known_yet")} hint=${t("agents.it_will_show_up_after_your")} />`;
   }
   return html`
     <div class="au">

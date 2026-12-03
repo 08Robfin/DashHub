@@ -8,8 +8,8 @@ import psutil
 
 from ..api import Plugin, field, preset
 
-METRICS = [["cpu", "Processeur"], ["ram", "Mémoire"], ["gpu", "Carte graphique"], ["vram", "Mémoire vidéo"],
-           ["disk", "Disque système"], ["net", "Réseau"], ["swap", "Fichier d'échange"]]
+METRICS = [["cpu", "core.cpu"], ["ram", "core.memory"], ["gpu", "core.gpu"], ["vram", "core.video_memory"],
+           ["disk", "core.system_disk"], ["net", "core.network"], ["swap", "core.page_file"]]
 GB = 2 ** 30
 
 
@@ -73,25 +73,25 @@ def disks():
 
 class System(Plugin):
     id = "system"
-    name = "Matériel"
+    name = "core.hardware"
     icon = "cpu"
-    description = "Processeur, mémoire, carte graphique, disque et réseau."
+    description = "core.cpu_memory_graphics_card_disk_and"
     category = "windows"  # rangé avec Windows dans la bibliothèque
     interval = 2
     presets = [
-        preset("Processeur", "cpu", "gauge", w=4, h=2, label="Processeur", path="system.cpu", max=100, unit="%"),
-        preset("Mémoire", "cpu", "gauge", w=4, h=2, label="Mémoire", path="system.ram", max=100, unit="%"),
-        preset("Carte graphique", "monitor", "gauge", w=4, h=2, label="Carte graphique", path="system.gpu", max=100, unit="%"),
-        preset("Mémoire vidéo", "monitor", "gauge", w=4, h=2, label="Mémoire vidéo", path="system.vram", max=100, unit="%"),
-        preset("Courbe du processeur", "sliders", "graph", w=4, h=2, label="Processeur", path="system.cpu", max=100, unit="%"),
-        preset("Courbe de la carte graphique", "sliders", "graph", w=4, h=2, label="Carte graphique", path="system.gpu", max=100, unit="%"),
-        preset("Débit reçu", "download", "value", label="Reçu", icon="download", text="{system.net_down} Mb/s"),
-        preset("Débit envoyé", "upload", "value", label="Envoyé", icon="upload", text="{system.net_up} Mb/s"),
-        preset("Allumé depuis", "clock", "value", label="Allumé depuis", icon="clock", text="{system.uptime}"),
-        preset("Processus", "app", "value", label="Processus", icon="app", text="{system.processes}"),
+        preset("core.cpu", "cpu", "gauge", w=4, h=2, label="core.cpu", path="system.cpu", max=100, unit="%"),
+        preset("core.memory", "cpu", "gauge", w=4, h=2, label="core.memory", path="system.ram", max=100, unit="%"),
+        preset("core.gpu", "monitor", "gauge", w=4, h=2, label="core.gpu", path="system.gpu", max=100, unit="%"),
+        preset("core.video_memory", "monitor", "gauge", w=4, h=2, label="core.video_memory", path="system.vram", max=100, unit="%"),
+        preset("core.cpu_graph", "sliders", "graph", w=4, h=2, label="core.cpu", path="system.cpu", max=100, unit="%"),
+        preset("core.gpu_graph", "sliders", "graph", w=4, h=2, label="core.gpu", path="system.gpu", max=100, unit="%"),
+        preset("core.download_speed", "download", "value", label="core.download", icon="download", text="{system.net_down} Mb/s"),
+        preset("core.upload_speed", "upload", "value", label="core.upload", icon="upload", text="{system.net_up} Mb/s"),
+        preset("core.uptime", "clock", "value", label="core.uptime", icon="clock", text="{system.uptime}"),
+        preset("core.processes", "app", "value", label="core.processes", icon="app", text="{system.processes}"),
     ]
-    widgets = [dict(type="system.stats", label="Charge du PC", icon="cpu", w=4, h=2, fields=[
-        field("metrics", "Mesures affichées", kind="multi", choices=METRICS, default=["cpu", "ram", "vram"]),
+    widgets = [dict(type="system.stats", label="core.pc_load", icon="cpu", w=4, h=2, fields=[
+        field("metrics", "core.metrics_shown", kind="multi", choices=METRICS, default=["cpu", "ram", "vram"]),
     ])]
 
     async def start(self):
@@ -116,8 +116,8 @@ class System(Plugin):
     def _since(self, seconds):
         hours, minutes = int(seconds // 3600), int(seconds % 3600 // 60)
         if hours >= 24:
-            return self.t("{days} j {hours} h", days=hours // 24, hours=hours % 24)
-        return self.t("{hours} h {minutes:02d}", hours=hours, minutes=minutes)
+            return self.t("core.days_d_hours_h", days=hours // 24, hours=hours % 24)
+        return self.t("core.hours_h_minutes_02d_min", hours=hours, minutes=minutes)
 
     async def poll(self):
         mem = psutil.virtual_memory()

@@ -159,7 +159,7 @@ def read_settings(path):
         return {}
     settings = json.loads(source) if source else {}
     if not isinstance(settings, dict):
-        raise ValueError(t("Le fichier de réglages doit contenir un objet JSON."))
+        raise ValueError(t("agents.the_settings_file_must_contain_a"))
     return settings
 
 
@@ -171,7 +171,7 @@ def groups_for(settings, event, flat=False):
                                                       or any(not isinstance(h, dict) for h in group["hooks"])))
         for group in groups
     ):
-        raise ValueError(t("Format des hooks inattendu pour {event}.", event=event))
+        raise ValueError(t("agents.unexpected_hook_format_for_event", event=event))
     return groups
 
 
@@ -185,7 +185,7 @@ def statusline_state(settings):
 def own_key(settings):
     group = settings.get(KEY)
     if group is not None and SCRIPT not in json.dumps(group):
-        raise ValueError(t("Antigravity a déjà un groupe de hooks nommé {key}.", key=KEY))
+        raise ValueError(t("agents.antigravity_already_has_a_hook_group", key=KEY))
     return group
 
 
@@ -233,7 +233,7 @@ def hook_status(port):
 def update_hooks(settings, agent, desired, remove):
     existing = settings.get("hooks", {})
     if not isinstance(existing, dict):
-        raise ValueError(t("Le champ hooks doit contenir un objet JSON."))
+        raise ValueError(t("agents.the_hooks_field_must_contain_a"))
     hooks = existing.copy()
     flat = agent in FLAT
     for event, expected in desired.items():

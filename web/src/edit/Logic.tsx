@@ -13,8 +13,8 @@ type Branch = { join?: "and" | "or"; conds: Cond[]; then: Action[] };
 type Values = Record<string, any>;
 
 export const ops = (): [string, string][] => [
-  ["true", t("est vrai")], ["false", t("est faux")], ["==", t("est égal à")], ["!=", t("est différent de")],
-  [">", t("est supérieur à")], ["<", t("est inférieur à")], [">=", t("est au moins")], ["<=", t("est au plus")], ["contains", t("contient")],
+  ["true", t("editor.is_true")], ["false", t("editor.is_false")], ["==", t("editor.equals")], ["!=", t("editor.is_not")],
+  [">", t("editor.is_greater_than")], ["<", t("editor.is_less_than")], [">=", t("editor.is_at_least")], ["<=", t("editor.is_at_most")], ["contains", t("editor.contains")],
 ];
 const needsValue = (op: string) => op !== "true" && op !== "false";
 const defaultsOf = (fields: Field[]) => Object.fromEntries(fields.filter((f) => f.default !== undefined).map((f) => [f.key, f.default]));
@@ -28,18 +28,18 @@ function show(v: unknown): string {
 
 function condText(c: Cond) {
   const op = ops().find(([k]) => k === c.op)?.[1] ?? c.op;
-  return c.path ? `${c.path} ${op}${needsValue(c.op) ? ` ${c.value ?? ""}` : ""}` : t("condition à choisir");
+  return c.path ? `${c.path} ${op}${needsValue(c.op) ? ` ${c.value ?? ""}` : ""}` : t("logic.condition_to_pick");
 }
 
 /** Ce que fait l'action, en une ligne: ses réglages remplis, séparés par des points. */
 export function summarize(a: Action): string {
   if (a.do === "flow.if") {
     const first = branchesOf(a).branches[0];
-    return first ? `${t("Si")} ${first.conds.map(condText).join(first.join === "or" ? ` ${t("ou")} ` : ` ${t("et")} `)}` : "";
+    return first ? `${t("logic.if")} ${first.conds.map(condText).join(first.join === "or" ? ` ${t("logic.or")} ` : ` ${t("logic.and")} `)}` : "";
   }
   if (a.do === "flow.repeat") {
     const k = (a.actions ?? []).length;
-    return t(k === 1 ? "{n} fois, 1 action" : "{n} fois, {k} actions", { n: a.times ?? 2, k });
+    return t(k === 1 ? "logic.n_times_1_action" : "logic.n_times_k_actions", { n: a.times ?? 2, k });
   }
   const meta = actionMeta.value.get(a.do);
   if (!meta) return "";
@@ -94,7 +94,7 @@ export function ActionList({ actions, onChange, nested }: { actions: Action[]; o
           onDrop={() => { drop(actions.length); setOver(null); }} />
       )}
       <div class="acts-foot">
-        <Select value="" adder search options={options} placeholder={t("Ajouter une action")}
+        <Select value="" adder search options={options} placeholder={t("editor.add_an_action")}
           onChange={(id) => {
             const meta = actionMeta.value.get(id);
             if (!meta) return;
@@ -104,8 +104,8 @@ export function ActionList({ actions, onChange, nested }: { actions: Action[]; o
         {!nested && actions.length > 0 && (
           <button type="button" class="btn" onClick={async () => {
             const out = await api("POST", "/api/admin/run", { actions }).catch((e) => ({ errors: [e.message] }));
-            say(out.errors?.length ? out.errors[0] : t("Actions lancées sur le PC."));
-          }}><Icon name="play" size={14} />{t("Essayer")}</button>
+            say(out.errors?.length ? out.errors[0] : t("editor.actions_ran_on_the_pc"));
+          }}><Icon name="play" size={14} />{t("editor.try_it")}</button>
         )}
       </div>
     </div>
@@ -130,10 +130,10 @@ function ActionCard({ a, startOpen, over, onChange, onRemove, onDragStart, onDra
     body = (
       <>
         <label class="act-inline">
-          <span>{t("Répéter")}</span>
-          <input type="number" min={1} max={50} value={a.times ?? 2} aria-label={t("Nombre de répétitions")}
+          <span>{t("logic.repeat")}</span>
+          <input type="number" min={1} max={50} value={a.times ?? 2} aria-label={t("logic.number_of_repeats")}
             onInput={(e) => onChange({ ...a, times: Math.min(50, Math.max(1, Number(e.currentTarget.value) || 1)) })} />
-          <span>{t("fois")}</span>
+          <span>{t("logic.times")}</span>
         </label>
         <ActionList nested actions={a.actions ?? []} onChange={(actions) => onChange({ ...a, actions })} />
       </>
@@ -144,25 +144,25 @@ function ActionCard({ a, startOpen, over, onChange, onRemove, onDragStart, onDra
   return (
     <div class={`act${a.off ? " off" : ""}${block ? " block" : ""}${over ? " drop" : ""}`} onDragOver={onDragOver} onDrop={onDrop}>
       <div class="act-row">
-        <span class="act-grip" draggable title={t("Glisser pour déplacer")}
+        <span class="act-grip" draggable title={t("logic.drag_to_move")}
           onDragStart={(e) => { e.dataTransfer?.setData("text/plain", a.do); onDragStart(); }} onDragEnd={onDragEnd}>
           <Icon name="grip" size={16} />
         </span>
-        <Switch checked={!a.off} label={t("Action active")} onChange={(on) => onChange({ ...a, off: on ? undefined : true })} />
+        <Switch checked={!a.off} label={t("logic.action_on")} onChange={(on) => onChange({ ...a, off: on ? undefined : true })} />
         <button type="button" class="act-main" aria-expanded={open} disabled={!body} onClick={() => setOpen(!open)}>
           <Icon name={meta?.icon ?? "alert"} size={16} />
-          <span class="act-name" title={meta?.label}>{meta?.label ?? t("Action indisponible ({id})", { id: a.do })}</span>
+          <span class="act-name" title={meta?.label}>{meta?.label ?? t("editor.action_unavailable_id", { id: a.do })}</span>
           <span class="act-sum" title={sum}>{sum}</span>
           {body && <span class={`act-chev${open ? " open" : ""}`}><Icon name="chevron-right" size={14} /></span>}
         </button>
-        <button type="button" class={`mini act-notebtn${noting ? " on" : ""}`} aria-label={t("Note")} title={t("Note")} aria-pressed={noting}
+        <button type="button" class={`mini act-notebtn${noting ? " on" : ""}`} aria-label={t("logic.note")} title={t("logic.note")} aria-pressed={noting}
           onClick={() => { if (noting && a.note) onChange({ ...a, note: undefined }); setNoting(!noting); }}>
           <Icon name="note" size={14} />
         </button>
-        <button type="button" class="mini danger" aria-label={t("Retirer l'action")} title={t("Retirer l'action")} onClick={onRemove}><Icon name="trash" size={14} /></button>
+        <button type="button" class="mini danger" aria-label={t("editor.remove_action")} title={t("editor.remove_action")} onClick={onRemove}><Icon name="trash" size={14} /></button>
       </div>
       {noting && (
-        <input class="act-note" placeholder={t("Une note pour toi, jamais exécutée")} aria-label={t("Note")} value={a.note ?? ""}
+        <input class="act-note" placeholder={t("logic.a_note_for_yourself_never_run")} aria-label={t("logic.note")} value={a.note ?? ""}
           onInput={(e) => onChange({ ...a, note: e.currentTarget.value || undefined })} />
       )}
       {open && body && <div class="act-body">{body}</div>}
@@ -179,9 +179,9 @@ export function CondList({ conds, join, onChange }: { conds: Cond[]; join?: stri
   return (
     <div class="conds">
       {conds.length > 1 && (
-        <div class="segmented small" role="radiogroup" aria-label={t("Combinaison des conditions")}>
-          <button type="button" role="radio" aria-checked={j === "and"} class={j === "and" ? "on" : ""} onClick={() => onChange(conds, "and")}>{t("Toutes vraies")}</button>
-          <button type="button" role="radio" aria-checked={j === "or"} class={j === "or" ? "on" : ""} onClick={() => onChange(conds, "or")}>{t("Au moins une")}</button>
+        <div class="segmented small" role="radiogroup" aria-label={t("logic.how_conditions_combine")}>
+          <button type="button" role="radio" aria-checked={j === "and"} class={j === "and" ? "on" : ""} onClick={() => onChange(conds, "and")}>{t("logic.all_true")}</button>
+          <button type="button" role="radio" aria-checked={j === "or"} class={j === "or" ? "on" : ""} onClick={() => onChange(conds, "or")}>{t("logic.at_least_one")}</button>
         </div>
       )}
       {conds.map((c, i) => {
@@ -190,22 +190,22 @@ export function CondList({ conds, join, onChange }: { conds: Cond[]; join?: stri
         const options = c.path && !vars.some((v) => v.value === c.path) ? [{ value: c.path, label: c.path, group: c.path.split(".")[0] }, ...vars] : vars;
         return (
           <div key={i} class="cond">
-            {i > 0 && <span class="cond-join">{j === "or" ? t("ou") : t("et")}</span>}
+            {i > 0 && <span class="cond-join">{j === "or" ? t("logic.or") : t("logic.and")}</span>}
             <div class="cond-path">
-              <Select value={c.path ?? ""} custom search options={options} placeholder={t("Choisir une variable")} onChange={(path) => set(i, { path })} />
+              <Select value={c.path ?? ""} custom search options={options} placeholder={t("editor.choose_a_variable")} onChange={(path) => set(i, { path })} />
               {conds.length > 1 && (
-                <button type="button" class="mini" aria-label={t("Retirer la condition")} onClick={() => onChange(conds.filter((_, k) => k !== i), j)}><Icon name="x" size={14} /></button>
+                <button type="button" class="mini" aria-label={t("logic.remove_the_condition")} onClick={() => onChange(conds.filter((_, k) => k !== i), j)}><Icon name="x" size={14} /></button>
               )}
             </div>
             <div class="cond-test">
               <Select value={c.op ?? "true"} options={ops().map(([value, label]) => ({ value, label }))} onChange={(op) => set(i, { op })} />
-              {needsValue(c.op ?? "true") && <input value={c.value ?? ""} placeholder={t("Valeur")} aria-label={t("Valeur")} onInput={(e) => set(i, { value: e.currentTarget.value })} />}
+              {needsValue(c.op ?? "true") && <input value={c.value ?? ""} placeholder={t("editor.value_2")} aria-label={t("editor.value_2")} onInput={(e) => set(i, { value: e.currentTarget.value })} />}
             </div>
-            {c.path && <span class="cond-now">{t("Maintenant: {value}", { value: now === undefined ? t("aucune valeur") : show(now) })}</span>}
+            {c.path && <span class="cond-now">{t("logic.now_value", { value: now === undefined ? t("editor.no_value") : show(now) })}</span>}
           </div>
         );
       })}
-      <button type="button" class="btn dashed small" onClick={() => onChange([...conds, { path: "", op: "true" }], j)}><Icon name="plus" size={14} />{t("Condition")}</button>
+      <button type="button" class="btn dashed small" onClick={() => onChange([...conds, { path: "", op: "true" }], j)}><Icon name="plus" size={14} />{t("editor.condition")}</button>
     </div>
   );
 }
@@ -233,33 +233,33 @@ function IfBlock({ a, onChange }: { a: Action; onChange: (a: Action) => void }) 
       {branches.map((b, i) => (
         <section key={i} class="if-branch">
           <header class="if-head">
-            <span class="if-kw">{i === 0 ? t("Si") : t("Sinon si")}</span>
+            <span class="if-kw">{i === 0 ? t("logic.if") : t("logic.else_if")}</span>
             {i > 0 && (
-              <button type="button" class="mini" aria-label={t("Retirer ce Sinon si")} onClick={() => save(branches.filter((_, k) => k !== i), otherwise)}>
+              <button type="button" class="mini" aria-label={t("logic.remove_this_else_if")} onClick={() => save(branches.filter((_, k) => k !== i), otherwise)}>
                 <Icon name="x" size={14} />
               </button>
             )}
           </header>
           <CondList conds={b.conds} join={b.join} onChange={(conds, join) => setBranch(i, { conds, join })} />
-          <span class="if-kw then">{t("Alors")}</span>
+          <span class="if-kw then">{t("logic.then")}</span>
           <ActionList nested actions={b.then} onChange={(then) => setBranch(i, { then })} />
         </section>
       ))}
       {otherwise !== undefined && (
         <section class="if-branch">
           <header class="if-head">
-            <span class="if-kw">{t("Sinon")}</span>
-            <button type="button" class="mini" aria-label={t("Retirer le Sinon")} onClick={() => save(branches, undefined)}><Icon name="x" size={14} /></button>
+            <span class="if-kw">{t("logic.else")}</span>
+            <button type="button" class="mini" aria-label={t("logic.remove_the_else")} onClick={() => save(branches, undefined)}><Icon name="x" size={14} /></button>
           </header>
           <ActionList nested actions={otherwise} onChange={(e) => save(branches, e)} />
         </section>
       )}
       <div class="if-add">
         <button type="button" class="btn dashed small" onClick={() => save([...branches, { join: "and", conds: [{ path: "", op: "true" }], then: [] }], otherwise)}>
-          <Icon name="plus" size={14} />{t("Sinon si")}
+          <Icon name="plus" size={14} />{t("logic.else_if")}
         </button>
         {otherwise === undefined && (
-          <button type="button" class="btn dashed small" onClick={() => save(branches, [])}><Icon name="plus" size={14} />{t("Sinon")}</button>
+          <button type="button" class="btn dashed small" onClick={() => save(branches, [])}><Icon name="plus" size={14} />{t("logic.else")}</button>
         )}
       </div>
     </div>
@@ -269,9 +269,9 @@ function IfBlock({ a, onChange }: { a: Action; onChange: (a: Action) => void }) 
 // ---------- Gestes d'un bouton ----------
 
 const GESTURES: [keyof Widget & string, string, string][] = [
-  ["actions", "Appui", ""],
-  ["holdActions", "Appui long", "Le doigt reste posé le temps réglé plus bas, dans « Durée de l'appui long »."],
-  ["doubleActions", "Double appui", "Deux appuis rapides. Quand cette liste n'est pas vide, l'appui simple attend un quart de seconde pour savoir s'il y en a un second."],
+  ["actions", "logic.tap", ""],
+  ["holdActions", "logic.long_press", "logic.keep_your_finger_down_for_the"],
+  ["doubleActions", "logic.double_tap", "logic.two_quick_taps_when_this_list"],
 ];
 
 export function Gestures({ w, onChange }: { w: Widget; onChange: (patch: Values) => void }) {
@@ -279,7 +279,7 @@ export function Gestures({ w, onChange }: { w: Widget; onChange: (patch: Values)
   const [key, , hint] = GESTURES[tab];
   return (
     <div class="gestures">
-      <div class="segmented" role="tablist" aria-label={t("Geste")}>
+      <div class="segmented" role="tablist" aria-label={t("logic.gesture")}>
         {GESTURES.map(([k, label], i) => (
           <button type="button" key={k} role="tab" aria-selected={i === tab} class={i === tab ? "on" : ""} onClick={() => setTab(i)}>
             {t(label)}{(w[k]?.length ?? 0) > 0 && <span class="badge">{w[k].length}</span>}
@@ -295,10 +295,10 @@ export function Gestures({ w, onChange }: { w: Widget; onChange: (patch: Values)
 // ---------- États d'un bouton ----------
 
 const look = (): Field[] => [
-  { key: "label", label: t("Texte affiché"), kind: "text" },
-  { key: "icon", label: t("Icône"), kind: "icon" },
-  { key: "color", label: t("Couleur de fond"), kind: "bgcolor", source: "on" },
-  { key: "active", label: t("Allumage"), kind: "select", choices: [["", t("Ne pas changer")], ["on", t("Allumé")], ["off", t("Éteint")]] },
+  { key: "label", label: t("editor.text_shown"), kind: "text" },
+  { key: "icon", label: t("editor.icon"), kind: "icon" },
+  { key: "color", label: t("editor.background_color"), kind: "bgcolor", source: "on" },
+  { key: "active", label: t("editor.on_or_off"), kind: "select", choices: [["", t("editor.dont_change")], ["on", t("editor.on")], ["off", t("editor.off")]] },
 ];
 
 /** Aperçu d'un état: la touche en petit, avec son fond, son icône et son texte. */
@@ -318,18 +318,18 @@ export function States({ w, onChange }: { w: Widget; onChange: (patch: Values) =
   return (
     <div class="states">
       <div class="field inline">
-        <span class="label">{t("Changer d'état à chaque appui")}</span>
-        <Switch checked={cycle} label={t("Changer d'état à chaque appui")} onChange={(v) => onChange({ cycle: v || undefined })} />
+        <span class="label">{t("hub.next_state_on_each_tap")}</span>
+        <Switch checked={cycle} label={t("hub.next_state_on_each_tap")} onChange={(v) => onChange({ cycle: v || undefined })} />
       </div>
       <span class="hint">
-        {cycle ? t("Chaque appui passe à l'état suivant, puis revient au premier.") : t("Le premier état dont la condition est vraie s'affiche. Sinon, l'état par défaut.")}
+        {cycle ? t("logic.each_tap_moves_to_the_next") : t("logic.the_first_state_whose_condition_is")}
       </span>
       <div class="state">
         <div class="state-head">
           <KeyPreview bg={w.bg} icon={w.icon} label={w.showLabel === false ? "" : w.label} />
-          <span class="state-name">{t("Par défaut")}</span>
+          <span class="state-name">{t("editor.default")}</span>
         </div>
-        <span class="hint">{t("L'apparence de base du bouton, réglée dans Contenu et Apparence.")}</span>
+        <span class="hint">{t("logic.the_buttons_base_look_set_in")}</span>
       </div>
       {rules.map((r, i) => {
         const conds: Cond[] = r.conds ?? (r.path !== undefined ? [{ path: r.path, op: r.op ?? "true", value: r.value }] : [{ path: "", op: "true" }]);
@@ -338,15 +338,15 @@ export function States({ w, onChange }: { w: Widget; onChange: (patch: Values) =
           <div key={i} class="state">
             <div class="state-head">
               <KeyPreview bg={r.color} icon={r.icon || w.icon} label={r.label || w.label} on={r.active === true && !r.color} />
-              <input class="state-name" value={r.name ?? ""} placeholder={t("État {n}", { n: i + 2 })} aria-label={t("Nom de l'état")}
+              <input class="state-name" value={r.name ?? ""} placeholder={t("logic.state_n", { n: i + 2 })} aria-label={t("logic.state_name")}
                 onInput={(e) => set(i, { name: e.currentTarget.value || undefined })} />
-              <button type="button" class="mini danger" aria-label={t("Retirer l'état")} onClick={() => onChange({ rules: rules.filter((_, k) => k !== i) })}>
+              <button type="button" class="mini danger" aria-label={t("logic.remove_the_state")} onClick={() => onChange({ rules: rules.filter((_, k) => k !== i) })}>
                 <Icon name="trash" size={14} />
               </button>
             </div>
             {!cycle && (
               <>
-                <span class="if-kw">{t("Quand")}</span>
+                <span class="if-kw">{t("logic.when")}</span>
                 <CondList conds={conds} join={r.join} onChange={(c, join) => {
                   const { path: _p, op: _o, value: _v, ...rest } = r;
                   onChange({ rules: rules.map((x, k) => (k === i ? { ...rest, conds: c, join } : x)) });
@@ -359,7 +359,7 @@ export function States({ w, onChange }: { w: Widget; onChange: (patch: Values) =
         );
       })}
       <button type="button" class="btn dashed" onClick={() => onChange({ rules: [...rules, { conds: [{ path: "", op: "true" }] }] })}>
-        <Icon name="plus" size={14} />{t("Ajouter un état")}
+        <Icon name="plus" size={14} />{t("logic.add_a_state")}
       </button>
     </div>
   );

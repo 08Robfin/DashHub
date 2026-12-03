@@ -6,28 +6,28 @@ import aiohttp
 from dashhub.api import Plugin, action, button, control, field, slider
 
 GG_URL = "https://127.0.0.1:6327/subApps"
-CHANNELS = [["master", "Général"], ["game", "Jeu"], ["chatRender", "Chat"], ["chatCapture", "Micro"],
-            ["media", "Média"], ["aux", "Aux"]]
-MIXES = [["monitoring", "Écoute (ce que tu entends)"], ["streaming", "Stream (ce que le stream entend)"]]
-CHANNEL = field("channel", "Canal", kind="select", choices=CHANNELS, default="master")
-MIX = field("mix", "Mixage", kind="select", choices=MIXES, default="monitoring")
+CHANNELS = [["master", "sonar.master"], ["game", "sonar.game"], ["chatRender", "sonar.chat"], ["chatCapture", "sonar.mic"],
+            ["media", "sonar.media"], ["aux", "sonar.aux"]]
+MIXES = [["monitoring", "sonar.monitoring_what_you_hear"], ["streaming", "sonar.stream_what_your_stream_hears"]]
+CHANNEL = field("channel", "sonar.channel", kind="select", choices=CHANNELS, default="master")
+MIX = field("mix", "sonar.mix", kind="select", choices=MIXES, default="monitoring")
 
 
 class Sonar(Plugin):
     id = "sonar"
-    name = "SteelSeries Sonar"
+    name = "sonar.steelseries_sonar"
     icon = "sliders"
-    description = "Volume et coupure de chaque canal Sonar (GG doit tourner)."
+    description = "sonar.volume_and_mute_for_each_sonar"
     interval = 1
     presets = (
         [slider(label, icon, "sonar.volume", channel=channel, mix="monitoring")
-         for channel, label, icon in (("master", "Général", "volume"), ("game", "Jeu", "gamepad"), ("chatRender", "Chat", "chat"),
-                                      ("media", "Média", "music"), ("aux", "Aux", "plug"), ("chatCapture", "Micro", "mic-wave"))]
-        + [button("Couper le micro", "mic-wave", "sonar.mute", icon_on="mic-off", channel="chatCapture", mix="both", op="toggle"),
-           button("Couper le casque", "volume", "sonar.mute", icon_on="volume-off", channel="master", mix="monitoring", op="toggle"),
-           button("Couper le jeu", "gamepad", "sonar.mute", icon_on="volume-off", channel="game", mix="monitoring", op="toggle"),
-           button("Couper le chat", "chat", "sonar.mute", icon_on="volume-off", channel="chatRender", mix="monitoring", op="toggle"),
-           button("Couper le média", "music", "sonar.mute", icon_on="volume-off", channel="media", mix="monitoring", op="toggle")]
+         for channel, label, icon in (("master", "sonar.master", "volume"), ("game", "sonar.game", "gamepad"), ("chatRender", "sonar.chat", "chat"),
+                                      ("media", "sonar.media", "music"), ("aux", "sonar.aux", "plug"), ("chatCapture", "sonar.mic", "mic-wave"))]
+        + [button("sonar.mute_mic", "mic-wave", "sonar.mute", icon_on="mic-off", channel="chatCapture", mix="both", op="toggle"),
+           button("sonar.mute_headset", "volume", "sonar.mute", icon_on="volume-off", channel="master", mix="monitoring", op="toggle"),
+           button("sonar.mute_game", "gamepad", "sonar.mute", icon_on="volume-off", channel="game", mix="monitoring", op="toggle"),
+           button("sonar.mute_chat", "chat", "sonar.mute", icon_on="volume-off", channel="chatRender", mix="monitoring", op="toggle"),
+           button("sonar.mute_media", "music", "sonar.mute", icon_on="volume-off", channel="media", mix="monitoring", op="toggle")]
     )
 
     async def start(self):
@@ -66,7 +66,7 @@ class Sonar(Plugin):
         return out
 
     def status(self):
-        return self.t("Sonar ne répond pas. SteelSeries GG est-il lancé ?") if self.error else None
+        return self.t("sonar.sonar_isnt_responding_is_steelseries_gg") if self.error else None
 
     async def _set(self, channel, mix, key, value):
         last = self.last or await self.poll()
@@ -80,10 +80,10 @@ class Sonar(Plugin):
         wanted = ["monitoring", "streaming"] if mix == "both" else [mix]
         return wanted if streamer else ["monitoring"]
 
-    @action("mute", "Couper ou rétablir un canal", icon="volume-off", active="sonar.{mix}.{channel}.muted", fields=[
+    @action("mute", "sonar.mute_or_unmute_a_channel", icon="volume-off", active="sonar.{mix}.{channel}.muted", fields=[
         CHANNEL,
-        field("mix", "Mixage", kind="select", choices=MIXES + [["both", "Les deux"]], default="monitoring"),
-        field("op", "Au toucher", kind="select", choices=[["toggle", "Basculer"], ["on", "Couper"], ["off", "Rétablir"]], default="toggle"),
+        field("mix", "sonar.mix", kind="select", choices=MIXES + [["both", "sonar.both"]], default="monitoring"),
+        field("op", "sonar.on_tap", kind="select", choices=[["toggle", "sonar.toggle"], ["on", "sonar.mute_text"], ["off", "sonar.unmute"]], default="toggle"),
     ])
     async def mute(self, channel="master", mix="monitoring", op="toggle"):
         mixes = self._mixes(mix)
@@ -92,10 +92,10 @@ class Sonar(Plugin):
         for m in mixes:
             await self._set(channel, m, "mute", value)
 
-    @action("set_volume", "Régler un volume", icon="volume", fields=[
+    @action("set_volume", "sonar.set_a_volume", icon="volume", fields=[
         CHANNEL, MIX,
-        field("value", "Volume en %", kind="number", default=50),
-        field("relative", "Ajouter au volume actuel (négatif pour baisser)", kind="bool", default=False),
+        field("value", "sonar.volume_in", kind="number", default=50),
+        field("relative", "sonar.add_to_the_current_volume_negative", kind="bool", default=False),
     ])
     async def set_volume(self, channel="master", mix="monitoring", value=50, relative=False):
         target = float(value) / 100
@@ -103,7 +103,7 @@ class Sonar(Plugin):
             target += (self.last or await self.poll())[self._mixes(mix)[0]][channel]["vol"]
         await self._set(channel, self._mixes(mix)[0], "volume", round(min(max(target, 0), 1), 2))
 
-    @control("volume", "Volume d'un canal", icon="volume", fields=[CHANNEL, MIX],
+    @control("volume", "sonar.channel_volume", icon="volume", fields=[CHANNEL, MIX],
              value="sonar.{mix}.{channel}.vol", muted="sonar.{mix}.{channel}.muted", tap="sonar.mute")
     async def volume(self, value, channel="master", mix="monitoring"):
         await self._set(channel, self._mixes(mix)[0], "volume", round(value, 2))

@@ -250,22 +250,22 @@ async def put_settings(req):
     patch, errors = {}, []
     if "hub_ip" in body:
         if body["hub_ip"] and not _ipv4(body["hub_ip"]):
-            errors.append(i18n.t("Adresse du Nest Hub invalide."))
+            errors.append(i18n.t("core.invalid_nest_hub_address"))
         patch["hub_ip"] = body["hub_ip"] or ""
     if "pc_ip" in body:
         if body["pc_ip"] not in ("", "auto") and not _ipv4(body["pc_ip"]):
-            errors.append(i18n.t("Adresse du PC invalide."))
+            errors.append(i18n.t("core.invalid_pc_address"))
         patch["pc_ip"] = body["pc_ip"] or "auto"
     if "port" in body:
         port = int(body["port"]) if str(body["port"]).isdigit() else 0
         if not 1024 <= port <= 65535:
-            errors.append(i18n.t("Le port doit être un nombre entre 1024 et 65535."))
+            errors.append(i18n.t("core.the_port_must_be_a_number"))
         elif port != running["port"] and not port_free(port):
-            errors.append(i18n.t("Le port {port} est déjà utilisé par une autre appli.", port=port))
+            errors.append(i18n.t("core.port_port_is_already_used_by", port=port))
         patch["port"] = port
     if "language" in body:
         if body["language"] not in ("auto", *i18n.LANGUAGES):
-            errors.append(i18n.t("Langue inconnue."))
+            errors.append(i18n.t("core.unknown_language"))
         patch["language"] = body["language"]
     for key in ("onboarded", "autostart"):
         if key in body:
@@ -329,7 +329,7 @@ async def cast_route(req):
     app = req.app
     if body.get("hub_ip") and body["hub_ip"] != app["settings"]["hub_ip"]:
         if not _ipv4(body["hub_ip"]):
-            raise web.HTTPBadRequest(text=i18n.t("Adresse du Nest Hub invalide."))
+            raise web.HTTPBadRequest(text=i18n.t("core.invalid_nest_hub_address"))
         trial = CastKeeper(body["hub_ip"], app["settings"]["hub_url"])
         ok = await asyncio.to_thread(trial.recast)
         trial.stop()
@@ -444,10 +444,10 @@ async def icons(_):
 async def upload_icon(req):
     name = re.sub(r"[^\w.-]", "_", os.path.basename(req.query.get("name", "")))
     if os.path.splitext(name)[1].lower() not in ICON_TYPES:
-        raise web.HTTPBadRequest(text=i18n.t("Format d'image non pris en charge."))
+        raise web.HTTPBadRequest(text=i18n.t("core.unsupported_image_format"))
     data = await req.read()
     if len(data) > 1_000_000:
-        raise web.HTTPBadRequest(text=i18n.t("Image trop lourde (1 Mo au plus)."))
+        raise web.HTTPBadRequest(text=i18n.t("core.image_too_large_1_mb_max"))
     (ICONS / name).write_bytes(data)
     return web.json_response({"name": name})
 

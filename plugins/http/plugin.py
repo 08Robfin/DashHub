@@ -8,16 +8,14 @@ METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
 KEEP_TEXT = 10_000  # shortcut: le texte brut gardé est tronqué, pour ne pas renvoyer une grosse page à chaque écran
 KEEP_JSON = 200_000  # au-delà, le JSON n'est pas gardé en entier: demander un chemin pour n'en garder qu'une valeur
 
-NAME_HELP = ("Après l'envoi, la réponse est lisible sous http.<nom>.status, .ok, .text, .json et .value. "
-             "Utilise-la dans un Si, ou dans l'adresse, les en-têtes et le corps d'une requête suivante, avec {http.<nom>.json.id}. "
-             "Avec un nom, une réponse en erreur ne coupe pas l'enchaînement: c'est au Si de la traiter.")
+NAME_HELP = "http.after_sending_the_response_is_available"
 
 
 class Http(Plugin):
     id = "http"
-    name = "HTTP"
+    name = "http.http"
     icon = "globe"
-    description = "Envoie des requêtes HTTP, garde la réponse dans des variables et enchaîne les requêtes."
+    description = "http.sends_http_requests_keeps_the_response"
 
     async def start(self):
         self.values = {}
@@ -29,7 +27,7 @@ class Http(Plugin):
         try:
             parsed = json.loads(headers) if headers else {}
         except ValueError:
-            raise ValueError(self.t("Les en-têtes doivent être un objet JSON, par exemple {\"Authorization\": \"Bearer ...\"}"))
+            raise ValueError(self.t("http.headers_must_be_a_json_object"))
         name = (name or "").strip()
         try:
             async with self.http.request(method, url, headers=parsed, data=body or None) as r:
@@ -46,7 +44,7 @@ class Http(Plugin):
         value = resolve(data, path) if path and data is not None else data
         if not name:
             if status >= 400:
-                raise RuntimeError(self.t("réponse {status}", status=status))
+                raise RuntimeError(self.t("http.response_status", status=status))
             return text
         self._keep(name, {"status": status, "ok": status < 400, "error": "", "text": text[:KEEP_TEXT],
                           "json": data if len(text) <= KEEP_JSON else None, "value": value})
@@ -55,22 +53,22 @@ class Http(Plugin):
         self.values[name] = response
         self.publish(dict(self.values))
 
-    @action("request", "Envoyer une requête", icon="globe", fields=[
-        field("method", "Méthode", kind="select", choices=METHODS, default="GET"),
-        field("url", "Adresse", help="Les variables s'écrivent entre accolades: {vars.ville}."),
-        field("headers", "En-têtes (JSON)", kind="textarea"),
-        field("body", "Corps", kind="textarea"),
-        field("name", "Garder la réponse sous le nom", help=NAME_HELP),
-        field("path", "Valeur à garder (chemin JSON)", help="Exemple: data.0.price. Elle sera lisible sous http.<nom>.value. Vide pour ne rien extraire."),
+    @action("request", "http.send_a_request", icon="globe", fields=[
+        field("method", "http.method", kind="select", choices=METHODS, default="GET"),
+        field("url", "http.url", help="http.variables_go_between_braces_vars_city"),
+        field("headers", "http.headers_json", kind="textarea"),
+        field("body", "http.body", kind="textarea"),
+        field("name", "http.keep_the_response_under_the_name", help=NAME_HELP),
+        field("path", "http.value_to_keep_json_path", help="http.example_data_0_price_it_will"),
     ])
     async def request(self, method="GET", url="", headers="", body="", name="", path=""):
         await self._call(method, url, headers, body, name, path)
 
-    @action("get_json", "Lire une valeur JSON dans une variable", icon="globe", fields=[
-        field("name", "Nom de la variable", help="La valeur sera lisible sous http.<nom>."),
-        field("url", "Adresse"),
-        field("path", "Chemin dans la réponse", help="Exemple: data.0.price. Vide pour toute la réponse."),
-        field("headers", "En-têtes (JSON)", kind="textarea"),
+    @action("get_json", "http.read_a_json_value_into_a", icon="globe", fields=[
+        field("name", "http.variable_name", help="http.the_value_will_be_available_as"),
+        field("url", "http.url"),
+        field("path", "http.path_in_the_response", help="http.example_data_0_price_leave_empty"),
+        field("headers", "http.headers_json", kind="textarea"),
     ])
     async def get_json(self, name="", url="", path="", headers=""):
         data = json.loads(await self._call("GET", url, headers, ""))

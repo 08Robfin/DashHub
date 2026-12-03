@@ -10,18 +10,18 @@ LOCALES = Path(__file__).parent / "locales"
 def choices(agent, event):
     results = {
         "allow": {"behavior": "allow"},
-        "deny": {"behavior": "deny", "message": i18n.t("Permission refusée depuis DashHub.", LOCALES)},
+        "deny": {"behavior": "deny", "message": i18n.t("agents.permission_denied_from_dashhub", LOCALES)},
         "defer": None,
     }
     options = [
-        {"id": "allow", "label": i18n.t("Autoriser", LOCALES)},
-        {"id": "deny", "label": i18n.t("Refuser", LOCALES)},
+        {"id": "allow", "label": i18n.t("agents.allow", LOCALES)},
+        {"id": "deny", "label": i18n.t("agents.deny", LOCALES)},
     ]
     destinations = {
-        "session": i18n.t("Autoriser pour la session", LOCALES),
-        "localSettings": i18n.t("Toujours autoriser ici (sur ce PC)", LOCALES),
-        "projectSettings": i18n.t("Toujours autoriser pour le projet", LOCALES),
-        "userSettings": i18n.t("Toujours autoriser pour mon compte", LOCALES),
+        "session": i18n.t("agents.allow_for_this_session", LOCALES),
+        "localSettings": i18n.t("agents.always_allow_here_on_this_pc", LOCALES),
+        "projectSettings": i18n.t("agents.always_allow_for_this_project", LOCALES),
+        "userSettings": i18n.t("agents.always_allow_for_my_account", LOCALES),
     }
     suggestions = event.get("permission_suggestions")
     if agent == "claude" and isinstance(suggestions, list):
@@ -35,7 +35,7 @@ def choices(agent, event):
                        isinstance(rule.get("ruleContent", ""), str) for rule in rules):
                 continue
             scope = ", ".join(
-                f"{r['toolName']}({r['ruleContent']})" if r.get("ruleContent") else f"{r['toolName']} " + i18n.t("(outil entier)", LOCALES)
+                f"{r['toolName']}({r['ruleContent']})" if r.get("ruleContent") else f"{r['toolName']} " + i18n.t("agents.whole_tool", LOCALES)
                 for r in rules
             )
             if len(scope) > 4000:
@@ -43,7 +43,7 @@ def choices(agent, event):
             key = f"remember-{len(options)}"
             options.append({"id": key, "label": destinations[destination], "scope": scope})
             results[key] = {"behavior": "allow", "updatedPermissions": [update]}
-    options.append({"id": "defer", "label": i18n.t("Répondre dans l’agent", LOCALES)})
+    options.append({"id": "defer", "label": i18n.t("agents.answer_in_the_agent", LOCALES)})
     return options, results
 
 

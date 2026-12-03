@@ -56,65 +56,65 @@ export function Connection() {
     }
   };
   const changed = hub.trim() !== s.hub_ip || Number(port) !== s.port || view.restart;
-  const auto = t("Automatique ({ip})", { ip: net?.detected ?? view.running.pc_ip });
+  const auto = t("setup.automatic_ip", { ip: net?.detected ?? view.running.pc_ip });
 
   return (
     <div class="fields conn">
-      <h3 class="modal-sub">{t("Langue")}</h3>
+      <h3 class="modal-sub">{t("setup.language")}</h3>
       <div class="field">
-        <Select label={t("Langue")} value={s.language}
+        <Select label={t("setup.language")} value={s.language}
           options={[
-            { value: "auto", label: t("Comme le système ({lang})", { lang: view.languages[view.system_language] ?? view.system_language }) },
+            { value: "auto", label: t("setup.same_as_the_system_lang", { lang: view.languages[view.system_language] ?? view.system_language }) },
             ...Object.entries(view.languages).map(([value, label]) => ({ value, label })),
           ]}
           onChange={(language) => void save({ language })} />
       </div>
 
-      <h3 class="modal-sub">{t("Connexion")}</h3>
+      <h3 class="modal-sub">{t("setup.connection")}</h3>
       <div class="field">
-        <label class="label" for="conn-hub">{t("Adresse du Nest Hub")}</label>
+        <label class="label" for="conn-hub">{t("setup.nest_hub_address")}</label>
         <div class="row">
           <input id="conn-hub" inputMode="decimal" placeholder="192.168.1.20" value={hub} onInput={(e) => setHub(e.currentTarget.value)} />
           <button type="button" class="btn" disabled={scanning} onClick={() => void scan()}>
-            <Icon name="broadcast" size={16} />{scanning ? t("Recherche…") : t("Rechercher")}
+            <Icon name="broadcast" size={16} />{scanning ? t("setup.searching") : t("setup.search")}
           </button>
         </div>
         {devices && (devices.length
           ? <span class="chips">{devices.map((d) => (
               <button type="button" key={d.ip} class={`chip${hub === d.ip ? " on" : ""}`} onClick={() => setHub(d.ip)}>{d.name} · {d.ip}</button>
             ))}</span>
-          : <span class="hint">{t("Aucun appareil Cast trouvé. Vérifie que le Hub est allumé et sur le même réseau.")}</span>)}
-        <span class="hint">{t("Seule cette adresse peut afficher les pages, en plus de ce PC.")}</span>
+          : <span class="hint">{t("setup.no_cast_device_found_check_that")}</span>)}
+        <span class="hint">{t("setup.only_this_address_can_show_the")}</span>
       </div>
       <div class="field">
-        <span class="label">{t("Adresse de ce PC")}</span>
-        <Select label={t("Adresse de ce PC")} value={s.pc_ip}
+        <span class="label">{t("setup.this_pcs_address")}</span>
+        <Select label={t("setup.this_pcs_address")} value={s.pc_ip}
           options={[{ value: "auto", label: auto }, ...(net?.interfaces ?? []).map((i) => ({ value: i.ip, label: i.ip, hint: i.name }))]}
           onChange={(pc_ip) => void save({ pc_ip })} />
-        <span class="hint">{t("Laisse en automatique, sauf si le PC a plusieurs réseaux et que le Hub n'est pas sur le premier.")}</span>
+        <span class="hint">{t("setup.leave_this_on_automatic_unless_the")}</span>
       </div>
       <div class="field">
-        <label class="label" for="conn-port">{t("Port")}</label>
+        <label class="label" for="conn-port">{t("setup.port")}</label>
         <div class="row">
           <input id="conn-port" inputMode="numeric" value={port} onInput={(e) => setPort(e.currentTarget.value.replace(/\D/g, ""))} />
           <button type="button" class="btn" onClick={() => void checkPort("random").then((r) => setPort(String(r.port)))}>
-            <Icon name="star" size={16} />{t("Au hasard")}
+            <Icon name="star" size={16} />{t("setup.random")}
           </button>
         </div>
         <span class={`hint${portFree === false ? " warn" : ""}`}>
-          {portFree === false ? t("Ce port est déjà pris par une autre appli.") : t("Le port sur lequel DashHub répond. Change-le seulement s'il entre en conflit avec une autre appli.")}
+          {portFree === false ? t("setup.another_app_already_uses_this_port_2") : t("setup.the_port_dashhub_answers_on_only")}
         </span>
       </div>
       {view.managed && (
         <div class="field inline">
-          <span class="label">{t("Lancer DashHub à l'ouverture de session")}</span>
-          <Switch checked={s.autostart} label={t("Lancer DashHub à l'ouverture de session")} onChange={(autostart) => void save({ autostart })} />
+          <span class="label">{t("setup.start_dashhub_when_you_sign_in")}</span>
+          <Switch checked={s.autostart} label={t("setup.start_dashhub_when_you_sign_in")} onChange={(autostart) => void save({ autostart })} />
         </div>
       )}
       <div class="row end">
-        <a class="btn ghost" href="/setup">{t("Relancer l'assistant")}</a>
+        <a class="btn ghost" href="/setup">{t("setup.run_setup_again")}</a>
         <button type="button" class="btn primary" disabled={busy || portFree === false} onClick={() => void apply()}>
-          {busy ? t("Redémarrage…") : changed ? t("Enregistrer et redémarrer") : t("Redémarrer le serveur")}
+          {busy ? t("setup.restarting") : changed ? t("setup.save_and_restart") : t("setup.restart_the_server")}
         </button>
       </div>
     </div>

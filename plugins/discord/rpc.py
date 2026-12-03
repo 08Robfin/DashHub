@@ -148,11 +148,11 @@ class Discord:
             except OSError:
                 continue
         else:
-            raise RuntimeError(i18n.t("Discord n'est pas lancé", LOCALES))
+            raise RuntimeError(i18n.t("discord.discord_is_not_running", LOCALES))
         self._send(0, {"v": 1, "client_id": self.creds["client_id"]})
         op, msg = await self._read(reader)
         if op == 2:
-            raise RuntimeError(msg.get("message", i18n.t("connexion refusée par Discord", LOCALES)))
+            raise RuntimeError(msg.get("message", i18n.t("discord.connection_refused_by_discord", LOCALES)))
         reading = asyncio.create_task(self._read_loop(reader))
         try:
             user = await self._auth()
@@ -194,7 +194,7 @@ class Discord:
                 fut = self.pending.pop(msg.get("nonce"), None)
                 if fut and not fut.done():
                     if msg.get("evt") == "ERROR":
-                        fut.set_exception(RuntimeError(msg["data"].get("message", i18n.t("erreur Discord", LOCALES))))
+                        fut.set_exception(RuntimeError(msg["data"].get("message", i18n.t("discord.discord_error", LOCALES))))
                     else:
                         fut.set_result(msg.get("data"))
                 elif msg.get("cmd") == "DISPATCH":
@@ -205,7 +205,7 @@ class Discord:
 
     async def cmd(self, name, args=None, evt=None, timeout=15):
         if not self.transport:
-            raise RuntimeError(i18n.t("Discord n'est pas connecté", LOCALES))
+            raise RuntimeError(i18n.t("discord.discord_is_not_connected", LOCALES))
         nonce = str(uuid.uuid4())
         fut = asyncio.get_running_loop().create_future()
         self.pending[nonce] = fut
@@ -222,7 +222,7 @@ class Discord:
         async with self.http.post(TOKEN_URL, data=data) as r:
             tok = await r.json()
         if "access_token" not in tok:
-            raise RuntimeError(tok.get("error_description") or tok.get("error") or i18n.t("jeton refusé", LOCALES))
+            raise RuntimeError(tok.get("error_description") or tok.get("error") or i18n.t("discord.token_refused", LOCALES))
         tok["expires_at"] = time.time() + tok.get("expires_in", 0)
         self.creds["token"] = tok
         self._save()
@@ -315,9 +315,9 @@ class Discord:
         author = m.get("author") or {}
         names = {u.get("id"): u.get("global_name") or u.get("username") for u in m.get("mentions") or []}
         text = m.get("content") or ""
-        text = re.sub(r"<@!?(\d+)>", lambda x: "@" + (names.get(x.group(1)) or i18n.t("quelqu'un", LOCALES)), text)   # mentions
+        text = re.sub(r"<@!?(\d+)>", lambda x: "@" + (names.get(x.group(1)) or i18n.t("discord.someone", LOCALES)), text)   # mentions
         text = re.sub(r"<a?:(\w+):\d+>", r":\1:", text)                                              # émojis du serveur
-        text = re.sub(r"<#\d+>", i18n.t("#salon", LOCALES), text)
+        text = re.sub(r"<#\d+>", i18n.t("discord.channel_text", LOCALES), text)
         files = []
         for a in m.get("attachments") or []:
             kind = (a.get("content_type") or "").split("/")[0]

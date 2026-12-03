@@ -293,7 +293,7 @@ The PC editor reuses the same tokens and adds controls for mouse and keyboard: 3
 
 The first-run setup assistant (`web/setup.html`) is part of the same world. Every choice in it is a key from the deck, and a miniature Nest Hub beside the steps stays dark until the page shows on the real device, then shows the live deck.
 
-The interface exists in French and English. French is the source text in the code and English comes from translation files (`web/src/core/i18n.ts`). Every rule on copy below applies to both languages.
+The interface exists in French and English. The code holds only translation keys, and each language has its own files (`web/src/i18n/<lang>/`, `server/dashhub/locales/`, `plugins/<id>/locales/`). Every rule on copy below applies to both languages.
 
 **Key Characteristics:**
 - Night use. Low luminance everywhere, no pure white, album art dimmed.

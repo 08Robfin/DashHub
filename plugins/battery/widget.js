@@ -9,7 +9,7 @@ function Batteries() {
   const list = b.list ?? [];
   const low = 20;
   if (!list.length) {
-    return html`<${Empty} icon="battery" title=${t("Aucun appareil sans fil")} hint=${t("Souris, casques et manettes connectés apparaissent ici avec leur charge.")} />`;
+    return html`<${Empty} icon="battery" title=${t("battery.no_wireless_devices")} hint=${t("battery.connected_mice_headsets_and_controllers_show")} />`;
   }
   return html`
     <ul class="bt">
@@ -18,7 +18,7 @@ function Batteries() {
           <span class="bt-icon"><${Icon} name=${d.icon} size=${20} /></span>
           <span class="bt-name">${d.name}</span>
           ${d.charging && html`<span class="bt-bolt"><${Icon} name="bolt" size=${14} /></span>`}
-          <span class="bt-level">${d.offline && html`<span class="bt-off">${t("déconnecté, ")}</span>`}${t("{level} %", { level: d.level })}</span>
+          <span class="bt-level">${d.offline && html`<span class="bt-off">${t("battery.disconnected")}</span>`}${t("battery.level", { level: d.level })}</span>
           <span class="bt-track"><span class="bt-fill" style=${{ width: `${d.level}%` }} /></span>
           <svg class="bt-arc" viewBox="0 0 100 78" aria-hidden="true">
             <path d=${ARC} pathLength="100" />

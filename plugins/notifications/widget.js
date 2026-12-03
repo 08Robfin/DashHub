@@ -43,7 +43,7 @@ function Item({ w, n }) {
 function List({ w }) {
   const items = [...(state.value.notifications?.list ?? [])].reverse();
   if (!items.length) {
-    return html`<${Empty} icon="bell" title=${t("Rien de neuf")} hint=${t("Les notifications de Windows et des extensions s'affichent ici.")} />`;
+    return html`<${Empty} icon="bell" title=${t("notifications.nothing_new")} hint=${t("notifications.notifications_from_windows_and_your_extensions")} />`;
   }
   return html`<ul class="nl">${items.map((n) => html`<${Item} key=${n.id} w=${w} n=${n} />`)}</ul>`;
 }

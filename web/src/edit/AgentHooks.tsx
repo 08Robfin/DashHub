@@ -5,10 +5,10 @@ import { api } from "../core/store";
 import { Switch } from "./ui";
 
 // approve: permission requests can be answered from DashHub. next: what to do once the hooks are written.
-const RESTART = "Redémarre {name} pour charger les hooks.";
+const RESTART = "hooks.restart_name_to_load_the_hooks";
 const AGENTS = [
-  { id: "claude", name: "Claude Code", icon: "bot", approve: true, next: "Ouvre une nouvelle session Claude Code pour charger les hooks." },
-  { id: "codex", name: "Codex", icon: "terminal", approve: true, next: "Valide les hooks dans les réglages de Codex ou avec /hooks dans le terminal." },
+  { id: "claude", name: "Claude Code", icon: "bot", approve: true, next: "hooks.start_a_new_claude_code_session" },
+  { id: "codex", name: "Codex", icon: "terminal", approve: true, next: "hooks.trust_the_hooks_in_codex_settings" },
   { id: "copilot", name: "GitHub Copilot CLI", icon: "terminal", approve: true, next: RESTART },
   { id: "gemini", name: "Gemini CLI", icon: "terminal", approve: false, next: RESTART },
   { id: "cursor", name: "Cursor", icon: "bot", approve: false, next: RESTART },
@@ -16,7 +16,7 @@ const AGENTS = [
   { id: "antigravity", name: "Antigravity", icon: "bot", approve: false, next: RESTART },
   { id: "opencode", name: "OpenCode", icon: "terminal", approve: true, next: RESTART },
   { id: "amp", name: "Amp", icon: "terminal", approve: false, next: RESTART },
-  { id: "hermes", name: "Hermes Agent", icon: "bot", approve: false, next: "Active l’extension avec hermes plugins enable dashhub, puis redémarre Hermes." },
+  { id: "hermes", name: "Hermes Agent", icon: "bot", approve: false, next: "hooks.turn_on_the_plugin_with_hermes" },
 ] as const;
 type Agent = (typeof AGENTS)[number]["id"];
 type HookState = {
@@ -28,10 +28,10 @@ type HookState = {
 type Hooks = Record<Agent, HookState>;
 
 const STATUS = {
-  absent: "Hooks non installés",
-  installed: "Hooks installés",
-  outdated: "Mise à jour des hooks disponible",
-  error: "Réglages illisibles",
+  absent: "hooks.hooks_not_installed",
+  installed: "hooks.hooks_installed",
+  outdated: "hooks.hook_update_available",
+  error: "hooks.settings_cannot_be_read",
 } as const;
 
 export function AgentHooks({ onInstalled }: { onInstalled?: (installed: boolean) => void }) {
@@ -70,7 +70,7 @@ export function AgentHooks({ onInstalled }: { onInstalled?: (installed: boolean)
         "POST", "/api/admin/agents/install", { agents: [agent], remove, statusline: agent === "claude" ? statusline : undefined },
       );
       receive(next, agent === "claude" && !errors.claude);
-      setResult({ agent, error: errors[agent], text: remove ? t("Hooks retirés.") : t("Réglages des hooks enregistrés.") });
+      setResult({ agent, error: errors[agent], text: remove ? t("hooks.hooks_removed") : t("hooks.hook_settings_saved") });
     } catch (e) {
       setResult({ agent, error: (e as Error).message });
     } finally {
@@ -78,11 +78,11 @@ export function AgentHooks({ onInstalled }: { onInstalled?: (installed: boolean)
     }
   }
 
-  if (loading) return <p class="hint" role="status">{t("Vérification des hooks…")}</p>;
+  if (loading) return <p class="hint" role="status">{t("hooks.checking_hooks")}</p>;
   if (loadError || !hooks) return (
     <div class="agent-hook-list">
-      <p class="hint" role="alert">{t("Impossible de lire l’état des hooks.")} {loadError}</p>
-      <button type="button" class="btn" onClick={() => void refresh()}>{t("Réessayer")}</button>
+      <p class="hint" role="alert">{t("hooks.could_not_read_hook_status")} {loadError}</p>
+      <button type="button" class="btn" onClick={() => void refresh()}>{t("hooks.try_again")}</button>
     </div>
   );
   return (
@@ -99,33 +99,33 @@ export function AgentHooks({ onInstalled }: { onInstalled?: (installed: boolean)
               <div>
                 <strong>{name}</strong>
                 <p class="hint">{t(STATUS[info.state])}</p>
-                {!approve && <p class="hint">{t("Suivi des sessions seulement. Les permissions se donnent dans l’agent.")}</p>}
+                {!approve && <p class="hint">{t("hooks.dashhub_only_tracks_sessions_for_this")}</p>}
               </div>
             </header>
             <code class="agent-hook-path">{info.path}</code>
             {info.error ? (
               <>
                 <p class="hint" role="alert">{info.error}</p>
-                <div class="row"><button type="button" class="btn" disabled={busy !== null} onClick={() => void refresh()}>{t("Réessayer")}</button></div>
+                <div class="row"><button type="button" class="btn" disabled={busy !== null} onClick={() => void refresh()}>{t("hooks.try_again")}</button></div>
               </>
             ) : (
               <>
                 {claude && (info.statusline === "external" ? (
-                  <p class="hint">{t("Ta ligne d’état Claude est conservée. Elle reste utilisée à la place de celle de DashHub.")}</p>
+                  <p class="hint">{t("hooks.claude_will_continue_to_use_your")}</p>
                 ) : (
                   <div class="agent-hook-option">
-                    <Switch checked={statusline} label={t("Afficher les quotas Claude")} onChange={setStatusline} disabled={busy !== null} />
-                    <span>{t("Afficher les quotas Claude")}</span>
+                    <Switch checked={statusline} label={t("hooks.show_claude_usage_limits")} onChange={setStatusline} disabled={busy !== null} />
+                    <span>{t("hooks.show_claude_usage_limits")}</span>
                   </div>
                 ))}
                 <div class="row agent-hook-actions">
                   {(info.state !== "installed" || changed) && (
                     <button type="button" class="btn primary" disabled={busy !== null} onClick={() => void change(id)}>
-                      {hasHooks ? t("Mettre à jour les hooks") : t("Installer les hooks")}
+                      {hasHooks ? t("hooks.update_hooks") : t("hooks.install_hooks")}
                     </button>
                   )}
                   {(hasHooks || info.statusline === "dashhub") && (
-                    <button type="button" class="btn" disabled={busy !== null} onClick={() => void change(id, true)}>{t("Retirer les hooks DashHub")}</button>
+                    <button type="button" class="btn" disabled={busy !== null} onClick={() => void change(id, true)}>{t("hooks.remove_dashhub_hooks")}</button>
                   )}
                 </div>
                 {info.state === "installed" && (
@@ -133,7 +133,7 @@ export function AgentHooks({ onInstalled }: { onInstalled?: (installed: boolean)
                 )}
               </>
             )}
-            {busy === id && <p class="hint" role="status">{t("Modification des hooks…")}</p>}
+            {busy === id && <p class="hint" role="status">{t("hooks.updating_hooks")}</p>}
             {result?.agent === id && (result.error
               ? <p class="hint" role="alert">{result.error}</p>
               : <p class="hint" role="status">{result.text}</p>)}

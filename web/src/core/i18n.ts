@@ -1,30 +1,37 @@
 // Traductions de l'interface.
 //
-// Le texte source est en français, écrit tel quel dans le code: t("Enregistrer"). Chaque langue a un dossier
-// src/i18n/<langue>/ de fichiers JSON qui associent le texte français à sa traduction. Un texte absent reste
-// en français. Les extensions fournissent leurs propres traductions (locales/<langue>.json), reçues avec le manifeste.
+// Le code n'écrit que des clés: t("editor.save"). Chaque langue a un dossier src/i18n/<langue>/ avec un fichier JSON par
+// zone (agents, editor, hub, logic, setup), et chaque clé commence par le nom de son fichier. Une clé absente d'une langue
+// prend le texte français. Les extensions fournissent leurs propres fichiers (locales/<langue>.json), reçus avec le manifeste.
 import { signal } from "@preact/signals";
 
 const bundles = import.meta.glob<Record<string, string>>("../i18n/*/*.json", { eager: true, import: "default" });
 
+function load(code: string) {
+  const out: Record<string, string> = {};
+  for (const [path, data] of Object.entries(bundles)) if (path.split("/").at(-2) === code) Object.assign(out, data);
+  return out;
+}
+
+const FALLBACK = load("fr");
+
 /** Langue en cours. La lire dans un composant le fait se redessiner quand elle change. */
 export const lang = signal("fr");
-let table: Record<string, string> = {};
+let table = FALLBACK;
 let fromPlugins: Record<string, string> = {};
 
 export function setLanguage(code: string, pluginStrings: Record<string, string> = {}) {
-  table = {};
-  for (const [path, data] of Object.entries(bundles)) if (path.split("/").at(-2) === code) Object.assign(table, data);
+  table = { ...FALLBACK, ...load(code) };
   fromPlugins = pluginStrings;
   document.documentElement.lang = code;
   lang.value = code;
 }
 
-/** Traduit un texte, puis remplace les {noms} par leurs valeurs: t("{n} éléments", { n: 3 }). */
-export function t(text: string, values?: Record<string, unknown>): string {
+/** Traduit une clé, puis remplace les {noms} par leurs valeurs: t("editor.n_items", { n: 3 }). Un texte qui n'est pas une clé revient tel quel. */
+export function t(key: string, values?: Record<string, unknown>): string {
   void lang.value; // abonne le composant qui appelle t() au changement de langue
-  let out = table[text] ?? fromPlugins[text] ?? text;
-  if (values) out = out.replace(/\{(\w+)\}/g, (all, key) => (key in values ? String(values[key]) : all));
+  let out = table[key] ?? fromPlugins[key] ?? key;
+  if (values) out = out.replace(/\{(\w+)\}/g, (all, name) => (name in values ? String(values[name]) : all));
   return out;
 }
 

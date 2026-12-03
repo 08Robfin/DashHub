@@ -57,33 +57,32 @@ def parse_lyricsfile(text):
 
 class Media(Plugin):
     id = "media"
-    name = "Lecture en cours"
+    name = "media.now_playing"
     icon = "music"
-    description = "Titre, pochette et commandes de lecture (Spotify, navigateur, lecteurs Windows)."
+    description = "media.title_cover_art_and_playback_controls"
     interval = 1
     settings = [
-        field("prefer", "Appli prioritaire", default="Spotify",
-              help="Si plusieurs applis lisent du son, celle dont le nom contient ce texte passe devant."),
-        field("ambient", "Teinter toute l'interface selon la pochette", kind="bool", default=False, quick=True),
-        field("offset", "Avance des paroles", kind="range", default=0.5, min=-2, max=2, step=0.1, quick=True,
-              plus="s d'avance", minus="s de retard", zero="Aucun décalage",
-              help="Le son met un instant à sortir, donc DashHub affiche les paroles un peu en avance. "
-                   "Si les mots s'allument après la voix, augmente l'avance. S'ils s'allument avant, baisse-la."),
-        field("words", "Paroles mot par mot quand elles existent", kind="bool", default=True, quick=True),
-        field("lyrics", "Chercher les paroles sur lrclib.net", kind="bool", default=True, quick=True,
-              help="Seuls le titre et l'artiste sont envoyés, et seulement quand un écran affiche les paroles."),
+        field("prefer", "media.preferred_app", default="Spotify",
+              help="media.if_several_apps_are_playing_sound"),
+        field("ambient", "media.tint_the_whole_interface_to_match", kind="bool", default=False, quick=True),
+        field("offset", "media.lyrics_lead_time", kind="range", default=0.5, min=-2, max=2, step=0.1, quick=True,
+              plus="media.s_early", minus="media.s_late", zero="media.no_offset",
+              help="media.sound_takes_a_moment_to_come"),
+        field("words", "media.word_by_word_lyrics_when_available", kind="bool", default=True, quick=True),
+        field("lyrics", "media.look_up_lyrics_on_lrclib_net", kind="bool", default=True, quick=True,
+              help="media.only_the_title_and_artist_are"),
     ]
     widgets = [
-        dict(type="media.player", label="Lecteur", icon="music", w=8, h=4, fields=[
-            field("design", "Présentation", kind="select", default="ambient",
-                  choices=[["ambient", "Ambiance: fond aux couleurs de la pochette"], ["vinyl", "Vinyle: pochette en disque qui tourne"],
-                           ["classic", "Classique: pochette, titre, boutons"], ["cover", "Pochette en fond"], ["minimal", "Pochette et titre, sans boutons"],
-                           ["bar", "Barre: titre et boutons, sans pochette"], ["art", "Pochette seule"]]),
-            field("seek", "Afficher la barre de progression", kind="bool", default=True),
-            field("immersive", "En grand: fond aux couleurs de la pochette", kind="bool", default=True),
-            field("expand", "Ouvrir en grand au toucher de la pochette", kind="bool", default=True),
+        dict(type="media.player", label="media.player_text", icon="music", w=8, h=4, fields=[
+            field("design", "media.layout", kind="select", default="ambient",
+                  choices=[["ambient", "media.ambient_background_from_the_cover_colors"], ["vinyl", "media.vinyl_cover_as_a_spinning_disc"],
+                           ["classic", "media.classic_cover_title_buttons"], ["cover", "media.cover_as_background"], ["minimal", "media.cover_and_title_no_buttons"],
+                           ["bar", "media.bar_title_and_buttons_no_cover"], ["art", "media.cover_only"]]),
+            field("seek", "media.show_the_progress_bar", kind="bool", default=True),
+            field("immersive", "media.full_screen_background_in_the_covers", kind="bool", default=True),
+            field("expand", "media.open_full_screen_when_the_cover", kind="bool", default=True),
         ]),
-        dict(type="media.lyrics", label="Paroles", icon="type", w=6, h=4, fields=[]),
+        dict(type="media.lyrics", label="media.lyrics_text", icon="type", w=6, h=4, fields=[]),
     ]
 
     async def start(self):
@@ -189,25 +188,25 @@ class Media(Plugin):
     def routes(self):
         return [("GET", "art", self.art), ("GET", "lyrics", self.lyrics)]
 
-    @action("toggle", "Lecture ou pause", icon="play", icon_on="pause", short="Lecture", active="media.playing")
+    @action("toggle", "media.play_or_pause", icon="play", icon_on="pause", short="media.play", active="media.playing")
     async def toggle(self):
         s = await self._session()
         if s:
             await s.try_toggle_play_pause_async()
 
-    @action("next", "Titre suivant", icon="next", short="Suivant")
+    @action("next", "media.next_track", icon="next", short="media.next_text")
     async def next(self):
         s = await self._session()
         if s:
             await s.try_skip_next_async()
 
-    @action("prev", "Titre précédent", icon="prev", short="Précédent")
+    @action("prev", "media.previous_track", icon="prev", short="media.previous")
     async def prev(self):
         s = await self._session()
         if s:
             await s.try_skip_previous_async()
 
-    @action("seek", "Aller à une position", icon="clock", fields=[field("pos", "Position en secondes", kind="number", default=0)])
+    @action("seek", "media.go_to_a_position", icon="clock", fields=[field("pos", "media.position_in_seconds", kind="number", default=0)])
     async def seek(self, pos=0):
         s = await self._session()
         if s:

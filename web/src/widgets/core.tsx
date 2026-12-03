@@ -204,7 +204,7 @@ function Slider({ w }: WidgetProps) {
     if (rail) return Math.max(40, vertical ? rail.clientHeight : rail.clientWidth);
     return Math.max(40, (vertical ? el.clientHeight : el.clientWidth) - 24);
   };
-  const pct = t("{n} %", { n: Math.round(value * 100) });
+  const pct = t("hub.n", { n: Math.round(value * 100) });
 
   return (
     <div
@@ -244,7 +244,7 @@ function Slider({ w }: WidgetProps) {
       {design === "glass" && <span class="slider-ico" aria-hidden="true"><Icon name={w.icon || "volume"} size={22} /></span>}
       <button
         class="slider-tap"
-        aria-label={t(muted ? "Rétablir {name}" : "Couper {name}", { name: w.label ?? "" })}
+        aria-label={t(muted ? "hub.unmute_name" : "hub.mute_name", { name: w.label ?? "" })}
         aria-pressed={muted}
         disabled={!meta?.tap}
         onClick={() => !editing.value && send(`/api/tap/${w.id}`)}
@@ -252,7 +252,7 @@ function Slider({ w }: WidgetProps) {
         <Icon name={muted ? "volume-off" : w.icon || "volume"} size={24} />
       </button>
       {w.label && <span class="slider-label">{w.label}</span>}
-      {(w.showValue !== false || muted) && <span class="slider-pct">{muted ? t("Muet") : pct}</span>}
+      {(w.showValue !== false || muted) && <span class="slider-pct">{muted ? t("hub.muted") : pct}</span>}
     </div>
   );
 }
@@ -303,10 +303,10 @@ function Timer({ w }: WidgetProps) {
     setElapsed(0);
   };
   return (
-    <Key active={over} label={t(run ? "{name}, en cours" : "{name}, arrêté", { name: w.label || t("Minuteur") })} class="timer"
+    <Key active={over} label={t(run ? "hub.name_running" : "hub.name_stopped", { name: w.label || t("hub.timer") })} class="timer"
       onPress={() => (over ? reset() : setRun(run ? null : { since: Date.now(), before: elapsed }))} onHold={reset}>
-      <span class="value-head"><Icon name={run ? "pause" : "play"} size={16} /><span>{w.label || (down ? t("Minuteur") : t("Chronomètre"))}</span></span>
-      <span class="clock-time">{over ? t("Terminé") : span(shown)}</span>
+      <span class="value-head"><Icon name={run ? "pause" : "play"} size={16} /><span>{w.label || (down ? t("hub.timer") : t("hub.stopwatch"))}</span></span>
+      <span class="clock-time">{over ? t("hub.done") : span(shown)}</span>
     </Key>
   );
 }
@@ -389,7 +389,7 @@ function Graph({ w }: WidgetProps) {
     <div class="graph">
       <span class="value-head"><span>{w.label || w.path}</span></span>
       <span class="graph-now">{`${Math.round(last * 10) / 10} ${w.unit ?? ""}`.trim()}</span>
-      <svg class="graph-plot" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={t("Évolution de {name}", { name: w.label || w.path })}>
+      <svg class="graph-plot" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={t("hub.name_over_time", { name: w.label || w.path })}>
         {xy.length > 1 && <polygon class="graph-area" points={`0,40 ${xy.join(" ")} ${((points.length - 1) / 59) * 100},40`} />}
         {xy.length > 1 && <polyline class="graph-line" points={xy.join(" ")} />}
       </svg>
@@ -403,14 +403,14 @@ function Text({ w }: WidgetProps) {
 
 function SystemStats({ w }: WidgetProps) {
   const sys = state.value.system ?? {};
-  const go = (used?: number, total?: number) => (used === undefined ? "…" : total ? t("{used} / {total} Go", { used, total }) : t("{n} Go", { n: used }));
+  const go = (used?: number, total?: number) => (used === undefined ? "…" : total ? t("hub.used_total_gb", { used, total }) : t("hub.n_gb", { n: used }));
   const rows: Record<string, { label: string; text: string; short?: string; ratio: number } | undefined> = {
-    cpu: { label: "CPU", text: t("{n} %", { n: sys.cpu ?? "…" }), ratio: (sys.cpu ?? 0) / 100 },
-    ram: { label: "RAM", text: go(sys.ram_used, sys.ram_total), short: t("{n} %", { n: sys.ram ?? "…" }), ratio: (sys.ram ?? 0) / 100 },
-    gpu: { label: "GPU", text: t("{n} %", { n: sys.gpu ?? "…" }), ratio: (sys.gpu ?? 0) / 100 },
-    vram: { label: "VRAM", text: go(sys.vram_used, sys.vram_total), short: t("{n} %", { n: sys.vram ?? "…" }), ratio: (sys.vram ?? 0) / 100 },
-    disk: { label: t("Disque"), text: t("{n} %", { n: sys.disk ?? "…" }), ratio: (sys.disk ?? 0) / 100 },
-    net: { label: t("Réseau"), text: t("{down} reçus, {up} envoyés (Mb/s)", { down: sys.net_down ?? 0, up: sys.net_up ?? 0 }), short: `${sys.net_down ?? 0} Mb/s`, ratio: Math.min(0.84, (sys.net_down ?? 0) / 500) },
+    cpu: { label: "CPU", text: t("hub.n", { n: sys.cpu ?? "…" }), ratio: (sys.cpu ?? 0) / 100 },
+    ram: { label: "RAM", text: go(sys.ram_used, sys.ram_total), short: t("hub.n", { n: sys.ram ?? "…" }), ratio: (sys.ram ?? 0) / 100 },
+    gpu: { label: "GPU", text: t("hub.n", { n: sys.gpu ?? "…" }), ratio: (sys.gpu ?? 0) / 100 },
+    vram: { label: "VRAM", text: go(sys.vram_used, sys.vram_total), short: t("hub.n", { n: sys.vram ?? "…" }), ratio: (sys.vram ?? 0) / 100 },
+    disk: { label: t("hub.disk"), text: t("hub.n", { n: sys.disk ?? "…" }), ratio: (sys.disk ?? 0) / 100 },
+    net: { label: t("hub.network"), text: t("hub.down_down_up_up_mb_s", { down: sys.net_down ?? 0, up: sys.net_up ?? 0 }), short: `${sys.net_down ?? 0} Mb/s`, ratio: Math.min(0.84, (sys.net_down ?? 0) / 500) },
   };
   const metrics: string[] = w.metrics?.length ? w.metrics : ["cpu", "ram", "vram"];
   return <div class="bars">{metrics.map((m) => rows[m] && <Bar key={m} {...rows[m]!} />)}</div>;
@@ -426,15 +426,15 @@ const CARD = "M21.72 78.28 A40 40 0 1 1 78.28 78.28";
 function Rings({ w }: WidgetProps) {
   const rings = chosen(state.value, w.metrics?.length ? w.metrics : DEFAULT_METRICS, w.device);
   if (!rings.length) {
-    return <Empty icon="battery" title={w.device ? t("{name} n'est pas connecté", { name: w.device }) : t("Aucun appareil sans fil")}
-      hint={t("Les appareils sans fil connectés apparaissent ici avec leur charge.")} />;
+    return <Empty icon="battery" title={w.device ? t("hub.name_isnt_connected", { name: w.device }) : t("hub.no_wireless_device")}
+      hint={t("hub.connected_wireless_devices_show_up_here")} />;
   }
   const card = w.design === "card";
   return (
     <div class={`rings${card ? " cards" : ""}`} data-n={rings.length} style={{ "--n": rings.length }}>
       {rings.map((r) => {
         const v = r.level === undefined || r.level === null ? null : Math.round(Math.min(100, Math.max(0, r.level)));
-        const label = `${r.name}, ${v === null ? "…" : t("{n} %", { n: v })}`;
+        const label = `${r.name}, ${v === null ? "…" : t("hub.n", { n: v })}`;
         const value = <>{v ?? "…"}{v !== null && <small>%</small>}</>;
         const arc = (path: string, cls: string) => (
           <svg class={cls} viewBox={card ? "0 0 100 100" : "0 0 100 94"} aria-hidden="true">

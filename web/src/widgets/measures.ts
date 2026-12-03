@@ -36,15 +36,15 @@ export function measures(s: State): Measure[] {
   const sys = s.system ?? {};
   const gpus: any[] = sys.gpus?.length ? sys.gpus : [{ gpu: sys.gpu, vram: sys.vram }];
   const drives: any[] = sys.disks?.length ? sys.disks : [{ name: "", percent: sys.disk, system: true }];
-  const out: Measure[] = [load("cpu", "CPU", "cpu", sys.cpu, t("Processeur")), load("ram", "RAM", "memory", sys.ram, t("Mémoire"))];
+  const out: Measure[] = [load("cpu", "CPU", "cpu", sys.cpu, t("hub.cpu")), load("ram", "RAM", "memory", sys.ram, t("hub.memory"))];
   gpus.forEach((g, i) => {
     const n = gpus.length > 1 ? ` ${i + 1}` : "", key = i ? `:${i + 1}` : "", card = g.name ? `, ${g.name}` : "";
-    out.push(load(`gpu${key}`, `GPU${n}`, "monitor", g.gpu, `${t("Carte graphique")}${n}${card}`));
-    out.push(load(`vram${key}`, `VRAM${n}`, "layers", g.vram, `${t("Mémoire vidéo")}${n}${card}`));
+    out.push(load(`gpu${key}`, `GPU${n}`, "monitor", g.gpu, `${t("hub.gpu")}${n}${card}`));
+    out.push(load(`vram${key}`, `VRAM${n}`, "layers", g.vram, `${t("hub.video_memory")}${n}${card}`));
   });
   for (const d of drives) {
-    const name = drives.length > 1 ? d.name : t("Disque");
-    out.push(load(d.system ? "disk" : `disk:${d.name}`, name, "disk", d.percent, d.system ? t("Disque système") : `${t("Disque")} ${d.name}`));
+    const name = drives.length > 1 ? d.name : t("hub.disk");
+    out.push(load(d.system ? "disk" : `disk:${d.name}`, name, "disk", d.percent, d.system ? t("hub.system_disk") : `${t("hub.disk")} ${d.name}`));
   }
   for (const d of (s.battery?.list ?? []) as any[]) out.push(battery(d));
   return out;
@@ -53,13 +53,13 @@ export function measures(s: State): Measure[] {
 function battery(d: any, key = `battery:${d.name}`): Measure {
   const low = d.level <= LOW && !d.charging && !d.offline;
   const glyph = d.charging ? "battery-charging" : low ? "battery-low" : "battery";
-  return { key, name: d.name, label: `${t("Batterie")}, ${d.name}`, icon: d.charging ? "battery-charging" : d.icon || "battery", glyph, level: d.level, high: low, off: !!d.offline };
+  return { key, name: d.name, label: `${t("hub.battery")}, ${d.name}`, icon: d.charging ? "battery-charging" : d.icon || "battery", glyph, level: d.level, high: low, off: !!d.offline };
 }
 
 /** Une mesure choisie mais introuvable pour l'instant (appareil éteint, disque débranché): l'anneau reste, vide. */
 function missing(key: string): Measure {
   const [kind, rest] = split(key);
-  const name = rest || (kind === "battery" ? t("Batterie") : kind === "disk" ? t("Disque") : kind.toUpperCase());
+  const name = rest || (kind === "battery" ? t("hub.battery") : kind === "disk" ? t("hub.disk") : kind.toUpperCase());
   return { key, name, label: name, icon: KIND_ICONS[kind] ?? "grid", level: undefined, high: false, off: true };
 }
 

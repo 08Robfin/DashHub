@@ -6,22 +6,22 @@ GEOCODE = "https://geocoding-api.open-meteo.com/v1/search"
 FORECAST = "https://api.open-meteo.com/v1/forecast"
 # Codes météo de l'OMM regroupés: (libellé, icône)
 CODES = [
-    ((0,), "Ciel dégagé", "sun"), ((1, 2), "Peu nuageux", "cloud-sun"), ((3,), "Couvert", "cloud"),
-    ((45, 48), "Brouillard", "fog"), ((51, 53, 55, 56, 57), "Bruine", "rain"),
-    ((61, 63, 65, 66, 67, 80, 81, 82), "Pluie", "rain"), ((71, 73, 75, 77, 85, 86), "Neige", "snow"),
-    ((95, 96, 99), "Orage", "bolt"),
+    ((0,), "weather.clear_sky", "sun"), ((1, 2), "weather.partly_cloudy", "cloud-sun"), ((3,), "weather.overcast", "cloud"),
+    ((45, 48), "weather.fog", "fog"), ((51, 53, 55, 56, 57), "weather.drizzle", "rain"),
+    ((61, 63, 65, 66, 67, 80, 81, 82), "weather.rain", "rain"), ((71, 73, 75, 77, 85, 86), "weather.snow", "snow"),
+    ((95, 96, 99), "weather.thunderstorm", "bolt"),
 ]
 
 
 class Weather(Plugin):
     id = "weather"
-    name = "Météo"
+    name = "weather.weather"
     icon = "cloud-sun"
-    description = "Température et conditions pour ta ville."
+    description = "weather.temperature_and_conditions_for_your_city"
     interval = 900
-    settings = [field("city", "Ville", quick=True, help="Exemple: Lyon. Le nom est envoyé à Open-Meteo pour trouver les coordonnées.")]
-    widgets = [dict(type="weather.now", label="Météo", icon="cloud-sun", w=4, h=2, fields=[
-        field("expand", "Ouvrir les prévisions au toucher", kind="bool", default=True),
+    settings = [field("city", "weather.city", quick=True, help="weather.example_lyon_the_name_is_sent")]
+    widgets = [dict(type="weather.now", label="weather.weather", icon="cloud-sun", w=4, h=2, fields=[
+        field("expand", "weather.open_the_forecast_on_tap", kind="bool", default=True),
     ])]
 
     async def start(self):
@@ -32,8 +32,8 @@ class Weather(Plugin):
 
     def status(self):
         if not (self.config.get("city") or "").strip():
-            return self.t("Indique une ville pour activer la météo.")
-        return self.t("Erreur: {error}", error=self.error) if self.error else None
+            return self.t("weather.enter_a_city_to_turn_on")
+        return self.t("weather.error_error", error=self.error) if self.error else None
 
     async def poll(self):
         city = (self.config.get("city") or "").strip()
@@ -44,7 +44,7 @@ class Weather(Plugin):
             async with self.http.get(GEOCODE, params={"name": city, "count": 1, "language": lang}) as r:
                 results = (await r.json()).get("results") or []
             if not results:
-                raise RuntimeError(self.t("ville introuvable: {city}", city=city))
+                raise RuntimeError(self.t("weather.city_not_found_city", city=city))
             self.place = {**results[0], "lang": lang}
         params = {"latitude": self.place["latitude"], "longitude": self.place["longitude"], "timezone": "auto",
                   "current": "temperature_2m,apparent_temperature,weather_code,is_day",

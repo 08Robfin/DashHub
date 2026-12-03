@@ -10,44 +10,43 @@ from .rpc import Discord as Rpc
 
 LOCAL = {"127.0.0.1", "::1"}
 STATUS = {
-    "no_app": "Renseigne l'identifiant et le secret de ton application Discord.",
-    "connecting": "Connexion à Discord...",
-    "need_auth": "Discord attend ton accord dans une fenêtre sur le PC.",
-    "closed": "Discord est fermé. Nouvelle tentative dans quelques secondes.",
+    "no_app": "discord.enter_the_id_and_secret_of",
+    "connecting": "discord.connecting_to_discord",
+    "need_auth": "discord.discord_is_waiting_for_your_approval",
+    "closed": "discord.discord_is_closed_trying_again_in",
 }
-HELP = ("Crée une application sur discord.com/developers/applications, ajoute la redirection "
-        "http://localhost dans OAuth2, puis copie ici son identifiant et son secret.")
-GUILD = field("guild", "Serveur", kind="remote", url="/p/discord/guilds")
-VOICE = field("channel", "Salon vocal", kind="remote", url="/p/discord/channels?kind=voice&guild={guild}")
-TEXTS = field("channels", "Salons suivis", kind="remote", multi=True, url="/p/discord/channels?kind=text&guild={guild}",
-              help="Choisis un serveur au-dessus, puis ajoute ses salons. Change de serveur pour ajouter les salons d'un autre.")
-ROTATE = field("rotate", "Faire défiler les salons tout seul", kind="bool", default=False,
-               help="Sinon, touche un salon dans la barre du haut ou fais glisser les messages pour changer.")
-EVERY = field("every", "Secondes sur chaque salon", kind="number", default=10,
-              help="Pour le défilement automatique. Il s'arrête un moment dès que tu touches l'écran.")
+HELP = "discord.create_an_application_at_discord_com"
+GUILD = field("guild", "discord.server", kind="remote", url="/p/discord/guilds")
+VOICE = field("channel", "discord.voice_channel", kind="remote", url="/p/discord/channels?kind=voice&guild={guild}")
+TEXTS = field("channels", "discord.followed_channels", kind="remote", multi=True, url="/p/discord/channels?kind=text&guild={guild}",
+              help="discord.pick_a_server_above_then_add")
+ROTATE = field("rotate", "discord.cycle_through_channels_automatically", kind="bool", default=False,
+               help="discord.otherwise_tap_a_channel_in_the")
+EVERY = field("every", "discord.seconds_on_each_channel", kind="number", default=10,
+              help="discord.for_automatic_cycling_it_pauses_for")
 
 
 class Discord(Plugin):
     id = "discord"
-    name = "Discord"
+    name = "discord.discord"
     icon = "discord"
-    description = "Micro, sourdine, salon vocal, volume de chaque personne et messages d'un salon."
+    description = "discord.mic_deafen_voice_channel_per_person"
     interval = 5
     settings = [
-        field("client_id", "Identifiant de l'application (Client ID)", help=HELP),
-        field("client_secret", "Secret de l'application (Client Secret)", kind="secret"),
+        field("client_id", "discord.application_id_client_id", help=HELP),
+        field("client_secret", "discord.application_secret_client_secret", kind="secret"),
     ]
     presets = [
-        slider("Micro Discord", "mic", "discord.input"),
-        slider("Sortie Discord", "headphones", "discord.output"),
+        slider("discord.discord_mic", "mic", "discord.input"),
+        slider("discord.discord_output", "headphones", "discord.output"),
     ]
     widgets = [
-        dict(type="discord.voice", label="Salon vocal", icon="discord", w=6, h=6, fields=[
-            field("compact", "Affichage compact (avatars seulement)", kind="bool", default=False),
+        dict(type="discord.voice", label="discord.voice_channel", icon="discord", w=6, h=6, fields=[
+            field("compact", "discord.compact_view_avatars_only", kind="bool", default=False),
         ]),
-        dict(type="discord.channel", label="Messages de salons", icon="chat", w=6, h=6, fields=[
+        dict(type="discord.channel", label="discord.channel_messages", icon="chat", w=6, h=6, fields=[
             GUILD, TEXTS, ROTATE, EVERY,
-            field("media", "Afficher les images, vidéos et aperçus de liens", kind="bool", default=True),
+            field("media", "discord.show_images_videos_and_link_previews", kind="bool", default=True),
         ]),
     ]
 
@@ -87,10 +86,10 @@ class Discord(Plugin):
     def status(self):
         state = self.rpc.state
         if state["status"] == "error":
-            return self.t("Erreur: {error}", error=state.get("error"))
+            return self.t("discord.error_error", error=state.get("error"))
         if state["status"] == "ready":
-            tail = "" if state.get("messages") or not self.rpc.watched else " " + self.t("Lecture des messages refusée par Discord.")
-            return self.t("Connecté en tant que {user}.", user=state.get("user")) + tail
+            tail = "" if state.get("messages") or not self.rpc.watched else " " + self.t("discord.discord_refused_access_to_messages")
+            return self.t("discord.connected_as_user", user=state.get("user")) + tail
         return self.t(STATUS.get(state["status"]))
 
     # ----- listes pour l'éditeur (ce PC seulement) -----
@@ -104,7 +103,7 @@ class Discord(Plugin):
         try:
             guilds = await self.rpc.guilds()
         except Exception as e:
-            raise web.HTTPServiceUnavailable(text=self.t("Discord ne répond pas: {error}", error=e))
+            raise web.HTTPServiceUnavailable(text=self.t("discord.discord_is_not_responding_error", error=e))
         return web.json_response([{"value": g["id"], "label": g["name"]} for g in sorted(guilds, key=lambda g: g["name"].lower())])
 
     async def list_channels(self, req):
@@ -119,50 +118,50 @@ class Discord(Plugin):
             # le nom du serveur reste attaché aux salons suivis: on s'y retrouve quand ils viennent de plusieurs serveurs
             name = next((g["name"] for g in await self.rpc.guilds() if g["id"] == guild), "") if kind == 0 else ""
         except Exception as e:
-            raise web.HTTPServiceUnavailable(text=self.t("Discord ne répond pas: {error}", error=e))
+            raise web.HTTPServiceUnavailable(text=self.t("discord.discord_is_not_responding_error", error=e))
         return web.json_response([{"value": c["id"], "label": c["name"], **({"group": name} if name else {})}
                                   for c in channels if c.get("type") == kind])
 
     # ----- actions -----
 
-    @action("mute", "Couper ou rétablir le micro", icon="mic", icon_on="mic-off", short="Muet", active="discord.mute")
+    @action("mute", "discord.mute_or_unmute_the_mic", icon="mic", icon_on="mic-off", short="discord.mute_text", active="discord.mute")
     async def mute(self):
         await self.rpc.set_mute()
 
-    @action("deafen", "Mettre ou retirer la sourdine", icon="headphones", icon_on="headphones-off", short="Sourdine", active="discord.deaf")
+    @action("deafen", "discord.deafen_or_undeafen", icon="headphones", icon_on="headphones-off", short="discord.deafen_text", active="discord.deaf")
     async def deafen(self):
         await self.rpc.set_deaf()
 
-    @action("ptt", "Basculer en appuyer pour parler", icon="keyboard", short="Appuyer pour parler", active="discord.ptt")
+    @action("ptt", "discord.toggle_push_to_talk", icon="keyboard", short="discord.push_to_talk", active="discord.ptt")
     async def ptt(self):
         await self.rpc.set_ptt()
 
-    @action("leave", "Quitter le salon vocal", icon="phone-off", short="Quitter le vocal")
+    @action("leave", "discord.leave_the_voice_channel", icon="phone-off", short="discord.leave_voice")
     async def leave(self):
         await self.rpc.leave()
 
-    @action("join", "Rejoindre un salon vocal", icon="volume", short="Rejoindre un salon", fields=[GUILD, VOICE])
+    @action("join", "discord.join_a_voice_channel", icon="volume", short="discord.join_a_channel", fields=[GUILD, VOICE])
     async def join(self, guild="", channel=""):
         if not channel:
-            raise ValueError(self.t("choisis un salon vocal dans les réglages du bouton"))
+            raise ValueError(self.t("discord.pick_a_voice_channel_in_the"))
         await self.rpc.join(channel)
 
-    @action("set_volume", "Régler mon volume", hidden=True, fields=[field("side", "Entrée ou sortie"), field("value", "Volume", kind="number")])
+    @action("set_volume", "discord.set_my_volume", hidden=True, fields=[field("side", "discord.input_or_output"), field("value", "discord.volume", kind="number")])
     async def set_volume(self, side="input", value=100):
         await self.rpc.set_volume("output" if side == "output" else "input", float(value))
 
-    @action("user_volume", "Régler le volume d'une personne", hidden=True, fields=[field("user", "Personne"), field("volume", "Volume", kind="number")])
+    @action("user_volume", "discord.set_someones_volume", hidden=True, fields=[field("user", "discord.person"), field("volume", "discord.volume", kind="number")])
     async def user_volume(self, user="", volume=100):
         await self.rpc.set_user(user, volume=float(volume))
 
-    @action("user_mute", "Couper une personne pour moi", hidden=True, fields=[field("user", "Personne"), field("mute", "Couper", kind="bool")])
+    @action("user_mute", "discord.mute_someone_for_me", hidden=True, fields=[field("user", "discord.person"), field("mute", "discord.mute_text_2", kind="bool")])
     async def user_mute(self, user="", mute=True):
         await self.rpc.set_user(user, mute=bool(mute))
 
-    @control("input", "Volume du micro Discord", icon="mic", value="discord.input_ratio", muted="discord.mute", tap="discord.mute")
+    @control("input", "discord.discord_mic_volume", icon="mic", value="discord.input_ratio", muted="discord.mute", tap="discord.mute")
     async def input(self, value):
         await self.rpc.set_volume("input", value * 100)
 
-    @control("output", "Volume de sortie Discord", icon="headphones", value="discord.output_ratio", muted="discord.deaf", tap="discord.deafen")
+    @control("output", "discord.discord_output_volume", icon="headphones", value="discord.output_ratio", muted="discord.deaf", tap="discord.deafen")
     async def output(self, value):
         await self.rpc.set_volume("output", value * 100)

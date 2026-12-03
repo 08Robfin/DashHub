@@ -7,58 +7,58 @@ from ..api import Plugin, action, button, field
 
 class Keyboard(Plugin):
     id = "keyboard"
-    name = "Clavier"
+    name = "core.keyboard"
     icon = "keyboard"
-    description = "Raccourcis et saisie de texte."
+    description = "core.shortcuts_and_text_typing"
     presets = [
-        button("Raccourci", "keyboard", "keyboard.hotkey", keys=""),
-        button("Texte", "type", "keyboard.text", text=""),
-        button("Volume +", "volume", "keyboard.hotkey", keys="volumeup"),
-        button("Volume -", "volume", "keyboard.hotkey", keys="volumedown"),
-        button("Capture", "camera", "keyboard.hotkey", keys="win+shift+s"),
-        button("Bureau", "monitor", "keyboard.hotkey", keys="win+d"),
-        button("Copier", "copy", "keyboard.hotkey", keys="ctrl+c"),
-        button("Coller", "layers", "keyboard.hotkey", keys="ctrl+v"),
+        button("core.shortcut", "keyboard", "keyboard.hotkey", keys=""),
+        button("core.text", "type", "keyboard.text", text=""),
+        button("core.volume", "volume", "keyboard.hotkey", keys="volumeup"),
+        button("core.volume_2", "volume", "keyboard.hotkey", keys="volumedown"),
+        button("core.screenshot", "camera", "keyboard.hotkey", keys="win+shift+s"),
+        button("core.desktop", "monitor", "keyboard.hotkey", keys="win+d"),
+        button("core.copy", "copy", "keyboard.hotkey", keys="ctrl+c"),
+        button("core.paste", "layers", "keyboard.hotkey", keys="ctrl+v"),
     ]
 
-    @action("hotkey", "Envoyer un raccourci", icon="keyboard", fields=[
-        field("keys", "Raccourci", kind="keys", help="Exemples: ctrl+shift+m, alt+f4, f13, mediaplay, volumeup."),
+    @action("hotkey", "core.send_a_shortcut", icon="keyboard", fields=[
+        field("keys", "core.shortcut", kind="keys", help="core.examples_ctrl_shift_m_alt_f4"),
     ])
     async def hotkey(self, keys=""):
         await asyncio.to_thread(winput.hotkey, keys)
 
-    @action("text", "Taper un texte", icon="type", fields=[field("text", "Texte", kind="textarea")])
+    @action("text", "core.type_text", icon="type", fields=[field("text", "core.text", kind="textarea")])
     async def text(self, text=""):
         await asyncio.to_thread(winput.type_text, text)
 
 
 class Mouse(Plugin):
     id = "mouse"
-    name = "Souris"
+    name = "core.mouse"
     icon = "mouse"
-    description = "Clics, molette et déplacement du pointeur."
+    description = "core.clicks_scroll_wheel_and_pointer_movement"
     presets = [
-        button("Clic", "mouse", "mouse.click", button="left", double=False),
-        button("Défiler", "chevron-down", "mouse.scroll", notches=-3),
+        button("core.click", "mouse", "mouse.click", button="left", double=False),
+        button("core.scroll", "chevron-down", "mouse.scroll", notches=-3),
     ]
 
-    @action("click", "Cliquer", icon="mouse", fields=[
-        field("button", "Bouton", kind="select", choices=[["left", "Gauche"], ["right", "Droit"], ["middle", "Milieu"]], default="left"),
-        field("double", "Double clic", kind="bool", default=False),
+    @action("click", "core.click_2", icon="mouse", fields=[
+        field("button", "core.button", kind="select", choices=[["left", "core.left"], ["right", "core.right"], ["middle", "core.middle"]], default="left"),
+        field("double", "core.double_click", kind="bool", default=False),
     ])
     def click(self, button="left", double=False):
         winput.click(button, double)
 
-    @action("scroll", "Faire défiler", icon="mouse", fields=[
-        field("notches", "Crans (négatif pour descendre)", kind="number", default=-3),
+    @action("scroll", "core.scroll_2", icon="mouse", fields=[
+        field("notches", "core.notches_negative_to_scroll_down", kind="number", default=-3),
     ])
     def scroll(self, notches=-3):
         winput.scroll(notches)
 
-    @action("move", "Déplacer le pointeur", icon="mouse", fields=[
-        field("x", "X", kind="number", default=0),
-        field("y", "Y", kind="number", default=0),
-        field("relative", "Relatif à la position actuelle", kind="bool", default=False),
+    @action("move", "core.move_the_pointer", icon="mouse", fields=[
+        field("x", "core.x", kind="number", default=0),
+        field("y", "core.y", kind="number", default=0),
+        field("relative", "core.relative_to_the_current_position", kind="bool", default=False),
     ])
     def move(self, x=0, y=0, relative=False):
         winput.move(x, y, relative)

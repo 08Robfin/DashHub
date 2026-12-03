@@ -36,13 +36,13 @@ export function LinkLayer() {
     );
   }
   return (
-    <div class="link down" role="alertdialog" aria-modal="true" aria-label={t("PC indétectable")} data-noswipe>
+    <div class="link down" role="alertdialog" aria-modal="true" aria-label={t("hub.pc_not_reachable")} data-noswipe>
       <div class="link-bar" key={cycle.value} style={{ "--every": `${PING_EVERY}s` }} />
       <time class="link-time">{time}</time>
-      <p class="link-msg">{t("PC indétectable")}</p>
+      <p class="link-msg">{t("hub.pc_not_reachable")}</p>
       <div class="link-actions">
-        <button type="button" class="link-btn primary" onClick={carryOn}>{t("Continuer")}</button>
-        <button type="button" class="link-btn" onClick={goToSleep}>{t("Veille")}</button>
+        <button type="button" class="link-btn primary" onClick={carryOn}>{t("hub.continue")}</button>
+        <button type="button" class="link-btn" onClick={goToSleep}>{t("hub.sleep")}</button>
       </div>
     </div>
   );

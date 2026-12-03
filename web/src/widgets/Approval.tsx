@@ -13,8 +13,8 @@ function ApprovalSheet({ id }: { id: string }) {
   const request = requestFor(id);
   return (
     <div class="sheet-body">
-      <h2 class="sheet-title">{request ? request.project : t("Permission")}</h2>
-      {request && <p class="sheet-sub">{t("{app} demande une permission", { app: request.app })}</p>}
+      <h2 class="sheet-title">{request ? request.project : t("hub.permission")}</h2>
+      {request && <p class="sheet-sub">{t("hub.app_is_asking_for_permission", { app: request.app })}</p>}
       <Approval id={id} expanded />
     </div>
   );
@@ -23,7 +23,7 @@ function ApprovalSheet({ id }: { id: string }) {
 export function Approval({ id, expanded = false }: { id: string; expanded?: boolean }) {
   const request = requestFor(id);
   const [busy, setBusy] = useState(false);
-  if (!request) return <span class="approval-ended">{t("Cette demande n’est plus en attente dans DashHub.")}</span>;
+  if (!request) return <span class="approval-ended">{t("hub.this_request_is_no_longer_waiting")}</span>;
   const disabled = busy || editing.value || !online.value;
   const details = request.cwd ? `${request.cwd}\n${request.detail}` : request.detail;
   const needsDetail = details.length > 200 || details.split("\n").length > 7;
@@ -36,7 +36,7 @@ export function Approval({ id, expanded = false }: { id: string; expanded?: bool
     try {
       await api("POST", "/p/agents/decide", { id, choice: choice.id });
       if (banner.value?.approval_id === id) banner.value = null;
-      if (choice.id === "defer") say(t("Réponds à la demande dans {app}.", { app: request?.app }));
+      if (choice.id === "defer") say(t("hub.answer_the_request_in_app", { app: request?.app }));
     } catch (error) {
       say((error as Error).message);
     } finally {
@@ -60,7 +60,7 @@ export function Approval({ id, expanded = false }: { id: string; expanded?: bool
         {hasMore && <button type="button" disabled={editing.value} onClick={() => {
           if (banner.value?.approval_id === id) banner.value = null;
           openSheet(ApprovalSheet, { id });
-        }}>{t("Détails et options")}</button>}
+        }}>{t("hub.details_and_options")}</button>}
       </div>
     </div>
   );

@@ -140,17 +140,17 @@ def browse_program():
 
     try:
         path, _, _ = win32gui.GetOpenFileNameW(
-            hwndOwner=win32gui.GetForegroundWindow(), Title=i18n.t("Choisir un programme"),
-            Filter=f"{i18n.t('Programmes et raccourcis')}\0*.exe;*.lnk;*.bat;*.cmd\0{i18n.t('Tous les fichiers')}\0*.*\0",
+            hwndOwner=win32gui.GetForegroundWindow(), Title=i18n.t("core.choose_a_program"),
+            Filter=f"{i18n.t('core.programs_and_shortcuts')}\0*.exe;*.lnk;*.bat;*.cmd\0{i18n.t('core.all_files')}\0*.*\0",
             Flags=win32con.OFN_EXPLORER | win32con.OFN_FILEMUSTEXIST | win32con.OFN_NOCHANGEDIR)
         return path
     except Exception:
         return None  # annulé
 
 
-SETTINGS_PAGES = [["", "Accueil des paramètres"], ["sound", "Son"], ["display", "Affichage"], ["bluetooth", "Bluetooth"],
-                  ["network", "Réseau"], ["windowsupdate", "Mises à jour"], ["apps-volume", "Volume par appli"],
-                  ["nightlight", "Éclairage nocturne"], ["notifications", "Notifications"], ["gaming-gamebar", "Game Bar"]]
+SETTINGS_PAGES = [["", "core.home"], ["sound", "core.sound"], ["display", "core.display"], ["bluetooth", "core.bluetooth_devices"],
+                  ["network", "core.network"], ["windowsupdate", "core.windows_update"], ["apps-volume", "core.volume_mixer"],
+                  ["nightlight", "core.night_light"], ["notifications", "core.notifications"], ["gaming-gamebar", "core.game_bar"]]
 
 
 def master_volume(volume=None, mute=None):
@@ -169,20 +169,20 @@ def master_volume(volume=None, mute=None):
 
 class Windows(Plugin):
     id = "windows"
-    name = "Windows"
+    name = "core.windows"
     icon = "monitor"
-    description = "Applis, volume, alimentation, raccourcis système et charge du PC."
+    description = "core.apps_volume_power_system_shortcuts_and"
     interval = 2
     presets = [
-        slider("Volume du PC", "volume", "windows.volume"),
-        button("Éteindre le PC", "power", "windows.power", what="shutdown"),
-        button("Redémarrer", "power", "windows.power", what="restart"),
-        button("Fermer la session", "user", "windows.power", what="signout"),
-        button("Volume +", "volume", "windows.volume_step", step=5),
-        button("Volume -", "volume", "windows.volume_step", step=-5),
-        button("Appli", "app", "windows.app", mode="toggle", path="", process=""),
-        button("Dossier ou site", "folder", "windows.open", target=""),
-        button("Commande", "terminal", "windows.command", cmd=""),
+        slider("core.pc_volume", "volume", "windows.volume"),
+        button("core.shut_down", "power", "windows.power", what="shutdown"),
+        button("core.restart", "power", "windows.power", what="restart"),
+        button("core.sign_out", "user", "windows.power", what="signout"),
+        button("core.volume", "volume", "windows.volume_step", step=5),
+        button("core.volume_2", "volume", "windows.volume_step", step=-5),
+        button("core.app", "app", "windows.app", mode="toggle", path="", process=""),
+        button("core.folder_or_website", "folder", "windows.open", target=""),
+        button("core.command", "terminal", "windows.command", cmd=""),
     ]
 
     async def poll(self):
@@ -200,17 +200,17 @@ class Windows(Plugin):
 
     # ----- son -----
 
-    @control("volume", "Volume général de Windows", icon="volume", value="windows.volume", muted="windows.muted", tap="windows.mute")
+    @control("volume", "core.windows_master_volume", icon="volume", value="windows.volume", muted="windows.muted", tap="windows.mute")
     async def volume(self, value):
         await asyncio.to_thread(master_volume, value)
 
-    @action("mute", "Couper ou rétablir le son du PC", icon="volume", icon_on="volume-off", short="Son du PC", active="windows.muted")
+    @action("mute", "core.mute_or_unmute_the_pc", icon="volume", icon_on="volume-off", short="core.pc_sound", active="windows.muted")
     async def mute(self):
         _, muted = await asyncio.to_thread(master_volume)
         await asyncio.to_thread(master_volume, None, not muted)
 
-    @action("volume_step", "Monter ou baisser le volume du PC", icon="volume", fields=[
-        field("step", "De combien, en % (négatif pour baisser)", kind="number", default=5),
+    @action("volume_step", "core.turn_the_pc_volume_up_or", icon="volume", fields=[
+        field("step", "core.by_how_much_in_negative_to", kind="number", default=5),
     ])
     async def volume_step(self, step=5):
         level, _ = await asyncio.to_thread(master_volume)
@@ -218,58 +218,58 @@ class Windows(Plugin):
 
     # ----- alimentation et session -----
 
-    @action("power", "Éteindre, redémarrer ou fermer la session", icon="power", fields=[
-        field("what", "Action", kind="select", default="shutdown",
-              choices=[["shutdown", "Éteindre le PC"], ["restart", "Redémarrer"], ["hibernate", "Veille prolongée"], ["signout", "Fermer la session"]]),
+    @action("power", "core.shut_down_restart_or_sign_out", icon="power", fields=[
+        field("what", "core.action", kind="select", default="shutdown",
+              choices=[["shutdown", "core.shut_down"], ["restart", "core.restart"], ["hibernate", "core.hibernate"], ["signout", "core.sign_out"]]),
     ])
     def power(self, what="shutdown"):
         args = {"shutdown": ["/s", "/t", "0"], "restart": ["/r", "/t", "0"], "hibernate": ["/h"], "signout": ["/l"]}[what]
         subprocess.Popen(["shutdown", *args], creationflags=subprocess.CREATE_NO_WINDOW)
 
-    @action("screen_off", "Éteindre les écrans", icon="monitor", short="Éteindre l'écran")
+    @action("screen_off", "core.turn_off_the_displays", icon="monitor", short="core.screen_off")
     def screen_off(self):
         ctypes.windll.user32.PostMessageW(0xFFFF, 0x0112, 0xF170, 2)  # à toutes les fenêtres: mise en veille des écrans
 
     # ----- raccourcis système -----
 
-    @action("screenshot", "Capturer une zone de l'écran", icon="camera", short="Capture d'écran")
+    @action("screenshot", "core.capture_part_of_the_screen", icon="camera", short="core.screenshot_2")
     async def screenshot(self):
         await asyncio.to_thread(winput.hotkey, "win+shift+s")
 
-    @action("desktop", "Afficher le bureau", icon="monitor", short="Bureau")
+    @action("desktop", "core.show_the_desktop", icon="monitor", short="core.desktop")
     async def desktop(self):
         await asyncio.to_thread(winput.hotkey, "win+d")
 
-    @action("close_window", "Fermer la fenêtre active", icon="x", short="Fermer la fenêtre")
+    @action("close_window", "core.close_the_active_window", icon="x", short="core.close_window")
     async def close_window(self):
         await asyncio.to_thread(winput.hotkey, "alt+f4")
 
-    @action("task_manager", "Ouvrir le gestionnaire des tâches", icon="cpu", short="Gestionnaire des tâches")
+    @action("task_manager", "core.open_task_manager", icon="cpu", short="core.task_manager")
     def task_manager(self):
         os.startfile("taskmgr.exe")
 
-    @action("explorer", "Ouvrir l'explorateur de fichiers", icon="folder", short="Explorateur")
+    @action("explorer", "core.open_file_explorer", icon="folder", short="core.file_explorer")
     def explorer(self):
         os.startfile("explorer.exe")
 
-    @action("settings", "Ouvrir une page des paramètres Windows", icon="settings", short="Paramètres", fields=[
-        field("page", "Page", kind="select", choices=SETTINGS_PAGES, default=""),
+    @action("settings", "core.open_a_windows_settings_page", icon="settings", short="core.settings", fields=[
+        field("page", "core.page", kind="select", choices=SETTINGS_PAGES, default=""),
     ])
     def open_settings(self, page=""):  # pas « settings »: ce nom est celui de la liste des réglages de l'extension
         os.startfile(f"ms-settings:{page}")
 
-    @action("recycle", "Vider la corbeille", icon="trash", short="Vider la corbeille")
+    @action("recycle", "core.empty_recycle_bin", icon="trash", short="core.empty_recycle_bin")
     def recycle(self):
         ctypes.windll.shell32.SHEmptyRecycleBinW(None, None, 7)  # 7: sans confirmation, sans fenêtre, sans son
 
     # ----- applis -----
 
-    @action("app", "Ouvrir ou fermer une appli", icon="app", active="windows.running.{process|lower}", fields=[
-        field("path", "Programme", kind="app"),
-        field("args", "Arguments", advanced=True),
-        field("process", "Nom du processus", kind="process", advanced=True, help="Sert à savoir si l'appli tourne et à la fermer. Exemple: Discord.exe"),
-        field("mode", "Si l'appli est déjà ouverte", kind="select", default="toggle",
-              choices=[["toggle", "La fermer"], ["open", "Ne rien changer (ouvrir seulement)"], ["close", "La fermer, sans jamais l'ouvrir"]]),
+    @action("app", "core.open_or_close_an_app", icon="app", active="windows.running.{process|lower}", fields=[
+        field("path", "core.program", kind="app"),
+        field("args", "core.arguments", advanced=True),
+        field("process", "core.process_name", kind="process", advanced=True, help="core.used_to_tell_whether_the_app"),
+        field("mode", "core.if_the_app_is_already_open", kind="select", default="toggle",
+              choices=[["toggle", "core.close_it"], ["open", "core.leave_it_as_is_open_only"], ["close", "core.close_it_never_open_it"]]),
     ])
     async def app(self, path="", args="", process="", mode="toggle"):
         name = process_of(path, process)
@@ -292,20 +292,20 @@ class Windows(Plugin):
                 except psutil.Error:
                     pass
 
-    @action("open", "Ouvrir un fichier, un dossier ou un site", icon="folder", fields=[
-        field("target", "Chemin ou adresse", help="Exemples: C:\\Jeux, https://twitch.tv, spotify:"),
+    @action("open", "core.open_a_file_folder_or_website", icon="folder", fields=[
+        field("target", "core.path_or_address", help="core.examples_c_games_https_twitch_tv"),
     ])
     def open(self, target=""):
         os.startfile(os.path.expandvars(target))
 
-    @action("command", "Lancer une commande", icon="terminal", fields=[field("cmd", "Commande", kind="textarea")])
+    @action("command", "core.run_a_command", icon="terminal", fields=[field("cmd", "core.command", kind="textarea")])
     def command(self, cmd=""):
         subprocess.Popen(cmd, shell=True, creationflags=subprocess.CREATE_NO_WINDOW)
 
-    @action("lock", "Verrouiller le PC", icon="lock", short="Verrouiller")
+    @action("lock", "core.lock_the_pc", icon="lock", short="core.lock")
     def lock(self):
         ctypes.windll.user32.LockWorkStation()
 
-    @action("sleep", "Mettre le PC en veille", icon="moon", short="Veille")
+    @action("sleep", "core.put_the_pc_to_sleep", icon="moon", short="core.sleep")
     def sleep(self):
         subprocess.Popen(["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"], creationflags=subprocess.CREATE_NO_WINDOW)

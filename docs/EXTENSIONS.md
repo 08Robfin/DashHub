@@ -160,21 +160,28 @@ Pour le style, reprends les variables du thème : `--tile`, `--raise`, `--line`,
 
 ## Traduire son extension
 
-DashHub existe en français et en anglais, et la langue suit celle du système (ou celle choisie dans les réglages). Le texte de référence est écrit en français dans le code, tel quel. Chaque langue ajoute un fichier `locales/<langue>.json` dans le dossier de l'extension, qui associe le texte français à sa traduction :
+DashHub existe en français et en anglais, et la langue suit celle du système (ou celle choisie dans les réglages). Le code n'écrit pas de texte, seulement des clés. Chaque langue a un fichier `locales/<langue>.json` dans le dossier de l'extension, qui associe chaque clé à son texte. Les clés commencent par l'id de l'extension, puis un nom court en anglais :
 
 ```json
+// locales/fr.json
 {
-  "Monter le volume": "Volume up",
-  "Volume réglé à {n} %": "Volume set to {n}%"
+  "compteur.volume_up": "Monter le volume",
+  "compteur.volume_set_to_n": "Volume réglé à {n} %"
+}
+// locales/en.json
+{
+  "compteur.volume_up": "Volume up",
+  "compteur.volume_set_to_n": "Volume set to {n}%"
 }
 ```
 
-- Le nom, la description, les libellés des champs, des actions, des curseurs, des widgets et des boutons préfaits sont traduits tout seuls : il suffit qu'ils soient dans le fichier.
-- Un texte construit pendant l'exécution passe par `self.t()` dans le plugin : `self.notify(self.t("Volume réglé à {n} %", n=40))`. Les `{noms}` sont remplacés par les valeurs données.
-- Dans `widget.js`, `const { t, locale } = window.DashHub;` puis `t("Aucun appareil")` à l'intérieur du composant (pas au chargement du fichier : la langue arrive après). `locale()` donne le code à passer à `toLocaleDateString`.
-- Un texte absent du fichier reste en français. Rien ne casse.
+- Le nom, la description, les libellés des champs, des actions, des curseurs, des widgets et des boutons préfaits sont traduits tout seuls : il suffit d'y mettre la clé, `name = "compteur.name"`.
+- Un texte construit pendant l'exécution passe par `self.t()` dans le plugin : `self.notify(self.t("compteur.volume_set_to_n", n=40))`. Les `{noms}` sont remplacés par les valeurs données.
+- Dans `widget.js`, `const { t, locale } = window.DashHub;` puis `t("compteur.no_device")` à l'intérieur du composant (pas au chargement du fichier : la langue arrive après). `locale()` donne le code à passer à `toLocaleDateString`.
+- `fr.json` est la référence : une clé absente d'une autre langue prend le texte français. Une clé absente partout s'affiche telle quelle, ce qui se repère vite. Un texte écrit en clair, comme dans les exemples plus haut, s'affiche aussi tel quel, sans traduction.
+- `python server/test_i18n.py` vérifie que chaque langue a les mêmes clés que le français, que chaque `t("…")` vise une clé existante et qu'aucune clé n'est orpheline.
 
-Pour ajouter une langue à DashHub entier : la déclarer dans `LANGUAGES` (`server/dashhub/i18n.py`), puis ajouter `server/dashhub/locales/<langue>.json`, un dossier `web/src/i18n/<langue>/` et un `locales/<langue>.json` par extension.
+Pour ajouter une langue à DashHub entier : la déclarer dans `LANGUAGES` (`server/dashhub/i18n.py`), puis ajouter `server/dashhub/locales/<langue>.json`, un dossier `web/src/i18n/<langue>/` (un fichier par zone, comme dans `fr/`) et un `locales/<langue>.json` par extension.
 
 ## Bonnes pratiques
 

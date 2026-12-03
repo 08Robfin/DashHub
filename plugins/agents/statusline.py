@@ -12,9 +12,9 @@ try:  # le libellé de la semaine suit la langue de DashHub, en français si le 
     from dashhub import i18n, paths
 
     i18n.set_language(paths.read_json(paths.SETTINGS, {}).get("language", "auto"))
-    WEEK = i18n.t("7 j", Path(__file__).parent / "locales")
+    WEEK = i18n.t("agents.7_d", Path(__file__).parent / "locales")
 except Exception:
-    WEEK = "7 j"
+    WEEK = "agents.7_d"
 
 raw = sys.stdin.read()
 port = sys.argv[1] if len(sys.argv) > 1 else "47615"
@@ -28,7 +28,7 @@ try:
     data = json.loads(raw)
     parts = [(data.get("model") or {}).get("display_name", "")]
     limits = data.get("rate_limits") or {}
-    for key, label in (("five_hour", "5 h"), ("seven_day", WEEK)):
+    for key, label in (("five_hour", "agents.5_h"), ("seven_day", WEEK)):
         if key in limits:
             parts.append(f"{label}: {round(limits[key]['used_percentage'])} %")
     print("  ".join(p for p in parts if p))

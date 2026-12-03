@@ -72,7 +72,7 @@ export function Tile({ w, box }: { w: Widget; box?: Box }) {
       ) : (
         <div class="missing">
           <Icon name="alert" size={22} />
-          <span>{t("Extension désactivée")}</span>
+          <span>{t("editor.extension_turned_off")}</span>
         </div>
       )}
     </div>
@@ -162,10 +162,10 @@ function Banner() {
     el.style.opacity = dx || dy ? String(Math.max(0.2, 1 - Math.hypot(dx, Math.min(0, dy)) / 220)) : "";
   };
   if (approvalId && current) return approval ? (
-    <section class="banner banner-approval show" data-noswipe aria-label={t("Demande de permission")}>
+    <section class="banner banner-approval show" data-noswipe aria-label={t("hub.permission_request")}>
       <span class="banner-app">{current.app} · {approval.project}</span>
-      <strong class="banner-title">{t("Permission demandée")}</strong>
-      <button type="button" class="banner-close" aria-label={t("Masquer le bandeau")}
+      <strong class="banner-title">{t("hub.permission_needed")}</strong>
+      <button type="button" class="banner-close" aria-label={t("hub.hide_banner")}
         onClick={() => (banner.value = null)}><Icon name="x" size={18} /></button>
       <Approval key={approvalId} id={approvalId} />
     </section>
@@ -210,7 +210,7 @@ function SheetLayer() {
   return (
     <div class={`sheet${current ? " show" : ""}`} role="dialog" aria-modal="true" aria-hidden={!current} inert={!current} data-noswipe>
       {Component && <Component {...shown!.props} close={closeSheet} />}
-      <button class="sheet-close" aria-label={t("Fermer")} onClick={closeSheet}>
+      <button class="sheet-close" aria-label={t("editor.close")} onClick={closeSheet}>
         <Icon name="x" size={24} />
       </button>
     </div>
@@ -223,7 +223,7 @@ export function Deck() {
   const swipe = useRef<{ x: number; y: number; on: boolean } | null>(null);
   useTheme(d);
   const dim = useIdle(d?.idle.seconds ?? 0, !editing.value);
-  if (!d) return <div class="boot">{t("Connexion au PC…")}</div>;
+  if (!d) return <div class="boot">{t("hub.connecting_to_pc")}</div>;
 
   const count = d.pages.length;
   const index = Math.min(pageIndex.value, count - 1);
@@ -236,7 +236,7 @@ export function Deck() {
 
   return (
     <div class="deck">
-      <nav class="rail" aria-label={t("Pages")}>
+      <nav class="rail" aria-label={t("editor.pages")}>
         {d.pages.map((p, i) => (
           <button key={p.id} class={`rail-btn${i === index ? " on" : ""}`} aria-label={p.name} aria-current={i === index ? "page" : undefined}
             onClick={() => goToPage(i)}>
@@ -244,7 +244,7 @@ export function Deck() {
           </button>
         ))}
         {!online.value && (
-          <span class="rail-off" title={t("Connexion au PC perdue")}>
+          <span class="rail-off" title={t("hub.lost_connection_to_pc")}>
             <Icon name="alert" size={20} />
           </span>
         )}

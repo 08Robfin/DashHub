@@ -1,8 +1,9 @@
 """Traductions.
 
-Le texte source est en français, écrit tel quel dans le code. Chaque langue ajoute un fichier
-locales/<langue>.json qui associe le texte français à sa traduction: un texte absent reste en français.
-Le noyau a ses fichiers dans server/dashhub/locales/, chaque extension dans plugins/<id>/locales/.
+Le code n'écrit que des clés: t("core.page"). Chaque langue a un fichier locales/<langue>.json qui associe
+chaque clé à son texte. Une clé absente d'une langue prend le texte français (fr.json).
+Le noyau a ses fichiers dans server/dashhub/locales/ (clés en core.), chaque extension dans plugins/<id>/locales/
+(clés préfixées par l'id de l'extension).
 Pour ajouter une langue: la déclarer dans LANGUAGES, puis ajouter les fichiers <code>.json.
 """
 import locale
@@ -57,16 +58,16 @@ def current():
 
 
 def catalog(folder=None):
-    """Les traductions d'un dossier (celui du noyau par défaut) pour la langue courante."""
+    """Les traductions d'un dossier (celui du noyau par défaut) pour la langue courante, complétées par le français."""
     folder = Path(folder) if folder else CORE
     key = str(folder)
     if key not in _catalogs:
-        _catalogs[key] = {} if _lang == SOURCE else read_json(folder / f"{_lang}.json", {})
+        _catalogs[key] = {**read_json(folder / f"{SOURCE}.json", {}), **read_json(folder / f"{_lang}.json", {})}
     return _catalogs[key]
 
 
 def t(text, folder=None, **values):
-    """Traduit un texte, puis remplace les {noms} par leurs valeurs."""
+    """Traduit une clé, puis remplace les {noms} par leurs valeurs. Un texte qui n'est pas une clé revient tel quel."""
     if not isinstance(text, str) or not text:
         return text
     out = catalog(folder).get(text) or (catalog().get(text) if folder else None) or text

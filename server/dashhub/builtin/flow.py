@@ -5,26 +5,26 @@ from .. import i18n
 from ..api import Plugin, action, button, field
 from ..logic import convert, render, test_all
 
-OP_LABELS = [["true", "est vrai"], ["false", "est faux"], ["==", "est égal à"], ["!=", "est différent de"],
-             [">", "est supérieur à"], ["<", "est inférieur à"], [">=", "est au moins"], ["<=", "est au plus"],
-             ["contains", "contient"]]
+OP_LABELS = [["true", "core.is_true"], ["false", "core.is_false"], ["==", "core.equals"], ["!=", "core.is_not_equal_to"],
+             [">", "core.is_greater_than"], ["<", "core.is_less_than"], [">=", "core.is_at_least"], ["<=", "core.is_at_most"],
+             ["contains", "core.contains"]]
 
 
 class Flow(Plugin):
     id = "flow"
-    name = "Enchaînements"
+    name = "core.flow"
     icon = "branch"
-    description = "Conditions, pauses, répétitions, variables et navigation entre les pages."
+    description = "core.conditions_delays_loops_variables_and_page"
     presets = [
-        button("Page suivante", "chevron-right", "flow.page", page="next"),
-        button("Page précédente", "chevron-left", "flow.page", page="prev"),
-        button("Aller à une page", "layers", "flow.page", page=""),
+        button("core.next_page", "chevron-right", "flow.page", page="next"),
+        button("core.previous_page", "chevron-left", "flow.page", page="prev"),
+        button("core.go_to_page", "layers", "flow.page", page=""),
     ]
 
-    @action("if", "Si... sinon", icon="branch", fields=[
-        field("branches", "Si, sinon si", kind="branches", choices=OP_LABELS,
+    @action("if", "core.if_else", icon="branch", fields=[
+        field("branches", "core.if_else_if", kind="branches", choices=OP_LABELS,
               default=[{"join": "and", "conds": [], "then": []}]),
-        field("else", "Sinon", kind="actions"),
+        field("else", "core.else", kind="actions"),
     ])
     async def if_(self, branches=None, path="", op="true", value=None, then=None, **rest):
         if branches is None:  # ancienne forme à une seule condition
@@ -36,9 +36,9 @@ class Flow(Plugin):
 
     if_._dh["legacy"] = ["path", "op", "value", "then"]  # transmis à l'action sans être affichés dans l'éditeur
 
-    @action("repeat", "Répéter", icon="repeat", fields=[
-        field("times", "Nombre de fois", kind="number", default=2),
-        field("actions", "Actions", kind="actions"),
+    @action("repeat", "core.repeat", icon="repeat", fields=[
+        field("times", "core.number_of_times", kind="number", default=2),
+        field("actions", "core.actions", kind="actions"),
     ])
     async def repeat(self, times=2, actions=None):
         out = {"client": [], "errors": []}
@@ -48,32 +48,32 @@ class Flow(Plugin):
             out["errors"] += result["errors"]
         return out
 
-    @action("set", "Changer une variable", icon="variable", fields=[
-        field("name", "Variable"),
-        field("op", "Opération", kind="select", default="set",
-              choices=[["set", "Donner la valeur"], ["toggle", "Inverser (vrai ou faux)"], ["add", "Ajouter"]]),
-        field("value", "Valeur", help="Inutile pour « Inverser ». Un nombre pour « Ajouter ». Une autre variable s'écrit entre accolades: {http.reponse.value}."),
+    @action("set", "core.set_a_variable", icon="variable", fields=[
+        field("name", "core.variable"),
+        field("op", "core.operation", kind="select", default="set",
+              choices=[["set", "core.set_to_value"], ["toggle", "core.toggle_true_or_false"], ["add", "core.add"]]),
+        field("value", "core.value", help="core.not_needed_for_toggle_use_a"),
     ])
     def set_(self, name="", op="set", value=""):
         name = str(name).strip()
         if not name:
-            raise ValueError(i18n.t("Nom de variable manquant."))
+            raise ValueError(i18n.t("core.missing_variable_name"))
         current = self.host.state["vars"].get(name)
         if op == "toggle":
             new = not current
         elif op == "add":
             step = convert(value if value not in (None, "") else "1")
             if isinstance(step, bool) or not isinstance(step, (int, float)):
-                raise ValueError(i18n.t("La valeur à ajouter doit être un nombre."))
+                raise ValueError(i18n.t("core.the_value_to_add_must_be"))
             new = (current if isinstance(current, (int, float)) and not isinstance(current, bool) else 0) + step
         else:
             new = convert(render(value, self.host.state)) if isinstance(value, str) else convert(value)
         self.host.set_var(name, new)
 
-    @action("delay", "Attendre", icon="clock", fields=[field("ms", "Durée en millisecondes", kind="number", default=500)])
+    @action("delay", "core.wait", icon="clock", fields=[field("ms", "core.duration_in_milliseconds", kind="number", default=500)])
     async def delay(self, ms=500):
         await asyncio.sleep(min(max(float(ms), 0), 10000) / 1000)
 
-    @action("page", "Aller à une page", icon="layers", fields=[field("page", "Page", kind="page")])
+    @action("page", "core.go_to_page", icon="layers", fields=[field("page", "core.page", kind="page")])
     def page(self, page=None):
         return {"client": [{"do": "flow.page", "page": page}]}

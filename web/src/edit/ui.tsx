@@ -75,7 +75,7 @@ export function Select(props: SelectProps) {
         aria-label={props.label} popovertarget={`pop-${uid}`} style={{ anchorName: `--sel-${uid}` }}>
         {props.adder ? <Icon name="plus" size={16} /> : current?.icon && <Icon name={current.icon} size={16} />}
         <span class={`select-text${current || props.adder ? "" : " none"}`}>
-          {props.adder ? props.placeholder : current?.label ?? (value || props.placeholder || t("Choisir"))}
+          {props.adder ? props.placeholder : current?.label ?? (value || props.placeholder || t("editor.choose"))}
         </span>
         {!props.adder && <Icon name="chevron-down" size={14} />}
       </button>
@@ -86,12 +86,12 @@ export function Select(props: SelectProps) {
           if (!on) setQuery("");
         }}>
         {open && searchable && (
-          <input ref={search} class="select-search" placeholder={props.custom ? t("Chercher ou saisir") : t("Chercher")} value={query}
-            aria-label={t("Chercher dans la liste")} onInput={(e) => setQuery(e.currentTarget.value)} />
+          <input ref={search} class="select-search" placeholder={props.custom ? t("editor.search_or_type") : t("editor.search")} value={query}
+            aria-label={t("editor.search_the_list")} onInput={(e) => setQuery(e.currentTarget.value)} />
         )}
         {open && (
           <div class="select-list" role="listbox" ref={list}>
-            {props.loading && <p class="select-empty">{t("Chargement…")}</p>}
+            {props.loading && <p class="select-empty">{t("editor.loading")}</p>}
             {shown.map((o, i) => {
               const head = o.group !== lastGroup ? o.group : undefined;
               lastGroup = o.group;
@@ -110,10 +110,10 @@ export function Select(props: SelectProps) {
             })}
             {extra && (
               <button type="button" class="select-opt" tabIndex={-1} onClick={() => pick(extra)}>
-                <Icon name="plus" size={16} /><span class="select-text">{t("Utiliser « {value} »", { value: extra })}</span>
+                <Icon name="plus" size={16} /><span class="select-text">{t("editor.use_value", { value: extra })}</span>
               </button>
             )}
-            {!props.loading && !shown.length && !extra && <p class="select-empty">{t("Rien ne correspond.")}</p>}
+            {!props.loading && !shown.length && !extra && <p class="select-empty">{t("editor.nothing_matches")}</p>}
           </div>
         )}
       </div>
@@ -139,7 +139,7 @@ export function Modal(props: { title: string; onClose: () => void; wide?: boolea
       onClick={(e) => e.target === ref.current && ref.current?.close() /* clic sur le fond */}>
       <header class="modal-head">
         <h2>{props.title}</h2>
-        <button type="button" class="mini" aria-label={t("Fermer")} onClick={() => ref.current?.close()}><Icon name="x" size={16} /></button>
+        <button type="button" class="mini" aria-label={t("editor.close")} onClick={() => ref.current?.close()}><Icon name="x" size={16} /></button>
       </header>
       <div class="modal-body">{props.children}</div>
       {props.footer && <footer class="modal-foot">{props.footer}</footer>}
@@ -203,14 +203,14 @@ export function ColorPop({ value, onChange, lightness, chroma, active, label }: 
         {!active && <Icon name="plus" size={14} />}
       </button>
       <div id={`col-${uid}`} popover="auto" class="select-pop color-pop" style={{ positionAnchor: `--col-${uid}` }}>
-        <span class="label">{t("Teinte")}</span>
-        <Track label={t("Teinte")} value={h} min={0} max={360} step={6} onChange={(v) => emit(l, v)}
+        <span class="label">{t("editor.hue")}</span>
+        <Track label={t("editor.hue")} value={h} min={0} max={360} step={6} onChange={(v) => emit(l, v)}
           background={`linear-gradient(to right in oklch longer hue, oklch(${l} ${chroma} 0), oklch(${l} ${chroma} 360))`} />
-        <span class="label">{t("Luminosité")}</span>
-        <Track label={t("Luminosité")} value={l} min={lightness[0]} max={lightness[1]} step={0.01} onChange={(v) => emit(v, h)}
+        <span class="label">{t("editor.brightness")}</span>
+        <Track label={t("editor.brightness")} value={l} min={lightness[0]} max={lightness[1]} step={0.01} onChange={(v) => emit(v, h)}
           background={`linear-gradient(to right, oklch(${lightness[0]} ${chroma} ${h}), oklch(${lightness[1]} ${chroma} ${h}))`} />
-        <span class="label">{t("Ou un code couleur")}</span>
-        <input value={text} placeholder="#2a1618" aria-label={t("Code couleur")} onInput={(e) => {
+        <span class="label">{t("editor.or_a_color_code")}</span>
+        <input value={text} placeholder="#2a1618" aria-label={t("editor.color_code")} onInput={(e) => {
           // on n'applique que quand le code est une vraie couleur: sinon l'écran changerait à chaque lettre tapée
           const v = e.currentTarget.value.trim();
           setText(v);

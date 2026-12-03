@@ -36,8 +36,8 @@ CLAUDE_EVENTS = {
     "Stop": "done", "StopFailure": "error",
 }
 WINDOWS = {300: "five_hour", 10080: "seven_day"}
-TEXTS = {"approval": "Demande une permission", "waiting": "Attend ta réponse", "error": "Erreur", "working": "Travaille",
-         "done": "A terminé", "idle": "Au repos", "ended": "Session terminée"}
+TEXTS = {"approval": "agents.asking_for_permission", "waiting": "agents.waiting_for_your_answer", "error": "agents.error", "working": "agents.working",
+         "done": "agents.finished", "idle": "agents.idle", "ended": "agents.session_ended"}
 
 
 def project_of(cwd):
@@ -55,23 +55,23 @@ def what(event):
 
 class Agents(Plugin):
     id = "agents"
-    name = "Agents IA"
+    name = "agents.ai_agents"
     icon = "bot"
-    description = "Sessions en cours, demandes de permission et niveaux d'usage des agents IA."
+    description = "agents.live_sessions_permission_requests_and_usage"
     interval = 5
     always = True  # pour prévenir même si l'écran vient de se reconnecter
     settings = [
-        field("notify_approval", "Prévenir quand une session attend une permission ou une réponse", kind="bool", default=True, quick=True),
-        field("notify_done", "Prévenir quand une session a terminé", kind="bool", default=True, quick=True),
-        field("codex", "Lire les sessions Codex", kind="bool", default=True),
+        field("notify_approval", "agents.alert_me_when_a_session_needs", kind="bool", default=True, quick=True),
+        field("notify_done", "agents.alert_me_when_a_session_finishes", kind="bool", default=True, quick=True),
+        field("codex", "agents.read_codex_sessions", kind="bool", default=True),
     ]
     widgets = [
-        dict(type="agents.sessions", label="Sessions des agents IA", icon="bot", w=6, h=4, fields=[
-            field("only", "Sessions affichées", kind="select", default="all",
-                  choices=[["all", "Tous les agents"], *[[agent, name] for agent, name in NAMES.items()]]),
-            field("expand", "Ouvrir le détail au toucher", kind="bool", default=True),
+        dict(type="agents.sessions", label="agents.ai_agent_sessions", icon="bot", w=6, h=4, fields=[
+            field("only", "agents.sessions_shown", kind="select", default="all",
+                  choices=[["all", "agents.all_agents"], *[[agent, name] for agent, name in NAMES.items()]]),
+            field("expand", "agents.open_details_on_tap", kind="bool", default=True),
         ]),
-        dict(type="agents.usage", label="Usage des agents IA", icon="battery", w=4, h=4, fields=[]),
+        dict(type="agents.usage", label="agents.ai_agent_usage", icon="battery", w=4, h=4, fields=[]),
     ]
 
     async def start(self):
@@ -92,10 +92,10 @@ class Agents(Plugin):
 
     def status(self):
         if self.error:
-            return self.t("Erreur: {error}", error=self.error)
+            return self.t("agents.error_error", error=self.error)
         if not self.hooked:
-            return self.t("Aucun signal des agents pour l'instant.")
-        return self.t("Agents reliés: {names}", names=", ".join(NAMES[a] for a in AGENTS if a in self.hooked))
+            return self.t("agents.no_signal_from_any_agent_yet")
+        return self.t("agents.connected_names", names=", ".join(NAMES[a] for a in AGENTS if a in self.hooked))
 
     hook_agents = AGENTS
     hook_status = staticmethod(hook_status)
@@ -120,13 +120,13 @@ class Agents(Plugin):
             return
         who, where = NAMES[session["agent"]], session["project"]
         if status == "approval" and self.config.get("notify_approval", True):
-            self.notify(self.t("{who} attend une permission", who=who), f"{where}: {detail}" if detail else where, who, sticky=True)
+            self.notify(self.t("agents.who_is_waiting_for_permission", who=who), f"{where}: {detail}" if detail else where, who, sticky=True)
         elif status == "waiting" and self.config.get("notify_approval", True):
-            self.notify(self.t("{who} attend ta réponse", who=who), where, who, sticky=True)
+            self.notify(self.t("agents.who_is_waiting_for_your_answer", who=who), where, who, sticky=True)
         elif status == "error":
-            self.notify(self.t("{who} s'est arrêté sur une erreur", who=who), where, who)
+            self.notify(self.t("agents.who_stopped_on_an_error", who=who), where, who)
         elif status == "done" and previous == "working" and self.config.get("notify_done", True):
-            self.notify(self.t("{who} a terminé", who=who), where, who)
+            self.notify(self.t("agents.who_is_done", who=who), where, who)
 
     @staticmethod
     def _log(session, entry):
@@ -245,7 +245,7 @@ class Agents(Plugin):
         try:
             self._emit()
             if self.config.get("notify_approval", True):
-                self.notify(self.t("{who} attend une permission", who=NAMES[agent]), f"{session['project']} · {tool}",
+                self.notify(self.t("agents.who_is_waiting_for_permission", who=NAMES[agent]), f"{session['project']} · {tool}",
                             NAMES[agent], sticky=True, approval_id=request_id)
             while not answer.done():
                 remaining = pending["expires"] - time.monotonic()
@@ -273,14 +273,14 @@ class Agents(Plugin):
             if not isinstance(request_id, str) or not isinstance(choice, str):
                 raise ValueError()
         except (ValueError, KeyError, TypeError):
-            raise web.HTTPBadRequest(text=self.t("Réponse invalide."))
+            raise web.HTTPBadRequest(text=self.t("agents.invalid_answer"))
         pending = self.pending.get(request_id)
         if not pending or pending["answer"].done() or time.monotonic() >= pending["expires"] or (
             pending["transport"] is None or pending["transport"].is_closing()
         ):
-            raise web.HTTPConflict(text=self.t("Cette demande n’est plus en attente."))
+            raise web.HTTPConflict(text=self.t("agents.this_request_is_no_longer_pending"))
         if choice not in pending["decisions"]:
-            raise web.HTTPBadRequest(text=self.t("Cette option n’est pas disponible."))
+            raise web.HTTPBadRequest(text=self.t("agents.this_option_isnt_available"))
         pending["answer"].set_result(choice)
         session = self.sessions.get(pending["key"])
         if session and session["status"] == "approval" and choice != "defer":

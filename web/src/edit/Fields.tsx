@@ -15,19 +15,19 @@ type App = { name: string; path: string; process: string; title?: string; exe?: 
 const userIcons = signal<string[] | null>(null);
 
 const ops = (): [string, string][] => [
-  ["true", t("est vrai")], ["false", t("est faux")], ["==", t("est égal à")], ["!=", t("est différent de")],
-  [">", t("est supérieur à")], ["<", t("est inférieur à")], [">=", t("est au moins")], ["<=", t("est au plus")], ["contains", t("contient")],
+  ["true", t("editor.is_true")], ["false", t("editor.is_false")], ["==", t("editor.equals")], ["!=", t("editor.is_not")],
+  [">", t("editor.is_greater_than")], ["<", t("editor.is_less_than")], [">=", t("editor.is_at_least")], ["<=", t("editor.is_at_most")], ["contains", t("editor.contains")],
 ];
 
 /** Fonds de tuile: des teintes sombres, pour que l'écran reste doux la nuit. */
 const TILE_COLORS: [string, string][] = [
-  ["", "Par défaut"], ["#2a1618", "Rouge"], ["#2b1c12", "Orange"], ["#2a2212", "Ambre"], ["#14241a", "Vert"], ["#112526", "Sarcelle"],
-  ["#141f2e", "Bleu"], ["#1b1b33", "Indigo"], ["#251a30", "Violet"], ["#2c1826", "Rose"], ["#2a2a2d", "Gris"],
+  ["", "editor.default"], ["#2a1618", "editor.red"], ["#2b1c12", "editor.orange"], ["#2a2212", "editor.amber"], ["#14241a", "editor.green"], ["#112526", "editor.teal"],
+  ["#141f2e", "editor.blue"], ["#1b1b33", "editor.indigo"], ["#251a30", "editor.purple"], ["#2c1826", "editor.pink"], ["#2a2a2d", "editor.gray"],
 ];
 /** Fonds d'un bouton allumé: les mêmes teintes, plus soutenues. */
 const ON_COLORS: [string, string][] = [
-  ["", "Accent"], ["#6b1a22", "Rouge"], ["#6b3413", "Orange"], ["#5c4a12", "Ambre"], ["#1c5133", "Vert"], ["#145055", "Sarcelle"],
-  ["#1c3f6e", "Bleu"], ["#2f2f7a", "Indigo"], ["#4c2470", "Violet"], ["#6b1d4d", "Rose"], ["#4a4a50", "Gris"],
+  ["", "editor.accent"], ["#6b1a22", "editor.red"], ["#6b3413", "editor.orange"], ["#5c4a12", "editor.amber"], ["#1c5133", "editor.green"], ["#145055", "editor.teal"],
+  ["#1c3f6e", "editor.blue"], ["#2f2f7a", "editor.indigo"], ["#4c2470", "editor.purple"], ["#6b1d4d", "editor.pink"], ["#4a4a50", "editor.gray"],
 ];
 
 const defaultsOf = (fields: Field[]) => Object.fromEntries(fields.filter((f) => f.default !== undefined).map((f) => [f.key, f.default]));
@@ -40,7 +40,7 @@ export function Fields({ fields, values, onChange }: { fields: Field[]; values: 
       {fields.filter((f) => !f.advanced).map((f) => <FieldRow key={f.key} field={f} values={values} onChange={onChange} />)}
       {advanced.length > 0 && (
         <details class="advanced">
-          <summary>{t("Options avancées")}<Icon name="chevron-down" size={14} /></summary>
+          <summary>{t("editor.advanced_options")}<Icon name="chevron-down" size={14} /></summary>
           <div class="fields">{advanced.map((f) => <FieldRow key={f.key} field={f} values={values} onChange={onChange} />)}</div>
         </details>
       )}
@@ -100,7 +100,7 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
       control = <input id={id} type="number" value={value ?? ""} onInput={(e) => set(e.currentTarget.value === "" ? null : Number(e.currentTarget.value))} />;
       break;
     case "secret":
-      control = <input id={id} type="password" autocomplete="off" placeholder={t("Laisse vide pour garder la valeur actuelle")} value={value ?? ""} onInput={(e) => set(e.currentTarget.value)} />;
+      control = <input id={id} type="password" autocomplete="off" placeholder={t("editor.leave_empty_to_keep_the_current")} value={value ?? ""} onInput={(e) => set(e.currentTarget.value)} />;
       break;
     case "select":
       control = <Select id={id} value={String(value ?? "")} options={toOptions(f.choices)} onChange={set} />;
@@ -110,19 +110,19 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
       break;
     case "page":
       control = (
-        <Select id={id} value={value ?? ""} onChange={set} placeholder={t("Choisir une page")} options={[
-          { value: "next", label: t("Page suivante"), icon: "chevron-right" },
-          { value: "prev", label: t("Page précédente"), icon: "chevron-left" },
-          ...(deck.value?.pages ?? []).map((p) => ({ value: p.id, label: p.name, icon: p.icon, group: t("Tes pages") })),
+        <Select id={id} value={value ?? ""} onChange={set} placeholder={t("editor.choose_a_page")} options={[
+          { value: "next", label: t("editor.next_page"), icon: "chevron-right" },
+          { value: "prev", label: t("editor.previous_page"), icon: "chevron-left" },
+          ...(deck.value?.pages ?? []).map((p) => ({ value: p.id, label: p.name, icon: p.icon, group: t("editor.your_pages") })),
         ]} />
       );
       break;
     case "path":
       control = (
         <>
-          <Select id={id} value={value ?? ""} onChange={set} custom placeholder={t("Choisir une variable")}
+          <Select id={id} value={value ?? ""} onChange={set} custom placeholder={t("editor.choose_a_variable")}
             options={paths(state.value).map((p) => ({ value: p, label: p, group: p.split(".")[0] }))} />
-          {value && <span class="hint">{t("Valeur actuelle: {value}", { value: String(resolve(state.value, value) ?? t("aucune")) })}</span>}
+          {value && <span class="hint">{t("editor.current_value_value", { value: String(resolve(state.value, value) ?? t("editor.none")) })}</span>}
         </>
       );
       break;
@@ -198,7 +198,7 @@ function ColorField({ value, set, colors, label }: { value: string; set: (v: str
         <button type="button" key={name} class={`swatch${value === color ? " on" : ""}${color ? "" : " base"}`} style={color ? { background: color } : undefined}
           title={t(name)} aria-label={t(name)} aria-pressed={value === color} onClick={() => set(color)} />
       ))}
-      <ColorPop value={custom ? value : ""} onChange={set} active={Boolean(custom)} label={t("Autre couleur")}
+      <ColorPop value={custom ? value : ""} onChange={set} active={Boolean(custom)} label={t("editor.other_color")}
         lightness={colors === ON_COLORS ? [0.3, 0.46] : [0.2, 0.36]} chroma={colors === ON_COLORS ? 0.11 : 0.045} />
     </span>
   );
@@ -219,7 +219,7 @@ function RemoteField({ id, field, value, values, set }: { id: string; field: Fie
   return (
     <>
       <Select id={id} value={value} onChange={set} options={options ?? []} loading={options === null} search
-        placeholder={options && !options.length ? t("Rien à choisir pour l'instant") : t("Choisir")} />
+        placeholder={options && !options.length ? t("editor.nothing_to_choose_yet") : t("editor.choose")} />
       {error && <span class="hint">{error}</span>}
     </>
   );
@@ -246,14 +246,14 @@ function RemoteList({ field, value, values, set }: { field: Field; value: Option
       {value.length > 0 && (
         <span class="chips">
           {value.map((v) => (
-            <button type="button" key={v.value} class="chip on" aria-label={t("Retirer {name}", { name: v.label })} onClick={() => set(value.filter((x) => x.value !== v.value))}>
+            <button type="button" key={v.value} class="chip on" aria-label={t("editor.remove_name", { name: v.label })} onClick={() => set(value.filter((x) => x.value !== v.value))}>
               {v.label}{v.group && <span class="chip-sub">{v.group}</span>} <Icon name="x" size={12} />
             </button>
           ))}
         </span>
       )}
       <Select value="" adder search options={free} loading={options === null}
-        placeholder={options && !options.length ? t("Choisis d'abord au-dessus") : t("Ajouter")}
+        placeholder={options && !options.length ? t("editor.choose_above_first") : t("editor.add")}
         onChange={(id) => { const o = free.find((x) => x.value === id); if (o) set([...value, { value: o.value, label: o.label, ...(o.group ? { group: o.group } : {}) }]); }} />
     </>
   );
@@ -265,17 +265,17 @@ function ConditionField({ value, set }: { value?: { path?: string; op?: string; 
   const patch = (p: Values) => set({ op: "true", ...rule, ...p });
   return (
     <>
-      <Select value={rule.path ?? ""} custom placeholder={t("Toujours affiché")} onChange={(path) => (path ? patch({ path }) : set(undefined))}
-        options={[{ value: "", label: t("Toujours affiché") }, ...paths(state.value).map((p) => ({ value: p, label: p, group: p.split(".")[0] }))]} />
+      <Select value={rule.path ?? ""} custom placeholder={t("editor.always_shown")} onChange={(path) => (path ? patch({ path }) : set(undefined))}
+        options={[{ value: "", label: t("editor.always_shown") }, ...paths(state.value).map((p) => ({ value: p, label: p, group: p.split(".")[0] }))]} />
       {rule.path && (
         <span class="row">
           <Select value={rule.op ?? "true"} options={toOptions(ops())} onChange={(op) => patch({ op })} />
           {!["true", "false"].includes(rule.op ?? "true") && (
-            <input value={rule.value ?? ""} placeholder={t("valeur")} aria-label={t("Valeur à comparer")} onInput={(e) => patch({ value: e.currentTarget.value })} />
+            <input value={rule.value ?? ""} placeholder={t("editor.value")} aria-label={t("editor.value_to_compare")} onInput={(e) => patch({ value: e.currentTarget.value })} />
           )}
         </span>
       )}
-      {rule.path && <span class="hint">{t("En ce moment: {value}. L'élément apparaît et disparaît en douceur, sans déplacer les autres.", { value: String(resolve(state.value, rule.path) ?? t("aucune valeur")) })}</span>}
+      {rule.path && <span class="hint">{t("editor.right_now_value_the_item_fades", { value: String(resolve(state.value, rule.path) ?? t("editor.no_value")) })}</span>}
     </>
   );
 }
@@ -286,13 +286,13 @@ function ListField({ value, suggestions, set }: { value: string[]; suggestions: 
       {value.length > 0 && (
         <span class="chips">
           {value.map((v) => (
-            <button type="button" key={v} class="chip on" aria-label={t("Retirer {name}", { name: v })} onClick={() => set(value.filter((x) => x !== v))}>
+            <button type="button" key={v} class="chip on" aria-label={t("editor.remove_name", { name: v })} onClick={() => set(value.filter((x) => x !== v))}>
               {v} <Icon name="x" size={12} />
             </button>
           ))}
         </span>
       )}
-      <Select value="" adder custom placeholder={t("Ajouter")} onChange={(v) => v && !value.includes(v) && set([...value, v])}
+      <Select value="" adder custom placeholder={t("editor.add")} onChange={(v) => v && !value.includes(v) && set([...value, v])}
         options={suggestions.filter((s) => !value.includes(s)).map((s) => ({ value: s, label: s }))} />
     </>
   );
@@ -325,10 +325,10 @@ function KeysField({ id, value, set }: { id: string; value: string; set: (v: str
   return (
     <>
       <button type="button" class={`keys${listening ? " listening" : ""}`} onClick={() => setListening(!listening)}>
-        {listening ? <span class="keys-wait">{t("Appuie sur le raccourci…")}</span>
-          : keys.length ? keys.map((k) => <kbd key={k}>{k}</kbd>) : <span class="keys-wait">{t("Cliquer pour enregistrer un raccourci")}</span>}
+        {listening ? <span class="keys-wait">{t("editor.press_the_shortcut")}</span>
+          : keys.length ? keys.map((k) => <kbd key={k}>{k}</kbd>) : <span class="keys-wait">{t("editor.click_to_record_a_shortcut")}</span>}
       </button>
-      <input id={id} class="quiet" value={value} placeholder={t("ou saisis-le, par exemple ctrl+shift+m")} aria-label={t("Raccourci au clavier")}
+      <input id={id} class="quiet" value={value} placeholder={t("editor.or_type_it_for_example_ctrl")} aria-label={t("editor.keyboard_shortcut")}
         onInput={(e) => set(e.currentTarget.value)} />
     </>
   );
@@ -359,26 +359,26 @@ function AppField({ value, process, onChange }: { value: string; process: string
     <>
       <button type="button" class="picker" title={value || undefined} onClick={() => setOpen(true)}>
         <AppBadge exe={value} name={name} process={process} />
-        <span class="picker-text"><span>{name || t("Choisir une appli")}</span></span>
+        <span class="picker-text"><span>{name || t("editor.choose_an_app")}</span></span>
         <Icon name="chevron-right" size={14} />
       </button>
       {open && (
-        <Modal title={t("Choisir une appli")} onClose={() => setOpen(false)}
+        <Modal title={t("editor.choose_an_app")} onClose={() => setOpen(false)}
           footer={<>
-            <span class="hint">{t("Ton appli n'est pas dans la liste ?")}</span>
-            <button type="button" class="btn" onClick={browse}><Icon name="folder" size={16} />{t("Parcourir le PC")}</button>
+            <span class="hint">{t("editor.cant_find_your_app")}</span>
+            <button type="button" class="btn" onClick={browse}><Icon name="folder" size={16} />{t("editor.browse_this_pc")}</button>
           </>}>
           <div class="segmented" role="tablist">
-            {([["running", t("Ouvertes")], ["installed", t("Installées")]] as const).map(([id, label]) => (
+            {([["running", t("editor.open")], ["installed", t("editor.installed")]] as const).map(([id, label]) => (
               <button type="button" key={id} role="tab" aria-selected={tab === id} class={tab === id ? "on" : ""} onClick={() => setTab(id)}>
                 {label}{apps && <span class="count">{apps[id].length}</span>}
               </button>
             ))}
           </div>
-          <input class="search" autofocus placeholder={t("Chercher une appli")} aria-label={t("Chercher une appli")} value={query} onInput={(e) => setQuery(e.currentTarget.value)}
+          <input class="search" autofocus placeholder={t("editor.search_apps")} aria-label={t("editor.search_apps")} value={query} onInput={(e) => setQuery(e.currentTarget.value)}
             onKeyDown={(e) => e.key === "Enter" && list[0] && pick(list[0])} />
           <ul class="picklist">
-            {!apps && <li class="pick-empty">{t("Recherche des applis…")}</li>}
+            {!apps && <li class="pick-empty">{t("editor.looking_for_apps")}</li>}
             {list.map((a) => (
               <li key={a.path}>
                 <button type="button" class={`pickrow${a.path === value ? " on" : ""}`} onClick={() => pick(a)}>
@@ -387,7 +387,7 @@ function AppField({ value, process, onChange }: { value: string; process: string
                 </button>
               </li>
             ))}
-            {apps && !list.length && <li class="pick-empty">{q ? t("Aucune appli ne correspond.") : t("Aucune appli ouverte pour l'instant.")}</li>}
+            {apps && !list.length && <li class="pick-empty">{q ? t("editor.no_app_matches") : t("editor.no_apps_are_open_right_now")}</li>}
           </ul>
         </Modal>
       )}
@@ -413,21 +413,21 @@ function ProcessField({ value, set }: { value: string; set: (v: string) => void 
     <>
       <button type="button" class="picker" onClick={() => setOpen(true)}>
         <span class="app-badge"><Icon name="cpu" size={16} /></span>
-        <span class="picker-text"><span>{value || t("Choisir un processus")}</span></span>
+        <span class="picker-text"><span>{value || t("editor.choose_a_process")}</span></span>
         <Icon name="chevron-right" size={14} />
       </button>
       {open && (
-        <Modal title={t("Choisir un processus")} onClose={() => setOpen(false)}>
-          <input class="search" autofocus placeholder={t("Chercher, ou saisir un nom comme jeu.exe")} aria-label={t("Chercher un processus")} value={query}
+        <Modal title={t("editor.choose_a_process")} onClose={() => setOpen(false)}>
+          <input class="search" autofocus placeholder={t("editor.search_or_type_a_name_like")} aria-label={t("editor.search_processes")} value={query}
             onInput={(e) => setQuery(e.currentTarget.value)} onKeyDown={(e) => e.key === "Enter" && q && pick(q)} />
           <ul class="picklist">
             {q && !shown.some((p) => p.name.toLowerCase() === q.toLowerCase()) && (
               <li><button type="button" class="pickrow" onClick={() => pick(q)}>
                 <span class="app-badge"><Icon name="plus" size={16} /></span>
-                <span class="picker-text"><span>{t("Utiliser « {value} »", { value: q })}</span><span class="picker-sub">{t("Ce processus ne tourne pas en ce moment")}</span></span>
+                <span class="picker-text"><span>{t("editor.use_value", { value: q })}</span><span class="picker-sub">{t("editor.this_process_isnt_running_right_now")}</span></span>
               </button></li>
             )}
-            {!list && <li class="pick-empty">{t("Lecture des processus…")}</li>}
+            {!list && <li class="pick-empty">{t("editor.reading_processes")}</li>}
             {shown.map((p) => (
               <li key={p.name}>
                 <button type="button" class={`pickrow${p.name === value ? " on" : ""}`} onClick={() => pick(p.name)}>
@@ -471,21 +471,21 @@ function IconField({ value, set }: { value: string; set: (v: string) => void }) 
     <>
       <button type="button" class="picker" onClick={() => setOpen(true)}>
         <span class="app-badge">{value ? <Icon name={value} size={18} /> : null}</span>
-        <span class="picker-text"><span>{value ? (value.startsWith("img:") ? value.slice(4) : value) : t("Aucune icône")}</span></span>
+        <span class="picker-text"><span>{value ? (value.startsWith("img:") ? value.slice(4) : value) : t("editor.no_icon")}</span></span>
         <Icon name="chevron-right" size={14} />
       </button>
       {open && (
-        <Modal title={t("Choisir une icône")} onClose={() => setOpen(false)}
+        <Modal title={t("editor.choose_an_icon")} onClose={() => setOpen(false)}
           footer={<>
-            <button type="button" class="btn ghost" onClick={() => pick("")}>{t("Aucune icône")}</button>
-            <button type="button" class="btn" onClick={() => file.current?.click()}><Icon name="image" size={16} />{t("Importer une image")}</button>
+            <button type="button" class="btn ghost" onClick={() => pick("")}>{t("editor.no_icon")}</button>
+            <button type="button" class="btn" onClick={() => file.current?.click()}><Icon name="image" size={16} />{t("editor.import_an_image")}</button>
             <input ref={file} type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.svg" hidden onChange={(e) => e.currentTarget.files?.[0] && upload(e.currentTarget.files[0])} />
           </>}>
-          <input class="search" autofocus placeholder={t("Chercher une icône (en anglais: mic, play, lock)")} aria-label={t("Chercher une icône")} value={query}
+          <input class="search" autofocus placeholder={t("editor.search_icons_for_example_mic_play")} aria-label={t("editor.search_icons")} value={query}
             onInput={(e) => setQuery(e.currentTarget.value)} />
           {(userIcons.value?.length ?? 0) > 0 && !query && (
             <>
-              <h3 class="modal-sub">{t("Tes images")}</h3>
+              <h3 class="modal-sub">{t("editor.your_images")}</h3>
               <div class="icongrid">
                 {userIcons.value!.map((name) => (
                   <button type="button" key={name} class={`icon-opt${value === `img:${name}` ? " on" : ""}`} title={name} aria-label={name} onClick={() => pick(`img:${name}`)}>
@@ -493,7 +493,7 @@ function IconField({ value, set }: { value: string; set: (v: string) => void }) 
                   </button>
                 ))}
               </div>
-              <h3 class="modal-sub">{t("Icônes DashHub")}</h3>
+              <h3 class="modal-sub">{t("editor.dashhub_icons")}</h3>
             </>
           )}
           <div class="icongrid">
@@ -503,7 +503,7 @@ function IconField({ value, set }: { value: string; set: (v: string) => void }) 
               </button>
             ))}
           </div>
-          {!names.length && <p class="pick-empty">{t("Aucune icône ne porte ce nom.")}</p>}
+          {!names.length && <p class="pick-empty">{t("editor.no_icon_has_that_name")}</p>}
         </Modal>
       )}
     </>
@@ -516,8 +516,8 @@ function ControlField({ value, values, onChange }: { value: string; values: Valu
   return (
     <>
       <div class="field">
-        <span class="label">{t("Ce que le curseur règle")}</span>
-        <Select value={value} options={options} placeholder={t("Choisir un réglage")} onChange={(v) => {
+        <span class="label">{t("editor.what_the_slider_controls")}</span>
+        <Select value={value} options={options} placeholder={t("editor.choose_a_setting")} onChange={(v) => {
           const next = controlMeta.value.get(v);
           onChange({ control: v, ...(next ? defaultsOf(next.fields) : {}) });
         }} />

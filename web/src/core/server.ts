@@ -23,7 +23,7 @@ export const castTo = (hub_ip?: string) => api<{ ok: boolean; error?: string }>(
 export async function saveSettings(patch: Partial<Settings>): Promise<SettingsView> {
   const res = await fetch("/api/admin/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((body.errors ?? []).join(" ") || t("Erreur {status}", { status: res.status }));
+  if (!res.ok) throw new Error((body.errors ?? []).join(" ") || t("hub.error_status", { status: res.status }));
   return body;
 }
 
@@ -42,5 +42,5 @@ export async function restartAndOpen(path: string) {
       // pas encore prêt
     }
   }
-  throw new Error(t("Le serveur ne répond pas sur le port {port}.", { port }));
+  throw new Error(t("hub.the_server_isnt_responding_on_port", { port }));
 }

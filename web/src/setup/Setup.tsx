@@ -16,7 +16,7 @@ import { ember } from "../widgets/core";
 const STEPS = ["welcome", "pc", "hub", "discord", "agents", "extras", "done"] as const;
 type Step = (typeof STEPS)[number];
 const LABELS: Record<Step, string> = {
-  welcome: "Bienvenue", pc: "Ce PC", hub: "Nest Hub", discord: "Discord", agents: "Agents IA", extras: "Extensions", done: "C'est prêt",
+  welcome: "setup.welcome", pc: "setup.this_pc", hub: "setup.nest_hub", discord: "setup.discord", agents: "hooks.ai_agents", extras: "editor.extensions", done: "setup.youre_all_set",
 };
 
 type Ctx = {
@@ -59,11 +59,11 @@ function Welcome({ ctx }: { ctx: Ctx }) {
   };
   return (
     <>
-      <h1>{t("Bienvenue dans DashHub")}</h1>
-      <p class="su-lead">{t("Ton Nest Hub devient un Stream Deck pour ce PC. Le réglage prend deux minutes, et tu pourras tout changer plus tard dans l'éditeur.")}</p>
-      <h2>{t("Langue")}</h2>
+      <h1>{t("setup.welcome_to_dashhub")}</h1>
+      <p class="su-lead">{t("setup.your_nest_hub_becomes_a_stream")}</p>
+      <h2>{t("setup.language")}</h2>
       <div class="su-keys">
-        <Choice on={s.language === "auto"} icon="globe" title={t("Système")} hint={ctx.view.languages[ctx.view.system_language]} onClick={() => void pick("auto")} />
+        <Choice on={s.language === "auto"} icon="globe" title={t("setup.system")} hint={ctx.view.languages[ctx.view.system_language]} onClick={() => void pick("auto")} />
         {Object.entries(ctx.view.languages).map(([code, name]) => (
           <Choice key={code} on={s.language === code} mark={code.toUpperCase()} title={name} onClick={() => void pick(code)} />
         ))}
@@ -86,27 +86,27 @@ function ThisPc({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void
   onReady(async () => {
     const n = Number(port);
     if (!Number.isInteger(n) || n < 1024 || n > 65535 || free === false) {
-      throw new Error(t("Ce port n'est pas utilisable. Choisis un port libre entre 1024 et 65535."));
+      throw new Error(t("setup.this_port_cant_be_used_pick"));
     }
     if (pcIp !== s.pc_ip || n !== s.port) await save({ pc_ip: pcIp, port: n }, ctx);
   });
   const others = (net?.interfaces ?? []).filter((i) => i.ip !== net?.detected);
   return (
     <>
-      <h1>{t("Ce PC")}</h1>
-      <p class="su-lead">{t("Le Hub charge ses pages depuis ce PC. DashHub a trouvé l'adresse du PC sur le réseau et choisi un port libre au hasard. Si tout marche, ne change rien.")}</p>
-      <h2>{t("Adresse de ce PC")}</h2>
+      <h1>{t("setup.this_pc")}</h1>
+      <p class="su-lead">{t("setup.the_hub_loads_its_pages_from")}</p>
+      <h2>{t("setup.this_pcs_address")}</h2>
       <div class="su-keys">
-        <Choice on={pcIp === "auto"} icon="monitor" title={net?.detected ?? "…"} hint={t("Automatique")} onClick={() => setPcIp("auto")} />
+        <Choice on={pcIp === "auto"} icon="monitor" title={net?.detected ?? "…"} hint={t("setup.automatic")} onClick={() => setPcIp("auto")} />
         {others.map((i) => <Choice key={i.ip} on={pcIp === i.ip} icon="plug" title={i.ip} hint={i.name} onClick={() => setPcIp(i.ip)} />)}
       </div>
-      <h2>{t("Port")}</h2>
+      <h2>{t("setup.port")}</h2>
       <div class="su-row">
-        <input class="su-port" inputMode="numeric" aria-label={t("Port")} value={port} onInput={(e) => setPort(e.currentTarget.value.replace(/\D/g, ""))} />
-        <button type="button" class="btn" onClick={() => void checkPort("random").then((r) => setPort(String(r.port)))}>{t("Au hasard")}</button>
+        <input class="su-port" inputMode="numeric" aria-label={t("setup.port")} value={port} onInput={(e) => setPort(e.currentTarget.value.replace(/\D/g, ""))} />
+        <button type="button" class="btn" onClick={() => void checkPort("random").then((r) => setPort(String(r.port)))}>{t("setup.random")}</button>
       </div>
       <p class={`su-hint${free === false ? " warn" : ""}`}>
-        {free === false ? t("Ce port est déjà pris par une autre appli. Choisis-en un autre.") : t("Change le port seulement s'il gêne une autre appli. DashHub redémarrera à la fin de l'assistant.")}
+        {free === false ? t("setup.another_app_already_uses_this_port") : t("setup.only_change_the_port_if_it")}
       </p>
     </>
   );
@@ -148,32 +148,32 @@ function Hub({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) 
   const known = devices?.some((d) => d.ip === ip);
   return (
     <>
-      <h1>{t("Ton Nest Hub")}</h1>
-      <p class="su-lead">{t("DashHub cherche les appareils Google Cast de ton réseau. Choisis ton Nest Hub, puis affiche la page dessus pour vérifier que tout marche.")}</p>
-      <h2>{scanning ? t("Recherche sur le réseau…") : t("Appareils trouvés")}</h2>
+      <h1>{t("setup.your_nest_hub")}</h1>
+      <p class="su-lead">{t("setup.dashhub_looks_for_google_cast_devices")}</p>
+      <h2>{scanning ? t("setup.searching_the_network") : t("setup.devices_found")}</h2>
       <div class="su-keys">
         {(devices ?? []).map((d) => (
           <Choice key={d.ip} on={ip === d.ip} icon={d.hub ? "monitor" : "volume"} title={d.name} disabled={!d.hub}
-            hint={d.hub ? d.ip : t("Pas d'écran")} onClick={() => { setIp(d.ip); setManual(false); setTest("idle"); }} />
+            hint={d.hub ? d.ip : t("setup.no_screen")} onClick={() => { setIp(d.ip); setManual(false); setTest("idle"); }} />
         ))}
-        <Choice on={manual || (!!ip && devices !== null && !known)} icon="plus" title={t("Saisir une adresse")} hint={t("Si ton Hub n'apparaît pas")}
+        <Choice on={manual || (!!ip && devices !== null && !known)} icon="plus" title={t("setup.enter_an_address")} hint={t("setup.if_your_hub_isnt_listed")}
           onClick={() => setManual(true)} />
       </div>
-      {devices?.length === 0 && !scanning && <p class="su-hint">{t("Aucun appareil trouvé. Vérifie que le Hub est allumé et sur le même réseau que ce PC.")}</p>}
+      {devices?.length === 0 && !scanning && <p class="su-hint">{t("setup.no_device_found_check_that_the")}</p>}
       {(manual || (!!ip && devices !== null && !known)) && (
         <div class="su-row">
-          <input class="su-port" inputMode="decimal" placeholder="192.168.1.20" aria-label={t("Adresse du Nest Hub")} value={ip}
+          <input class="su-port" inputMode="decimal" placeholder="192.168.1.20" aria-label={t("setup.nest_hub_address")} value={ip}
             onInput={(e) => { setIp(e.currentTarget.value.trim()); setTest("idle"); }} />
         </div>
       )}
       <div class="su-row">
         <button type="button" class={`btn${ctx.hubLit ? "" : " primary"}`} disabled={!ip || test === "busy"} onClick={() => void show()}>
-          <Icon name="play" size={16} />{test === "busy" ? t("Affichage…") : t("Afficher sur le Hub")}
+          <Icon name="play" size={16} />{test === "busy" ? t("setup.showing") : t("setup.show_on_the_hub")}
         </button>
-        <button type="button" class="btn ghost" disabled={scanning} onClick={() => void scan()}>{t("Chercher à nouveau")}</button>
+        <button type="button" class="btn ghost" disabled={scanning} onClick={() => void scan()}>{t("setup.search_again")}</button>
       </div>
-      {test === "ok" && <p class="su-ok"><Icon name="check" size={16} />{t("La page est affichée sur ton Hub.")}</p>}
-      {test === "fail" && <p class="su-hint warn">{t("Le Hub n'a pas répondu. Vérifie qu'il est allumé et sur le même réseau que ce PC, puis réessaie.")}</p>}
+      {test === "ok" && <p class="su-ok"><Icon name="check" size={16} />{t("setup.the_page_is_showing_on_your")}</p>}
+      {test === "fail" && <p class="su-hint warn">{t("setup.the_hub_didnt_answer_check_that")}</p>}
     </>
   );
 }
@@ -195,29 +195,29 @@ function Discord({ onReady }: { onReady: (save: () => Promise<void>) => void }) 
   onReady(async () => {
     if (id.trim() && (secret.trim() || id.trim() !== p?.config?.client_id)) await link();
   });
-  const status = d?.status === "ready" ? t("Relié en tant que {user}.", { user: d.user })
-    : d?.status === "need_auth" ? t("Discord attend ton accord dans une fenêtre sur ce PC.")
-    : d?.status === "closed" ? t("Discord est fermé. Ouvre-le, DashHub s'y reliera tout seul.")
-    : d?.status === "error" ? t("Erreur: {error}", { error: d.error }) : null;
+  const status = d?.status === "ready" ? t("setup.connected_as_user", { user: d.user })
+    : d?.status === "need_auth" ? t("setup.discord_is_waiting_for_your_approval")
+    : d?.status === "closed" ? t("setup.discord_is_closed_open_it_and")
+    : d?.status === "error" ? t("setup.error_error", { error: d.error }) : null;
   return (
     <>
       <h1>Discord</h1>
-      <p class="su-lead">{t("Pour couper ton micro, passer en sourdine et voir qui parle, DashHub passe par l'API locale de Discord. Il lui faut une application Discord à toi: c'est gratuit et ça prend deux minutes.")}</p>
+      <p class="su-lead">{t("setup.to_mute_your_mic_deafen_and")}</p>
       <ol class="su-steps">
-        <li>{t("Ouvre le portail des développeurs Discord et crée une application (New Application). Appelle-la DashHub.")} <Link href="https://discord.com/developers/applications">{t("Ouvrir le portail")}</Link></li>
-        <li>{t("Dans OAuth2, ajoute la redirection {url} et enregistre.", { url: "http://localhost" })}</li>
-        <li>{t("Toujours dans OAuth2, copie le Client ID et le Client Secret, et colle-les ci-dessous.")}</li>
-        <li>{t("Discord affiche alors une fenêtre sur ce PC: accepte-la.")}</li>
+        <li>{t("setup.open_the_discord_developer_portal_and")} <Link href="https://discord.com/developers/applications">{t("setup.open_the_portal")}</Link></li>
+        <li>{t("setup.in_oauth2_add_the_redirect_url", { url: "http://localhost" })}</li>
+        <li>{t("setup.still_in_oauth2_copy_the_client")}</li>
+        <li>{t("setup.discord_then_opens_a_window_on")}</li>
       </ol>
       <div class="su-form">
         <label class="field"><span class="label">Client ID</span><input value={id} onInput={(e) => setId(e.currentTarget.value)} /></label>
         <label class="field"><span class="label">Client Secret</span>
-          <input type="password" value={secret} placeholder={p?.secrets_set?.includes("client_secret") ? t("Déjà enregistré") : ""} onInput={(e) => setSecret(e.currentTarget.value)} />
+          <input type="password" value={secret} placeholder={p?.secrets_set?.includes("client_secret") ? t("setup.already_saved") : ""} onInput={(e) => setSecret(e.currentTarget.value)} />
         </label>
       </div>
       <div class="su-row">
-        <button type="button" class="btn" disabled={!id.trim() || busy} onClick={() => void link()}><Icon name="discord" size={16} />{t("Relier Discord")}</button>
-        <Link href="https://discord.com/developers/docs/topics/rpc">{t("Documentation de l'API locale")}</Link>
+        <button type="button" class="btn" disabled={!id.trim() || busy} onClick={() => void link()}><Icon name="discord" size={16} />{t("setup.connect_discord")}</button>
+        <Link href="https://discord.com/developers/docs/topics/rpc">{t("setup.local_api_documentation")}</Link>
       </div>
       {status && <p class={d?.status === "ready" ? "su-ok" : d?.status === "error" ? "su-hint warn" : "su-hint"}>{d?.status === "ready" && <Icon name="check" size={16} />}{status}</p>}
     </>
@@ -227,8 +227,8 @@ function Discord({ onReady }: { onReady: (save: () => Promise<void>) => void }) 
 function Agents({ ctx }: { ctx: Ctx }) {
   return (
     <>
-      <h1>{t("Agents IA")}</h1>
-      <p class="su-lead">{t("Installe les hooks pour suivre tes sessions et répondre aux demandes de permission depuis DashHub.")}</p>
+      <h1>{t("hooks.ai_agents")}</h1>
+      <p class="su-lead">{t("hooks.install_hooks_to_track_your_sessions")}</p>
       <AgentHooks onInstalled={ctx.setAgentsDone} />
     </>
   );
@@ -249,18 +249,18 @@ function Extras({ onReady }: { onReady: (save: () => Promise<void>) => void }) {
   });
   return (
     <>
-      <h1>{t("Météo et extensions")}</h1>
-      <p class="su-lead">{t("Active seulement ce qui te sert. Tu pourras changer ça plus tard dans l'éditeur, bouton Extensions.")}</p>
+      <h1>{t("setup.weather_and_extensions")}</h1>
+      <p class="su-lead">{t("setup.turn_on_only_what_you_use")}</p>
       {weather && (
         <>
-          <h2>{t("Ta ville, pour la météo")}</h2>
+          <h2>{t("setup.your_city_for_the_weather")}</h2>
           <div class="su-row">
-            <input class="su-city" placeholder={t("Par exemple Lyon")} aria-label={t("Ville")} value={city} onInput={(e) => setCity(e.currentTarget.value)} />
+            <input class="su-city" placeholder={t("setup.for_example_london")} aria-label={t("setup.city")} value={city} onInput={(e) => setCity(e.currentTarget.value)} />
           </div>
-          <p class="su-hint">{t("Seul le nom de la ville est envoyé à Open-Meteo, pour trouver ses coordonnées.")}</p>
+          <p class="su-hint">{t("setup.only_the_city_name_is_sent")}</p>
         </>
       )}
-      <h2>{t("Extensions")}</h2>
+      <h2>{t("editor.extensions")}</h2>
       <div class="su-keys wide">
         {optional.map((p) => (
           <Choice key={p.id} on={p.enabled} icon={p.icon} title={p.name} onClick={() => void toggle(p.id, !p.enabled)} />
@@ -275,17 +275,17 @@ function Done({ ctx }: { ctx: Ctx }) {
   const discord = state.value.discord?.status === "ready";
   return (
     <>
-      <h1>{t("C'est prêt")}</h1>
-      <p class="su-lead">{t("Tes pages sont prêtes. Dans l'éditeur qui va s'ouvrir, tu peux déplacer et redimensionner tout ce qu'elles contiennent.")}</p>
+      <h1>{t("setup.youre_all_set")}</h1>
+      <p class="su-lead">{t("setup.your_pages_are_ready_in_the")}</p>
       <div class="su-keys">
-        <Choice nav on={!!s.hub_ip} icon="monitor" title={t("Nest Hub")} hint={s.hub_ip || t("Pas encore choisi")} onClick={() => ctx.go("hub")} />
-        <Choice nav on={discord} icon="discord" title="Discord" hint={discord ? t("Relié") : t("Pas relié")} onClick={() => ctx.go("discord")} />
-        <Choice nav on={ctx.agentsDone} icon="bot" title={t("Agents IA")} hint={ctx.agentsDone ? t("Installé") : undefined} onClick={() => ctx.go("agents")} />
+        <Choice nav on={!!s.hub_ip} icon="monitor" title={t("setup.nest_hub")} hint={s.hub_ip || t("setup.not_chosen_yet")} onClick={() => ctx.go("hub")} />
+        <Choice nav on={discord} icon="discord" title="setup.discord" hint={discord ? t("setup.connected") : t("setup.not_connected")} onClick={() => ctx.go("discord")} />
+        <Choice nav on={ctx.agentsDone} icon="bot" title={t("hooks.ai_agents")} hint={ctx.agentsDone ? t("setup.installed") : undefined} onClick={() => ctx.go("agents")} />
       </div>
       {ctx.view.managed && (
         <label class="su-switch">
-          <Switch checked={s.autostart} label={t("Lancer DashHub à l'ouverture de session")} onChange={(autostart) => void save({ autostart }, ctx)} />
-          <span>{t("Lancer DashHub à l'ouverture de session, pour que le Hub affiche tes pages dès que le PC s'allume.")}</span>
+          <Switch checked={s.autostart} label={t("setup.start_dashhub_when_you_sign_in")} onChange={(autostart) => void save({ autostart }, ctx)} />
+          <span>{t("setup.start_dashhub_when_you_sign_in_2")}</span>
         </label>
       )}
     </>
@@ -298,24 +298,24 @@ function Done({ ctx }: { ctx: Ctx }) {
 function HubPreview({ ctx, step }: { ctx: Ctx; step: Step }) {
   const s = ctx.view.settings;
   const tips: Partial<Record<Step, string>> = {
-    pc: t("Le Hub ne peut se connecter qu'à ce PC, et seul le Hub choisi peut afficher les pages."),
-    hub: t("Une fois la page affichée, DashHub la remet tout seul si le Hub l'oublie."),
-    discord: t("Sur le Hub, Muet et Sourdine prennent la couleur d'accent quand ils sont actifs."),
-    agents: t("Une session qui attend ta réponse apparaît en couleur d'accent sur le Hub."),
-    extras: t("Chaque extension ajoute ses touches et ses widgets à la bibliothèque de l'éditeur."),
+    pc: t("setup.the_hub_can_only_connect_to"),
+    hub: t("setup.once_the_page_is_showing_dashhub"),
+    discord: t("setup.on_the_hub_mute_and_deafen"),
+    agents: t("setup.a_session_waiting_for_your_answer"),
+    extras: t("setup.each_extension_adds_its_keys_and"),
   };
   return (
-    <aside class="su-hub" aria-label={t("Aperçu du Nest Hub")}>
+    <aside class="su-hub" aria-label={t("setup.nest_hub_preview")}>
       <div class={`su-device${ctx.hubLit ? " lit" : ""}`}>
         <div class="su-screen">
           {ctx.hubLit
-            ? <iframe src="/" title={t("Aperçu du Nest Hub")} tabIndex={-1} aria-hidden="true" />
-            : <span class="su-screen-empty">{t("Tes pages apparaîtront ici")}</span>}
+            ? <iframe src="/" title={t("setup.nest_hub_preview")} tabIndex={-1} aria-hidden="true" />
+            : <span class="su-screen-empty">{t("setup.your_pages_will_show_up_here")}</span>}
         </div>
       </div>
       <p class="su-device-state">
         <span class={`su-dot${ctx.hubLit ? " on" : ""}`} />
-        {ctx.hubLit ? t("Affiché sur le Hub {ip}", { ip: s.hub_ip }) : s.hub_ip ? t("Hub choisi: {ip}", { ip: s.hub_ip }) : t("Aucun Hub pour l'instant")}
+        {ctx.hubLit ? t("setup.showing_on_the_hub_at_ip", { ip: s.hub_ip }) : s.hub_ip ? t("setup.hub_selected_ip", { ip: s.hub_ip }) : t("setup.no_hub_yet")}
       </p>
       {tips[step] && <p class="su-tip">{tips[step]}</p>}
     </aside>
@@ -341,8 +341,8 @@ export function Setup() {
     });
   }, []);
   void lang.value;
-  document.title = t("Bienvenue dans DashHub");
-  if (!view) return <div class="boot">{t("Chargement…")}</div>;
+  document.title = t("setup.welcome_to_dashhub");
+  if (!view) return <div class="boot">{t("editor.loading")}</div>;
 
   const step = STEPS[index];
   const go = (s: Step) => { setError(null); pending.current = null; setIndex(STEPS.indexOf(s)); };
@@ -375,7 +375,7 @@ export function Setup() {
 
   return (
     <div class="ed su">
-      <nav class="su-rail" aria-label={t("Étapes")}>
+      <nav class="su-rail" aria-label={t("setup.steps")}>
         <div class="su-brand"><span class="su-logo" aria-hidden="true"><i /><i /><i /></span>DashHub</div>
         <ol>
           {STEPS.map((s, i) => (
@@ -388,7 +388,7 @@ export function Setup() {
             </li>
           ))}
         </ol>
-        <button type="button" class="btn ghost su-skipall" disabled={busy} onClick={() => void finish()}>{t("Tout passer")}</button>
+        <button type="button" class="btn ghost su-skipall" disabled={busy} onClick={() => void finish()}>{t("setup.skip_setup")}</button>
       </nav>
 
       <main class="su-main">
@@ -402,17 +402,17 @@ export function Setup() {
           {step === "done" && <Done ctx={ctx} />}
         </div>
         <footer class="su-foot">
-          <span class="su-count">{t("Étape {n} sur {total}", { n: index + 1, total: STEPS.length })}</span>
+          <span class="su-count">{t("setup.step_n_of_total", { n: index + 1, total: STEPS.length })}</span>
           {error && <span class="su-error" role="alert">{error}</span>}
           {step === "done" ? (
             <button type="button" class="btn primary" disabled={busy} onClick={() => void finish()}>
-              {busy ? t("Ouverture…") : t("Ouvrir l'éditeur")}<Icon name="chevron-right" size={16} />
+              {busy ? t("setup.opening") : t("setup.open_the_editor")}<Icon name="chevron-right" size={16} />
             </button>
           ) : (
             <>
-              {step !== "welcome" && <button type="button" class="btn ghost" disabled={busy} onClick={() => void next(false)}>{t("Passer")}</button>}
+              {step !== "welcome" && <button type="button" class="btn ghost" disabled={busy} onClick={() => void next(false)}>{t("setup.skip")}</button>}
               <button type="button" class={`btn${step === "hub" && !hubLit ? "" : " primary"}`} disabled={busy} onClick={() => void next(true)}>
-                {step === "welcome" ? t("Commencer") : t("Continuer")}<Icon name="chevron-right" size={16} />
+                {step === "welcome" ? t("setup.get_started") : t("hub.continue")}<Icon name="chevron-right" size={16} />
               </button>
             </>
           )}

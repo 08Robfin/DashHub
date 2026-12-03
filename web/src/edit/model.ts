@@ -20,7 +20,7 @@ function scheduleSave() {
       saving.value = "saved";
     } catch (e) {
       saving.value = "error";
-      say(t("Enregistrement impossible: {error}", { error: (e as Error).message }));
+      say(t("editor.couldnt_save_error", { error: (e as Error).message }));
     }
   }, 350);
 }
@@ -67,7 +67,7 @@ function drop(base: Record<string, any> & { type: string; w: number; h: number }
   const page = currentPage();
   if (!page) return;
   const size = [[base.w, base.h], [2, 2], [1, 1]].find(([w, h]) => freeSpot(page, w, h));
-  if (!size) return say(t("Cette page est pleine. Libère de la place ou ajoute une page."));
+  if (!size) return say(t("editor.this_page_is_full_free_up"));
   const widget = { ...structuredClone(base), id: uid(), ...freeSpot(page, size[0], size[1])!, w: size[0], h: size[1] } as Widget;
   mutate((d) => d.pages[pageIndex.value].widgets.push(widget));
   selected.value = widget.id;
@@ -77,7 +77,7 @@ export function addWidget(type: string) {
   const meta = allWidgets().find((m) => m.type === type);
   if (!meta) return;
   const defaults = Object.fromEntries(meta.fields.filter((f) => f.default !== undefined).map((f) => [f.key, f.default]));
-  const extra = type === "button" ? { label: t("Bouton"), icon: "star", actions: [] } : type === "slider" ? { label: t("Volume"), icon: "volume" } : {};
+  const extra = type === "button" ? { label: t("editor.button"), icon: "star", actions: [] } : type === "slider" ? { label: t("editor.volume"), icon: "volume" } : {};
   drop({ type, w: meta.w, h: meta.h, ...defaults, ...extra });
 }
 
@@ -96,20 +96,20 @@ export function duplicateWidget(id: string) {
   const source = page?.widgets.find((w) => w.id === id);
   if (!page || !source) return;
   const spot = freeSpot(page, source.w, source.h);
-  if (!spot) return say(t("Pas assez de place pour une copie sur cette page."));
+  if (!spot) return say(t("editor.not_enough_room_for_a_copy"));
   const copy = { ...structuredClone(source), id: uid(), ...spot };
   mutate((d) => d.pages[pageIndex.value].widgets.push(copy));
   selected.value = copy.id;
 }
 
 export function addPage() {
-  mutate((d) => d.pages.push({ id: uid(), name: t("Page {n}", { n: d.pages.length + 1 }), icon: "grid", cols: 8, rows: 5, widgets: [] }));
+  mutate((d) => d.pages.push({ id: uid(), name: t("editor.page_n", { n: d.pages.length + 1 }), icon: "grid", cols: 8, rows: 5, widgets: [] }));
   pageIndex.value = (deck.value?.pages.length ?? 1) - 1;
   selected.value = null;
 }
 
 export function removePage(index: number) {
-  if ((deck.value?.pages.length ?? 0) < 2) return say(t("Il faut garder au moins une page."));
+  if ((deck.value?.pages.length ?? 0) < 2) return say(t("editor.you_need_to_keep_at_least"));
   mutate((d) => d.pages.splice(index, 1));
   pageIndex.value = Math.max(0, index - 1);
   selected.value = null;

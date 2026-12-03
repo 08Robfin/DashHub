@@ -251,7 +251,7 @@ class Host:
         out = {"client": [], "errors": []}
         depth = _depth.get()
         if depth > 8:
-            out["errors"].append(i18n.t("Trop d'actions imbriquées."))
+            out["errors"].append(i18n.t("core.too_many_nested_actions"))
             return out
         token = _depth.set(depth + 1)
         budget = _budget.set([MAX_ACTIONS]) if depth == 0 else None
@@ -262,11 +262,11 @@ class Host:
                 left = _budget.get()
                 left[0] -= 1
                 if left[0] < 0:
-                    out["errors"].append(i18n.t("Trop d'actions d'un coup ({max} au plus).", max=MAX_ACTIONS))
+                    out["errors"].append(i18n.t("core.too_many_actions_at_once_max", max=MAX_ACTIONS))
                     break
                 entry = self.actions.get(a.get("do"))
                 if not entry:
-                    out["errors"].append(i18n.t("Action indisponible: {action}", action=a.get("do")))
+                    out["errors"].append(i18n.t("core.action_unavailable_action", action=a.get("do")))
                     continue
                 meta, fn = entry
                 keys = [f["key"] for f in meta["fields"]] + meta.get("legacy", [])

@@ -44,9 +44,9 @@ function Buttons({ w, m }) {
     </button>`;
   return html`
     <div class="mp-ctrl">
-      ${button("prev", "media.prev", t("Titre précédent"))}
-      ${button(m.playing ? "pause" : "play", "media.toggle", t(m.playing ? "Pause" : "Lecture"), "mp-main")}
-      ${button("next", "media.next", t("Titre suivant"))}
+      ${button("prev", "media.prev", t("media.previous_track"))}
+      ${button(m.playing ? "pause" : "play", "media.toggle", t(m.playing ? "media.pause" : "media.play"), "mp-main")}
+      ${button("next", "media.next", t("media.next_track"))}
     </div>`;
 }
 
@@ -58,7 +58,7 @@ function Seek({ w, m, pos, jump }) {
     return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (m.dur || 0);
   };
   return html`
-    <div class="mp-seek" data-noswipe role="slider" aria-label=${t("Position dans le titre")} aria-valuemin="0"
+    <div class="mp-seek" data-noswipe role="slider" aria-label=${t("media.position_in_the_track")} aria-valuemin="0"
       aria-valuemax=${Math.round(m.dur || 0)} aria-valuenow=${Math.round(shown)}
       onPointerDown=${(e) => { if (editing.value) return; e.currentTarget.setPointerCapture(e.pointerId); setScrub(at(e)); }}
       onPointerMove=${(e) => scrub !== null && setScrub(at(e))}
@@ -107,9 +107,9 @@ function Lines({ m, pos }) {
   }, [current, data.key, data.synced]);
   // sans minutage mot par mot, la ligne en cours s'allume quand même lettre par lettre, au rythme estimé du chant
   const sung = hooks.useMemo(() => (data.synced && current >= 0 ? karaoke(data.lines, current) : null), [data.key, data.synced, current]);
-  if (data.loading) return html`<${Empty} icon="music" title=${t("Recherche des paroles…")} />`;
+  if (data.loading) return html`<${Empty} icon="music" title=${t("media.looking_for_lyrics")} />`;
   if (!data.lines.length) {
-    return html`<${Empty} icon="music" title=${t("Pas de paroles pour ce titre")} hint=${t("C'est peut-être un instrumental, ou lrclib.net n'a pas ses paroles.")} />`;
+    return html`<${Empty} icon="music" title=${t("media.no_lyrics_for_this_track")} hint=${t("media.it_may_be_an_instrumental_or")} />`;
   }
   return html`
     <div class=${`ly${data.synced ? " synced" : ""}`} ref=${box}>
@@ -174,7 +174,7 @@ function Words({ m, line }) {
 function PlayerSheet({ w }) {
   const m = state.value.media ?? {};
   const [pos, jump] = usePosition(m, 250);
-  if (!m.has) return html`<${Empty} icon="music" title=${t("Rien en lecture")} hint=${t("Lance un titre sur Spotify ou dans ton navigateur: il s'affichera ici, avec ses paroles.")} />`;
+  if (!m.has) return html`<${Empty} icon="music" title=${t("media.nothing_playing")} hint=${t("media.play_something_on_spotify_or_in")} />`;
   // immersif: la pochette, floutée et assombrie, sert de fond à toute la vue
   const immersive = w.immersive !== false;
   return html`
@@ -183,7 +183,7 @@ function PlayerSheet({ w }) {
       <div class="ps-side">
         <${Art} m=${m} />
         <div class="mp-info">
-          <span class="mp-title">${m.title || t("Sans titre")}</span>
+          <span class="mp-title">${m.title || t("media.untitled")}</span>
           <span class="mp-artist">${m.artist}</span>
         </div>
         <${Buttons} w=${w} m=${m} />
@@ -196,7 +196,7 @@ function PlayerSheet({ w }) {
 function Player({ w }) {
   const m = state.value.media ?? {};
   const [pos, jump] = usePosition(m);
-  if (!m.has) return html`<${Empty} icon="music" title=${t("Rien en lecture")} hint=${t("Lance un titre sur Spotify ou dans ton navigateur.")} />`;
+  if (!m.has) return html`<${Empty} icon="music" title=${t("media.nothing_playing")} hint=${t("media.play_something_on_spotify_or_in_2")} />`;
   const design = w.design || "ambient";
   // au toucher de la pochette: la vue en grand, ou lecture et pause si elle est désactivée
   const tap = w.expand === false ? () => !editing.value && run(w, "media.toggle") : () => openSheet(PlayerSheet, { w });
@@ -204,10 +204,10 @@ function Player({ w }) {
   return html`
     <div class=${`mp d-${design}${seek ? "" : " no-seek"}${m.playing ? " playing" : ""}`}>
       ${design === "ambient" && html`<img class="mp-bg" alt="" src=${artUrl(m)} onError=${(e) => (e.currentTarget.style.visibility = "hidden")} />`}
-      ${design !== "bar" && html`<${Art} m=${m} onClick=${tap} label=${t(w.expand === false ? "Lecture ou pause" : "Ouvrir le lecteur en grand")} />`}
+      ${design !== "bar" && html`<${Art} m=${m} onClick=${tap} label=${t(w.expand === false ? "media.play_or_pause" : "media.open_the_full_screen_player")} />`}
       ${design !== "art" && html`
         <div class="mp-info">
-          <span class="mp-title">${m.title || t("Sans titre")}</span>
+          <span class="mp-title">${m.title || t("media.untitled")}</span>
           <span class="mp-artist">${m.artist}</span>
         </div>`}
       ${design !== "minimal" && design !== "art" && html`<${Buttons} w=${w} m=${m} />`}
@@ -218,7 +218,7 @@ function Player({ w }) {
 function LyricsWidget() {
   const m = state.value.media ?? {};
   const [pos] = usePosition(m, 250);
-  if (!m.has) return html`<${Empty} icon="music" title=${t("Les paroles s'afficheront ici")} hint=${t("Dès qu'un titre est en lecture.")} />`;
+  if (!m.has) return html`<${Empty} icon="music" title=${t("media.lyrics_will_show_up_here")} hint=${t("media.as_soon_as_something_is_playing")} />`;
   return html`<${Lines} m=${m} pos=${pos} />`;
 }
 
