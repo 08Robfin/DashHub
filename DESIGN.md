@@ -398,6 +398,8 @@ Neither follows the accent. Both stay out of the Hub.
 ### Named Rules
 **The One Source Rule.** Every surface colour is `--accent`, a token derived from it, or one of the text tokens. A new surface is a `color-mix` of existing tokens, never a new hex. `--warn` and `--danger` are the two fixed signals, and they belong to the editor. The one exception is a control or a veil drawn on top of album art or a user image, which uses the white and black overlays listed above.
 
+The one place with green and red is a file diff in the agents sheet: `--plus` (hue 150) and `--minus` (hue 22). Both are built from `--accent-hi` with relative oklch, keeping its lightness and chroma within a clamp, then mixed 18% back toward it, so they follow any accent and never look like a foreign palette.
+
 **The Fill Is State Rule.** A full `--accent` fill means on, active, current or needing attention. The primary button in the editor is the one full fill that marks an action. Mixes of the accent (slider fill, graph area) show a level and are never a full fill.
 
 **The Thin Light Rule.** `--accent-hi` is for marks 1.5px to 8px thick, small icons and short text. Large areas use `--accent` or a darker mix.

@@ -475,6 +475,12 @@
   white-space: nowrap;
 }
 
+/* vert et rouge des diffs, tirés de l'accent: même clarté, même intensité, teinte un peu tirée vers lui, pour qu'ils restent dans le thème */
+.as {
+  --plus: color-mix(in oklch, oklch(from var(--accent-hi) clamp(0.68, l, 0.8) clamp(0.09, c, 0.14) 150) 82%, var(--accent-hi));
+  --minus: color-mix(in oklch, oklch(from var(--accent-hi) clamp(0.62, l, 0.74) clamp(0.1, c, 0.15) 22) 82%, var(--accent-hi));
+}
+
 .as-counts {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -485,11 +491,11 @@
 }
 
 .as-counts .a {
-  color: var(--accent-hi);
+  color: var(--plus);
 }
 
 .as-counts .d {
-  color: var(--text-2);
+  color: var(--minus);
 }
 
 /* corps: les étapes seules, ou les étapes à gauche et la modification choisie à droite */
@@ -604,11 +610,11 @@
 }
 
 .as-blocks i.a {
-  background: var(--accent-hi);
+  background: var(--plus);
 }
 
 .as-blocks i.d {
-  background: var(--text-2);
+  background: var(--minus);
 }
 
 .as-edit.on .as-blocks i {
@@ -700,21 +706,25 @@
   color: var(--text-2);
 }
 
-/* ajouts: la couleur de l'accent clair, en marge et en fond léger. Retraits: éteints, sur le fond le plus sombre */
+/* ajouts en vert, retraits en rouge, en marge et en fond léger */
 .as-line.add {
-  background: color-mix(in oklch, var(--accent-hi) 13%, transparent);
+  background: color-mix(in oklch, var(--plus) 14%, transparent);
 }
 
 .as-line.add .as-n {
-  color: var(--accent-hi);
+  color: var(--plus);
 }
 
 .as-line.del {
-  background: var(--ground);
+  background: color-mix(in oklch, var(--minus) 13%, transparent);
+}
+
+.as-line.del .as-n {
+  color: var(--minus);
 }
 
 .as-line.del .as-src {
-  color: color-mix(in oklch, var(--text-2) 75%, var(--ground));
+  color: color-mix(in oklch, var(--text) 80%, var(--minus));
 }
 
 .as-line.hunk {
