@@ -16,7 +16,7 @@
   justify-content: center;
   gap: 8px;
   color: var(--text-2);
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
   text-align: center;
 }
 
@@ -35,14 +35,14 @@
 .nl-app {
   overflow: hidden;
   color: var(--accent-hi);
-  font-size: 12px;
+  font-size: calc(12px * var(--ts, 1));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .nl-time {
   color: var(--text-2);
-  font-size: 12px;
+  font-size: calc(12px * var(--ts, 1));
 }
 
 .nl-title,
@@ -54,12 +54,12 @@
 }
 
 .nl-title {
-  font-size: 14px;
+  font-size: calc(14px * var(--ts, 1));
 }
 
 .nl-body {
   color: var(--text-2);
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
 }
 
 /* une ligne suit le doigt quand on la balaie, puis revient ou s'en va */

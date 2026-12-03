@@ -2,9 +2,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { allWidgets, BACKGROUND, SHOW_WHEN, widgetFor } from "../core/registry";
+import { allWidgets, BACKGROUND, SHOW_WHEN, TEXT_SIZE, widgetFor } from "../core/registry";
 import { actionMeta, deck, pageIndex, plugins, say, toast, type Field, type Page, type Widget } from "../core/store";
-import { isShown, place, useTheme } from "../deck/Deck";
+import { isShown, place, tileStyle, useTheme } from "../deck/Deck";
 import { Automations } from "./Automations";
 import { Connection } from "./Connection";
 import { Gestures, States } from "./Logic";
@@ -101,7 +101,7 @@ function Stage({ page }: { page: Page }) {
                 return (
                   <div key={w.id} role="button" tabIndex={0} aria-label={t("{name}, {w} sur {h}", { name: w.label || w.type, w: units(w.w), h: units(w.h) })}
                     class={`tile ed-tile${selected.value === w.id ? " sel" : ""}${g && !g.ok ? " bad" : ""}${g ? " moving" : ""}${isShown(w) ? "" : " cond-off"}`}
-                    style={{ ...place({ ...w, ...(g ?? {}) }), ...(w.bg ? { background: w.bg } : {}) }}
+                    style={{ ...place({ ...w, ...(g ?? {}) }), ...tileStyle(w) }}
                     onPointerDown={(e) => begin(e, w)}
                     onFocus={() => (selected.value = w.id)}>
                     <div class="ed-inner">
@@ -124,7 +124,7 @@ function Stage({ page }: { page: Page }) {
 
 // ---------- Réglages de la sélection ----------
 
-const APPEARANCE = new Set(["icon", "iconOn", "iconSize", "showLabel", "bg", "bgOn", "size", "align", "direction", "showValue", "compact", "seek", "hours"]);
+const APPEARANCE = new Set(["icon", "iconOn", "iconSize", "showLabel", "bg", "bgOn", "size", "align", "direction", "showValue", "compact", "seek", "hours", "design", "textSize"]);
 const BEHAVIOUR = new Set(["actions", "holdActions", "doubleActions", "rules", "cycle", "expand"]);
 // sur un bouton, ces champs ont leur propre présentation: les gestes en onglets, les états avec leur aperçu
 const BUTTON_LOGIC = new Set(["actions", "holdActions", "doubleActions", "rules", "cycle"]);
@@ -151,7 +151,8 @@ function Stepper({ label, value, min, max, text, onChange }: { label: string; va
 
 function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
   const meta = allWidgets().find((m) => m.type === w.type);
-  const fields: Field[] = [...(meta?.fields ?? []), BACKGROUND];
+  // le widget Texte a déjà sa propre taille
+  const fields: Field[] = [...(meta?.fields ?? []), ...(w.type === "text" ? [] : [TEXT_SIZE]), BACKGROUND];
   // les réglages utiles de l'extension du widget sont proposés ici, sans passer par la fenêtre Extensions
   const owner = plugins.value.find((p) => p.id === w.type.split(".")[0] && p.settings?.some((f) => f.quick));
   const groups: [string, Field[]][] = [

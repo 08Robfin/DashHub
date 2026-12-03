@@ -301,7 +301,8 @@ The interface exists in French and English. French is the source text in the cod
 - Fill is state. A full accent fill means on, active, speaking, current or waiting for the owner.
 - Borderless Hub tiles with 14px corners on an 8px gap.
 - Touch feedback starts under the finger: the ember press.
-- Authored line icons, 1.75 stroke, round caps and joins.
+- Remix Icon glyphs, filled with the text colour, on a 24 grid.
+- Each tile has its own text size (small, normal, large, extra large), set in the editor.
 - Widgets adapt to their own tile size through container queries, down to half a button.
 - A tile can open a full-screen sheet for the detail view.
 - Setup is done by pressing keys: the chosen key takes the accent fill.
@@ -529,7 +530,7 @@ Cover art drops to 0 when it fills a media tile (narrow tile, cover design, art 
 
 Borders are rare and always functional: the 2px `--accent-hi` edge that marks a slider level, 1px `--line` separators between rows, 1px `--line` rules between inspector sections and above a modal footer, a 1px `--line` outline on popovers and modals, and a 1px dashed `--line` outline on an "add" button. Editor fields have a transparent border that turns `--line` on hover.
 
-Icons are a single authored set in `web/src/core/icons.tsx`: one path per icon on a 24 by 24 viewBox, no fill, `currentColor` stroke at 1.75, round caps and joins. The set gained `minus`, `drop` (rain) and `mic-wave` (speaking). Sizes in use: 30px on a key, 24px on the rail and slider, 18px to 22px inline, 12px to 16px in editor controls. A user image can replace an icon and gets a 6px radius.
+Icons are one set, Remix Icon (remixicon.com, Apache 2.0). `scripts/icons.mjs` maps each DashHub icon name to a Remix glyph and writes `web/src/core/remix.ts`, one filled path per icon on a 24 by 24 viewBox, painted with `currentColor`. The names stay the ones saved decks use. Most glyphs are the `-line` form, and play and pause use the `-fill` form. The set has `bluetooth`, `battery-charging`, `battery-low`, `download`, `upload`, `shuffle`, `wifi` and `speed` for batteries, network and players. Sizes in use: 30px on a key, 24px on the rail and slider, 18px to 22px inline, 12px to 16px in editor controls. A user image can replace an icon and gets a 6px radius.
 
 ## Components
 
@@ -570,6 +571,8 @@ The whole tile is the control. Drag anywhere to set the level.
 - **Tall tile:** see The Tall Tile Rule. Track 6px with a 3px radius, value at 22px.
 - **Narrow tile:** the number keeps its place and the name shortens with an ellipsis. Under 190px wide a measure that has a short text shows it (a percentage in place of used and total). Under 150px wide the padding drops to 8px 10px.
 - **Half-button tile** (74px high or less): measures sit side by side, each as a small reading with the name (11px) above the short value (14px, 500) and a 3px track.
+- **Text size:** every tile can scale its text. The editor offers four steps (85%, 100%, 120% and 145%). The tile sets `--ts` and every `font-size` in `deck.css` and in the extension stylesheets is written `calc(<size> * var(--ts, 1))`, so a new size must follow that form. Sheets sit outside the tile and keep their size. The note widget has its own size and does not offer this setting.
+- **Ring gauges:** one ring per measure. A graphics card, a disk and a wireless device each get their own ring (`gpu:2`, `disk:D:`, `battery:<name>`), and the editor lists what the PC reports. Two presentations. *Compact ring*: the 300 degree arc with the icon inside, the number under it and the name under that. *Card*: the icon and name on top, a 270 degree arc with an 11px round-capped stroke in `--accent-hi` over a `--raise` track, the number at the centre (`clamp(16px, min(17cqh, 36cqw / n), 40px)`, 500) and the state icon in the gap at the foot of the arc. In a tile under 130px high a card turns into a row (ring left, name right, name hidden when there are several), and under 74px it keeps the ring only. The card ring stays `--accent-hi` at every level because that is the look of the design, and the number turns `--accent-hi` when the level needs attention.
 - **Battery:** rows of the same form in a large tile, with a device icon, the name at 14px and a bolt while charging. In a tile one button wide (90px to 150px wide, at least 90px high) each device is a 240 degree arc gauge open at the bottom: an 8px round-capped stroke in `--raise`, the level in `--text-2`, the percentage at 20px and 500 in the middle, the name at 12px in `--text-2` above, the bolt at the foot of the arc. A device that does not fit whole wraps out of view and is never cut in half. At 20% or less and not charging, the arc and the percentage turn `--accent-hi`. An offline device drops to 55% opacity. Narrower or lower tiles show the icon and the number only.
 - **Seek bar:** the same form at 6px (8px in the player sheet), filled with `--accent-hi`, in a row with the elapsed and total time at 12px.
 

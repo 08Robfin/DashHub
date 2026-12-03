@@ -19,12 +19,12 @@
   justify-content: center;
   gap: 8px;
   color: var(--text-2);
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
   text-align: center;
 }
 
 .wx-temp {
-  font-size: clamp(24px, 42cqh, 60px);
+  font-size: calc(clamp(24px, 42cqh, 60px) * var(--ts, 1));
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1;
@@ -46,7 +46,7 @@
 
 .wx-more {
   color: var(--text-2);
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
 }
 
 @container (max-width: 180px) {
@@ -66,7 +66,7 @@
   }
 
   .wx-temp {
-    font-size: clamp(22px, min(34cqh, 34cqw), 60px);
+    font-size: calc(clamp(22px, min(34cqh, 34cqw), 60px) * var(--ts, 1));
   }
 }
 
@@ -77,7 +77,7 @@
   }
 
   .wx-cond {
-    font-size: 13px;
+    font-size: calc(13px * var(--ts, 1));
   }
 
   .wx-more {
@@ -98,7 +98,7 @@
   }
 
   .wx-temp {
-    font-size: 20px;
+    font-size: calc(20px * var(--ts, 1));
   }
 }
 
@@ -140,7 +140,7 @@
   justify-content: flex-end;
   gap: 3px;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: calc(14px * var(--ts, 1));
 }
 
 .wf-head {
@@ -151,7 +151,7 @@
 }
 
 .wf-head .wx-temp {
-  font-size: 56px;
+  font-size: calc(56px * var(--ts, 1));
 }
 
 .wf-head .sheet-title {
@@ -168,7 +168,7 @@
 }
 
 .wf-temp {
-  font-size: 18px;
+  font-size: calc(18px * var(--ts, 1));
   font-weight: 500;
 }
 

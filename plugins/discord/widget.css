@@ -13,7 +13,7 @@
   gap: 10px;
   padding: 20px;
   color: var(--text-2);
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
   text-align: center;
 }
 
@@ -29,14 +29,14 @@
   flex: 1;
   overflow: hidden;
   color: var(--text);
-  font-size: 15px;
+  font-size: calc(15px * var(--ts, 1));
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .dv-count {
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
 }
 
 .dv-list,
@@ -146,7 +146,7 @@
 .dc-author {
   overflow: hidden;
   color: var(--accent-hi);
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -154,20 +154,20 @@
 
 .dc-time {
   color: var(--text-2);
-  font-size: 12px;
+  font-size: calc(12px * var(--ts, 1));
 }
 
 .dc-text {
   grid-column: 1 / -1;
   overflow-wrap: anywhere;
-  font-size: 14px;
+  font-size: calc(14px * var(--ts, 1));
   line-height: 1.35;
 }
 
 .dc-none {
   margin: auto;
   color: var(--text-2);
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
 }
 
 /* ---------- Vue en grand: une personne ---------- */
@@ -207,7 +207,7 @@
 }
 
 .dm-value {
-  font-size: 22px;
+  font-size: calc(22px * var(--ts, 1));
   font-weight: 500;
 }
 
@@ -279,7 +279,7 @@
   padding: 0 12px;
   border-radius: 10px;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: calc(14px * var(--ts, 1));
   transition: background 180ms var(--ease), color 180ms var(--ease);
 }
 
@@ -344,7 +344,7 @@
   border-radius: 8px;
   background: var(--raise);
   color: var(--text-2);
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
 }
 
 .dc-embed {
@@ -366,11 +366,11 @@
 
 .dc-site {
   color: var(--text-2);
-  font-size: 12px;
+  font-size: calc(12px * var(--ts, 1));
 }
 
 .dc-embed-title {
-  font-size: 14px;
+  font-size: calc(14px * var(--ts, 1));
   font-weight: 500;
 }
 
@@ -379,7 +379,7 @@
   display: -webkit-box;
   overflow: hidden;
   color: var(--text-2);
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
   line-height: 1.35;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;

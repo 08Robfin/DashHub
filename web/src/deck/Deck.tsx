@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { test } from "../core/logic";
-import { widgetFor } from "../core/registry";
+import { TEXT_SIZES, widgetFor } from "../core/registry";
 import { Approval } from "../widgets/Approval";
 import { LinkLayer } from "./Link";
 import {
@@ -55,12 +55,18 @@ export function isShown(w: Widget) {
   return !rule?.path || test(state.value, rule.path, rule.op ?? "true", rule.value);
 }
 
+/** Fond choisi et taille de texte de la tuile. --ts multiplie toutes les tailles de texte des widgets (voir deck.css). */
+export function tileStyle(w: Widget) {
+  const scale = TEXT_SIZES[w.textSize] ?? 1;
+  return { ...(w.bg ? { background: w.bg } : {}), ...(scale !== 1 ? { "--ts": scale } : {}) };
+}
+
 export function Tile({ w, box }: { w: Widget; box?: Box }) {
   const Component = widgetFor(w.type);
   const shown = isShown(w);
   return (
     <div class={`tile${shown ? "" : " gone"}`} data-type={w.type} data-id={w.id} inert={!shown}
-      style={{ ...place(box ?? w), ...(w.bg ? { background: w.bg } : {}) }}>
+      style={{ ...place(box ?? w), ...tileStyle(w) }}>
       {Component ? (
         <Component w={w} />
       ) : (

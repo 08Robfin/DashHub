@@ -18,7 +18,7 @@
   gap: 8px;
   padding: 16px;
   color: var(--text-2);
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
   text-align: center;
 }
 
@@ -77,13 +77,13 @@
 }
 
 .ag-project {
-  font-size: 15px;
+  font-size: calc(15px * var(--ts, 1));
   font-weight: 500;
 }
 
 .ag-status {
   color: var(--text-2);
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
 }
 
 .ag-item.approval .ag-status,
@@ -116,11 +116,11 @@
 
 .au-label {
   color: var(--text-2);
-  font-size: 12px;
+  font-size: calc(12px * var(--ts, 1));
 }
 
 .au-pct {
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
 }
 
 .au-track {
@@ -150,7 +150,7 @@
 .au-note {
   grid-column: 1 / -1;
   color: var(--text-2);
-  font-size: 12px;
+  font-size: calc(12px * var(--ts, 1));
 }
 
 @container (max-height: 190px) {
@@ -182,11 +182,11 @@
   }
 
   .au-label {
-    font-size: 14px;
+    font-size: calc(14px * var(--ts, 1));
   }
 
   .au-pct {
-    font-size: 22px;
+    font-size: calc(22px * var(--ts, 1));
     font-weight: 500;
   }
 
@@ -223,7 +223,7 @@
 }
 
 .as-ask-title {
-  font-size: 18px;
+  font-size: calc(18px * var(--ts, 1));
   font-weight: 500;
 }
 
@@ -233,7 +233,7 @@
 }
 
 .as-ask-how {
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
 }
 
 .as-log {
@@ -270,7 +270,7 @@
 
 .as-time {
   color: var(--text-2);
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
 }
 
 .as-text {

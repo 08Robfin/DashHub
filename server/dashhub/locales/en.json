@@ -92,6 +92,8 @@
  "Courbe de la carte graphique": "GPU graph",
  "Débit reçu": "Download speed",
  "Reçu": "Download",
+ "Débit envoyé": "Upload speed",
+ "Envoyé": "Upload",
  "Allumé depuis": "Uptime",
  "Processus": "Processes",
  "Charge du PC": "PC load",

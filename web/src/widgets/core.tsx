@@ -6,6 +6,7 @@ import { Icon } from "../core/icons";
 import { lookup, render, resolve, test, testAll } from "../core/logic";
 import { registerWidget, type WidgetProps } from "../core/registry";
 import { actionMeta, api, controlMeta, editing, say, send, state, type Rule } from "../core/store";
+import { chosen, DEFAULT_METRICS } from "./measures";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const HOLD_MS = 550;
@@ -346,45 +347,48 @@ function SystemStats({ w }: WidgetProps) {
   return <div class="bars">{metrics.map((m) => rows[m] && <Bar key={m} {...rows[m]!} />)}</div>;
 }
 
-// Arc de 300 degrés ouvert vers le bas, centre (50, 50), rayon 42.
+// Anneau compact: arc de 300 degrés ouvert vers le bas, centre (50, 50), rayon 42.
 const RING = "M29 86.37 A42 42 0 1 1 71 86.37";
-const RING_ICONS: Record<string, string> = { cpu: "cpu", ram: "memory", gpu: "monitor", vram: "layers", disk: "disk" };
+// Anneau en carte: arc de 270 degrés, centre (50, 50), rayon 40. Le creux du bas porte l'icône d'état.
+const CARD = "M21.72 78.28 A40 40 0 1 1 78.28 78.28";
 
-/** Jauges en anneau, une par mesure: l'arc neutre passe à l'accent clair quand le niveau demande l'attention. */
+/** Jauges en anneau, une par mesure: l'arc neutre passe à l'accent clair quand le niveau demande l'attention.
+ * Deux présentations: l'anneau compact (icône dans l'anneau, nom dessous) et la carte (titre en haut, grand anneau, chiffre au centre). */
 function Rings({ w }: WidgetProps) {
-  const s = state.value;
-  const metrics: string[] = w.metrics?.length ? w.metrics : ["cpu", "ram", "gpu"];
-  const list: any[] = s.battery?.list ?? [];
-  const device = w.device ? list.find((d) => String(d.name).toLowerCase() === String(w.device).trim().toLowerCase()) : list[0];
-  const rings = metrics.flatMap((m) => {
-    if (m === "battery") {
-      if (!device) return [];
-      const low = device.level <= 20 && !device.charging && !device.offline;
-      return [{ key: m, name: device.name, icon: device.charging ? "bolt" : "battery", level: device.level as number | undefined, high: low, off: !!device.offline }];
-    }
-    if (!(m in RING_ICONS)) return [];
-    const level = s.system?.[m] as number | undefined;
-    return [{ key: m, name: m === "disk" ? t("Disque") : m.toUpperCase(), icon: RING_ICONS[m], level, high: (level ?? 0) >= 85, off: false }];
-  });
+  const rings = chosen(state.value, w.metrics?.length ? w.metrics : DEFAULT_METRICS, w.device);
   if (!rings.length) {
     return <Empty icon="battery" title={w.device ? t("{name} n'est pas connecté", { name: w.device }) : t("Aucun appareil sans fil")}
       hint={t("Les appareils sans fil connectés apparaissent ici avec leur charge.")} />;
   }
+  const card = w.design === "card";
   return (
-    <div class="rings">
+    <div class={`rings${card ? " cards" : ""}`} data-n={rings.length} style={{ "--n": rings.length }}>
       {rings.map((r) => {
         const v = r.level === undefined || r.level === null ? null : Math.round(Math.min(100, Math.max(0, r.level)));
-        return (
-          <div key={r.key} class={`ring${r.high ? " high" : ""}${r.off ? " off" : ""}`} role="img"
-            aria-label={`${r.name}, ${v === null ? "…" : t("{n} %", { n: v })}`}>
+        const label = `${r.name}, ${v === null ? "…" : t("{n} %", { n: v })}`;
+        const value = <>{v ?? "…"}{v !== null && <small>%</small>}</>;
+        const arc = (path: string, cls: string) => (
+          <svg class={cls} viewBox={card ? "0 0 100 100" : "0 0 100 94"} aria-hidden="true">
+            <path d={path} pathLength="100" />
+            {!!v && <path class="ring-fill" d={path} pathLength="100" stroke-dasharray={`${v} 100`} />}
+          </svg>
+        );
+        return card ? (
+          <div key={r.key} class={`rc${r.high ? " high" : ""}${r.off ? " off" : ""}`} role="img" aria-label={label}>
+            <span class="rc-head" aria-hidden="true"><Icon name={r.icon} size={18} /><span class="rc-title">{r.name}</span></span>
+            <span class="rc-dial" aria-hidden="true">
+              {arc(CARD, "rc-arc")}
+              <span class="rc-value">{value}</span>
+              {r.glyph && <span class="rc-glyph"><Icon name={r.glyph} size={16} /></span>}
+            </span>
+          </div>
+        ) : (
+          <div key={r.key} class={`ring${r.high ? " high" : ""}${r.off ? " off" : ""}`} role="img" aria-label={label}>
             <span class="ring-dial">
-              <svg class="ring-arc" viewBox="0 0 100 94" aria-hidden="true">
-                <path d={RING} pathLength="100" />
-                {!!v && <path class="ring-fill" d={RING} pathLength="100" stroke-dasharray={`${v} 100`} />}
-              </svg>
+              {arc(RING, "ring-arc")}
               <Icon name={r.icon} size={20} />
             </span>
-            <span class="ring-value" aria-hidden="true">{v ?? "…"}{v !== null && <small>%</small>}</span>
+            <span class="ring-value" aria-hidden="true">{value}</span>
             <span class="ring-name" aria-hidden="true">{r.name}</span>
           </div>
         );

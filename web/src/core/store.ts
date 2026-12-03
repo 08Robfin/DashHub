@@ -13,7 +13,9 @@ export type Rule = {
 export type Widget = { id: string; type: string; x: number; y: number; w: number; h: number; [key: string]: any };
 export type Page = { id: string; name: string; icon: string; cols: number; rows: number; widgets: Widget[] };
 export type Deck = { theme: { accent: string }; idle: { seconds: number; level: number }; pages: Page[] };
-export type Field = { key: string; label: string; kind: string; default?: any; choices?: [any, string][]; help?: string; source?: string; url?: string; advanced?: boolean; quick?: boolean; multi?: boolean };
+export type Field = { key: string; label: string; kind: string; default?: any; choices?: [any, string][]; help?: string; source?: string; url?: string; advanced?: boolean; quick?: boolean; multi?: boolean;
+  /** Choix qui dépendent de l'état en direct (les disques, les cartes graphiques, les appareils), recalculés à chaque affichage. */
+  choicesFrom?: (state: any, current: any[]) => [any, string][] };
 export type Meta = { id: string; label: string; fields: Field[]; icon?: string; active?: string; value?: string; muted?: string; tap?: string; short?: string; hidden?: boolean };
 export type Preset = { label: string; icon: string; kind: "button" | "slider" | "widget"; widget: Record<string, any> };
 export type WidgetMeta = { type: string; label: string; icon: string; w: number; h: number; fields: Field[] };

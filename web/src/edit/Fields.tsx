@@ -151,7 +151,7 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
     case "multi":
       control = (
         <span class="chips">
-          {(f.choices ?? []).map(([v, label]) => {
+          {(f.choicesFrom ? f.choicesFrom(state.value, value ?? []) : f.choices ?? []).map(([v, label]) => {
             const on = (value ?? []).includes(v);
             return (
               <button type="button" key={v} class={`chip${on ? " on" : ""}`} aria-pressed={on}

@@ -17,7 +17,7 @@
   align-items: center;
   gap: 8px;
   color: var(--text-2);
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
   text-align: center;
 }
 
@@ -32,14 +32,14 @@
 .bt-name {
   overflow: hidden;
   color: var(--text);
-  font-size: 14px;
+  font-size: calc(14px * var(--ts, 1));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .bt-level {
   color: var(--text);
-  font-size: 13px;
+  font-size: calc(13px * var(--ts, 1));
 }
 
 .bt-track {
@@ -141,7 +141,7 @@
   }
 
   .bt-level {
-    font-size: 15px;
+    font-size: calc(15px * var(--ts, 1));
     font-weight: 500;
   }
 }
@@ -173,7 +173,7 @@
     display: block;
     max-width: 100%;
     color: var(--text-2);
-    font-size: 12px;
+    font-size: calc(12px * var(--ts, 1));
     line-height: 1.2;
   }
 
@@ -187,7 +187,7 @@
     grid-area: arc;
     align-self: center;
     margin-top: 12px;
-    font-size: 20px;
+    font-size: calc(20px * var(--ts, 1));
     font-weight: 500;
     letter-spacing: -0.01em;
   }
@@ -218,11 +218,11 @@
   }
 
   .bt-name {
-    font-size: 16px;
+    font-size: calc(16px * var(--ts, 1));
   }
 
   .bt-level {
-    font-size: 22px;
+    font-size: calc(22px * var(--ts, 1));
     font-weight: 500;
   }
 

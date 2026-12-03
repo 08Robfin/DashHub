@@ -136,13 +136,13 @@ def slug(name):
     return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "appareil"
 
 
-def kind_of(name):
+def kind_of(name, source=""):
     lower = name.lower()
     for icon, words in (("mouse", ("mouse", "souris", "mx ", "g502", "g pro", "pop")), ("gamepad", ("manette", "dualsense", "controller", "xbox")),
                         ("headphones", ("buds", "casque", "arctis", "headset", "airpods", "wh-", "wf-")), ("keyboard", ("keyboard", "clavier", "keys"))):
         if any(w in lower for w in words):
             return icon
-    return "battery"
+    return "bluetooth" if source == "Bluetooth" else "battery"
 
 
 class Battery(Plugin):
@@ -153,8 +153,8 @@ class Battery(Plugin):
     interval = 60
     settings = [
         field("low", "Prévenir sous ce niveau, en %", kind="number", default=15, quick=True, help="Mets 0 pour ne jamais prévenir."),
-        field("offline", "Afficher aussi les appareils Bluetooth déconnectés (dernier niveau connu)", kind="bool", default=False, quick=True),
-        field("hidden", "Appareils masqués", kind="list", default=[], source="battery.names", quick=True),
+        field("shown", "Appareils à afficher", kind="list", default=[], source="battery.names", quick=True,
+              help="Laisse vide pour afficher les appareils connectés. Un appareil Bluetooth choisi ici reste affiché déconnecté, avec son dernier niveau connu."),
     ]
     widgets = [dict(type="battery.list", label="Batteries", icon="battery", w=4, h=4, fields=[])]
 
@@ -194,15 +194,16 @@ class Battery(Plugin):
         found = await self._logitech()
         for source in (bluetooth, xbox, dualsense):
             try:
-                args = (bool(self.config.get("offline")),) if source is bluetooth else ()
+                args = (True,) if source is bluetooth else ()  # Bluetooth déconnecté compris: on peut le choisir dans la liste
                 found += await asyncio.to_thread(source, *args)
             except Exception as e:
                 print(f"battery: {source.__name__}: {e!r}", flush=True)
-        hidden = set(self.config.get("hidden") or [])
+        wanted = set(self.config.get("shown") or [])
         devices = {}
         for d in found:
-            devices.setdefault(slug(d["name"]), {**d, "icon": kind_of(d["name"])})  # la première source trouvée l'emporte
-        shown = sorted((d for d in devices.values() if d["name"] not in hidden), key=lambda d: d["level"])
+            devices.setdefault(slug(d["name"]), {**d, "icon": kind_of(d["name"], d["source"])})  # la première source trouvée l'emporte
+        # sans choix, tout ce qui est connecté. Avec un choix, seulement ces appareils, connectés ou non.
+        shown = sorted((d for d in devices.values() if (d["name"] in wanted if wanted else not d.get("offline"))), key=lambda d: d["level"])
         low = float(self.config.get("low") or 0)
         for d in shown:
             if d["level"] <= low and not d["charging"] and not d.get("offline") and d["name"] not in self.warned:

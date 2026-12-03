@@ -7,6 +7,7 @@ import * as hooks from "preact/hooks";
 import { Icon } from "./icons";
 import { Approval } from "../widgets/Approval";
 import { lookup, render, resolve, test } from "./logic";
+import { choices, DEFAULT_METRICS } from "../widgets/measures";
 import { ambient, closeSheet, deck, editing, now, openSheet, plugins, send, state, type Field, type Widget, type WidgetMeta } from "./store";
 
 export type WidgetProps = { w: Widget };
@@ -31,6 +32,13 @@ const choice = (key: string, label: string, choices: [string, string][], value: 
 // Les libellés se traduisent à la lecture, pas au chargement du module: la langue arrive plus tard.
 /** Champ commun à tous les widgets: le fond de la tuile. */
 export const BACKGROUND: Field = { key: "bg", get label() { return t("Couleur de fond"); }, kind: "bgcolor" };
+
+/** Champ commun à tous les widgets: la taille des textes, en proportion de la taille d'origine. */
+export const TEXT_SIZES: Record<string, number> = { s: 0.85, m: 1, l: 1.2, xl: 1.45 };
+export const TEXT_SIZE: Field = {
+  key: "textSize", get label() { return t("Taille du texte"); }, kind: "select", default: "m",
+  get choices(): [string, string][] { return [["s", t("Petit")], ["m", t("Normal")], ["l", t("Grand")], ["xl", t("Très grand")]]; },
+};
 
 /** Champ commun à tous les widgets: n'apparaître que si une variable le demande. */
 export const SHOW_WHEN: Field = { key: "showWhen", get label() { return t("Afficher seulement si"); }, kind: "condition" };
@@ -109,11 +117,9 @@ export const CORE_WIDGETS: WidgetMeta[] = [
   {
     type: "rings", label: "Jauges en anneau", icon: "cpu", w: 4, h: 2,
     fields: [
-      {
-        key: "metrics", label: "Mesures affichées", kind: "multi", default: ["cpu", "ram", "gpu"],
-        choices: [["cpu", "Processeur"], ["ram", "Mémoire"], ["gpu", "Carte graphique"], ["vram", "Mémoire vidéo"], ["disk", "Disque"], ["battery", "Batterie"]],
-      },
-      text("device", "Appareil sans fil", { help: "Le nom de l'appareil à afficher. Laisse vide pour prendre le premier trouvé." }),
+      { key: "metrics", label: "Mesures affichées", kind: "multi", default: DEFAULT_METRICS, choicesFrom: choices,
+        help: "Chaque carte graphique, chaque disque et chaque appareil sans fil a sa propre jauge." },
+      choice("design", "Présentation", [["ring", "Anneau compact"], ["card", "Carte: titre, grand anneau et chiffre au centre"]], "ring"),
     ],
   },
   {
