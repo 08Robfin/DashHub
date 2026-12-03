@@ -243,6 +243,7 @@
   gap: 8px;
   min-width: 0;
   margin: -10px 0 0;
+  padding-right: 60px; /* la place du bouton de fermeture, comme le titre */
   color: var(--text-2);
   font-size: 14px;
 }
@@ -508,7 +509,6 @@
 /* ajouts: la couleur de l'accent clair, en marge et en fond léger. Retraits: éteints, sur le fond le plus sombre */
 .as-line.add {
   background: color-mix(in oklch, var(--accent-hi) 13%, transparent);
-  box-shadow: inset 3px 0 var(--accent-hi);
 }
 
 .as-line.add .as-n {
@@ -517,7 +517,6 @@
 
 .as-line.del {
   background: var(--ground);
-  box-shadow: inset 3px 0 var(--line);
 }
 
 .as-line.del .as-src {
