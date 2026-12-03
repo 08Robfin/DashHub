@@ -1,8 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::io::{BufRead, BufReader, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -20,6 +21,17 @@ const QUICK: Duration = Duration::from_secs(30);
 const MAX_CRASHES: u32 = 3;
 const SPLASH: &str = if cfg!(windows) { "http://tauri.localhost/index.html" } else { "tauri://localhost/index.html" };
 const HIDDEN: &str = "--hidden";
+const UPDATE_QUIT_TIMEOUT: Duration = Duration::from_secs(30);
+
+mod update_bridge;
+
+#[derive(Default)]
+struct UpdateTray {
+    fr: bool,
+    status: String,
+    quit_requested: bool,
+    applying: bool,
+}
 
 #[derive(Default)]
 struct Server {
@@ -34,15 +46,25 @@ struct State {
     data: PathBuf,
     splash: Url,
     page: Mutex<Option<Url>>,
+    update_root: Option<PathBuf>,
+    update_tray: Mutex<UpdateTray>,
+    exiting: AtomicBool,
 }
 
 fn main() {
+    if update_bridge::is_lifecycle_hook() {
+        return;
+    }
+    let update_root = update_bridge::installed_root();
+    if update_root.is_some() {
+        update_bridge::set_process_identity();
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![HIDDEN])))
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![retry])
-        .setup(|app| {
+        .setup(move |app| {
             let data = match std::env::var_os("DASHHUB_DATA") {
                 Some(dir) => PathBuf::from(dir),
                 None => app.path().app_data_dir()?,
@@ -50,12 +72,20 @@ fn main() {
             std::fs::create_dir_all(&data)?;
 
             let hidden = std::env::args().any(|a| a == HIDDEN);
-            app.manage(State { server: Mutex::new(Server::default()), data, splash: Url::parse(SPLASH)?, page: Mutex::new(None) });
+            app.manage(State {
+                server: Mutex::new(Server::default()),
+                data,
+                splash: Url::parse(SPLASH)?,
+                page: Mutex::new(None),
+                update_root,
+                update_tray: Mutex::new(UpdateTray::default()),
+                exiting: AtomicBool::new(false),
+            });
 
             TrayIconBuilder::with_id("main")
                 .icon(app.default_window_icon().unwrap().clone())
                 .tooltip("DashHub")
-                .menu(&tray_menu(app.handle(), false)?)
+                .menu(&tray_menu(app.handle())?)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| on_menu(app, event.id().as_ref()))
                 .on_tray_icon_event(|tray, event| {
@@ -151,9 +181,14 @@ fn retry(app: AppHandle) {
     start(&app);
 }
 
-fn tray_menu(app: &AppHandle, fr: bool) -> tauri::Result<Menu<tauri::Wry>> {
+fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let state = app.state::<State>();
+    let (fr, status, busy) = {
+        let update = state.update_tray.lock().unwrap();
+        (update.fr, update.status.clone(), update.applying || update.quit_requested)
+    };
     let item = |id: &str, fr_text: &str, en_text: &str| MenuItem::with_id(app, id, if fr { fr_text } else { en_text }, true, None::<&str>);
-    Menu::with_items(app, &[
+    let menu = Menu::with_items(app, &[
         &item("open", "Ouvrir DashHub", "Open DashHub")?,
         &PredefinedMenuItem::separator(app)?,
         &item("recast", "Afficher sur le Hub", "Show on the Hub")?,
@@ -162,34 +197,145 @@ fn tray_menu(app: &AppHandle, fr: bool) -> tauri::Result<Menu<tauri::Wry>> {
         &item("restart", "Redémarrer le serveur", "Restart the server")?,
         &item("log", "Ouvrir le journal", "Open the log")?,
         &PredefinedMenuItem::separator(app)?,
-        &item("quit", "Quitter", "Quit")?,
-    ])
+    ])?;
+    if state.update_root.is_some() {
+        if status == "ready" && !busy {
+            menu.append(&item("update_install", "Redémarrer et installer", "Restart and install")?)?;
+        } else {
+            let checking = matches!(status.as_str(), "checking" | "downloading" | "verifying" | "installing");
+            menu.append(&MenuItem::with_id(
+                app,
+                "update_check",
+                if fr { "Vérifier les mises à jour" } else { "Check for updates" },
+                !checking && !busy,
+                None::<&str>,
+            )?)?;
+        }
+        menu.append(&PredefinedMenuItem::separator(app)?)?;
+    }
+    menu.append(&item("quit", "Quitter", "Quit")?)?;
+    Ok(menu)
+}
+
+fn refresh_tray(app: &AppHandle) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(tray) = handle.tray_by_id("main") {
+            if let Ok(menu) = tray_menu(&handle) {
+                let _ = tray.set_menu(Some(menu));
+            }
+            let state = handle.state::<State>();
+            let tooltip = {
+                let update = state.update_tray.lock().unwrap();
+                match (update.status.as_str(), update.fr) {
+                    ("ready", true) => "DashHub : mise à jour prête",
+                    ("ready", false) => "DashHub: update ready",
+                    ("available", true) => "DashHub : mise à jour disponible",
+                    ("available", false) => "DashHub: update available",
+                    ("downloading" | "verifying", true) => "DashHub : téléchargement de la mise à jour",
+                    ("downloading" | "verifying", false) => "DashHub: downloading update",
+                    ("error", true) => "DashHub : échec de la mise à jour",
+                    ("error", false) => "DashHub: update failed",
+                    _ => "DashHub",
+                }
+            };
+            let _ = tray.set_tooltip(Some(tooltip));
+        }
+    });
 }
 
 fn on_menu(app: &AppHandle, id: &str) {
     match id {
         "open" => show(app),
-        "recast" | "uncast" => send(app, id),
+        "recast" | "uncast" | "update_check" | "update_install" => { send(app, id); }
         "log" => {
             let log = app.state::<State>().data.join("dashhub.log");
             let _ = app.opener().open_path(log.to_string_lossy(), None::<&str>);
         }
         "restart" => {
+            let state = app.state::<State>();
+            let update = state.update_tray.lock().unwrap();
+            if update.applying || update.quit_requested || state.exiting.load(Ordering::Acquire) {
+                return;
+            }
             let app = app.clone();
             thread::spawn(move || {
                 stop(&app);
                 start(&app);
             });
         }
-        "quit" => {
-            let app = app.clone();
-            thread::spawn(move || {
-                stop(&app);
-                app.exit(0);
-            });
-        }
+        "quit" => request_quit(app),
         _ => {}
     }
+}
+
+fn finish_exit(app: &AppHandle) {
+    if app.state::<State>().exiting.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let app = app.clone();
+    thread::spawn(move || {
+        stop(&app);
+        app.exit(0);
+    });
+}
+
+fn request_quit(app: &AppHandle) {
+    let state = app.state::<State>();
+    {
+        let mut update = state.update_tray.lock().unwrap();
+        if update.applying || update.quit_requested || state.exiting.load(Ordering::Acquire) {
+            return;
+        }
+        if state.update_root.is_none() || !matches!(update.status.as_str(), "ready" | "installing") {
+            finish_exit(app);
+            return;
+        }
+        // The server re-checks authenticity and preference immediately before
+        // apply, not when the tray item was created.
+        update.quit_requested = true;
+    }
+    if !send(app, "update_quit") {
+        finish_exit(app);
+        return;
+    }
+    let app = app.clone();
+    thread::spawn(move || {
+        thread::sleep(UPDATE_QUIT_TIMEOUT);
+        let state = app.state::<State>();
+        let update = state.update_tray.lock().unwrap();
+        if update.quit_requested && !update.applying {
+            finish_exit(&app);
+        }
+    });
+}
+
+fn apply_update(app: &AppHandle, msg: &Value) {
+    let state = app.state::<State>();
+    let mut update = state.update_tray.lock().unwrap();
+    if update.applying || state.exiting.load(Ordering::Acquire) {
+        return;
+    }
+    update.applying = true;
+    let result = state.update_root.as_ref()
+        .zip(msg["package"].as_str())
+        .zip(msg["restart"].as_bool())
+        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidInput, "invalid update request"))
+        .and_then(|((root, package), restart)| update_bridge::launch(root, Path::new(package), restart));
+    if let Err(error) = result {
+        use std::fs::OpenOptions;
+        if let Ok(mut log) = OpenOptions::new().create(true).append(true).open(state.data.join("dashhub.log")) {
+            let _ = writeln!(log, "Unable to start DashHub updater: {error}");
+        }
+        update.applying = false;
+        update.quit_requested = false;
+        update.status = "error".to_string();
+        drop(update);
+        send(app, "update_install_failed");
+        refresh_tray(app);
+        return;
+    }
+    finish_exit(app);
 }
 fn autostart(app: &AppHandle, wanted: bool) {
     if cfg!(debug_assertions) {
@@ -216,11 +362,16 @@ fn server_command(app: &AppHandle) -> Command {
 fn start(app: &AppHandle) {
     let state = app.state::<State>();
     let mut server = state.server.lock().unwrap();
-    if server.child.is_some() {
+    if server.child.is_some() || state.exiting.load(Ordering::Acquire) {
         return;
     }
     let mut cmd = server_command(app);
     cmd.arg("--managed").arg("--data").arg(&state.data);
+    cmd.env("DASHHUB_DESKTOP_VERSION", app.package_info().version.to_string());
+    cmd.env_remove("DASHHUB_VELOPACK_ROOT");
+    if let Some(root) = &state.update_root {
+        cmd.env("DASHHUB_VELOPACK_ROOT", root);
+    }
     cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
     #[cfg(windows)]
     {
@@ -234,16 +385,20 @@ fn start(app: &AppHandle) {
         server.stdin = child.stdin.take();
         server.child = Some(child);
         let app = app.clone();
-        thread::spawn(move || read(&app, stdout));
+        thread::spawn(move || read(&app, gen, stdout));
     }
     let app = app.clone();
     thread::spawn(move || watch(&app, gen, Instant::now()));
 }
-fn read(app: &AppHandle, stdout: ChildStdout) {
+fn read(app: &AppHandle, generation: u64, stdout: ChildStdout) {
     for line in BufReader::new(stdout).lines().map_while(Result::ok) {
         let Some(msg) = line.strip_prefix("DASHHUB ").and_then(|json| serde_json::from_str::<Value>(json).ok()) else {
             continue;
         };
+        let state = app.state::<State>();
+        if state.server.lock().unwrap().gen != generation || state.exiting.load(Ordering::Acquire) {
+            return;
+        }
         let event = msg["event"].as_str().unwrap_or_default();
         if event == "ready" {
             if let Some(url) = msg["url"].as_str().and_then(|u| Url::parse(u).ok()) {
@@ -251,10 +406,28 @@ fn read(app: &AppHandle, stdout: ChildStdout) {
             }
         }
         if event == "ready" || event == "settings" {
-            if let Some(tray) = app.tray_by_id("main") {
-                let _ = tray.set_menu(tray_menu(app, msg["lang"] == "fr").ok());
-            }
+            state.update_tray.lock().unwrap().fr = msg["lang"] == "fr";
+            refresh_tray(app);
             autostart(app, msg["autostart"].as_bool().unwrap_or(false));
+        }
+        match event {
+            "update_state" => {
+                let Some(status) = msg["status"].as_str() else { continue; };
+                let mut update = state.update_tray.lock().unwrap();
+                if update.status != status {
+                    update.status = status.to_string();
+                    drop(update);
+                    refresh_tray(app);
+                }
+            }
+            "update_install" => apply_update(app, &msg),
+            "update_exit" => {
+                let update = state.update_tray.lock().unwrap();
+                if update.quit_requested && !update.applying {
+                    finish_exit(app);
+                }
+            }
+            _ => {}
         }
     }
 }
@@ -286,10 +459,9 @@ fn watch(app: &AppHandle, gen: u64, started: Instant) {
     }
 }
 
-fn send(app: &AppHandle, command: &str) {
-    if let Some(stdin) = app.state::<State>().server.lock().unwrap().stdin.as_mut() {
-        let _ = writeln!(stdin, "{command}");
-    }
+fn send(app: &AppHandle, command: &str) -> bool {
+    app.state::<State>().server.lock().unwrap().stdin.as_mut()
+        .is_some_and(|stdin| writeln!(stdin, "{command}").is_ok())
 }
 fn stop(app: &AppHandle) {
     let state = app.state::<State>();
