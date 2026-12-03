@@ -11,7 +11,6 @@
 
 DashHub runs on your PC and casts a grid of widgets to a Nest Hub over your local network. You build the pages yourself in a desktop editor: drag a widget in, resize it, wire a button to a hotkey or an app, and the Hub updates while you edit. Everything stays on your network, and the Hub doesn't need an account. The only data that leaves the PC is what an integration needs, listed under Privacy below.
 
-It's built for a dark room at night: low glare, large targets, and a red accent you can change.
 
 ## What it does
 
