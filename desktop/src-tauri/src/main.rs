@@ -22,6 +22,10 @@ const MAX_CRASHES: u32 = 3;
 const SPLASH: &str = if cfg!(windows) { "http://tauri.localhost/index.html" } else { "tauri://localhost/index.html" };
 const HIDDEN: &str = "--hidden";
 const UPDATE_QUIT_TIMEOUT: Duration = Duration::from_secs(30);
+// Velopack waits up to 60 seconds for DashHub to exit before applying. Leave
+// time for the managed services to release resources, but stay below that limit.
+const UPDATE_SHUTDOWN_GRACE: Duration = Duration::from_secs(15);
+const SERVER_SHUTDOWN_GRACE: Duration = Duration::from_secs(3);
 
 mod update_bridge;
 
@@ -185,28 +189,54 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let state = app.state::<State>();
     let (fr, status, busy) = {
         let update = state.update_tray.lock().unwrap();
-        (update.fr, update.status.clone(), update.applying || update.quit_requested)
+        (
+            update.fr,
+            update.status.clone(),
+            update.applying || update.quit_requested,
+        )
     };
-    let item = |id: &str, fr_text: &str, en_text: &str| MenuItem::with_id(app, id, if fr { fr_text } else { en_text }, true, None::<&str>);
-    let menu = Menu::with_items(app, &[
-        &item("open", "Ouvrir DashHub", "Open DashHub")?,
-        &PredefinedMenuItem::separator(app)?,
-        &item("recast", "Afficher sur le Hub", "Show on the Hub")?,
-        &item("uncast", "Retirer du Hub", "Remove from the Hub")?,
-        &PredefinedMenuItem::separator(app)?,
-        &item("restart", "Redémarrer le serveur", "Restart the server")?,
-        &item("log", "Ouvrir le journal", "Open the log")?,
-        &PredefinedMenuItem::separator(app)?,
-    ])?;
+    let item = |id: &str, fr_text: &str, en_text: &str| {
+        MenuItem::with_id(
+            app,
+            id,
+            if fr { fr_text } else { en_text },
+            true,
+            None::<&str>,
+        )
+    };
+    let menu = Menu::with_items(
+        app,
+        &[
+            &item("open", "Ouvrir DashHub", "Open DashHub")?,
+            &PredefinedMenuItem::separator(app)?,
+            &item("recast", "Afficher sur le Hub", "Show on the Hub")?,
+            &item("uncast", "Retirer du Hub", "Remove from the Hub")?,
+            &PredefinedMenuItem::separator(app)?,
+            &item("restart", "Redémarrer le serveur", "Restart the server")?,
+            &item("log", "Ouvrir le journal", "Open the log")?,
+            &PredefinedMenuItem::separator(app)?,
+        ],
+    )?;
     if state.update_root.is_some() {
         if status == "ready" && !busy {
-            menu.append(&item("update_install", "Redémarrer et installer", "Restart and install")?)?;
+            menu.append(&item(
+                "update_install",
+                "Redémarrer et installer",
+                "Restart and install",
+            )?)?;
         } else {
-            let checking = matches!(status.as_str(), "checking" | "downloading" | "verifying" | "installing");
+            let checking = matches!(
+                status.as_str(),
+                "checking" | "downloading" | "verifying" | "installing"
+            );
             menu.append(&MenuItem::with_id(
                 app,
                 "update_check",
-                if fr { "Vérifier les mises à jour" } else { "Check for updates" },
+                if fr {
+                    "Vérifier les mises à jour"
+                } else {
+                    "Check for updates"
+                },
                 !checking && !busy,
                 None::<&str>,
             )?)?;
@@ -232,7 +262,9 @@ fn refresh_tray(app: &AppHandle) {
                     ("ready", false) => "DashHub: update ready",
                     ("available", true) => "DashHub : mise à jour disponible",
                     ("available", false) => "DashHub: update available",
-                    ("downloading" | "verifying", true) => "DashHub : téléchargement de la mise à jour",
+                    ("downloading" | "verifying", true) => {
+                        "DashHub : téléchargement de la mise à jour"
+                    }
                     ("downloading" | "verifying", false) => "DashHub: downloading update",
                     ("error", true) => "DashHub : échec de la mise à jour",
                     ("error", false) => "DashHub: update failed",
@@ -247,7 +279,9 @@ fn refresh_tray(app: &AppHandle) {
 fn on_menu(app: &AppHandle, id: &str) {
     match id {
         "open" => show(app),
-        "recast" | "uncast" | "update_check" | "update_install" => { send(app, id); }
+        "recast" | "uncast" | "update_check" | "update_install" => {
+            send(app, id);
+        }
         "log" => {
             let log = app.state::<State>().data.join("dashhub.log");
             let _ = app.opener().open_path(log.to_string_lossy(), None::<&str>);
@@ -275,7 +309,13 @@ fn finish_exit(app: &AppHandle) {
     }
     let app = app.clone();
     thread::spawn(move || {
-        stop(&app);
+        let applying = app.state::<State>().update_tray.lock().unwrap().applying;
+        let grace = if applying {
+            UPDATE_SHUTDOWN_GRACE
+        } else {
+            SERVER_SHUTDOWN_GRACE
+        };
+        stop_with_grace(&app, grace);
         app.exit(0);
     });
 }
@@ -287,7 +327,8 @@ fn request_quit(app: &AppHandle) {
         if update.applying || update.quit_requested || state.exiting.load(Ordering::Acquire) {
             return;
         }
-        if state.update_root.is_none() || !matches!(update.status.as_str(), "ready" | "installing") {
+        if state.update_root.is_none() || !matches!(update.status.as_str(), "ready" | "installing")
+        {
             finish_exit(app);
             return;
         }
@@ -317,14 +358,29 @@ fn apply_update(app: &AppHandle, msg: &Value) {
         return;
     }
     update.applying = true;
-    let result = state.update_root.as_ref()
+    let result = state
+        .update_root
+        .as_ref()
         .zip(msg["package"].as_str())
         .zip(msg["restart"].as_bool())
-        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidInput, "invalid update request"))
-        .and_then(|((root, package), restart)| update_bridge::launch(root, Path::new(package), restart));
+        .ok_or_else(|| {
+            std::io::Error::new(std::io::ErrorKind::InvalidInput, "invalid update request")
+        })
+        .and_then(|((root, package), restart)| {
+            update_bridge::launch(
+                root,
+                Path::new(package),
+                restart,
+                &state.data.join("dashhub-update.log"),
+            )
+        });
     if let Err(error) = result {
         use std::fs::OpenOptions;
-        if let Ok(mut log) = OpenOptions::new().create(true).append(true).open(state.data.join("dashhub.log")) {
+        if let Ok(mut log) = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(state.data.join("dashhub.log"))
+        {
             let _ = writeln!(log, "Unable to start DashHub updater: {error}");
         }
         update.applying = false;
@@ -464,6 +520,10 @@ fn send(app: &AppHandle, command: &str) -> bool {
         .is_some_and(|stdin| writeln!(stdin, "{command}").is_ok())
 }
 fn stop(app: &AppHandle) {
+    stop_with_grace(app, SERVER_SHUTDOWN_GRACE);
+}
+
+fn stop_with_grace(app: &AppHandle, grace: Duration) {
     let state = app.state::<State>();
     let (child, stdin) = {
         let mut server = state.server.lock().unwrap();
@@ -474,7 +534,7 @@ fn stop(app: &AppHandle) {
         let _ = stdin.write_all(b"quit\n");
     }
     if let Some(mut child) = child {
-        let deadline = Instant::now() + Duration::from_secs(3);
+        let deadline = Instant::now() + grace;
         while matches!(child.try_wait(), Ok(None)) && Instant::now() < deadline {
             thread::sleep(Duration::from_millis(100));
         }

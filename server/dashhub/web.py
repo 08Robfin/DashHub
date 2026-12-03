@@ -504,6 +504,11 @@ def _listen_stdin(state):
 
 
 async def _close_streams(app):
+    # aiohttp stops accepting new work before this signal, but waits for existing
+    # requests before plugin cleanup. Release long-lived agent prompts now.
+    agents = app["host"].plugins.get("agents")
+    if agents and hasattr(agents, "defer_pending_approvals"):
+        agents.defer_pending_approvals()
     for queue in list(app["host"].clients):
         queue.put_nowait((None, None))
 

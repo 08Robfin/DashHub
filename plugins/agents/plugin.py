@@ -89,6 +89,10 @@ class Agents(Plugin):
         self.hooked = set()
 
     async def stop(self):
+        self.defer_pending_approvals()
+
+    def defer_pending_approvals(self):
+        # Let the agent's own approval dialog take over; never resolve on its behalf.
         for pending in self.pending.values():
             if not pending["answer"].done():
                 pending["answer"].set_result("defer")

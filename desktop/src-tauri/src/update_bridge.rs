@@ -127,7 +127,7 @@ fn native_windows_path(path: &Path) -> PathBuf {
     path.to_path_buf()
 }
 
-pub fn launch(root: &Path, package: &Path, restart: bool) -> io::Result<()> {
+pub fn launch(root: &Path, package: &Path, restart: bool, log: &Path) -> io::Result<()> {
     #[cfg(windows)]
     {
         use std::process::{Command, Stdio};
@@ -154,6 +154,8 @@ pub fn launch(root: &Path, package: &Path, restart: bool) -> io::Result<()> {
             .arg(native_windows_path(root))
             .arg("--packageDir")
             .arg(native_windows_path(packages))
+            .arg("--log")
+            .arg(native_windows_path(log))
             .current_dir(root)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -165,7 +167,7 @@ pub fn launch(root: &Path, package: &Path, restart: bool) -> io::Result<()> {
     }
     #[cfg(not(windows))]
     {
-        let _ = (root, package, restart);
+        let _ = (root, package, restart, log);
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
             "updating is unsupported on this platform",

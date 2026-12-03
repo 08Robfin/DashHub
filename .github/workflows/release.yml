@@ -1,4 +1,4 @@
-# Installeurs de DashHub pour Windows, macOS et Linux, joints à un brouillon de version GitHub.
+# Installeurs de DashHub pour macOS et Linux, joints à un brouillon de version GitHub.
 # Se lance sur une étiquette de version (v0.1.0 par exemple) ou à la main depuis l'onglet Actions.
 #
 # macOS: les builds ne sont pas signés ni notarisés. Gatekeeper les bloque tant qu'on n'ajoute pas
@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-22.04]
+        os: [macos-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -75,6 +75,6 @@ jobs:
           tauriScript: pnpm dlx @tauri-apps/cli@2
           tagName: v__VERSION__
           releaseName: DashHub v__VERSION__
-          releaseBody: Installeurs pour Windows, macOS et Linux.
+          releaseBody: Installeurs pour macOS et Linux.
           releaseDraft: true
-          prerelease: false
+          prerelease: ${{ contains(github.ref_name, '-beta.') }}
