@@ -26,5 +26,6 @@
   "access.let_every_device_control_this_pc": "Let the whole network control this PC",
   "access.cancel": "Cancel",
   "access.who_can_use_it": "Who can use it",
-  "access.only_devices_you_allow": "Only this PC and the devices in this list can reach the pages. Settings never open anywhere but on this PC."
+  "access.only_devices_you_allow": "Only this PC and the devices in this list can reach the pages. Settings never open anywhere but on this PC.",
+  "access.dashhub_recognizes_devices_by_their_ip": "DashHub recognizes devices by their IP address. Give them a fixed address in your router's settings, or you'll have to allow them again if it changes."
 }

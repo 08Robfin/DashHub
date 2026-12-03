@@ -18,7 +18,10 @@
 }
 
 .brand {
+  display: flex;
   flex: none;
+  align-items: center;
+  gap: 9px;
   margin-right: 8px;
   font-size: 16px;
   font-weight: 600;

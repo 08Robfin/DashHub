@@ -23,7 +23,8 @@ stop_running() {
 if [ "${1:-}" = "--uninstall" ]; then
     stop_running
     rm -rf "$prefix/lib/DashHub" "$prefix/bin/dashhub" "$prefix/share/applications/dashhub.desktop" \
-        "$prefix/share/icons/hicolor/128x128/apps/dashhub.png" "$HOME/.config/autostart/DashHub.desktop"
+        "$prefix/share/icons/hicolor/128x128/apps/dashhub.png" "$prefix/share/icons/hicolor/scalable/apps/dashhub.svg" \
+        "$HOME/.config/autostart/DashHub.desktop"
     echo "DashHub retiré."
     exit 0
 fi
@@ -32,11 +33,13 @@ fi
 [ -x "$server/dashhub-server" ] || { echo "Manque $server: lance python packaging/build.py." >&2; exit 1; }
 
 stop_running
-mkdir -p "$prefix/bin" "$prefix/lib/DashHub" "$prefix/share/applications" "$prefix/share/icons/hicolor/128x128/apps"
+mkdir -p "$prefix/bin" "$prefix/lib/DashHub" "$prefix/share/applications" "$prefix/share/icons/hicolor/128x128/apps" \
+    "$prefix/share/icons/hicolor/scalable/apps"
 rm -rf "$prefix/lib/DashHub/server"
 cp -a "$server" "$prefix/lib/DashHub/server"
 install -m 755 "$binary" "$prefix/bin/dashhub"
 install -m 644 "$repo/desktop/src-tauri/icons/128x128.png" "$prefix/share/icons/hicolor/128x128/apps/dashhub.png"
+install -m 644 "$repo/docs/media/logo.svg" "$prefix/share/icons/hicolor/scalable/apps/dashhub.svg"
 cat > "$prefix/share/applications/dashhub.desktop" <<EOF
 [Desktop Entry]
 Type=Application
@@ -50,6 +53,7 @@ Categories=Utility;
 StartupWMClass=dashhub
 EOF
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$prefix/share/applications" || true
+command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t -f "$prefix/share/icons/hicolor" || true
 
 if [ "${1:-}" = "--udev" ]; then
     sudo install -m 644 "$rules" /etc/udev/rules.d/70-dashhub.rules

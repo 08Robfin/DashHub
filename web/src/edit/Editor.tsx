@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
+import { Boot, Logo } from "../core/logo";
 import { allWidgets, BACKGROUND, SHOW_WHEN, TEXT_SIZE, widgetFor } from "../core/registry";
 import { actionMeta, deck, pageIndex, plugins, say, toast, type Field, type Page, type Widget } from "../core/store";
 import { isShown, place, tileStyle, useTheme } from "../deck/Deck";
@@ -312,7 +313,7 @@ export function Editor() {
   }, []);
 
   document.title = t("editor.dashhub_editor");
-  if (!d) return <div class="boot">{t("editor.loading_your_setup")}</div>;
+  if (!d) return <Boot text={t("editor.loading_your_setup")} />;
   const page = currentPage()!;
   const widget = findWidget(d, selected.value);
   const status = { saved: t("editor.saved"), saving: t("editor.saving"), error: t("editor.not_saved") }[saving.value];
@@ -320,7 +321,7 @@ export function Editor() {
   return (
     <div class="ed">
       <header class="ed-top">
-        <span class="brand">DashHub</span>
+        <span class="brand"><Logo size={24} />DashHub</span>
         <nav class="pagetabs" aria-label={t("editor.pages")}>
           {d.pages.map((p, i) => (
             <button type="button" key={p.id} class={`pagetab${i === pageIndex.value ? " on" : ""}`} aria-current={i === pageIndex.value ? "page" : undefined}

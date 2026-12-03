@@ -85,7 +85,7 @@ export function Connection() {
               <button type="button" key={d.ip} class={`chip${hub === d.ip ? " on" : ""}`} onClick={() => setHub(d.ip)}>{d.name} · {d.ip}</button>
             ))}</span>
           : <span class="hint">{t("setup.no_cast_device_found_check_that")}</span>)}
-        <span class="hint">{t("setup.this_device_can_always_use_the")}</span>
+        <span class="hint">{t("setup.this_device_can_always_use_the")} {t("setup.give_it_a_fixed_address_in")}</span>
       </div>
       <div class="field">
         <span class="label">{t("setup.this_pcs_address")}</span>
@@ -110,6 +110,7 @@ export function Connection() {
       <span class="hint">{t("access.only_devices_you_allow")}</span>
       <WebAddress view={view} detected={net?.detected} />
       <AccessList settings={s} live={live} onSave={save} />
+      <span class="hint">{t("access.dashhub_recognizes_devices_by_their_ip")}</span>
       {view.managed && (
         <div class="field inline">
           <span class="label">{t("setup.start_dashhub_when_you_sign_in")}</span>

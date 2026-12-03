@@ -90,9 +90,36 @@ button {
 .boot {
   position: fixed;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  background: var(--ground);
   color: var(--text-2);
+}
+
+.boot-text {
+  margin: 0;
+  font-size: 15px;
+  animation: boot-text 520ms var(--ease) 760ms both;
+}
+
+@keyframes boot-text {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.deck-enter {
+  animation: deck-enter 420ms var(--ease) backwards;
+}
+
+@keyframes deck-enter {
+  from {
+    opacity: 0;
+  }
 }
 
 .rail {

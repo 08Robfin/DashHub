@@ -24,35 +24,6 @@
   font-weight: 600;
 }
 
-.su-logo {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  width: 28px;
-  height: 28px;
-  padding: 6px 6px 6px 7px;
-  border-radius: 8px;
-  background: var(--accent);
-}
-
-.su-logo i {
-  width: 4px;
-  border-radius: 2px;
-  background: var(--on-accent);
-}
-
-.su-logo i:nth-child(1) {
-  height: 55%;
-}
-
-.su-logo i:nth-child(2) {
-  height: 100%;
-}
-
-.su-logo i:nth-child(3) {
-  height: 40%;
-}
-
 .su-rail ol {
   display: flex;
   flex-direction: column;
@@ -587,4 +558,24 @@ button.su-key:active:not(:disabled) {
 
 .su-step .access-address {
   max-width: 560px;
+}
+
+.su-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 64ch;
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--tile);
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.su-note .icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--text);
 }

@@ -2,6 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { lang, t } from "../core/i18n";
 import { Icon } from "../core/icons";
+import { Boot, Logo } from "../core/logo";
 import {
   castTo, checkPort, discoverDevices, getNetwork, getSettings, restartAndOpen, saveSettings,
   type CastDevice, type Network, type SettingsView,
@@ -38,6 +39,10 @@ function Choice(props: { on?: boolean; icon?: string; mark?: string; title: stri
       {props.hint && <span class="su-key-hint">{props.hint}</span>}
     </button>
   );
+}
+
+function FixedNote({ text }: { text: string }) {
+  return <p class="su-note"><Icon name="wifi" size={16} /><span>{text}</span></p>;
 }
 
 function Link({ href, children }: { href: string; children: ComponentChildren }) {
@@ -100,6 +105,7 @@ function ThisPc({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void
         <Choice on={pcIp === "auto"} icon="monitor" title={net?.detected ?? "…"} hint={t("setup.automatic")} onClick={() => setPcIp("auto")} />
         {others.map((i) => <Choice key={i.ip} on={pcIp === i.ip} icon="plug" title={i.ip} hint={i.name} onClick={() => setPcIp(i.ip)} />)}
       </div>
+      <FixedNote text={t("setup.if_you_can_give_this_pc")} />
       <h2>{t("setup.port")}</h2>
       <div class="su-row">
         <input class="su-port" inputMode="numeric" aria-label={t("setup.port")} value={port} onInput={(e) => setPort(e.currentTarget.value.replace(/\D/g, ""))} />
@@ -176,6 +182,7 @@ function CastPick({ ctx, ip, setIp }: { ctx: Ctx; ip: string; setIp: (ip: string
       </div>
       {test === "ok" && <p class="su-ok"><Icon name="check" size={16} />{t("setup.the_page_is_showing_on_your")}</p>}
       {test === "fail" && <p class="su-hint warn">{t("setup.the_device_didnt_answer_check_that")}</p>}
+      <FixedNote text={t("setup.do_the_same_for_the_cast")} />
     </>
   );
 }
@@ -194,6 +201,7 @@ function BrowserPick({ ctx }: { ctx: Ctx }) {
       <h2>{t("access.who_can_use_it")}</h2>
       <p class="su-hint su-hint-top">{t("access.only_devices_you_allow")}</p>
       <AccessList settings={s} live={live} onSave={(patch) => save(patch, ctx)} />
+      <FixedNote text={t("access.dashhub_recognizes_devices_by_their_ip")} />
     </>
   );
 }
@@ -385,7 +393,7 @@ export function Setup() {
   }, []);
   void lang.value;
   document.title = t("setup.welcome_to_dashhub");
-  if (!view) return <div class="boot">{t("editor.loading")}</div>;
+  if (!view) return <Boot text={t("editor.loading")} />;
 
   const step = STEPS[index];
   const go = (s: Step) => { setError(null); pending.current = null; setIndex(STEPS.indexOf(s)); };
@@ -419,7 +427,7 @@ export function Setup() {
   return (
     <div class="ed su">
       <nav class="su-rail" aria-label={t("setup.steps")}>
-        <div class="su-brand"><span class="su-logo" aria-hidden="true"><i /><i /><i /></span>DashHub</div>
+        <div class="su-brand"><Logo size={30} intro />DashHub</div>
         <ol>
           {STEPS.map((s, i) => (
             <li key={s}>

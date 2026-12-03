@@ -96,5 +96,8 @@
   "setup.display_only_ip": "No touch, {ip}",
   "setup.whole_network": "Whole network",
   "setup.open_on_ip": "Open on {ip}",
-  "setup.a_device_allowed_to_view": "A device allowed to view sees the pages but can't press anything. Everything stays on your network."
+  "setup.a_device_allowed_to_view": "A device allowed to view sees the pages but can't press anything. Everything stays on your network.",
+  "setup.if_you_can_give_this_pc": "If you can, give this PC a fixed address. In your internet router's settings, look for “DHCP reservation” or “static lease” and assign an address to the PC. Otherwise it can change when the router restarts.",
+  "setup.do_the_same_for_the_cast": "Do the same for the Cast device, especially a Nest Hub: with a fixed address in your router, DashHub finds it every time.",
+  "setup.give_it_a_fixed_address_in": "Give it a fixed address in your router's settings, so DashHub always finds it."
 }

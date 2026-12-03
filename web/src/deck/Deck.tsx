@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
+import { Boot } from "../core/logo";
 import { test } from "../core/logic";
 import { TEXT_SIZES, widgetFor } from "../core/registry";
 import { Approval } from "../widgets/Approval";
@@ -11,6 +12,8 @@ import {
 } from "../core/store";
 
 type Box = { x: number; y: number; w: number; h: number };
+
+const INTRO_MS = 1500;
 
 export function place(b: Box) {
   return { gridColumn: `${b.x + 1} / span ${b.w}`, gridRow: `${b.y + 1} / span ${b.h}` };
@@ -209,7 +212,12 @@ export function Deck() {
   const swipe = useRef<{ x: number; y: number; on: boolean } | null>(null);
   useTheme(d);
   const dim = useIdle(d?.idle.seconds ?? 0, !editing.value);
-  if (!d) return <div class="boot">{t("hub.connecting_to_pc")}</div>;
+  const [intro, setIntro] = useState(true);
+  useEffect(() => {
+    const id = setTimeout(() => setIntro(false), INTRO_MS);
+    return () => clearTimeout(id);
+  }, []);
+  if (!d || intro) return <Boot text={t("hub.connecting_to_pc")} />;
 
   const count = d.pages.length;
   const index = Math.min(pageIndex.value, count - 1);
@@ -221,7 +229,7 @@ export function Deck() {
   };
 
   return (
-    <div class="deck">
+    <div class="deck deck-enter">
       <nav class="rail" aria-label={t("editor.pages")}>
         {d.pages.map((p, i) => (
           <button key={p.id} class={`rail-btn${i === index ? " on" : ""}`} aria-label={p.name} aria-current={i === index ? "page" : undefined}

@@ -96,5 +96,8 @@
   "setup.display_only_ip": "Sans tactile, {ip}",
   "setup.whole_network": "Tout le réseau",
   "setup.open_on_ip": "Ouvert sur {ip}",
-  "setup.a_device_allowed_to_view": "Un appareil autorisé à afficher voit les pages sans pouvoir appuyer dessus. Tout reste sur ton réseau."
+  "setup.a_device_allowed_to_view": "Un appareil autorisé à afficher voit les pages sans pouvoir appuyer dessus. Tout reste sur ton réseau.",
+  "setup.if_you_can_give_this_pc": "Si tu peux, donne une adresse fixe à ce PC. Dans les réglages de ta box internet, cherche « bail DHCP statique » ou « réservation d'adresse IP » et attribue une adresse au PC. Sans ça, elle peut changer quand la box redémarre.",
+  "setup.do_the_same_for_the_cast": "Fais pareil pour l'appareil Cast, surtout un Nest Hub: avec une adresse fixe dans ta box, DashHub le retrouve à chaque fois.",
+  "setup.give_it_a_fixed_address_in": "Donne-lui une adresse fixe dans les réglages de ta box, pour que DashHub le retrouve toujours."
 }

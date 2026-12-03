@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/media/logo.svg" alt="" width="112">
+</p>
+
 <h1 align="center">DashHub</h1>
 
 <p align="center">
@@ -11,7 +15,6 @@
 </p>
 
 DashHub runs on your PC and shows a grid of widgets on another screen over your local network. That screen can be a Nest Hub or another Google Cast device, or a browser on a tablet, a phone or a second computer. You build the pages yourself in a desktop editor: drag a widget in, resize it, wire a button to a hotkey or an app, and the screen updates while you edit. Everything stays on your network, and no account is needed. The only data that leaves the PC is what an integration needs, listed under Privacy below.
-
 
 ## What it does
 
@@ -72,11 +75,11 @@ Your settings and pages are stored in `%APPDATA%\com.dashhub.desktop` on Windows
 
 ### Platforms
 
-| | Windows | Linux | macOS |
-|---|---|---|---|
-| Hub, pages, editor, weather, HTTP, Discord, AI agents | yes | yes | yes |
-| Apps, keyboard, mouse, PC sound, now playing, notifications, batteries | yes | yes | no |
-| SteelSeries | Sonar, through SteelSeries GG | Arctis headsets, through Arctis Sound Manager or directly | no |
+|                                                                        | Windows                       | Linux                                                     | macOS |
+| ---------------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------- | ----- |
+| Hub, pages, editor, weather, HTTP, Discord, AI agents                  | yes                           | yes                                                       | yes   |
+| Apps, keyboard, mouse, PC sound, now playing, notifications, batteries | yes                           | yes                                                       | no    |
+| SteelSeries                                                            | Sonar, through SteelSeries GG | Arctis headsets, through Arctis Sound Manager or directly | no    |
 
 On Linux, each integration uses the desktop's own services: PipeWire, MPRIS, UPower, logind, KDE or GNOME. [docs/LINUX.md](docs/LINUX.md) lists them, with the install steps.
 
@@ -86,13 +89,13 @@ DashHub was designed on a first-generation Nest Hub: a 1024 × 600 touch screen.
 
 **Google Cast displays with touch.** DashHub casts the page with DashCast, and you use it with your fingers.
 
-| Device | Status |
-|---|---|
-| Google Nest Hub (1st gen) | Tested every day with DashHub |
-| Google Nest Hub (2nd gen) | Same Cast software as the first one. Should behave the same, not tested here |
-| Google Nest Hub Max | Shows web pages with touch, reported by others. Not tested here |
-| Lenovo Smart Display 7 and 10 | Touch works on cast pages, reported by Home Assistant users. Not tested here |
-| Lenovo Smart Display 8, JBL Link View, LG XBOOM AI ThinQ WK9 | Google Assistant displays built on the same platform. Nobody has reported a test yet. No longer sold |
+| Device                                                       | Status                                                                                |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| Google Nest Hub (1st gen)                                    | Tested every day with DashHub                                                         |
+| Google Nest Hub (2nd gen)                                    | Same Cast software as the first one. Should behave the same, not tested here          |
+| Google Nest Hub Max                                          | Shows web pages with touch, reported by others. Not tested here                       |
+| Lenovo Smart Display 7 and 10                                | Touch works on cast pages, reported by Home Assistant users. Not tested here          |
+| Lenovo Smart Display 8, JBL Link View, LG XBOOM AI ThinQ WK9 | Google Assistant displays built on the same platform. Nobody has reported a test yet. |
 
 **Google Cast devices without touch.** The page shows, and you watch it: a clock, your music, notifications, agent sessions. Use the PC or another screen for the buttons. This covers the Chromecast with a screen attached, Chromecast with Google TV, Google TV Streamer, and TVs with Chromecast built in (Google TV and Android TV sets from Sony, TCL, Philips and others). Speakers such as the Nest Mini, Nest Audio and Google Home have no screen and can't show anything.
 
@@ -125,18 +128,18 @@ The ID, secret and token stay on your PC.
 
 Install the hooks in the **AI agents** step of the first run, or later in **Editor → Extensions → AI agents**. Each agent has its own card that shows the state of its hooks and lets you install, update or remove them. DashHub backs up every settings file before it changes it.
 
-| Agent | File changed | Permissions from DashHub |
-|---|---|---|
-| Claude Code | `~/.claude/settings.json` | yes |
-| Codex | `~/.codex/hooks.json` | yes |
-| GitHub Copilot CLI | `~/.copilot/hooks/dashhub.json` | yes |
-| Muse Code | `~/.config/muse/settings.json` | yes |
-| OpenCode | `~/.config/opencode/plugins/dashhub.js` | yes |
-| Gemini CLI | `~/.gemini/settings.json` | no, tracking only |
-| Cursor | `~/.cursor/hooks.json` | no, tracking only |
-| Antigravity | `~/.gemini/config/hooks.json` (group `dashhub`) | no, tracking only |
-| Amp | `~/.config/amp/plugins/dashhub.ts` | no, tracking only |
-| Hermes Agent | `~/.hermes/plugins/dashhub/` | no, tracking only |
+| Agent              | File changed                                    | Permissions from DashHub |
+| ------------------ | ----------------------------------------------- | ------------------------ |
+| Claude Code        | `~/.claude/settings.json`                       | yes                      |
+| Codex              | `~/.codex/hooks.json`                           | yes                      |
+| GitHub Copilot CLI | `~/.copilot/hooks/dashhub.json`                 | yes                      |
+| Muse Code          | `~/.config/muse/settings.json`                  | yes                      |
+| OpenCode           | `~/.config/opencode/plugins/dashhub.js`         | yes                      |
+| Gemini CLI         | `~/.gemini/settings.json`                       | no, tracking only        |
+| Cursor             | `~/.cursor/hooks.json`                          | no, tracking only        |
+| Antigravity        | `~/.gemini/config/hooks.json` (group `dashhub`) | no, tracking only        |
+| Amp                | `~/.config/amp/plugins/dashhub.ts`              | no, tracking only        |
+| Hermes Agent       | `~/.hermes/plugins/dashhub/`                    | no, tracking only        |
 
 After that, open a new Claude Code session, approve the Codex hook in `/hooks` (CLI) or **Settings → Hooks** (desktop app), turn on the Hermes extension with `hermes plugins enable dashhub`, and restart the other agents.
 
