@@ -1,16 +1,16 @@
-import datetime as dt
 import json
 import re
+import sys
 import time
 
 from aiohttp import web
-from winsdk.windows.media.control import (
-    GlobalSystemMediaTransportControlsSessionManager as MediaManager,
-    GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
-)
-from winsdk.windows.storage.streams import Buffer, InputStreamOptions
 
 from dashhub.api import Plugin, action, field
+
+if sys.platform == "win32":
+    from .gsmtc import Backend
+else:
+    from .mpris import Backend
 
 
 def _unquote(value):
@@ -81,39 +81,29 @@ class Media(Plugin):
     ]
 
     async def start(self):
-        self.manager = None
+        self.backend = Backend() if sys.platform == "win32" else Backend(self.http)
         self.last = {}
         self.sent_at = 0
         self.lyrics_cache = {}
 
-    async def _session(self):
-        if self.manager is None:
-            self.manager = await MediaManager.request_async()
-        prefer = (self.config.get("prefer") or "").lower()
-        sessions = list(self.manager.get_sessions())
-        chosen = [s for s in sessions if prefer and prefer in s.source_app_user_model_id.lower()]
-        return chosen[0] if chosen else self.manager.get_current_session()
+    @property
+    def prefer(self):
+        return self.config.get("prefer") or ""
 
     async def poll(self):
         try:
             return await self._read()
         except OSError:
-            self.manager = None
+            self.backend.reset()
             raise
 
     async def _read(self):
-        s = await self._session()
-        if s is None:
+        found = await self.backend.read(self.prefer)
+        if found is None:
             state = {"has": False}
         else:
-            p = await s.try_get_media_properties_async()
-            t = s.get_timeline_properties()
-            playing = s.get_playback_info().playback_status == Status.PLAYING
-            pos = t.position.total_seconds()
-            if playing:
-                pos += (dt.datetime.now(dt.timezone.utc) - t.last_updated_time).total_seconds()
-            dur = t.end_time.total_seconds()
-            state = {"has": True, "title": p.title, "artist": p.artist, "playing": playing, "at": round(time.time(), 2),
+            pos, dur = found["pos"], found["dur"]
+            state = {"has": True, "title": found["title"], "artist": found["artist"], "playing": found["playing"], "at": round(time.time(), 2),
                      "ambient": bool(self.config.get("ambient")), "offset": float(self.config.get("offset") or 0),
                      "pos": round(min(pos, dur) if dur else pos, 1), "dur": round(dur, 1)}
         old = self.last
@@ -126,14 +116,11 @@ class Media(Plugin):
         return state
 
     async def art(self, _req):
-        s = await self._session()
-        p = s and await s.try_get_media_properties_async()
-        if not p or p.thumbnail is None:
+        found = await self.backend.art(self.prefer)
+        if not found:
             raise web.HTTPNotFound()
-        stream = await p.thumbnail.open_read_async()
-        buf = Buffer(stream.size)
-        await stream.read_async(buf, buf.capacity, InputStreamOptions.READ_AHEAD)
-        return web.Response(body=bytes(memoryview(buf)), content_type="image/png", headers={"Cache-Control": "max-age=3600"})
+        data, kind = found
+        return web.Response(body=data, content_type=kind, headers={"Cache-Control": "max-age=3600"})
 
     async def lyrics(self, _req):
         m = self.last
@@ -182,24 +169,16 @@ class Media(Plugin):
 
     @action("toggle", "media.play_or_pause", icon="play", icon_on="pause", short="media.play", active="media.playing")
     async def toggle(self):
-        s = await self._session()
-        if s:
-            await s.try_toggle_play_pause_async()
+        await self.backend.toggle(self.prefer)
 
     @action("next", "media.next_track", icon="next", short="media.next_text")
     async def next(self):
-        s = await self._session()
-        if s:
-            await s.try_skip_next_async()
+        await self.backend.next(self.prefer)
 
     @action("prev", "media.previous_track", icon="prev", short="media.previous")
     async def prev(self):
-        s = await self._session()
-        if s:
-            await s.try_skip_previous_async()
+        await self.backend.prev(self.prefer)
 
     @action("seek", "media.go_to_a_position", icon="clock", fields=[field("pos", "media.position_in_seconds", kind="number", default=0)])
     async def seek(self, pos=0):
-        s = await self._session()
-        if s:
-            await s.try_change_playback_position_async(int(max(float(pos), 0) * 10_000_000))
+        await self.backend.seek(self.prefer, pos)

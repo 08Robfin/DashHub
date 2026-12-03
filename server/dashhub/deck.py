@@ -1,4 +1,5 @@
 import os
+import sys
 import uuid
 
 from . import i18n
@@ -14,7 +15,7 @@ def new_id():
 def load():
     cfg = read_json(FILE, None)
     if not cfg:
-        cfg = default()
+        cfg = default(sonar=False)
         save(cfg)
     return clean(cfg)
 
@@ -75,7 +76,20 @@ def all_actions(cfg):
         yield from walk(auto.get("actions"))
 
 
-def default():
+WINDOWS = sys.platform == "win32"
+
+
+def desktop(*ids):
+    if WINDOWS:
+        return None, ""
+    from . import xdg
+
+    path = xdg.find_desktop(*ids)
+    entry = xdg.read_entry(path) if path else None
+    return (path, xdg.process_from_entry(entry)) if entry else (None, "")
+
+
+def default(sonar=False):
     start = os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "Microsoft", "Windows", "Start Menu", "Programs")
     user = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs")
 
@@ -89,7 +103,7 @@ def default():
         return w("button", x, y, width, height, label=label, icon=icon, actions=[action], **extra)
 
     def app(x, y, label, icon, shortcut, process, width=2, height=2):
-        if not os.path.isfile(shortcut):
+        if not shortcut or not os.path.isfile(shortcut):
             return None
         return key(x, y, label, icon, {"do": "windows.app", "path": shortcut, "process": process, "mode": "open"}, width, height)
 
@@ -136,9 +150,11 @@ def default():
 
     def capture(x, y, width=2, height=2):
         return w("button", x, y, width, height, label="core.screenshot", icon="camera", actions=[{"do": "windows.screenshot"}],
-                 holdActions=[{"do": "keyboard.hotkey", "keys": "win+printscreen"}])
+                 holdActions=[{"do": "keyboard.hotkey", "keys": "win+printscreen" if WINDOWS else "printscreen"}])
 
     def game_bar(x, y):
+        if not WINDOWS:
+            return pc_sound(x, y)
         return w("button", x, y, 2, 2, label="core.game_bar", icon="layers", actions=[{"do": "keyboard.hotkey", "keys": "win+g"}],
                  holdActions=[{"do": "keyboard.hotkey", "keys": "win+alt+g"}])
 
@@ -150,14 +166,29 @@ def default():
         return w("button", x, y, 4, 2, label=label, icon=icon, actions=[], holdActions=[{"do": "windows.power", "what": what}])
 
     def terminal(x, y):
-        return key(x, y, "core.terminal", "terminal", {"do": "windows.open", "target": "wt.exe"})
+        if WINDOWS:
+            return key(x, y, "core.terminal", "terminal", {"do": "windows.open", "target": "wt.exe"})
+        found = desktop("org.kde.konsole.desktop", "org.gnome.Console.desktop", "org.gnome.Terminal.desktop", "kitty.desktop",
+                        "Alacritty.desktop", "com.mitchellh.ghostty.desktop", "org.wezfurlong.wezterm.desktop", "xfce4-terminal.desktop")
+        return app(x, y, "core.terminal", "terminal", *found)
 
     def discord_volume(x, y, width, height):
         return w("slider", x, y, width, height, control="discord.output", label="core.discord", icon="headphones")
 
-    steam = (os.path.join(start, "Steam", "Steam.lnk"), "Steam.exe")
-    code = (os.path.join(start, "Visual Studio Code", "Visual Studio Code.lnk"), "Code.exe")
-    brave = (os.path.join(start, "Brave.lnk"), "brave.exe")
+    def discord_mic(x, y, width, height):
+        return w("slider", x, y, width, height, control="discord.input", label="core.mic", icon="mic")
+
+    def pc_volume(x, y, width, height):
+        return w("slider", x, y, width, height, control="windows.volume", label="core.pc_sound", icon="volume")
+
+    if WINDOWS:
+        steam = (os.path.join(start, "Steam", "Steam.lnk"), "Steam.exe")
+        code = (os.path.join(start, "Visual Studio Code", "Visual Studio Code.lnk"), "Code.exe")
+        brave = (os.path.join(start, "Brave.lnk"), "brave.exe")
+    else:
+        steam = desktop("steam.desktop", "com.valvesoftware.Steam.desktop")
+        code = desktop("code.desktop", "com.microsoft.VSCode.desktop", "visual-studio-code.desktop", "code-oss.desktop", "codium.desktop")
+        brave = desktop("brave-browser.desktop", "brave.desktop", "com.brave.Browser.desktop")
 
     home = [
         w("clock", 0, 0, 6, 3),
@@ -174,19 +205,19 @@ def default():
         w("discord.channel", 5, 0, 6, 6),
         w("media.player", 11, 0, 5, 6),
         mic(0, 6), headset(2, 6), leave(4, 6),
-        slider(5, 6, "game", "core.game", "gamepad", 6, 2),
-        slider(11, 6, "chatCapture", "core.mic", "mic", 5, 2),
+        slider(5, 6, "game", "core.game", "gamepad", 6, 2) if sonar else pc_volume(5, 6, 6, 2),
+        slider(11, 6, "chatCapture", "core.mic", "mic", 5, 2) if sonar else discord_mic(11, 6, 5, 2),
         app(0, 8, "Steam", "gamepad", *steam),
         game_bar(2, 8),
         capture(4, 8, width=1),
-        slider(5, 8, "chatRender", "core.chat", "chat", 6, 2),
+        slider(5, 8, "chatRender", "core.chat", "chat", 6, 2) if sonar else discord_volume(5, 8, 6, 2),
         w("battery.list", 11, 8, 2, 2),
         w("clock", 13, 8, 3, 2),
     ]
     music = [
         w("media.player", 0, 0, 7, 10, design="cover"),
         w("media.lyrics", 7, 0, 9, 6),
-        slider(7, 6, "media", "core.media", "music", 9, 2),
+        slider(7, 6, "media", "core.media", "music", 9, 2) if sonar else pc_volume(7, 6, 9, 2),
         w("clock", 7, 8, 5, 2),
         mic(12, 8), headset(14, 8),
     ]
@@ -213,11 +244,18 @@ def default():
         sonar_mute(10, 4, "master", "core.headset", "headphones", "headphones-off", "core.headset_off"),
         sonar_mute(12, 4, "chatCapture", "core.mic", "mic", "mic-off", "core.mic_off", mix="both"),
         headset(14, 4),
-        w("slider", 10, 6, 6, 2, control="windows.volume", label="core.pc_sound", icon="volume"),
+        pc_volume(10, 6, 6, 2),
         discord_volume(10, 8, 6, 2),
+    ] if sonar else [
+        pc_volume(0, 0, 2, 10),
+        discord_volume(2, 0, 2, 10),
+        discord_mic(4, 0, 2, 10),
+        w("media.player", 6, 0, 10, 8),
+        pc_sound(6, 8), mic(8, 8), headset(10, 8),
+        w("clock", 12, 8, 4, 2),
     ]
     pc = [
-        w("slider", 0, 0, 2, 6, control="windows.volume", label="core.pc_sound", icon="volume"),
+        pc_volume(0, 0, 2, 6),
         key(2, 0, "core.lock", "lock", {"do": "windows.lock"}),
         key(4, 0, "core.sleep", "moon", {"do": "windows.sleep"}),
         key(6, 0, "core.screen_off_2", "monitor", {"do": "windows.screen_off"}),

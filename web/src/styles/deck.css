@@ -10,11 +10,11 @@
   --danger: oklch(40% 0.13 25);
   --on-danger: #f3dcdc;
   transition: --accent-raw 1400ms ease;
-  --ground: color-mix(in oklch, var(--accent) 8%, #050506);
-  --shell: color-mix(in oklch, var(--accent) 16%, #0d0d0e);
-  --tile: color-mix(in oklch, var(--accent) 9%, #171718);
-  --raise: color-mix(in oklch, var(--accent) 11%, #242426);
-  --line: color-mix(in oklch, var(--accent) 16%, #323235);
+  --ground: color-mix(in oklab, var(--accent) 8%, #050506);
+  --shell: color-mix(in oklab, var(--accent) 16%, #0d0d0e);
+  --tile: color-mix(in oklab, var(--accent) 9%, #171718);
+  --raise: color-mix(in oklab, var(--accent) 11%, #242426);
+  --line: color-mix(in oklab, var(--accent) 16%, #323235);
   --text: #d8d0cd;
   --text-2: #a0978f;
   --on-accent: #f1e7e4;
@@ -224,7 +224,7 @@ button {
   width: min(78cqmin, 92px);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: conic-gradient(var(--accent-hi) var(--p), color-mix(in oklch, var(--text) 14%, transparent) 0);
+  background: conic-gradient(var(--accent-hi) var(--p), color-mix(in oklab, var(--text) 14%, transparent) 0);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
   opacity: 0;
@@ -240,7 +240,7 @@ button {
 .ember {
   position: absolute;
   inset: 0;
-  background: color-mix(in oklch, var(--accent-hi) 30%, transparent);
+  background: color-mix(in oklab, var(--accent-hi) 30%, transparent);
   opacity: 0;
   pointer-events: none;
 }
@@ -287,7 +287,7 @@ button {
 
 .slider-fill {
   position: absolute;
-  background: color-mix(in oklch, var(--accent) 62%, var(--tile));
+  background: color-mix(in oklab, var(--accent) 62%, var(--tile));
   transition: width 90ms var(--ease), height 90ms var(--ease), background 180ms var(--ease);
 }
 
@@ -424,7 +424,7 @@ button {
 .slider-rail-fill {
   position: absolute;
   border-radius: inherit;
-  background: color-mix(in oklch, var(--accent) 62%, var(--tile));
+  background: color-mix(in oklab, var(--accent) 62%, var(--tile));
   transition: width 90ms var(--ease), height 90ms var(--ease), background 180ms var(--ease);
 }
 
@@ -516,20 +516,20 @@ button {
 }
 
 .slider.d-glass {
-  background: linear-gradient(color-mix(in oklch, var(--accent-hi) 12%, transparent), transparent 65%);
+  background: linear-gradient(color-mix(in oklab, var(--accent-hi) 12%, transparent), transparent 65%);
 }
 
 .slider.d-glass .slider-rail {
   --rt: 16px;
-  background: color-mix(in oklch, var(--accent) 6%, #1c1c1e);
+  background: color-mix(in oklab, var(--accent) 6%, #1c1c1e);
 }
 
 .slider.d-glass .slider-rail-fill {
-  background: linear-gradient(to top, color-mix(in oklch, var(--accent) 62%, var(--tile)), var(--accent-hi));
+  background: linear-gradient(to top, color-mix(in oklab, var(--accent) 62%, var(--tile)), var(--accent-hi));
 }
 
 .slider.d-glass .slider-knob {
-  outline: 4px solid color-mix(in oklch, var(--accent-hi) 30%, transparent);
+  outline: 4px solid color-mix(in oklab, var(--accent-hi) 30%, transparent);
 }
 
 .slider.d-glass .slider-rail::before,
@@ -1194,7 +1194,7 @@ button {
 }
 
 .graph-area {
-  fill: color-mix(in oklch, var(--accent) 55%, transparent);
+  fill: color-mix(in oklab, var(--accent) 55%, transparent);
 }
 
 .graph-line {

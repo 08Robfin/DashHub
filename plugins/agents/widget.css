@@ -152,7 +152,7 @@
 .ag > li.approval .ag-x:active,
 .ag > li.waiting .ag-x:active,
 .ag > li.error .ag-x:active {
-  background: color-mix(in oklch, var(--on-accent) 18%, transparent);
+  background: color-mix(in oklab, var(--on-accent) 18%, transparent);
 }
 
 .ag-item.ended .ag-dot {
@@ -373,8 +373,8 @@
 }
 
 .as {
-  --plus: color-mix(in oklch, oklch(from var(--accent-hi) clamp(0.68, l, 0.8) clamp(0.09, c, 0.14) 150) 82%, var(--accent-hi));
-  --minus: color-mix(in oklch, oklch(from var(--accent-hi) clamp(0.62, l, 0.74) clamp(0.1, c, 0.15) 22) 82%, var(--accent-hi));
+  --plus: color-mix(in oklab, oklch(from var(--accent-hi) clamp(0.68, l, 0.8) clamp(0.09, c, 0.14) 150) 82%, var(--accent-hi));
+  --minus: color-mix(in oklab, oklch(from var(--accent-hi) clamp(0.62, l, 0.74) clamp(0.1, c, 0.15) 22) 82%, var(--accent-hi));
 }
 
 .as-counts {
@@ -512,7 +512,7 @@
 }
 
 .as-edit.on .as-blocks i {
-  background: color-mix(in oklch, var(--on-accent) 22%, transparent);
+  background: color-mix(in oklab, var(--on-accent) 22%, transparent);
 }
 
 .as-edit.on .as-blocks i.a,
@@ -584,7 +584,7 @@
 
 .as-n {
   padding-right: 12px;
-  color: color-mix(in oklch, var(--text-2) 70%, var(--tile));
+  color: color-mix(in oklab, var(--text-2) 70%, var(--tile));
   font-variant-numeric: tabular-nums;
   text-align: right;
   user-select: none;
@@ -600,7 +600,7 @@
 }
 
 .as-line.add {
-  background: color-mix(in oklch, var(--plus) 14%, transparent);
+  background: color-mix(in oklab, var(--plus) 14%, transparent);
 }
 
 .as-line.add .as-n {
@@ -608,7 +608,7 @@
 }
 
 .as-line.del {
-  background: color-mix(in oklch, var(--minus) 13%, transparent);
+  background: color-mix(in oklab, var(--minus) 13%, transparent);
 }
 
 .as-line.del .as-n {
@@ -616,7 +616,7 @@
 }
 
 .as-line.del .as-src {
-  color: color-mix(in oklch, var(--text) 80%, var(--minus));
+  color: color-mix(in oklab, var(--text) 80%, var(--minus));
 }
 
 .as-line.hunk {

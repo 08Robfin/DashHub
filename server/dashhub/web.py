@@ -18,7 +18,18 @@ from .paths import ICONS, LOG, WEB, free_port, load_settings, local_ip, port_fre
 
 if sys.platform == "win32":
     from .builtin.windows import app_icon, browse_program, installed_apps, process_list, running_apps
+
+    def process_for(path):
+        return os.path.basename(path) if path and path.lower().endswith(".exe") else ""
+elif sys.platform.startswith("linux"):
+    from .builtin.linux import app_icon, browse_program, installed_apps, process_list, process_of, running_apps
+
+    def process_for(path):
+        return process_of(path) if path else ""
 else:
+    def process_for(_):
+        return ""
+
     def app_icon(*_):
         return None
 
@@ -260,12 +271,15 @@ async def put_settings(req):
             patch[key] = bool(body[key])
     if errors:
         return web.json_response({"errors": errors}, status=400)
+    first_run = not raw_settings()["onboarded"]
     saved = save_settings(patch)
+    host = _host(req)
     if "language" in patch:
         i18n.set_language(saved["language"])
-        if not saved["onboarded"]:
-            _host(req).set_deck(deck.default())
-        _host(req).publish("manifest", {})
+    if first_run and ("language" in patch or saved["onboarded"]):
+        host.set_deck(deck.default(sonar=host.working("sonar")))
+    if "language" in patch:
+        host.publish("manifest", {})
     if "hub_ip" in patch and patch["hub_ip"] != running["hub_ip"]:
         running["hub_ip"] = patch["hub_ip"]
         app["cast"].stop()
@@ -405,7 +419,8 @@ async def app_icon_route(req):
     data = await asyncio.to_thread(app_icon, req.query.get("path", ""), req.query.get("process", ""))
     if not data:
         raise web.HTTPNotFound()
-    return web.Response(body=data, content_type="image/png", headers={"Cache-Control": "max-age=86400"})
+    kind = "image/svg+xml" if b"<svg" in data[:2048] else "image/jpeg" if data[:3] == b"\xff\xd8\xff" else "image/png"
+    return web.Response(body=data, content_type=kind, headers={"Cache-Control": "max-age=86400"})
 
 
 @routes.get("/api/admin/processes")
@@ -416,7 +431,7 @@ async def processes(_):
 @routes.post("/api/admin/browse")
 async def browse(_):
     path = await asyncio.to_thread(browse_program)
-    return web.json_response({"path": path, "process": os.path.basename(path) if path and path.lower().endswith(".exe") else ""})
+    return web.json_response({"path": path, "process": await asyncio.to_thread(process_for, path)})
 
 
 @routes.get("/api/admin/icons")

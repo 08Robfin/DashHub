@@ -17,6 +17,23 @@ def watch(on_event):
     _listener = on_event
     if sys.platform == "win32" and not started:
         threading.Thread(target=_pump, daemon=True, name="power").start()
+    elif sys.platform.startswith("linux"):
+        import asyncio
+
+        asyncio.get_running_loop().create_task(_logind())
+
+
+async def _logind():
+    from . import dbus
+
+    def signal(member, body):
+        if member in ("PrepareForSleep", "PrepareForShutdown") and body:
+            _emit("sleep" if body[0] else "wake")
+
+    try:
+        await dbus.on_signal("type='signal',sender='org.freedesktop.login1',interface='org.freedesktop.login1.Manager'", signal, system=True)
+    except Exception as e:
+        print(f"logind indisponible: {e!r}", flush=True)
 
 
 def _emit(event):

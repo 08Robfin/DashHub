@@ -36,7 +36,7 @@ Tap a session to open its log. Every file the agent touches shows up with a live
 - **Now playing:** cover art, controls and lyrics synced word by word when they're available. Works with Spotify and your browser.
 - **Mixing:** SteelSeries Sonar channel volumes and mutes, Windows volume and Discord output, as faders or buttons.
 - **Your PC:** open and close apps, lock, sleep, turn the screen off, run commands, and watch CPU, RAM, GPU, disk and network load.
-- **Notifications:** Windows notifications, with a short banner and a list you can filter by app.
+- **Notifications:** Windows or Linux desktop notifications, with a short banner and a list you can filter by app.
 - **Batteries:** Bluetooth devices, Logitech G HUB, Xbox controllers and PS5 controllers.
 - **Weather:** current conditions and an hourly forecast.
 
@@ -52,7 +52,7 @@ Every integration lives in its own extension folder, and you turn each one on or
 
 ## Get started
 
-Download the latest installer from the Releases page: `DashHub_x.y.z_x64-setup.exe` for Windows. It installs for your account only, without admin rights. macOS and Linux builds exist too, with fewer integrations.
+Download the latest installer from the Releases page: `DashHub_x.y.z_x64-setup.exe` for Windows. It installs for your account only, without admin rights. Linux gets a `.deb`, a `.rpm` and an AppImage, set up as described in [docs/LINUX.md](docs/LINUX.md). A macOS build exists too, with fewer integrations.
 
 On first launch, an assistant walks you through:
 
@@ -67,14 +67,17 @@ You can skip any step and change it later in the editor's **Settings**.
 
 DashHub lives in the notification area. Closing the window doesn't stop it, so the Hub keeps working. From the tray icon you can reopen the editor, cast the page to the Hub again, restart the server or quit.
 
-Your settings and pages are stored in `%APPDATA%\com.dashhub.desktop` on Windows.
+Your settings and pages are stored in `%APPDATA%\com.dashhub.desktop` on Windows and `~/.local/share/com.dashhub.desktop` on Linux.
 
 ### Platforms
 
-| | Windows | macOS and Linux |
-|---|---|---|
-| Hub, pages, editor, weather, HTTP, Discord, AI agents | yes | yes |
-| Apps, keyboard, mouse, PC sound, SteelSeries Sonar, now playing, notifications, batteries | yes | no, these rely on Windows APIs |
+| | Windows | Linux | macOS |
+|---|---|---|---|
+| Hub, pages, editor, weather, HTTP, Discord, AI agents | yes | yes | yes |
+| Apps, keyboard, mouse, PC sound, now playing, notifications, batteries | yes | yes | no |
+| SteelSeries | Sonar, through SteelSeries GG | Arctis headsets, through Arctis Sound Manager or directly | no |
+
+On Linux, each integration uses the desktop's own services: PipeWire, MPRIS, UPower, logind, KDE or GNOME. [docs/LINUX.md](docs/LINUX.md) lists them, with the install steps.
 
 ## Privacy and security
 

@@ -1,6 +1,7 @@
 import asyncio
 import ctypes
 import re
+import sys
 import uuid
 from pathlib import Path
 
@@ -14,11 +15,11 @@ LOCALES = Path(__file__).parent / "locales"
 
 
 class _GUID(ctypes.Structure):
-    _fields_ = [("a", ctypes.c_ulong), ("b", ctypes.c_ushort), ("c", ctypes.c_ushort), ("d", ctypes.c_ubyte * 8)]
+    _fields_ = [("a", ctypes.c_uint32), ("b", ctypes.c_ushort), ("c", ctypes.c_ushort), ("d", ctypes.c_ubyte * 8)]
 
 
 class _KEY(ctypes.Structure):
-    _fields_ = [("fmtid", _GUID), ("pid", ctypes.c_ulong)]
+    _fields_ = [("fmtid", _GUID), ("pid", ctypes.c_uint32)]
 
 
 def _key(guid, pid):
@@ -125,6 +126,46 @@ def dualsense():
 
 
 
+UPOWER = "org.freedesktop.UPower"
+UP_TYPES = {5: "mouse", 6: "keyboard", 12: "gamepad", 17: "headphones", 19: "headphones"}
+UP_IGNORED = {0, 1, 2, 3, 4}
+
+
+def _up_source(path):
+    lower = path.lower()
+    for words, source in (("bluez", "Bluetooth"), ("hidpp", "Logitech"), ("ps-controller", "PlayStation"),
+                          ("xpadneo", "Xbox"), ("gip", "Xbox"), ("xbox", "Xbox"), ("steelseries", "SteelSeries")):
+        if words in lower:
+            return source
+    return "USB"
+
+
+async def upower():
+    from dashhub import dbus
+
+    out = []
+    for path in (await dbus.call(UPOWER, "/org/freedesktop/UPower", UPOWER, "EnumerateDevices", system=True))[0]:
+        try:
+            dev = await dbus.get_all(UPOWER, path, UPOWER + ".Device", system=True)
+        except Exception:
+            continue
+        if dev.get("Type") in UP_IGNORED or dev.get("PowerSupply") or not dev.get("IsPresent", True):
+            continue
+        name = dev.get("Model") or dev.get("Vendor") or i18n.t("battery.bluetooth_device", LOCALES)
+        source = _up_source(dev.get("NativePath", ""))
+        out.append({"name": name, "level": round(dev.get("Percentage") or 0), "charging": dev.get("State") in (1, 4, 5),
+                    "source": source, "kind": UP_TYPES.get(dev.get("Type"))})
+    return out
+
+
+def headset(state):
+    info = (state or {}).get("headset") or {}
+    if info.get("battery") is None or info.get("online") is False:
+        return []
+    return [{"name": info.get("name") or "SteelSeries", "level": round(info["battery"]), "charging": bool(info.get("charging")),
+             "source": "SteelSeries", "kind": "headphones"}]
+
+
 def slug(name):
     return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "appareil"
 
@@ -183,6 +224,15 @@ class Battery(Plugin):
         return out
 
     async def poll(self):
+        if sys.platform != "win32":
+            found = headset(self.host.state.get("sonar"))
+            try:
+                found += await upower()
+            except Exception as e:
+                if not found:
+                    raise
+                print(f"battery: upower: {e!r}", flush=True)
+            return self._publish(found)
         found = await self._logitech()
         for source in (bluetooth, xbox, dualsense):
             try:
@@ -190,10 +240,13 @@ class Battery(Plugin):
                 found += await asyncio.to_thread(source, *args)
             except Exception as e:
                 print(f"battery: {source.__name__}: {e!r}", flush=True)
+        return self._publish(found)
+
+    def _publish(self, found):
         wanted = set(self.config.get("shown") or [])
         devices = {}
         for d in found:
-            devices.setdefault(slug(d["name"]), {**d, "icon": kind_of(d["name"], d["source"])})
+            devices.setdefault(slug(d["name"]), {**{k: v for k, v in d.items() if k != "kind"}, "icon": d.get("kind") or kind_of(d["name"], d["source"])})
         shown = sorted((d for d in devices.values() if (d["name"] in wanted if wanted else not d.get("offline"))), key=lambda d: d["level"])
         low = float(self.config.get("low") or 0)
         for d in shown:

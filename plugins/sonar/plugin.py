@@ -1,10 +1,15 @@
-import json
+import sys
 
-import aiohttp
+from aiohttp import web
 
 from dashhub.api import Plugin, action, button, control, field, slider
 
-GG_URL = "https://127.0.0.1:6327/subApps"
+if sys.platform == "win32":
+    from .gg import Backend
+else:
+    from .linux import Backend
+
+WINDOWS = sys.platform == "win32"
 CHANNELS = [["master", "sonar.master"], ["game", "sonar.game"], ["chatRender", "sonar.chat"], ["chatCapture", "sonar.mic"],
             ["media", "sonar.media"], ["aux", "sonar.aux"]]
 MIXES = [["monitoring", "sonar.monitoring_what_you_hear"], ["streaming", "sonar.stream_what_your_stream_hears"]]
@@ -14,9 +19,9 @@ MIX = field("mix", "sonar.mix", kind="select", choices=MIXES, default="monitorin
 
 class Sonar(Plugin):
     id = "sonar"
-    name = "sonar.steelseries_sonar"
+    name = "sonar.steelseries_sonar" if WINDOWS else "sonar.steelseries_arctis"
     icon = "sliders"
-    description = "sonar.volume_and_mute_for_each_sonar"
+    description = "sonar.volume_and_mute_for_each_sonar" if WINDOWS else "sonar.volume_and_mute_for_each_channel_of"
     interval = 1
     presets = (
         [slider(label, icon, "sonar.volume", channel=channel, mix="monitoring")
@@ -30,48 +35,34 @@ class Sonar(Plugin):
     )
 
     async def start(self):
-        self.base = None
+        self.backend = Backend(self, CHANNELS)
         self.last = None
 
-    async def _call(self, method, path):
-        for attempt in range(2):
-            if self.base is None or attempt:
-                async with self.http.get(GG_URL, ssl=False) as r:
-                    self.base = (await r.json())["subApps"]["sonar"]["metadata"]["webServerAddress"]
-            try:
-                async with self.http.request(method, self.base + path) as r:
-                    r.raise_for_status()
-                    return await r.json(content_type=None)
-            except aiohttp.ClientError:
-                if attempt:
-                    raise
+    async def stop(self):
+        close = getattr(self.backend, "close", None)
+        if close:
+            close()
 
     async def poll(self):
-        streamer = await self._call("GET", "/mode") == "stream"
-        data = await self._call("GET", "/volumeSettings/" + ("streamer" if streamer else "classic"))
-
-        def pick(node, mix):
-            v = node["stream"][mix] if streamer else node["classic"]
-            return {"vol": round(v["volume"], 2), "muted": v["muted"]}
-
-        out = {"streamer": streamer}
-        for mix in ("monitoring", "streaming") if streamer else ("monitoring",):
-            out[mix] = {"master": pick(data["masters"], mix)}
-            for channel, _ in CHANNELS[1:]:
-                out[mix][channel] = pick(data["devices"][channel], mix)
-        out["both"] = out["monitoring"]
-        self.last = out
-        return out
+        self.last = await self.backend.read()
+        return self.last
 
     def status(self):
-        return self.t("sonar.sonar_isnt_responding_is_steelseries_gg") if self.error else None
+        if self.error:
+            return self.t(self.backend.offline)
+        return (self.last or {}).get("hint")
 
     async def _set(self, channel, mix, key, value):
         last = self.last or await self.poll()
-        streamer = last["streamer"]
-        names = {"volume": "volume" if streamer else "Volume", "mute": "isMuted" if streamer else "Mute"}
-        prefix = f"/volumeSettings/streamer/{mix}" if streamer else "/volumeSettings/classic"
-        await self._call("PUT", f"{prefix}/{channel}/{names[key]}/{json.dumps(value)}")
+        await self.backend.set(channel, mix, key, value, last)
+        self.refresh()
+
+    def routes(self):
+        return [] if WINDOWS else [("GET", "settings", self._settings_route)]
+
+    async def _settings_route(self, _req):
+        keys = await self.backend.settings()
+        return web.json_response([{"value": k, "label": k} for k in keys])
 
     def _mixes(self, mix):
         streamer = bool(self.last and self.last["streamer"])
@@ -105,3 +96,12 @@ class Sonar(Plugin):
              value="sonar.{mix}.{channel}.vol", muted="sonar.{mix}.{channel}.muted", tap="sonar.mute")
     async def volume(self, value, channel="master", mix="monitoring"):
         await self._set(channel, self._mixes(mix)[0], "volume", round(value, 2))
+
+    if not WINDOWS:
+        @action("headset_setting", "sonar.change_a_headset_setting", icon="headphones", fields=[
+            field("setting", "sonar.setting", kind="remote", url="/p/sonar/settings", help="sonar.settings_come_from_arctis_sound_manager"),
+            field("value", "sonar.value", kind="number", default=0),
+        ])
+        async def headset_setting(self, setting="", value=0):
+            number = float(value)
+            await self.backend.change(setting, int(number) if number.is_integer() else number)

@@ -13,3 +13,6 @@ __pycache__/
 .impeccable/review/
 .impeccable/mocks/
 .impeccable/config.local.json
+
+# Environnement Python local
+server/.venv/

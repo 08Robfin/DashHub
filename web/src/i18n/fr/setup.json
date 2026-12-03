@@ -86,5 +86,6 @@
   "setup.skip_setup": "Tout passer",
   "setup.this_port_cant_be_used_pick": "Ce port n'est pas utilisable. Choisis un port libre entre 1024 et 65535.",
   "setup.your_pages_will_show_up_here": "Tes pages apparaîtront ici",
-  "setup.system": "Système"
+  "setup.system": "Système",
+  "setup.this_takes_a_few_seconds": "Ça prend quelques secondes"
 }

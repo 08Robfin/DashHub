@@ -146,7 +146,14 @@ function Hub({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) 
       <h1>{t("setup.your_nest_hub")}</h1>
       <p class="su-lead">{t("setup.dashhub_looks_for_google_cast_devices")}</p>
       <h2>{scanning ? t("setup.searching_the_network") : t("setup.devices_found")}</h2>
-      <div class="su-keys">
+      <div class="su-keys" aria-busy={scanning}>
+        {scanning && (
+          <div class="su-key su-scan" role="status">
+            <span class="su-radar" aria-hidden="true"><i /><i /><i /><Icon name="monitor" size={24} /></span>
+            <span class="su-key-title">{t("setup.searching")}</span>
+            <span class="su-key-hint">{t("setup.this_takes_a_few_seconds")}</span>
+          </div>
+        )}
         {(devices ?? []).map((d) => (
           <Choice key={d.ip} on={ip === d.ip} icon={d.hub ? "monitor" : "volume"} title={d.name} disabled={!d.hub}
             hint={d.hub ? d.ip : t("setup.no_screen")} onClick={() => { setIp(d.ip); setManual(false); setTest("idle"); }} />
@@ -165,7 +172,7 @@ function Hub({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) 
         <button type="button" class={`btn${ctx.hubLit ? "" : " primary"}`} disabled={!ip || test === "busy"} onClick={() => void show()}>
           <Icon name="play" size={16} />{test === "busy" ? t("setup.showing") : t("setup.show_on_the_hub")}
         </button>
-        <button type="button" class="btn ghost" disabled={scanning} onClick={() => void scan()}>{t("setup.search_again")}</button>
+        <button type="button" class="btn ghost" disabled={scanning} onClick={() => void scan()}>{scanning ? t("setup.searching") : t("setup.search_again")}</button>
       </div>
       {test === "ok" && <p class="su-ok"><Icon name="check" size={16} />{t("setup.the_page_is_showing_on_your")}</p>}
       {test === "fail" && <p class="su-hint warn">{t("setup.the_hub_didnt_answer_check_that")}</p>}
@@ -274,7 +281,7 @@ function Done({ ctx }: { ctx: Ctx }) {
       <p class="su-lead">{t("setup.your_pages_are_ready_in_the")}</p>
       <div class="su-keys">
         <Choice nav on={!!s.hub_ip} icon="monitor" title={t("setup.nest_hub")} hint={s.hub_ip || t("setup.not_chosen_yet")} onClick={() => ctx.go("hub")} />
-        <Choice nav on={discord} icon="discord" title="setup.discord" hint={discord ? t("setup.connected") : t("setup.not_connected")} onClick={() => ctx.go("discord")} />
+        <Choice nav on={discord} icon="discord" title={t("setup.discord")} hint={discord ? t("setup.connected") : t("setup.not_connected")} onClick={() => ctx.go("discord")} />
         <Choice nav on={ctx.agentsDone} icon="bot" title={t("hooks.ai_agents")} hint={ctx.agentsDone ? t("setup.installed") : undefined} onClick={() => ctx.go("agents")} />
       </div>
       {ctx.view.managed && (

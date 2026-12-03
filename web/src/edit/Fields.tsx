@@ -50,7 +50,7 @@ function AppBadge({ exe, name, process }: { exe?: string; name: string; process?
   useEffect(() => setFailed(false), [exe, process]);
   return (
     <span class="app-badge">
-      {((exe && /\.exe$/i.test(exe)) || process) && !failed
+      {((exe && /\.(exe|desktop)$/i.test(exe)) || process) && !failed
         ? <img src={`/api/admin/app-icon?path=${encodeURIComponent(exe ?? "")}&process=${encodeURIComponent(process ?? "")}`} width={24} height={24} alt="" loading="lazy" onError={() => setFailed(true)} />
         : name ? name.slice(0, 1).toUpperCase() : <Icon name="app" size={16} />}
     </span>

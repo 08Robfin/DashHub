@@ -1,0 +1,71 @@
+# DashHub on Linux
+
+DashHub runs on Linux with the same features as on Windows. It was tested on Manjaro with KDE Plasma 6 on Wayland and PipeWire, and it is built to work on GNOME and X11 too.
+
+## Install
+
+Download a package from the Releases page:
+
+- **Debian, Ubuntu, Mint, Pop!_OS:** `DashHub_x.y.z_amd64.deb`, then `sudo apt install ./DashHub_x.y.z_amd64.deb`
+- **Fedora, openSUSE:** `DashHub-x.y.z-1.x86_64.rpm`, then `sudo dnf install ./DashHub-x.y.z-1.x86_64.rpm`
+- **Anything else, Arch and Manjaro included:** `DashHub_x.y.z_amd64.AppImage`. Make it executable (`chmod +x`) and run it. Then do the one-time step below.
+
+The `.deb` and `.rpm` packages install the udev rule for you. Unplug and replug a SteelSeries headset once after installing, or restart.
+
+### One-time step for the AppImage
+
+DashHub needs two device permissions: `/dev/uinput`, to press keys and move the mouse, and your SteelSeries headset over hidraw, to read its battery and ChatMix. Download [`70-dashhub.rules`](../packaging/linux/70-dashhub.rules) and run:
+
+```sh
+sudo install -m 644 70-dashhub.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
+The rule gives these devices to the user sitting at the computer, the way Steam's own rules do for controllers. Many systems already allow it because Steam, KDE Connect or Arctis Sound Manager is installed. If the Keyboard and Mouse actions already work, you can skip this.
+
+### Build it yourself
+
+```sh
+git clone <this repository> && cd DashHub
+python -m venv server/.venv && server/.venv/bin/pip install -r server/requirements.txt pyinstaller
+server/.venv/bin/python packaging/build.py          # needs pnpm, or npx
+cd desktop/src-tauri && cargo tauri build --bundles deb && cd ../..
+sh packaging/install-linux.sh --udev                  # installs in ~/.local, without root (sudo only for the rule)
+```
+
+On Arch and Manjaro, the build needs `webkit2gtk-4.1 libayatana-appindicator librsvg rust nodejs`. `sh packaging/install-linux.sh --uninstall` removes the app.
+
+## What each integration uses
+
+| Integration | On Linux |
+|---|---|
+| PC volume and mute | PipeWire or PulseAudio, through `pactl` |
+| Apps | the `.desktop` entries of your menu, Flatpak included. An app shows as open when its process runs |
+| Lock, sleep, shut down, restart, sign out | systemd-logind, and KDE or GNOME for a clean sign-out |
+| Screen off, show desktop, close window, screenshot | KDE (KWin, Spectacle, kscreen-doctor), or GNOME and X11 equivalents |
+| Keyboard and mouse | a virtual device on `/dev/uinput`, so it works on Wayland. Shortcuts follow your keyboard layout (AZERTY, QWERTZ…) |
+| Now playing | MPRIS: Spotify, Firefox, Chrome, VLC and any other player that shows up in your desktop's media controls |
+| Notifications | every notification your desktop shows |
+| Batteries | UPower: Bluetooth devices, PlayStation and Xbox controllers, Logitech devices supported by the kernel, plus SteelSeries headsets |
+| Hardware | CPU, RAM, disks, network, and NVIDIA (NVML) or AMD GPUs |
+| SteelSeries | see below |
+| Discord, weather, AI agents, HTTP | the same as on Windows |
+
+## SteelSeries headsets
+
+SteelSeries GG and Sonar don't exist on Linux. DashHub works with what you have:
+
+- **With [Arctis Sound Manager](https://github.com/loteran/Arctis-Sound-Manager)** running, DashHub uses its Game, Chat, Media and Aux channels as Sonar's, its microphone chain for the mic, and reads the headset's battery, ChatMix and dial through it. The **Change a headset setting** action sends a setting to the headset through it. Volumes you change from the Hub are saved where Arctis Sound Manager restores them.
+- **Without it**, DashHub reads the battery, ChatMix and dial straight from the headset, for the Arctis 1, 7, 7+, 9 and the Nova 3, 4, 5, 7 and Pro families. It only sends the status request the headset already answers to, and never changes a setting. The Master, Game and Chat faders drive the headset's own PipeWire outputs, and Mic its microphone.
+
+## Known limits
+
+- Logitech G HUB doesn't exist on Linux. Logitech batteries come from the kernel, which knows most Unifying and Lightspeed receivers but not every recent one. Solaar shows the same devices.
+- On GNOME under Wayland, Screen off has no direct command and turns on the screen saver instead.
+- Open apps are matched by process name. If a launcher starts a process with another name, set it in the button's advanced options.
+
+## Where things are
+
+- Settings, pages and log: `~/.local/share/com.dashhub.desktop/` (`dashhub.log` there)
+- Start at login: `~/.config/autostart/DashHub.desktop`, managed by the **Start with the computer** setting
+- If the window stays blank on an NVIDIA card, DashHub already sets `WEBKIT_DISABLE_DMABUF_RENDERER=1`. Try `WEBKIT_DISABLE_COMPOSITING_MODE=1 dashhub` too.

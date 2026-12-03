@@ -1,7 +1,7 @@
 .ed {
-  --panel: color-mix(in oklch, var(--shell) 50%, var(--ground));
-  --field: color-mix(in oklch, var(--accent) 6%, #1c1c1e);
-  --placeholder: color-mix(in oklch, var(--text-2) 80%, var(--tile));
+  --panel: color-mix(in oklab, var(--shell) 50%, var(--ground));
+  --field: color-mix(in oklab, var(--accent) 6%, #1c1c1e);
+  --placeholder: color-mix(in oklab, var(--text-2) 80%, var(--tile));
   display: grid;
   grid-template: "top top top" 56px "left stage right" minmax(0, 1fr) / 372px minmax(0, 1fr) 388px;
   height: 100vh;
@@ -462,7 +462,7 @@ textarea:hover,
 .picker:hover,
 .keys:hover {
   border-color: var(--line);
-  background: color-mix(in oklch, var(--field), var(--raise) 50%);
+  background: color-mix(in oklab, var(--field), var(--raise) 50%);
 }
 
 input.quiet {
@@ -546,7 +546,7 @@ input[type="range"] {
 }
 
 .btn.primary:hover:not(:disabled) {
-  background: color-mix(in oklch, var(--accent), var(--accent-hi) 22%);
+  background: color-mix(in oklab, var(--accent), var(--accent-hi) 22%);
 }
 
 .btn.danger:hover:not(:disabled),
@@ -862,7 +862,7 @@ kbd {
   gap: 12px;
   padding: 10px 12px 14px;
   border-radius: 12px;
-  background: color-mix(in oklch, var(--field) 60%, var(--panel));
+  background: color-mix(in oklab, var(--field) 60%, var(--panel));
 }
 
 .card .card {
@@ -1165,7 +1165,7 @@ kbd {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: 14px 0 0 14px;
-  background: color-mix(in oklch, var(--accent) 70%, var(--field));
+  background: color-mix(in oklab, var(--accent) 70%, var(--field));
 }
 
 .track-thumb {
@@ -1519,7 +1519,7 @@ kbd {
 
 .act {
   border-radius: 12px;
-  background: color-mix(in oklch, var(--field) 60%, var(--panel));
+  background: color-mix(in oklab, var(--field) 60%, var(--panel));
   transition: box-shadow 120ms var(--ease);
 }
 
@@ -1572,7 +1572,7 @@ kbd {
 }
 
 .act-main:hover:not(:disabled) {
-  background: color-mix(in oklch, var(--field), var(--raise) 50%);
+  background: color-mix(in oklab, var(--field), var(--raise) 50%);
 }
 
 .act-main:disabled {
@@ -1791,7 +1791,7 @@ input.act-note {
   gap: 10px;
   padding: 10px 12px 14px;
   border-radius: 12px;
-  background: color-mix(in oklch, var(--field) 60%, var(--panel));
+  background: color-mix(in oklab, var(--field) 60%, var(--panel));
 }
 
 .state-head {
@@ -1881,7 +1881,7 @@ span.state-name {
 }
 
 .ext-row.auto-row.on .auto-row-when {
-  color: color-mix(in oklch, var(--on-accent) 78%, var(--accent));
+  color: color-mix(in oklab, var(--on-accent) 78%, var(--accent));
 }
 
 .auto-head {

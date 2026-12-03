@@ -36,6 +36,10 @@ hidden = imports(sources) | {
 if sys.platform == "win32":
     hidden |= {"pythoncom", "pywintypes", "win32api", "win32con", "win32gui", "win32ui", "win32process", "win32pdh",
                "win32com", "win32com.client", "win32timezone", "comtypes", "comtypes.client", "pycaw", "pycaw.pycaw"}
+if sys.platform.startswith("linux"):
+    hidden |= {"dbus_fast", "dbus_fast.aio", "dbus_fast.service", "dbus_fast.message", "dbus_fast._private"}
+hidden = {name for name in hidden if not name.startswith(("winsdk", "win32", "pythoncom", "pywintypes", "comtypes", "pycaw"))
+          or sys.platform == "win32"}
 hidden = sorted(hidden)
 
 datas = tree(PLUGINS, "plugins") + tree(WEB, "web/dist")

@@ -71,6 +71,10 @@ class Host:
     def enabled(self, plugin):
         return plugin.builtin or plugin.id not in self.disabled
 
+    def working(self, plugin_id):
+        plugin = self.plugins.get(plugin_id)
+        return bool(plugin and self.enabled(plugin) and plugin.id in self.tasks and plugin.error is None and plugin.id in self.state)
+
     async def start(self):
         self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8))
         self.discover()

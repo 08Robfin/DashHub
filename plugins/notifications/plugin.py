@@ -1,7 +1,18 @@
-from winsdk.windows.ui.notifications import KnownNotificationBindings, NotificationKinds
-from winsdk.windows.ui.notifications.management import UserNotificationListener
+import html
+import re
+import sys
+import time
 
 from dashhub.api import Plugin, action, field
+
+if sys.platform == "win32":
+    from winsdk.windows.ui.notifications import KnownNotificationBindings, NotificationKinds
+    from winsdk.windows.ui.notifications.management import UserNotificationListener
+else:
+    from dashhub import dbus
+
+    RULE = "type='method_call',interface='org.freedesktop.Notifications',member='Notify'"
+    TAGS = re.compile(r"<[^>]+>")
 
 
 class Notifications(Plugin):
@@ -24,10 +35,15 @@ class Notifications(Plugin):
         self.seen = None
         self.history = []
         self.apps = set()
+        self.monitor = None
+        self.count = 0
         self.host.notify_sink = self.push
 
     async def stop(self):
         self.host.notify_sink = None
+        if self.monitor is not None:
+            self.monitor.disconnect()
+            self.monitor = None
 
     async def configure(self):
         self.publish(self._state())
@@ -56,6 +72,8 @@ class Notifications(Plugin):
         self.publish(self._state())
 
     async def poll(self):
+        if sys.platform != "win32":
+            return await self._poll_dbus()
         listener = UserNotificationListener.current
         if self.seen is None:
             await listener.request_access_async()
@@ -79,3 +97,21 @@ class Notifications(Plugin):
                     self._arrive(item)
         self.seen = {i["id"] for i in items}
         return self._state()
+
+    async def _poll_dbus(self):
+        if self.monitor is None or not self.monitor.connected:
+            self.monitor = await dbus.monitor([RULE], self._on_dbus)
+        return self._state()
+
+    def _on_dbus(self, member, body):
+        if member != "Notify" or len(body) < 7:
+            return
+        app, _, _, summary, text, _, hints = body[:7]
+        app = app or (hints or {}).get("desktop-entry") or "Linux"
+        summary = html.unescape(TAGS.sub("", summary or "")).strip()
+        text = " ".join(html.unescape(TAGS.sub("", text or "")).split())
+        if not summary and not text:
+            return
+        self.count += 1
+        self._arrive({"id": f"n{self.count}-{time.time():.3f}", "app": app, "title": summary or app, "body": text, "time": time.time()})
+        self.publish(self._state())

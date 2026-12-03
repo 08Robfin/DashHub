@@ -1,3 +1,6 @@
+import asyncio
+import ctypes
+import glob
 import os
 import re
 import sys
@@ -51,20 +54,78 @@ def adapter(luid):
     return None
 
 
+SYSTEM_DISK = os.environ.get("SystemDrive", "C:") + "\\" if sys.platform == "win32" else "/"
+HIDDEN_FS = {"squashfs", "overlay", "tmpfs", "devtmpfs", "efivarfs", "vfat", "iso9660"}
+HIDDEN_MOUNTS = ("/boot", "/efi", "/snap/", "/var/lib/snapd", "/var/lib/docker")
+
+
 def disks():
-    system = os.environ.get("SystemDrive", "C:").upper()
-    out = []
+    system = SYSTEM_DISK.rstrip("\\/").upper() or "/"
+    out, seen = [], set()
     for part in psutil.disk_partitions(all=False):
         if {"cdrom", "remote"} & set(part.opts.split(",")):
             continue
+        if sys.platform != "win32":
+            if part.fstype in HIDDEN_FS or part.mountpoint.startswith(HIDDEN_MOUNTS) or part.device in seen:
+                continue
+            seen.add(part.device)
         try:
             use = psutil.disk_usage(part.mountpoint)
         except OSError:
             continue
-        name = part.mountpoint.rstrip("\\/")
+        name = part.mountpoint.rstrip("\\/") or "/"
         out.append({"name": name, "percent": round(use.percent), "used": round(use.used / GB), "total": round(use.total / GB),
                     "system": name.upper() == system})
     return sorted(out, key=lambda d: not d["system"])
+
+
+class _Util(ctypes.Structure):
+    _fields_ = [("gpu", ctypes.c_uint), ("memory", ctypes.c_uint)]
+
+
+class _Memory(ctypes.Structure):
+    _fields_ = [("total", ctypes.c_ulonglong), ("free", ctypes.c_ulonglong), ("used", ctypes.c_ulonglong)]
+
+
+class LinuxGpus:
+    def __init__(self):
+        self.nvml = None
+        self.handles = []
+        try:
+            nvml = ctypes.CDLL("libnvidia-ml.so.1")
+            if nvml.nvmlInit_v2() == 0:
+                count = ctypes.c_uint()
+                nvml.nvmlDeviceGetCount_v2(ctypes.byref(count))
+                for i in range(count.value):
+                    handle = ctypes.c_void_p()
+                    if nvml.nvmlDeviceGetHandleByIndex_v2(i, ctypes.byref(handle)) == 0:
+                        name = ctypes.create_string_buffer(96)
+                        nvml.nvmlDeviceGetName(handle, name, 96)
+                        self.handles.append((handle, name.value.decode(errors="replace")))
+                self.nvml = nvml
+        except OSError:
+            pass
+        self.amd = [os.path.dirname(p) for p in sorted(glob.glob("/sys/class/drm/card[0-9]*/device/gpu_busy_percent"))]
+
+    def read(self):
+        cards = []
+        for handle, name in self.handles:
+            util, mem = _Util(), _Memory()
+            if self.nvml.nvmlDeviceGetUtilizationRates(handle, ctypes.byref(util)) or self.nvml.nvmlDeviceGetMemoryInfo(handle, ctypes.byref(mem)):
+                continue
+            cards.append((mem.total, {"name": name, "gpu": int(util.gpu), "vram_used": round(mem.used / GB, 1),
+                                      "vram_total": round(mem.total / GB, 1), "vram": round(mem.used / mem.total * 100) if mem.total else 0}))
+        for device in self.amd:
+            try:
+                busy = int(open(f"{device}/gpu_busy_percent").read())
+                used = int(open(f"{device}/mem_info_vram_used").read())
+                total = int(open(f"{device}/mem_info_vram_total").read())
+            except (OSError, ValueError):
+                continue
+            card = {"name": "AMD GPU", "gpu": busy, "vram_used": round(used / GB, 1), "vram_total": round(total / GB, 1),
+                    "vram": round(used / total * 100) if total else 0}
+            cards.append((total, card))
+        return [card for _, card in sorted(cards, key=lambda c: -c[0])]
 
 
 class System(Plugin):
@@ -108,6 +169,7 @@ class System(Plugin):
             win32pdh.CollectQueryData(query)
         except Exception:
             self.gpu = None
+        self.linux_gpu = LinuxGpus() if sys.platform.startswith("linux") else None
 
     def _since(self, seconds):
         hours, minutes = int(seconds // 3600), int(seconds % 3600 // 60)
@@ -129,7 +191,7 @@ class System(Plugin):
             "ram": round(mem.percent),
             "ram_used": round(mem.used / GB, 1),
             "ram_total": round(mem.total / GB, 1),
-            "disk": round(psutil.disk_usage(os.environ.get("SystemDrive", "C:") + "\\").percent),
+            "disk": round(psutil.disk_usage(SYSTEM_DISK).percent),
             "net_down": self.speed[0],
             "net_up": self.speed[1],
             "disks": disks(),
@@ -162,6 +224,14 @@ class System(Plugin):
                         card.update(vram_total=round(total / GB, 1), vram=round(bytes_used / total * 100))
                     cards.append((total, card))
                 gpus = [card for _, card in sorted(cards, key=lambda c: -c[0])]
+                if gpus:
+                    out["gpus"] = gpus
+                    out.update({k: v for k, v in gpus[0].items() if k != "name"})
+            except Exception:
+                pass
+        if self.linux_gpu:
+            try:
+                gpus = await asyncio.to_thread(self.linux_gpu.read)
                 if gpus:
                     out["gpus"] = gpus
                     out.update({k: v for k, v in gpus[0].items() if k != "name"})

@@ -9,3 +9,8 @@ if sys.platform == "win32":
     from .windows import Windows
 
     BUILTIN[1:1] = [Windows, Keyboard, Mouse]
+elif sys.platform.startswith("linux"):
+    from .inputs import Keyboard, Mouse
+    from .linux import Linux
+
+    BUILTIN[1:1] = [Linux, Keyboard, Mouse]

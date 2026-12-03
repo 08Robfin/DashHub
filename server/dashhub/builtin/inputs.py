@@ -1,6 +1,10 @@
 import asyncio
+import sys
 
-from .. import winput
+if sys.platform == "win32":
+    from .. import winput
+else:
+    from .. import linput as winput
 from ..api import Plugin, action, button, field
 
 
@@ -45,19 +49,19 @@ class Mouse(Plugin):
         field("button", "core.button", kind="select", choices=[["left", "core.left"], ["right", "core.right"], ["middle", "core.middle"]], default="left"),
         field("double", "core.double_click", kind="bool", default=False),
     ])
-    def click(self, button="left", double=False):
-        winput.click(button, double)
+    async def click(self, button="left", double=False):
+        await asyncio.to_thread(winput.click, button, double)
 
     @action("scroll", "core.scroll_2", icon="mouse", fields=[
         field("notches", "core.notches_negative_to_scroll_down", kind="number", default=-3),
     ])
-    def scroll(self, notches=-3):
-        winput.scroll(notches)
+    async def scroll(self, notches=-3):
+        await asyncio.to_thread(winput.scroll, notches)
 
     @action("move", "core.move_the_pointer", icon="mouse", fields=[
         field("x", "core.x", kind="number", default=0),
         field("y", "core.y", kind="number", default=0),
         field("relative", "core.relative_to_the_current_position", kind="bool", default=False),
     ])
-    def move(self, x=0, y=0, relative=False):
-        winput.move(x, y, relative)
+    async def move(self, x=0, y=0, relative=False):
+        await asyncio.to_thread(winput.move, x, y, relative)
