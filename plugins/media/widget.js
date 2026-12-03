@@ -109,7 +109,7 @@ function Lines({ m, pos }) {
   const sung = hooks.useMemo(() => (data.synced && current >= 0 ? karaoke(data.lines, current) : null), [data.key, data.synced, current]);
   if (data.loading) return html`<${Empty} icon="music" title=${t("Recherche des paroles…")} />`;
   if (!data.lines.length) {
-    return html`<${Empty} icon="music" title=${t("Pas de paroles pour ce titre")} hint=${t("Morceau instrumental, ou paroles absentes de lrclib.net.")} />`;
+    return html`<${Empty} icon="music" title=${t("Pas de paroles pour ce titre")} hint=${t("C'est peut-être un instrumental, ou lrclib.net n'a pas ses paroles.")} />`;
   }
   return html`
     <div class=${`ly${data.synced ? " synced" : ""}`} ref=${box}>

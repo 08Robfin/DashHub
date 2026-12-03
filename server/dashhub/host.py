@@ -15,6 +15,10 @@ from .logic import OPS
 from .paths import DATA, PLUGINS, USER_PLUGINS, read_json, save_disabled, write_json
 
 _depth = ContextVar("depth", default=0)
+_budget = ContextVar("budget", default=None)
+MAX_ACTIONS = 500  # par appui ou par lancement: une répétition de répétitions ne s'emballe pas
+VARS = DATA / "vars.json"
+STATES = DATA / "states.json"
 
 
 class Host:
@@ -22,7 +26,7 @@ class Host:
         self.settings = settings
         self.data = DATA
         self.deck = deck.load()
-        self.state = {}
+        self.state = {"vars": _dict(read_json(VARS, {})), "states": _dict(read_json(STATES, {}))}
         self.clients = set()
         self.plugins = {}
         self.actions = {}
@@ -213,6 +217,17 @@ class Host:
             self.state[key] = value
             self.publish("state", {key: value})
 
+    def set_var(self, name, value):
+        self.set_state("vars", {**self.state["vars"], name: value})
+        write_json(VARS, self.state["vars"])
+
+    def advance(self, widget):
+        """Bouton à états en boucle: passe à l'état suivant (0 est l'apparence par défaut)."""
+        states = dict(self.state["states"])
+        states[widget["id"]] = (states.get(widget["id"], 0) + 1) % (len(widget.get("rules") or []) + 1)
+        self.set_state("states", states)
+        write_json(STATES, states)
+
     def notify(self, app, title, body="", sticky=False, *, approval_id=None):
         now = time.time()
         item = {"id": f"x{now}", "app": app, "title": title, "body": body, "time": now, "sticky": sticky}
@@ -239,14 +254,23 @@ class Host:
             out["errors"].append(i18n.t("Trop d'actions imbriquées."))
             return out
         token = _depth.set(depth + 1)
+        budget = _budget.set([MAX_ACTIONS]) if depth == 0 else None
         try:
             for a in actions or []:
+                if a.get("off"):
+                    continue
+                left = _budget.get()
+                left[0] -= 1
+                if left[0] < 0:
+                    out["errors"].append(i18n.t("Trop d'actions d'un coup ({max} au plus).", max=MAX_ACTIONS))
+                    break
                 entry = self.actions.get(a.get("do"))
                 if not entry:
                     out["errors"].append(i18n.t("Action indisponible: {action}", action=a.get("do")))
                     continue
                 meta, fn = entry
-                params = {f["key"]: a[f["key"]] for f in meta["fields"] if f["key"] in a}
+                keys = [f["key"] for f in meta["fields"]] + meta.get("legacy", [])
+                params = {k: a[k] for k in keys if k in a}
                 try:
                     result = fn(**params)
                     if inspect.isawaitable(result):
@@ -260,7 +284,10 @@ class Host:
                     out["errors"].append(f"{i18n.t(meta['label'], loc)}: {e or type(e).__name__}")
         finally:
             _depth.reset(token)
+            if budget is not None:
+                _budget.reset(budget)
         if depth == 0:
+            out["errors"] = list(dict.fromkeys(out["errors"]))  # une répétition ne répète pas la même erreur
             self.kick()
         return out
 
@@ -272,3 +299,7 @@ class Host:
     def widget_may(self, widget, do):
         """Un widget d'extension ne peut lancer que les actions de sa propre extension."""
         return do in self.actions and do.split(".")[0] == widget["type"].split(".")[0]
+
+
+def _dict(value):
+    return value if isinstance(value, dict) else {}

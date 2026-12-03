@@ -59,7 +59,7 @@ function Welcome({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <h1>{t("Bienvenue dans DashHub")}</h1>
-      <p class="su-lead">{t("Ton Nest Hub devient un Stream Deck pour ce PC. Ces réglages prennent deux minutes, et tout reste modifiable ensuite dans l'éditeur.")}</p>
+      <p class="su-lead">{t("Ton Nest Hub devient un Stream Deck pour ce PC. Le réglage prend deux minutes, et tu pourras tout changer plus tard dans l'éditeur.")}</p>
       <h2>{t("Langue")}</h2>
       <div class="su-keys">
         <Choice on={s.language === "auto"} icon="globe" title={t("Système")} hint={ctx.view.languages[ctx.view.system_language]} onClick={() => void pick("auto")} />
@@ -93,7 +93,7 @@ function ThisPc({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void
   return (
     <>
       <h1>{t("Ce PC")}</h1>
-      <p class="su-lead">{t("Le Hub charge ses pages depuis ce PC. DashHub a trouvé son adresse sur le réseau et a tiré un port libre au hasard. Tu n'as rien à changer si tout fonctionne.")}</p>
+      <p class="su-lead">{t("Le Hub charge ses pages depuis ce PC. DashHub a trouvé l'adresse du PC sur le réseau et choisi un port libre au hasard. Si tout marche, ne change rien.")}</p>
       <h2>{t("Adresse de ce PC")}</h2>
       <div class="su-keys">
         <Choice on={pcIp === "auto"} icon="monitor" title={net?.detected ?? "…"} hint={t("Automatique")} onClick={() => setPcIp("auto")} />
@@ -246,7 +246,7 @@ function Agents({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <h1>{t("Claude Code et Codex")}</h1>
-      <p class="su-lead">{t("Le Hub peut afficher tes sessions en cours, ce qui attend ta réponse et tes niveaux d'usage. Pour ça, DashHub ajoute des hooks dans les réglages de ces outils. Une sauvegarde de leurs réglages est faite avant.")}</p>
+      <p class="su-lead">{t("Le Hub peut afficher tes sessions en cours, ce qui attend ta réponse et tes niveaux d'usage. Pour ça, DashHub sauvegarde les réglages de ces outils, puis y ajoute des hooks.")}</p>
       <div class="su-keys">
         <Choice on={claude} icon="bot" title="Claude Code" hint="~/.claude/settings.json" onClick={() => setClaude(!claude)} />
         <Choice on={codex} icon="terminal" title="Codex" hint="~/.codex/hooks.json" onClick={() => setCodex(!codex)} />
@@ -254,7 +254,7 @@ function Agents({ ctx }: { ctx: Ctx }) {
       {claude && (
         <label class="su-switch">
           <Switch checked={statusline} label={t("Niveaux d'usage de Claude")} onChange={setStatusline} />
-          <span>{t("Afficher aussi les niveaux d'usage de Claude (abonnements Pro et Max). Ta ligne d'état actuelle n'est jamais remplacée.")}</span>
+          <span>{t("Afficher aussi les niveaux d'usage de Claude (abonnements Pro et Max). Si tu as déjà une ligne d'état, DashHub n'y touche pas.")}</span>
         </label>
       )}
       <div class="su-row">
@@ -287,7 +287,7 @@ function Extras({ onReady }: { onReady: (save: () => Promise<void>) => void }) {
   return (
     <>
       <h1>{t("Météo et extensions")}</h1>
-      <p class="su-lead">{t("Active seulement ce que tu utilises. Tout se change ensuite dans l'éditeur, bouton Extensions.")}</p>
+      <p class="su-lead">{t("Active seulement ce qui te sert. Tu pourras changer ça plus tard dans l'éditeur, bouton Extensions.")}</p>
       {weather && (
         <>
           <h2>{t("Ta ville, pour la météo")}</h2>
@@ -313,7 +313,7 @@ function Done({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <h1>{t("C'est prêt")}</h1>
-      <p class="su-lead">{t("Tes pages sont prêtes. L'éditeur s'ouvre pour que tu les arranges à ton goût: touches, curseurs, lecteur, tout se déplace et se redimensionne.")}</p>
+      <p class="su-lead">{t("Tes pages sont prêtes. Dans l'éditeur qui va s'ouvrir, tu peux déplacer et redimensionner tout ce qu'elles contiennent.")}</p>
       <div class="su-keys">
         <Choice nav on={!!s.hub_ip} icon="monitor" title={t("Nest Hub")} hint={s.hub_ip || t("Pas encore choisi")} onClick={() => ctx.go("hub")} />
         <Choice nav on={discord} icon="discord" title="Discord" hint={discord ? t("Relié") : t("Pas relié")} onClick={() => ctx.go("discord")} />

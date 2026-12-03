@@ -3,12 +3,13 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { lookup, render, resolve, test } from "../core/logic";
+import { lookup, render, resolve, test, testAll } from "../core/logic";
 import { registerWidget, type WidgetProps } from "../core/registry";
 import { actionMeta, api, controlMeta, editing, say, send, state, type Rule } from "../core/store";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const HOLD_MS = 550;
+const DOUBLE_MS = 250; // attente d'un second appui, seulement quand le bouton a un double appui
 
 /** Braise: un halo d'accent qui part du point touché. */
 export function ember(el: HTMLElement, e: PointerEvent) {
@@ -27,13 +28,28 @@ export function ember(el: HTMLElement, e: PointerEvent) {
 
 type KeyProps = {
   active?: boolean; background?: string; label: string; class?: string;
-  onPress: () => void; onHold?: () => void; children: ComponentChildren;
+  onPress: () => void; onHold?: () => void; onDouble?: () => void; children: ComponentChildren;
 };
 
-/** Touche pressable. Le toucher ne compte pas si le doigt a glissé (changement de page). Un appui long lance onHold. */
+/** Touche pressable. Le toucher ne compte pas si le doigt a glissé (changement de page). Un appui long lance onHold,
+ * jamais onPress. Avec onDouble, l'appui court attend DOUBLE_MS un second appui avant de partir. */
 export function Key(props: KeyProps) {
   const start = useRef<{ x: number; y: number; held: boolean } | null>(null);
   const timer = useRef(0);
+  const pending = useRef(0);
+  useEffect(() => () => clearTimeout(pending.current), []);
+  const tap = () => {
+    if (!props.onDouble) return props.onPress();
+    if (pending.current) {
+      clearTimeout(pending.current);
+      pending.current = 0;
+      return props.onDouble();
+    }
+    pending.current = window.setTimeout(() => {
+      pending.current = 0;
+      props.onPress();
+    }, DOUBLE_MS);
+  };
   const stop = (el: HTMLElement) => {
     clearTimeout(timer.current);
     el.classList.remove("down");
@@ -68,11 +84,11 @@ export function Key(props: KeyProps) {
       }}
       onPointerUp={(e) => {
         const s = stop(e.currentTarget);
-        if (s && !s.held) props.onPress();
+        if (s && !s.held) tap();
       }}
       onPointerCancel={(e) => stop(e.currentTarget)}
       onPointerLeave={(e) => stop(e.currentTarget)}
-      onClick={(e) => e.detail === 0 && !editing.value && props.onPress() /* activation au clavier */}
+      onClick={(e) => e.detail === 0 && !editing.value && tap() /* activation au clavier */}
     >
       <span class="ember" />
       {props.children}
@@ -88,7 +104,11 @@ function Button({ w }: WidgetProps) {
   let { label = "", icon } = w;
   let background: string | undefined;
   if (active && w.iconOn) icon = w.iconOn;
-  const rule = ((w.rules ?? []) as Rule[]).find((r) => r.path && test(s, r.path, r.op, r.value));
+  const rules = (w.rules ?? []) as Rule[];
+  // Les états: 0 est l'apparence du bouton, k est rules[k - 1]. En cycle, c'est le serveur qui tient l'état en cours.
+  const rule = w.cycle
+    ? rules[(s.states?.[w.id] ?? 0) - 1]
+    : rules.find((r) => (r.conds?.length ? testAll(s, r.conds, r.join) : r.path && test(s, r.path, r.op, r.value)));
   if (rule) {
     label = rule.label || label;
     icon = rule.icon || icon;
@@ -103,8 +123,9 @@ function Button({ w }: WidgetProps) {
       active={active}
       background={background}
       label={shown || render(label, s) || w.type}
-      onPress={() => send(`/api/press/${w.id}`)}
-      onHold={w.holdActions?.length ? () => send(`/api/press/${w.id}?hold=1`) : undefined}
+      onPress={() => send(`/api/press/${w.id}?gesture=tap`)}
+      onHold={w.holdActions?.length ? () => send(`/api/press/${w.id}?gesture=hold`) : undefined}
+      onDouble={w.doubleActions?.length ? () => send(`/api/press/${w.id}?gesture=double`) : undefined}
     >
       {icon && (w.iconSize === "fill" && icon.startsWith("img:")
         ? <img class="key-fill" src={`/icons/${encodeURIComponent(icon.slice(4))}`} alt="" />
@@ -325,6 +346,53 @@ function SystemStats({ w }: WidgetProps) {
   return <div class="bars">{metrics.map((m) => rows[m] && <Bar key={m} {...rows[m]!} />)}</div>;
 }
 
+// Arc de 300 degrés ouvert vers le bas, centre (50, 50), rayon 42.
+const RING = "M29 86.37 A42 42 0 1 1 71 86.37";
+const RING_ICONS: Record<string, string> = { cpu: "cpu", ram: "memory", gpu: "monitor", vram: "layers", disk: "disk" };
+
+/** Jauges en anneau, une par mesure: l'arc neutre passe à l'accent clair quand le niveau demande l'attention. */
+function Rings({ w }: WidgetProps) {
+  const s = state.value;
+  const metrics: string[] = w.metrics?.length ? w.metrics : ["cpu", "ram", "gpu"];
+  const list: any[] = s.battery?.list ?? [];
+  const device = w.device ? list.find((d) => String(d.name).toLowerCase() === String(w.device).trim().toLowerCase()) : list[0];
+  const rings = metrics.flatMap((m) => {
+    if (m === "battery") {
+      if (!device) return [];
+      const low = device.level <= 20 && !device.charging && !device.offline;
+      return [{ key: m, name: device.name, icon: device.charging ? "bolt" : "battery", level: device.level as number | undefined, high: low, off: !!device.offline }];
+    }
+    if (!(m in RING_ICONS)) return [];
+    const level = s.system?.[m] as number | undefined;
+    return [{ key: m, name: m === "disk" ? t("Disque") : m.toUpperCase(), icon: RING_ICONS[m], level, high: (level ?? 0) >= 85, off: false }];
+  });
+  if (!rings.length) {
+    return <Empty icon="battery" title={w.device ? t("{name} n'est pas connecté", { name: w.device }) : t("Aucun appareil sans fil")}
+      hint={t("Les appareils sans fil connectés apparaissent ici avec leur charge.")} />;
+  }
+  return (
+    <div class="rings">
+      {rings.map((r) => {
+        const v = r.level === undefined || r.level === null ? null : Math.round(Math.min(100, Math.max(0, r.level)));
+        return (
+          <div key={r.key} class={`ring${r.high ? " high" : ""}${r.off ? " off" : ""}`} role="img"
+            aria-label={`${r.name}, ${v === null ? "…" : t("{n} %", { n: v })}`}>
+            <span class="ring-dial">
+              <svg class="ring-arc" viewBox="0 0 100 94" aria-hidden="true">
+                <path d={RING} pathLength="100" />
+                {!!v && <path class="ring-fill" d={RING} pathLength="100" stroke-dasharray={`${v} 100`} />}
+              </svg>
+              <Icon name={r.icon} size={20} />
+            </span>
+            <span class="ring-value" aria-hidden="true">{v ?? "…"}{v !== null && <small>%</small>}</span>
+            <span class="ring-name" aria-hidden="true">{r.name}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 registerWidget("button", Button);
 registerWidget("slider", Slider);
 registerWidget("clock", Clock);
@@ -334,6 +402,7 @@ registerWidget("gauge", Gauge);
 registerWidget("graph", Graph);
 registerWidget("text", Text);
 registerWidget("system.stats", SystemStats);
+registerWidget("rings", Rings);
 
 // Les extensions réutilisent la touche et la barre de mesure du noyau.
 /** État vide d'un widget: une icône posée dans un disque, un titre qui dit ce qui se passe, et ce qu'il faut faire.

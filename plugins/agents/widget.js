@@ -83,7 +83,7 @@ function Usage() {
     }
   }
   if (!rows.length) {
-    return html`<${Empty} icon="battery" title=${t("Usage pas encore connu")} hint=${t("Il arrive après ton prochain message à Claude ou à Codex.")} />`;
+    return html`<${Empty} icon="battery" title=${t("Usage pas encore connu")} hint=${t("Il s'affichera après ton prochain message à Claude ou à Codex.")} />`;
   }
   return html`
     <div class="au">

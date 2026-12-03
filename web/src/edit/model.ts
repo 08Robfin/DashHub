@@ -5,7 +5,7 @@ import { allWidgets } from "../core/registry";
 import { api, deck, pageIndex, say, type Deck, type Page, type Widget } from "../core/store";
 
 export const selected = signal<string | null>(null);
-export const dialog = signal<"plugins" | "settings" | null>(null);
+export const dialog = signal<"plugins" | "settings" | "automations" | null>(null);
 export const saving = signal<"saved" | "saving" | "error">("saved");
 
 export const uid = () => Math.random().toString(16).slice(2, 10);

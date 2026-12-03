@@ -1,5 +1,5 @@
 // L'écran: rail de pages à gauche, pages qui suivent le doigt, vues en grand, veille, bandeau de notification.
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { test } from "../core/logic";
@@ -11,8 +11,42 @@ import {
   type Deck as DeckConfig, type Page, type Widget,
 } from "../core/store";
 
-export function place(w: Widget) {
-  return { gridColumn: `${w.x + 1} / span ${w.w}`, gridRow: `${w.y + 1} / span ${w.h}` };
+type Box = { x: number; y: number; w: number; h: number };
+
+export function place(b: Box) {
+  return { gridColumn: `${b.x + 1} / span ${b.w}`, gridRow: `${b.y + 1} / span ${b.h}` };
+}
+
+/**
+ * Place de chaque élément sur la page, une fois les éléments masqués retirés.
+ * Un élément masqué laisse sa place à un voisin visible qui partage tout un bord avec lui: même hauteur à gauche
+ * ou à droite, même largeur au-dessus ou en dessous (dans cet ordre de préférence). Sans voisin de ce genre, la place reste vide.
+ */
+export function arrange(widgets: Widget[], shown: (w: Widget) => boolean): Map<string, Box> {
+  const boxes = new Map<string, Box>(widgets.map((w) => [w.id, { x: w.x, y: w.y, w: w.w, h: w.h }]));
+  const visible = widgets.filter(shown);
+  const hidden = widgets.filter((w) => !shown(w)).sort((a, b) => a.y - b.y || a.x - b.x);
+  for (const gone of hidden) {
+    const g = boxes.get(gone.id)!;
+    const side = (b: Box) => [
+      b.y === g.y && b.h === g.h && b.x + b.w === g.x,
+      b.y === g.y && b.h === g.h && g.x + g.w === b.x,
+      b.x === g.x && b.w === g.w && b.y + b.h === g.y,
+      b.x === g.x && b.w === g.w && g.y + g.h === b.y,
+    ].indexOf(true);
+    let best: Widget | null = null;
+    let rank = 4;
+    for (const v of visible) {
+      const r = side(boxes.get(v.id)!);
+      if (r >= 0 && r < rank) [best, rank] = [v, r];
+    }
+    if (best) {
+      const b = boxes.get(best.id)!;
+      const x = Math.min(b.x, g.x), y = Math.min(b.y, g.y);
+      boxes.set(best.id, { x, y, w: Math.max(b.x + b.w, g.x + g.w) - x, h: Math.max(b.y + b.h, g.y + g.h) - y });
+    }
+  }
+  return boxes;
 }
 
 /** Un widget peut n'apparaître que quand une variable le demande (« Quitter le vocal » seulement en vocal). */
@@ -21,12 +55,12 @@ export function isShown(w: Widget) {
   return !rule?.path || test(state.value, rule.path, rule.op ?? "true", rule.value);
 }
 
-export function Tile({ w }: { w: Widget }) {
+export function Tile({ w, box }: { w: Widget; box?: Box }) {
   const Component = widgetFor(w.type);
   const shown = isShown(w);
   return (
     <div class={`tile${shown ? "" : " gone"}`} data-type={w.type} data-id={w.id} inert={!shown}
-      style={{ ...place(w), ...(w.bg ? { background: w.bg } : {}) }}>
+      style={{ ...place(box ?? w), ...(w.bg ? { background: w.bg } : {}) }}>
       {Component ? (
         <Component w={w} />
       ) : (
@@ -40,9 +74,28 @@ export function Tile({ w }: { w: Widget }) {
 }
 
 export function PageGrid({ page }: { page: Page }) {
+  const boxes = arrange(page.widgets, isShown);
+  const key = page.widgets.map((w) => { const b = boxes.get(w.id)!; return `${w.id}:${b.x},${b.y},${b.w},${b.h}`; }).join("|");
+  const grid = useRef<HTMLDivElement>(null);
+  const sizes = useRef(new Map<string, [number, number, number, number]>());
+  useLayoutEffect(() => {
+    // un élément qui grandit pour combler une place libérée se découvre depuis son ancienne taille, sans se déformer
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const next = new Map<string, [number, number, number, number]>();
+    for (const el of Array.from(grid.current?.children ?? []) as HTMLElement[]) {
+      const now: [number, number, number, number] = [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight];
+      const before = sizes.current.get(el.dataset.id ?? "");
+      next.set(el.dataset.id ?? "", now);
+      if (!before || calm || el.classList.contains("gone") || now[2] * now[3] <= before[2] * before[3]) continue;
+      const [l, t, w, h] = now;
+      const inset = `inset(${before[1] - t}px ${l + w - before[0] - before[2]}px ${t + h - before[1] - before[3]}px ${before[0] - l}px round 14px)`;
+      el.animate([{ clipPath: inset }, { clipPath: "inset(0px 0px 0px 0px round 14px)" }], { duration: 420, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+    }
+    sizes.current = next;
+  }, [key]);
   return (
-    <div class="grid" style={{ "--cols": page.cols * 2, "--rows": page.rows * 2 }}>
-      {page.widgets.map((w) => <Tile key={w.id} w={w} />)}
+    <div class="grid" ref={grid} style={{ "--cols": page.cols * 2, "--rows": page.rows * 2 }}>
+      {page.widgets.map((w) => <Tile key={w.id} w={w} box={boxes.get(w.id)} />)}
     </div>
   );
 }

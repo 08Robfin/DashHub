@@ -52,6 +52,9 @@
   "Couleur de fond quand il est allumé": "Background color when on",
   "Au toucher": "On tap",
   "À l'appui long": "On long press",
+  "Au double appui": "On double tap",
+  "États": "States",
+  "Changer d'état à chaque appui": "Next state on each tap",
   "Apparence selon une variable": "Look based on a variable",
   "Curseur": "Slider",
   "Réglage": "Setting",
@@ -86,5 +89,18 @@
   "Grand": "Large",
   "Alignement": "Alignment",
   "À gauche": "Left",
-  "Centré": "Centered"
+  "Centré": "Centered",
+
+  "Jauges en anneau": "Ring gauges",
+  "Mesures affichées": "Metrics shown",
+  "Processeur": "CPU",
+  "Mémoire": "Memory",
+  "Carte graphique": "GPU",
+  "Mémoire vidéo": "Video memory",
+  "Batterie": "Battery",
+  "Appareil sans fil": "Wireless device",
+  "Le nom de l'appareil à afficher. Laisse vide pour prendre le premier trouvé.": "The name of the device to show. Leave empty to use the first one found.",
+  "{name} n'est pas connecté": "{name} isn't connected",
+  "Aucun appareil sans fil": "No wireless device",
+  "Les appareils sans fil connectés apparaissent ici avec leur charge.": "Connected wireless devices show up here with their charge."
 }

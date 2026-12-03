@@ -546,7 +546,7 @@ A borderless button that fills its tile.
 - **Image fill:** a user image can fill the key. It is dimmed with `filter: brightness(0.8)` and the label sits at the bottom on a black backing at 60% with an 8px radius.
 
 ### Conditional tile
-A tile can carry a display condition. When the condition is false the tile fades to 0, scales to 0.86 and turns hidden in 240ms, and its place in the grid stays empty. It comes back with a 320ms fade and a 420ms scale on the standard curve. In the editor preview an absent tile stays visible at 45% opacity with a 1px dashed `--text-2` outline, so it can still be selected and set.
+A tile can carry a display condition. When the condition is false the tile fades to 0, scales to 0.86 and turns hidden in 240ms, and a visible neighbor that shares a full edge with it (same height left or right, then same width above or below) takes its place. The growing tile reveals its new area with a 420ms clip-path inset on the standard curve, so its content never stretches. Without such a neighbor the place stays empty. It comes back with a 320ms fade and a 420ms scale on the standard curve. In the editor preview an absent tile stays visible at 45% opacity with a 1px dashed `--text-2` outline, so it can still be selected and set.
 
 ### Ember press (signature)
 A layer inside the key filled with `--accent-hi` at 30%. On pointer down it is revealed by a `clip-path` circle that grows from the exact touch point to the tile diagonal while its opacity goes from 1 to 0, in 420ms on the standard curve. It is driven by the Web Animations API in `web/src/widgets/core.tsx`. It answers the finger and never loops.
@@ -653,7 +653,14 @@ One shared component, `Empty` (`web/src/widgets/core.tsx`, also `window.DashHub.
 - **Advanced options:** a `details` element. The summary is 13px in `--text-2` with a chevron that turns when open.
 
 ### Editor cards
-- **Action card:** one step of what a key does. No outline, 12px radius, 10px 12px 14px padding, on a mix of `--field` and `--panel`. The head has a 20px round step number in `--raise`, the title at 500 and mini buttons. A card inside a card sits on `--panel`.
+- **Action card** (`web/src/edit/Logic.tsx`, inspired by Macro Deck): one step of what a key does, collapsed to one 44px row on a mix of `--field` and `--panel` with a 12px radius. The row holds a drag grip in `--text-2`, a switch (an action switched off stays in the list at 50% opacity and is skipped), the action icon, the name at 500, a one-line summary of its settings at 12px in `--text-2` separated by middle dots, a chevron that turns 90 degrees when open, a note button and delete. Opening it shows its settings under a 1px `--line` rule. In a row narrower than 340px the summary, the chevron and an empty note button give their room to the name. Dragging shows where the card will land as a 2px `--accent-hi` line above the target.
+- **Blocks:** If and Repeat open by default. A nested list sits 14px in, behind a 1px `--line` rule on its left, and its cards sit on `--panel`. The block keywords ("Si", "Sinon si", "Sinon", "Alors", "et", "ou", "Quand") are 12px at 600 in `--accent-hi`, like keywords in code. Branches are separated by a 1px `--line` rule. Adding a branch, an Else or a condition uses a dashed 30px button.
+- **Conditions:** the variable is a select in monospace at 13px (it is data), the test and the value share the next line, and a 12px line under them shows the live value ("Maintenant: 47"). With two conditions or more, a small segmented control picks "Toutes vraies" or "Au moins une".
+- **Gestures:** a segmented control above the list switches between Appui, Appui long and Double appui, each with a count badge (18px pill in `--line`).
+- **States:** each state is a card with a 52px preview of the key (its background, icon and label, the accent fill when it switches the key on), its name, its condition and its look. The default state comes first and cannot be removed.
+
+### Automations window
+The same wide master-detail modal as the extensions window. Each row in the list has two lines: the name and what triggers it ("À 18:00, lundi, mardi"). The detail has an editable 18px title with the on switch, the Run, Duplicate and Delete buttons, the trigger (a select, then a time field and one 36px round chip per weekday, or a condition list), and the action list. With no automation yet, the detail is an empty state with one primary button.
 
 ### Extensions window
 A wide modal in two parts: the list on the left, one detail sheet on the right.

@@ -16,6 +16,7 @@ import psutil
 from aiohttp import web
 
 from . import deck, i18n, power
+from .automations import Automations
 from .cast import CastKeeper, discover
 from .host import Host
 from .paths import ICONS, LOG, WEB, free_port, load_settings, local_ip, port_free, raw_settings, save_settings
@@ -133,9 +134,13 @@ async def manifest(req):
 
 @routes.post("/api/press/{wid}")
 async def press(req):
-    widget = _widget(req)  # ?hold=1: appui long, qui lance une autre liste d'actions si elle existe
-    held = req.query.get("hold") and widget.get("holdActions")
-    return web.json_response(await _host(req).run(held or widget.get("actions")))
+    """?gesture=tap|hold|double (ou l'ancien ?hold=1). Un geste sans actions à lui lance celles de l'appui court."""
+    host, widget = _host(req), _widget(req)
+    gesture = req.query.get("gesture") or ("hold" if req.query.get("hold") else "tap")
+    if gesture == "tap" and widget.get("cycle"):
+        host.advance(widget)
+    chosen = widget.get({"hold": "holdActions", "double": "doubleActions"}.get(gesture, "actions"))
+    return web.json_response(await host.run(chosen or widget.get("actions")))
 
 
 @routes.post("/api/control/{wid}")
@@ -374,6 +379,14 @@ async def admin_run(req):
     return web.json_response(await _host(req).run((await req.json()).get("actions", [])))
 
 
+@routes.post("/api/admin/automation/{aid}/run")
+async def automation_run(req):
+    auto = req.app["automations"].find(req.match_info["aid"])
+    if not auto:
+        raise web.HTTPNotFound()
+    return web.json_response(await _host(req).run(auto.get("actions")))
+
+
 @routes.put("/api/admin/plugin/{pid}")
 async def put_plugin(req):
     host, pid = _host(req), req.match_info["pid"]
@@ -497,11 +510,13 @@ async def _watch_address(app):
 
 async def _lifecycle(app):
     await app["host"].start()
+    app["automations"].start()
     app["cast"].start(force=app["recast"])
     power.watch(lambda event: _on_power(app, app["loop"], event))
     watcher = asyncio.create_task(_watch_address(app))
     yield
     watcher.cancel()
+    await app["automations"].stop()
     app["cast"].stop()
     await app["host"].stop()
 
@@ -513,6 +528,7 @@ def make_app(settings, managed=False):
     app["settings"] = settings
     app["managed"] = managed
     app["host"] = Host(settings)
+    app["automations"] = Automations(app["host"])
     app["cast"] = CastKeeper(settings["hub_ip"], settings["hub_url"])
     app["stop"] = asyncio.Event()
     app["exit"] = None

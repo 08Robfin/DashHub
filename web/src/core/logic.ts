@@ -46,6 +46,14 @@ export function test(state: State, path: string, op: string, value?: any): boole
   return ({ ">": a > b, "<": a < b, ">=": a >= b, "<=": a <= b } as Record<string, boolean>)[op] ?? false;
 }
 
+export type Cond = { path: string; op: string; value?: any };
+
+/** Plusieurs conditions: "and" (toutes vraies, par défaut) ou "or" (au moins une). Comme test_all côté serveur. */
+export function testAll(state: State, conds: Cond[], join?: string): boolean {
+  const ok = (c: Cond) => test(state, c.path, c.op, c.value);
+  return join === "or" ? conds.some(ok) : conds.every(ok);
+}
+
 /** Remplace {chemin.de.variable} dans un texte. */
 export function render(template: string, state: State): string {
   return String(template ?? "").replace(/\{([\w.]+)\}/g, (_, path) => {

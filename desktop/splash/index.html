@@ -89,7 +89,7 @@
     const fr = (navigator.language || "").toLowerCase().startsWith("fr");
     const text = fr
       ? { starting: "DashHub démarre…", title: "Le serveur n'a pas pu démarrer", body: "DashHub a essayé de le lancer trois fois. Le journal indique peut-être pourquoi :", retry: "Réessayer" }
-      : { starting: "DashHub is starting…", title: "The server could not start", body: "DashHub tried to start it three times. The log may say why:", retry: "Retry" };
+      : { starting: "DashHub is starting…", title: "The server couldn't start", body: "DashHub tried to start it three times. The log may say why:", retry: "Retry" };
     document.documentElement.lang = fr ? "fr" : "en";
     const query = new URLSearchParams(location.search);
     const $ = (id) => document.getElementById(id);

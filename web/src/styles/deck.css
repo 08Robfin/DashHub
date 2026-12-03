@@ -1207,3 +1207,171 @@ button {
     -webkit-line-clamp: 2;
   }
 }
+
+/* ---------- Jauges en anneau ---------- */
+
+/* Une colonne par mesure. Une jauge qui ne tient pas en entier passe à la ligne, hors champ, plutôt que d'être écrasée. */
+.rings {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 40px 6px;
+  padding: 8px 12px;
+  overflow: hidden;
+}
+
+.ring {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 40px;
+  height: 100%;
+}
+
+.ring-dial {
+  position: relative;
+  flex: none;
+  width: 100%;
+  max-width: min(calc(100cqh - 52px), 160px);
+  color: var(--text-2);
+}
+
+.ring-arc {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke: var(--raise);
+  stroke-linecap: round;
+  stroke-width: 8;
+}
+
+/* neutre en temps normal, accent clair quand le niveau demande l'attention */
+.ring-fill {
+  stroke: var(--text-2);
+  transition: stroke-dasharray 600ms var(--ease), stroke 300ms var(--ease);
+}
+
+.ring.high .ring-fill {
+  stroke: var(--accent-hi);
+}
+
+/* l'icône au centre du cercle (50, 50 dans une boîte de 100 sur 94) */
+.ring-dial .icon {
+  position: absolute;
+  top: 53.2%;
+  left: 50%;
+  width: 32%;
+  height: auto;
+  transform: translate(-50%, -50%);
+}
+
+.ring-value {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.1;
+  white-space: nowrap;
+  transition: color 300ms var(--ease);
+}
+
+.ring-value small {
+  margin-left: 1px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.ring.high .ring-value {
+  color: var(--accent-hi);
+}
+
+.ring-name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ring.off .ring-arc,
+.ring.off .ring-value {
+  opacity: 0.55;
+}
+
+/* Un bouton de large: la première mesure seule */
+@container (max-width: 150px) {
+  .ring:not(:first-child) {
+    display: none;
+  }
+}
+
+/* Demi-tuile: l'anneau à côté du chiffre, sans nom */
+@container (max-height: 74px) {
+  .rings {
+    gap: 20px 12px;
+    padding: 6px 10px;
+  }
+
+  .ring {
+    flex: 1 0 auto;
+    flex-direction: row;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .ring-dial {
+    width: auto;
+    max-width: none;
+    height: 100%;
+    aspect-ratio: 100 / 94;
+  }
+
+  .ring-arc {
+    width: auto;
+    height: 100%;
+  }
+
+  .ring-dial .icon {
+    width: 40%;
+  }
+
+  .ring-name {
+    display: none;
+  }
+}
+
+/* Grande tuile: des chiffres lisibles d'un coup d'œil */
+@container (min-height: 200px) and (min-width: 300px) {
+  .rings {
+    padding: 16px 18px;
+  }
+
+  .ring {
+    gap: 4px;
+  }
+
+  .ring-dial {
+    max-width: min(calc(100cqh - 76px), 160px);
+  }
+
+  .ring-value {
+    font-size: 22px;
+  }
+
+  .ring-value small {
+    font-size: 13px;
+  }
+
+  .ring-name {
+    font-size: 14px;
+  }
+}

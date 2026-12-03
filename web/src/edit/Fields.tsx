@@ -4,7 +4,8 @@ import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon, ICONS } from "../core/icons";
 import { paths, resolve } from "../core/logic";
-import { actionMeta, api, controlMeta, deck, plugins, say, state, type Action, type Field, type Rule } from "../core/store";
+import { api, controlMeta, deck, plugins, say, state, type Field } from "../core/store";
+import { ActionList, States } from "./Logic";
 import { ColorPop, Modal, Select, Switch, Track, type Option } from "./ui";
 
 type Values = Record<string, any>;
@@ -84,7 +85,7 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
     return (
       <div class="field">
         <span class="label">{f.label}</span>
-        <RuleList rules={value ?? []} onChange={set} />
+        <States w={values as any} onChange={onChange} />
       </div>
     );
   }
@@ -526,84 +527,3 @@ function ControlField({ value, values, onChange }: { value: string; values: Valu
   );
 }
 
-export function ActionList({ actions, onChange }: { actions: Action[]; onChange: (v: Action[]) => void }) {
-  const patch = (i: number, p: Values) => onChange(actions.map((a, j) => (j === i ? { ...a, ...p } : a)));
-  const move = (i: number, by: number) => {
-    const next = [...actions];
-    next.splice(i + by, 0, next.splice(i, 1)[0]);
-    onChange(next);
-  };
-  const options = plugins.value.flatMap((p) =>
-    p.actions.filter((a) => !a.hidden).map((a) => ({ value: a.id, label: a.label, group: p.name, icon: a.icon ?? p.icon })));
-  return (
-    <div class="stack">
-      {actions.map((a, i) => {
-        const meta = actionMeta.value.get(a.do);
-        return (
-          <div key={i} class="card">
-            <div class="card-head">
-              <span class="step">{i + 1}</span>
-              <Icon name={meta?.icon ?? "alert"} size={16} />
-              <span class="card-title">{meta?.label ?? t("Action indisponible ({id})", { id: a.do })}</span>
-              {actions.length > 1 && <>
-                <button type="button" class="mini" aria-label={t("Monter")} disabled={i === 0} onClick={() => move(i, -1)}><Icon name="chevron-up" size={14} /></button>
-                <button type="button" class="mini" aria-label={t("Descendre")} disabled={i === actions.length - 1} onClick={() => move(i, 1)}><Icon name="chevron-down" size={14} /></button>
-              </>}
-              <button type="button" class="mini" aria-label={t("Retirer l'action")} onClick={() => onChange(actions.filter((_, j) => j !== i))}><Icon name="x" size={14} /></button>
-            </div>
-            {meta && meta.fields.length > 0 && <Fields fields={meta.fields} values={a} onChange={(p) => patch(i, p)} />}
-          </div>
-        );
-      })}
-      <span class="row">
-        <Select value="" adder search options={options} placeholder={actions.length ? t("Ajouter une action à la suite") : t("Ajouter une action")}
-          onChange={(id) => {
-            const meta = actionMeta.value.get(id);
-            if (meta) onChange([...actions, { do: meta.id, ...defaultsOf(meta.fields) }]);
-          }} />
-        {actions.length > 0 && (
-          <button type="button" class="btn" onClick={async () => {
-            const out = await api("POST", "/api/admin/run", { actions }).catch((e) => ({ errors: [e.message] }));
-            say(out.errors?.length ? out.errors[0] : t("Actions lancées sur le PC."));
-          }}><Icon name="play" size={14} />{t("Essayer")}</button>
-        )}
-      </span>
-    </div>
-  );
-}
-
-function RuleList({ rules, onChange }: { rules: Rule[]; onChange: (v: Rule[]) => void }) {
-  const patch = (i: number, p: Values) => onChange(rules.map((r, j) => (j === i ? { ...r, ...p } : r)));
-  const when: Field[] = [
-    { key: "path", label: t("Quand la variable"), kind: "path" },
-    { key: "op", label: t("Condition"), kind: "select", choices: ops(), default: "true" },
-    { key: "value", label: t("Valeur"), kind: "text" },
-  ];
-  const look: Field[] = [
-    { key: "label", label: t("Texte affiché"), kind: "text" },
-    { key: "icon", label: t("Icône"), kind: "icon" },
-    { key: "color", label: t("Couleur de fond"), kind: "bgcolor", source: "on" },
-    { key: "active", label: t("Allumage"), kind: "select", choices: [["", t("Ne pas changer")], ["on", t("Allumé")], ["off", t("Éteint")]] },
-  ];
-  return (
-    <div class="stack">
-      {rules.map((r, i) => {
-        const values = { ...r, active: r.active === true ? "on" : r.active === false ? "off" : "" };
-        const change = (p: Values) => patch(i, "active" in p ? { active: p.active === "on" ? true : p.active === "off" ? false : undefined } : p);
-        return (
-          <div key={i} class="card">
-            <div class="card-head">
-              <span class="step">{i + 1}</span>
-              <span class="card-title">{t("Règle d'apparence")}</span>
-              <button type="button" class="mini" aria-label={t("Retirer la règle")} onClick={() => onChange(rules.filter((_, j) => j !== i))}><Icon name="x" size={14} /></button>
-            </div>
-            <Fields fields={["true", "false"].includes(r.op) ? when.slice(0, 2) : when} values={values} onChange={change} />
-            <Fields fields={look} values={values} onChange={change} />
-          </div>
-        );
-      })}
-      <button type="button" class="btn dashed" onClick={() => onChange([...rules, { path: "", op: "true" }])}><Icon name="plus" size={14} />{t("Ajouter une règle")}</button>
-      {rules.length > 1 && <span class="hint">{t("La première règle vraie s'applique.")}</span>}
-    </div>
-  );
-}

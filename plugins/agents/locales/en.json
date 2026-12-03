@@ -61,5 +61,5 @@
   "Aucune session en cours": "No sessions running",
   "Tes sessions Claude Code et Codex apparaîtront ici.": "Your Claude Code and Codex sessions will show up here.",
   "Usage pas encore connu": "Usage not known yet",
-  "Il arrive après ton prochain message à Claude ou à Codex.": "It arrives after your next message to Claude or Codex."
+  "Il s'affichera après ton prochain message à Claude ou à Codex.": "It will show up after your next message to Claude or Codex."
 }

@@ -5,7 +5,9 @@ import { Icon } from "../core/icons";
 import { allWidgets, BACKGROUND, SHOW_WHEN, widgetFor } from "../core/registry";
 import { actionMeta, deck, pageIndex, plugins, say, toast, type Field, type Page, type Widget } from "../core/store";
 import { isShown, place, useTheme } from "../deck/Deck";
+import { Automations } from "./Automations";
 import { Connection } from "./Connection";
+import { Gestures, States } from "./Logic";
 import { Extensions, QuickSettings } from "./Extensions";
 import { Fields } from "./Fields";
 import { Library } from "./Library";
@@ -20,7 +22,7 @@ const SIZES: [number, number][] = [[1, 4], [2, 2], [4, 2], [2, 4], [4, 4], [8, 4
 const units = (n: number) => (n / 2).toLocaleString(locale());
 
 /** Ouvre une fenêtre. Si une fenêtre fermée était restée en mémoire, elle est d'abord retirée pour repartir propre. */
-function openDialog(name: "plugins" | "settings") {
+function openDialog(name: "plugins" | "settings" | "automations") {
   dialog.value = null;
   queueMicrotask(() => (dialog.value = name));
 }
@@ -123,7 +125,9 @@ function Stage({ page }: { page: Page }) {
 // ---------- Réglages de la sélection ----------
 
 const APPEARANCE = new Set(["icon", "iconOn", "iconSize", "showLabel", "bg", "bgOn", "size", "align", "direction", "showValue", "compact", "seek", "hours"]);
-const BEHAVIOUR = new Set(["actions", "holdActions", "rules", "expand"]);
+const BEHAVIOUR = new Set(["actions", "holdActions", "doubleActions", "rules", "cycle", "expand"]);
+// sur un bouton, ces champs ont leur propre présentation: les gestes en onglets, les états avec leur aperçu
+const BUTTON_LOGIC = new Set(["actions", "holdActions", "doubleActions", "rules", "cycle"]);
 
 function Section({ title, children, closed }: { title: string; children: any; closed?: boolean }) {
   return (
@@ -152,7 +156,7 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
   const owner = plugins.value.find((p) => p.id === w.type.split(".")[0] && p.settings?.some((f) => f.quick));
   const groups: [string, Field[]][] = [
     [t("Contenu"), fields.filter((f) => !APPEARANCE.has(f.key) && !BEHAVIOUR.has(f.key))],
-    [t("Comportement"), fields.filter((f) => BEHAVIOUR.has(f.key))],
+    [t("Comportement"), fields.filter((f) => BEHAVIOUR.has(f.key) && !(w.type === "button" && BUTTON_LOGIC.has(f.key)))],
     [t("Apparence"), fields.filter((f) => APPEARANCE.has(f.key))],
   ];
   // sous le nom: ce que fait le bouton, plutôt que son type
@@ -170,7 +174,17 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
         <button type="button" class="mini" title={t("Dupliquer (Ctrl+D)")} aria-label={t("Dupliquer")} onClick={() => duplicateWidget(w.id)}><Icon name="copy" size={16} /></button>
         <button type="button" class="mini danger" title={t("Supprimer (Suppr)")} aria-label={t("Supprimer")} onClick={() => removeWidget(w.id)}><Icon name="trash" size={16} /></button>
       </header>
-      {groups.map(([title, list]) => list.length > 0 && (
+      {groups.map(([title, list], i) => w.type === "button" && i === 1 ? (
+        <>
+          <Section key={title} title={title}>
+            <Gestures w={w} onChange={(patch) => patchWidget(w.id, patch)} />
+            {list.length > 0 && <Fields fields={list} values={w} onChange={(patch) => patchWidget(w.id, patch)} />}
+          </Section>
+          <Section key="states" title={t("États")} closed={!w.rules?.length}>
+            <States w={w} onChange={(patch) => patchWidget(w.id, patch)} />
+          </Section>
+        </>
+      ) : list.length > 0 && (
         <Section key={title} title={title}>
           <Fields fields={list} values={w} onChange={(patch) => patchWidget(w.id, patch)} />
         </Section>
@@ -183,6 +197,7 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
       )}
       <Section title={t("Affichage conditionnel")} closed={!w.showWhen?.path}>
         <Fields fields={[SHOW_WHEN]} values={w} onChange={(patch) => patchWidget(w.id, patch)} />
+        <span class="hint">{t("Quand il est masqué sur le Hub, un voisin de même hauteur (à gauche ou à droite) ou de même largeur (au-dessus ou en dessous) prend sa place.")}</span>
       </Section>
       <Section title={t("Taille et position")}>
         <span class="chips">
@@ -262,7 +277,7 @@ function SettingsBody() {
           <ColorPop value={presets.includes(d.theme.accent) ? "" : d.theme.accent} active={!presets.includes(d.theme.accent)} label={t("Autre couleur d'accent")}
             lightness={[0.3, 0.42]} chroma={0.12} onChange={(c) => c && mutate((x) => (x.theme.accent = c))} />
         </span>
-        <span class="hint">{t("Une couleur claire est assombrie d'office, pour que l'écran reste doux la nuit et le texte lisible.")}</span>
+        <span class="hint">{t("DashHub assombrit les couleurs claires, pour que l'écran reste doux la nuit et le texte lisible.")}</span>
       </div>
       <div class="field">
         <label class="label" for="idle-s">{t("Mise en veille après, en secondes (0 pour jamais)")}</label>
@@ -272,7 +287,7 @@ function SettingsBody() {
         <span class="label">{t("Luminosité en veille: {n} %", { n: Math.round(d.idle.level * 100) })}</span>
         <Track label={t("Luminosité en veille")} value={d.idle.level} min={0} max={0.8} step={0.05} onChange={(v) => mutate((x) => (x.idle.level = Math.round(v * 20) / 20))} />
       </div>
-      <span class="hint">{t("La teinte selon la pochette se règle en cliquant sur le lecteur dans l'aperçu.")}</span>
+      <span class="hint">{t("Pour teinter l'écran selon la pochette, clique sur le lecteur dans l'aperçu.")}</span>
       <Connection />
     </div>
   );
@@ -324,6 +339,7 @@ export function Editor() {
           <button type="button" class="pagetab add" aria-label={t("Nouvelle page")} title={t("Nouvelle page")} onClick={addPage}><Icon name="plus" size={16} /></button>
         </nav>
         <span class={`save ${saving.value}`}><span class="save-dot" />{status}</span>
+        <button type="button" class="btn" onClick={() => openDialog("automations")}><Icon name="bolt" size={16} />{t("Automatisations")}</button>
         <button type="button" class="btn" onClick={() => openDialog("plugins")}><Icon name="puzzle" size={16} />{t("Extensions")}</button>
         <button type="button" class="btn" onClick={() => openDialog("settings")}><Icon name="settings" size={16} />{t("Réglages")}</button>
       </header>
@@ -338,6 +354,7 @@ export function Editor() {
       {dialog.value === "plugins" && (
         <Extensions onClose={() => (dialog.value = null)} />
       )}
+      {dialog.value === "automations" && <Automations onClose={() => (dialog.value = null)} />}
       {dialog.value === "settings" && (
         <Modal title={t("Réglages")} onClose={() => (dialog.value = null)}><SettingsBody /></Modal>
       )}

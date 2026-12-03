@@ -270,6 +270,7 @@ class Agents(Plugin):
         detail = ""
         if name == "PermissionRequest":
             detail = what(e)
+            print(f"agents: demande de permission reçue de Claude ({detail})", flush=True)  # trace pour vérifier que le hook arrive
         elif name in ("PreToolUse", "PostToolUse", "PostToolUseFailure"):
             detail = e.get("tool_name", "")
         elif name == "Notification":
@@ -308,7 +309,13 @@ class Agents(Plugin):
     def _codex(self):
         home = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
         now = time.time()
-        for path in glob.glob(os.path.join(home, "sessions", "*", "*", "*", "rollout-*.jsonl")):
+        # une session reste dans le dossier du jour où elle a commencé, même reprise des semaines plus tard
+        paths = glob.glob(os.path.join(home, "sessions", "*", "*", "*", "rollout-*.jsonl"))
+        if self.codex_usage[1] is None and paths:
+            # la date du fichier ne suit pas toujours la dernière écriture: on lit les plus récents et on garde le relevé le plus récent
+            for path in sorted(paths, key=lambda p: os.path.getmtime(p) if os.path.exists(p) else 0)[-6:]:
+                self._codex_last_limits(path)
+        for path in paths:
             try:
                 mtime, size = os.path.getmtime(path), os.path.getsize(path)
             except OSError:
@@ -378,6 +385,22 @@ class Agents(Plugin):
             return project_of(json.loads(f'"{match.group(1)}"')) if match else "Codex"
         except (OSError, ValueError):
             return "Codex"
+
+    def _codex_last_limits(self, path):
+        """Les derniers niveaux d'usage connus, même si Codex n'a pas servi depuis des heures: la limite de la semaine vaut encore."""
+        try:
+            with open(path, "rb") as f:
+                f.seek(max(0, os.path.getsize(path) - 400_000))
+                tail = f.read().split(b"\n")[1:]
+        except OSError:
+            return
+        for raw in tail:
+            if b'"token_count"' in raw and b"rate_limits" in raw:
+                try:
+                    o = json.loads(raw)
+                except ValueError:
+                    continue
+                self._codex_limits(o["payload"]["rate_limits"], o.get("timestamp") or "")
 
     def _codex_limits(self, limits, stamp):
         if stamp <= str(self.codex_usage[0]):

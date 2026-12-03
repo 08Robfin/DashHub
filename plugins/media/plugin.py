@@ -67,7 +67,7 @@ class Media(Plugin):
         field("ambient", "Teinter toute l'interface selon la pochette", kind="bool", default=False, quick=True),
         field("offset", "Avance des paroles", kind="range", default=0.5, min=-2, max=2, step=0.1, quick=True,
               plus="s d'avance", minus="s de retard", zero="Aucun décalage",
-              help="Le son met un instant à sortir, donc les paroles sont affichées un peu en avance. "
+              help="Le son met un instant à sortir, donc DashHub affiche les paroles un peu en avance. "
                    "Si les mots s'allument après la voix, augmente l'avance. S'ils s'allument avant, baisse-la."),
         field("words", "Paroles mot par mot quand elles existent", kind="bool", default=True, quick=True),
         field("lyrics", "Chercher les paroles sur lrclib.net", kind="bool", default=True, quick=True,

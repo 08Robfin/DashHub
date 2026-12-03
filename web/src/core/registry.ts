@@ -48,7 +48,9 @@ export const CORE_WIDGETS: WidgetMeta[] = [
       { key: "bgOn", label: "Couleur de fond quand il est allumé", kind: "bgcolor", source: "on" },
       { key: "actions", label: "Au toucher", kind: "actions" },
       { key: "holdActions", label: "À l'appui long", kind: "actions" },
-      { key: "rules", label: "Apparence selon une variable", kind: "rules" },
+      { key: "doubleActions", label: "Au double appui", kind: "actions" },
+      { key: "rules", label: "États", kind: "rules" },
+      bool("cycle", "Changer d'état à chaque appui", false),
     ],
   },
   {
@@ -102,6 +104,16 @@ export const CORE_WIDGETS: WidgetMeta[] = [
       { key: "path", label: "Variable suivie", kind: "path", default: "system.cpu" },
       { key: "max", label: "Valeur maximale", kind: "number", default: 100 },
       text("unit", "Unité", { default: "%" }),
+    ],
+  },
+  {
+    type: "rings", label: "Jauges en anneau", icon: "cpu", w: 4, h: 2,
+    fields: [
+      {
+        key: "metrics", label: "Mesures affichées", kind: "multi", default: ["cpu", "ram", "gpu"],
+        choices: [["cpu", "Processeur"], ["ram", "Mémoire"], ["gpu", "Carte graphique"], ["vram", "Mémoire vidéo"], ["disk", "Disque"], ["battery", "Batterie"]],
+      },
+      text("device", "Appareil sans fil", { help: "Le nom de l'appareil à afficher. Laisse vide pour prendre le premier trouvé." }),
     ],
   },
   {

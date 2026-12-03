@@ -41,6 +41,26 @@ def test(state, path, op, value=None):
     return {">": a > b, "<": a < b, ">=": a >= b, "<=": a <= b}.get(op, False)
 
 
+def test_all(state, conds, join="and"):
+    """Plusieurs conditions: toutes vraies ("and") ou au moins une ("or"). Sans condition: faux."""
+    results = [test(state, c.get("path", ""), c.get("op", "true"), c.get("value")) for c in conds or [] if isinstance(c, dict)]
+    return bool(results) and (any(results) if join == "or" else all(results))
+
+
+def convert(value):
+    """Valeur d'une variable: "true" et "false" deviennent des booléens, un nombre devient un nombre."""
+    if not isinstance(value, str):
+        return value
+    text = value.strip()
+    if text.lower() in ("true", "false"):
+        return text.lower() == "true"
+    if re.fullmatch(r"-?\d+", text):
+        return int(text)
+    if re.fullmatch(r"-?\d*\.\d+", text):
+        return float(text)
+    return value
+
+
 def render(template, state):
     """Remplace {chemin.de.variable} dans un texte."""
     def sub(m):

@@ -2,10 +2,14 @@
 import { computed, signal } from "@preact/signals";
 import type { ComponentType } from "preact";
 import { setLanguage, t } from "./i18n";
-import type { State } from "./logic";
+import type { Cond, State } from "./logic";
 
 export type Action = { do: string; [key: string]: any };
-export type Rule = { path: string; op: string; value?: string; label?: string; icon?: string; color?: string; active?: boolean };
+/** Un état du bouton: son apparence, et la condition (ou les conditions) qui l'active. */
+export type Rule = {
+  name?: string; path: string; op: string; value?: string; conds?: Cond[]; join?: "and" | "or";
+  label?: string; icon?: string; color?: string; active?: boolean;
+};
 export type Widget = { id: string; type: string; x: number; y: number; w: number; h: number; [key: string]: any };
 export type Page = { id: string; name: string; icon: string; cols: number; rows: number; widgets: Widget[] };
 export type Deck = { theme: { accent: string }; idle: { seconds: number; level: number }; pages: Page[] };

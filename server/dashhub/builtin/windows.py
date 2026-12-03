@@ -171,7 +171,7 @@ class Windows(Plugin):
     id = "windows"
     name = "Windows"
     icon = "monitor"
-    description = "Applis, volume, alimentation, raccourcis système, et la charge du PC."
+    description = "Applis, volume, alimentation, raccourcis système et charge du PC."
     interval = 2
     presets = [
         slider("Volume du PC", "volume", "windows.volume"),
