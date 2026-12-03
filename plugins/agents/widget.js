@@ -9,6 +9,7 @@ const STATUS = {
   working: "{who} travaille",
   done: "{who} a terminé",
   idle: "{who} au repos",
+  ended: "Session de {who} terminée",
 };
 const status = (s) => t(STATUS[s.status], { who: NAMES[s.agent] });
 const NAMES = {
@@ -120,7 +121,8 @@ function EmptyPane({ s }) {
         ? html`<${Empty} icon="branch" title=${t("Aucun fichier modifié pour l'instant")}
             hint=${t("Chaque fichier que {who} modifie s'affiche ici, avec ses lignes ajoutées et retirées.", { who })} />`
         : html`<${Empty} icon="folder" title=${t("Aucun fichier modifié")}
-            hint=${t("{who} n'a encore rien modifié dans cette session.", { who })} />`}
+            hint=${t(s.status === "ended" ? "{who} n'a modifié aucun fichier dans cette session."
+              : "{who} n'a encore rien modifié dans cette session.", { who })} />`}
     </section>`;
 }
 
@@ -187,21 +189,63 @@ function Sessions({ w }) {
   if (!sessions.length) {
     return html`<${Empty} icon="bot" title=${t("Aucune session en cours")} hint=${t("Les sessions de tes agents apparaîtront ici.")} />`;
   }
+  return html`<ul class="ag">${sessions.map((s) => html`<${SessionRow} key=${s.agent + s.id} s=${s} w=${w} />`)}</ul>`;
+}
+
+function dismiss(s) {
+  return fetch("/p/agents/dismiss", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ agent: s.agent, id: s.id }),
+  }).catch(() => {});
+}
+
+/** Une session de la liste. Un glissé vers la gauche ou la croix la retire, un glissé vers la droite reste celui des pages. */
+function SessionRow({ s, w }) {
+  const [dx, setDx] = hooks.useState(0);
+  const [leaving, setLeaving] = hooks.useState(false);
+  const drag = hooks.useRef(null);
+  const remove = () => {
+    if (editing.value) return;
+    setLeaving(true);
+    setTimeout(() => dismiss(s), 200);
+  };
+  const down = (e) => { if (!editing.value) drag.current = { x: e.clientX, y: e.clientY, on: false, dx: 0 }; };
+  const move = (e) => {
+    const d = drag.current;
+    if (!d) return;
+    const x = e.clientX - d.x, y = e.clientY - d.y;
+    if (!d.on) {
+      if (Math.abs(y) > 12 && Math.abs(y) > Math.abs(x)) drag.current = null; // défilement de la liste
+      if (x > -10 || Math.abs(x) < Math.abs(y) * 1.5) return;
+      d.on = true;
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+    }
+    e.stopPropagation(); // la page ne suit pas ce glissé
+    d.dx = Math.min(0, x);
+    setDx(d.dx);
+  };
+  const up = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d?.on) return;
+    if (d.dx < -90) remove();
+    else setDx(0);
+  };
   return html`
-    <ul class="ag">
-      ${sessions.map((s) => html`
-        <li key=${s.agent + s.id}>
-          <button class=${`ag-item ${s.status}`} disabled=${w.expand === false}
-            onClick=${() => !editing.value && openSheet(SessionSheet, { agent: s.agent, id: s.id })}>
-            <span class="ag-dot" />
-            <span class="ag-main">
-              <span class="ag-project">${s.project}</span>
-              <span class="ag-status">${status(s)}${s.detail ? `, ${s.detail}` : ""}</span>
-            </span>
-          </button>
-          ${s.approvals?.map((id) => html`<${Approval} key=${id} id=${id} />`)}
-        </li>`)}
-    </ul>`;
+    <li class=${`${s.status}${leaving ? " leaving" : ""}${dx ? " dragging" : ""}`} style=${dx ? { transform: `translateX(${dx}px)` } : undefined}
+      onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${() => { drag.current = null; setDx(0); }}>
+      <button class=${`ag-item ${s.status}`} disabled=${w.expand === false}
+        onClick=${() => !editing.value && !dx && openSheet(SessionSheet, { agent: s.agent, id: s.id })}>
+        <span class="ag-dot" />
+        <span class="ag-main">
+          <span class="ag-project">${s.project}</span>
+          <span class="ag-status">${status(s)}${s.detail ? `, ${s.detail}` : ""}</span>
+        </span>
+      </button>
+      <button class="ag-x" aria-label=${t("Retirer {project} de la liste", { project: s.project })} onClick=${remove}>
+        <${Icon} name="x" size=${18} />
+      </button>
+      ${s.approvals?.map((id) => html`<${Approval} key=${id} id=${id} />`)}
+    </li>`;
 }
 
 function when(resetsAt, now) {

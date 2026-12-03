@@ -75,5 +75,9 @@
   "Aucun fichier modifié pour l'instant": "No files changed yet",
   "Aucun fichier modifié": "No files changed",
   "Chaque fichier que {who} modifie s'affiche ici, avec ses lignes ajoutées et retirées.": "Each file {who} changes shows up here, with the lines it added and removed.",
-  "{who} n'a encore rien modifié dans cette session.": "{who} hasn't changed anything in this session yet."
+  "{who} n'a encore rien modifié dans cette session.": "{who} hasn't changed anything in this session yet.",
+  "Session terminée": "Session ended",
+  "Session de {who} terminée": "{who} session ended",
+  "Retirer {project} de la liste": "Remove {project} from the list",
+  "{who} n'a modifié aucun fichier dans cette session.": "{who} didn't change any files in this session."
 }

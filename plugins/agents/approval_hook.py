@@ -72,7 +72,10 @@ def main(agent, port, name=""):
         event = json.loads(raw) if raw.strip() else {}
     except ValueError:
         event = {}
-    event = normalize(event if isinstance(event, dict) else {}, name)
+    # "event" is the mode argument older Claude Code hooks still pass, not an event name
+    event = normalize(event if isinstance(event, dict) else {}, "" if name == "event" else name)
+    # where the session runs: cli, claude-desktop, or sdk-* for a background run started by another program
+    event.setdefault("entrypoint", os.environ.get("CLAUDE_CODE_ENTRYPOINT", ""))
     approval = event["hook_event_name"] == "PermissionRequest" and agent in APPROVERS
     result = None
     connection = http.client.HTTPConnection("127.0.0.1", int(port), timeout=48 if approval else 2)

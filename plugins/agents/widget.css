@@ -198,12 +198,88 @@
 
 /* les lignes sont des boutons: un toucher ouvre le détail de la session */
 .ag > li {
+  position: relative;
   display: block;
+  touch-action: pan-y;
+  transition: transform 220ms var(--ease), opacity 220ms var(--ease);
+}
+
+.ag > li.dragging {
+  transition: none;
+}
+
+.ag > li.leaving {
+  opacity: 0;
+  transform: translateX(-100%);
 }
 
 .ag-item {
   width: 100%;
+  padding-right: 52px;
   text-align: left;
+}
+
+/* la croix: discrète, à droite de la ligne, de la taille d'un doigt */
+.ag-x {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--text-2);
+  transition: background 160ms var(--ease), transform 120ms var(--ease);
+}
+
+.ag-x:active {
+  background: var(--raise);
+  transform: scale(0.92);
+}
+
+.ag > li.approval .ag-x,
+.ag > li.waiting .ag-x,
+.ag > li.error .ag-x {
+  color: var(--on-accent);
+}
+
+.ag > li.approval .ag-x:active,
+.ag > li.waiting .ag-x:active,
+.ag > li.error .ag-x:active {
+  background: color-mix(in oklch, var(--on-accent) 18%, transparent);
+}
+
+/* session finie: elle reste lisible avec son historique, un cran plus calme */
+.ag-item.ended .ag-dot {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--text-2);
+}
+
+.ag-item.ended .ag-project {
+  color: var(--text-2);
+}
+
+.as-dot.ended {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--text-2);
+}
+
+/* tuile étroite: la croix laisse la place au nom, le glissé suffit */
+@container (max-width: 200px) {
+  .ag-x {
+    display: none;
+  }
+
+  .ag-item {
+    padding-right: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag > li {
+    transition: none;
+  }
 }
 
 .ag-item:not(:disabled):active {

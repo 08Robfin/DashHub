@@ -23,11 +23,12 @@ from .approval_hook import APPROVERS
 from .install import AGENTS, change_hooks, hook_status
 
 LOCAL = {"127.0.0.1", "::1"}
-ORDER = ["approval", "waiting", "error", "working", "done", "idle"]
+ORDER = ["approval", "waiting", "error", "working", "done", "idle", "ended"]
+KEEP = 12 * 3600  # a session and its history stay this long after their last change, unless removed from the Hub
 NAMES = {"claude": "Claude", "codex": "Codex", "copilot": "Copilot", "gemini": "Gemini", "cursor": "Cursor",
          "muse": "Muse", "antigravity": "Antigravity", "opencode": "OpenCode", "amp": "Amp", "hermes": "Hermes"}
 APPROVAL_TIMEOUT = 45
-MAX_DIFFS = 80  # full diffs kept in memory (at most about 5 MB), the oldest go first
+MAX_DIFFS = 200  # full diffs kept in memory (a few hundred KB in practice, 12 MB at worst), the oldest go first
 CODEX_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$", re.I)
 CLAUDE_EVENTS = {
     "SessionStart": "idle", "UserPromptSubmit": "working", "PreToolUse": "working", "PostToolUse": "working",
@@ -36,7 +37,7 @@ CLAUDE_EVENTS = {
 }
 WINDOWS = {300: "five_hour", 10080: "seven_day"}
 TEXTS = {"approval": "Demande une permission", "waiting": "Attend ta réponse", "error": "Erreur", "working": "Travaille",
-         "done": "A terminé", "idle": "Au repos"}
+         "done": "A terminé", "idle": "Au repos", "ended": "Session terminée"}
 
 
 def project_of(cwd):
@@ -102,7 +103,7 @@ class Agents(Plugin):
 
     def routes(self):
         return [("POST", "statusline", self.claude_statusline), ("POST", "decide", self.decide),
-                ("GET", "diff", self.diff),
+                ("GET", "diff", self.diff), ("POST", "dismiss", self.dismiss),
                 *[("POST", agent, self.agent_hook) for agent in AGENTS],
                 *[("POST", f"{agent}-approval", self.approval_hook) for agent in APPROVERS]]
 
@@ -142,6 +143,27 @@ class Agents(Plugin):
         session.update(detail=f"{name} +{added} −{removed}", since=time.time())
         self._log(session, {"status": "edit", "text": name, "file": file[-300:], "add": added, "del": removed, "diff": diff_id})
 
+    async def dismiss(self, req):
+        """Removes a session from the list. It comes back on its next event, with a fresh history."""
+        origin = req.headers.get("Origin")
+        if origin and origin != f"http://{req.host}":
+            raise web.HTTPForbidden()
+        try:
+            body = await req.json()
+            key = (body["agent"], body["id"])
+            if not all(isinstance(part, str) for part in key):
+                raise ValueError()
+        except (ValueError, KeyError, TypeError):
+            raise web.HTTPBadRequest()
+        for pending in self.pending.values():
+            if pending["key"] == key and not pending["answer"].done():
+                pending["answer"].set_result("defer")  # the agent asks in its own window instead
+        gone = self.sessions.pop(key, None)
+        for entry in (gone or {}).get("log", []):
+            self.diffs.pop(entry.get("diff"), None)
+        self._emit()
+        return web.json_response({"ok": bool(gone)})
+
     async def diff(self, req):
         found = self.diffs.get(req.query.get("id", ""))
         if not found:
@@ -151,8 +173,7 @@ class Agents(Plugin):
     def _emit(self):
         now = time.time()
         for key, s in list(self.sessions.items()):
-            limit = 1800 if s["status"] in ("done", "idle") else 6 * 3600
-            if now - s["since"] > limit:
+            if now - s["since"] > KEEP:
                 del self.sessions[key]
         approvals = {}
         for pending in self.pending.values():
@@ -161,6 +182,8 @@ class Agents(Plugin):
         sessions = []
         for key, session in self.sessions.items():
             requests = approvals.get(key)
+            if not requests and not session.get("log"):
+                continue  # opened and nothing done yet: often a short run another program started
             if requests:
                 session = {**session, "status": "approval", "detail": requests[0]["tool"],
                            "approvals": [request["id"] for request in requests]}
@@ -290,12 +313,18 @@ class Agents(Plugin):
         sid, name = e.get("session_id"), e.get("hook_event_name")
         if not isinstance(sid, str) or not sid or len(sid) > 2048 or not name:
             return
+        if str(e.get("entrypoint") or "").startswith("sdk"):
+            return  # Claude run by another program (Agent SDK, claude -p): nobody to show it to
         key = (agent, sid)
         if name == "SessionEnd":
             for pending in self.pending.values():
                 if pending["key"] == key and not pending["answer"].done():
                     pending["answer"].set_result("defer")
-            self.sessions.pop(key, None)
+            ended = self.sessions.get(key)
+            if ended and ended.get("log"):  # keep what it did until it is removed from the Hub
+                self._set(ended, "ended", quiet=True)
+            else:
+                self.sessions.pop(key, None)
             return self._emit()
         s = self._session(agent, sid)
         if e.get("cwd"):
