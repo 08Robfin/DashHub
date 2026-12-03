@@ -184,5 +184,7 @@
   "core.system_updates": "Updates",
   "core.no_task_manager_found": "No task manager found",
   "core.no_settings_app_found": "No settings app found",
-  "core.app_not_found_path": "App not found: {path}"
+  "core.app_not_found_path": "App not found: {path}",
+  "core.dashhub_version_is_ready": "DashHub {version} is ready",
+  "core.restart_dashhub_to_install_it": "Restart DashHub to install the update."
 }

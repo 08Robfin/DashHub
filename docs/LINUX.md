@@ -12,6 +12,10 @@ Download a package from the Releases page:
 
 The `.deb` and `.rpm` packages install the udev rule for you. Unplug and replug a SteelSeries headset once after installing, or restart.
 
+### Updates
+
+The AppImage, `.deb` and `.rpm` update themselves: DashHub downloads a new version in the background, checks its signature, and installs it when you click **Restart to update** in Settings or in the tray menu. The `.deb` and `.rpm` ask for your password through pkexec. A copy installed with `packaging/install-linux.sh` doesn't update itself: `git pull` and run the script again.
+
 ### One-time step for the AppImage
 
 DashHub needs two device permissions: `/dev/uinput`, to press keys and move the mouse, and your SteelSeries headset over hidraw, to read its battery and ChatMix. Download [`70-dashhub.rules`](../packaging/linux/70-dashhub.rules) and run:

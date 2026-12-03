@@ -1,4 +1,5 @@
-# Installeurs de DashHub pour macOS et Linux, joints à un brouillon de version GitHub.
+# Installeurs de DashHub pour Windows, macOS et Linux, joints à un brouillon de version GitHub,
+# avec le latest.json que l'appli lit pour se mettre à jour (voir docs/BUILD.md, Mises à jour).
 # Se lance sur une étiquette de version (v0.1.0 par exemple) ou à la main depuis l'onglet Actions.
 #
 # macOS: les builds ne sont pas signés ni notarisés. Gatekeeper les bloque tant qu'on n'ajoute pas
@@ -20,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-22.04]
+        os: [windows-latest, macos-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -59,10 +60,26 @@ jobs:
         with:
           workspaces: desktop/src-tauri
 
+      - name: Configuration des mises à jour
+        id: updates
+        shell: bash
+        env:
+          RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
+        run: |
+          echo "owner=${RELEASES%%/*}" >> "$GITHUB_OUTPUT"
+          echo "repo=${RELEASES##*/}" >> "$GITHUB_OUTPUT"
+          printf '{"bundle":{"createUpdaterArtifacts":true},"plugins":{"updater":{"endpoints":["https://github.com/%s/releases/latest/download/latest.json"]}}}' "$RELEASES" > "$GITHUB_WORKSPACE/release.conf.json"
+          if [ "$RUNNER_OS" = Linux ]; then
+            libs=$(find "$GITHUB_WORKSPACE/desktop/src-tauri/resources/server/_internal" -maxdepth 1 -type d -name '*.libs' | paste -sd: -)
+            echo "LD_LIBRARY_PATH=$libs" >> "$GITHUB_ENV"
+          fi
+
       - name: Appli et installeurs
         uses: tauri-apps/tauri-action@v0
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           # signature macOS, à décommenter une fois les secrets ajoutés
           # APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           # APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -73,8 +90,12 @@ jobs:
         with:
           projectPath: desktop
           tauriScript: pnpm dlx @tauri-apps/cli@2
+          args: --config ${{ github.workspace }}/release.conf.json
+          owner: ${{ steps.updates.outputs.owner }}
+          repo: ${{ steps.updates.outputs.repo }}
+          updaterJsonPreferNsis: true
           tagName: v__VERSION__
           releaseName: DashHub v__VERSION__
-          releaseBody: Installeurs pour macOS et Linux.
+          releaseBody: Installeurs pour Windows, macOS et Linux.
           releaseDraft: true
           prerelease: ${{ contains(github.ref_name, '-beta.') }}

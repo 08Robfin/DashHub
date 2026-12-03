@@ -64,16 +64,52 @@ La variable `DASHHUB_DATA` le remplace par un autre dossier (pratique pour les e
 
 ## Publier une version
 
-Pour Windows, suivre [UPDATE_SYSTEM.md](../UPDATE_SYSTEM.md) : le workflow
-`windows-release` construit les installeurs Velopack, signe et vérifie les mises
-à jour, puis publie les binaires dans le dépôt de distribution configuré.
-Mettre à jour la version dans `tauri.conf.json`, `Cargo.toml` et `Cargo.lock`.
-Les anciennes builds Windows Tauri (NSIS/WiX) restent des builds de développement
-ou de migration et ne contiennent pas le client automatique.
+1. Mettre le même numéro dans `desktop/src-tauri/tauri.conf.json` et `desktop/src-tauri/Cargo.toml`.
+2. Pousser une étiquette : `git tag v0.2.0 && git push origin v0.2.0`. On peut aussi lancer le workflow `release` à la main depuis l'onglet Actions.
+3. `.github/workflows/release.yml` compile sur Windows, macOS et Linux, signe les mises à jour et joint les installeurs et `latest.json` à un brouillon de version `v<numéro>`. Il reste à relire le brouillon et à le publier : les applis installées ne voient la version qu'une fois publiée.
 
-Le workflow historique `release` garde les builds macOS et Linux séparés. Les builds
-macOS ne sont pas signés tant qu'on n'ajoute pas les secrets Apple décrits dans
-le workflow. Aucun compte Apple n'est nécessaire pour les mises à jour Windows.
+Les builds macOS ne sont pas signés tant qu'on n'ajoute pas les secrets Apple décrits en tête du workflow. Sans signature, macOS refuse d'ouvrir l'appli au premier lancement (clic droit, Ouvrir, pour passer outre). L'installeur Windows n'est pas signé non plus, et SmartScreen peut avertir au premier lancement.
+
+## Mises à jour
+
+L'appli se met à jour avec le [plugin updater de Tauri](https://v2.tauri.app/plugin/updater/). Au démarrage puis toutes les 6 heures, elle lit `latest.json` sur la dernière version publiée, télécharge le paquet qui correspond à son installation et vérifie sa signature. Elle l'installe quand on clique sur « Redémarrer et mettre à jour », dans Réglages ou dans l'icône de la barre des tâches. Réglages → Mises à jour permet aussi de couper la recherche automatique.
+
+Ce qui se met à jour tout seul :
+
+- Windows : l'installeur NSIS (`.exe`) et le `.msi`. L'installeur tourne en mode passif puis relance DashHub.
+- Linux : l'AppImage, remplacée sur place. Les `.deb` et `.rpm` aussi, avec une demande de mot de passe administrateur (pkexec).
+- macOS : l'appli `.app`.
+
+Une installation faite avec `packaging/install-linux.sh` ou lancée depuis le dépôt ne se met pas à jour : Réglages l'indique, et c'est `git pull` qui la met à jour.
+
+### Clés et secrets
+
+Les mises à jour sont signées avec une clé minisign. La clé publique est dans `tauri.conf.json` (`plugins.updater.pubkey`). La clé privée ne doit jamais entrer dans le dépôt. Si elle est perdue, les applis déjà installées ne pourront plus accepter de mise à jour et il faudra les réinstaller à la main.
+
+Dans les réglages du dépôt GitHub, Secrets and variables → Actions :
+
+- secret `TAURI_SIGNING_PRIVATE_KEY` : le contenu du fichier de clé privée.
+- secret `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` : son mot de passe, vide si la clé n'en a pas.
+
+Pour créer une nouvelle paire : `npx @tauri-apps/cli@2 signer generate -w ~/.tauri/dashhub.key`, puis remplacer `pubkey` dans `tauri.conf.json`.
+
+### Où l'appli cherche les versions
+
+Par défaut, `https://github.com/<ce dépôt>/releases/latest/download/latest.json`. L'appli n'envoie aucun jeton : le dépôt qui porte les versions doit être public. Pour garder le code privé, créer un dépôt public qui ne contient que les versions, puis :
+
+- variable `DASHHUB_RELEASES_REPO` : `propriétaire/nom` de ce dépôt public ;
+- secret `DASHHUB_RELEASES_TOKEN` : un jeton à accès fin, limité à ce dépôt, avec Contents en lecture et écriture.
+
+Le workflow publie alors le brouillon dans ce dépôt et grave son adresse dans les applis qu'il compile.
+
+### Construire une AppImage en local
+
+`linuxdeploy` doit trouver les bibliothèques fournies par les wheels Python, qui n'ont pas de chemin de recherche :
+
+```sh
+export LD_LIBRARY_PATH=$PWD/desktop/src-tauri/resources/server/_internal/hidapi.libs
+cd desktop && npx @tauri-apps/cli@2 build --bundles appimage
+```
 
 ## Installer sur son propre PC depuis le dépôt
 

@@ -14,7 +14,7 @@ from . import deck, i18n, power
 from .automations import Automations
 from .cast import CastKeeper, discover
 from .host import Host
-from .updates import Updates
+from .updates import ACTIONS, Updates
 from .paths import ICONS, LOG, WEB, free_port, load_settings, local_ip, port_free, raw_settings, save_settings
 
 if sys.platform == "win32":
@@ -245,24 +245,16 @@ async def get_updates(req):
 
 @routes.post("/api/admin/updates")
 async def post_updates(req):
-    # This controls installation, so only allow the editor at the actual loopback origin.
-    if req.content_type != "application/json" or req.headers.get("Origin") != f"http://{req.host}":
-        raise web.HTTPForbidden()
-    if req.host not in {f"127.0.0.1:{req.app['settings']['port']}", f"localhost:{req.app['settings']['port']}"}:
-        raise web.HTTPForbidden()
     try:
         body = await req.json()
     except ValueError:
-        raise web.HTTPBadRequest(text="Invalid request") from None
-    if not isinstance(body, dict) or body.get("action") not in ("check", "download", "install", "preferences"):
-        raise web.HTTPBadRequest(text="Unknown update action")
-    if body["action"] == "preferences":
-        for key in ("automatic_check", "automatic_download"):
-            if key in body and type(body[key]) is not bool:
-                raise web.HTTPBadRequest(text="Invalid update preference")
-        if "channel" in body and body["channel"] not in ("stable", "beta"):
-            raise web.HTTPBadRequest(text="Invalid update channel")
-    req.app["updates"].action(body["action"], body)
+        raise web.HTTPBadRequest() from None
+    if not isinstance(body, dict) or body.get("action") not in ACTIONS:
+        raise web.HTTPBadRequest()
+    if body["action"] == "automatic" and type(body.get("value")) is not bool:
+        raise web.HTTPBadRequest()
+    if not req.app["updates"].request(body["action"], body.get("value")):
+        raise web.HTTPConflict()
     return web.json_response(req.app["updates"].snapshot(), headers={"Cache-Control": "no-store"})
 
 
@@ -500,11 +492,8 @@ def _listen_stdin(state):
         if command in ("recast", "uncast"):
             keeper = app["cast"]
             asyncio.get_running_loop().run_in_executor(None, keeper.recast if command == "recast" else keeper.uncast)
-        elif command.startswith("update_"):
-            action = {"update_check": "check", "update_install": "install", "update_quit": "quit",
-                      "update_install_failed": "failed"}.get(command)
-            if action:
-                app["updates"].action(action)
+        elif command.startswith("update "):
+            app["updates"].receive(command[7:])
         elif command == "quit":
             app["exit"] = "quit"
             app["stop"].set()
@@ -550,14 +539,12 @@ async def _watch_address(app):
 
 async def _lifecycle(app):
     await app["host"].start()
-    app["updates"].start()
     app["automations"].start()
     app["cast"].start(force=app["recast"])
     power.watch(lambda event: _on_power(app, app["loop"], event))
     watcher = asyncio.create_task(_watch_address(app))
     yield
     watcher.cancel()
-    await app["updates"].close()
     await app["automations"].stop()
     app["cast"].stop()
     await app["host"].stop()
@@ -571,13 +558,8 @@ def make_app(settings, managed=False):
     app["managed"] = managed
     app["host"] = Host(settings)
 
-    def update_notice(version):
-        if i18n.current() == "fr":
-            app["host"].notify("DashHub", f"DashHub {version} est prêt", "Redémarre DashHub pour installer la mise à jour.")
-        else:
-            app["host"].notify("DashHub", f"DashHub {version} is ready", "Restart DashHub to install the update.")
-
-    app["updates"] = Updates(managed, _managed_event if managed else lambda *_, **__: None, update_notice)
+    app["updates"] = Updates(managed, lambda version: app["host"].notify(
+        "DashHub", i18n.t("core.dashhub_version_is_ready", version=version), i18n.t("core.restart_dashhub_to_install_it")))
     app["automations"] = Automations(app["host"])
     app["cast"] = CastKeeper(settings["hub_ip"], settings["hub_url"])
     app["stop"] = asyncio.Event()

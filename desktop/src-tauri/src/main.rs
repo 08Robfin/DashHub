@@ -5,9 +5,9 @@ use std::path::PathBuf;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::Mutex;
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use serde_json::Value;
+use serde_json::{json, Value};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::webview::NewWindowResponse;
@@ -15,11 +15,15 @@ use tauri::window::Color;
 use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_opener::OpenerExt;
+use tauri_plugin_updater::{Update, UpdaterExt};
 
 const QUICK: Duration = Duration::from_secs(30);
 const MAX_CRASHES: u32 = 3;
 const SPLASH: &str = if cfg!(windows) { "http://tauri.localhost/index.html" } else { "tauri://localhost/index.html" };
 const HIDDEN: &str = "--hidden";
+const FIRST_CHECK: Duration = Duration::from_secs(20);
+const CHECK_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+const PROGRESS_EVERY: Duration = Duration::from_millis(250);
 
 #[derive(Default)]
 struct Server {
@@ -29,11 +33,29 @@ struct Server {
     crashes: u32,
 }
 
+struct Updates {
+    reason: &'static str,
+    bundle: String,
+    status: &'static str,
+    automatic: bool,
+    latest: Option<String>,
+    notes: String,
+    downloaded: u64,
+    total: u64,
+    checked: Option<u64>,
+    error: Option<String>,
+    pending: Option<Update>,
+    bytes: Option<Vec<u8>>,
+}
+
 struct State {
     server: Mutex<Server>,
     data: PathBuf,
     splash: Url,
     page: Mutex<Option<Url>>,
+    fr: Mutex<bool>,
+    updates: Mutex<Updates>,
+    tray_status: Mutex<&'static str>,
 }
 
 fn main() {
@@ -45,6 +67,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![HIDDEN])))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![retry])
         .setup(|app| {
             let data = match std::env::var_os("DASHHUB_DATA") {
@@ -54,12 +77,34 @@ fn main() {
             std::fs::create_dir_all(&data)?;
 
             let hidden = std::env::args().any(|a| a == HIDDEN);
-            app.manage(State { server: Mutex::new(Server::default()), data, splash: Url::parse(SPLASH)?, page: Mutex::new(None) });
+            let updates = Updates {
+                reason: update_reason(app.handle()),
+                bundle: tauri::utils::platform::bundle_type().map(|b| format!("{b:?}").to_lowercase()).unwrap_or_default(),
+                status: "idle",
+                automatic: read_automatic(&data),
+                latest: None,
+                notes: String::new(),
+                downloaded: 0,
+                total: 0,
+                checked: None,
+                error: None,
+                pending: None,
+                bytes: None,
+            };
+            app.manage(State {
+                server: Mutex::new(Server::default()),
+                data,
+                splash: Url::parse(SPLASH)?,
+                page: Mutex::new(None),
+                fr: Mutex::new(false),
+                updates: Mutex::new(updates),
+                tray_status: Mutex::new("idle"),
+            });
 
             TrayIconBuilder::with_id("main")
                 .icon(app.default_window_icon().unwrap().clone())
                 .tooltip("DashHub")
-                .menu(&tray_menu(app.handle(), false)?)
+                .menu(&tray_menu(app.handle())?)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| on_menu(app, event.id().as_ref()))
                 .on_tray_icon_event(|tray, event| {
@@ -70,6 +115,14 @@ fn main() {
                 .build(app)?;
 
             start(app.handle());
+            let handle = app.handle().clone();
+            thread::spawn(move || {
+                thread::sleep(FIRST_CHECK);
+                loop {
+                    check(&handle, false);
+                    thread::sleep(CHECK_EVERY);
+                }
+            });
             if !hidden {
                 show(app.handle());
             }
@@ -155,25 +208,55 @@ fn retry(app: AppHandle) {
     start(&app);
 }
 
-fn tray_menu(app: &AppHandle, fr: bool) -> tauri::Result<Menu<tauri::Wry>> {
-    let item = |id: &str, fr_text: &str, en_text: &str| MenuItem::with_id(app, id, if fr { fr_text } else { en_text }, true, None::<&str>);
-    Menu::with_items(app, &[
-        &item("open", "Ouvrir DashHub", "Open DashHub")?,
+fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let state = app.state::<State>();
+    let fr = *state.fr.lock().unwrap();
+    let (supported, status) = {
+        let updates = state.updates.lock().unwrap();
+        (updates.reason.is_empty(), updates.status)
+    };
+    let item = |id: &str, fr_text: &str, en_text: &str, enabled: bool| {
+        MenuItem::with_id(app, id, if fr { fr_text } else { en_text }, enabled, None::<&str>)
+    };
+    let menu = Menu::with_items(app, &[
+        &item("open", "Ouvrir DashHub", "Open DashHub", true)?,
         &PredefinedMenuItem::separator(app)?,
-        &item("recast", "Afficher sur le Hub", "Show on the Hub")?,
-        &item("uncast", "Retirer du Hub", "Remove from the Hub")?,
+        &item("recast", "Afficher sur le Hub", "Show on the Hub", true)?,
+        &item("uncast", "Retirer du Hub", "Remove from the Hub", true)?,
         &PredefinedMenuItem::separator(app)?,
-        &item("restart", "Redémarrer le serveur", "Restart the server")?,
-        &item("log", "Ouvrir le journal", "Open the log")?,
+        &item("restart", "Redémarrer le serveur", "Restart the server", true)?,
+        &item("log", "Ouvrir le journal", "Open the log", true)?,
         &PredefinedMenuItem::separator(app)?,
-        &item("quit", "Quitter", "Quit")?,
-    ])
+    ])?;
+    if supported {
+        if status == "ready" {
+            menu.append(&item("update_install", "Redémarrer et mettre à jour", "Restart to update", true)?)?;
+        } else {
+            menu.append(&item("update_check", "Rechercher les mises à jour", "Check for updates", !busy(status))?)?;
+        }
+        menu.append(&PredefinedMenuItem::separator(app)?)?;
+    }
+    menu.append(&item("quit", "Quitter", "Quit", true)?)?;
+    Ok(menu)
+}
+fn refresh_tray(app: &AppHandle) {
+    if let Some(tray) = app.tray_by_id("main") {
+        let _ = tray.set_menu(tray_menu(app).ok());
+    }
 }
 
 fn on_menu(app: &AppHandle, id: &str) {
     match id {
         "open" => show(app),
         "recast" | "uncast" => send(app, id),
+        "update_check" => {
+            let app = app.clone();
+            thread::spawn(move || check(&app, true));
+        }
+        "update_install" => {
+            let app = app.clone();
+            thread::spawn(move || install(&app));
+        }
         "log" => {
             let log = app.state::<State>().data.join("dashhub.log");
             let _ = app.opener().open_path(log.to_string_lossy(), None::<&str>);
@@ -255,10 +338,15 @@ fn read(app: &AppHandle, stdout: ChildStdout) {
             }
         }
         if event == "ready" || event == "settings" {
-            if let Some(tray) = app.tray_by_id("main") {
-                let _ = tray.set_menu(tray_menu(app, msg["lang"] == "fr").ok());
-            }
+            *app.state::<State>().fr.lock().unwrap() = msg["lang"] == "fr";
+            refresh_tray(app);
             autostart(app, msg["autostart"].as_bool().unwrap_or(false));
+        }
+        if event == "ready" {
+            publish(app);
+        }
+        if event == "update" {
+            on_update(app, &msg);
         }
     }
 }
@@ -313,4 +401,251 @@ fn stop(app: &AppHandle) {
         let _ = child.kill();
         let _ = child.wait();
     }
+}
+
+fn update_reason(app: &AppHandle) -> &'static str {
+    if cfg!(debug_assertions) {
+        "development"
+    } else if tauri::utils::platform::bundle_type().is_none() {
+        "sources"
+    } else if app.updater().is_err() {
+        "config"
+    } else {
+        ""
+    }
+}
+fn read_automatic(data: &std::path::Path) -> bool {
+    std::fs::read_to_string(data.join("updates.json"))
+        .ok()
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+        .and_then(|prefs| prefs["automatic"].as_bool())
+        .unwrap_or(true)
+}
+fn busy(status: &str) -> bool {
+    matches!(status, "checking" | "downloading" | "installing")
+}
+fn now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or_default()
+}
+
+fn publish(app: &AppHandle) {
+    let state = app.state::<State>();
+    let view = {
+        let u = state.updates.lock().unwrap();
+        json!({
+            "supported": u.reason.is_empty(), "reason": u.reason, "bundle": u.bundle, "status": u.status,
+            "automatic": u.automatic, "current": app.package_info().version.to_string(), "latest": u.latest,
+            "notes": u.notes, "downloaded": u.downloaded, "total": u.total, "checked": u.checked, "error": u.error,
+        })
+    };
+    send(app, &format!("update {view}"));
+    let status = view["status"].as_str().unwrap_or_default();
+    let bucket = if status == "ready" { "ready" } else if busy(status) { "busy" } else { "idle" };
+    let changed = std::mem::replace(&mut *state.tray_status.lock().unwrap(), bucket) != bucket;
+    if changed {
+        refresh_tray(app);
+    }
+}
+
+fn on_update(app: &AppHandle, msg: &Value) {
+    let app = app.clone();
+    match msg["action"].as_str() {
+        Some("check") => {
+            thread::spawn(move || check(&app, true));
+        }
+        Some("install") => {
+            thread::spawn(move || install(&app));
+        }
+        Some("automatic") => {
+            let on = msg["value"].as_bool().unwrap_or(true);
+            let state = app.state::<State>();
+            state.updates.lock().unwrap().automatic = on;
+            let _ = std::fs::write(state.data.join("updates.json"), json!({ "automatic": on }).to_string());
+            publish(&app);
+            if on {
+                thread::spawn(move || check(&app, false));
+            }
+        }
+        _ => {}
+    }
+}
+
+fn check(app: &AppHandle, manual: bool) {
+    {
+        let state = app.state::<State>();
+        let mut u = state.updates.lock().unwrap();
+        if !u.reason.is_empty() || busy(u.status) || u.status == "ready" || !(manual || u.automatic) {
+            return;
+        }
+        u.status = "checking";
+        u.error = None;
+    }
+    publish(app);
+    let result = tauri::async_runtime::block_on(async { app.updater()?.check().await });
+    let download_now = {
+        let state = app.state::<State>();
+        let mut u = state.updates.lock().unwrap();
+        u.checked = Some(now());
+        u.downloaded = 0;
+        u.total = 0;
+        match result {
+            Ok(Some(update)) => {
+                u.latest = Some(update.version.clone());
+                u.notes = update.body.clone().unwrap_or_default();
+                u.pending = Some(update);
+                u.status = "available";
+                u.automatic
+            }
+            Ok(None) => {
+                u.latest = None;
+                u.notes.clear();
+                u.pending = None;
+                u.status = "up_to_date";
+                false
+            }
+            Err(error) => {
+                u.error = Some(error.to_string());
+                u.status = "error";
+                false
+            }
+        }
+    };
+    publish(app);
+    if download_now {
+        download(app);
+    }
+}
+
+fn download(app: &AppHandle) -> bool {
+    let update = {
+        let state = app.state::<State>();
+        let mut u = state.updates.lock().unwrap();
+        if u.status == "ready" {
+            return true;
+        }
+        let Some(update) = u.pending.clone().filter(|_| u.status == "available" || u.status == "error") else {
+            return false;
+        };
+        u.status = "downloading";
+        u.error = None;
+        u.downloaded = 0;
+        u.total = 0;
+        update
+    };
+    publish(app);
+    let mut shown = Instant::now();
+    let result = tauri::async_runtime::block_on(update.download(
+        |chunk, total| {
+            {
+                let state = app.state::<State>();
+                let mut u = state.updates.lock().unwrap();
+                u.downloaded += chunk as u64;
+                u.total = total.unwrap_or(u.total);
+            }
+            if shown.elapsed() >= PROGRESS_EVERY {
+                shown = Instant::now();
+                publish(app);
+            }
+        },
+        || {},
+    ));
+    let ok = {
+        let state = app.state::<State>();
+        let mut u = state.updates.lock().unwrap();
+        match result {
+            Ok(bytes) => {
+                u.downloaded = bytes.len() as u64;
+                u.total = u.total.max(u.downloaded);
+                u.bytes = Some(bytes);
+                u.status = "ready";
+                true
+            }
+            Err(error) => {
+                u.error = Some(error.to_string());
+                u.status = "error";
+                false
+            }
+        }
+    };
+    publish(app);
+    ok
+}
+
+fn install(app: &AppHandle) {
+    if !download(app) {
+        return;
+    }
+    let (update, bytes) = {
+        let state = app.state::<State>();
+        let mut u = state.updates.lock().unwrap();
+        if u.status != "ready" {
+            return;
+        }
+        u.status = "installing";
+        (u.pending.clone(), u.bytes.take())
+    };
+    let (Some(update), Some(bytes)) = (update, bytes) else {
+        return;
+    };
+    publish(app);
+    stop(app);
+    match update.install(&bytes) {
+        Ok(()) => {
+            #[cfg(target_os = "linux")]
+            if relaunch_appimage() {
+                app.cleanup_before_exit();
+                std::process::exit(0);
+            }
+            app.restart()
+        }
+        Err(error) => {
+            {
+                let state = app.state::<State>();
+                let mut u = state.updates.lock().unwrap();
+                u.bytes = Some(bytes);
+                u.error = Some(error.to_string());
+                u.status = "ready";
+            }
+            start(app);
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn relaunch_appimage() -> bool {
+    use std::os::unix::process::CommandExt;
+    let (Some(image), Some(appdir)) = (std::env::var_os("APPIMAGE"), std::env::var("APPDIR").ok()) else {
+        return false;
+    };
+    let mut cmd = Command::new(image);
+    cmd.args(std::env::args_os().skip(1));
+    let home = std::env::var_os("OWD").or_else(|| std::env::var_os("HOME")).unwrap_or_else(|| "/".into());
+    cmd.current_dir(&home).env("PWD", &home);
+    for (key, value) in std::env::vars_os() {
+        let name = key.to_string_lossy();
+        if name == "PWD" {
+            continue;
+        }
+        if matches!(name.as_ref(), "APPDIR" | "APPIMAGE" | "ARGV0" | "OWD") || name.starts_with("APPIMAGE_") {
+            cmd.env_remove(&key);
+        } else if let Some(text) = value.to_str().filter(|v| v.contains(&appdir)) {
+            let kept: Vec<&str> = text.split(':').filter(|part| !part.starts_with(&appdir)).collect();
+            if kept.iter().all(|part| part.is_empty()) {
+                cmd.env_remove(&key);
+            } else {
+                cmd.env(&key, kept.join(":"));
+            }
+        }
+    }
+    unsafe {
+        cmd.pre_exec(|| {
+            if libc::syscall(libc::SYS_close_range, 3u32, u32::MAX, 4u32) != 0 {
+                for fd in 3..1024 {
+                    libc::fcntl(fd, libc::F_SETFD, libc::FD_CLOEXEC);
+                }
+            }
+            Ok(())
+        });
+    }
+    cmd.spawn().is_ok()
 }

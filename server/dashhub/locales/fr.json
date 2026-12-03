@@ -184,5 +184,7 @@
   "core.system_updates": "Mises à jour",
   "core.no_task_manager_found": "Aucun gestionnaire de tâches trouvé",
   "core.no_settings_app_found": "Aucune appli de paramètres trouvée",
-  "core.app_not_found_path": "Appli introuvable: {path}"
+  "core.app_not_found_path": "Appli introuvable: {path}",
+  "core.dashhub_version_is_ready": "DashHub {version} est prêt",
+  "core.restart_dashhub_to_install_it": "Redémarre DashHub pour installer la mise à jour."
 }

@@ -8,4 +8,3 @@ winsdk; sys_platform == "win32"
 pycaw; sys_platform == "win32"
 comtypes; sys_platform == "win32"
 dbus-fast; sys_platform == "linux"
-cryptography>=44,<50

@@ -1,172 +1,135 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { api, say } from "../core/store";
-import { Select, Switch } from "./ui";
+import { Switch } from "./ui";
 
-const endpoint = "/api/admin/updates";
-type Channel = "stable" | "beta";
-type Status = "unsupported" | "idle" | "checking" | "up_to_date" | "available" |
-  "downloading" | "verifying" | "ready" | "installing" | "error";
-const statusKeys: Record<Status, string> = {
+const ENDPOINT = "/api/admin/updates";
+
+type Status = "unsupported" | "idle" | "checking" | "up_to_date" | "available" | "downloading" | "ready" | "installing" | "error";
+type View = {
+  supported: boolean;
+  reason: string;
+  bundle?: string;
+  status: Status;
+  automatic?: boolean;
+  current?: string;
+  latest?: string | null;
+  notes?: string;
+  downloaded?: number;
+  total?: number;
+  checked?: number | null;
+  error?: string | null;
+};
+
+const STATUS: Record<Status, string> = {
   unsupported: "updates.status_unsupported",
   idle: "updates.status_idle",
   checking: "updates.status_checking",
   up_to_date: "updates.status_up_to_date",
   available: "updates.status_available",
   downloading: "updates.status_downloading",
-  verifying: "updates.status_verifying",
   ready: "updates.status_ready",
   installing: "updates.status_installing",
   error: "updates.status_error",
 };
-type UpdateView = {
-  enabled: boolean;
-  platform: string;
-  current_version: string;
-  latest_version: string | null;
-  last_check: string | null;
-  automatic_check: boolean;
-  automatic_download: boolean;
-  channel: Channel;
-  status: Status;
-  notes: string;
-  downloaded_bytes: number;
-  total_bytes: number;
-  speed_bps: number;
-  full_bytes: number;
-  update_type: "delta" | "full" | null;
-  error: string | null;
+const REASON: Record<string, string> = {
+  sources: "updates.reason_sources",
+  development: "updates.reason_development",
+  unmanaged: "updates.reason_unmanaged",
+  config: "updates.reason_config",
+  starting: "updates.reason_starting",
 };
-type UpdateAction =
-  | { action: "check" | "download" | "install" }
-  | ({ action: "preferences" } & Partial<Pick<UpdateView, "automatic_check" | "automatic_download" | "channel">>);
 
-export function useUpdates(open: boolean) {
-  const [view, setView] = useState<UpdateView | null>(null);
-  const [actionError, setActionError] = useState(false);
-  const [readError, setReadError] = useState(false);
-  const [pending, setPending] = useState(false);
-  const request = useRef(0);
-  const sending = useRef(false);
-  const notified = useRef<string | null>(null);
+function size(bytes: number) {
+  const mb = bytes / 1024 ** 2;
+  return new Intl.NumberFormat(locale(), { style: "unit", unit: "megabyte", unitDisplay: "short", maximumFractionDigits: 1 }).format(mb);
+}
+
+export function Updates() {
+  const [view, setView] = useState<View | null>(null);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
-    const controller = new AbortController();
-    let timer: number;
+    let alive = true;
+    let timer = 0;
     const poll = async () => {
-      if (!sending.current) {
-        const id = ++request.current;
-        try {
-          const response = await fetch(endpoint, { cache: "no-store", signal: controller.signal });
-          if (!response.ok) throw new Error(String(response.status));
-          const next: UpdateView = await response.json();
-          if (!controller.signal.aborted && id === request.current) {
-            setView(next);
-            setReadError(false);
-            if (next.status === "ready" && next.latest_version && notified.current !== next.latest_version) {
-              notified.current = next.latest_version;
-              say(t("updates.ready_toast", { version: next.latest_version }));
-            }
-          }
-        } catch {
-          if (!controller.signal.aborted && id === request.current) setReadError(true);
-        }
+      try {
+        const next = await api<View>("GET", ENDPOINT);
+        if (alive) setView(next);
+      } catch {
+        if (alive) setView(null);
       }
-      if (!controller.signal.aborted) timer = window.setTimeout(poll, open ? 1500 : 15000);
+      if (alive) timer = window.setTimeout(poll, 1000);
     };
     void poll();
-    return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [open]);
+    return () => { alive = false; window.clearTimeout(timer); };
+  }, []);
 
-  async function act(action: UpdateAction) {
-    if (sending.current) return;
-    sending.current = true;
-    ++request.current;
-    setPending(true);
-    setActionError(false);
+  const act = async (body: { action: "check" | "install" } | { action: "automatic"; value: boolean }) => {
+    setSending(true);
     try {
-      setView(await api<UpdateView>("POST", endpoint, action));
-    } catch {
-      setActionError(true);
+      setView(await api<View>("POST", ENDPOINT, body));
+    } catch (e) {
+      say((e as Error).message);
     } finally {
-      sending.current = false;
-      setPending(false);
+      setSending(false);
     }
-  }
+  };
 
-  return { view, pending, actionError: actionError || readError, act };
-}
+  if (!view) return null;
+  const version = view.latest ?? "";
+  const busy = sending || ["checking", "downloading", "installing"].includes(view.status);
+  const total = view.total ?? 0;
+  const done = Math.min(view.downloaded ?? 0, total);
+  const checked = view.checked ? new Date(view.checked * 1000).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" }) : null;
+  const admin = view.bundle === "deb" || view.bundle === "rpm";
 
-function size(value: number) {
-  const exponent = value >= 1024 ** 3 ? 3 : value >= 1024 ** 2 ? 2 : value >= 1024 ? 1 : 0;
-  const unit = ["byte", "kilobyte", "megabyte", "gigabyte"][exponent];
-  return new Intl.NumberFormat(locale(), { style: "unit", unit, unitDisplay: "short", maximumFractionDigits: 1 })
-    .format(value / 1024 ** exponent);
-}
-
-export function Updates({ model }: { model: ReturnType<typeof useUpdates> }) {
-  const { view, pending, actionError, act } = model;
-  const active = view && ["checking", "downloading", "verifying", "installing"].includes(view.status);
-  const locked = pending || !!active;
-  const knownDate = view?.last_check ? new Date(view.last_check) : null;
-  const lastCheck = knownDate && !Number.isNaN(knownDate.getTime()) ? knownDate.toLocaleString(locale()) : "—";
-  const total = view?.total_bytes ?? 0;
-  const done = Math.min(total, view?.downloaded_bytes ?? 0);
-  const savings = view?.update_type === "delta" && total > 0 ? Math.max(0, view.full_bytes - total) : 0;
   return (
-    <section class="fields conn" aria-labelledby="updates-heading">
-      <h3 id="updates-heading" class="modal-sub">{t("updates.title")}</h3>
-      {!view ? <p class="hint" role="status">{t(actionError ? "updates.connection_error" : "updates.loading")}</p> : <>
-        <div class="field">
-          <span>{t("updates.installed", { version: view.current_version || "—" })}</span>
-          {view.enabled && <>
-            <span>{t("updates.latest", { version: view.latest_version ?? "—" })}</span>
-            <span class="hint">{t("updates.last_check", { time: lastCheck })}</span>
-          </>}
-          <span role="status">{t(statusKeys[view.enabled ? view.status : "unsupported"])}</span>
-          {view.error && <span class="hint warn">{view.error}</span>}
-          {actionError && view.status !== "installing" && <span class="hint warn" role="alert">{t("updates.connection_error")}</span>}
-        </div>
-        {view.enabled && <>
-          <div class="field inline">
-            <span class="label">{t("updates.automatic_check")}</span>
-            <Switch label={t("updates.automatic_check")} checked={view.automatic_check} disabled={pending || view.status === "installing"}
-              onChange={(automatic_check) => void act({ action: "preferences", automatic_check })} />
-          </div>
-          <div class="field inline">
-            <span class="label">{t("updates.automatic_download")}</span>
-            <Switch label={t("updates.automatic_download")} checked={view.automatic_download} disabled={pending || view.status === "installing"}
-              onChange={(automatic_download) => void act({ action: "preferences", automatic_download })} />
-          </div>
-          <div class="field">
-            <span class="label">{t("updates.channel")}</span>
-            {locked ? <span>{t(`updates.${view.channel}`)}</span> : <Select label={t("updates.channel")} value={view.channel}
-              options={[{ value: "stable", label: t("updates.stable") }, { value: "beta", label: t("updates.beta") }]}
-              onChange={(channel) => { if (channel !== view.channel) void act({ action: "preferences", channel: channel as Channel }); }} />}
-          </div>
-          {total > 0 && <div class="field">
-            <span>{t("updates.download_size", { size: size(total), kind: view.update_type ? t(view.update_type === "delta" ? "updates.delta" : "updates.full") : "—" })}</span>
-            {view.status === "downloading" && <>
-              <progress max={total} value={done} aria-label={t("updates.progress")} />
-              <span class="hint">{t("updates.transferred", { done: size(done), total: size(total), left: size(total - done) })}</span>
-              <span class="hint">{t("updates.speed", { speed: size(Math.max(0, view.speed_bps)) })}</span>
+    <div class="fields conn">
+      <h3 class="modal-sub">{t("updates.title")}</h3>
+      <div class="field">
+        <span>{t("updates.installed", { version: view.current || "—" })}</span>
+        {!view.supported
+          ? <span class="hint">{t(REASON[view.reason] ?? STATUS.unsupported)}</span>
+          : <>
+              <span role="status">{t(STATUS[view.status] ?? STATUS.error, { version })}</span>
+              {view.status === "downloading" && total > 0 && (
+                <>
+                  <progress max={total} value={done} aria-label={t("updates.status_downloading", { version })} />
+                  <span class="hint">{t("updates.progress", { done: size(done), total: size(total) })}</span>
+                </>
+              )}
+              {view.error && <span class="hint warn">{view.error}</span>}
+              {checked && <span class="hint">{t("updates.last_check", { time: checked })}</span>}
             </>}
-            {savings > 0 && <span class="hint">{t("updates.saved", { size: size(savings), percent: Math.round(savings / view.full_bytes * 100) })}</span>}
-          </div>}
-          {view.notes && <details>
-            <summary>{t("updates.notes")}</summary>
-            <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: "12em", overflowY: "auto" }}>{view.notes}</p>
-          </details>}
-          <div class="row end">
-            <button type="button" class="btn" disabled={locked || view.status === "ready"}
-              onClick={() => void act({ action: "check" })}>{t("updates.check")}</button>
-            {view.status === "available" && <button type="button" class="btn primary" disabled={locked}
-              onClick={() => void act({ action: "download" })}>{t("updates.download")}</button>}
-            {view.status === "ready" && <button type="button" class="btn primary" disabled={locked}
-              onClick={() => void act({ action: "install" })}>{t("updates.install")}</button>}
+      </div>
+      {view.supported && (
+        <>
+          {view.notes && (view.status === "available" || view.status === "ready") && (
+            <details class="field">
+              <summary>{t("updates.notes")}</summary>
+              <p class="hint" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{view.notes}</p>
+            </details>
+          )}
+          <div class="field inline">
+            <span class="label">{t("updates.automatic")}</span>
+            <Switch checked={!!view.automatic} label={t("updates.automatic")} disabled={sending}
+              onChange={(value) => void act({ action: "automatic", value })} />
           </div>
-        </>}
-      </>}
-    </section>
+          <span class="hint">{t("updates.automatic_hint")}</span>
+          {admin && (view.status === "available" || view.status === "ready") && <span class="hint">{t("updates.admin_password")}</span>}
+          <div class="row end">
+            {view.status !== "ready" && (
+              <button type="button" class="btn" disabled={busy} onClick={() => void act({ action: "check" })}>{t("updates.check")}</button>
+            )}
+            {(view.status === "available" || view.status === "ready") && (
+              <button type="button" class="btn primary" disabled={busy} onClick={() => void act({ action: "install" })}>
+                {view.status === "ready" ? t("updates.restart") : t("updates.update_now")}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
