@@ -94,6 +94,8 @@
   "Jauges en anneau": "Ring gauges",
   "Mesures affichées": "Metrics shown",
   "Taille du texte": "Text size",
+  "Durée de l'appui long": "Long press duration",
+  "Le temps à garder le doigt posé. Un anneau se remplit sur la touche pendant ce temps.": "How long to keep your finger down. A ring fills up on the key during that time.",
   "Normal": "Normal",
   "Très grand": "Extra large",
   "Chaque carte graphique, chaque disque et chaque appareil sans fil a sa propre jauge.": "Each graphics card, each disk and each wireless device has its own gauge.",

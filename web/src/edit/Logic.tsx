@@ -270,7 +270,7 @@ function IfBlock({ a, onChange }: { a: Action; onChange: (a: Action) => void }) 
 
 const GESTURES: [keyof Widget & string, string, string][] = [
   ["actions", "Appui", ""],
-  ["holdActions", "Appui long", "Le doigt reste posé une demi-seconde."],
+  ["holdActions", "Appui long", "Le doigt reste posé le temps réglé plus bas, dans « Durée de l'appui long »."],
   ["doubleActions", "Double appui", "Deux appuis rapides. Quand cette liste n'est pas vide, l'appui simple attend un quart de seconde pour savoir s'il y en a un second."],
 ];
 

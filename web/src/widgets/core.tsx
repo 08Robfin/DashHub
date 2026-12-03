@@ -9,7 +9,7 @@ import { actionMeta, api, controlMeta, editing, say, send, state, type Rule } fr
 import { chosen, DEFAULT_METRICS } from "./measures";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const HOLD_MS = 550;
+const HOLD_MS = 600; // durée par défaut de l'appui long, réglable par bouton (holdTime, en secondes)
 const DOUBLE_MS = 250; // attente d'un second appui, seulement quand le bouton a un double appui
 
 /** Braise: un halo d'accent qui part du point touché. */
@@ -27,8 +27,17 @@ export function ember(el: HTMLElement, e: PointerEvent) {
   );
 }
 
+/** Rebond de la touche quand elle part: un léger creux, puis un dépassement qui revient. Plus marqué quand l'appui long aboutit. */
+function pop(el: HTMLElement, strong = false) {
+  if (calm()) return;
+  el.animate(
+    [{ transform: "scale(0.94)" }, { transform: `scale(${strong ? 1.07 : 1.035})`, offset: 0.5 }, { transform: "scale(1)" }],
+    { duration: strong ? 460 : 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+  );
+}
+
 type KeyProps = {
-  active?: boolean; background?: string; label: string; class?: string;
+  active?: boolean; background?: string; label: string; class?: string; holdMs?: number;
   onPress: () => void; onHold?: () => void; onDouble?: () => void; children: ComponentChildren;
 };
 
@@ -38,6 +47,9 @@ export function Key(props: KeyProps) {
   const start = useRef<{ x: number; y: number; held: boolean } | null>(null);
   const timer = useRef(0);
   const pending = useRef(0);
+  const ring = useRef<HTMLSpanElement>(null);
+  const sweep = useRef<Animation | null>(null);
+  const holdMs = Math.min(Math.max(props.holdMs ?? HOLD_MS, 200), 5000);
   useEffect(() => () => clearTimeout(pending.current), []);
   const tap = () => {
     if (!props.onDouble) return props.onPress();
@@ -53,6 +65,8 @@ export function Key(props: KeyProps) {
   };
   const stop = (el: HTMLElement) => {
     clearTimeout(timer.current);
+    sweep.current?.cancel();
+    sweep.current = null;
     el.classList.remove("down");
     const s = start.current;
     start.current = null;
@@ -71,12 +85,23 @@ export function Key(props: KeyProps) {
         el.classList.add("down");
         ember(el, e);
         if (props.onHold) {
+          // l'anneau se remplit pendant toute la durée de l'appui, et n'apparaît qu'après un instant pour ne pas clignoter sur un simple toucher
+          sweep.current = ring.current?.animate(
+            [{ "--p": "0deg", opacity: 0 }, { opacity: 1, offset: 0.15 }, { "--p": "360deg", opacity: 1 }],
+            { duration: holdMs, easing: "linear", fill: "forwards" },
+          ) ?? null;
           timer.current = window.setTimeout(() => {
             if (!start.current) return;
             start.current.held = true;
+            sweep.current?.cancel();
+            sweep.current = null;
             el.classList.remove("down");
+            if (!calm()) {
+              ring.current?.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.4)" }], { duration: 420, easing: "ease-out" });
+              pop(el, true);
+            }
             props.onHold!();
-          }, HOLD_MS);
+          }, holdMs);
         }
       }}
       onPointerMove={(e) => {
@@ -85,13 +110,21 @@ export function Key(props: KeyProps) {
       }}
       onPointerUp={(e) => {
         const s = stop(e.currentTarget);
-        if (s && !s.held) tap();
+        if (s && !s.held) {
+          pop(e.currentTarget);
+          tap();
+        }
       }}
       onPointerCancel={(e) => stop(e.currentTarget)}
       onPointerLeave={(e) => stop(e.currentTarget)}
-      onClick={(e) => e.detail === 0 && !editing.value && tap() /* activation au clavier */}
+      onClick={(e) => {
+        if (e.detail !== 0 || editing.value) return; // activation au clavier
+        pop(e.currentTarget);
+        tap();
+      }}
     >
       <span class="ember" />
+      {props.onHold && <span class="hold" ref={ring} />}
       {props.children}
     </button>
   );
@@ -124,6 +157,7 @@ function Button({ w }: WidgetProps) {
       active={active}
       background={background}
       label={shown || render(label, s) || w.type}
+      holdMs={(Number(w.holdTime) || HOLD_MS / 1000) * 1000}
       onPress={() => send(`/api/press/${w.id}?gesture=tap`)}
       onHold={w.holdActions?.length ? () => send(`/api/press/${w.id}?gesture=hold`) : undefined}
       onDouble={w.doubleActions?.length ? () => send(`/api/press/${w.id}?gesture=double`) : undefined}

@@ -19,7 +19,7 @@ Ce document décrit comment `data/deck.json` enregistre ce que fait un bouton, e
 ```
 
 - `actions` : appui court.
-- `holdActions` : appui long (550 ms).
+- `holdActions` : appui long. Sa durée se règle avec `holdTime` (en secondes, de 0,3 à 3, 0,6 par défaut). Pendant ce temps, un anneau se remplit autour de l'icône. Un toucher et un appui long réussi font aussi rebondir la touche (rien de tout cela en mode « mouvement réduit », sauf l'anneau).
 - `doubleActions` : double appui. Quand cette liste est vide, l'appui court part tout de suite. Quand elle ne l'est pas, le Hub attend 250 ms un second appui avant de lancer l'appui court.
 
 Le Hub envoie `POST /api/press/<widget>?gesture=tap|hold|double` (`?hold=1` reste compris).

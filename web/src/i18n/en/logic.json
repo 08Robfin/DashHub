@@ -33,7 +33,7 @@
   "Appui": "Tap",
   "Appui long": "Long press",
   "Double appui": "Double tap",
-  "Le doigt reste posé une demi-seconde.": "Keep your finger down for half a second.",
+  "Le doigt reste posé le temps réglé plus bas, dans « Durée de l'appui long ».": "Keep your finger down for the time set below, in \"Long press duration\".",
   "Deux appuis rapides. Quand cette liste n'est pas vide, l'appui simple attend un quart de seconde pour savoir s'il y en a un second.": "Two quick taps. When this list isn't empty, a single tap waits a quarter of a second to see if a second one comes.",
   "Changer d'état à chaque appui": "Change state on each tap",
   "Par défaut": "Default",

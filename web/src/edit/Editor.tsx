@@ -125,7 +125,7 @@ function Stage({ page }: { page: Page }) {
 // ---------- Réglages de la sélection ----------
 
 const APPEARANCE = new Set(["icon", "iconOn", "iconSize", "showLabel", "bg", "bgOn", "size", "align", "direction", "showValue", "compact", "seek", "hours", "design", "textSize"]);
-const BEHAVIOUR = new Set(["actions", "holdActions", "doubleActions", "rules", "cycle", "expand"]);
+const BEHAVIOUR = new Set(["actions", "holdActions", "holdTime", "doubleActions", "rules", "cycle", "expand"]);
 // sur un bouton, ces champs ont leur propre présentation: les gestes en onglets, les états avec leur aperçu
 const BUTTON_LOGIC = new Set(["actions", "holdActions", "doubleActions", "rules", "cycle"]);
 

@@ -56,6 +56,8 @@ export const CORE_WIDGETS: WidgetMeta[] = [
       { key: "bgOn", label: "Couleur de fond quand il est allumé", kind: "bgcolor", source: "on" },
       { key: "actions", label: "Au toucher", kind: "actions" },
       { key: "holdActions", label: "À l'appui long", kind: "actions" },
+      { key: "holdTime", label: "Durée de l'appui long", kind: "range", default: 0.6, min: 0.3, max: 3, step: 0.1, plus: "s",
+        help: "Le temps à garder le doigt posé. Un anneau se remplit sur la touche pendant ce temps." } as Field,
       { key: "doubleActions", label: "Au double appui", kind: "actions" },
       { key: "rules", label: "États", kind: "rules" },
       bool("cycle", "Changer d'état à chaque appui", false),
