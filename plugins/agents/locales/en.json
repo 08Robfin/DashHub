@@ -117,5 +117,10 @@
   "Sous-agent lancé: {name}": "Subagent started: {name}",
   "Sous-agent terminé: {name}": "Subagent done: {name}",
   "{n} resets": "{n} resets",
-  "{n} reset": "{n} reset"
+  "{n} reset": "{n} reset",
+  "Conversation de {name}": "Conversation of {name}",
+  "Fermer la conversation": "Close the conversation",
+  "Rien à lire pour l'instant dans cette conversation.": "Nothing to read in this conversation yet.",
+  "Le début de la conversation est trop long, seule la fin est affichée.": "The start of this conversation is too long, only the end is shown.",
+  "(sans sortie)": "(no output)"
 }

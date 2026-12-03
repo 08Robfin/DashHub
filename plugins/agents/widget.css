@@ -928,15 +928,52 @@
   scrollbar-width: none;
 }
 
+.as-subs-list > li {
+  flex: none;
+}
+
 .as-sub-card {
   display: flex;
-  flex: none;
   flex-direction: column;
   gap: 4px;
   width: 220px;
+  min-height: 48px;
   padding: 10px 12px;
+  border: 0;
   border-radius: var(--r);
   background: var(--tile);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 180ms var(--ease), transform 120ms var(--ease);
+}
+
+.as-sub-card:disabled {
+  cursor: default;
+}
+
+.as-sub-card:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* la conversation ouverte: la carte prend l'accent */
+.as-sub-card.on {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+}
+
+.as-sub-card.on .as-sub-info,
+.as-sub-card.on .as-sub-name,
+.as-sub-card.on .as-sub-go {
+  color: var(--on-accent);
+}
+
+.as-sub-go {
+  display: flex;
+  margin-left: auto;
+  color: var(--text-2);
 }
 
 .as-sub-card.working {
@@ -1258,4 +1295,135 @@
   .au-top span {
     -webkit-line-clamp: 1;
   }
+}
+
+/* le dossier de la session, quand l'agent lui a donné un nom */
+.as-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* conversation d'un sous-agent, à la place du diff */
+.as-talk {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--r);
+  background: var(--tile);
+}
+
+.as-talk .as-diff-head {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 6px 6px 6px 16px;
+}
+
+.as-talk-x {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.as-talk-x:active {
+  background: var(--raise);
+}
+
+.as-talk-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  margin: 0;
+  padding: 12px 14px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+
+.as-talk-list > li {
+  flex: none; /* a long list scrolls, its items never shrink */
+  max-width: 92%;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* la consigne reçue: une bulle à droite, comme un message envoyé */
+.as-talk-list > li.user {
+  align-self: flex-end;
+  padding: 9px 12px;
+  border-radius: 12px 12px 4px 12px;
+  background: var(--raise);
+}
+
+.as-talk-list > li.assistant {
+  padding: 2px 2px;
+}
+
+.as-talk-list > li.tool {
+  display: flex;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--ground);
+  font: 12px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  white-space: nowrap;
+}
+
+.as-talk-tool {
+  flex: none;
+  color: var(--accent-hi);
+  font-weight: 500;
+}
+
+.as-talk-arg {
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+}
+
+.as-talk-list > li.result {
+  display: -webkit-box;
+  max-width: 100%;
+  margin-top: -4px;
+  padding: 0 10px 2px 20px;
+  overflow: hidden;
+  color: var(--text-2);
+  font: 12px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.as-talk-list > li.result.error {
+  color: var(--minus);
+}
+
+.as-talk-cut {
+  align-self: center;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.as-talk-end {
+  flex: none;
+  height: 1px;
 }
