@@ -41,8 +41,8 @@ cat > "$prefix/share/applications/dashhub.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=DashHub
-Comment=Turn a Google Nest Hub into a touch control deck for your PC
-Comment[fr]=Le Nest Hub en Stream Deck pour le PC
+Comment=A touch control deck for your PC, on a Nest Hub or in any browser
+Comment[fr]=Un Stream Deck tactile pour le PC, sur un Nest Hub ou dans un navigateur
 Exec=$prefix/bin/dashhub
 Icon=dashhub
 Terminal=false

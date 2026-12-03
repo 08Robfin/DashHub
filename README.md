@@ -1,7 +1,8 @@
 <h1 align="center">DashHub</h1>
 
 <p align="center">
-  <strong>Turn the Google Nest Hub on your desk into a touch control deck for your PC.</strong><br>
+  <strong>Turn a screen on your desk into a touch control deck for your PC.</strong><br>
+  Built for the Google Nest Hub, and it runs on other Cast displays and in any browser on your network.<br>
   Music, Discord, audio mixing, apps, notifications and your AI coding agents, one tap away.
 </p>
 
@@ -9,7 +10,7 @@
   <img src="docs/media/hero.webp" alt="Two Nest Hub screens running DashHub: a home page with the clock, Discord voice, weather, a music player and synced lyrics, and a work page with AI agent sessions, usage quotas and notifications" width="100%">
 </p>
 
-DashHub runs on your PC and casts a grid of widgets to a Nest Hub over your local network. You build the pages yourself in a desktop editor: drag a widget in, resize it, wire a button to a hotkey or an app, and the Hub updates while you edit. Everything stays on your network, and the Hub doesn't need an account. The only data that leaves the PC is what an integration needs, listed under Privacy below.
+DashHub runs on your PC and shows a grid of widgets on another screen over your local network. That screen can be a Nest Hub or another Google Cast device, or a browser on a tablet, a phone or a second computer. You build the pages yourself in a desktop editor: drag a widget in, resize it, wire a button to a hotkey or an app, and the screen updates while you edit. Everything stays on your network, and no account is needed. The only data that leaves the PC is what an integration needs, listed under Privacy below.
 
 
 ## What it does
@@ -58,14 +59,14 @@ On first launch, an assistant walks you through:
 
 1. the language (English or French, your system's by default)
 2. this PC's address and a port, picked for you
-3. finding your Nest Hub on the network, with a button to show DashHub on it right away
+3. your screen: a Cast device found on the network, with a button to show DashHub on it right away, or the address to open in a browser and the devices allowed to use it
 4. linking Discord
 5. linking your AI agents
 6. your city for the weather, and which extensions to turn on.
 
 You can skip any step and change it later in the editor's **Settings**.
 
-DashHub lives in the notification area. Closing the window doesn't stop it, so the Hub keeps working. From the tray icon you can reopen the editor, cast the page to the Hub again, restart the server or quit.
+DashHub lives in the notification area. Closing the window doesn't stop it, so your screen keeps working. From the tray icon you can reopen the editor, cast the page to your Cast device again, restart the server or quit.
 
 Your settings and pages are stored in `%APPDATA%\com.dashhub.desktop` on Windows and `~/.local/share/com.dashhub.desktop` on Linux.
 
@@ -79,11 +80,33 @@ Your settings and pages are stored in `%APPDATA%\com.dashhub.desktop` on Windows
 
 On Linux, each integration uses the desktop's own services: PipeWire, MPRIS, UPower, logind, KDE or GNOME. [docs/LINUX.md](docs/LINUX.md) lists them, with the install steps.
 
+### Screens
+
+DashHub was designed on a first-generation Nest Hub: a 1024 × 600 touch screen. Any screen that can load a web page works too, and the grid stretches to fill it. Landscape works best.
+
+**Google Cast displays with touch.** DashHub casts the page with DashCast, and you use it with your fingers.
+
+| Device | Status |
+|---|---|
+| Google Nest Hub (1st gen) | Tested every day with DashHub |
+| Google Nest Hub (2nd gen) | Same Cast software as the first one. Should behave the same, not tested here |
+| Google Nest Hub Max | Shows web pages with touch, reported by others. Not tested here |
+| Lenovo Smart Display 7 and 10 | Touch works on cast pages, reported by Home Assistant users. Not tested here |
+| Lenovo Smart Display 8, JBL Link View, LG XBOOM AI ThinQ WK9 | Google Assistant displays built on the same platform. Nobody has reported a test yet. No longer sold |
+
+**Google Cast devices without touch.** The page shows, and you watch it: a clock, your music, notifications, agent sessions. Use the PC or another screen for the buttons. This covers the Chromecast with a screen attached, Chromecast with Google TV, Google TV Streamer, and TVs with Chromecast built in (Google TV and Android TV sets from Sony, TCL, Philips and others). Speakers such as the Nest Mini, Nest Audio and Google Home have no screen and can't show anything.
+
+**Any browser.** Open the address that DashHub shows (`http://<PC address>:<port>/`) in Chrome, Firefox, Safari or Edge on a tablet, a phone, an old laptop or a Raspberry Pi with a touch screen in kiosk mode. You pick which devices may do that, and whether they can only view or also control (see below).
+
+A Nest Hub sometimes drops a cast after a while. DashHub notices and puts the page back by itself. The Lenovo Smart Clock can't show cast web pages.
+
 ## Privacy and security
 
-- Only your Nest Hub (by its IP address) and the PC itself can connect. Every other device on the network is refused.
-- The editor and anything that changes your setup answer only on `127.0.0.1`.
-- The Hub can only run the actions of widgets you set up. It can't send arbitrary commands.
+- By default, only the PC itself and the Cast device you picked can connect. Every other device on the network is refused.
+- You can allow more devices by IP address, each one either **view** (it sees the pages, its taps do nothing) or **control** (it can press your keys). A device that was refused shows up in the settings, so you can allow it in one click.
+- You can also open the pages to the whole local network, view only or with control. Both are off by default, and full control asks you to confirm first, because a key can start apps and run commands on your PC. Addresses outside your local network are always refused.
+- The editor and anything that changes your setup answer only on `127.0.0.1`, whatever you allow.
+- A screen can only run the actions of widgets you set up. It can't send arbitrary commands.
 - The server checks the `Host` header and the origin of each request, so a web page open on your PC can't drive it.
 - Data leaves your PC only when an integration needs it: your city name goes to Open-Meteo for the weather, the track title and artist go to lrclib.net for lyrics, and Discord runs its own sign-in.
 

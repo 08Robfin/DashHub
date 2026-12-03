@@ -1,18 +1,24 @@
 import { t } from "./i18n";
 import { api } from "./store";
 
+export type Can = "view" | "control";
+export type Others = "none" | Can;
+export type Client = { ip: string; can: Can };
 export type Settings = {
   hub_ip: string; pc_ip: string; port: number; language: string; onboarded: boolean; autostart: boolean; disabled: string[];
+  clients: Client[]; others: Others;
 };
+export type AccessState = { refused: string[]; connected: string[] };
 export type SettingsView = {
   settings: Settings; running: { port: number; pc_ip: string; hub_ip: string };
   language: string; languages: Record<string, string>; system_language: string; managed: boolean; log: string;
   restart?: boolean;
 };
-export type CastDevice = { name: string; model: string; ip: string; hub: boolean };
+export type CastDevice = { name: string; model: string; ip: string; screen: boolean; touch: boolean };
 export type Network = { detected: string; interfaces: { name: string; ip: string }[] };
 
 export const getSettings = () => api<SettingsView>("GET", "/api/admin/settings");
+export const getAccess = () => api<AccessState>("GET", "/api/admin/access");
 export const getNetwork = () => api<Network>("GET", "/api/admin/network");
 export const discoverDevices = () => api<{ devices: CastDevice[]; error?: string }>("GET", "/api/admin/discover");
 export const checkPort = (port: number | "random") => api<{ port: number; free: boolean; current?: boolean }>("GET", `/api/admin/port?port=${port}`);

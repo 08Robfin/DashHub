@@ -1,4 +1,5 @@
 import os
+import re
 import threading
 import time
 import traceback
@@ -13,12 +14,16 @@ DASHCAST_ID = "84912283"
 CHECK_EVERY = 30
 
 
+TOUCH = re.compile(r"hub|smart display|link view|wk9", re.I)
+
+
 def discover(timeout=5):
     devices, browser = discover_chromecasts(timeout=timeout)
     browser.stop_discovery()
-    found = [{"name": d.friendly_name, "model": d.model_name or "", "ip": d.host, "hub": "hub" in (d.model_name or "").lower()}
+    found = [{"name": d.friendly_name, "model": d.model_name or "", "ip": d.host,
+              "screen": d.cast_type not in ("audio", "group"), "touch": bool(TOUCH.search(d.model_name or ""))}
              for d in devices if d.host]
-    return sorted(found, key=lambda d: (not d["hub"], d["name"].lower()))
+    return sorted(found, key=lambda d: (not d["touch"], not d["screen"], d["name"].lower()))
 
 
 def _drop(dev):

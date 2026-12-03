@@ -46,7 +46,10 @@ export function closeSheet() {
 export const actionMeta = computed(() => new Map(plugins.value.flatMap((p) => p.actions).map((m) => [m.id, m])));
 export const controlMeta = computed(() => new Map(plugins.value.flatMap((p) => p.controls).map((m) => [m.id, m])));
 
+let viewOnly = false;
+
 export async function api<T = any>(method: string, url: string, body?: unknown): Promise<T> {
+  if (viewOnly && method !== "GET") throw new Error(t("hub.this_screen_can_only_view"));
   const res = await fetch(url, {
     method,
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
@@ -85,7 +88,9 @@ export function goToPage(target: string | number) {
 const loaded = new Set<string>();
 
 export async function loadPlugins() {
-  const data = await api<{ plugins: PluginInfo[]; lang: string }>("GET", "/api/manifest");
+  const data = await api<{ plugins: PluginInfo[]; lang: string; access?: string }>("GET", "/api/manifest");
+  viewOnly = data.access === "view";
+  document.documentElement.toggleAttribute("data-view-only", viewOnly);
   setLanguage(data.lang, Object.assign({}, ...data.plugins.map((p) => p.strings ?? {})));
   await Promise.all(
     data.plugins.map(async (p) => {

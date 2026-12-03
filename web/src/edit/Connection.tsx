@@ -3,6 +3,7 @@ import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { checkPort, discoverDevices, getNetwork, getSettings, restartAndOpen, saveSettings, type CastDevice, type Network, type SettingsView } from "../core/server";
 import { say } from "../core/store";
+import { AccessList, useAccess, WebAddress } from "./Access";
 import { Select, Switch } from "./ui";
 
 export function Connection() {
@@ -14,6 +15,7 @@ export function Connection() {
   const [devices, setDevices] = useState<CastDevice[] | null>(null);
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
+  const live = useAccess(3000);
 
   useEffect(() => {
     void getSettings().then((v) => { setView(v); setHub(v.settings.hub_ip); setPort(String(v.settings.port)); });
@@ -71,7 +73,7 @@ export function Connection() {
 
       <h3 class="modal-sub">{t("setup.connection")}</h3>
       <div class="field">
-        <label class="label" for="conn-hub">{t("setup.nest_hub_address")}</label>
+        <label class="label" for="conn-hub">{t("setup.cast_device_address")}</label>
         <div class="row">
           <input id="conn-hub" inputMode="decimal" placeholder="192.168.1.20" value={hub} onInput={(e) => setHub(e.currentTarget.value)} />
           <button type="button" class="btn" disabled={scanning} onClick={() => void scan()}>
@@ -83,7 +85,7 @@ export function Connection() {
               <button type="button" key={d.ip} class={`chip${hub === d.ip ? " on" : ""}`} onClick={() => setHub(d.ip)}>{d.name} · {d.ip}</button>
             ))}</span>
           : <span class="hint">{t("setup.no_cast_device_found_check_that")}</span>)}
-        <span class="hint">{t("setup.only_this_address_can_show_the")}</span>
+        <span class="hint">{t("setup.this_device_can_always_use_the")}</span>
       </div>
       <div class="field">
         <span class="label">{t("setup.this_pcs_address")}</span>
@@ -104,6 +106,10 @@ export function Connection() {
           {portFree === false ? t("setup.another_app_already_uses_this_port_2") : t("setup.the_port_dashhub_answers_on_only")}
         </span>
       </div>
+      <h3 class="modal-sub">{t("access.access")}</h3>
+      <span class="hint">{t("access.only_devices_you_allow")}</span>
+      <WebAddress view={view} detected={net?.detected} />
+      <AccessList settings={s} live={live} onSave={save} />
       {view.managed && (
         <div class="field inline">
           <span class="label">{t("setup.start_dashhub_when_you_sign_in")}</span>

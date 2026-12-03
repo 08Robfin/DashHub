@@ -8,11 +8,11 @@ web
 
 ## Users
 
-One person, the owner of the PC. They sit at a desk, mostly at night in a dim room, with a Google Nest Hub (1024x600 touch screen, Chrome 152 on Fuchsia) beside the keyboard. They glance at it and tap it while gaming, streaming or talking on Discord. The same person edits the layout from a browser on the PC.
+One person, the owner of the PC. They sit at a desk, mostly at night in a dim room, with a screen beside the keyboard. The reference screen is a Google Nest Hub (1024x600 touch screen, Chrome 152 on Fuchsia). Others work too: another Google Cast display, a TV with Chromecast for display only, or a browser on a tablet, a phone or a second computer. They glance at it and tap it while gaming, streaming or talking on Discord. The same person edits the layout from a browser on the PC.
 
 ## Product Purpose
 
-DashHub turns the Nest Hub into a personal Stream Deck. A grid of widgets controls the PC: audio mixing through SteelSeries Sonar, Spotify playback, Discord voice, apps, hotkeys and commands. It also shows Windows and Discord notifications. Success means the owner reaches any control in one tap without looking away from the game for long, and can rebuild any layout without touching code.
+DashHub turns that screen into a personal Stream Deck. It was designed for the Nest Hub first. A grid of widgets controls the PC: audio mixing through SteelSeries Sonar, Spotify playback, Discord voice, apps, hotkeys and commands. It also shows Windows and Discord notifications. Success means the owner reaches any control in one tap without looking away from the game for long, and can rebuild any layout without touching code.
 
 ## Positioning
 
@@ -20,8 +20,8 @@ It runs on hardware the owner already has, talks to the local APIs of the tools 
 
 ## Operating Context
 
-- The PC serves the interface on the local network. The Hub displays it through DashCast.
-- A desktop app (Tauri) starts the server, keeps the page cast, sits in the tray with recovery actions, and opens the editor in its own window. A first-run assistant finds the Hub on the network and links Discord, Claude Code and Codex.
+- The PC serves the interface on the local network. A Cast display shows it through DashCast. Any other device opens `http://<PC address>:<port>/` in a browser.
+- A desktop app (Tauri) starts the server, keeps the page cast, sits in the tray with recovery actions, and opens the editor in its own window. A first-run assistant picks the screen (a Cast device found on the network, or a browser and the devices allowed to use it) and links Discord, Claude Code and Codex.
 - Editing happens on the PC only, in a browser on the loopback address.
 - Sonar runs in streamer mode, so every channel has a monitoring mix and a streaming mix.
 
@@ -35,7 +35,7 @@ It runs on hardware the owner already has, talks to the local APIs of the tools 
 - Each extension declares ready-made buttons and sliders. The editor lists them by category.
 - Optional accent tint taken from the current album cover.
 - The Hub displays Claude Code permission requests. It never answers them.
-- Network rule: only the Nest Hub's IP and the PC itself may connect. The editor and anything that changes configuration answer on loopback only.
+- Network rule: by default only the PC itself and the chosen Cast device may connect. The owner can allow more devices by IP, each with view (read only) or control. They can also open the pages to the whole local network, view only or with control. Both are off by default and full control asks for confirmation. Public addresses are always refused. The editor and anything that changes configuration answer on loopback only, whatever is allowed.
 - Discord needs a developer application created by the owner. Discord's local API does not expose who watches a stream.
 - Idle behaviour: the interface dims after a delay and wakes on touch.
 - Notifications appear as a short banner and in a list widget, with a per-app filter.
@@ -53,7 +53,7 @@ Live data only: the owner's own Spotify session, Sonar mix, Discord client and W
 1. One tap, no reading. Controls are large and say their state by fill, not by text.
 2. Night first. Low luminance everywhere, nothing flashes.
 3. The owner decides the layout. Nothing is fixed except the grid.
-4. Local and closed. Only the Hub may connect. Nothing leaves the PC except what an integration needs and states: the city name to Open-Meteo for weather, the track title and artist to lrclib.net for lyrics, Discord's own token exchange.
+4. Local and closed. Only the screens the owner allows may connect, and none may change the setup. Nothing leaves the PC except what an integration needs and states: the city name to Open-Meteo for weather, the track title and artist to lrclib.net for lyrics, Discord's own token exchange.
 5. State is real. A button shows the actual state of the thing it controls.
 
 ## Accessibility & Inclusion

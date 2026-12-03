@@ -24,7 +24,7 @@
     "active": true,
     "targets": "all",
     "category": "Utility",
-    "shortDescription": "Le Nest Hub en Stream Deck pour le PC",
+    "shortDescription": "Un Stream Deck tactile pour le PC, sur un Nest Hub ou dans un navigateur",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

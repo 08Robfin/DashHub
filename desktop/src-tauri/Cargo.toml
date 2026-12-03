@@ -1,7 +1,7 @@
 [package]
 name = "dashhub"
 version = "0.1.0"
-description = "DashHub: le Nest Hub en Stream Deck pour le PC"
+description = "DashHub: un Stream Deck tactile pour le PC, sur un Nest Hub ou dans un navigateur"
 edition = "2021"
 
 [build-dependencies]

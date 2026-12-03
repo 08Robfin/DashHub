@@ -221,8 +221,8 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let menu = Menu::with_items(app, &[
         &item("open", "Ouvrir DashHub", "Open DashHub", true)?,
         &PredefinedMenuItem::separator(app)?,
-        &item("recast", "Afficher sur le Hub", "Show on the Hub", true)?,
-        &item("uncast", "Retirer du Hub", "Remove from the Hub", true)?,
+        &item("recast", "Afficher sur l'appareil Cast", "Show on the Cast device", true)?,
+        &item("uncast", "Retirer de l'appareil Cast", "Remove from the Cast device", true)?,
         &PredefinedMenuItem::separator(app)?,
         &item("restart", "Redémarrer le serveur", "Restart the server", true)?,
         &item("log", "Ouvrir le journal", "Open the log", true)?,

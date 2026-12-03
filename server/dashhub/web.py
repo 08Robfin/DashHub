@@ -48,6 +48,8 @@ else:
 
 LOCAL = {"127.0.0.1", "::1"}
 PC_ONLY = {"/edit", "/setup", "/app"}
+READ_ONLY = {"GET", "HEAD"}
+ROLES = ("none", "view", "control")
 RESTART = "restart"
 VIRTUAL = re.compile(r"vEthernet|WSL|Hyper-V|VirtualBox|VMware|Loopback|docker|veth|virbr", re.I)
 ICON_TYPES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
@@ -57,13 +59,47 @@ NO_CACHE = {"Cache-Control": "no-cache"}
 routes = web.RouteTableDef()
 
 
+def _private(ip):
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return isinstance(address, ipaddress.IPv4Address) and address.is_private and not address.is_loopback
+
+
+def access(settings, ip):
+    if ip in LOCAL:
+        return "admin"
+    if ip and ip == settings["hub_ip"]:
+        return "control"
+    for client in settings["clients"]:
+        if isinstance(client, dict) and client.get("ip") == ip:
+            return client["can"] if client.get("can") in ROLES else "none"
+    if settings["others"] != "none" and _private(ip):
+        return settings["others"]
+    return "none"
+
+
+def _refused(app, ip):
+    if not _private(ip):
+        return
+    refused = app["refused"]
+    refused.pop(ip, None)
+    refused[ip] = time.time()
+    while len(refused) > 16:
+        refused.pop(next(iter(refused)))
+
+
 def guard(settings):
     hosts = {f"{h}:{settings['port']}" for h in ("127.0.0.1", "localhost", settings["pc_ip"])}
 
     @web.middleware
     async def middleware(req, handler):
-        local = req.remote in LOCAL
-        if not local and req.remote != settings["hub_ip"]:
+        role = access(settings, req.remote)
+        if role == "none":
+            _refused(req.app, req.remote)
+            if req.method == "GET" and req.path == "/":
+                raise web.HTTPForbidden(text=i18n.t("core.this_device_ip_doesnt_have_access", ip=req.remote))
             raise web.HTTPForbidden()
         if req.host not in hosts:
             raise web.HTTPForbidden()
@@ -72,7 +108,9 @@ def guard(settings):
             raise web.HTTPForbidden()
         if req.method != "GET" and not origin and req.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
             raise web.HTTPForbidden()
-        if not local and (req.path in PC_ONLY or req.path.startswith("/api/admin/")):
+        if role != "admin" and (req.path in PC_ONLY or req.path.startswith("/api/admin/")):
+            raise web.HTTPForbidden()
+        if role == "view" and req.method not in READ_ONLY:
             raise web.HTTPForbidden()
         return await handler(req)
 
@@ -102,11 +140,12 @@ async def hub_page(_):
 
 @routes.get("/api/events")
 async def events(req):
-    host = _host(req)
+    host, settings, viewers = _host(req), req.app["settings"], req.app["viewers"]
     resp = web.StreamResponse(headers={"Content-Type": "text/event-stream", **NO_CACHE})
     await resp.prepare(req)
     queue = asyncio.Queue()
     host.clients.add(queue)
+    viewers[req.remote] = viewers.get(req.remote, 0) + 1
     host.kick()
     try:
         await resp.write(_sse("time", time.time()))
@@ -116,7 +155,7 @@ async def events(req):
         while True:
             try:
                 event, data = await asyncio.wait_for(queue.get(), 20)
-                if event is None:
+                if event is None or access(settings, req.remote) == "none":
                     break
                 await resp.write(_sse(event, data))
             except asyncio.TimeoutError:
@@ -125,6 +164,9 @@ async def events(req):
         pass
     finally:
         host.clients.discard(queue)
+        viewers[req.remote] -= 1
+        if not viewers[req.remote]:
+            del viewers[req.remote]
     return resp
 
 
@@ -135,7 +177,8 @@ async def ping(_):
 
 @routes.get("/api/manifest")
 async def manifest(req):
-    return web.json_response(_host(req).manifest(admin=req.remote in LOCAL))
+    role = access(req.app["settings"], req.remote)
+    return web.json_response({**_host(req).manifest(admin=role == "admin"), "access": role})
 
 
 @routes.post("/api/press/{wid}")
@@ -222,6 +265,20 @@ def _ipv4(value):
         return False
 
 
+def _clients(value, errors):
+    out = {}
+    for client in value if isinstance(value, list) else [None]:
+        ip = str(client.get("ip", "")).strip() if isinstance(client, dict) else ""
+        can = client.get("can") if isinstance(client, dict) else None
+        if not _ipv4(ip) or ip.startswith("127.") or ip == "0.0.0.0" or can not in ROLES[1:]:
+            errors.append(i18n.t("core.invalid_device_address_ip", ip=ip or "?"))
+            continue
+        out[ip] = can
+    if len(out) > 64:
+        errors.append(i18n.t("core.too_many_devices"))
+    return [{"ip": ip, "can": can} for ip, can in out.items()]
+
+
 def _interfaces():
     out = []
     for name, addrs in psutil.net_if_addrs().items():
@@ -270,7 +327,7 @@ async def put_settings(req):
     patch, errors = {}, []
     if "hub_ip" in body:
         if body["hub_ip"] and not _ipv4(body["hub_ip"]):
-            errors.append(i18n.t("core.invalid_nest_hub_address"))
+            errors.append(i18n.t("core.invalid_cast_device_address"))
         patch["hub_ip"] = body["hub_ip"] or ""
     if "pc_ip" in body:
         if body["pc_ip"] not in ("", "auto") and not _ipv4(body["pc_ip"]):
@@ -290,6 +347,12 @@ async def put_settings(req):
     for key in ("onboarded", "autostart"):
         if key in body:
             patch[key] = bool(body[key])
+    if "clients" in body:
+        patch["clients"] = _clients(body["clients"], errors)
+    if "others" in body:
+        if body["others"] not in ROLES:
+            errors.append(i18n.t("core.unknown_access_level"))
+        patch["others"] = body["others"]
     if errors:
         return web.json_response({"errors": errors}, status=400)
     first_run = not raw_settings()["onboarded"]
@@ -301,6 +364,7 @@ async def put_settings(req):
         host.set_deck(deck.default(sonar=host.working("sonar")))
     if "language" in patch:
         host.publish("manifest", {})
+    running["clients"], running["others"] = saved["clients"], saved["others"]
     if "hub_ip" in patch and patch["hub_ip"] != running["hub_ip"]:
         running["hub_ip"] = patch["hub_ip"]
         app["cast"].stop()
@@ -310,6 +374,14 @@ async def put_settings(req):
     resolved_pc = saved["pc_ip"] if saved["pc_ip"] != "auto" else local_ip(saved["hub_ip"] or "192.168.0.1")
     restart = saved["port"] != running["port"] or resolved_pc != running["pc_ip"]
     return web.json_response({**_settings_view(app), "restart": restart})
+
+
+@routes.get("/api/admin/access")
+async def access_route(req):
+    settings, now = req.app["settings"], time.time()
+    refused = [ip for ip, at in reversed(req.app["refused"].items()) if now - at < 900 and access(settings, ip) == "none"]
+    return web.json_response({"refused": refused, "connected": sorted(ip for ip in req.app["viewers"] if ip not in LOCAL)},
+                             headers={"Cache-Control": "no-store"})
 
 
 @routes.post("/api/admin/restart")
@@ -349,7 +421,7 @@ async def cast_route(req):
     app = req.app
     if body.get("hub_ip") and body["hub_ip"] != app["settings"]["hub_ip"]:
         if not _ipv4(body["hub_ip"]):
-            raise web.HTTPBadRequest(text=i18n.t("core.invalid_nest_hub_address"))
+            raise web.HTTPBadRequest(text=i18n.t("core.invalid_cast_device_address"))
         trial = CastKeeper(body["hub_ip"], app["settings"]["hub_url"])
         ok = await asyncio.to_thread(trial.recast)
         trial.stop()
@@ -555,6 +627,8 @@ def make_app(settings, managed=False):
     settings["hub_url"] = f"http://{settings['pc_ip']}:{settings['port']}/"
     app = web.Application(middlewares=[guard(settings)], client_max_size=2_000_000)
     app["settings"] = settings
+    app["refused"] = {}
+    app["viewers"] = {}
     app["managed"] = managed
     app["host"] = Host(settings)
 

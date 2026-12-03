@@ -103,5 +103,6 @@
   "hub.battery": "Battery",
   "hub.name_isnt_connected": "{name} isn't connected",
   "hub.no_wireless_device": "No wireless device",
-  "hub.connected_wireless_devices_show_up_here": "Connected wireless devices show up here with their charge."
+  "hub.connected_wireless_devices_show_up_here": "Connected wireless devices show up here with their charge.",
+  "hub.this_screen_can_only_view": "This screen can only view. To let it control the PC, allow it in DashHub's settings."
 }

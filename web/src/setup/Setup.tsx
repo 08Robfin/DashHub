@@ -7,6 +7,7 @@ import {
   type CastDevice, type Network, type SettingsView,
 } from "../core/server";
 import { api, loadPlugins, plugins, state } from "../core/store";
+import { AccessList, useAccess, WebAddress } from "../edit/Access";
 import { AgentHooks } from "../edit/AgentHooks";
 import { Switch } from "../edit/ui";
 import { ember } from "../widgets/core";
@@ -14,12 +15,15 @@ import { ember } from "../widgets/core";
 const STEPS = ["welcome", "pc", "hub", "discord", "agents", "extras", "done"] as const;
 type Step = (typeof STEPS)[number];
 const LABELS: Record<Step, string> = {
-  welcome: "setup.welcome", pc: "setup.this_pc", hub: "setup.nest_hub", discord: "setup.discord", agents: "hooks.ai_agents", extras: "editor.extensions", done: "setup.youre_all_set",
+  welcome: "setup.welcome", pc: "setup.this_pc", hub: "setup.screen", discord: "setup.discord", agents: "hooks.ai_agents", extras: "editor.extensions", done: "setup.youre_all_set",
 };
 
+type Mode = "cast" | "web";
 type Ctx = {
   view: SettingsView; setView: (v: SettingsView) => void;
   hubLit: boolean; setHubLit: (v: boolean) => void;
+  seen: string | null; setSeen: (ip: string | null) => void;
+  mode: Mode; setMode: (m: Mode) => void;
   agentsDone: boolean; setAgentsDone: (v: boolean) => void;
   go: (s: Step) => void;
 };
@@ -56,7 +60,7 @@ function Welcome({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <h1>{t("setup.welcome_to_dashhub")}</h1>
-      <p class="su-lead">{t("setup.your_nest_hub_becomes_a_stream")}</p>
+      <p class="su-lead">{t("setup.a_screen_near_you_becomes")}</p>
       <h2>{t("setup.language")}</h2>
       <div class="su-keys">
         <Choice on={s.language === "auto"} icon="globe" title={t("setup.system")} hint={ctx.view.languages[ctx.view.system_language]} onClick={() => void pick("auto")} />
@@ -90,7 +94,7 @@ function ThisPc({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void
   return (
     <>
       <h1>{t("setup.this_pc")}</h1>
-      <p class="su-lead">{t("setup.the_hub_loads_its_pages_from")}</p>
+      <p class="su-lead">{t("setup.the_screen_loads_its_pages_from")}</p>
       <h2>{t("setup.this_pcs_address")}</h2>
       <div class="su-keys">
         <Choice on={pcIp === "auto"} icon="monitor" title={net?.detected ?? "…"} hint={t("setup.automatic")} onClick={() => setPcIp("auto")} />
@@ -108,11 +112,9 @@ function ThisPc({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void
   );
 }
 
-function Hub({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) => void }) {
-  const s = ctx.view.settings;
+function CastPick({ ctx, ip, setIp }: { ctx: Ctx; ip: string; setIp: (ip: string) => void }) {
   const [devices, setDevices] = useState<CastDevice[] | null>(null);
   const [scanning, setScanning] = useState(false);
-  const [ip, setIp] = useState(s.hub_ip);
   const [manual, setManual] = useState(false);
   const [test, setTest] = useState<"idle" | "busy" | "ok" | "fail">("idle");
   const scan = async () => {
@@ -120,15 +122,13 @@ function Hub({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) 
     try {
       const found = (await discoverDevices()).devices;
       setDevices(found);
-      if (!ip && found.filter((d) => d.hub).length === 1) setIp(found.find((d) => d.hub)!.ip); 
+      const touch = found.filter((d) => d.touch);
+      if (!ip && touch.length === 1) setIp(touch[0].ip);
     } finally {
       setScanning(false);
     }
   };
   useEffect(() => void scan(), []);
-  onReady(async () => {
-    if (ip !== s.hub_ip) await save({ hub_ip: ip }, ctx);
-  });
   const show = async () => {
     setTest("busy");
     try {
@@ -141,10 +141,10 @@ function Hub({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) 
     }
   };
   const known = devices?.some((d) => d.ip === ip);
+  const typed = manual || (!!ip && devices !== null && !known);
   return (
     <>
-      <h1>{t("setup.your_nest_hub")}</h1>
-      <p class="su-lead">{t("setup.dashhub_looks_for_google_cast_devices")}</p>
+      <p class="su-hint">{t("setup.dashhub_looks_for_cast_devices")}</p>
       <h2>{scanning ? t("setup.searching_the_network") : t("setup.devices_found")}</h2>
       <div class="su-keys" aria-busy={scanning}>
         {scanning && (
@@ -155,27 +155,64 @@ function Hub({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) 
           </div>
         )}
         {(devices ?? []).map((d) => (
-          <Choice key={d.ip} on={ip === d.ip} icon={d.hub ? "monitor" : "volume"} title={d.name} disabled={!d.hub}
-            hint={d.hub ? d.ip : t("setup.no_screen")} onClick={() => { setIp(d.ip); setManual(false); setTest("idle"); }} />
+          <Choice key={d.ip} on={ip === d.ip} icon={d.screen ? "monitor" : "volume"} title={d.name} disabled={!d.screen}
+            hint={!d.screen ? t("setup.no_screen") : d.touch ? d.ip : t("setup.display_only_ip", { ip: d.ip })}
+            onClick={() => { setIp(d.ip); setManual(false); setTest("idle"); }} />
         ))}
-        <Choice on={manual || (!!ip && devices !== null && !known)} icon="plus" title={t("setup.enter_an_address")} hint={t("setup.if_your_hub_isnt_listed")}
-          onClick={() => setManual(true)} />
+        <Choice on={typed} icon="plus" title={t("setup.enter_an_address")} hint={t("setup.if_yours_isnt_listed")} onClick={() => setManual(true)} />
       </div>
       {devices?.length === 0 && !scanning && <p class="su-hint">{t("setup.no_device_found_check_that_the")}</p>}
-      {(manual || (!!ip && devices !== null && !known)) && (
+      {typed && (
         <div class="su-row">
-          <input class="su-port" inputMode="decimal" placeholder="192.168.1.20" aria-label={t("setup.nest_hub_address")} value={ip}
+          <input class="su-port" inputMode="decimal" placeholder="192.168.1.20" aria-label={t("setup.cast_device_address")} value={ip}
             onInput={(e) => { setIp(e.currentTarget.value.trim()); setTest("idle"); }} />
         </div>
       )}
       <div class="su-row">
         <button type="button" class={`btn${ctx.hubLit ? "" : " primary"}`} disabled={!ip || test === "busy"} onClick={() => void show()}>
-          <Icon name="play" size={16} />{test === "busy" ? t("setup.showing") : t("setup.show_on_the_hub")}
+          <Icon name="play" size={16} />{test === "busy" ? t("setup.showing") : t("setup.show_it_on_the_device")}
         </button>
         <button type="button" class="btn ghost" disabled={scanning} onClick={() => void scan()}>{scanning ? t("setup.searching") : t("setup.search_again")}</button>
       </div>
       {test === "ok" && <p class="su-ok"><Icon name="check" size={16} />{t("setup.the_page_is_showing_on_your")}</p>}
-      {test === "fail" && <p class="su-hint warn">{t("setup.the_hub_didnt_answer_check_that")}</p>}
+      {test === "fail" && <p class="su-hint warn">{t("setup.the_device_didnt_answer_check_that")}</p>}
+    </>
+  );
+}
+
+function BrowserPick({ ctx }: { ctx: Ctx }) {
+  const s = ctx.view.settings;
+  const live = useAccess();
+  const [net, setNet] = useState<Network | null>(null);
+  useEffect(() => void getNetwork().then(setNet), []);
+  const allowed = live.connected.find((ip) => s.clients.some((c) => c.ip === ip)) ?? (s.others !== "none" ? live.connected[0] : undefined);
+  useEffect(() => ctx.setSeen(allowed ?? null), [allowed]);
+  return (
+    <>
+      <h2>{t("access.address_to_open")}</h2>
+      <WebAddress view={ctx.view} detected={net?.detected} bare />
+      <h2>{t("access.who_can_use_it")}</h2>
+      <p class="su-hint su-hint-top">{t("access.only_devices_you_allow")}</p>
+      <AccessList settings={s} live={live} onSave={(patch) => save(patch, ctx)} />
+    </>
+  );
+}
+
+function Hub({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) => void }) {
+  const s = ctx.view.settings;
+  const [ip, setIp] = useState(s.hub_ip);
+  onReady(async () => {
+    if (ctx.mode === "cast" && ip !== s.hub_ip) await save({ hub_ip: ip }, ctx);
+  });
+  return (
+    <>
+      <h1>{t("setup.your_screen")}</h1>
+      <p class="su-lead">{t("setup.dashhub_shows_up_on_a_cast")}</p>
+      <div class="su-keys">
+        <Choice on={ctx.mode === "cast"} icon="broadcast" title={t("setup.cast_device")} hint={t("setup.nest_hub_chromecast_tv")} onClick={() => ctx.setMode("cast")} />
+        <Choice on={ctx.mode === "web"} icon="globe" title={t("setup.web_browser")} hint={t("setup.tablet_phone_other_pc")} onClick={() => ctx.setMode("web")} />
+      </div>
+      {ctx.mode === "cast" ? <CastPick ctx={ctx} ip={ip} setIp={setIp} /> : <BrowserPick ctx={ctx} />}
     </>
   );
 }
@@ -275,12 +312,13 @@ function Extras({ onReady }: { onReady: (save: () => Promise<void>) => void }) {
 function Done({ ctx }: { ctx: Ctx }) {
   const s = ctx.view.settings;
   const discord = state.value.discord?.status === "ready";
+  const screens = [s.hub_ip, ...s.clients.map((c) => c.ip)].filter(Boolean).join(", ") || (s.others !== "none" ? t("setup.whole_network") : "");
   return (
     <>
       <h1>{t("setup.youre_all_set")}</h1>
       <p class="su-lead">{t("setup.your_pages_are_ready_in_the")}</p>
       <div class="su-keys">
-        <Choice nav on={!!s.hub_ip} icon="monitor" title={t("setup.nest_hub")} hint={s.hub_ip || t("setup.not_chosen_yet")} onClick={() => ctx.go("hub")} />
+        <Choice nav on={!!screens} icon="monitor" title={t("setup.screen")} hint={screens || t("setup.not_chosen_yet")} onClick={() => ctx.go("hub")} />
         <Choice nav on={discord} icon="discord" title={t("setup.discord")} hint={discord ? t("setup.connected") : t("setup.not_connected")} onClick={() => ctx.go("discord")} />
         <Choice nav on={ctx.agentsDone} icon="bot" title={t("hooks.ai_agents")} hint={ctx.agentsDone ? t("setup.installed") : undefined} onClick={() => ctx.go("agents")} />
       </div>
@@ -297,25 +335,28 @@ function Done({ ctx }: { ctx: Ctx }) {
 
 function HubPreview({ ctx, step }: { ctx: Ctx; step: Step }) {
   const s = ctx.view.settings;
+  const lit = ctx.hubLit || !!ctx.seen;
   const tips: Partial<Record<Step, string>> = {
-    pc: t("setup.the_hub_can_only_connect_to"),
-    hub: t("setup.once_the_page_is_showing_dashhub"),
+    pc: t("setup.only_the_devices_you_allow_can"),
+    hub: ctx.mode === "cast" ? t("setup.once_the_page_shows_on_a") : t("setup.a_device_allowed_to_view"),
     discord: t("setup.on_the_hub_mute_and_deafen"),
     agents: t("setup.a_session_waiting_for_your_answer"),
     extras: t("setup.each_extension_adds_its_keys_and"),
   };
   return (
-    <aside class="su-hub" aria-label={t("setup.nest_hub_preview")}>
-      <div class={`su-device${ctx.hubLit ? " lit" : ""}`}>
+    <aside class="su-hub" aria-label={t("setup.screen_preview")}>
+      <div class={`su-device${lit ? " lit" : ""}`}>
         <div class="su-screen">
-          {ctx.hubLit
-            ? <iframe src="/" title={t("setup.nest_hub_preview")} tabIndex={-1} aria-hidden="true" />
+          {lit
+            ? <iframe src="/" title={t("setup.screen_preview")} tabIndex={-1} aria-hidden="true" />
             : <span class="su-screen-empty">{t("setup.your_pages_will_show_up_here")}</span>}
         </div>
       </div>
       <p class="su-device-state">
-        <span class={`su-dot${ctx.hubLit ? " on" : ""}`} />
-        {ctx.hubLit ? t("setup.showing_on_the_hub_at_ip", { ip: s.hub_ip }) : s.hub_ip ? t("setup.hub_selected_ip", { ip: s.hub_ip }) : t("setup.no_hub_yet")}
+        <span class={`su-dot${lit ? " on" : ""}`} />
+        {ctx.hubLit ? t("setup.showing_on_ip", { ip: s.hub_ip })
+          : ctx.seen ? t("setup.open_on_ip", { ip: ctx.seen })
+          : s.hub_ip ? t("setup.device_selected_ip", { ip: s.hub_ip }) : t("setup.no_screen_yet")}
       </p>
       {tips[step] && <p class="su-tip">{tips[step]}</p>}
     </aside>
@@ -327,6 +368,8 @@ export function Setup() {
   const [index, setIndex] = useState(0);
   const [reached, setReached] = useState(0);
   const [hubLit, setHubLit] = useState(false);
+  const [seen, setSeen] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>("cast");
   const [agentsDone, setAgentsDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -336,7 +379,8 @@ export function Setup() {
   useEffect(() => {
     void getSettings().then((v) => {
       setView(v);
-      setHubLit(!!v.settings.hub_ip && v.settings.onboarded); 
+      setHubLit(!!v.settings.hub_ip && v.settings.onboarded);
+      if (!v.settings.hub_ip && (v.settings.clients.length || v.settings.others !== "none")) setMode("web");
     });
   }, []);
   void lang.value;
@@ -345,7 +389,7 @@ export function Setup() {
 
   const step = STEPS[index];
   const go = (s: Step) => { setError(null); pending.current = null; setIndex(STEPS.indexOf(s)); };
-  const ctx: Ctx = { view, setView, hubLit, setHubLit, agentsDone, setAgentsDone, go };
+  const ctx: Ctx = { view, setView, hubLit, setHubLit, seen, setSeen, mode, setMode, agentsDone, setAgentsDone, go };
   const finish = async () => {
     setBusy(true);
     try {
@@ -410,7 +454,7 @@ export function Setup() {
           ) : (
             <>
               {step !== "welcome" && <button type="button" class="btn ghost" disabled={busy} onClick={() => void next(false)}>{t("setup.skip")}</button>}
-              <button type="button" class={`btn${step === "hub" && !hubLit ? "" : " primary"}`} disabled={busy} onClick={() => void next(true)}>
+              <button type="button" class={`btn${step === "hub" && !hubLit && !seen ? "" : " primary"}`} disabled={busy} onClick={() => void next(true)}>
                 {step === "welcome" ? t("setup.get_started") : t("hub.continue")}<Icon name="chevron-right" size={16} />
               </button>
             </>

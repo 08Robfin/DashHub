@@ -580,3 +580,11 @@ button.su-key:active:not(:disabled) {
     padding: 14px 40px;
   }
 }
+
+.su-hint.su-hint-top {
+  margin: 0 0 12px;
+}
+
+.su-step .access-address {
+  max-width: 560px;
+}

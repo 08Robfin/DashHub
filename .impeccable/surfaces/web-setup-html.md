@@ -9,9 +9,9 @@ related_targets: []
 
 Scope: `web/setup.html` (served at /setup on loopback only, opened by the desktop app on first launch and from the editor settings). Visitor mode: Operate, with a warmer first impression. Build path: code-led.
 
-Audience and job: the owner installs DashHub and wants the Hub showing their pages within two minutes. Steps: language, this PC (address and port), find and test the Nest Hub, Discord, Claude Code and Codex, weather and extensions, done. Every step can be skipped, and the whole assistant can be skipped. Everything stays editable later in the editor.
+Audience and job: the owner installs DashHub and wants the Hub showing their pages within two minutes. Steps: language, this PC (address and port), the screen (find and test a Cast device such as the Nest Hub, or give the address for a browser and choose who may view or control), Discord, Claude Code and Codex, weather and extensions, done. Every step can be skipped, and the whole assistant can be skipped. Everything stays editable later in the editor.
 
-Success: the page appears on the real Nest Hub during the Hub step (the proof moment), then the editor opens.
+Success: the page appears on the real screen during the screen step (the proof moment): on the Cast device, or in the browser of a device the owner allowed. Then the editor opens.
 
 Constraints: desktop window 1280x820, minimum 1024x700. Pointer and keyboard. French and English. Never writes outside the app's own settings except the agent hooks, and only on an explicit click.
 

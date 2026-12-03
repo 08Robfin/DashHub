@@ -103,5 +103,6 @@
   "hub.battery": "Batterie",
   "hub.name_isnt_connected": "{name} n'est pas connecté",
   "hub.no_wireless_device": "Aucun appareil sans fil",
-  "hub.connected_wireless_devices_show_up_here": "Les appareils sans fil connectés apparaissent ici avec leur charge."
+  "hub.connected_wireless_devices_show_up_here": "Les appareils sans fil connectés apparaissent ici avec leur charge.",
+  "hub.this_screen_can_only_view": "Cet écran peut seulement afficher. Pour qu'il contrôle le PC, autorise-le dans les réglages de DashHub."
 }
