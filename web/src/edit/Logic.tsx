@@ -151,8 +151,8 @@ function ActionCard({ a, startOpen, over, onChange, onRemove, onDragStart, onDra
         <Switch checked={!a.off} label={t("Action active")} onChange={(on) => onChange({ ...a, off: on ? undefined : true })} />
         <button type="button" class="act-main" aria-expanded={open} disabled={!body} onClick={() => setOpen(!open)}>
           <Icon name={meta?.icon ?? "alert"} size={16} />
-          <span class="act-name">{meta?.label ?? t("Action indisponible ({id})", { id: a.do })}</span>
-          <span class="act-sum">{sum}</span>
+          <span class="act-name" title={meta?.label}>{meta?.label ?? t("Action indisponible ({id})", { id: a.do })}</span>
+          <span class="act-sum" title={sum}>{sum}</span>
           {body && <span class={`act-chev${open ? " open" : ""}`}><Icon name="chevron-right" size={14} /></span>}
         </button>
         <button type="button" class={`mini act-notebtn${noting ? " on" : ""}`} aria-label={t("Note")} title={t("Note")} aria-pressed={noting}

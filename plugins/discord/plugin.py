@@ -19,8 +19,12 @@ HELP = ("Crée une application sur discord.com/developers/applications, ajoute l
         "http://localhost dans OAuth2, puis copie ici son identifiant et son secret.")
 GUILD = field("guild", "Serveur", kind="remote", url="/p/discord/guilds")
 VOICE = field("channel", "Salon vocal", kind="remote", url="/p/discord/channels?kind=voice&guild={guild}")
-TEXTS = field("channels", "Salons suivis", kind="remote", multi=True, url="/p/discord/channels?kind=text&guild={guild}",
-              help="Choisis un serveur au-dessus, puis ajoute ses salons. Tu peux changer de serveur pour en ajouter d'autres.")
+TEXTS = field("channels", "Salons suivis", kind="remote", multi=True, url="/p/discord/channels?kind=text",
+              help="Les salons de tous tes serveurs, rangés par serveur. Ajoutes-en autant que tu veux, de plusieurs serveurs si besoin.")
+ROTATE = field("rotate", "Faire défiler les salons tout seul", kind="bool", default=False,
+               help="Sinon, touche un salon dans la barre du haut ou fais glisser les messages pour changer.")
+EVERY = field("every", "Secondes sur chaque salon", kind="number", default=10,
+              help="Pour le défilement automatique. Il s'arrête un moment dès que tu touches l'écran.")
 
 
 class Discord(Plugin):
@@ -42,7 +46,7 @@ class Discord(Plugin):
             field("compact", "Affichage compact (avatars seulement)", kind="bool", default=False),
         ]),
         dict(type="discord.channel", label="Messages de salons", icon="chat", w=6, h=6, fields=[
-            GUILD, TEXTS,
+            TEXTS, ROTATE, EVERY,
             field("media", "Afficher les images, vidéos et aperçus de liens", kind="bool", default=True),
         ]),
     ]
@@ -107,14 +111,19 @@ class Discord(Plugin):
         if req.remote not in LOCAL:
             raise web.HTTPForbidden()
         guild = req.query.get("guild")
-        if not guild:
-            return web.json_response([])
         kind = 2 if req.query.get("kind") == "voice" else 0
         try:
-            channels = await self.rpc.channels(guild)
+            if guild:
+                guilds = [{"id": guild, "name": ""}]
+            elif req.query.get("kind") == "voice":
+                return web.json_response([])  # le salon vocal se choisit toujours dans un serveur
+            else:  # sans serveur: les salons de tous les serveurs, rangés par serveur
+                guilds = sorted(await self.rpc.guilds(), key=lambda g: g["name"].lower())
+            found = await asyncio.gather(*(self.rpc.channels(g["id"]) for g in guilds))
         except Exception as e:
             raise web.HTTPServiceUnavailable(text=self.t("Discord ne répond pas: {error}", error=e))
-        return web.json_response([{"value": c["id"], "label": c["name"]} for c in channels if c.get("type") == kind])
+        return web.json_response([{"value": c["id"], "label": c["name"], **({"group": g["name"]} if g["name"] else {})}
+                                  for g, channels in zip(guilds, found) for c in channels if c.get("type") == kind])
 
     # ----- actions -----
 

@@ -149,30 +149,15 @@ function Attachments({ m }) {
       </div>`)}`;
 }
 
-function Channel({ w }) {
-  const d = state.value.discord ?? { status: "connecting" };
-  const chats = state.value.discord_chat ?? {};
-  // plusieurs salons: un onglet chacun. L'ancien réglage à un seul salon reste lu.
-  const followed = [...(w.channels ?? []), ...(w.channel ? [{ value: w.channel, label: "" }] : [])];
-  const [current, setCurrent] = hooks.useState(0);
-  const tab = followed[Math.min(current, followed.length - 1)];
-  const chat = tab ? chats[tab.value] : null;
+/** Les messages d'un salon. Chaque salon a sa page, et reste calé sur son dernier message. */
+function Page({ chat, media }) {
   const list = hooks.useRef(null);
   const count = chat?.messages?.length ?? 0;
   hooks.useEffect(() => {
-    if (list.current) list.current.scrollTop = list.current.scrollHeight; // toujours sur le dernier message
-  }, [count, tab?.value]);
-  if (d.status !== "ready") return empty(MESSAGES[d.status] ?? MESSAGES.error);
-  if (!followed.length) return empty(["Aucun salon suivi", "Choisis un serveur et des salons dans l'éditeur."]);
-  if (!d.messages) return empty(["Lecture des messages en attente", "Accepte la demande de Discord sur le PC."]);
+    if (list.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [count]);
   return html`
-    <div class="dc">
-      <div class="dc-tabs" role="tablist">
-        ${followed.map((c, i) => html`
-          <button key=${c.value} role="tab" aria-selected=${c === tab} class=${`dc-tab${c === tab ? " on" : ""}`} onClick=${() => setCurrent(i)}>
-            <${Icon} name="chat" size=${16} /><span>${chats[c.value]?.name || c.label || t("Salon")}</span>
-          </button>`)}
-      </div>
+    <div class="dc-page">
       ${!chat
         ? html`<p class="dc-none">${t("Chargement du salon…")}</p>`
         : count
@@ -182,10 +167,67 @@ function Channel({ w }) {
                   <span class="dc-author">${m.author}</span>
                   <span class="dc-time">${hour(m.time)}</span>
                   ${m.text && html`<span class="dc-text">${m.text}</span>`}
-                  ${w.media !== false && html`<div class="dc-extra"><${Attachments} m=${m} /></div>`}
+                  ${media && html`<div class="dc-extra"><${Attachments} m=${m} /></div>`}
                 </li>`)}
             </ul>`
           : html`<p class="dc-none">${t("Aucun message récent dans ce salon.")}</p>`}
+    </div>`;
+}
+
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function Channel({ w }) {
+  const d = state.value.discord ?? { status: "connecting" };
+  const chats = state.value.discord_chat ?? {};
+  // plusieurs salons, de plusieurs serveurs: une page chacun, côte à côte. L'ancien réglage à un seul salon reste lu.
+  const followed = [...(w.channels ?? []), ...(w.channel ? [{ value: w.channel, label: "" }] : [])];
+  const many = followed.length > 1;
+  const named = new Set(followed.map((c) => c.group).filter(Boolean)).size > 1; // le serveur ne se montre que s'il aide à s'y retrouver
+  const [current, setCurrent] = hooks.useState(0);
+  const at = Math.min(current, followed.length - 1);
+  const track = hooks.useRef(null);
+  const tabs = hooks.useRef(null);
+  const now = hooks.useRef(0);
+  const touched = hooks.useRef(0);
+  now.current = at;
+
+  const go = (i) => track.current?.scrollTo({ left: i * track.current.clientWidth, behavior: reduced() ? "auto" : "smooth" });
+  const seen = (e) => {
+    const i = Math.round(e.currentTarget.scrollLeft / (e.currentTarget.clientWidth || 1));
+    if (i !== now.current) setCurrent(i);
+  };
+  // la barre d'onglets suit le salon affiché
+  hooks.useEffect(() => {
+    const el = tabs.current, tab = el?.children[at];
+    if (tab) el.scrollTo({ left: tab.offsetLeft - (el.clientWidth - tab.offsetWidth) / 2, behavior: reduced() ? "auto" : "smooth" });
+  }, [at]);
+  // défilement automatique: il attend un tour complet après chaque geste, et se tait pendant l'édition
+  hooks.useEffect(() => {
+    if (w.rotate !== true || followed.length < 2) return;
+    const every = Math.max(3, Number(w.every) || 10) * 1000;
+    const timer = setInterval(() => {
+      if (editing.value || document.hidden || Date.now() - touched.current < every) return;
+      go((now.current + 1) % followed.length);
+    }, every);
+    return () => clearInterval(timer);
+  }, [w.rotate, w.every, followed.length]);
+
+  if (d.status !== "ready") return empty(MESSAGES[d.status] ?? MESSAGES.error);
+  if (!followed.length) return empty(["Aucun salon suivi", "Choisis des salons dans l'éditeur."]);
+  if (!d.messages) return empty(["Lecture des messages en attente", "Accepte la demande de Discord sur le PC."]);
+  const touch = () => (touched.current = Date.now());
+  return html`
+    <div class="dc" onPointerDown=${touch} onWheel=${touch} onKeyDown=${touch}>
+      <div class="dc-tabs" role="tablist" ref=${tabs}>
+        ${followed.map((c, i) => html`
+          <button key=${c.value} role="tab" aria-selected=${i === at} class=${`dc-tab${i === at ? " on" : ""}`} onClick=${() => go(i)}>
+            <${Icon} name="chat" size=${16} /><span>${chats[c.value]?.name || c.label || t("Salon")}</span>
+            ${named && c.group && html`<small>${c.group}</small>`}
+          </button>`)}
+      </div>
+      <div class=${`dc-track${many ? "" : " one"}`} ref=${track} onScroll=${seen} data-noswipe=${many ? "" : null}>
+        ${followed.map((c) => html`<${Page} key=${c.value} chat=${chats[c.value]} media=${w.media !== false} />`)}
+      </div>
     </div>`;
 }
 

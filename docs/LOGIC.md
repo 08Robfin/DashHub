@@ -68,6 +68,33 @@ La première branche dont les conditions sont vraies s'exécute (Si, puis chaque
 
 Les variables sont publiées dans l'état sous `vars` (`vars.stream_live`) et gardées dans `vars.json` du dossier de données. `"true"` et `"false"` deviennent des booléens, un nombre devient un nombre. Un libellé peut les afficher : `{vars.deaths} morts`.
 
+## Requêtes HTTP en cascade
+
+`http.request` peut garder sa réponse. Il suffit de lui donner un nom :
+
+```json
+{ "do": "http.request", "method": "GET", "url": "https://api.exemple.fr/user", "name": "user", "path": "data.id" }
+```
+
+La réponse est alors publiée sous `http.user` :
+
+- `status` : le code de la réponse (0 si la requête n'a pas pu partir), `ok` : vrai sous 400, `error` : le message quand elle n'a pas pu partir.
+- `text` : le texte brut (tronqué à 10 000 caractères), `json` : la réponse lue comme du JSON (vide si ce n'en est pas), `value` : ce que désigne `path` dans le JSON.
+
+Un nom rend la réponse « à traiter » : un code 404 ou 500 ne coupe plus l'enchaînement, c'est à un `flow.if` de décider (`http.user.ok` est faux, `http.user.status` `==` `404`…). Sans nom, une réponse en erreur remonte comme une erreur d'action, comme avant.
+
+L'adresse, les en-têtes, le corps et `path` acceptent des variables entre accolades. Une requête suivante peut donc utiliser la première :
+
+```json
+[
+  { "do": "http.request", "url": "https://api.exemple.fr/user", "name": "user" },
+  { "do": "flow.if",
+    "branches": [{ "conds": [{ "path": "http.user.ok", "op": "true" }],
+                   "then": [{ "do": "http.request", "method": "POST", "url": "https://api.exemple.fr/users/{http.user.json.id}/ping", "name": "ping" }] }],
+    "else": [{ "do": "flow.set", "name": "erreur", "op": "set", "value": "indisponible" }] }
+]
+```
+
 ## États d'un bouton
 
 ```json

@@ -289,6 +289,49 @@
   white-space: nowrap;
 }
 
+/* serveur du salon, quand les salons suivis viennent de plusieurs serveurs */
+.dc-tab > small {
+  overflow: hidden;
+  max-width: 7em;
+  opacity: 0.6;
+  font-size: calc(12px * var(--ts, 1));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Une page par salon, côte à côte: on glisse ou on touche un onglet, et la piste défile jusqu'au salon */
+.dc-tabs {
+  position: relative;
+}
+
+.dc-track {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.dc-track.one {
+  overflow: hidden;
+}
+
+.dc-page {
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* le balayage horizontal doit passer au conteneur, qui change de salon */
+.dc-page .dc-list {
+  touch-action: auto;
+}
+
 .dc-tab.on {
   background: var(--raise);
   color: var(--text);

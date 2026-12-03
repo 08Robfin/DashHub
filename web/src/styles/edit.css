@@ -609,6 +609,13 @@ input[type="range"] {
   background: var(--raise);
 }
 
+/* serveur d'un salon, à côté de son nom */
+.chip-sub {
+  margin-left: 2px;
+  opacity: 0.7;
+  font-size: 12px;
+}
+
 .chip.on {
   background: var(--accent);
   color: var(--on-accent);
@@ -686,6 +693,20 @@ input[type="range"] {
   opacity: 0;
   transform: translateY(-4px);
   transition: opacity 140ms var(--ease), transform 140ms var(--ease), display 140ms allow-discrete, overlay 140ms allow-discrete;
+}
+
+/* Liste de choix: elle s'élargit pour montrer les noms en entier, quitte à dépasser de son champ.
+   Le décalage (--shift) est calculé dans ui.tsx pour qu'elle reste dans l'écran. */
+.select-pop.fit {
+  width: max-content;
+  min-width: max(anchor-size(width), 240px);
+  max-width: min(36rem, calc(100vw - 24px));
+  translate: var(--shift, 0px) 0;
+}
+
+.select-pop.fit .select-text {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .select-pop:popover-open {

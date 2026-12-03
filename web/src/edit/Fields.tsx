@@ -247,14 +247,14 @@ function RemoteList({ field, value, values, set }: { field: Field; value: Option
         <span class="chips">
           {value.map((v) => (
             <button type="button" key={v.value} class="chip on" aria-label={t("Retirer {name}", { name: v.label })} onClick={() => set(value.filter((x) => x.value !== v.value))}>
-              {v.label} <Icon name="x" size={12} />
+              {v.label}{v.group && <span class="chip-sub">{v.group}</span>} <Icon name="x" size={12} />
             </button>
           ))}
         </span>
       )}
       <Select value="" adder search options={free} loading={options === null}
         placeholder={options && !options.length ? t("Choisis d'abord au-dessus") : t("Ajouter")}
-        onChange={(id) => { const o = free.find((x) => x.value === id); if (o) set([...value, { value: o.value, label: o.label }]); }} />
+        onChange={(id) => { const o = free.find((x) => x.value === id); if (o) set([...value, { value: o.value, label: o.label, ...(o.group ? { group: o.group } : {}) }]); }} />
     </>
   );
 }

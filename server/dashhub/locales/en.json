@@ -23,7 +23,7 @@
  "Donner la valeur": "Set to value",
  "Inverser (vrai ou faux)": "Toggle (true or false)",
  "Ajouter": "Add",
- "Inutile pour « Inverser ». Un nombre pour « Ajouter ».": "Not needed for \"Toggle\". Use a number for \"Add\".",
+ "Inutile pour « Inverser ». Un nombre pour « Ajouter ». Une autre variable s'écrit entre accolades: {http.reponse.value}.": "Not needed for \"Toggle\". Use a number for \"Add\". Another variable goes between braces: {http.reponse.value}.",
  "Nom de variable manquant.": "Missing variable name.",
  "La valeur à ajouter doit être un nombre.": "The value to add must be a number.",
  "Trop d'actions d'un coup ({max} au plus).": "Too many actions at once ({max} at most).",

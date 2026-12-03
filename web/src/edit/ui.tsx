@@ -18,6 +18,15 @@ type SelectProps = {
   loading?: boolean;
 };
 
+/** Décale le panneau ouvert, horizontalement, pour qu'il ne sorte pas de l'écran. */
+function keepOnScreen(el: HTMLElement) {
+  const edge = 12;
+  el.style.setProperty("--shift", "0px");
+  const r = el.getBoundingClientRect();
+  const shift = r.right > innerWidth - edge ? innerWidth - edge - r.right : r.left < edge ? edge - r.left : 0;
+  if (shift) el.style.setProperty("--shift", `${Math.round(shift)}px`);
+}
+
 /** Liste de choix maison: recherche, groupes, icônes, flèches du clavier. Le panneau s'ouvre au-dessus de tout, ancré à son bouton. */
 export function Select(props: SelectProps) {
   const { value, options, onChange } = props;
@@ -46,6 +55,10 @@ export function Select(props: SelectProps) {
     if (open) search.current?.focus();
   }, [open]);
   useEffect(() => setActive(0), [query]);
+  // la largeur suit le contenu (la recherche la fait varier): on revérifie qu'elle tient dans l'écran
+  useLayoutEffect(() => {
+    if (open && pop.current) keepOnScreen(pop.current);
+  }, [open, shown]);
   useEffect(() => {
     list.current?.querySelector(".active")?.scrollIntoView({ block: "nearest" });
   }, [active, open]);
@@ -66,8 +79,12 @@ export function Select(props: SelectProps) {
         </span>
         {!props.adder && <Icon name="chevron-down" size={14} />}
       </button>
-      <div ref={pop} id={`pop-${uid}`} popover="auto" class="select-pop" style={{ positionAnchor: `--sel-${uid}` }}
-        onToggle={(e) => { const on = e.newState === "open"; setOpen(on); if (!on) setQuery(""); }}>
+      <div ref={pop} id={`pop-${uid}`} popover="auto" class="select-pop fit" style={{ positionAnchor: `--sel-${uid}` }}
+        onToggle={(e) => {
+          const on = e.newState === "open";
+          setOpen(on);
+          if (!on) setQuery("");
+        }}>
         {open && searchable && (
           <input ref={search} class="select-search" placeholder={props.custom ? t("Chercher ou saisir") : t("Chercher")} value={query}
             aria-label={t("Chercher dans la liste")} onInput={(e) => setQuery(e.currentTarget.value)} />

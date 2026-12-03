@@ -3,7 +3,7 @@ import asyncio
 
 from .. import i18n
 from ..api import Plugin, action, button, field
-from ..logic import convert, test_all
+from ..logic import convert, render, test_all
 
 OP_LABELS = [["true", "est vrai"], ["false", "est faux"], ["==", "est égal à"], ["!=", "est différent de"],
              [">", "est supérieur à"], ["<", "est inférieur à"], [">=", "est au moins"], ["<=", "est au plus"],
@@ -52,7 +52,7 @@ class Flow(Plugin):
         field("name", "Variable"),
         field("op", "Opération", kind="select", default="set",
               choices=[["set", "Donner la valeur"], ["toggle", "Inverser (vrai ou faux)"], ["add", "Ajouter"]]),
-        field("value", "Valeur", help="Inutile pour « Inverser ». Un nombre pour « Ajouter »."),
+        field("value", "Valeur", help="Inutile pour « Inverser ». Un nombre pour « Ajouter ». Une autre variable s'écrit entre accolades: {http.reponse.value}."),
     ])
     def set_(self, name="", op="set", value=""):
         name = str(name).strip()
@@ -67,7 +67,7 @@ class Flow(Plugin):
                 raise ValueError(i18n.t("La valeur à ajouter doit être un nombre."))
             new = (current if isinstance(current, (int, float)) and not isinstance(current, bool) else 0) + step
         else:
-            new = convert(value)
+            new = convert(render(value, self.host.state)) if isinstance(value, str) else convert(value)
         self.host.set_var(name, new)
 
     @action("delay", "Attendre", icon="clock", fields=[field("ms", "Durée en millisecondes", kind="number", default=500)])
