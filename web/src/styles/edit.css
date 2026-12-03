@@ -1477,6 +1477,43 @@ kbd {
   font-weight: 500;
 }
 
+.agent-hook-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+}
+
+.agent-hook-card {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.agent-hook-head,
+.agent-hook-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.agent-hook-card .hint {
+  margin: 0;
+}
+
+.agent-hook-path {
+  color: var(--text-2);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.agent-hook-actions {
+  flex-wrap: wrap;
+}
+
 .chip.static {
   cursor: default;
 }

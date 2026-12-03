@@ -339,30 +339,38 @@ async def cast_route(req):
     return web.json_response({"ok": ok, "error": keeper.last_error})
 
 
+def _agents_plugin(req):
+    plugin = _host(req).plugins.get("agents")
+    if not plugin or not hasattr(plugin, "hook_status"):
+        raise web.HTTPNotFound()
+    return plugin
+
+
+@routes.get("/api/admin/agents/hooks")
+async def agents_hooks(req):
+    plugin = _agents_plugin(req)
+    return web.json_response(await asyncio.to_thread(plugin.hook_status, raw_settings()["port"]))
+
+
 @routes.post("/api/admin/agents/install")
 async def agents_install(req):
-    """Installe (ou retire) les hooks de Claude Code et Codex, à la demande de l'utilisateur dans l'assistant."""
-    import argparse
-    import contextlib
-    import importlib.util
-    import io
-
-    plugin = _host(req).plugins.get("agents")
-    if not plugin or not plugin.folder:
-        raise web.HTTPNotFound()
-    body = await req.json()
-    spec = importlib.util.spec_from_file_location("dashhub_agents_install", plugin.folder / "install.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    args = argparse.Namespace(remove=bool(body.get("remove")), statusline=bool(body.get("statusline")), dry_run=False)
-    out = io.StringIO()
+    plugin = _agents_plugin(req)
     try:
-        with contextlib.redirect_stdout(out):
-            for agent in body.get("agents") or ("claude", "codex"):
-                await asyncio.to_thread(module.install, agent, args)
-    except Exception as e:
-        return web.json_response({"ok": False, "log": out.getvalue(), "error": str(e)}, status=500)
-    return web.json_response({"ok": True, "log": out.getvalue()})
+        body = await req.json()
+    except ValueError:
+        raise web.HTTPBadRequest()
+    if not isinstance(body, dict):
+        raise web.HTTPBadRequest()
+    agents = body.get("agents", list(plugin.hook_agents))
+    remove, statusline = body.get("remove", False), body.get("statusline")
+    if (not isinstance(agents, list) or not agents or len(agents) > len(plugin.hook_agents)
+            or any(agent not in plugin.hook_agents for agent in agents)
+            or not isinstance(remove, bool) or (statusline is not None and not isinstance(statusline, bool))):
+        raise web.HTTPBadRequest()
+    port = raw_settings()["port"]
+    errors = await asyncio.to_thread(plugin.change_hooks, dict.fromkeys(agents), port, remove=remove, statusline=statusline)
+    hooks = await asyncio.to_thread(plugin.hook_status, port)
+    return web.json_response({"ok": not errors, "hooks": hooks, "errors": errors})
 
 
 @routes.put("/api/admin/deck")

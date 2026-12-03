@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { api, plugins, say, type PluginInfo } from "../core/store";
+import { AgentHooks } from "./AgentHooks";
 import { Fields } from "./Fields";
 import { Modal, Switch } from "./ui";
 
@@ -51,6 +52,12 @@ function Detail({ p }: { p: PluginInfo }) {
             </>
           )}
       </section>
+      {p.id === "agents" && (
+        <section>
+          <h4>{t("Hooks des agents")}</h4>
+          <AgentHooks />
+        </section>
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-// Assistant de premier lancement: langue, ce PC, le Nest Hub, Discord, Claude et Codex, extensions.
+// Assistant de premier lancement: langue, ce PC, le Nest Hub, Discord, agents IA, extensions.
 // Chaque étape se passe, et tout se règle ensuite dans l'éditeur.
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -9,13 +9,14 @@ import {
   type CastDevice, type Network, type SettingsView,
 } from "../core/server";
 import { api, loadPlugins, plugins, state } from "../core/store";
+import { AgentHooks } from "../edit/AgentHooks";
 import { Switch } from "../edit/ui";
 import { ember } from "../widgets/core";
 
 const STEPS = ["welcome", "pc", "hub", "discord", "agents", "extras", "done"] as const;
 type Step = (typeof STEPS)[number];
 const LABELS: Record<Step, string> = {
-  welcome: "Bienvenue", pc: "Ce PC", hub: "Nest Hub", discord: "Discord", agents: "Claude et Codex", extras: "Extensions", done: "C'est prêt",
+  welcome: "Bienvenue", pc: "Ce PC", hub: "Nest Hub", discord: "Discord", agents: "Agents IA", extras: "Extensions", done: "C'est prêt",
 };
 
 type Ctx = {
@@ -224,49 +225,11 @@ function Discord({ onReady }: { onReady: (save: () => Promise<void>) => void }) 
 }
 
 function Agents({ ctx }: { ctx: Ctx }) {
-  const [claude, setClaude] = useState(true);
-  const [codex, setCodex] = useState(true);
-  const [statusline, setStatusline] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; error?: string } | null>(null);
-  const install = async () => {
-    setBusy(true);
-    try {
-      const agents = [claude && "claude", codex && "codex"].filter(Boolean);
-      const r = await fetch("/api/admin/agents/install", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ agents, statusline }) });
-      const body = await r.json();
-      setResult(body);
-      if (body.ok) ctx.setAgentsDone(true);
-    } catch (e) {
-      setResult({ ok: false, error: String(e) });
-    } finally {
-      setBusy(false);
-    }
-  };
   return (
     <>
-      <h1>{t("Claude Code et Codex")}</h1>
-      <p class="su-lead">{t("Le Hub peut afficher tes sessions en cours, ce qui attend ta réponse et tes niveaux d'usage. Pour ça, DashHub sauvegarde les réglages de ces outils, puis y ajoute des hooks.")}</p>
-      <div class="su-keys">
-        <Choice on={claude} icon="bot" title="Claude Code" hint="~/.claude/settings.json" onClick={() => setClaude(!claude)} />
-        <Choice on={codex} icon="terminal" title="Codex" hint="~/.codex/hooks.json" onClick={() => setCodex(!codex)} />
-      </div>
-      {claude && (
-        <label class="su-switch">
-          <Switch checked={statusline} label={t("Niveaux d'usage de Claude")} onChange={setStatusline} />
-          <span>{t("Afficher aussi les niveaux d'usage de Claude (abonnements Pro et Max). Si tu as déjà une ligne d'état, DashHub n'y touche pas.")}</span>
-        </label>
-      )}
-      <div class="su-row">
-        <button type="button" class="btn" disabled={busy || (!claude && !codex)} onClick={() => void install()}>{busy ? t("Installation…") : t("Installer les hooks")}</button>
-        <Link href="https://docs.anthropic.com/en/docs/claude-code/hooks">{t("Les hooks de Claude Code")}</Link>
-      </div>
-      {result?.ok && (
-        <p class="su-ok"><Icon name="check" size={16} />
-          {[claude && t("Ouvre une nouvelle session Claude Code pour qu'il en tienne compte."), codex && t("Dans Codex, valide le hook avec /hooks.")].filter(Boolean).join(" ")}
-        </p>
-      )}
-      {result && !result.ok && <p class="su-hint warn">{t("L'installation a échoué: {error}", { error: result.error ?? "" })}</p>}
+      <h1>{t("Agents IA")}</h1>
+      <p class="su-lead">{t("Installe les hooks pour suivre tes sessions et répondre aux demandes de permission depuis DashHub.")}</p>
+      <AgentHooks onInstalled={ctx.setAgentsDone} />
     </>
   );
 }
@@ -317,7 +280,7 @@ function Done({ ctx }: { ctx: Ctx }) {
       <div class="su-keys">
         <Choice nav on={!!s.hub_ip} icon="monitor" title={t("Nest Hub")} hint={s.hub_ip || t("Pas encore choisi")} onClick={() => ctx.go("hub")} />
         <Choice nav on={discord} icon="discord" title="Discord" hint={discord ? t("Relié") : t("Pas relié")} onClick={() => ctx.go("discord")} />
-        <Choice nav on={ctx.agentsDone} icon="bot" title={t("Claude et Codex")} hint={ctx.agentsDone ? t("Installé") : undefined} onClick={() => ctx.go("agents")} />
+        <Choice nav on={ctx.agentsDone} icon="bot" title={t("Agents IA")} hint={ctx.agentsDone ? t("Installé") : undefined} onClick={() => ctx.go("agents")} />
       </div>
       {ctx.view.managed && (
         <label class="su-switch">

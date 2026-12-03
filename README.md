@@ -18,7 +18,7 @@ Le PC sert l'interface sur le réseau local, et le Hub l'affiche par Cast. Rien 
 | Matériel : processeur, mémoire, carte graphique, disque, réseau | Discord (micro, sourdine, salon vocal) |
 | Conditions, pauses, changement de page | Notifications Windows, HTTP, météo |
 | | Batteries (Bluetooth, Logitech G HUB, manettes Xbox et PS5) |
-| | Claude Code et Codex (sessions en cours, permissions en attente, usage) |
+| | Agents IA : Claude Code, Codex, Copilot CLI, Gemini CLI, Cursor, Muse, Antigravity, OpenCode, Amp, Hermes (sessions en cours, permissions en attente, usage) |
 
 ## Installation
 
@@ -30,7 +30,7 @@ Au premier lancement, un assistant te guide :
 2. l'adresse de ce PC et le port, choisis tout seuls (un port libre tiré au hasard)
 3. la recherche de ton Nest Hub sur le réseau, et un bouton pour afficher la page dessus tout de suite
 4. Discord, avec les étapes pour créer ton application
-5. Claude Code et Codex
+5. les agents IA (Claude Code, Codex et les autres)
 6. la ville pour la météo et les extensions à activer.
 
 Chaque étape peut être passée, et tout se règle ensuite dans l'éditeur (bouton Réglages : langue, adresse du Hub, adresse du PC, port, redémarrage).
@@ -43,7 +43,7 @@ Tes réglages et tes pages sont dans ton dossier d'applications (`%APPDATA%\com.
 
 | | Windows | macOS et Linux |
 |---|---|---|
-| Hub, pages, éditeur, météo, HTTP, Discord, Claude et Codex | oui | oui |
+| Hub, pages, éditeur, météo, HTTP, Discord, agents IA | oui | oui |
 | Applis, clavier, souris, son du PC, SteelSeries Sonar, lecture en cours, notifications, batteries | oui | non, ces extensions s'appuient sur des API de Windows |
 
 ## Développer
@@ -102,36 +102,38 @@ Voir [docs/EXTENSIONS.md](docs/EXTENSIONS.md). Une extension simple tient en un 
 
 L'identifiant, le secret et le jeton restent sur ton PC, dans `data/plugins/`.
 
-## Relier Claude Code et Codex
+## Relier les agents IA
 
-DashHub lit les fichiers de session Codex pour l'état des tâches et les niveaux d'usage.
-Pour répondre aux demandes de permission des deux agents depuis DashHub, installe leurs hooks
-locaux. Le script sauvegarde les réglages et conserve les autres hooks :
+Installe les hooks dans l’étape **Agents IA** du premier lancement ou dans
+**Éditeur → Extensions → Agents IA**. Chaque agent a sa fiche, qui affiche l’état de ses hooks
+et permet de les installer, les mettre à jour ou les retirer. DashHub sauvegarde les fichiers
+de réglages avant chaque modification.
 
-```powershell
-python plugins/agents/install.py
-```
+| Agent | Fichier modifié | Permissions depuis DashHub |
+|---|---|---|
+| Claude Code | `~/.claude/settings.json` | oui |
+| Codex | `~/.codex/hooks.json` | oui |
+| GitHub Copilot CLI | `~/.copilot/hooks/dashhub.json` | oui |
+| Muse Code | `~/.config/muse/settings.json` | oui |
+| OpenCode | `~/.config/opencode/plugins/dashhub.js` | oui |
+| Gemini CLI | `~/.gemini/settings.json` | non, suivi seulement |
+| Cursor | `~/.cursor/hooks.json` | non, suivi seulement |
+| Antigravity | `~/.gemini/config/hooks.json` (groupe `dashhub`) | non, suivi seulement |
+| Amp | `~/.config/amp/plugins/dashhub.ts` | non, suivi seulement |
+| Hermes Agent | `~/.hermes/plugins/dashhub/` | non, suivi seulement |
 
-Ouvre une nouvelle session Claude Code et valide le hook Codex dans `/hooks` (CLI)
-ou **Paramètres → Hooks** (application de bureau).
+Ouvre ensuite une nouvelle session Claude Code, valide le hook Codex dans `/hooks` (CLI)
+ou **Paramètres → Hooks** (application de bureau), active l’extension Hermes avec
+`hermes plugins enable dashhub`, et redémarre les autres agents.
 
-Le bandeau, le widget **Notifications** et celui des **Sessions Claude et Codex** permettent
+Le bandeau, le widget **Notifications** et celui des **Sessions des agents IA** permettent
 d'autoriser ou de refuser une demande en attente. **Détails et options** affiche l'action complète
 et, pour Claude, les éventuelles règles d'autorisation proposées avec leur portée.
-Codex transmet les décisions pour la demande en cours. **Répondre dans l’agent** rend la main
-au prompt d’origine, qui reprend aussi au bout de 45 secondes ou si DashHub est inaccessible.
+**Répondre dans l'agent** rend la main au dialogue d'origine, comme à l’expiration de la demande.
 
-Les niveaux d'usage de Claude (5 heures et 7 jours) viennent de la ligne d'état de Claude Code, qui n'existe que pour les abonnements Pro et Max. Pour l'activer si tu n'en as pas déjà une :
-
-```powershell
-python plugins/agents/install.py --statusline
-```
-
-Pour tout retirer :
-
-```powershell
-python plugins/agents/install.py --remove
-```
+DashHub lit les fichiers de session Codex pour l’état des tâches et les niveaux d’usage.
+L’option **Afficher les quotas Claude** utilise la ligne d’état de Claude Code lorsque
+l’abonnement expose ces quotas et qu’aucune ligne d’état personnalisée n’est configurée.
 
 ## Batteries
 

@@ -16,11 +16,18 @@ from aiohttp import web
 from dashhub.api import Plugin, field
 from dashhub.paths import read_json, write_json
 from .approvals import choices, describe
+from collections import OrderedDict
+
+from . import edits
+from .approval_hook import APPROVERS
+from .install import AGENTS, change_hooks, hook_status
 
 LOCAL = {"127.0.0.1", "::1"}
 ORDER = ["approval", "waiting", "error", "working", "done", "idle"]
-NAMES = {"claude": "Claude", "codex": "Codex"}
+NAMES = {"claude": "Claude", "codex": "Codex", "copilot": "Copilot", "gemini": "Gemini", "cursor": "Cursor",
+         "muse": "Muse", "antigravity": "Antigravity", "opencode": "OpenCode", "amp": "Amp", "hermes": "Hermes"}
 APPROVAL_TIMEOUT = 45
+MAX_DIFFS = 80  # full diffs kept in memory (at most about 5 MB), the oldest go first
 CODEX_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$", re.I)
 CLAUDE_EVENTS = {
     "SessionStart": "idle", "UserPromptSubmit": "working", "PreToolUse": "working", "PostToolUse": "working",
@@ -47,9 +54,9 @@ def what(event):
 
 class Agents(Plugin):
     id = "agents"
-    name = "Claude et Codex"
+    name = "Agents IA"
     icon = "bot"
-    description = "Sessions Claude Code et Codex en cours, demandes de permission et niveaux d'usage."
+    description = "Sessions en cours, demandes de permission et niveaux d'usage des agents IA."
     interval = 5
     always = True  # pour prévenir même si l'écran vient de se reconnecter
     settings = [
@@ -58,22 +65,23 @@ class Agents(Plugin):
         field("codex", "Lire les sessions Codex", kind="bool", default=True),
     ]
     widgets = [
-        dict(type="agents.sessions", label="Sessions Claude et Codex", icon="bot", w=6, h=4, fields=[
+        dict(type="agents.sessions", label="Sessions des agents IA", icon="bot", w=6, h=4, fields=[
             field("only", "Sessions affichées", kind="select", default="all",
-                  choices=[["all", "Claude et Codex"], ["claude", "Claude seulement"], ["codex", "Codex seulement"]]),
+                  choices=[["all", "Tous les agents"], *[[agent, name] for agent, name in NAMES.items()]]),
             field("expand", "Ouvrir le détail au toucher", kind="bool", default=True),
         ]),
-        dict(type="agents.usage", label="Usage Claude et Codex", icon="battery", w=4, h=4, fields=[]),
+        dict(type="agents.usage", label="Usage des agents IA", icon="battery", w=4, h=4, fields=[]),
     ]
 
     async def start(self):
         self.sessions = {}
         self.pending = {}
-        self.files = {}       # fichier de session Codex -> position de lecture
+        self.diffs = OrderedDict()  # id -> full diff, sent only when a step is opened
+        self.files = {}      # fichier de session Codex -> position de lecture
         self.codex_usage = (0, None)
         self.store = self.data_dir / "agents.json"
         self.claude_usage = read_json(self.store, {})
-        self.hooked = False
+        self.hooked = set()
 
     async def stop(self):
         for pending in self.pending.values():
@@ -85,14 +93,18 @@ class Agents(Plugin):
         if self.error:
             return self.t("Erreur: {error}", error=self.error)
         if not self.hooked:
-            return self.t("Aucun signal de Claude Code pour l'instant. Installe les hooks avec "
-                          "python plugins/agents/install.py, puis relance tes sessions Claude.")
-        return self.t("Claude Code est relié.")
+            return self.t("Aucun signal des agents pour l'instant.")
+        return self.t("Agents reliés: {names}", names=", ".join(NAMES[a] for a in AGENTS if a in self.hooked))
+
+    hook_agents = AGENTS
+    hook_status = staticmethod(hook_status)
+    change_hooks = staticmethod(change_hooks)
 
     def routes(self):
-        return [("POST", "claude", self.claude_hook), ("POST", "statusline", self.claude_statusline),
-                ("POST", "claude-approval", self.approval_hook), ("POST", "codex-approval", self.approval_hook),
-                ("POST", "decide", self.decide)]
+        return [("POST", "statusline", self.claude_statusline), ("POST", "decide", self.decide),
+                ("GET", "diff", self.diff),
+                *[("POST", agent, self.agent_hook) for agent in AGENTS],
+                *[("POST", f"{agent}-approval", self.approval_hook) for agent in APPROVERS]]
 
     # ----- sessions -----
 
@@ -102,7 +114,7 @@ class Agents(Plugin):
         previous = session["status"]
         session.update(status=status, detail=detail, since=time.time())
         text = self.t(TEXTS[status]) + (f": {detail}" if detail else "")
-        session["log"] = (session.get("log", []) + [{"t": round(time.time()), "text": text, "status": status}])[-20:]
+        self._log(session, {"text": text, "status": status})
         if quiet or previous == status:
             return
         who, where = NAMES[session["agent"]], session["project"]
@@ -114,6 +126,27 @@ class Agents(Plugin):
             self.notify(self.t("{who} s'est arrêté sur une erreur", who=who), where, who)
         elif status == "done" and previous == "working" and self.config.get("notify_done", True):
             self.notify(self.t("{who} a terminé", who=who), where, who)
+
+    @staticmethod
+    def _log(session, entry):
+        session["log"] = (session.get("log", []) + [{"t": round(time.time()), **entry}])[-40:]
+
+    def _edit(self, session, file, lines):
+        """One file change: +N -M in the steps, the full diff kept aside until someone opens it."""
+        added, removed, text, cut = edits.summary(lines)
+        name = os.path.basename(file.replace("\\", "/").rstrip("/")) or file
+        diff_id = uuid.uuid4().hex[:16]
+        self.diffs[diff_id] = {"file": file, "diff": text, "truncated": cut}
+        while len(self.diffs) > MAX_DIFFS:
+            self.diffs.popitem(last=False)
+        session.update(detail=f"{name} +{added} −{removed}", since=time.time())
+        self._log(session, {"status": "edit", "text": name, "file": file[-300:], "add": added, "del": removed, "diff": diff_id})
+
+    async def diff(self, req):
+        found = self.diffs.get(req.query.get("id", ""))
+        if not found:
+            raise web.HTTPNotFound()
+        return web.json_response(found)
 
     def _emit(self):
         now = time.time()
@@ -164,12 +197,10 @@ class Agents(Plugin):
             raise web.HTTPBadRequest()
         if agent == "codex" and not self.config.get("codex", True):
             return web.json_response({})
-        if agent == "claude":
-            self.hooked = True
+        self.hooked.add(agent)
         info = describe(agent, event)
         if not info or len(self.pending) >= 30:
-            if agent == "claude":
-                self._claude(event)
+            self._event(agent, event)
             return web.json_response({})
         tool, detail = info
         key = (agent, sid)
@@ -239,40 +270,42 @@ class Agents(Plugin):
             "id": sid, "agent": agent, "project": "Session", "status": "idle", "detail": "", "since": time.time(),
         })
 
-    # ----- Claude Code: hooks -----
+    # ----- Hooks: every agent arrives with Claude's field names (see approval_hook.normalize) -----
 
-    async def claude_hook(self, req):
-        if req.remote not in LOCAL:
+    async def agent_hook(self, req):
+        if req.remote not in LOCAL or req.headers.get("Origin"):
             raise web.HTTPForbidden()
         try:
             event = await req.json()
         except ValueError:
             raise web.HTTPBadRequest()
-        self.hooked = True
-        self._claude(event)
+        if not isinstance(event, dict):
+            raise web.HTTPBadRequest()
+        agent = req.match_info["name"]
+        self.hooked.add(agent)
+        self._event(agent, event)
         return web.json_response({"ok": True})
 
-    def _claude(self, e):
+    def _event(self, agent, e):
         sid, name = e.get("session_id"), e.get("hook_event_name")
-        if not sid or not name:
+        if not isinstance(sid, str) or not sid or len(sid) > 2048 or not name:
             return
-        key = ("claude", sid)
+        key = (agent, sid)
         if name == "SessionEnd":
             for pending in self.pending.values():
                 if pending["key"] == key and not pending["answer"].done():
                     pending["answer"].set_result("defer")
             self.sessions.pop(key, None)
             return self._emit()
-        s = self._session("claude", sid)
+        s = self._session(agent, sid)
         if e.get("cwd"):
             s["project"] = project_of(e["cwd"])
         status = CLAUDE_EVENTS.get(name)
         detail = ""
         if name == "PermissionRequest":
             detail = what(e)
-            print(f"agents: demande de permission reçue de Claude ({detail})", flush=True)  # trace pour vérifier que le hook arrive
         elif name in ("PreToolUse", "PostToolUse", "PostToolUseFailure"):
-            detail = e.get("tool_name", "")
+            detail = str(e.get("tool_name") or "")[:90]
         elif name == "Notification":
             kind = e.get("notification_type")
             if kind == "permission_prompt":
@@ -281,8 +314,13 @@ class Agents(Plugin):
                 status = "waiting"
             elif kind == "idle_prompt" and s["status"] == "working":
                 status = "waiting"
-        if status:
+        changes = edits.from_tool(e.get("tool_input"), e.get("tool_response")) if name == "PostToolUse" else []
+        if status and not changes:
             self._set(s, status, detail)
+        for file, lines in changes:
+            s["status"] = "working"
+            self._edit(s, file, lines)
+        if status or changes:
             self._emit()
 
     async def claude_statusline(self, req):
@@ -352,6 +390,11 @@ class Agents(Plugin):
                 kind = payload.get("type") or ""
                 if payload.get("cwd"):
                     s["project"] = project_of(payload["cwd"])
+                if o.get("type") == "response_item" and kind in ("custom_tool_call", "function_call"):
+                    patch = edits.patch_text(payload.get("input") or payload.get("arguments"))
+                    for file, change in edits.from_patch(patch) if patch else []:
+                        seen = True
+                        self._edit(s, file, change)
                 if o.get("type") != "event_msg":
                     continue
                 if kind == "token_count" and payload.get("rate_limits"):

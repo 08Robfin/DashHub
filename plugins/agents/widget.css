@@ -236,11 +236,81 @@
   font-size: calc(13px * var(--ts, 1));
 }
 
-.as-log {
+/* en-tête: l'état en une ligne, et le total des modifications à droite */
+.as-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: -10px 0 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.as-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.as-dot.working {
+  background: var(--accent-hi);
+  animation: ag-pulse 1.6s ease-in-out infinite;
+}
+
+.as-dot.done {
+  background: var(--text-2);
+}
+
+.as-dot.approval,
+.as-dot.waiting,
+.as-dot.error {
+  background: var(--accent-hi);
+}
+
+.as-total {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.as-counts {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.as-counts b {
+  font-weight: 500;
+}
+
+.as-counts .a {
+  color: var(--accent-hi);
+}
+
+.as-counts .d {
+  color: var(--text-2);
+}
+
+/* corps: les étapes seules, ou les étapes à gauche et la modification choisie à droite */
+.as-body {
+  display: grid;
   flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+}
+
+.as-body.split {
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+}
+
+.as-log {
   min-height: 0;
   margin: 0;
-  padding: 6px 18px;
+  padding: 6px;
   overflow-y: auto;
   border-radius: var(--r);
   background: var(--tile);
@@ -249,32 +319,226 @@
   touch-action: pan-y;
 }
 
-.as-log li {
+.as-log li.step {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  gap: 12px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--line);
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 10px;
+  padding: 9px 10px;
   color: var(--text-2);
+  font-size: 14px;
 }
 
-.as-log li:last-child {
-  border-bottom: 0;
-}
-
-.as-log li:first-child,
+.as-log li.step:first-child,
 .as-log li.approval,
 .as-log li.waiting {
   color: var(--text);
 }
 
+.as-log li + li {
+  border-top: 1px solid var(--line);
+}
+
 .as-time {
   color: var(--text-2);
-  font-size: calc(13px * var(--ts, 1));
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .as-text {
   overflow-wrap: anywhere;
+}
+
+/* une modification de fichier: un bouton qui ouvre le diff à droite */
+.as-log li.edit {
+  padding: 2px 0;
+}
+
+.as-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  text-align: left;
+  transition: background 180ms var(--ease), transform 120ms var(--ease);
+}
+
+.as-edit:active {
+  transform: scale(0.985);
+}
+
+.as-edit.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.as-edit.on .as-time,
+.as-edit.on .as-counts .a,
+.as-edit.on .as-counts .d {
+  color: var(--on-accent);
+}
+
+.as-edit-main {
+  grid-row: span 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.as-edit-name {
+  overflow: hidden;
+  font: 500 15px/1.3 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-blocks {
+  display: flex;
+  grid-column: 2;
+  justify-self: end;
+  gap: 2px;
+}
+
+.as-blocks i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--raise);
+}
+
+.as-blocks i.a {
+  background: var(--accent-hi);
+}
+
+.as-blocks i.d {
+  background: var(--text-2);
+}
+
+.as-edit.on .as-blocks i {
+  background: color-mix(in oklch, var(--on-accent) 22%, transparent);
+}
+
+.as-edit.on .as-blocks i.a,
+.as-edit.on .as-blocks i.d {
+  background: var(--on-accent);
+}
+
+.as-edit.on .as-blocks i.d {
+  opacity: 0.55;
+}
+
+/* le diff: chemin en tête, puis les lignes numérotées */
+.as-diff {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--r);
+  background: var(--tile);
+}
+
+.as-diff-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.as-diff-name {
+  font: 500 15px/1.3 ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+.as-diff-path {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl; /* garde la fin du chemin, la plus utile, quand il est coupé */
+  text-align: left;
+}
+
+.as-diff-note {
+  margin: 0;
+  padding: 14px 16px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.as-code {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 0;
+  overflow: auto;
+  font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+}
+
+.as-line {
+  display: grid;
+  grid-template-columns: 48px max-content;
+  min-width: 100%;
+  width: max-content;
+}
+
+.as-n {
+  padding-right: 12px;
+  color: color-mix(in oklch, var(--text-2) 70%, var(--tile));
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  user-select: none;
+}
+
+.as-src {
+  padding-right: 16px;
+  white-space: pre;
+}
+
+.as-line.ctx .as-src {
+  color: var(--text-2);
+}
+
+/* ajouts: la couleur de l'accent clair, en marge et en fond léger. Retraits: éteints, sur le fond le plus sombre */
+.as-line.add {
+  background: color-mix(in oklch, var(--accent-hi) 13%, transparent);
+  box-shadow: inset 3px 0 var(--accent-hi);
+}
+
+.as-line.add .as-n {
+  color: var(--accent-hi);
+}
+
+.as-line.del {
+  background: var(--ground);
+  box-shadow: inset 3px 0 var(--line);
+}
+
+.as-line.del .as-src {
+  color: color-mix(in oklch, var(--text-2) 75%, var(--ground));
+}
+
+.as-line.hunk {
+  margin: 6px 0;
+  background: var(--raise);
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.as-line.hunk:first-child {
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .as-dot.working {
+    animation: none;
+  }
 }
 
 /* Tuile étroite: le nom se raccourcit au lieu de passer à la ligne, et le détail laisse sa place */
