@@ -14,6 +14,8 @@
   "Seuls le titre et l'artiste sont envoyés, et seulement quand un écran affiche les paroles.": "Only the title and artist are sent, and only when a screen shows the lyrics.",
   "Lecteur": "Player",
   "Présentation": "Layout",
+  "Ambiance: fond aux couleurs de la pochette": "Ambient: background from the cover colors",
+  "Vinyle: pochette en disque qui tourne": "Vinyl: cover as a spinning disc",
   "Classique: pochette, titre, boutons": "Classic: cover, title, buttons",
   "Pochette en fond": "Cover as background",
   "Pochette et titre, sans boutons": "Cover and title, no buttons",

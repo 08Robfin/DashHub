@@ -1,6 +1,6 @@
 // Widgets du noyau: bouton, curseur, horloge, minuteur, valeur, jauge, graphique, texte, charge du PC.
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { lookup, render, resolve, test, testAll } from "../core/logic";
@@ -301,14 +301,36 @@ function Timer({ w }: WidgetProps) {
   );
 }
 
+/** Réduit le texte jusqu'à ce qu'il tienne en largeur dans sa case (jamais en dessous de 9px, où il garde ses points de suite). */
+function useFit(on: boolean, text: string) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.fontSize = "";
+      if (!on || el.scrollWidth <= el.clientWidth + 1) return;
+      const full = parseFloat(getComputedStyle(el).fontSize);
+      el.style.fontSize = `${Math.max(9, Math.floor((full * el.clientWidth) / el.scrollWidth * 10) / 10)}px`;
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(el.parentElement ?? el); // la case, pas le texte: changer sa taille ne doit pas relancer la mesure
+    return () => watch.disconnect();
+  }, [on, text]);
+  return ref;
+}
+
 function Value({ w }: WidgetProps) {
+  const text = render(w.text ?? "", state.value) || "…";
+  const ref = useFit(w.fit !== false, text);
   return (
     <div class="value">
       <span class="value-head">
         {w.icon && <Icon name={w.icon} size={18} />}
         <span>{w.label}</span>
       </span>
-      <span class="value-text">{render(w.text ?? "", state.value) || "…"}</span>
+      <span class="value-text" ref={ref}>{text}</span>
     </div>
   );
 }

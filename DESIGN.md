@@ -596,7 +596,9 @@ The whole tile is the control. Drag anywhere to set the level.
 ### Media transport
 - **Buttons:** 48px squares with a 14px radius in `--raise`. The play and pause button is 64px wide in `--accent`. Press scales to 0.93. In the player sheet they are 56px, with an 84px main button.
 - **Cover art:** 10px radius, dimmed with `filter: brightness(0.78) saturate(0.9)` because it is the only bright surface on screen. It is a button that opens the player sheet, or toggles play and pause when the owner turned the sheet off.
-- **Designs:** the owner picks one of five per tile.
+- **Designs:** the owner picks one of seven per tile. *Ambient* is the default.
+  - *Ambient:* the classic layout on a blurred copy of the cover (`blur(40px) brightness(0.34) saturate(1.35)`, the same filter family as the sheet). The sharp cover keeps the tile radius. Secondary buttons and the seek track are `rgb(255 255 255 / 0.12)`, the seek track is 4px, and the main button is a pill in `--accent`.
+  - *Vinyl:* the cover is a disc with a centre hole and faint grooves (`rgb(255 255 255 / 0.06)` rings). It turns once every 14s while playing and stops on pause. Reduced motion keeps it still. At one button wide it falls back to the plain cover.
   - *Classic:* cover, title, transport, seek.
   - *Cover:* the art fills the tile at `brightness(0.4) saturate(1.1)` under a bottom veil (`linear-gradient(transparent 30%, rgb(0 0 0 / 0.62))`). Title, transport and seek sit on top. Secondary buttons and the seek track are `rgb(255 255 255 / 0.14)` because `--raise` has no guaranteed contrast on a picture. The main button keeps the accent fill.
   - *Minimal:* cover and title, no buttons, no seek.

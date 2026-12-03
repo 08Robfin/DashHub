@@ -197,12 +197,13 @@ function Player({ w }) {
   const m = state.value.media ?? {};
   const [pos, jump] = usePosition(m);
   if (!m.has) return html`<${Empty} icon="music" title=${t("Rien en lecture")} hint=${t("Lance un titre sur Spotify ou dans ton navigateur.")} />`;
-  const design = w.design || "classic";
+  const design = w.design || "ambient";
   // au toucher de la pochette: la vue en grand, ou lecture et pause si elle est désactivée
   const tap = w.expand === false ? () => !editing.value && run(w, "media.toggle") : () => openSheet(PlayerSheet, { w });
   const seek = w.seek !== false && design !== "minimal" && design !== "art";
   return html`
-    <div class=${`mp d-${design}${seek ? "" : " no-seek"}`}>
+    <div class=${`mp d-${design}${seek ? "" : " no-seek"}${m.playing ? " playing" : ""}`}>
+      ${design === "ambient" && html`<img class="mp-bg" alt="" src=${artUrl(m)} onError=${(e) => (e.currentTarget.style.visibility = "hidden")} />`}
       ${design !== "bar" && html`<${Art} m=${m} onClick=${tap} label=${t(w.expand === false ? "Lecture ou pause" : "Ouvrir le lecteur en grand")} />`}
       ${design !== "art" && html`
         <div class="mp-info">

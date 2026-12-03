@@ -631,3 +631,102 @@
     pointer-events: auto;
   }
 }
+
+/* Ambiance: la pochette floutée et assombrie sert de fond, la pochette nette se pose dessus */
+.mp.d-ambient {
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.mp-bg {
+  position: absolute;
+  inset: -40px;
+  z-index: -1;
+  width: calc(100% + 80px);
+  height: calc(100% + 80px);
+  object-fit: cover;
+  filter: blur(40px) brightness(0.34) saturate(1.35);
+  pointer-events: none;
+}
+
+.mp.d-ambient .mp-art,
+.mp.d-ambient .mp-artbtn {
+  border-radius: var(--r);
+}
+
+.mp.d-ambient .mp-title {
+  font-weight: 600;
+}
+
+.mp.d-ambient .mp-btn:not(.mp-main),
+.mp.d-ambient .mp-track {
+  background: rgb(255 255 255 / 0.12);
+}
+
+/* pilule: 50% donnerait une ellipse sur un bouton plus large que haut */
+.mp.d-ambient .mp-main {
+  border-radius: 999px;
+}
+
+.mp.d-ambient .mp-track {
+  height: 4px;
+}
+
+/* Vinyle: la pochette devient un disque, il tourne pendant la lecture */
+.mp.d-vinyl .mp-artbtn {
+  position: relative;
+  border-radius: 50%;
+}
+
+.mp.d-vinyl .mp-art {
+  border-radius: 50%;
+  animation: mp-spin 14s linear infinite paused;
+  /* sillons: des anneaux très discrets par-dessus la pochette */
+  -webkit-mask: radial-gradient(circle, transparent 7%, #000 7.5%);
+  mask: radial-gradient(circle, transparent 7%, #000 7.5%);
+}
+
+.mp.d-vinyl.playing .mp-art {
+  animation-play-state: running;
+}
+
+.mp.d-vinyl .mp-artbtn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, transparent 0 5px, rgb(255 255 255 / 0.06) 5px 6px);
+  pointer-events: none;
+}
+
+.mp.d-vinyl .mp-main {
+  border-radius: 999px;
+}
+
+@keyframes mp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp.d-vinyl .mp-art {
+    animation: none;
+  }
+}
+
+/* Une seule case de large: la pochette plein cadre, sans disque ni angle arrondi */
+@container (max-width: 150px) {
+  .mp.d-vinyl .mp-artbtn,
+  .mp.d-vinyl .mp-art,
+  .mp.d-vinyl .mp-artbtn::after {
+    border-radius: 0;
+    animation: none;
+    -webkit-mask: none;
+    mask: none;
+  }
+
+  .mp.d-vinyl .mp-artbtn::after {
+    display: none;
+  }
+}

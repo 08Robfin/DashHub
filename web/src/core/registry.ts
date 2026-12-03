@@ -95,6 +95,7 @@ export const CORE_WIDGETS: WidgetMeta[] = [
       text("label", "Titre"),
       { key: "icon", label: "Icône", kind: "icon" },
       text("text", "Texte", { default: "{system.cpu} %", help: "Mets une variable entre accolades." }),
+      bool("fit", "Adapter le texte à la case", true),
     ],
   },
   {

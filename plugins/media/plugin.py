@@ -75,8 +75,9 @@ class Media(Plugin):
     ]
     widgets = [
         dict(type="media.player", label="Lecteur", icon="music", w=8, h=4, fields=[
-            field("design", "Présentation", kind="select", default="classic",
-                  choices=[["classic", "Classique: pochette, titre, boutons"], ["cover", "Pochette en fond"], ["minimal", "Pochette et titre, sans boutons"],
+            field("design", "Présentation", kind="select", default="ambient",
+                  choices=[["ambient", "Ambiance: fond aux couleurs de la pochette"], ["vinyl", "Vinyle: pochette en disque qui tourne"],
+                           ["classic", "Classique: pochette, titre, boutons"], ["cover", "Pochette en fond"], ["minimal", "Pochette et titre, sans boutons"],
                            ["bar", "Barre: titre et boutons, sans pochette"], ["art", "Pochette seule"]]),
             field("seek", "Afficher la barre de progression", kind="bool", default=True),
             field("immersive", "En grand: fond aux couleurs de la pochette", kind="bool", default=True),
