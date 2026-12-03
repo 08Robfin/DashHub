@@ -920,3 +920,194 @@ button.au:active {
 .us-btn:active {
   transform: scale(0.97);
 }
+
+/* Codex garde des resets de quota: la tuile le dit en une ligne */
+.au-resets {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-hi);
+  font-size: calc(12px * var(--ts, 1));
+}
+
+/* Resets en réserve, dans la carte Codex */
+.us-resets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.us-resets-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.us-resets-head b {
+  margin-left: auto;
+  color: var(--accent-hi);
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.us-credit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 14px;
+  border-radius: var(--r);
+  background: var(--raise);
+}
+
+.us-credit.on {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 14px;
+}
+
+.us-credit .us-btn {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.us-credit.on .us-btn:not(.primary) {
+  background: var(--tile);
+  color: var(--text);
+}
+
+.us-credit-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.us-credit-title {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.us-quiet {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.us-note {
+  margin: 0;
+  color: var(--accent-hi);
+  font-size: 13px;
+}
+
+.us-btn:disabled {
+  opacity: 0.5;
+}
+
+/* Sous-agents: un compteur discret dans la liste, une bande de cartes dans le détail */
+.ag-subs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  padding: 1px 7px 1px 5px;
+  border-radius: 999px;
+  background: var(--raise);
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts, 1));
+  font-weight: 400;
+  vertical-align: 2px;
+}
+
+.as-subs {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.as-subs-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.as-subs-list {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.as-sub-card {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  width: 220px;
+  padding: 10px 12px;
+  border-radius: var(--r);
+  background: var(--tile);
+}
+
+.as-sub-card.working {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.as-sub-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.as-sub-name,
+.as-sub-info {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-sub-name {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.as-sub-info {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.as-sub-card.done .as-sub-name {
+  color: var(--text-2);
+}
+
+.as-by {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-edit.on .as-by {
+  color: var(--on-accent);
+}
+
+.as-log li.sub .as-text::before {
+  content: "↳ ";
+  color: var(--accent-hi);
+}
