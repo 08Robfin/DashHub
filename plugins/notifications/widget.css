@@ -1,0 +1,72 @@
+.nl {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 6px 14px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+
+.nl-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 13px;
+  text-align: center;
+}
+
+.nl-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.nl-item:last-child {
+  border-bottom: 0;
+}
+
+.nl-app {
+  overflow: hidden;
+  color: var(--accent-hi);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nl-time {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.nl-title,
+.nl-body {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nl-title {
+  font-size: 14px;
+}
+
+.nl-body {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+/* une ligne suit le doigt quand on la balaie, puis revient ou s'en va */
+.nl-item {
+  touch-action: pan-y;
+  transition: transform 260ms var(--ease), opacity 260ms var(--ease);
+}
+.nl-item > :is(.approval-controls, .approval-ended) {
+  grid-column: 1 / -1;
+}

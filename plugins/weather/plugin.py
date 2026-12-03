@@ -1,0 +1,70 @@
+"""Météo, par Open-Meteo (gratuit, sans compte). Seul le nom de la ville est envoyé."""
+from dashhub import i18n
+from dashhub.api import Plugin, field
+
+GEOCODE = "https://geocoding-api.open-meteo.com/v1/search"
+FORECAST = "https://api.open-meteo.com/v1/forecast"
+# Codes météo de l'OMM regroupés: (libellé, icône)
+CODES = [
+    ((0,), "Ciel dégagé", "sun"), ((1, 2), "Peu nuageux", "cloud-sun"), ((3,), "Couvert", "cloud"),
+    ((45, 48), "Brouillard", "fog"), ((51, 53, 55, 56, 57), "Bruine", "rain"),
+    ((61, 63, 65, 66, 67, 80, 81, 82), "Pluie", "rain"), ((71, 73, 75, 77, 85, 86), "Neige", "snow"),
+    ((95, 96, 99), "Orage", "bolt"),
+]
+
+
+class Weather(Plugin):
+    id = "weather"
+    name = "Météo"
+    icon = "cloud-sun"
+    description = "Température et conditions pour ta ville."
+    interval = 900
+    settings = [field("city", "Ville", quick=True, help="Exemple: Lyon. Le nom est envoyé à Open-Meteo pour trouver les coordonnées.")]
+    widgets = [dict(type="weather.now", label="Météo", icon="cloud-sun", w=4, h=2, fields=[
+        field("expand", "Ouvrir les prévisions au toucher", kind="bool", default=True),
+    ])]
+
+    async def start(self):
+        self.place = None
+
+    async def configure(self):
+        self.place = None
+
+    def status(self):
+        if not (self.config.get("city") or "").strip():
+            return self.t("Indique une ville pour activer la météo.")
+        return self.t("Erreur: {error}", error=self.error) if self.error else None
+
+    async def poll(self):
+        city = (self.config.get("city") or "").strip()
+        if not city:
+            return {}
+        lang = i18n.current()
+        if self.place is None or self.place.get("lang") != lang:  # le nom de la ville suit la langue
+            async with self.http.get(GEOCODE, params={"name": city, "count": 1, "language": lang}) as r:
+                results = (await r.json()).get("results") or []
+            if not results:
+                raise RuntimeError(self.t("ville introuvable: {city}", city=city))
+            self.place = {**results[0], "lang": lang}
+        params = {"latitude": self.place["latitude"], "longitude": self.place["longitude"], "timezone": "auto",
+                  "current": "temperature_2m,apparent_temperature,weather_code,is_day",
+                  "hourly": "temperature_2m,weather_code,is_day,precipitation_probability", "forecast_hours": 12,
+                  "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max", "forecast_days": 7}
+        async with self.http.get(FORECAST, params=params) as r:
+            data = await r.json()
+        now, day = data["current"], data["daily"]
+        def look(code, is_day=True):
+            label, icon = next(((l, i) for codes, l, i in CODES if code in codes), ("", "cloud"))
+            return self.t(label), ("moon" if icon in ("sun", "cloud-sun") and not is_day else icon)
+
+        label, icon = look(now["weather_code"], now["is_day"])
+        hourly = data.get("hourly") or {}
+        hours = [{"time": t[11:16], "temp": round(temp), "icon": look(code, day)[1], "rain": rain}
+                 for t, temp, code, day, rain in zip(hourly.get("time", []), hourly.get("temperature_2m", []), hourly.get("weather_code", []),
+                                                     hourly.get("is_day", []), hourly.get("precipitation_probability", []))]
+        days = [{"date": d, "high": round(hi), "low": round(lo), "icon": look(code)[1], "condition": look(code)[0], "rain": rain}
+                for d, code, hi, lo, rain in zip(day.get("time", []), day.get("weather_code", []), day["temperature_2m_max"],
+                                                 day["temperature_2m_min"], day.get("precipitation_probability_max", []))]
+        return {"hours": hours, "days": days,"city": self.place["name"], "temp": round(now["temperature_2m"]), "feels": round(now["apparent_temperature"]),
+                "condition": label, "icon": icon, "high": round(day["temperature_2m_max"][0]),
+                "low": round(day["temperature_2m_min"][0]), "is_day": bool(now["is_day"])}

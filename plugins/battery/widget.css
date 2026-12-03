@@ -1,0 +1,233 @@
+.bt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 16px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+
+.bt-empty {
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 13px;
+  text-align: center;
+}
+
+.bt-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 5px 8px;
+  color: var(--text-2);
+}
+
+.bt-name {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bt-level {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.bt-track {
+  grid-column: 1 / -1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--raise);
+}
+
+.bt-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--text-2);
+  transition: width 600ms var(--ease);
+}
+
+.bt-item.off .bt-name,
+.bt-item.off .bt-level {
+  color: var(--text-2);
+}
+
+/* batterie faible: la barre et le chiffre passent à l'accent clair */
+.bt-item.low .bt-fill {
+  background: var(--accent-hi);
+}
+
+.bt-item.low .bt-level {
+  color: var(--accent-hi);
+}
+
+.bt-icon,
+.bt-bolt {
+  display: grid;
+}
+
+.bt-arc {
+  display: none;
+  fill: none;
+  stroke: var(--raise);
+  stroke-linecap: round;
+  stroke-width: 8;
+}
+
+.bt-arc-fill {
+  stroke: var(--text-2);
+  transition: stroke-dasharray 600ms var(--ease);
+}
+
+.bt-item.low .bt-arc-fill {
+  stroke: var(--accent-hi);
+}
+
+@container (max-height: 74px) {
+  .bt {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+    overflow: hidden;
+  }
+
+  .bt-item {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Tuile étroite: l'icône et le chiffre, sans nom ni barre */
+@container (max-width: 150px) {
+  .bt {
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 6px;
+    overflow: hidden;
+  }
+
+  .bt-item {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .bt-name,
+  .bt-track,
+  .bt-off,
+  .bt-bolt {
+    display: none;
+  }
+}
+
+@container (max-width: 150px) and (max-height: 74px) and (min-width: 90px) {
+  .bt-item {
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .bt-level {
+    font-size: 15px;
+    font-weight: 500;
+  }
+}
+
+/* Un bouton de large: le nom en haut, la jauge en arc, le pourcentage au milieu */
+@container (min-width: 90px) and (max-width: 150px) and (min-height: 90px) {
+  .bt {
+    /* ce qui ne tient pas en entier passe dans une colonne hors champ, plutôt que d'être coupé en deux */
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 8px 40px;
+    padding: 8px;
+  }
+
+  .bt-item {
+    display: grid;
+    grid-template: "name" auto "arc" auto / minmax(0, 1fr);
+    justify-items: center;
+    gap: 3px;
+    width: 100%;
+  }
+
+  .bt-icon {
+    display: none;
+  }
+
+  .bt-name {
+    grid-area: name;
+    display: block;
+    max-width: 100%;
+    color: var(--text-2);
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .bt-arc {
+    grid-area: arc;
+    display: block;
+    width: min(100%, 92px);
+  }
+
+  .bt-level {
+    grid-area: arc;
+    align-self: center;
+    margin-top: 12px;
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  .bt-bolt {
+    grid-area: arc;
+    display: grid;
+    align-self: end;
+    margin-bottom: 4px;
+    color: var(--text-2);
+  }
+
+  .bt-item.off .bt-arc,
+  .bt-item.off .bt-level {
+    opacity: 0.55;
+  }
+}
+
+/* Grande tuile: des chiffres lisibles d'un coup d'œil */
+@container (min-height: 200px) and (min-width: 300px) {
+  .bt {
+    gap: 18px;
+    padding: 18px 20px;
+  }
+
+  .bt-item {
+    gap: 8px 10px;
+  }
+
+  .bt-name {
+    font-size: 16px;
+  }
+
+  .bt-level {
+    font-size: 22px;
+    font-weight: 500;
+  }
+
+  .bt-track {
+    height: 6px;
+    border-radius: 3px;
+  }
+}

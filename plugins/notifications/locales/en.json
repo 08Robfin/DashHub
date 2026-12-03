@@ -1,0 +1,16 @@
+{
+  "Notifications": "Notifications",
+  "Affiche les notifications de Windows et des extensions, en bandeau et en liste.": "Shows Windows and extension notifications, as banners and in a list.",
+  "Afficher un bandeau à l'arrivée": "Show a banner when one arrives",
+  "Durée du bandeau en secondes": "Banner duration in seconds",
+  "Applis": "Apps",
+  "Toutes": "All",
+  "Seulement celles de la liste": "Only those in the list",
+  "Toutes sauf celles de la liste": "All except those in the list",
+  "Liste d'applis": "App list",
+  "Retirer une notification": "Dismiss a notification",
+  "Notification": "Notification",
+  "Aucune notification pour l'instant.": "No notifications yet.",
+  "Rien de neuf": "Nothing new",
+  "Les notifications de Windows et des extensions s'affichent ici.": "Notifications from Windows and your extensions show up here."
+}

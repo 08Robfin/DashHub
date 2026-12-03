@@ -1,0 +1,17 @@
+{
+  "Batteries": "Batteries",
+  "Niveau de batterie des souris, casques, téléphones et manettes sans fil.": "Battery level of wireless mice, headsets, phones and controllers.",
+  "Prévenir sous ce niveau, en %": "Warn below this level (%)",
+  "Mets 0 pour ne jamais prévenir.": "Use 0 to turn warnings off.",
+  "Afficher aussi les appareils Bluetooth déconnectés (dernier niveau connu)": "Also show disconnected Bluetooth devices (last known level)",
+  "Appareils masqués": "Hidden devices",
+  "Appareil Bluetooth": "Bluetooth device",
+  "Manette Xbox {n}": "Xbox controller {n}",
+  "Batterie faible: {name}": "Low battery: {name}",
+  "Il reste {level} %.": "{level}% left.",
+  "Aucun appareil sans fil détecté.": "No wireless devices found.",
+  "déconnecté, ": "disconnected, ",
+  "{level} %": "{level}%",
+  "Aucun appareil sans fil": "No wireless devices",
+  "Souris, casques et manettes connectés apparaissent ici avec leur charge.": "Connected mice, headsets and controllers show up here with their charge."
+}

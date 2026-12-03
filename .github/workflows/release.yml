@@ -1,0 +1,80 @@
+# Installeurs de DashHub pour Windows, macOS et Linux, joints à un brouillon de version GitHub.
+# Se lance sur une étiquette de version (v0.1.0 par exemple) ou à la main depuis l'onglet Actions.
+#
+# macOS: les builds ne sont pas signés ni notarisés. Gatekeeper les bloque tant qu'on n'ajoute pas
+# les secrets APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY, APPLE_ID,
+# APPLE_PASSWORD et APPLE_TEAM_ID (voir la documentation de tauri-action), puis l'env ci-dessous.
+# Le build macOS vise la puce de macos-latest (Apple Silicon) seulement.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Paquets système pour Tauri (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf build-essential libssl-dev libxdo-dev
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Dépendances du serveur
+        run: python -m pip install -r server/requirements.txt pyinstaller
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Interface web
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Serveur empaqueté (PyInstaller)
+        run: python packaging/build.py --skip-web
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      - name: Appli et installeurs
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # signature macOS, à décommenter une fois les secrets ajoutés
+          # APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          # APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          # APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          # APPLE_ID: ${{ secrets.APPLE_ID }}
+          # APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          # APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          projectPath: desktop
+          tauriScript: pnpm dlx @tauri-apps/cli@2
+          tagName: v__VERSION__
+          releaseName: DashHub v__VERSION__
+          releaseBody: Installeurs pour Windows, macOS et Linux.
+          releaseDraft: true
+          prerelease: false

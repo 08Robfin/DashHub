@@ -1,0 +1,9 @@
+aiohttp
+psutil
+PyChromecast
+Pillow
+hidapi
+pywin32; sys_platform == "win32"
+winsdk; sys_platform == "win32"
+pycaw; sys_platform == "win32"
+comtypes; sys_platform == "win32"

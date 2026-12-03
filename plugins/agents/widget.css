@@ -1,0 +1,296 @@
+.ag {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+
+.ag-empty {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  color: var(--text-2);
+  font-size: 13px;
+  text-align: center;
+}
+
+.ag-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  transition: background 180ms var(--ease);
+}
+
+.ag-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.ag-item.working .ag-dot {
+  background: var(--accent-hi);
+  animation: ag-pulse 1.6s ease-in-out infinite;
+}
+
+.ag-item.done .ag-dot {
+  background: var(--text-2);
+}
+
+/* une session qui attend quelque chose de toi prend le fond d'accent, comme une touche allumée */
+.ag-item.approval,
+.ag-item.waiting,
+.ag-item.error {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.ag-item.approval .ag-dot,
+.ag-item.waiting .ag-dot,
+.ag-item.error .ag-dot {
+  background: var(--on-accent);
+}
+
+.ag-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ag-project,
+.ag-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ag-project {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.ag-status {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.ag-item.approval .ag-status,
+.ag-item.waiting .ag-status,
+.ag-item.error .ag-status {
+  color: var(--on-accent);
+}
+
+@keyframes ag-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.au {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.au-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 8px;
+}
+
+.au-label {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.au-pct {
+  font-size: 13px;
+}
+
+.au-track {
+  grid-column: 1 / -1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--raise);
+}
+
+.au-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--text-2);
+  transition: width 600ms var(--ease);
+}
+
+.au-row.high .au-fill {
+  background: var(--accent-hi);
+}
+
+.au-row.high .au-pct {
+  color: var(--accent-hi);
+}
+
+.au-note {
+  grid-column: 1 / -1;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+@container (max-height: 190px) {
+  .au {
+    gap: 8px;
+  }
+
+  .au-note {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-item.working .ag-dot {
+    animation: none;
+  }
+}
+
+/* Grande tuile: des chiffres lisibles d'un coup d'œil */
+@container (min-height: 200px) and (min-width: 300px) {
+  .au {
+    gap: 16px;
+    padding: 18px 20px;
+  }
+
+  .au-row {
+    align-items: baseline;
+    gap: 7px 10px;
+  }
+
+  .au-label {
+    font-size: 14px;
+  }
+
+  .au-pct {
+    font-size: 22px;
+    font-weight: 500;
+  }
+
+  .au-track {
+    height: 6px;
+    border-radius: 3px;
+  }
+}
+
+/* les lignes sont des boutons: un toucher ouvre le détail de la session */
+.ag > li {
+  display: block;
+}
+
+.ag-item {
+  width: 100%;
+  text-align: left;
+}
+
+.ag-item:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+/* ---------- Vue en grand: une session ---------- */
+
+.as-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  border-radius: var(--r);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.as-ask-title {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.as-ask-detail {
+  overflow-wrap: anywhere;
+  font: 15px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+.as-ask-how {
+  font-size: 13px;
+}
+
+.as-log {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 6px 18px;
+  overflow-y: auto;
+  border-radius: var(--r);
+  background: var(--tile);
+  list-style: none;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+
+.as-log li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-2);
+}
+
+.as-log li:last-child {
+  border-bottom: 0;
+}
+
+.as-log li:first-child,
+.as-log li.approval,
+.as-log li.waiting {
+  color: var(--text);
+}
+
+.as-time {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.as-text {
+  overflow-wrap: anywhere;
+}
+
+/* Tuile étroite: le nom se raccourcit au lieu de passer à la ligne, et le détail laisse sa place */
+.au-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container (max-width: 150px) {
+  .au {
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .au-note {
+    display: none;
+  }
+}

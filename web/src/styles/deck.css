@@ -1,0 +1,1209 @@
+/* Thème de DashHub. Tout dérive de --accent, que l'utilisateur choisit dans l'éditeur.
+   Usage de nuit: luminance basse partout, pas de blanc pur. */
+/* La couleur choisie par l'utilisateur (ou tirée de la pochette en cours). Déclarée comme couleur pour pouvoir fondre de l'une à l'autre. */
+@property --accent-raw {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #6b1a22;
+}
+
+:root {
+  /* L'accent reste dans une plage sombre quelle que soit la couleur choisie: assez sombre pour le texte clair posé dessus, assez clair pour se détacher du fond. */
+  --accent: oklch(from var(--accent-raw) clamp(0.3, l, 0.42) min(c, 0.14) h);
+  --warn: oklch(78% 0.13 85);
+  --danger: oklch(40% 0.13 25);
+  --on-danger: #f3dcdc;
+  transition: --accent-raw 1400ms ease;
+  --ground: color-mix(in oklch, var(--accent) 8%, #050506);
+  --shell: color-mix(in oklch, var(--accent) 16%, #0d0d0e);
+  --tile: color-mix(in oklch, var(--accent) 9%, #171718);
+  --raise: color-mix(in oklch, var(--accent) 11%, #242426);
+  --line: color-mix(in oklch, var(--accent) 16%, #323235);
+  --text: #d8d0cd;
+  --text-2: #a0978f;
+  --on-accent: #f1e7e4;
+  --accent-hi: oklch(from var(--accent) calc(l + 0.33) calc(c + 0.03) h);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --r: 14px;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--ground);
+  color: var(--text);
+  font: 15px/1.35 "Google Sans", "Segoe UI Variable Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  scrollbar-color: var(--line) transparent;
+  scrollbar-width: thin;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-hi);
+  outline-offset: 2px;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.icon,
+.icon-img {
+  display: block;
+  flex: none;
+}
+
+.icon-img {
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+/* ---------- Écran ---------- */
+
+.deck {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  overflow: hidden;
+  user-select: none;
+}
+
+.boot {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 8px;
+  background: var(--shell);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.rail-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--text-2);
+  transition: background 180ms var(--ease), color 180ms var(--ease), transform 120ms var(--ease);
+}
+
+.rail-btn:active {
+  transform: scale(0.94);
+}
+
+.rail-btn.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.rail-off {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: auto;
+  color: var(--accent-hi);
+}
+
+.pages {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.track {
+  display: flex;
+  height: 100%;
+  transition: transform 320ms var(--ease);
+}
+
+.page {
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 12px;
+}
+
+.grid {
+  display: grid;
+  height: 100%;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tile {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--r);
+  background: var(--tile);
+  container-type: size;
+  transition: opacity 320ms var(--ease), transform 420ms var(--ease), visibility 0s;
+}
+
+/* widget conditionnel absent: il laisse sa place vide, et revient en grandissant doucement */
+.tile.gone {
+  opacity: 0;
+  transform: scale(0.86);
+  visibility: hidden;
+  transition: opacity 240ms var(--ease), transform 240ms var(--ease), visibility 0s 240ms;
+}
+
+.missing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  color: var(--text-2);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ---------- Touche ---------- */
+
+.key {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px;
+  border-radius: inherit;
+  transition: background 180ms var(--ease), color 180ms var(--ease), transform 120ms var(--ease);
+}
+
+.key.down {
+  transform: scale(0.97);
+}
+
+.key.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.ember {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklch, var(--accent-hi) 30%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.key > .icon,
+.key > .icon-img,
+.key-label {
+  position: relative;
+}
+
+.key-label {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container (max-height: 74px) or (max-width: 74px) {
+  .key-label {
+    display: none;
+  }
+}
+
+@container (min-aspect-ratio: 5 / 2) and (max-height: 130px) {
+  .key {
+    flex-direction: row;
+    gap: 12px;
+  }
+
+  .key-label {
+    display: block;
+    font-size: 15px;
+  }
+}
+
+/* ---------- Curseur ---------- */
+
+.slider {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+/* Le remplissage reste sombre pour ne pas éblouir sur de grandes surfaces. Un liseré clair marque le niveau. */
+.slider-fill {
+  position: absolute;
+  background: color-mix(in oklch, var(--accent) 62%, var(--tile));
+  transition: width 90ms var(--ease), height 90ms var(--ease), background 180ms var(--ease);
+}
+
+.slider.v .slider-fill {
+  inset: auto 0 0;
+  border-top: 2px solid var(--accent-hi);
+}
+
+.slider.h .slider-fill {
+  inset: 0 auto 0 0;
+  border-right: 2px solid var(--accent-hi);
+}
+
+.slider.muted .slider-fill {
+  border-color: var(--line);
+  background: var(--raise);
+}
+
+.slider-tap {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  transition: color 180ms var(--ease), transform 120ms var(--ease);
+}
+
+.slider-tap:active {
+  transform: scale(0.92);
+}
+
+.slider.muted .slider-tap {
+  color: var(--accent-hi);
+}
+
+.slider-label,
+.slider-pct {
+  position: absolute;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.slider-label {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.slider-pct {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.slider.v .slider-tap {
+  bottom: 6px;
+  left: calc(50% - 22px);
+}
+
+.slider.v .slider-label {
+  bottom: 76px;
+  right: 6px;
+  left: 6px;
+  text-align: center;
+}
+
+.slider.v .slider-pct {
+  bottom: 54px;
+  right: 4px;
+  left: 4px;
+  text-align: center;
+}
+
+.slider.h .slider-tap {
+  top: calc(50% - 22px);
+  left: 10px;
+}
+
+/* Curseur horizontal: le texte reste à gauche, hors du trajet du liseré quand le volume est haut */
+.slider.h .slider-label {
+  top: calc(50% - 21px);
+  right: 16px;
+  left: 64px;
+  font-size: 15px;
+}
+
+.slider.h .slider-pct {
+  top: calc(50% + 1px);
+  left: 64px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.slider.h.muted .slider-pct {
+  color: var(--accent-hi);
+}
+
+@container (max-width: 74px) {
+  .slider.v .slider-label {
+    display: none;
+  }
+
+  .slider.v .slider-pct {
+    font-size: 12px;
+  }
+}
+
+@container (max-height: 74px) {
+  .slider.h .slider-label {
+    top: 50%;
+    right: 70px;
+    font-size: 13px;
+    transform: translateY(-50%);
+  }
+
+  .slider.h .slider-pct {
+    top: 50%;
+    right: 14px;
+    left: auto;
+    transform: translateY(-50%);
+  }
+}
+
+/* ---------- Horloge, valeur, jauges ---------- */
+
+.clock,
+.value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 18px;
+}
+
+.clock-time,
+.value-text {
+  overflow: hidden;
+  /* le chiffre suit la hauteur de la tuile, sans jamais dépasser sa largeur */
+  font-size: clamp(18px, min(50cqh, 30cqw), 96px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.clock-date,
+.value-head {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clock-date::first-letter {
+  text-transform: uppercase;
+}
+
+.value-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  order: -1;
+}
+
+.value-text {
+  font-size: clamp(18px, min(36cqh, 30cqw), 56px);
+  text-overflow: ellipsis;
+}
+
+.clock.secs .clock-time {
+  font-size: clamp(16px, min(44cqh, 19cqw), 72px);
+}
+
+.clock-time {
+  display: flex;
+}
+
+.clock-time i {
+  font-style: normal;
+}
+
+.value-head > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.value-head > .icon {
+  flex: none;
+}
+
+.clock-date .short,
+.bar-text .short {
+  display: none;
+}
+
+@container (max-height: 74px) {
+  .clock-date {
+    display: none;
+  }
+}
+
+.bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+  padding: 10px 16px;
+}
+
+.bar {
+  display: grid;
+  /* le chiffre garde sa place: c'est le nom qui se raccourcit */
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 5px 8px;
+}
+
+.bar-label {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-text {
+  justify-self: end;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-track {
+  grid-column: 1 / -1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--raise);
+}
+
+/* neutre en temps normal, accent clair quand le niveau demande l'attention */
+.bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--text-2);
+  transition: width 600ms var(--ease), background 300ms var(--ease);
+}
+
+.bar.high .bar-fill {
+  background: var(--accent-hi);
+}
+
+.bar.high .bar-text {
+  color: var(--accent-hi);
+}
+
+/* Tuile étroite (un bouton de large): marges réduites, date courte, textes courts */
+@container (max-width: 150px) {
+  .clock,
+  .value {
+    padding: 0 10px;
+  }
+
+  .timer .clock-time {
+    font-size: clamp(18px, min(40cqh, 28cqw), 72px);
+  }
+
+  .bars {
+    gap: 7px;
+    padding: 8px 10px;
+  }
+}
+
+@container (max-width: 190px) {
+  .clock-date .long,
+  .bar-text.has-short .long {
+    display: none;
+  }
+
+  .clock-date .short,
+  .bar-text.has-short .short {
+    display: inline;
+  }
+}
+
+/* Tuile étroite et haute: les heures au-dessus des minutes */
+@container (max-width: 150px) and (min-height: 170px) {
+  .clock {
+    align-items: center;
+    gap: 10px;
+  }
+
+  .clock-time,
+  .clock.secs .clock-time {
+    flex-direction: column;
+    align-items: center;
+    font-size: min(54cqw, 26cqh);
+    line-height: 0.95;
+  }
+
+  .clock-time i {
+    display: none;
+  }
+}
+
+/* Tuile basse: les mesures côte à côte, avec leur texte court */
+@container (max-height: 74px) {
+  .bars {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .bar {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .bar-text.has-short .long {
+    display: none;
+  }
+
+  .bar-text.has-short .short {
+    display: inline;
+  }
+}
+
+/* ---------- Bandeau, message, veille ---------- */
+
+.banner {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 20;
+  display: grid;
+  gap: 2px;
+  width: min(360px, calc(100% - 84px));
+  padding: 14px 16px;
+  border-radius: var(--r);
+  background: var(--raise);
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.55);
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(calc(-100% - 24px));
+  transition: transform 420ms var(--ease), opacity 300ms var(--ease), visibility 0s 420ms;
+  touch-action: none;
+}
+
+.banner.show {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: transform 420ms var(--ease), opacity 300ms var(--ease), visibility 0s;
+}
+
+.banner-app {
+  color: var(--accent-hi);
+  font-size: 12px;
+}
+
+.banner-title {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.banner-body {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 13px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.banner.banner-approval {
+  padding-right: 46px;
+}
+
+.banner-close {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+}
+
+.approval-controls {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--tile);
+  color: var(--text);
+  min-width: 0;
+}
+
+.approval-expanded {
+  overflow: auto;
+  flex: 0 1 auto;
+  padding: 12px;
+}
+
+.approval-tool {
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.approval-detail, .approval-rule code {
+  margin: 0;
+  color: var(--text-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 12px/1.35 ui-monospace, Consolas, monospace;
+  unicode-bidi: plaintext;
+}
+
+.approval-expanded .approval-detail {
+  max-height: 34vh;
+  overflow: auto;
+}
+
+.approval-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.approval-buttons button {
+  min-height: 38px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: var(--raise);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.approval-buttons button.approve {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.approval-buttons button:disabled {
+  opacity: 0.55;
+}
+
+.approval-rule {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  flex: 1 1 100%;
+}
+
+.approval-ended {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.toast {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  z-index: 20;
+  max-width: 70%;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--raise);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.5);
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 12px);
+  transition: opacity 240ms var(--ease), transform 240ms var(--ease);
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.dim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #000;
+  pointer-events: none;
+  transition: opacity 1200ms ease;
+}
+
+/* en veille, le voile reçoit le toucher: il réveille l'écran sans rien déclencher dessous */
+.dim.on {
+  pointer-events: auto;
+}
+
+/* le PC ne répond plus: alerte avec la jauge du prochain essai, puis horloge de nuit presque éteinte */
+.link {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  overflow: hidden;
+  text-align: center;
+  background: var(--ground);
+}
+
+.link > :not(.link-bar) {
+  position: relative;
+}
+
+.link-bar {
+  position: absolute;
+  inset: 0;
+  background: var(--shell);
+  transform-origin: left;
+  animation: link-fill var(--every) linear forwards;
+}
+
+@keyframes link-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.link-time {
+  font-size: 112px;
+  font-weight: 300;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.link-msg {
+  margin: 0;
+  font-size: 28px;
+  color: var(--text-2);
+}
+
+.link-actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.link-btn {
+  min-height: 56px;
+  padding: 0 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--tile);
+  color: var(--text);
+  font: inherit;
+  font-size: 20px;
+}
+
+.link-btn.primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.link.sleep {
+  background: #000;
+  color: #3d3836;
+}
+
+.link.sleep .link-time {
+  font-size: 150px;
+}
+
+.link-date,
+.link-wx {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 26px;
+  text-transform: capitalize;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+
+  .link-bar {
+    display: none;
+  }
+}
+
+/* ---------- Minuteur, graphique, texte ---------- */
+
+.timer {
+  align-items: flex-start;
+  gap: 4px;
+  padding: 0 18px;
+}
+
+.timer .value-head {
+  order: 0;
+}
+
+.graph {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto;
+  gap: 6px 8px;
+  padding: 12px 16px 0;
+}
+
+.graph .value-head {
+  order: 0;
+}
+
+.graph-now {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.graph-plot {
+  grid-column: 1 / -1;
+  width: calc(100% + 32px);
+  height: 100%;
+  margin: 0 -16px;
+}
+
+.graph-area {
+  fill: color-mix(in oklch, var(--accent) 55%, transparent);
+}
+
+.graph-line {
+  fill: none;
+  stroke: var(--accent-hi);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 12px 18px;
+  overflow: hidden;
+  line-height: 1.3;
+  white-space: pre-wrap;
+}
+
+.note-center {
+  justify-content: center;
+  text-align: center;
+}
+
+.note-s {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.note-l {
+  font-size: clamp(20px, 30cqh, 44px);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+/* ---------- Vue en grand ---------- */
+
+/* par-dessus tout l'écran, rail compris: une seule surface, sans bande qui détonne sur le côté */
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  overflow: hidden;
+  background: var(--ground);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(20px) scale(0.985);
+  transition: opacity 220ms var(--ease), transform 320ms var(--ease);
+}
+
+.sheet.show {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.sheet-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r);
+  background: var(--raise);
+  transition: transform 120ms var(--ease);
+}
+
+.sheet-close:active {
+  transform: scale(0.93);
+}
+
+/* gabarit commun des vues en grand: un titre, puis le contenu */
+.sheet-body {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px;
+}
+
+.sheet-title {
+  margin: 0;
+  padding-right: 60px;
+  overflow: hidden;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-sub {
+  margin: -12px 0 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+/* une demande qui attend une réponse: le bandeau prend l'accent et reste affiché */
+.banner.sticky {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.banner.sticky .banner-app,
+.banner.sticky .banner-body {
+  color: var(--on-accent);
+}
+
+/* quand une vue en grand est ouverte, le bandeau descend sous son bouton de fermeture */
+.deck:has(.sheet.show) .banner {
+  top: 72px;
+}
+
+/* image importée qui remplit toute la touche */
+.key-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.8);
+}
+
+.key:has(.key-fill) .key-label {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  left: 6px;
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.6);
+}
+
+@container (max-width: 150px) {
+  .timer {
+    padding: 0 10px;
+  }
+
+  .graph {
+    padding: 10px 10px 0;
+  }
+
+  .graph-plot {
+    width: calc(100% + 20px);
+    margin: 0 -10px;
+  }
+}
+
+/* Tuile basse: chaque mesure devient un petit relevé, le nom au-dessus du chiffre */
+@container (max-height: 74px) {
+  .bars {
+    gap: 12px;
+    padding: 6px 12px;
+  }
+
+  .bar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .bar-label {
+    font-size: 11px;
+    line-height: 1.1;
+  }
+
+  .bar-text {
+    justify-self: start;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.1;
+  }
+
+  .bar-track {
+    height: 3px;
+  }
+}
+
+/* ---------- État vide ---------- */
+
+/* Rien à montrer: on le dit calmement, avec ce qu'il faut faire. Aucune animation: l'écran reste au repos. */
+.empty-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 16px;
+  text-align: center;
+}
+
+.es-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: var(--raise);
+  color: var(--text-2);
+}
+
+.es-title {
+  max-width: 100%;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.es-hint {
+  max-width: 34ch;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+@container (max-width: 190px) or (max-height: 150px) {
+  .es-hint {
+    display: none;
+  }
+}
+
+@container (max-height: 120px) {
+  .es-icon {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 2px;
+  }
+
+  .es-title {
+    font-size: 13px;
+  }
+}
+
+@container (max-height: 74px) or (max-width: 74px) {
+  .es-title {
+    display: none;
+  }
+
+  .es-icon {
+    width: 36px;
+    height: 36px;
+    margin: 0;
+  }
+}
+
+/* dans une vue en grand: plus d'air, un disque plus grand */
+.sheet .empty-state .es-icon {
+  width: 88px;
+  height: 88px;
+  margin-bottom: 12px;
+}
+
+.sheet .empty-state .es-title {
+  font-size: 22px;
+}
+
+.sheet .empty-state .es-hint {
+  font-size: 15px;
+}
+
+/* une tuile d'un bouton: le titre tient sur deux lignes au plus */
+@container (max-width: 150px) and (min-height: 75px) {
+  .es-title {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 13px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}

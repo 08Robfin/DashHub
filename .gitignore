@@ -1,0 +1,15 @@
+# Données locales: configuration, secrets Discord, journal
+data/
+
+# Dépendances et interface compilée (pnpm build la régénère)
+web/node_modules/
+web/dist/
+
+# Compilation du serveur empaqueté (packaging/build.py)
+packaging/build/
+
+__pycache__/
+*.pyc
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/config.local.json
