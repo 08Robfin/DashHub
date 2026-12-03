@@ -98,101 +98,9 @@
   }
 }
 
-.au {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 12px;
-  padding: 12px 16px;
-}
-
-.au-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 5px 8px;
-}
-
-.au-label {
-  color: var(--text-2);
-  font-size: calc(12px * var(--ts, 1));
-}
-
-.au-pct {
-  font-size: calc(13px * var(--ts, 1));
-}
-
-.au-track {
-  grid-column: 1 / -1;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--raise);
-}
-
-.au-fill {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--text-2);
-  transition: width 600ms var(--ease);
-}
-
-.au-row.high .au-fill {
-  background: var(--accent-hi);
-}
-
-.au-row.high .au-pct {
-  color: var(--accent-hi);
-}
-
-.au-note {
-  grid-column: 1 / -1;
-  color: var(--text-2);
-  font-size: calc(12px * var(--ts, 1));
-}
-
-@container (max-height: 190px) {
-  .au {
-    gap: 8px;
-  }
-
-  .au-note {
-    display: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .ag-item.working .ag-dot {
     animation: none;
-  }
-}
-
-/* Grande tuile: des chiffres lisibles d'un coup d'œil */
-@container (min-height: 200px) and (min-width: 300px) {
-  .au {
-    gap: 16px;
-    padding: 18px 20px;
-  }
-
-  .au-row {
-    align-items: baseline;
-    gap: 7px 10px;
-  }
-
-  .au-label {
-    font-size: calc(14px * var(--ts, 1));
-  }
-
-  .au-pct {
-    font-size: calc(22px * var(--ts, 1));
-    font-weight: 500;
-  }
-
-  .au-track {
-    height: 6px;
-    border-radius: 3px;
   }
 }
 
@@ -744,39 +652,6 @@
   }
 }
 
-/* Tuile étroite: le nom se raccourcit au lieu de passer à la ligne, et le détail laisse sa place */
-.au-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@container (max-width: 150px) {
-  .au {
-    gap: 8px;
-    padding: 8px 10px;
-  }
-
-  .au-note {
-    display: none;
-  }
-}
-
-/* La tuile d'usage ouvre sa vue en grand */
-button.au {
-  width: 100%;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-button.au:active {
-  transform: scale(0.985);
-}
-
 /* Vue en grand de l'usage: une carte par agent */
 .us .sheet-sub {
   padding-right: 60px;
@@ -931,15 +806,6 @@ button.au:active {
   transform: scale(0.97);
 }
 
-/* Codex garde des resets de quota: la tuile le dit en une ligne */
-.au-resets {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--accent-hi);
-  font-size: calc(12px * var(--ts, 1));
-}
-
 /* Resets en réserve, dans la carte Codex */
 .us-resets {
   display: flex;
@@ -1062,15 +928,52 @@ button.au:active {
   scrollbar-width: none;
 }
 
+.as-subs-list > li {
+  flex: none;
+}
+
 .as-sub-card {
   display: flex;
-  flex: none;
   flex-direction: column;
   gap: 4px;
   width: 220px;
+  min-height: 48px;
   padding: 10px 12px;
+  border: 0;
   border-radius: var(--r);
   background: var(--tile);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 180ms var(--ease), transform 120ms var(--ease);
+}
+
+.as-sub-card:disabled {
+  cursor: default;
+}
+
+.as-sub-card:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* la conversation ouverte: la carte prend l'accent */
+.as-sub-card.on {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+}
+
+.as-sub-card.on .as-sub-info,
+.as-sub-card.on .as-sub-name,
+.as-sub-card.on .as-sub-go {
+  color: var(--on-accent);
+}
+
+.as-sub-go {
+  display: flex;
+  margin-left: auto;
+  color: var(--text-2);
 }
 
 .as-sub-card.working {
@@ -1120,4 +1023,407 @@ button.au:active {
 .as-log li.sub .as-text::before {
   content: "↳ ";
   color: var(--accent-hi);
+}
+
+/* Tuile d'usage. Une liste qui défile quand elle déborde, en colonnes sur une tuile large, en lignes serrées sur une tuile basse,
+   et un seul chiffre (le plus haut) sur une toute petite tuile */
+.au {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: safe center;
+  gap: 12px 16px;
+  padding: 12px 16px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  touch-action: pan-y;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.au::-webkit-scrollbar {
+  display: none;
+}
+
+.au:focus-visible {
+  outline: 2px solid var(--accent-hi);
+  outline-offset: -2px;
+  border-radius: var(--r);
+}
+
+.au-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 8px;
+  min-width: 0;
+}
+
+.au-label {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts, 1));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.au-pct {
+  font-size: calc(13px * var(--ts, 1));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.au-track {
+  grid-column: 1 / -1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--raise);
+}
+
+.au-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--text-2);
+  transition: width 600ms var(--ease);
+}
+
+.au-row.high .au-fill {
+  background: var(--accent-hi);
+}
+
+.au-row.high .au-pct,
+.au-top.high b {
+  color: var(--accent-hi);
+}
+
+.au-note {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts, 1));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.au-resets {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--accent-hi);
+  font-size: calc(12px * var(--ts, 1));
+}
+
+.au-resets svg {
+  flex: none;
+}
+
+.au-resets span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.au-top {
+  display: none;
+}
+
+/* large, ou basse et assez large: deux colonnes. Très large: tout sur une ligne */
+@container (min-width: 300px) or ((min-width: 220px) and (max-height: 140px)) {
+  .au {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container ((min-width: 440px) and (max-height: 140px)) or (min-width: 640px) {
+  .au {
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  }
+}
+
+/* une seule colonne pas très haute: l'heure de retour reste dans la vue en grand */
+@container (max-width: 299px) and (max-height: 300px) {
+  .au-note {
+    display: none;
+  }
+}
+
+.au-resets .short {
+  display: none;
+}
+
+/* étroite: le nom garde sa ligne entière, le chiffre passe à côté de la barre */
+@container (max-width: 150px) {
+  .au {
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .au-row {
+    align-items: center;
+    gap: 2px 8px;
+  }
+
+  .au-label {
+    grid-column: 1 / -1;
+  }
+
+  .au-track {
+    grid-column: 1;
+  }
+
+  .au-pct {
+    grid-row: 2;
+    grid-column: 2;
+    font-size: calc(12px * var(--ts, 1));
+  }
+
+  .au-note,
+  .au-resets .long {
+    display: none;
+  }
+
+  .au-resets .short {
+    display: inline;
+  }
+}
+
+/* basse (un bouton de haut): des lignes serrées */
+@container (max-height: 140px) {
+  .au {
+    gap: 7px 14px;
+    padding: 8px 12px;
+  }
+
+  .au-row {
+    gap: 3px 8px;
+  }
+
+  .au-note {
+    display: none;
+  }
+}
+
+/* grande: des chiffres lisibles d'un coup d'œil */
+@container (min-height: 200px) and (min-width: 300px) {
+  .au {
+    gap: 16px 20px;
+    padding: 18px 20px;
+  }
+
+  .au-row {
+    align-items: baseline;
+    gap: 7px 10px;
+  }
+
+  .au-label {
+    font-size: calc(14px * var(--ts, 1));
+  }
+
+  .au-pct {
+    font-size: calc(22px * var(--ts, 1));
+    font-weight: 500;
+  }
+
+  .au-track {
+    height: 6px;
+    border-radius: 3px;
+  }
+
+  .au-resets {
+    font-size: calc(13px * var(--ts, 1));
+  }
+}
+
+/* toute petite (une demi-largeur ou une demi-hauteur): seulement le niveau le plus haut */
+@container (max-width: 99px) or (max-height: 74px) {
+  .au {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 6px;
+    overflow: hidden;
+  }
+
+  .au > :not(.au-top) {
+    display: none;
+  }
+
+  .au-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    max-width: 100%;
+    text-align: center;
+  }
+
+  .au-top b {
+    font-size: calc(18px * var(--ts, 1));
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+
+  .au-top small {
+    color: var(--text-2);
+    font-size: 0.65em;
+  }
+
+  .au-top span {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--text-2);
+    font-size: calc(11px * var(--ts, 1));
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+/* une demi-hauteur large: chiffre et nom sur une seule ligne */
+@container (max-height: 74px) and (min-width: 100px) {
+  .au-top {
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .au-top span {
+    -webkit-line-clamp: 1;
+  }
+}
+
+/* le dossier de la session, quand l'agent lui a donné un nom */
+.as-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* conversation d'un sous-agent, à la place du diff */
+.as-talk {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--r);
+  background: var(--tile);
+}
+
+.as-talk .as-diff-head {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 6px 6px 6px 16px;
+}
+
+.as-talk-x {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.as-talk-x:active {
+  background: var(--raise);
+}
+
+.as-talk-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  margin: 0;
+  padding: 12px 14px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+
+.as-talk-list > li {
+  flex: none; /* a long list scrolls, its items never shrink */
+  max-width: 92%;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* la consigne reçue: une bulle à droite, comme un message envoyé */
+.as-talk-list > li.user {
+  align-self: flex-end;
+  padding: 9px 12px;
+  border-radius: 12px 12px 4px 12px;
+  background: var(--raise);
+}
+
+.as-talk-list > li.assistant {
+  padding: 2px 2px;
+}
+
+.as-talk-list > li.tool {
+  display: flex;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--ground);
+  font: 12px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  white-space: nowrap;
+}
+
+.as-talk-tool {
+  flex: none;
+  color: var(--accent-hi);
+  font-weight: 500;
+}
+
+.as-talk-arg {
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+}
+
+.as-talk-list > li.result {
+  display: -webkit-box;
+  max-width: 100%;
+  margin-top: -4px;
+  padding: 0 10px 2px 20px;
+  overflow: hidden;
+  color: var(--text-2);
+  font: 12px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.as-talk-list > li.result.error {
+  color: var(--minus);
+}
+
+.as-talk-cut {
+  align-self: center;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.as-talk-end {
+  flex: none;
+  height: 1px;
 }

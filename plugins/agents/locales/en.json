@@ -107,5 +107,12 @@
   "agents.starting": "Starting…",
   "agents.done": "Done",
   "agents.subagent_started_name": "Subagent started: {name}",
-  "agents.subagent_done_name": "Subagent done: {name}"
+  "agents.subagent_done_name": "Subagent done: {name}",
+  "agents.n_resets": "{n} resets",
+  "agents.n_reset": "{n} reset",
+  "agents.conversation_of_name": "Conversation of {name}",
+  "agents.close_the_conversation": "Close the conversation",
+  "agents.nothing_to_read_in_this_conversation": "Nothing to read in this conversation yet.",
+  "agents.the_start_of_this_conversation_is": "The start of this conversation is too long, only the end is shown.",
+  "agents.no_output": "(no output)"
 }

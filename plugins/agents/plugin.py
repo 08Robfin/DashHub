@@ -10,6 +10,7 @@ import os
 import re
 import time
 import uuid
+from pathlib import Path
 
 from aiohttp import web
 
@@ -18,7 +19,7 @@ from dashhub.paths import read_json, write_json
 from .approvals import choices, describe
 from collections import OrderedDict
 
-from . import codex_app, edits
+from . import codex_app, conversation, edits
 from .approval_hook import APPROVERS
 from .install import AGENTS, change_hooks, hook_status
 
@@ -85,6 +86,10 @@ class Agents(Plugin):
         self.codex_read_at, self.codex_task = 0, None
         self.codex_parents = {}  # fichier de session Codex -> session parente quand c'est un sous-agent
         self.briefs = {}  # session -> descriptions des sous-agents demandés, en attente de leur démarrage
+        self.transcripts = {}  # session Claude -> fichier de sa conversation, pour lire son titre
+        self.titled = {}  # session -> dernière lecture du titre
+        self.sub_files = {}  # (agent, session, sous-agent) -> fichier de sa conversation, jamais publié
+        self.codex_titles = (0, {})  # date de session_index.jsonl, id -> nom donné par Codex
         self.store = self.data_dir / "agents.json"
         self.claude_usage = read_json(self.store, {})
         self.hooked = set()
@@ -108,7 +113,7 @@ class Agents(Plugin):
 
     def routes(self):
         return [("POST", "statusline", self.claude_statusline), ("POST", "decide", self.decide),
-                ("GET", "diff", self.diff), ("POST", "dismiss", self.dismiss),
+                ("GET", "diff", self.diff), ("GET", "subagent", self.subagent), ("POST", "dismiss", self.dismiss),
                 ("GET", "codex-limits", self.codex_limits), ("POST", "codex-reset", self.codex_reset),
                 *[("POST", agent, self.agent_hook) for agent in AGENTS],
                 *[("POST", f"{agent}-approval", self.approval_hook) for agent in APPROVERS]]
@@ -168,6 +173,33 @@ class Agents(Plugin):
         sub.update(status="done", detail=first[:160], since=time.time())
         self._log(session, {"status": "sub", "text": self.t("agents.subagent_done_name", name=sub["name"] or sub["type"])})
 
+    def _claude_title(self, key, s):
+        """The name Claude gave the session (the app's title or /rename), read at most once a minute."""
+        path = self.transcripts.get(key)
+        if not path or time.time() - self.titled.get(key, 0) < 60:
+            return
+        self.titled[key] = time.time()
+        saved = read_json(Path(path[:-6]) / "custom-title.json", {})
+        title = saved.get("customTitle") if isinstance(saved, dict) else None
+        if not title:
+            try:
+                with open(path, "rb") as f:
+                    f.seek(max(0, os.path.getsize(path) - 262_144))
+                    tail = f.read()
+            except OSError:
+                return
+            for raw in reversed(tail.split(b"\n")):
+                if b'"custom-title"' in raw or b'"agent-name"' in raw or b'"type":"summary"' in raw:
+                    try:
+                        o = json.loads(raw)
+                    except ValueError:
+                        continue
+                    title = o.get("customTitle") or o.get("agentName") or o.get("summary")
+                    if title:
+                        break
+        if isinstance(title, str) and title.strip():
+            s["title"] = title.strip()[:120]
+
     def _claude_sub(self, s, e, name):
         """Claude marks every hook fired inside a sub-agent with agent_id. Returns the sub-agent, or None for the session itself."""
         sub_id = e.get("agent_id")
@@ -188,6 +220,12 @@ class Agents(Plugin):
                 briefs.remove(brief)
                 name_of = brief[1]
         sub = self._sub(s, sub_id[:80], kind, name_of)
+        file = e.get("agent_transcript_path")
+        if not (isinstance(file, str) and file.endswith(".jsonl")) and key in self.transcripts:
+            file = os.path.join(self.transcripts[key][:-6], "subagents", f"agent-{sub_id.removeprefix('agent-')}.jsonl")
+        if isinstance(file, str) and file.endswith(".jsonl"):
+            self.sub_files[(*key, sub_id[:80])] = file
+            sub["conv"] = True
         if name == "SubagentStop":
             self._sub_done(s, sub, e.get("last_assistant_message"))
         elif e.get("tool_name"):
@@ -210,6 +248,8 @@ class Agents(Plugin):
             if pending["key"] == key and not pending["answer"].done():
                 pending["answer"].set_result("defer")  # the agent asks in its own window instead
         gone = self.sessions.pop(key, None)
+        for sub_key in [k for k in self.sub_files if k[:2] == key]:
+            del self.sub_files[sub_key]
         for entry in (gone or {}).get("log", []):
             self.diffs.pop(entry.get("diff"), None)
         self._emit()
@@ -264,6 +304,18 @@ class Agents(Plugin):
             except (OSError, RuntimeError, ValueError, asyncio.TimeoutError) as error:
                 return web.json_response({"error": str(error)[:200]}, status=502)
         return web.json_response({"outcome": outcome, "resets": self.codex_resets})
+
+    async def subagent(self, req):
+        """A sub-agent's conversation, read from its own file. Only files DashHub found itself are served."""
+        q = req.query
+        path = self.sub_files.get((q.get("agent", ""), q.get("id", ""), q.get("sub", "")))
+        if not path:
+            raise web.HTTPNotFound()
+        try:
+            messages, cut = await asyncio.to_thread(conversation.read, path)
+        except OSError:
+            raise web.HTTPNotFound()
+        return web.json_response({"messages": messages, "cut": cut})
 
     async def diff(self, req):
         found = self.diffs.get(req.query.get("id", ""))
@@ -333,7 +385,7 @@ class Agents(Plugin):
         key = (agent, sid)
         session = self._session(agent, sid)
         cwd = str(event.get("cwd") or "")[:2048]
-        if cwd:
+        if cwd and session["project"] == "Session":
             session["project"] = project_of(cwd)
         self._set(session, "approval", tool, quiet=True)
         options, decisions = choices(agent, event)
@@ -434,8 +486,12 @@ class Agents(Plugin):
                 self.sessions.pop(key, None)
             return self._emit()
         s = self._session(agent, sid)
-        if e.get("cwd") and not e.get("agent_id"):
+        if e.get("cwd") and not e.get("agent_id") and s["project"] == "Session":
             s["project"] = project_of(e["cwd"])
+        path = e.get("transcript_path")
+        if isinstance(path, str) and path.endswith(".jsonl") and len(path) < 1024:
+            self.transcripts[key] = path
+        self._claude_title(key, s)
         sub = self._claude_sub(s, e, name)
         if name in ("SubagentStart", "SubagentStop"):
             return self._emit()
@@ -522,6 +578,8 @@ class Agents(Plugin):
             s = self.sessions.get(key) or {"id": key[1], "agent": "codex", "project": "Codex", "status": "idle", "detail": "", "since": mtime}
             if parent:
                 sub = self._sub(s, filename[-36:], parent["type"], parent["name"])
+                sub["conv"] = True
+                self.sub_files[(*key, filename[-36:])] = path
             seen = False
             for raw in lines:
                 if not raw.strip():
@@ -565,6 +623,10 @@ class Agents(Plugin):
                 if first:
                     s["since"] = mtime  # une vieille session ne doit pas paraître active au démarrage
                 self.sessions[key] = s
+        titles = self._codex_names(home)
+        for (agent, sid), s in self.sessions.items():
+            if agent == "codex" and titles.get(sid):
+                s["title"] = titles[sid]
         for (agent, _), s in self.sessions.items():
             # l'appli fermée en plein travail ne l'écrit pas: sans activité depuis dix minutes, on considère la session au repos
             if agent == "codex" and s["status"] == "working" and now - s["since"] > 600:
@@ -579,6 +641,26 @@ class Agents(Plugin):
             return project_of(json.loads(f'"{match.group(1)}"')) if match else "Codex"
         except (OSError, ValueError):
             return "Codex"
+
+    def _codex_names(self, home):
+        """Thread names Codex keeps in session_index.jsonl (the last line for an id wins), read again only when it changes."""
+        index = os.path.join(home, "session_index.jsonl")
+        try:
+            mtime = os.path.getmtime(index)
+        except OSError:
+            return {}
+        if mtime != self.codex_titles[0]:
+            names = {}
+            with open(index, "rb") as f:
+                for raw in f:
+                    try:
+                        o = json.loads(raw)
+                        if o.get("thread_name"):
+                            names[str(o["id"]).lower()] = str(o["thread_name"])[:120]
+                    except (ValueError, AttributeError, KeyError):
+                        continue
+            self.codex_titles = (mtime, names)
+        return self.codex_titles[1]
 
     def _codex_parent(self, path):
         """The session that spawned this file's thread, when it is a sub-agent (source subagent.thread_spawn)."""

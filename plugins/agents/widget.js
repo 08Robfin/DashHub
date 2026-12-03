@@ -129,9 +129,10 @@ function EmptyPane({ s }) {
 /** Détail d'une session: ses étapes à gauche, à droite la demande en attente, le diff choisi ou un état calme. */
 function SessionSheet({ agent, id }) {
   const [picked, setPicked] = hooks.useState(null);
+  const [talk, setTalk] = hooks.useState(null); // the sub-agent whose conversation is open
   const s = (state.value.agents?.sessions ?? []).find((x) => x.agent === agent && x.id === id);
   const request = s?.approvals?.[0];
-  hooks.useEffect(() => { if (request) setPicked(null); }, [request]); // une nouvelle demande passe devant le diff
+  hooks.useEffect(() => { if (request) { setPicked(null); setTalk(null); } }, [request]); // une nouvelle demande passe devant le reste
   hooks.useEffect(() => { // la session est finie: la vue n'a plus rien à montrer
     if (s) return;
     const timer = setTimeout(closeSheet, 1500);
@@ -148,18 +149,19 @@ function SessionSheet({ agent, id }) {
   return html`
     <div class="sheet-body as">
       <header class="as-head">
-        <h2 class="sheet-title">${s.project}</h2>
+        <h2 class="sheet-title">${s.title || s.project}</h2>
         <p class="as-sub">
           <span class=${`as-dot ${s.status}`} />${status(s)}
+          ${s.title && html`<span class="as-project"><${Icon} name="folder" size=${14} />${s.project}</span>`}
           ${changes.length > 0 && html`<span class="as-total">${t(files > 1 ? "agents.n_files" : "agents.n_file", { n: files })} <${Counts} add=${added} del=${removed} /></span>`}
         </p>
       </header>
-      <${SubAgents} subs=${s.subagents} />
+      <${SubAgents} subs=${s.subagents} open=${talk} onOpen=${(sub) => setTalk(talk === sub ? null : sub)} />
       <div class="as-body">
         <ol class="as-log" aria-label=${t("agents.latest_steps")}>
           ${log.length ? log.map((e, i) => e.diff ? html`
             <li key=${e.diff} class="edit">
-              <button class=${`as-edit${e === shown ? " on" : ""}`} aria-pressed=${e === shown} onClick=${() => setPicked(e.diff)}>
+              <button class=${`as-edit${e === shown && !talk ? " on" : ""}`} aria-pressed=${e === shown && !talk} onClick=${() => { setPicked(e.diff); setTalk(null); }}>
                 <span class="as-edit-main">
                   <span class="as-edit-name">${e.text}</span>
                   ${e.by && html`<span class="as-by">${e.by}</span>`}
@@ -175,20 +177,60 @@ function SessionSheet({ agent, id }) {
             : html`<li class="as-log-empty">${t("agents.no_steps_recorded_for_this_session")}</li>`}
         </ol>
         <div class="as-side">
-          ${asking && shown && html`
-            <button class="as-back" onClick=${() => setPicked(null)}>
+          ${asking && (shown || talk) && html`
+            <button class="as-back" onClick=${() => { setPicked(null); setTalk(null); }}>
               <${Icon} name=${askIcon(s)} size=${20} /><span>${t(askTitle(s))}</span><span class="as-back-go">${t("agents.view")}</span>
             </button>`}
-          ${shown ? html`<${DiffView} entry=${shown} />` : asking ? html`<${AskPane} s=${s} />` : html`<${EmptyPane} s=${s} />`}
+          ${talk && s.subagents?.[talk] ? html`<${SubTalk} s=${s} sub=${talk} onClose=${() => setTalk(null)} />`
+            : shown ? html`<${DiffView} entry=${shown} />` : asking ? html`<${AskPane} s=${s} />` : html`<${EmptyPane} s=${s} />`}
         </div>
       </div>
     </div>`;
 }
 
+/** La conversation d'un sous-agent: sa consigne, ses réponses, ses outils. Relue toutes les 3 s tant qu'il travaille. */
+function SubTalk({ s, sub, onClose }) {
+  const x = s.subagents[sub];
+  const [talk, setTalk] = hooks.useState(undefined);
+  const end = hooks.useRef(null);
+  const follow = hooks.useRef(true); // stays at the bottom unless the reader scrolled up
+  hooks.useEffect(() => {
+    let live = true;
+    setTalk(undefined);
+    follow.current = true;
+    const load = () => fetch(`/p/agents/subagent?${new URLSearchParams({ agent: s.agent, id: s.id, sub })}`)
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => live && setTalk(d));
+    load();
+    const timer = x.status === "working" ? setInterval(load, 3000) : null;
+    return () => { live = false; if (timer) clearInterval(timer); };
+  }, [sub, x.status]);
+  hooks.useEffect(() => { if (follow.current) end.current?.scrollIntoView({ block: "end" }); }, [talk]);
+  const scroll = (e) => { const el = e.currentTarget; follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; };
+  return html`
+    <section class="as-talk" aria-label=${t("agents.conversation_of_name", { name: x.name || x.type })}>
+      <header class="as-diff-head">
+        <span class=${`as-dot ${x.status}`} />
+        <span class="as-diff-name">${x.name || x.type}</span>
+        ${x.name && html`<span class="as-diff-path">${x.type}</span>`}
+        <button class="as-talk-x" aria-label=${t("agents.close_the_conversation")} onClick=${onClose}><${Icon} name="x" size=${18} /></button>
+      </header>
+      ${talk === undefined ? html`<p class="as-diff-note">${t("agents.loading")}</p>`
+        : !talk?.messages?.length ? html`<p class="as-diff-note">${t("agents.nothing_to_read_in_this_conversation")}</p>`
+        : html`<ol class="as-talk-list" onScroll=${scroll}>
+            ${talk.cut && html`<li class="as-talk-cut">${t("agents.the_start_of_this_conversation_is")}</li>`}
+            ${talk.messages.map((m, i) => m.role === "tool" ? html`
+              <li key=${i} class="tool"><span class="as-talk-tool">${m.name}</span><span class="as-talk-arg">${m.text}</span></li>`
+              : m.role === "result" ? html`<li key=${i} class=${`result${m.error ? " error" : ""}`}>${m.text || t("agents.no_output")}</li>`
+              : html`<li key=${i} class=${m.role}>${m.text}</li>`)}
+            <li ref=${end} class="as-talk-end" aria-hidden="true" />
+          </ol>`}
+    </section>`;
+}
+
 const running = (s) => Object.values(s.subagents ?? {}).filter((x) => x.status === "working").length;
 
 /** Les sous-agents d'une session, ceux qui travaillent d'abord. Rien n'est affiché tant que la session n'en a pas lancé. */
-function SubAgents({ subs }) {
+function SubAgents({ subs, open, onOpen }) {
   const list = Object.entries(subs ?? {})
     .sort(([, a], [, b]) => (a.status === "working" ? 0 : 1) - (b.status === "working" ? 0 : 1) || b.since - a.since);
   if (!list.length) return null;
@@ -201,9 +243,15 @@ function SubAgents({ subs }) {
       </p>
       <ul class="as-subs-list" data-noswipe>
         ${list.map(([id, x]) => html`
-          <li key=${id} class=${`as-sub-card ${x.status}`}>
-            <span class="as-sub-top"><span class=${`as-dot ${x.status}`} /><span class="as-sub-name">${x.name || x.type}</span></span>
-            <span class="as-sub-info">${x.name && x.type !== "Agent" ? x.type : ""}${x.name && x.type !== "Agent" && x.detail ? ", " : ""}${x.detail || (x.status === "working" ? t("agents.starting") : t("agents.done"))}</span>
+          <li key=${id}>
+            <button class=${`as-sub-card ${x.status}${open === id ? " on" : ""}`} disabled=${!x.conv} aria-pressed=${open === id}
+              onClick=${() => onOpen(id)}>
+              <span class="as-sub-top">
+                <span class=${`as-dot ${x.status}`} /><span class="as-sub-name">${x.name || x.type}</span>
+                ${x.conv && html`<span class="as-sub-go"><${Icon} name="chat" size=${14} /></span>`}
+              </span>
+              <span class="as-sub-info">${x.name && x.type !== "Agent" ? x.type : ""}${x.name && x.type !== "Agent" && x.detail ? ", " : ""}${x.detail || (x.status === "working" ? t("agents.starting") : t("agents.done"))}</span>
+            </button>
           </li>`)}
       </ul>
     </section>`;
@@ -263,11 +311,11 @@ function SessionRow({ s, w }) {
         onClick=${() => !editing.value && !dx && openSheet(SessionSheet, { agent: s.agent, id: s.id })}>
         <span class="ag-dot" />
         <span class="ag-main">
-          <span class="ag-project">${s.project}${running(s) > 0 && html`<span class="ag-subs"><${Icon} name="bot" size=${14} />${running(s)}</span>`}</span>
-          <span class="ag-status">${status(s)}${s.detail ? `, ${s.detail}` : ""}</span>
+          <span class="ag-project">${s.title || s.project}${running(s) > 0 && html`<span class="ag-subs"><${Icon} name="bot" size=${14} />${running(s)}</span>`}</span>
+          <span class="ag-status">${s.title ? `${s.project} · ` : ""}${status(s)}${s.detail ? `, ${s.detail}` : ""}</span>
         </span>
       </button>
-      <button class="ag-x" aria-label=${t("agents.remove_project_from_the_list", { project: s.project })} onClick=${remove}>
+      <button class="ag-x" aria-label=${t("agents.remove_project_from_the_list", { project: s.title || s.project })} onClick=${remove}>
         <${Icon} name="x" size=${18} />
       </button>
       ${s.approvals?.map((id) => html`<${Approval} key=${id} id=${id} />`)}
@@ -298,8 +346,16 @@ function Usage() {
   if (!rows.length) {
     return html`<${Empty} icon="battery" title=${t("agents.usage_not_known_yet")} hint=${t("agents.it_will_show_up_after_your")} />`;
   }
+  const top = rows.reduce((a, b) => (b.pct > a.pct ? b : a));
+  const resets = a.codex?.resets?.length ?? 0;
+  const open = () => !editing.value && openSheet(UsageSheet);
+  // a div, not a button: the list scrolls when the tile is too small for it
   return html`
-    <button class="au" aria-label=${t("agents.open_agent_usage")} onClick=${() => !editing.value && openSheet(UsageSheet)}>
+    <div class="au" role="button" tabIndex="0" aria-label=${t("agents.open_agent_usage")} onClick=${open}
+      onKeyDown=${(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}>
+      <span class=${`au-top${top.pct >= 80 ? " high" : ""}`} aria-hidden="true">
+        <b>${top.pct}<small> %</small></b><span>${top.label}</span>
+      </span>
       ${rows.map((r) => html`
         <div key=${r.label} class=${`au-row${r.pct >= 80 ? " high" : ""}`}>
           <span class="au-label">${r.label}</span>
@@ -307,9 +363,9 @@ function Usage() {
           <span class="au-track"><span class="au-fill" style=${{ width: `${Math.min(100, r.pct)}%` }} /></span>
           <span class="au-note">${r.note}</span>
         </div>`)}
-      ${a.codex?.resets?.length > 0 && html`
-        <span class="au-resets"><${Icon} name="repeat" size=${16} />${t(a.codex.resets.length > 1 ? "agents.n_codex_resets_stored" : "agents.n_codex_reset_stored", { n: a.codex.resets.length })}</span>`}
-    </button>`;
+      ${resets > 0 && html`
+        <span class="au-resets"><${Icon} name="repeat" size=${16} /><span class="long">${t(resets > 1 ? "agents.n_codex_resets_stored" : "agents.n_codex_reset_stored", { n: resets })}</span><span class="short">${t(resets > 1 ? "agents.n_resets" : "agents.n_reset", { n: resets })}</span></span>`}
+    </div>`;
 }
 
 // fenêtres connues d'abord, dans cet ordre; une autre fenêtre envoyée par l'agent garde son nom

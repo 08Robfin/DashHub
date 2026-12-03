@@ -14,6 +14,7 @@ for name in ("CLAUDE_CONFIG_DIR", "CODEX_HOME"):
     os.environ.pop(name, None)
 
 import approval_hook as relay  # noqa: E402
+import conversation  # noqa: E402
 import edits  # noqa: E402
 import install  # noqa: E402
 
@@ -30,7 +31,22 @@ assert [(f, edits.summary(l)[:2]) for f, l in edits.from_patch(edits.patch_text(
 assert edits.summary(["+" + "x" * 100] * 1000)[3] is True  # long diffs are cut
 trimmed = relay.normalize({"tool_response": {"originalFile": "big", "structuredPatch": [hunk], "filePath": "x"},
                            "transcript_path": "t", "session_id": "s"}, "PostToolUse")
-assert trimmed["tool_response"] == {"structuredPatch": [hunk], "filePath": "x"} and "transcript_path" not in trimmed
+assert trimmed["tool_response"] == {"structuredPatch": [hunk], "filePath": "x"} and trimmed["transcript_path"] == "t"
+
+# sub-agent conversations: Claude blocks and Codex items, host notes hidden, a repeated prompt shown once
+talk = Path(home) / "talk.jsonl"
+talk.write_text("\n".join(json.dumps(o) for o in [
+    {"type": "user", "message": {"role": "user", "content": "Find the bug"}},
+    {"type": "user", "message": {"role": "user", "content": "<system-reminder>hidden</system-reminder>"}},
+    {"type": "user", "message": {"role": "user", "content": "Find the bug"}},
+    {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "thinking", "thinking": "x"},
+        {"type": "tool_use", "name": "Grep", "input": {"pattern": "dismiss"}}]}},
+    {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "content": "a.js:3", "is_error": False}]}},
+    {"type": "response_item", "payload": {"type": "function_call", "name": "shell", "arguments": '{"command": ["ls"]}'}},
+    {"type": "response_item", "payload": {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "Done"}]}},
+]), "utf-8")
+assert [(e["role"], e["text"]) for e in conversation.read(talk)[0]] == [
+    ("user", "Find the bug"), ("tool", "dismiss"), ("result", "a.js:3"), ("tool", "ls"), ("assistant", "Done")]
 
 # payloads from each agent end up with Claude's field names
 copilot = relay.normalize({"toolName": "bash", "toolArgs": '{"command": "ls"}', "sessionId": "s1", "workdir": "C:/p"},

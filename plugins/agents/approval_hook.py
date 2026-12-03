@@ -43,7 +43,7 @@ def normalize(event, name=""):
         event["hook_event_name"] = "StopFailure"
     # tool output can be a whole file: only Claude's edit hunks are worth sending
     response = event.pop("tool_response", None)
-    for bulky in ("tool_output", "toolResult", "transcript_path"):
+    for bulky in ("tool_output", "toolResult"):
         event.pop(bulky, None)
     if isinstance(response, dict) and isinstance(response.get("structuredPatch"), list):
         event["tool_response"] = {"structuredPatch": response["structuredPatch"], "filePath": response.get("filePath")}

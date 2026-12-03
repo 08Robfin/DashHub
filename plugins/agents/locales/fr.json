@@ -107,5 +107,12 @@
   "agents.starting": "Démarre…",
   "agents.done": "Terminé",
   "agents.subagent_started_name": "Sous-agent lancé: {name}",
-  "agents.subagent_done_name": "Sous-agent terminé: {name}"
+  "agents.subagent_done_name": "Sous-agent terminé: {name}",
+  "agents.n_resets": "{n} resets",
+  "agents.n_reset": "{n} reset",
+  "agents.conversation_of_name": "Conversation de {name}",
+  "agents.close_the_conversation": "Fermer la conversation",
+  "agents.nothing_to_read_in_this_conversation": "Rien à lire pour l'instant dans cette conversation.",
+  "agents.the_start_of_this_conversation_is": "Le début de la conversation est trop long, seule la fin est affichée.",
+  "agents.no_output": "(sans sortie)"
 }
