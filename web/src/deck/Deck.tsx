@@ -8,7 +8,7 @@ import { Approval } from "../widgets/Approval";
 import { LinkLayer } from "./Link";
 import { activeProfile, follow, pick } from "../core/profiles";
 import {
-  access, ambient, banner, closeSheet, effectiveProfile, enabledPlugins, openSheet, profileChoice, say, shownPages, deck, editing, goToPage, online, pageIndex, sheet, state, toast,
+  access, ambient, banner, closeSheet, effectiveProfile, enabledPlugins, openProfile, openSheet, profileChoice, say, shownPages, deck, editing, goToPage, online, pageIndex, sheet, state, toast,
   type Deck as DeckConfig, type Page, type Widget,
 } from "../core/store";
 
@@ -194,7 +194,7 @@ function ProfileSheet() {
   const active = effectiveProfile.value;
   const choose = (id: string | null) => {
     profileChoice.value = pick(choice, id, foreground());
-    pageIndex.value = 0;
+    openProfile();
     closeSheet();
   };
   const toggleLock = () => (profileChoice.value = choice.locked
@@ -202,7 +202,7 @@ function ProfileSheet() {
     : { ...pick(choice, active), locked: true });
   const toggleFollow = () => {
     profileChoice.value = { ...choice, follow: !choice.follow, automatic: undefined, dismissed: undefined };
-    if (active !== effectiveProfile.value) pageIndex.value = 0;
+    if (active !== effectiveProfile.value) openProfile();
   };
   return (
     <div class="sheet-body">
@@ -260,8 +260,9 @@ function useFollow() {
       const next = follow(d.profiles, { ...front, started: [...pending] }, choice, busy);
       if (!busy) pending.clear();
       if (next !== choice) {
-        if (activeProfile(d.profiles, next, d.defaultProfile) !== effectiveProfile.value) pageIndex.value = 0;
+        const switched = activeProfile(d.profiles, next, d.defaultProfile) !== effectiveProfile.value;
         profileChoice.value = next;
+        if (switched) openProfile();
       }
     }, 1500);
     return () => {

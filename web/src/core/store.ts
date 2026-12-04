@@ -2,7 +2,7 @@ import { computed, effect, signal } from "@preact/signals";
 import type { ComponentType } from "preact";
 import { setLanguage, t } from "./i18n";
 import type { Cond, State } from "./logic";
-import { activeProfile, pagesOf, restoreChoice, START, type Choice, type Profile } from "./profiles";
+import { activeProfile, landingPage, pagesOf, restoreChoice, START, type Choice, type Profile } from "./profiles";
 
 export type Action = { do: string; [key: string]: any };
 export type Rule = {
@@ -64,6 +64,9 @@ export const shownPages = computed(() => {
   const pages = d.pages.filter((p) => !p.requires || enabled.has(p.requires));
   return pagesOf(pages.length ? pages : d.pages, d.profiles ?? [], effectiveProfile.value);
 });
+export function openProfile() {
+  pageIndex.value = landingPage(shownPages.value, deck.value?.profiles ?? [], effectiveProfile.value);
+}
 export const editing = signal(false);
 export const sheet = signal<Sheet | null>(null);
 export const ambient = signal<string | null>(null);

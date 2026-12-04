@@ -62,3 +62,9 @@ export function pagesOf<T extends { id: string }>(pages: T[], profiles: Profile[
   const shown = profile ? pages.filter((page) => profile.pages.includes(page.id)) : [];
   return shown.length ? shown : pages;
 }
+
+/** A profile opens on the first page of its own list, so a page it shares from elsewhere can sit first in the rail. */
+export function landingPage(shown: { id: string }[], profiles: Profile[], active: string | null) {
+  const first = profiles.find((p) => p.id === active)?.pages.find((id) => shown.some((page) => page.id === id));
+  return Math.max(0, shown.findIndex((page) => page.id === first));
+}

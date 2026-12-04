@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { activeProfile, follow, pagesOf, pick, restoreChoice, START } from "../src/core/profiles.ts";
+import { activeProfile, follow, landingPage, pagesOf, pick, restoreChoice, START } from "../src/core/profiles.ts";
 
 const profiles = [
   { id: "stream", name: "Stream", icon: "video", pages: ["p2"], apps: ["obs64.exe"] },
@@ -52,4 +52,10 @@ assert.deepEqual(pagesOf(pages, profiles, "stream").map((p) => p.id), ["p2"]);
 assert.equal(pagesOf(pages, profiles, null).length, 3);
 assert.equal(pagesOf(pages, [{ ...profiles[0], pages: [] }], "stream").length, 3);
 assert.equal(pagesOf(pages, profiles, "gone").length, 3);
+const home = [{ id: "home" }, { id: "obs" }, { id: "tools" }];
+const shared = [{ ...profiles[0], pages: ["obs", "tools", "home"] }, { ...profiles[1], pages: ["home", "tools"] }];
+assert.equal(landingPage(home, shared, "stream"), 1);
+assert.equal(landingPage(home.filter((p) => p.id !== "obs"), shared, "code"), 0);
+assert.equal(landingPage(home.slice(0, 2), [{ ...profiles[0], pages: ["gone", "obs"] }], "stream"), 1);
+assert.equal(landingPage(home, shared, null), 0);
 console.log("profiles: ok");
