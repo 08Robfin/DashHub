@@ -1,16 +1,16 @@
-// The public site (GitHub Pages): a landing page plus the real Hub and editor on demo data. `pnpm site` builds it into site/dist.
+// The real Hub and editor on demo data. `pnpm site` builds them from market/demo into market/demo/dist, and the market serves them at /demo.
 import preact from "@preact/preset-vite";
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 
-const site = resolve(import.meta.dirname, "../site");
+const site = resolve(import.meta.dirname, "../market/demo");
 
 export default defineConfig({
   root: site,
   base: "./",
   plugins: [
     preact(),
-    // site/ sits outside web/, so its bare preact imports are resolved as if they came from web/.
+    // market/demo sits outside web/, so its bare preact imports are resolved as if they came from web/.
     {
       name: "web-deps",
       enforce: "pre",
@@ -24,7 +24,7 @@ export default defineConfig({
     target: "es2022",
     outDir: resolve(site, "dist"),
     emptyOutDir: true,
-    rollupOptions: { input: { index: resolve(site, "index.html"), editor: resolve(site, "editor.html"), hub: resolve(site, "hub.html") } },
+    rollupOptions: { input: { editor: resolve(site, "editor.html"), hub: resolve(site, "hub.html") } },
   },
   server: { fs: { allow: [resolve(import.meta.dirname, "..")] } },
 });

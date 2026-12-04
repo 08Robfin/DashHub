@@ -46,7 +46,7 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
   });
 }
 
-/** The live tour: the demo Hub swipes its pages as the chapters scroll past, and texts rise once as they arrive. */
+/** The live tour: the demo Hub swipes its pages as the chapters scroll past, and the root rises the texts as they arrive. */
 function useTour() {
   useEffect(() => {
     const frame = document.querySelector<HTMLIFrameElement>(".screen iframe");
@@ -108,18 +108,6 @@ function useTour() {
       tab.addEventListener("click", go);
       cleanups.push(() => tab.removeEventListener("click", go));
     });
-
-    const reveal = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((e) => {
-          if (!e.isIntersecting) return;
-          e.target.classList.add("in");
-          reveal.unobserve(e.target);
-        }),
-      { rootMargin: "0px 0px -12% 0px" },
-    );
-    document.querySelectorAll(".reveal").forEach((el) => reveal.observe(el));
-    cleanups.push(() => reveal.disconnect());
 
     return () => cleanups.forEach((c) => c());
   }, []);

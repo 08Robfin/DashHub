@@ -92,66 +92,6 @@ p {
   top: 12px;
 }
 
-/* Top bar */
-.top {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  height: 64px;
-  padding: 0 var(--pad);
-  background: color-mix(in oklab, var(--ground) 94%, transparent);
-  border-bottom: 1px solid color-mix(in oklab, var(--line) 60%, transparent);
-  backdrop-filter: blur(14px) saturate(1.2);
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 600;
-  font-size: 19px;
-  color: var(--on-accent);
-  text-decoration: none;
-}
-
-.top-nav {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-}
-
-.top-nav a {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 14px;
-  border-radius: 10px;
-  font-size: 15px;
-  color: var(--text-2);
-  text-decoration: none;
-  transition: color 180ms var(--arrive), background-color 180ms var(--arrive);
-}
-
-.top-nav a:hover {
-  color: var(--text);
-  background: var(--tile);
-}
-
-.top-nav .gh {
-  color: var(--text);
-  background: var(--tile);
-  margin-left: 6px;
-}
-
-.top-nav .gh:hover {
-  background: var(--raise);
-}
-
 /* Buttons: the primary is a lit key, the other one a key at rest. */
 .actions {
   display: flex;
@@ -202,16 +142,4 @@ p {
 
 .actions .fine {
   margin-left: 8px;
-}
-
-
-/* Footer */
-.foot {
-  display: grid;
-  gap: 6px;
-  padding: 28px var(--pad) 40px;
-  border-top: 1px solid var(--line);
-  color: var(--text-2);
-  font-size: 14px;
-  text-align: center;
 }

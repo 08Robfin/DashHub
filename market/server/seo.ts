@@ -4,7 +4,7 @@ import { env } from "./env";
 const text = (body: string, type = "text/plain") =>
   new Response(body, { headers: { "content-type": `${type}; charset=utf-8`, "cache-control": "public, max-age=3600" } });
 
-const STATIC = ["/", "/extensions", "/publishing", "/terms", "/privacy"];
+const STATIC = ["/", "/extensions", "/download", "/publishing", "/terms", "/privacy"];
 
 export async function sitemap() {
   const { items } = await listCards({ size: 5000, sort: "updated" });

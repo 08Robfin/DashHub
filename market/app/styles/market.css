@@ -23,106 +23,6 @@ img {
   max-width: 100%;
 }
 
-/* Top bar, the parts every page shares */
-.top-nav a[aria-current="page"] {
-  color: var(--on-accent);
-  background: var(--accent);
-}
-
-.top-account {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.top-account a {
-  display: inline-grid;
-  place-items: center;
-  height: 40px;
-  min-width: 40px;
-  border-radius: 10px;
-  color: var(--text-2);
-  text-decoration: none;
-  font-size: 15px;
-  transition: background-color 180ms var(--arrive), color 180ms var(--arrive);
-}
-
-.top-account a:hover {
-  color: var(--text);
-  background: var(--tile);
-}
-
-.top-account .sign-in {
-  padding: 0 16px;
-  color: var(--text);
-  background: var(--tile);
-}
-
-.top-account a[aria-current="page"] {
-  color: var(--on-accent);
-  background: var(--accent);
-}
-
-.top-account .me img {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: block;
-}
-
-.top-account .me[aria-current="page"] {
-  background: none;
-  box-shadow: 0 0 0 2px var(--accent-hi);
-}
-
-@media (max-width: 760px) {
-  .top {
-    flex-wrap: wrap;
-    height: auto;
-    padding-top: 10px;
-    padding-bottom: 8px;
-    row-gap: 6px;
-  }
-
-  .top-account {
-    margin-left: auto;
-  }
-
-  .top-nav {
-    order: 3;
-    width: 100%;
-    margin: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .top-nav a {
-    flex: none;
-  }
-
-  .top-nav .gh span {
-    display: none;
-  }
-}
-
-/* Footer */
-.foot nav {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 20px;
-  margin-bottom: 12px;
-}
-
-.foot nav a {
-  color: var(--text);
-  text-decoration: none;
-}
-
-.foot nav a:hover {
-  text-decoration: underline;
-}
-
 /* Pages other than the landing: a working surface with a 16px body. */
 .page {
   max-width: calc(var(--max) + 2 * var(--pad));
@@ -1395,17 +1295,6 @@ dialog.lightbox form {
   display: flex;
   align-items: center;
   gap: 20px;
-}
-
-.login {
-  display: grid;
-  gap: 12px;
-  max-width: 380px;
-  margin-top: 28px;
-}
-
-.login .button {
-  justify-content: center;
 }
 
 .toc {

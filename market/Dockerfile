@@ -1,5 +1,5 @@
 # Build from the repository root: docker build -f market/Dockerfile .
-# The landing page embeds the real Hub and editor, built from web/ and site/ in the first stage.
+# The landing page embeds the real Hub and editor, built from web/ and market/demo in the first stage.
 
 FROM node:24-slim AS base
 RUN npm install -g pnpm@10.11.0
@@ -9,7 +9,7 @@ FROM base AS demo
 COPY web/package.json web/pnpm-lock.yaml web/
 RUN cd web && pnpm install --frozen-lockfile
 COPY web web
-COPY site site
+COPY market/demo market/demo
 COPY plugins plugins
 COPY promo/capture promo/capture
 RUN cd web && pnpm site
@@ -22,9 +22,9 @@ FROM base AS build
 COPY market/package.json market/pnpm-lock.yaml market/
 RUN cd market && pnpm install --frozen-lockfile
 COPY market market
-COPY --from=demo /src/site/dist/assets market/public/demo/assets
-COPY --from=demo /src/site/dist/media market/public/demo/media
-COPY --from=demo /src/site/dist/hub.html /src/site/dist/editor.html market/public/demo/
+COPY --from=demo /src/market/demo/dist/assets market/public/demo/assets
+COPY --from=demo /src/market/demo/dist/media market/public/demo/media
+COPY --from=demo /src/market/demo/dist/hub.html /src/market/demo/dist/editor.html market/public/demo/
 RUN cd market && pnpm build
 
 FROM node:24-slim

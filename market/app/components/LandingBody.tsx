@@ -9,7 +9,7 @@ export function LandingBody() {
             <p className="lede rise">DashHub turns a Nest Hub, a tablet or any screen with a browser into a touch panel for your stream, your music, Discord, your lights and your AI agents. You lay out every page yourself, and everything stays on your own network.</p>
             <div className="actions rise">
               <a className="button primary" href="/demo/editor.html">Try the editor<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M16.17 11 10.8 5.64l1.42-1.42L20 12l-7.78 7.78-1.42-1.42L16.17 13H4v-2h12.17Z" fill="currentColor" /></svg></a>
-              <a className="button" href="https://github.com/alexistb2904/DashHub">Get it on GitHub</a>
+              <a className="button" href="/download">Download DashHub</a>
               <span className="fine">Free and open source. Windows, Linux and macOS.</span>
             </div>
           </section>
@@ -167,7 +167,7 @@ export function LandingBody() {
           <section className="close" aria-labelledby="close-title">
             <h2 id="close-title" className="reveal">Put that screen to work.</h2>
             <div className="actions reveal">
-              <a className="button primary" href="https://github.com/alexistb2904/DashHub/releases/latest">Download DashHub</a>
+              <a className="button primary" href="/download">Download DashHub</a>
               <a className="button" href="https://github.com/alexistb2904/DashHub">Read the source on GitHub</a>
             </div>
           </section>

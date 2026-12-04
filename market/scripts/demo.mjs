@@ -2,7 +2,7 @@
 import { execSync } from "node:child_process";
 import { cpSync, rmSync } from "node:fs";
 
-const site = new URL("../../site/dist/", import.meta.url);
+const site = new URL("../demo/dist/", import.meta.url);
 const out = new URL("../public/demo/", import.meta.url);
 execSync("pnpm site", { cwd: new URL("../../web/", import.meta.url), stdio: "inherit" });
 rmSync(out, { recursive: true, force: true });

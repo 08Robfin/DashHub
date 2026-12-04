@@ -546,17 +546,6 @@
   animation: device 1200ms var(--arrive) 240ms both;
 }
 
-.js .reveal {
-  opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 900ms var(--arrive), transform 900ms var(--arrive);
-}
-
-.js .reveal.in {
-  opacity: 1;
-  transform: none;
-}
-
 @keyframes rise {
   from {
     opacity: 0;

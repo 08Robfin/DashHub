@@ -1,4 +1,4 @@
-// The film's fictional data set, shared by the mock server (server.mjs) and the web demo (site/).
+// The film's fictional data set, shared by the mock server (server.mjs) and the web demo (market/demo).
 // Nothing here is real: Neon Harbor by Glass Coast, Nova, Mika, Juno and Rafa, a `storefront` project.
 // Thursday, December 3, 21:34 local time: the product is a night desk tool.
 export const T0 = new Date('2026-12-03T21:34:00').getTime() / 1000;

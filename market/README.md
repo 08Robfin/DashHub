@@ -19,7 +19,7 @@ It's a React Router app rendered on the server, with PostgreSQL through Drizzle.
    - GitHub: Settings, Developer settings, OAuth Apps. Callback URL: `https://<your domain>/auth/github/callback`.
    - Discord: Developer Portal, your application, OAuth2. Redirect: `https://<your domain>/auth/discord/callback`. The site only asks for the `identify` scope.
 3. In Coolify, add a resource from this Git repository with the **Dockerfile** build pack:
-   - Base directory: `/` (the build needs `web/`, `site/` and `plugins/` for the live demo on the landing page)
+   - Base directory: `/` (the build needs `web/`, `market/demo` and `plugins/` for the live demo on the landing page)
    - Dockerfile location: `/market/Dockerfile`
    - Port: `3000`
 4. Set the environment variables below, then deploy. The server creates and updates its tables on startup.

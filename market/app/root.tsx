@@ -1,5 +1,7 @@
-import { Link, Links, Meta, NavLink, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse, useRouteLoaderData } from "react-router";
+import { useEffect } from "react";
+import { Form, Link, Links, Meta, NavLink, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse, useLocation, useRouteLoaderData } from "react-router";
 import { getUser } from "../server/auth";
+import { dashhub } from "../server/dashhub";
 import { env } from "../server/env";
 import type { Route } from "./+types/root";
 import { Icon } from "./components/Icon";
@@ -7,10 +9,12 @@ import { useNonce } from "./nonce";
 import { useTracking } from "./track";
 import "./styles/site.css";
 import "./styles/market.css";
+import "./styles/store.css";
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const user = await getUser(request);
+  const [user, info] = await Promise.all([getUser(request), dashhub()]);
   return {
+    version: info.versions[0] ?? null,
     user: user && { id: user.id, username: user.username, avatarUrl: user.avatarUrl, role: user.role },
     origin: env.publicUrl,
     rybbit: env.rybbitHost && env.rybbitSiteId ? { host: env.rybbitHost, site: env.rybbitSiteId } : null,
@@ -59,39 +63,60 @@ export function Layout({ children }: { children: React.ReactNode }) {
 function Header() {
   const root = useRoot();
   const user = root?.user;
+  const { pathname, search } = useLocation();
+  const q = pathname === "/extensions" ? (new URLSearchParams(search).get("q") ?? "") : "";
   return (
     <header className="top">
-      <Link className="brand" to="/" aria-label="DashHub home">
-        <img src="/logo.svg" width="28" height="28" alt="" />
-        DashHub
-      </Link>
-      <nav className="top-nav" aria-label="Site">
-        <NavLink to="/" end>
-          Overview
-        </NavLink>
-        <NavLink to="/extensions">Extensions</NavLink>
-        <NavLink to="/publishing">Publish</NavLink>
-        <a href="/demo/editor.html">Demo editor</a>
-        <a className="gh" href="https://github.com/alexistb2904/DashHub" aria-label="DashHub on GitHub">
-          <Icon name="github" size={18} />
-          <span>GitHub</span>
-        </a>
-      </nav>
-      <div className="top-account">
-        {user && (user.role === "admin" || user.role === "moderator") && (
-          <NavLink className="icon-link" to="/admin" aria-label="Admin">
-            <Icon name="shield" />
+      <div className="top-in">
+        <Link className="brand" to="/" aria-label="DashHub home">
+          <img src="/logo.svg" width="30" height="30" alt="" />
+          <span>DashHub</span>
+          {root?.version && <small>v{root.version}</small>}
+        </Link>
+        <nav className="top-nav" aria-label="Site">
+          <NavLink to="/extensions">
+            <Icon name="apps" size={18} />
+            Store
           </NavLink>
-        )}
-        {user ? (
-          <NavLink className="me" to="/account" aria-label={`Your account, ${user.username}`}>
-            {user.avatarUrl ? <img src={user.avatarUrl} width="32" height="32" alt="" referrerPolicy="no-referrer" /> : <Icon name="user" />}
+          <NavLink to="/publishing">
+            <Icon name="rocket" size={18} />
+            Publish
           </NavLink>
-        ) : (
-          <NavLink className="sign-in" to="/login">
-            Sign in
+          <a href="/demo/editor.html">
+            <Icon name="play" size={18} />
+            Try it
+          </a>
+        </nav>
+        <Form method="get" action="/extensions" role="search" className="top-search" key={q}>
+          <Icon name="search" size={18} />
+          <label className="sr" htmlFor="top-q">
+            Search extensions
+          </label>
+          <input id="top-q" type="search" name="q" defaultValue={q} placeholder="Search the store" autoComplete="off" />
+        </Form>
+        <div className="top-account">
+          <a className="icon-link" href="https://github.com/alexistb2904/DashHub" aria-label="DashHub on GitHub">
+            <Icon name="github" />
+          </a>
+          {user && (user.role === "admin" || user.role === "moderator") && (
+            <NavLink className="icon-link" to="/admin" aria-label="Admin">
+              <Icon name="shield" />
+            </NavLink>
+          )}
+          {user ? (
+            <NavLink className="me" to="/account" aria-label={`Your account, ${user.username}`}>
+              {user.avatarUrl ? <img src={user.avatarUrl} width="32" height="32" alt="" referrerPolicy="no-referrer" /> : <Icon name="user" />}
+            </NavLink>
+          ) : (
+            <NavLink className="sign-in" to="/login">
+              Sign in
+            </NavLink>
+          )}
+          <NavLink className="get" to="/download">
+            <Icon name="download" size={18} />
+            <span>Download</span>
           </NavLink>
-        )}
+        </div>
       </div>
     </header>
   );
@@ -100,21 +125,63 @@ function Header() {
 function Footer() {
   return (
     <footer className="foot">
-      <nav aria-label="Footer">
-        <Link to="/extensions">Extensions</Link>
-        <Link to="/publishing">Publish an extension</Link>
-        <Link to="/terms">Terms of use</Link>
-        <Link to="/privacy">Privacy</Link>
-        <a href="https://github.com/alexistb2904/DashHub">Source code</a>
-      </nav>
-      <p>DashHub is free and open source. Everything in the demo is made up: the people, the songs, the projects.</p>
-      <p>Not affiliated with Google, Discord, SteelSeries, Spotify, OBS, Streamlabs, Twitch, YouTube, Home Assistant, Philips Hue, Elgato or Anthropic. Product names and logos belong to their owners.</p>
+      <div className="foot-in">
+        <div className="foot-brand">
+          <Link className="brand" to="/">
+            <img src="/logo.svg" width="28" height="28" alt="" />
+            <span>DashHub</span>
+          </Link>
+          <p>Turn the screen on your desk into a control deck for your PC. Free and open source.</p>
+          <Link className="button primary small" to="/download">
+            <Icon name="download" size={18} />
+            Download
+          </Link>
+        </div>
+        <nav aria-label="Store">
+          <h2>Store</h2>
+          <Link to="/extensions">Browse extensions</Link>
+          <Link to="/extensions?sort=new">New arrivals</Link>
+          <Link to="/extensions?sort=likes">Most liked</Link>
+        </nav>
+        <nav aria-label="Make">
+          <h2>Make</h2>
+          <Link to="/publishing">Publish an extension</Link>
+          <a href="/demo/editor.html">Try the editor</a>
+          <a href="https://github.com/alexistb2904/DashHub">Source code</a>
+        </nav>
+        <nav aria-label="Legal">
+          <h2>Legal</h2>
+          <Link to="/terms">Terms of use</Link>
+          <Link to="/privacy">Privacy</Link>
+        </nav>
+      </div>
+      <p className="fine">Everything in the demo is made up: the people, the songs, the projects.</p>
+      <p className="fine">Not affiliated with Google, Discord, SteelSeries, Spotify, OBS, Streamlabs, Twitch, YouTube, Home Assistant, Philips Hue, Elgato or Anthropic. Product names and logos belong to their owners.</p>
     </footer>
   );
 }
 
+/** Anything marked .reveal rises once as it scrolls into view, on every page. */
+function useReveal() {
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          e.target.classList.add("in");
+          io.unobserve(e.target);
+        }),
+      { rootMargin: "0px 0px -8% 0px" },
+    );
+    document.querySelectorAll(".reveal:not(.in)").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [pathname, search]);
+}
+
 export default function App() {
   useTracking();
+  useReveal();
   return <Outlet />;
 }
 
