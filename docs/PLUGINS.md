@@ -299,6 +299,8 @@ async def tokens(self, req):
     ...
 ```
 
+`req["role"]` tells what the screen may do: `admin` (the PC itself), `control` or `view`. A route that shows private details, such as a diff or a log, can refuse view-only screens with `if req["role"] == "view": raise web.HTTPForbidden()`. For the state itself, override `redact(key, value)` (see [PLUGIN_API.md](PLUGIN_API.md)): DashHub calls it before sending a change to a view-only screen.
+
 ## Notifications
 
 ```python

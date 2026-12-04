@@ -90,7 +90,7 @@ export function AgentHooks({ onInstalled }: { onInstalled?: (installed: boolean)
         const info = hooks[id];
         const hasHooks = info.state === "installed" || info.state === "outdated";
         const claude = id === "claude";
-        const changed = claude && info.statusline !== "external" && statusline !== (info.statusline === "dashhub");
+        const changed = claude && statusline !== (info.statusline === "dashhub");
         return (
           <div class="agent-hook-card" key={id}>
             <header class="agent-hook-head">
@@ -109,14 +109,15 @@ export function AgentHooks({ onInstalled }: { onInstalled?: (installed: boolean)
               </>
             ) : (
               <>
-                {claude && (info.statusline === "external" ? (
-                  <p class="hint">{t("hooks.claude_will_continue_to_use_your")}</p>
-                ) : (
+                {claude && (
                   <div class="agent-hook-option">
                     <Switch checked={statusline} label={t("hooks.show_claude_usage_limits")} onChange={setStatusline} disabled={busy !== null} />
                     <span>{t("hooks.show_claude_usage_limits")}</span>
                   </div>
-                ))}
+                )}
+                {claude && statusline && info.statusline === "external" && (
+                  <p class="hint">{t("hooks.dashhub_reads_the_usage_then_runs")}</p>
+                )}
                 <div class="row agent-hook-actions">
                   {(info.state !== "installed" || changed) && (
                     <button type="button" class="btn primary" disabled={busy !== null} onClick={() => void change(id)}>

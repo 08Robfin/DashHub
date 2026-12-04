@@ -53,7 +53,7 @@ Live data only: the owner's own Spotify session, Sonar mix, Discord client and W
 1. One tap, no reading. Controls are large and say their state by fill, not by text.
 2. Night first. Low luminance everywhere, nothing flashes.
 3. The owner decides the layout. Nothing is fixed except the grid.
-4. Local and closed. Only the screens the owner allows may connect, and none may change the setup. Nothing leaves the PC except what an integration needs and states: the city name to Open-Meteo for weather, the track title and artist to lrclib.net for lyrics, Discord's own token exchange.
+4. Local and closed. Only the screens the owner allows may connect, and none may change the setup. Nothing leaves the PC except what an integration needs and states: the city name to Open-Meteo for weather, the track title and artist to the lyrics sites (LRCLIB, Unison, lrc.red, lrcmux), Discord's own token exchange.
 5. State is real. A button shows the actual state of the thing it controls.
 
 ## Accessibility & Inclusion

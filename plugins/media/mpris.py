@@ -58,7 +58,7 @@ class Backend:
         except Exception:
             pos = (props.get("Position") or 0) / 1e6
         return {"title": meta.get("xesam:title") or "", "artist": artist, "playing": props.get("PlaybackStatus") == "Playing",
-                "pos": max(pos, 0), "dur": (meta.get("mpris:length") or 0) / 1e6, "art": meta.get("mpris:artUrl") or ""}
+                "pos": max(pos, 0), "dur": (meta.get("mpris:length") or 0) / 1e6, "art": meta.get("mpris:artUrl") or "", "app": name[len(PREFIX):].lower()}
 
     async def art(self, prefer):
         state = await self.read(prefer)

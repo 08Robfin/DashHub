@@ -13,6 +13,7 @@
   min-height: 0;
   padding: 22px 12px 16px;
   background: var(--shell);
+  overflow: auto;
 }
 
 .su-brand {
@@ -38,7 +39,7 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  height: 40px;
+  min-height: 44px;
   padding: 0 10px;
   border-radius: 10px;
   color: var(--text-2);
@@ -112,7 +113,7 @@
 
 .su-step h1 {
   margin: 0 0 10px;
-  font-size: 26px;
+  font-size: clamp(26px, 3vw, 40px);
   font-weight: 500;
   letter-spacing: -0.01em;
   line-height: 1.2;
@@ -143,6 +144,82 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+.su-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  gap: 10px;
+}
+
+.su-choices .su-key {
+  width: 100%;
+  min-height: 106px;
+  border: 1px solid var(--line);
+}
+
+.su-choices .su-key.on {
+  border-color: var(--accent-hi);
+}
+
+.su-choices .su-key-title {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: break-word;
+}
+
+.su-choices .su-key-hint {
+  display: block;
+  overflow: visible;
+}
+
+.su-app-icon {
+  object-fit: contain;
+  margin-bottom: 4px;
+}
+
+.su-deck-modes .su-key {
+  align-items: flex-start;
+  text-align: left;
+  padding: 18px;
+}
+
+.su-app-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.su-app-tabs .btn,
+.su-app-config .btn {
+  min-height: 44px;
+}
+
+.su-app-config {
+  min-width: 0;
+  padding: 16px;
+  margin: 14px 0 0;
+  background: var(--tile);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.su-app-config header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.su-app-config header h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 18px;
+}
+
+.su-app-config .fields,
+.su-app-config .su-steps + .fields {
+  margin-top: 16px;
 }
 
 .su-key {
@@ -308,10 +385,6 @@ button.su-key:active:not(:disabled) {
   color: color-mix(in oklab, var(--on-accent) 78%, var(--accent));
 }
 
-.su-keys.wide .su-key {
-  width: 176px;
-}
-
 .su-row {
   display: flex;
   flex-wrap: wrap;
@@ -322,10 +395,6 @@ button.su-key:active:not(:disabled) {
 
 .su-row input {
   width: 176px;
-}
-
-.su-row input.su-city {
-  width: 320px;
 }
 
 .su-hint {
@@ -406,14 +475,6 @@ button.su-key:active:not(:disabled) {
   font-weight: 500;
 }
 
-.su-form {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  max-width: 560px;
-  margin-top: 22px;
-}
-
 .su-switch {
   display: flex;
   align-items: flex-start;
@@ -432,10 +493,20 @@ button.su-key:active:not(:disabled) {
 
 .su-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 14px 56px;
   border-top: 1px solid var(--line);
+}
+
+.su-foot .btn {
+  justify-content: center;
+  min-height: 48px;
+}
+
+.su-foot .su-next {
+  flex: 0 0 130px;
 }
 
 .su-count {
@@ -543,10 +614,6 @@ button.su-key:active:not(:disabled) {
     width: 136px;
   }
 
-  .su-keys.wide .su-key {
-    width: 160px;
-  }
-
   .su-foot {
     padding: 14px 40px;
   }
@@ -578,4 +645,107 @@ button.su-key:active:not(:disabled) {
   flex: none;
   margin-top: 2px;
   color: var(--text);
+}
+
+.su-plans {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.su-plan {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  width: min(212px, 100%);
+}
+
+.su-plan-screen {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-template-rows: repeat(var(--rows), 1fr);
+  gap: 3px;
+  width: 100%;
+  aspect-ratio: 1024 / 600;
+  padding: 6px;
+  border-radius: 9px;
+  background: var(--ground);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.su-plan-tile {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 4px;
+  background: var(--tile);
+  color: var(--text-2);
+}
+
+.su-plan-tile.wide {
+  background: color-mix(in oklch, var(--tile), var(--raise) 45%);
+}
+
+.su-plan figcaption {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+  .ed.su {
+    grid-template: "rail main" minmax(0, 1fr) / 176px minmax(0, 1fr);
+  }
+
+  .su-hub {
+    display: none;
+  }
+
+  .su-step {
+    padding-top: 30px;
+  }
+}
+
+@media (max-width: 640px) {
+  .ed.su {
+    grid-template: "rail" auto "main" minmax(0, 1fr) / minmax(0, 1fr);
+  }
+
+  .su-rail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .su-rail ol {
+    grid-area: 2 / 1 / 3 / -1;
+    flex-direction: row;
+    overflow: auto;
+  }
+
+  .su-rail li {
+    flex: none;
+  }
+
+  .su-step {
+    padding: 22px 14px;
+  }
+
+  .su-foot {
+    padding: 10px 14px;
+  }
+
+  .su-foot .su-next {
+    flex: 1 1 120px;
+  }
+
+  .su-count,
+  .su-foot .su-error {
+    flex-basis: 100%;
+  }
+
+  .su-keys .su-key {
+    width: min(136px, 100%);
+  }
 }

@@ -1,6 +1,7 @@
 """Read and update the agent configuration files used by DashHub's hooks."""
 
 import argparse
+import base64
 import json
 import os
 import shlex
@@ -117,7 +118,7 @@ def desired_hooks(agent, port):
     run = lambda shell, args: command(shell, SCRIPT, f"{agent} {port} {args}".strip())
     if agent == "claude":
         hooks = dict.fromkeys(CLAUDE_EVENTS, {"type": "command", "command": run("sh", ""), "async": True, "timeout": 5})
-        return {**hooks, "PermissionRequest": {"type": "command", "command": run("sh", ""), "timeout": 55}}
+        return {**hooks, "PermissionRequest": {"type": "command", "command": run("sh", ""), "timeout": 610}}
     if agent == "codex":
         return {"PermissionRequest": {"type": "command", "command": run("cmd", ""), "timeout": 55}}
     if agent == "gemini":
@@ -157,8 +158,21 @@ def desired_files(agent, port):
     return files
 
 
-def desired_statusline(port):
-    return {"type": "command", "command": command("sh", "statusline.py", str(port))}
+def desired_statusline(port, original=None):
+    """Our status line. The user's own one, if any, rides along base64-encoded so ours can run it and uninstall can put it back."""
+    chained = f" {base64.urlsafe_b64encode(json.dumps(original).encode()).decode()}" if original else ""
+    return {"type": "command", "command": command("sh", "statusline.py", f"{port}{chained}")}
+
+
+def chained_statusline(line):
+    value = line.get("command", "") if isinstance(line, dict) else ""
+    words = str(value).split()
+    at = next((i for i, w in enumerate(words) if "statusline.py" in w), len(words))
+    try:
+        original = json.loads(base64.urlsafe_b64decode(words[at + 2])) if len(words) > at + 2 else None
+    except ValueError:
+        return None
+    return original if isinstance(original, dict) and original.get("command") else None
 
 
 def owned_command(entry, script):
@@ -236,7 +250,7 @@ def inspect(agent, port):
         current &= len(owned) == 1 and owned[0][1] == expected and owned[0][0].get("matcher", "") in ("", "*")
     line = statusline_state(settings) if agent == "claude" else "none"
     if line == "dashhub":
-        current &= settings["statusLine"] == desired_statusline(port)
+        current &= settings["statusLine"] == desired_statusline(port, chained_statusline(settings["statusLine"]))
     return {"state": "installed" if current else "outdated" if installed else "absent", "statusline": line}
 
 
@@ -349,10 +363,16 @@ def change_hooks(agents, port, *, remove=False, statusline=None, dry_run=False):
                         settings.setdefault("version", 1)
                 if agent == "claude":
                     line = statusline_state(settings)
+                    original = chained_statusline(settings["statusLine"]) if line == "dashhub" else None
                     if line == "dashhub" and (remove or statusline is False):
-                        settings.pop("statusLine", None)
-                    elif not remove and (line == "dashhub" or (line == "none" and statusline)):
-                        settings["statusLine"] = desired_statusline(port)
+                        if original:
+                            settings["statusLine"] = original
+                        else:
+                            settings.pop("statusLine", None)
+                    elif not remove and line == "dashhub":
+                        settings["statusLine"] = desired_statusline(port, original)
+                    elif not remove and statusline and line in ("none", "external"):
+                        settings["statusLine"] = desired_statusline(port, settings["statusLine"] if line == "external" else None)
                 if settings != before and not dry_run:
                     save(path, settings)
             except (OSError, ValueError, RuntimeError) as error:

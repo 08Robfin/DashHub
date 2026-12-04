@@ -1,6 +1,10 @@
 import inspect
+import itertools
+import time
 
 from . import i18n
+
+_ids = itertools.count(1)
 
 
 def field(key, label, kind="text", default=None, choices=None, help=None, **extra):
@@ -12,6 +16,24 @@ def field(key, label, kind="text", default=None, choices=None, help=None, **extr
     if help:
         out["help"] = help
     return out
+
+
+LYRICS_STYLE = field("style", "shared.lyrics_animation", kind="variant", default="fill", choices=[
+    ["fill", "shared.lyrics_fill"], ["glow", "shared.lyrics_glow"], ["karaoke", "shared.lyrics_karaoke"], ["pop", "shared.lyrics_pop"]])
+
+
+def player(type, label, icon="music", fields=()):
+    return dict(type=type, label=label, icon=icon, w=8, h=4, fields=[
+        *fields,
+        field("design", "shared.player_layout", kind="variant", default="ambient", choices=[
+            ["ambient", "shared.player_ambient"], ["vinyl", "shared.player_vinyl"], ["classic", "shared.player_classic"],
+            ["cover", "shared.player_cover"], ["minimal", "shared.player_minimal"], ["bar", "shared.player_bar"],
+            ["art", "shared.player_art"]]),
+        field("seek", "shared.player_show_progress", kind="bool", default=True),
+        field("immersive", "shared.player_immersive", kind="bool", default=True),
+        field("expand", "shared.player_expand", kind="bool", default=True),
+        LYRICS_STYLE,
+    ])
 
 
 def action(id, label, fields=(), active=None, icon=None, short=None, icon_on=None, hidden=False):
@@ -53,10 +75,13 @@ class Plugin:
     description = ""
     interval = None
     always = False
+    opt_in = False  # True: off until the owner turns it on, for an extension that reaches a service or a device by itself
     category = None
     presets = ()
     settings = ()
+    credits = ()
     widgets = ()
+    extends = ()
 
     def __init__(self, host, folder):
         self.host = host
@@ -83,6 +108,10 @@ class Plugin:
     def routes(self):
         return []
 
+    def redact(self, key, value):
+        """What a view-only screen may see of state `key`. Override to hide private details."""
+        return value
+
 
     @property
     def http(self):
@@ -105,6 +134,13 @@ class Plugin:
 
     def notify(self, title, body="", app=None, sticky=False, *, approval_id=None):
         self.host.notify(app or self.t(self.name), title, body, sticky, approval_id=approval_id)
+
+    def record(self, icon, title, body="", banner=True):
+        now = time.time()
+        feed = (self.host.state.get(f"{self.id}_feed") or [])[-29:]
+        self.publish(feed + [{"id": f"{self.id}{next(_ids)}", "icon": icon, "title": title, "body": body, "time": now}], part="feed")
+        if banner:
+            self.notify(title, body)
 
     def declared(self, kind):
         out = {}

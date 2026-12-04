@@ -3,7 +3,7 @@ import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
 import { allWidgets, BACKGROUND, SHOW_WHEN, TEXT_SIZE, widgetFor } from "../core/registry";
-import { actionMeta, deck, pageIndex, plugins, say, toast, type Field, type Page, type Widget } from "../core/store";
+import { actionMeta, api, deck, pageIndex, plugins, say, toast, type Deck as DeckConfig, type Field, type Page, type Widget } from "../core/store";
 import { isShown, place, tileStyle, useTheme } from "../deck/Deck";
 import { Automations } from "./Automations";
 import { Connection } from "./Connection";
@@ -11,9 +11,10 @@ import { Gestures, States } from "./Logic";
 import { Extensions, QuickSettings } from "./Extensions";
 import { Fields } from "./Fields";
 import { Library } from "./Library";
+import { Profiles } from "./Profiles";
 import {
-  addPage, currentPage, dialog, duplicateWidget, findWidget, fits, movePage, mutate, patchWidget,
-  removePage, removeWidget, saving, selected,
+  addPage, carried, currentPage, dialog, duplicateWidget, findWidget, fits, movePage, mutate, patchWidget,
+  removePage, removeWidget, saving, selected, spotUnder,
 } from "./model";
 import { ColorPop, Modal, Track } from "./ui";
 import { Updates } from "./Updates";
@@ -22,7 +23,7 @@ const HUB = { w: 1024, h: 600 };
 const SIZES: [number, number][] = [[1, 4], [2, 2], [4, 2], [2, 4], [4, 4], [8, 4], [2, 6]];
 const units = (n: number) => (n / 2).toLocaleString(locale());
 
-function openDialog(name: "plugins" | "settings" | "automations") {
+function openDialog(name: "plugins" | "settings" | "automations" | "profiles") {
   dialog.value = null;
   queueMicrotask(() => (dialog.value = name));
 }
@@ -49,6 +50,20 @@ function Stage({ page }: { page: Page }) {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  // The grid spot a library item lands on: centred on the pointer, kept inside the page.
+  const spotAt = (px: number, py: number, w: number, h: number) => {
+    const r = grid.current?.getBoundingClientRect();
+    if (!r || px < r.left || px > r.right || py < r.top || py > r.bottom) return null;
+    const stepX = (r.width + 8 * scale) / (page.cols * 2), stepY = (r.height + 8 * scale) / (page.rows * 2);
+    const x = Math.max(0, Math.min(Math.round((px - r.left) / stepX - w / 2), page.cols * 2 - w));
+    const y = Math.max(0, Math.min(Math.round((py - r.top) / stepY - h / 2), page.rows * 2 - h));
+    return { x, y, ok: fits(page, { x, y, w, h }) };
+  };
+  spotUnder.find = spotAt;
+  useEffect(() => () => void (spotUnder.find = null), []);
+  const c = carried.value;
+  const landing = c && spotAt(c.x, c.y, c.w, c.h);
 
   const begin = (e: PointerEvent, w: Widget, edge?: string) => {
     e.stopPropagation();
@@ -109,7 +124,12 @@ function Stage({ page }: { page: Page }) {
                   </div>
                 );
               })}
-              {!page.widgets.length && <p class="ed-blank">{t("editor.this_page_is_empty_pick_an")}</p>}
+              {c && landing && (
+                <div class={`ed-drop${landing.ok ? "" : " bad"}`} style={place({ ...landing, w: c.w, h: c.h })} aria-hidden="true">
+                  <Icon name={c.icon} size={24} />
+                </div>
+              )}
+              {!page.widgets.length && !c && <p class="ed-blank">{t("editor.this_page_is_empty_pick_an")}</p>}
             </div>
           </div>
         </div>
@@ -264,6 +284,24 @@ const SETTINGS = [
 
 function Appearance() {
   const d = deck.value!;
+  const [confirm, setConfirm] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  async function restore() {
+    setRestoring(true);
+    try {
+      const restored = await api<{ deck: DeckConfig }>("POST", "/api/admin/deck/restore");
+      pageIndex.value = 0;
+      selected.value = null;
+      deck.value = restored.deck;
+      saving.value = "saved";
+      setConfirm(false);
+      say(t("editor.default_layout_restored"));
+    } catch (e) {
+      say((e as Error).message);
+    } finally {
+      setRestoring(false);
+    }
+  }
   const presets = ["#6b1a22", "#6b3413", "#5c4a12", "#1c5133", "#145055", "#1c3f6e", "#2f2f7a", "#4c2470", "#6b1d4d"];
   return (
     <div class="fields">
@@ -286,6 +324,31 @@ function Appearance() {
         <span class="label">{t("editor.brightness_when_dimmed_n", { n: Math.round(d.idle.level * 100) })}</span>
         <Track label={t("editor.brightness_when_dimmed")} value={d.idle.level} min={0} max={0.8} step={0.05} onChange={(v) => mutate((x) => (x.idle.level = Math.round(v * 20) / 20))} />
       </div>
+      <section class="field" aria-label={t("editor.restore_default_layout")}>
+        <p class="hint">{t("editor.restore_default_layout_hint")}</p>
+        <div class="row">
+          {confirm ? (
+            <>
+              <button type="button" class="btn" disabled={restoring} onClick={() => setConfirm(false)}>{t("access.cancel")}</button>
+              <button type="button" class="btn danger" disabled={restoring || saving.value === "saving"} onClick={() => void restore()}>
+                {restoring ? t("editor.restoring_layout") : t("editor.confirm_restore_layout")}
+              </button>
+            </>
+          ) : (
+            <button type="button" class="btn" onClick={() => setConfirm(true)}>
+              <Icon name="refresh" size={16} />{t("editor.restore_default_layout")}
+            </button>
+          )}
+        </div>
+      </section>
+      <section class="field" aria-label={t("setup.run_setup_again")}>
+        <p class="hint">{t("setup.run_setup_again_hint")}</p>
+        <div class="row">
+          <button type="button" class="btn" disabled={restoring || saving.value === "saving"} onClick={() => { location.href = "/setup?step=apps"; }}>
+            <Icon name="star" size={16} />{t("setup.run_setup_again")}
+          </button>
+        </div>
+      </section>
     </div>
   );
 }
@@ -358,9 +421,14 @@ export function Editor() {
           <button type="button" class="pagetab add" aria-label={t("editor.new_page")} title={t("editor.new_page")} onClick={addPage}><Icon name="plus" size={16} /></button>
         </nav>
         <span class={`save ${saving.value}`}><span class="save-dot" />{status}</span>
+        <button type="button" class="btn" onClick={() => openDialog("profiles")}><Icon name="layers" size={16} />{t("profiles.profiles")}</button>
         <button type="button" class="btn" onClick={() => openDialog("automations")}><Icon name="bolt" size={16} />{t("logic.automations")}</button>
         <button type="button" class="btn" onClick={() => openDialog("plugins")}><Icon name="puzzle" size={16} />{t("editor.extensions")}</button>
         <button type="button" class="btn" onClick={() => openDialog("settings")}><Icon name="settings" size={16} />{t("editor.settings")}</button>
+        <button type="button" class="btn" disabled={saving.value === "saving"} onClick={() => { location.href = "/"; }}
+          aria-label={t("setup.open_dashboard")} title={t("setup.open_dashboard")}>
+          <Icon name="monitor" size={16} />
+        </button>
       </header>
 
       <Library />
@@ -374,6 +442,7 @@ export function Editor() {
         <Extensions onClose={() => (dialog.value = null)} />
       )}
       {dialog.value === "automations" && <Automations onClose={() => (dialog.value = null)} />}
+      {dialog.value === "profiles" && <Profiles onClose={() => (dialog.value = null)} />}
       {dialog.value === "settings" && (
         <Modal title={t("editor.settings")} wide onClose={() => (dialog.value = null)}><SettingsBody /></Modal>
       )}

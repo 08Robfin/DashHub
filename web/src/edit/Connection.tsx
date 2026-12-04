@@ -4,6 +4,7 @@ import { Icon } from "../core/icons";
 import { checkPort, discoverDevices, getNetwork, getSettings, restartAndOpen, saveSettings, type CastDevice, type Network, type SettingsView } from "../core/server";
 import { say } from "../core/store";
 import { AccessList, useAccess, WebAddress } from "./Access";
+import { CastStatus } from "./Cast";
 import { Select, Switch } from "./ui";
 
 export function Connection({ part }: { part: "general" | "connection" | "access" }) {
@@ -77,7 +78,7 @@ export function Connection({ part }: { part: "general" | "connection" | "access"
         </div>
       )}
       <div class="row end">
-        <a class="btn ghost" href="/setup">{t("setup.run_setup_again")}</a>
+        <a class="btn ghost" href="/setup?step=apps">{t("setup.run_setup_again")}</a>
       </div>
     </div>
   );
@@ -92,6 +93,10 @@ export function Connection({ part }: { part: "general" | "connection" | "access"
 
   return (
     <div class="fields conn">
+      <div class="field">
+        <span class="label">{t("setup.cast_diagnosis")}</span>
+        <CastStatus />
+      </div>
       <div class="field">
         <label class="label" for="conn-hub">{t("setup.cast_device_address")}</label>
         <div class="row">

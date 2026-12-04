@@ -2,17 +2,27 @@
 // and every request they make to the PC is answered here from the film's fictional data set.
 import manifestFile from "../../promo/capture/manifest.en.json";
 import deckFile from "../../promo/capture/deck.json";
+import sharedStrings from "../../plugins/_shared/locales/en.json";
 import { LYRICS, T0, avatar, cover, initialState } from "../../promo/capture/data.mjs";
 import { lookup } from "../../web/src/core/logic";
-import { actionMeta, controlMeta, now, type Widget } from "../../web/src/core/store";
+import { actionMeta, controlMeta, now, type Deck, type Widget } from "../../web/src/core/store";
 
 const KEY = "dashhub-demo-deck";
 const channel = new BroadcastChannel("dashhub-demo");
 
 // The extensions' widget.js and widget.css, served from the build instead of /ext/ on a PC.
-const files = import.meta.glob("../../plugins/*/widget.{js,css}", { query: "?url", import: "default", eager: true }) as Record<string, string>;
+const files = import.meta.glob(["../../plugins/*/widget.{js,css}", "../../plugins/_shared/*.{js,css}"], { query: "?url", import: "default", eager: true }) as Record<string, string>;
 const ext = (url: string | null) => url && files[`../../plugins/${url.replace(/^\/ext\//, "")}`];
-const manifest = { ...manifestFile, plugins: manifestFile.plugins.map((p: any) => ({ ...p, script: ext(p.script), style: ext(p.style) })) };
+const shared = Object.entries(files).filter(([path]) => path.includes("/_shared/"));
+const manifest = {
+  ...manifestFile,
+  shared: shared.map(([, url]) => url),
+  strings: sharedStrings,
+  plugins: manifestFile.plugins.map((p: any) => ({
+    ...p, script: ext(p.script), style: ext(p.style),
+    adds: p.adds ?? { widgets: p.widgets.length, presets: p.presets.length, actions: p.actions.filter((a: any) => !a.hidden).length, controls: p.controls.length },
+  })),
+};
 
 const savedDeck = () => {
   try {
@@ -153,11 +163,17 @@ async function route(method: string, url: URL, body: any): Promise<unknown> {
   const id = p.split("/").pop()!;
   if (p === "/api/manifest") return manifest;
   if (p === "/api/ping") return {};
-  if (p === "/api/admin/deck") {
-    deck = body;
+  if (p === "/api/admin/deck" || p === "/api/admin/deck/restore") {
+    const restoring = p.endsWith("/restore");
+    if (restoring) {
+      const { pages, profiles, defaultProfile } = startDeck() as Deck;
+      deck = { ...deck, pages, profiles, defaultProfile };
+    } else {
+      deck = body;
+    }
     localStorage.setItem(KEY, JSON.stringify(deck));
     channel.postMessage(deck);
-    return {};
+    return restoring ? { deck } : {};
   }
   if (p.startsWith("/api/press/")) {
     const w = findWidget(id);

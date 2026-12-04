@@ -7,16 +7,19 @@ import {
   castTo, checkPort, discoverDevices, getNetwork, getSettings, restartAndOpen, saveSettings,
   type CastDevice, type Network, type SettingsView,
 } from "../core/server";
-import { api, loadPlugins, plugins, state } from "../core/store";
+import { allWidgets } from "../core/registry";
+import { api, loadPlugins, plugins, type Deck, type Page, type PluginInfo } from "../core/store";
 import { AccessList, useAccess, WebAddress } from "../edit/Access";
+import { PageCode, useCast } from "../edit/Cast";
 import { AgentHooks } from "../edit/AgentHooks";
+import { Fields } from "../edit/Fields";
 import { Switch } from "../edit/ui";
 import { ember } from "../widgets/core";
 
-const STEPS = ["welcome", "pc", "hub", "discord", "agents", "extras", "done"] as const;
+const STEPS = ["welcome", "pc", "hub", "apps", "configure", "done"] as const;
 type Step = (typeof STEPS)[number];
 const LABELS: Record<Step, string> = {
-  welcome: "setup.welcome", pc: "setup.this_pc", hub: "setup.screen", discord: "setup.discord", agents: "hooks.ai_agents", extras: "editor.extensions", done: "setup.youre_all_set",
+  welcome: "setup.welcome", pc: "setup.this_pc", hub: "setup.screen", apps: "setup.apps", configure: "setup.configure_apps", done: "setup.your_deck",
 };
 
 type Mode = "cast" | "web";
@@ -25,16 +28,17 @@ type Ctx = {
   hubLit: boolean; setHubLit: (v: boolean) => void;
   seen: string | null; setSeen: (ip: string | null) => void;
   mode: Mode; setMode: (m: Mode) => void;
-  agentsDone: boolean; setAgentsDone: (v: boolean) => void;
-  go: (s: Step) => void;
 };
 
-function Choice(props: { on?: boolean; icon?: string; mark?: string; title: string; hint?: string; disabled?: boolean; nav?: boolean; onClick: () => void }) {
+function Choice(props: { on?: boolean; icon?: string; image?: string; mark?: string; title: string; hint?: string; disabled?: boolean; onClick: () => void }) {
+  const [failed, setFailed] = useState(false);
   return (
-    <button type="button" class={`su-key${props.on ? " on" : ""}`} aria-pressed={props.nav ? undefined : props.on} disabled={props.disabled}
+    <button type="button" class={`su-key${props.on ? " on" : ""}`} aria-pressed={props.on} disabled={props.disabled}
       onPointerDown={(e) => ember(e.currentTarget, e)} onClick={props.onClick}>
       <span class="ember" />
-      {props.mark ? <span class="su-mark">{props.mark}</span> : <Icon name={props.icon ?? "grid"} size={28} />}
+      {props.mark ? <span class="su-mark">{props.mark}</span>
+        : props.image && !failed ? <img class="su-app-icon" src={props.image} width={28} height={28} alt="" onError={() => setFailed(true)} />
+        : <Icon name={props.icon ?? "grid"} size={28} />}
       <span class="su-key-title">{props.title}</span>
       {props.hint && <span class="su-key-hint">{props.hint}</span>}
     </button>
@@ -181,8 +185,21 @@ function CastPick({ ctx, ip, setIp }: { ctx: Ctx; ip: string; setIp: (ip: string
         <button type="button" class="btn ghost" disabled={scanning} onClick={() => void scan()}>{scanning ? t("setup.searching") : t("setup.search_again")}</button>
       </div>
       {test === "ok" && <p class="su-ok"><Icon name="check" size={16} />{t("setup.the_page_is_showing_on_your")}</p>}
-      {test === "fail" && <p class="su-hint warn">{t("setup.the_device_didnt_answer_check_that")}</p>}
+      {test === "fail" && <CastFailed ip={ip} />}
       <FixedNote text={t("setup.do_the_same_for_the_cast")} />
+    </>
+  );
+}
+
+/** After a failed test: say what was checked, and offer the page address as a QR code instead. */
+function CastFailed({ ip }: { ip: string }) {
+  const { cast } = useCast(5000);
+  const why = cast?.reachable === false ? t("setup.the_device_doesnt_answer_at_ip", { ip })
+    : cast?.reachable ? t("setup.the_device_answers_but_refused_the_cast") : t("setup.the_device_didnt_answer_check_that");
+  return (
+    <>
+      <p class="su-hint warn" role="alert">{why}</p>
+      {cast && <PageCode url={cast.url} />}
     </>
   );
 }
@@ -225,114 +242,197 @@ function Hub({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) 
   );
 }
 
-function Discord({ onReady }: { onReady: (save: () => Promise<void>) => void }) {
-  const p = plugins.value.find((x) => x.id === "discord");
-  const [id, setId] = useState(p?.config?.client_id ?? "");
-  const [secret, setSecret] = useState("");
-  const [busy, setBusy] = useState(false);
-  const d = state.value.discord;
-  const link = async () => {
-    setBusy(true);
-    try {
-      await api("PUT", "/api/admin/plugin/discord", { enabled: true, config: { client_id: id.trim(), client_secret: secret.trim() } });
-    } finally {
-      setBusy(false);
-    }
-  };
+type Starter = "keep" | "default" | "blank";
+
+const PROFILE_NAMES = ["general", "dev", "stream", "record"] as const;
+const PROFILE_HINTS = ["setup.profile_general", "setup.profile_dev", "setup.profile_stream", "setup.profile_record"];
+type Landing = (typeof PROFILE_NAMES)[number];
+
+const APPS: Record<string, string> = {
+  discord: "discord", agents: "bot", obs: "record", streamlabs: "video", twitch: "twitch", youtube: "youtube",
+  spotify: "spotify", sonar: "headphones", homeassistant: "home", elgato: "sun", hue: "lightbulb", weather: "cloud-sun",
+};
+type Detection = Record<string, { detected: boolean; configured: boolean; app?: { path: string; process: string } }>;
+type Ready = (save: () => Promise<void>) => void;
+
+function iconFor(p: PluginInfo) {
+  return APPS[p.id] ?? p.icon;
+}
+
+function configurableApps(apps: string[]) {
+  return apps.filter((id) => id === "agents" || plugins.value.find((p) => p.id === id)?.settings?.length);
+}
+
+function AppSelection({ ctx, onReady, onApply, selections, setSelection }: {
+  ctx: Ctx; onReady: Ready; onApply: (apps: string[]) => void; selections: Record<string, boolean>;
+  setSelection: (id: string, selected: boolean) => void;
+}) {
+  const [results, setResults] = useState<Detection | null>(null);
+  useEffect(() => {
+    let live = true;
+    api<Detection>("GET", "/api/admin/setup/apps").then(
+      (found) => { if (live) setResults(found); },
+      () => { if (live) setResults({}); },
+    );
+    return () => { live = false; };
+  }, []);
+  const available = Object.keys(APPS).flatMap((id) => plugins.value.filter((p) => p.id === id));
+  const checked = (p: PluginInfo) => selections[p.id] ?? (ctx.view.settings.onboarded ? p.enabled :
+    (results?.[p.id]?.configured || (!ctx.view.settings.disabled.includes(p.id) && !!results?.[p.id]?.detected)));
   onReady(async () => {
-    if (id.trim() && (secret.trim() || id.trim() !== p?.config?.client_id)) await link();
-  });
-  const status = d?.status === "ready" ? t("setup.connected_as_user", { user: d.user })
-    : d?.status === "need_auth" ? t("setup.discord_is_waiting_for_your_approval")
-    : d?.status === "closed" ? t("setup.discord_is_closed_open_it_and")
-    : d?.status === "error" ? t("setup.error_error", { error: d.error }) : null;
-  return (
-    <>
-      <h1>Discord</h1>
-      <p class="su-lead">{t("setup.to_mute_your_mic_deafen_and")}</p>
-      <ol class="su-steps">
-        <li>{t("setup.open_the_discord_developer_portal_and")} <Link href="https://discord.com/developers/applications">{t("setup.open_the_portal")}</Link></li>
-        <li>{t("setup.in_oauth2_add_the_redirect_url", { url: "http://localhost" })}</li>
-        <li>{t("setup.still_in_oauth2_copy_the_client")}</li>
-        <li>{t("setup.discord_then_opens_a_window_on")}</li>
-      </ol>
-      <div class="su-form">
-        <label class="field"><span class="label">Client ID</span><input value={id} onInput={(e) => setId(e.currentTarget.value)} /></label>
-        <label class="field"><span class="label">Client Secret</span>
-          <input type="password" value={secret} placeholder={p?.secrets_set?.includes("client_secret") ? t("setup.already_saved") : ""} onInput={(e) => setSecret(e.currentTarget.value)} />
-        </label>
-      </div>
-      <div class="su-row">
-        <button type="button" class="btn" disabled={!id.trim() || busy} onClick={() => void link()}><Icon name="discord" size={16} />{t("setup.connect_discord")}</button>
-        <Link href="https://discord.com/developers/docs/topics/rpc">{t("setup.local_api_documentation")}</Link>
-      </div>
-      {status && <p class={d?.status === "ready" ? "su-ok" : d?.status === "error" ? "su-hint warn" : "su-hint"}>{d?.status === "ready" && <Icon name="check" size={16} />}{status}</p>}
-    </>
-  );
-}
-
-function Agents({ ctx }: { ctx: Ctx }) {
-  return (
-    <>
-      <h1>{t("hooks.ai_agents")}</h1>
-      <p class="su-lead">{t("hooks.install_hooks_to_track_your_sessions")}</p>
-      <AgentHooks onInstalled={ctx.setAgentsDone} />
-    </>
-  );
-}
-
-function Extras({ onReady }: { onReady: (save: () => Promise<void>) => void }) {
-  const weather = plugins.value.find((p) => p.id === "weather");
-  const [city, setCity] = useState(weather?.config?.city ?? "");
-  const optional = plugins.value.filter((p) => !p.builtin);
-  const toggle = async (id: string, on: boolean) => {
-    await api("PUT", `/api/admin/plugin/${id}`, { enabled: on });
+    const chosen = available.filter(checked).map((p) => p.id);
+    for (const p of available) {
+      // Keep existing choices on a reopened wizard unless the owner changes them here.
+      if ((ctx.view.settings.onboarded || !results) && selections[p.id] === undefined) continue;
+      const enabled = chosen.includes(p.id);
+      if (p.enabled !== enabled) await api("PUT", `/api/admin/plugin/${p.id}`, { enabled });
+    }
     await loadPlugins();
-  };
-  onReady(async () => {
-    if (weather && city.trim() !== (weather.config?.city ?? "")) {
-      await api("PUT", "/api/admin/plugin/weather", { enabled: true, config: { city: city.trim() } });
-    }
+    onApply(chosen);
   });
   return (
     <>
-      <h1>{t("setup.weather_and_extensions")}</h1>
-      <p class="su-lead">{t("setup.turn_on_only_what_you_use")}</p>
-      {weather && (
-        <>
-          <h2>{t("setup.your_city_for_the_weather")}</h2>
-          <div class="su-row">
-            <input class="su-city" placeholder={t("setup.for_example_london")} aria-label={t("setup.city")} value={city} onInput={(e) => setCity(e.currentTarget.value)} />
-          </div>
-          <p class="su-hint">{t("setup.only_the_city_name_is_sent")}</p>
-        </>
+      <h1>{t("setup.which_apps")}</h1>
+      <p class="su-lead">{t("setup.apps_intro")}</p>
+      <div class="su-choices">
+        {available.map((p) => {
+          const result = results?.[p.id];
+          const image = result?.app && `/api/admin/app-icon?${new URLSearchParams(result.app)}`;
+          return <Choice key={p.id} on={!!checked(p)} icon={iconFor(p)} image={image} title={p.name}
+            hint={result?.detected ? t("setup.detected") : result?.configured ? t("setup.already_enabled") : undefined}
+            onClick={() => setSelection(p.id, !checked(p))} />;
+        })}
+      </div>
+      {!results && <p class="su-hint" role="status">{t("setup.detecting_apps")}</p>}
+    </>
+  );
+}
+
+function DiscordGuide() {
+  return (
+    <ol class="su-steps">
+      <li>{t("setup.open_the_discord_developer_portal_and")} <Link href="https://discord.com/developers/applications">{t("setup.open_the_portal")}</Link></li>
+      <li>{t("setup.in_oauth2_add_the_redirect_url", { url: "http://localhost" })}</li>
+      <li>{t("setup.still_in_oauth2_copy_the_client")}</li>
+      <li>{t("setup.discord_then_opens_a_window_on")}</li>
+    </ol>
+  );
+}
+
+function ConfigureApps({ apps, onReady }: { apps: string[]; onReady: Ready }) {
+  const [drafts, setDrafts] = useState<Record<string, Record<string, any>>>({});
+  const [current, setCurrent] = useState(apps[0]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const timer = window.setInterval(() => { void loadPlugins().catch(() => {}); }, 3000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const selected = plugins.value.filter((p) => apps.includes(p.id));
+  const p = selected.find((item) => item.id === current) ?? selected[0];
+  const saveDraft = async (id: string) => {
+    if (!drafts[id]) return;
+    await api("PUT", `/api/admin/plugin/${id}`, { config: drafts[id] });
+    await loadPlugins();
+    setDrafts((value) => Object.fromEntries(Object.entries(value).filter(([pid]) => pid !== id)));
+  };
+  onReady(async () => {
+    for (const id of apps) await saveDraft(id);
+  });
+  return (
+    <>
+      <h1>{t("setup.configure_apps")}</h1>
+      <p class="su-lead">{t("setup.configure_intro")}</p>
+      <div class="su-app-tabs" role="group" aria-label={t("setup.apps")}>
+        {selected.map((item) => <button key={item.id} type="button" class={`btn${item.id === p?.id ? " primary" : ""}`}
+          aria-pressed={item.id === p?.id} onClick={() => { setCurrent(item.id); setError(""); }}>
+          <Icon name={iconFor(item)} size={18} />{item.name}
+        </button>)}
+      </div>
+      {p && (
+        <section class="su-app-config" key={p.id}>
+          <header><Icon name={iconFor(p)} size={23} /><h2>{p.name}</h2></header>
+          {p.id === "discord" && <DiscordGuide />}
+          {p.settings?.length ? <Fields fields={p.settings} values={{ ...p.config, ...drafts[p.id] }}
+            onChange={(patch) => setDrafts((value) => ({ ...value, [p.id]: { ...value[p.id], ...patch } }))} /> : null}
+          {p.secrets_set?.length ? <p class="su-hint">{t("editor.a_secret_is_already_saved_its")}</p> : null}
+          {p.settings?.length ? <div class="su-row">
+            <button type="button" class="btn" disabled={!drafts[p.id] || saving} onClick={async () => {
+              setSaving(true);
+              setError("");
+              try { await saveDraft(p.id); } catch (e) { setError((e as Error).message); } finally { setSaving(false); }
+            }}><Icon name="check" size={16} />{t("editor.save")}</button>
+            {p.id === "spotify" && p.config?.client_id && <Link href="/p/spotify/login">{t("setup.sign_in_spotify")}</Link>}
+          </div> : null}
+          {p.status && <p class="su-hint" role="status">{p.status}</p>}
+          {error && <p class="su-error" role="alert">{error}</p>}
+          {p.id === "agents" && <AgentHooks />}
+        </section>
       )}
-      <h2>{t("editor.extensions")}</h2>
-      <div class="su-keys wide">
-        {optional.map((p) => (
-          <Choice key={p.id} on={p.enabled} icon={p.icon} title={p.name} onClick={() => void toggle(p.id, !p.enabled)} />
+    </>
+  );
+}
+
+const WIDGET_ICONS: Record<string, string> = {
+  "media.player": "music", "media.lyrics": "note", clock: "clock", timer: "clock", slider: "sliders",
+  rings: "cpu", graph: "pulse", "agents.sessions": "bot", "agents.usage": "battery", "notifications.list": "bell",
+};
+
+function PagePlan({ page }: { page: Page }) {
+  const metas = allWidgets();
+  return (
+    <figure class="su-plan">
+      <div class="su-plan-screen" style={{ "--cols": page.cols * 2, "--rows": page.rows * 2 }} aria-hidden="true">
+        {page.widgets.map((w) => (
+          <span key={w.id} class={`su-plan-tile${w.type === "button" ? "" : " wide"}`}
+            style={{ gridColumn: `${w.x + 1} / span ${w.w}`, gridRow: `${w.y + 1} / span ${w.h}` }}>
+            <Icon name={w.icon || WIDGET_ICONS[w.type] || metas.find((m) => m.type === w.type)?.icon || "grid"} size={14} />
+          </span>
         ))}
       </div>
-    </>
+      <figcaption>{page.name}</figcaption>
+    </figure>
   );
 }
 
-function Done({ ctx }: { ctx: Ctx }) {
-  const s = ctx.view.settings;
-  const discord = state.value.discord?.status === "ready";
-  const screens = [s.hub_ip, ...s.clients.map((c) => c.ip)].filter(Boolean).join(", ") || (s.others !== "none" ? t("setup.whole_network") : "");
+function DeckStep({ ctx, pick, setPick, landing, setLanding }: {
+  ctx: Ctx; pick: Starter; setPick: (mode: Starter) => void; landing: Landing; setLanding: (landing: Landing) => void;
+}) {
+  const [preview, setPreview] = useState<Deck | null>(null);
+  useEffect(() => { void api<Deck>("GET", "/api/admin/starters").then(setPreview).catch(() => {}); }, []);
+  const profiles = preview?.profiles ?? [];
+  const selected = profiles[PROFILE_NAMES.indexOf(landing)];
   return (
     <>
-      <h1>{t("setup.youre_all_set")}</h1>
-      <p class="su-lead">{t("setup.your_pages_are_ready_in_the")}</p>
-      <div class="su-keys">
-        <Choice nav on={!!screens} icon="monitor" title={t("setup.screen")} hint={screens || t("setup.not_chosen_yet")} onClick={() => ctx.go("hub")} />
-        <Choice nav on={discord} icon="discord" title={t("setup.discord")} hint={discord ? t("setup.connected") : t("setup.not_connected")} onClick={() => ctx.go("discord")} />
-        <Choice nav on={ctx.agentsDone} icon="bot" title={t("hooks.ai_agents")} hint={ctx.agentsDone ? t("setup.installed") : undefined} onClick={() => ctx.go("agents")} />
+      <h1>{t("setup.your_deck")}</h1>
+      <p class="su-lead">{t("setup.deck_intro")}</p>
+      <div class="su-choices su-deck-modes">
+        <Choice on={pick === "default"} icon="layers" title={t("setup.ready_profiles")} hint={t("setup.ready_profiles_hint")} onClick={() => setPick("default")} />
+        <Choice on={pick === "blank"} icon="plus" title={t("setup.blank_page")} hint={t("setup.blank_hint")} onClick={() => setPick("blank")} />
+        {ctx.view.settings.onboarded && <Choice on={pick === "keep"} icon="grid" title={t("setup.keep_my_pages")} onClick={() => setPick("keep")} />}
       </div>
+      {pick === "default" && (
+        <>
+          <h2>{t("setup.opening_profile")}</h2>
+          <div class="su-choices su-profiles">
+            {profiles.map((p, i) => <Choice key={p.id} on={landing === PROFILE_NAMES[i]} icon={p.icon} title={p.name}
+              hint={t(PROFILE_HINTS[i])} onClick={() => setLanding(PROFILE_NAMES[i])} />)}
+          </div>
+          {selected && (
+            <>
+              <h2>{t("setup.preview")}</h2>
+              <div class="su-plans">
+                {preview?.pages.filter((p) => selected.pages.includes(p.id)).map((p) => <PagePlan key={p.id} page={p} />)}
+              </div>
+            </>
+          )}
+        </>
+      )}
+      {ctx.view.settings.onboarded && pick !== "keep" && <p class="su-hint">{t("setup.your_current_pages_are_kept_in")}</p>}
       {ctx.view.managed && (
         <label class="su-switch">
-          <Switch checked={s.autostart} label={t("setup.start_dashhub_when_you_sign_in")} onChange={(autostart) => void save({ autostart }, ctx)} />
+          <Switch checked={ctx.view.settings.autostart} label={t("setup.start_dashhub_when_you_sign_in")}
+            onChange={(autostart) => void save({ autostart }, ctx)} />
           <span>{t("setup.start_dashhub_when_you_sign_in_2")}</span>
         </label>
       )}
@@ -340,16 +440,13 @@ function Done({ ctx }: { ctx: Ctx }) {
   );
 }
 
-
 function HubPreview({ ctx, step }: { ctx: Ctx; step: Step }) {
   const s = ctx.view.settings;
   const lit = ctx.hubLit || !!ctx.seen;
   const tips: Partial<Record<Step, string>> = {
     pc: t("setup.only_the_devices_you_allow_can"),
     hub: ctx.mode === "cast" ? t("setup.once_the_page_shows_on_a") : t("setup.a_device_allowed_to_view"),
-    discord: t("setup.on_the_hub_mute_and_deafen"),
-    agents: t("setup.a_session_waiting_for_your_answer"),
-    extras: t("setup.each_extension_adds_its_keys_and"),
+    done: t("setup.the_deck_you_pick_shows_here"),
   };
   return (
     <aside class="su-hub" aria-label={t("setup.screen_preview")}>
@@ -378,29 +475,54 @@ export function Setup() {
   const [hubLit, setHubLit] = useState(false);
   const [seen, setSeen] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("cast");
-  const [agentsDone, setAgentsDone] = useState(false);
+  const [selections, setSelections] = useState<Record<string, boolean>>({});
+  const apps = useRef<string[]>([]);
+  const [starter, setStarter] = useState<Starter>("default");
+  const [landing, setLanding] = useState<Landing>("general");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pending = useRef<(() => Promise<void>) | null>(null);
+  const applied = useRef("");
+  const rail = useRef<HTMLOListElement>(null);
   const onReady = (fn: () => Promise<void>) => (pending.current = fn);
 
   useEffect(() => {
     void getSettings().then((v) => {
       setView(v);
+      if (v.settings.onboarded) {
+        if (new URLSearchParams(location.search).get("step") === "apps") {
+          setIndex(STEPS.indexOf("apps"));
+          setReached(STEPS.indexOf("apps"));
+        } else {
+          setStarter("keep");
+        }
+      }
       setHubLit(!!v.settings.hub_ip && v.settings.onboarded);
       if (!v.settings.hub_ip && (v.settings.clients.length || v.settings.others !== "none")) setMode("web");
     });
   }, []);
+  const ready = view !== null;
+  useEffect(() => {
+    rail.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [index, ready]);
   void lang.value;
   document.title = t("setup.welcome_to_dashhub");
   if (!view) return <Boot text={t("editor.loading")} />;
 
   const step = STEPS[index];
+  const configurable = configurableApps(apps.current);
+  const visibleSteps = STEPS.filter((s) => s !== "configure" || configurable.length > 0);
   const go = (s: Step) => { setError(null); pending.current = null; setIndex(STEPS.indexOf(s)); };
-  const ctx: Ctx = { view, setView, hubLit, setHubLit, seen, setSeen, mode, setMode, agentsDone, setAgentsDone, go };
+  const ctx: Ctx = { view, setView, hubLit, setHubLit, seen, setSeen, mode, setMode };
   const finish = async () => {
     setBusy(true);
+    setError(null);
     try {
+      const choice = `${starter}:${landing}`;
+      if (starter !== "keep" && applied.current !== choice) {
+        await api("POST", "/api/admin/starter", { kind: starter, landing });
+        applied.current = choice;
+      }
       const v = await saveSettings({ onboarded: true });
       if (v.restart || view.restart) await restartAndOpen("/edit");
       else location.href = "/edit";
@@ -414,46 +536,51 @@ export function Setup() {
     setError(null);
     try {
       if (keep && pending.current) await pending.current();
+      if (!keep && step === "apps") apps.current = [];
       pending.current = null;
-      setIndex(index + 1);
-      setReached(Math.max(reached, index + 1));
+      const nextIndex = step === "apps" && configurableApps(apps.current).length === 0 ? STEPS.indexOf("done") : index + 1;
+      setIndex(nextIndex);
+      setReached(Math.max(reached, nextIndex));
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
   };
-
   return (
     <div class="ed su">
       <nav class="su-rail" aria-label={t("setup.steps")}>
         <div class="su-brand"><Logo size={30} intro />DashHub</div>
-        <ol>
-          {STEPS.map((s, i) => (
+        <ol ref={rail}>
+          {visibleSteps.map((s, n) => {
+            const i = STEPS.indexOf(s);
+            return (
             <li key={s}>
               <button type="button" class={`su-stepbtn${i === index ? " on" : ""}`} aria-current={i === index ? "step" : undefined}
-                disabled={i > reached} onClick={() => go(s)}>
-                <span class="su-num">{i < reached && i !== index ? <Icon name="check" size={14} /> : i + 1}</span>
+                disabled={busy || i > reached} onClick={() => go(s)}>
+                <span class="su-num">{i < index ? <Icon name="check" size={14} /> : n + 1}</span>
                 {t(LABELS[s])}
               </button>
             </li>
-          ))}
+            );
+          })}
         </ol>
-        <button type="button" class="btn ghost su-skipall" disabled={busy} onClick={() => void finish()}>{t("setup.skip_setup")}</button>
+        {step !== "done" && <button type="button" class="btn ghost su-skipall" disabled={busy} onClick={() => go("done")}>{t("setup.skip_setup")}</button>}
       </nav>
 
       <main class="su-main">
-        <div class="su-step" key={`${step}-${lang.value}`}>
+        <div class="su-step" key={`${step}-${lang.value}`} inert={busy}>
           {step === "welcome" && <Welcome ctx={ctx} />}
           {step === "pc" && <ThisPc ctx={ctx} onReady={onReady} />}
           {step === "hub" && <Hub ctx={ctx} onReady={onReady} />}
-          {step === "discord" && <Discord onReady={onReady} />}
-          {step === "agents" && <Agents ctx={ctx} />}
-          {step === "extras" && <Extras onReady={onReady} />}
-          {step === "done" && <Done ctx={ctx} />}
+          {step === "apps" && <AppSelection ctx={ctx} onReady={onReady}
+            selections={selections} setSelection={(id, on) => setSelections((choices) => ({ ...choices, [id]: on }))}
+            onApply={(selected) => { apps.current = selected; }} />}
+          {step === "configure" && <ConfigureApps apps={configurable} onReady={onReady} />}
+          {step === "done" && <DeckStep ctx={ctx} pick={starter} setPick={setStarter} landing={landing} setLanding={setLanding} />}
         </div>
         <footer class="su-foot">
-          <span class="su-count">{t("setup.step_n_of_total", { n: index + 1, total: STEPS.length })}</span>
+          <span class="su-count">{t("setup.step_n_of_total", { n: visibleSteps.indexOf(step) + 1, total: visibleSteps.length })}</span>
           {error && <span class="su-error" role="alert">{error}</span>}
           {step === "done" ? (
             <button type="button" class="btn primary" disabled={busy} onClick={() => void finish()}>
@@ -461,8 +588,8 @@ export function Setup() {
             </button>
           ) : (
             <>
-              {step !== "welcome" && <button type="button" class="btn ghost" disabled={busy} onClick={() => void next(false)}>{t("setup.skip")}</button>}
-              <button type="button" class={`btn${step === "hub" && !hubLit && !seen ? "" : " primary"}`} disabled={busy} onClick={() => void next(true)}>
+              {step !== "welcome" && <button type="button" class="btn su-next" disabled={busy} onClick={() => void next(false)}>{t("setup.skip")}</button>}
+              <button type="button" class={`btn su-next${step === "hub" && !hubLit && !seen ? "" : " primary"}`} disabled={busy} onClick={() => void next(true)}>
                 {step === "welcome" ? t("setup.get_started") : t("hub.continue")}<Icon name="chevron-right" size={16} />
               </button>
             </>

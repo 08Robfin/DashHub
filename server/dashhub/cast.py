@@ -1,5 +1,6 @@
 import os
 import re
+import socket
 import threading
 import time
 import traceback
@@ -26,6 +27,15 @@ def discover(timeout=5):
     return sorted(found, key=lambda d: (not d["touch"], not d["screen"], d["name"].lower()))
 
 
+def reachable(ip, port=8009, timeout=2):
+    """True when something answers on the Cast port: tells "device off or wrong address" from "Cast refused"."""
+    try:
+        with socket.create_connection((ip, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
 def _drop(dev):
     try:
         dev.disconnect(timeout=0)
@@ -44,6 +54,19 @@ class CastKeeper:
         self.wake = threading.Event()
         self.stopped = False
         self.lock = threading.Lock()
+        self.phase = "idle" if hub_ip else "off"
+        self.failures = 0
+        self.last_ok = None
+        self.since = time.time()
+
+    def _phase(self, phase):
+        if phase != self.phase:
+            self.phase, self.since = phase, time.time()
+
+    def snapshot(self):
+        """Cast state for the editor: phase, last error, failures in a row, last success (epoch seconds)."""
+        return {"phase": self.phase, "error": self.last_error, "failures": self.failures, "last_ok": self.last_ok,
+                "since": self.since, "auto": self.auto}
 
     def start(self, force=False):
         self.force_first = force
@@ -68,6 +91,8 @@ class CastKeeper:
 
     def cast(self, force=False):
         with self.lock:
+            if self.phase != "showing":
+                self._phase("connecting")
             try:
                 dev = self._device()
                 showing = dev.status is not None and dev.status.app_id == DASHCAST_ID
@@ -79,9 +104,14 @@ class CastKeeper:
                     dev.register_handler(dash)
                     dash.load_url(self.hub_url, force=True)
                 self.last_error = None
+                self.failures = 0
+                self.last_ok = time.time()
+                self._phase("showing")
                 return True
             except Exception as e:
                 self.dev = None
+                self.failures += 1
+                self._phase("failed")
                 if self.last_error != str(e):
                     print(f"cast: {traceback.format_exc()}", flush=True)
                 self.last_error = str(e) or type(e).__name__
@@ -96,6 +126,7 @@ class CastKeeper:
         with self.lock:
             try:
                 self._device().quit_app()
+                self._phase("idle")
                 return True
             except Exception:
                 self.dev = None
@@ -109,5 +140,6 @@ class CastKeeper:
             if self.auto:
                 ok = self.cast(force=force)
                 force = force and not ok
-            self.wake.wait(CHECK_EVERY if ok else 10)
+            # Back off after repeated failures (10 s, 20 s, 40 s… up to 2 min). A tap on "Cast again" or a wake from sleep retries now.
+            self.wake.wait(CHECK_EVERY if ok else min(10 * 2 ** max(self.failures - 1, 0), 120))
             self.wake.clear()

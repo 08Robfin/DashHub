@@ -29,7 +29,7 @@ def imports(files):
 
 
 def shipped(folder):
-    return not folder.name.startswith(("_", "."))
+    return folder.name == "_shared" or not folder.name.startswith(("_", "."))
 
 
 sources = [*(f for f in PLUGINS.glob("*/*.py") if shipped(f.parent)), *(SERVER / "dashhub").rglob("*.py")]

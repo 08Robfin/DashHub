@@ -1429,3 +1429,204 @@
     animation: none;
   }
 }
+
+.ag-ctx {
+  display: inline-flex;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--raise);
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts, 1));
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 2px;
+}
+
+.as-ctx {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.as-left {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.as-left > .as-log {
+  flex: 1;
+}
+
+.as-tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--tile);
+}
+
+.as-tabs button {
+  flex: 1;
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.as-tabs button[aria-selected="true"] {
+  background: var(--raise);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.as-files ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.as-git {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--raise);
+  color: var(--text-2);
+  font-size: 11px;
+}
+
+.as-git.modified {
+  color: var(--accent-hi);
+}
+
+.as-edit.on .as-git {
+  background: none;
+  color: var(--on-accent);
+}
+
+.as-git-note {
+  margin: 8px 6px 4px;
+  color: var(--text-2);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.as-git-note ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  font: 12px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+.as-dot.unknown {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--text-2);
+}
+
+.as-sub-prompt {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 12px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.as-sub-card.on .as-sub-prompt,
+.as-sub-card.on .as-calls {
+  color: var(--on-accent);
+}
+
+.as-sub-result {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.as-calls {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-2);
+  font-size: 12px;
+  list-style: none;
+}
+
+.as-calls li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.as-calls li span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-calls .as-dot {
+  width: 6px;
+  height: 6px;
+}
+
+.as-calls li.error,
+.as-talk-list > li.tool.error .as-talk-tool {
+  color: var(--minus);
+}
+
+.as-dot.error {
+  background: var(--minus, var(--accent-hi));
+}
+
+.as-talk-list > li.tool {
+  display: block;
+  white-space: normal;
+}
+
+.as-talk-list > li.tool summary,
+.as-talk-list > li.thinking summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 28px;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.as-talk-list summary::-webkit-details-marker {
+  display: none;
+}
+
+.as-talk-tool {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.as-talk-out {
+  max-height: 220px;
+  margin: 6px 0 2px;
+  overflow: auto;
+  color: var(--text-2);
+  white-space: pre-wrap;
+}
+
+.as-talk-list > li.thinking {
+  color: var(--text-2);
+  font-size: 13px;
+  font-style: italic;
+}
+
+.as-talk-list > li.thinking p {
+  margin: 4px 0 0;
+}

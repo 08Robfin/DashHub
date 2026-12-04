@@ -425,6 +425,7 @@
   font-size: 12px;
   line-height: 1.4;
 }
+.hint a { color: var(--text); text-decoration: underline; }
 
 input[type="text"],
 input[type="number"],
@@ -594,6 +595,11 @@ input[type="range"] {
 
 .chip:hover {
   background: var(--raise);
+}
+
+a.chip {
+  color: inherit;
+  text-decoration: none;
 }
 
 .chip-sub {
@@ -1022,6 +1028,69 @@ kbd {
   overflow-y: auto;
 }
 
+.variants {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px;
+}
+
+.variant {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 28px 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--text);
+  text-align: start;
+  transition: border-color 140ms var(--ease), background 140ms var(--ease);
+}
+
+.variant:hover {
+  border-color: var(--line);
+}
+
+.variant::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  right: 11px;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid color-mix(in oklab, var(--text-2) 70%, transparent);
+  border-radius: 50%;
+  transition: border-color 140ms var(--ease), background 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+
+.variant.on {
+  border-color: color-mix(in oklab, var(--accent-hi) 70%, transparent);
+  background: color-mix(in oklab, var(--accent) 22%, var(--field));
+}
+
+.variant.on::after {
+  border-color: var(--accent-hi);
+  background: var(--accent-hi);
+  box-shadow: inset 0 0 0 2px var(--field);
+}
+
+.variant-name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.variant-sub {
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.variant-sub::first-letter {
+  text-transform: uppercase;
+}
+
 .segmented {
   display: flex;
   flex: none;
@@ -1424,6 +1493,26 @@ kbd {
 .ext-title p {
   margin: 2px 0 0;
   color: var(--text-2);
+}
+
+.plugin-off {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.plugin-off p {
+  flex: 1;
+  margin: 0;
+  color: var(--text-2);
+}
+
+.ext-detail section.ext-off .chips {
+  opacity: 0.55;
 }
 
 .ext-detail section {
@@ -2054,4 +2143,223 @@ input.auto-name {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cast-status {
+  display: grid;
+  gap: 12px;
+  max-width: 560px;
+}
+
+.cast-checks {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cast-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.cast-check.on {
+  color: var(--text);
+}
+
+.cast-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+  transition: background 300ms var(--ease);
+}
+
+.cast-check.on .cast-dot {
+  background: var(--accent-hi);
+}
+
+.cast-check.pending .cast-dot {
+  background: color-mix(in oklch, var(--accent-hi) 40%, var(--line));
+}
+
+.cast-qr {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  border-radius: 12px;
+  background: color-mix(in oklch, var(--field) 60%, var(--panel));
+}
+
+.cast-qr img {
+  flex: none;
+  border-radius: 8px;
+  image-rendering: pixelated;
+}
+
+.cast-qr-text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.cast-qr-text code {
+  color: var(--accent-hi);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.act-review {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--accent-hi);
+  font-size: 12px;
+}
+
+.chip-x {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0 -6px 0 4px;
+  border-radius: 50%;
+  color: inherit;
+  opacity: 0.8;
+}
+
+.chip-x:hover {
+  background: color-mix(in oklch, var(--on-accent) 18%, transparent);
+  opacity: 1;
+}
+
+/* The import choice stays in view however long the list of items to check is. */
+.import-foot {
+  position: sticky;
+  bottom: -12px;
+  margin-top: auto;
+  padding: 12px 0;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+
+.import-foot .hint {
+  flex: 1;
+  min-width: 0;
+}
+
+.import-review {
+  display: grid;
+  gap: 4px;
+  max-height: 200px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.import-review li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--field);
+  font-size: 13px;
+}
+
+.import-review li .icon {
+  flex: none;
+  color: var(--accent-hi);
+}
+
+.import-review li span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.import-review code {
+  font-family: inherit;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.seq-name {
+  margin-top: 8px;
+}
+
+.seq-name input {
+  flex: 1;
+  min-width: 0;
+}
+
+.auto-tabs {
+  width: max-content;
+  margin-bottom: 14px;
+}
+
+.lib-tile {
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.lib-carry {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--raise);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  font-size: 13px;
+  pointer-events: none;
+  translate: 12px 12px;
+}
+
+.ed-drop {
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--accent-hi);
+  border-radius: var(--r, 16px);
+  background: color-mix(in oklab, var(--accent) 14%, transparent);
+  color: var(--accent-hi);
+  pointer-events: none;
+}
+
+.ed-drop.bad {
+  border-color: var(--warn);
+  background: color-mix(in oklab, var(--warn) 12%, transparent);
+  color: var(--warn);
 }

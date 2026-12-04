@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-12-04T01:46:09.178Z",
         "reason": "agent: false positive, the stylesheet is loaded through landing.ts so the static scan sees browser defaults; rendered h1 is ~76px, h2 52px, body 18px"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "plugins/media/widget.css"
+        ],
+        "createdAt": "2026-12-04T10:33:35.998Z",
+        "reason": "Claude: karaoke word fill, the gradient is a hard two-color progress edge driven by word timing, not decorative text"
       }
     ]
   }

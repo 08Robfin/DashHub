@@ -1,0 +1,21 @@
+{
+  "sequences.sequences": "Séquences",
+  "sequences.new_sequence": "Nouvelle séquence",
+  "sequences.n_action": "{n} action",
+  "sequences.n_actions": "{n} actions",
+  "sequences.sequence_name": "Nom de la séquence",
+  "sequences.used_once": "Utilisée par 1 action",
+  "sequences.used_n_times": "Utilisée par {n} actions",
+  "sequences.not_used_yet": "Pas encore utilisée. Ajoute l'action Lancer une séquence à une touche ou une automation.",
+  "sequences.keys_that_call_it_will_show": "Les touches qui la lancent afficheront une erreur tant que tu ne les modifies pas.",
+  "sequences.no_sequence_yet": "Aucune séquence",
+  "sequences.a_sequence_is_a_list": "Une séquence est une liste d'actions avec un nom. Plusieurs touches et automations peuvent la lancer, et une modification les touche toutes.",
+  "sequences.create_a_sequence": "Créer une séquence",
+  "sequences.sequence_missing": "Séquence introuvable",
+  "sequences.save_as_sequence": "Enregistrer comme séquence",
+  "sequences.saved_reuse_it": "Enregistrée. D'autres touches peuvent la lancer avec l'action Lancer une séquence.",
+  "sequences.save": "Enregistrer",
+  "sequences.imported_review_hint": "Importée et désactivée. Lis ses réglages, puis active-la.",
+  "sequences.imported_check_it": "Importée, à vérifier",
+  "sequences.imported_automation_paused": "Importée et en pause. Vérifie ses actions, puis active-la."
+}

@@ -4,6 +4,7 @@ import os
 import sys
 
 APPROVERS = {"claude", "codex", "copilot", "muse", "opencode"}
+ASKS = {"AskUserQuestion", "ExitPlanMode"}
 ALIASES = {"CommandLine": "command", "FilePath": "file_path", "Path": "path", "Url": "url", "Query": "query",
            "Pattern": "pattern"}
 
@@ -67,7 +68,8 @@ def main(agent, port, name=""):
     event.setdefault("entrypoint", os.environ.get("CLAUDE_CODE_ENTRYPOINT", ""))
     approval = event["hook_event_name"] == "PermissionRequest" and agent in APPROVERS
     result = None
-    connection = http.client.HTTPConnection("127.0.0.1", int(port), timeout=48 if approval else 2)
+    wait = 605 if event["tool_name"] in ASKS else 48
+    connection = http.client.HTTPConnection("127.0.0.1", int(port), timeout=wait if approval else 2)
     try:
         connection.request("POST", f"/p/agents/{agent}-approval" if approval else f"/p/agents/{agent}",
                            json.dumps(event), {"Content-Type": "application/json"})

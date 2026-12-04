@@ -152,6 +152,23 @@ button {
   color: var(--on-accent);
 }
 
+.rail-editor {
+  margin-top: auto;
+}
+
+.rail-view {
+  /* Stays in sight however many pages the rail scrolls through: the screen's role must always show. */
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  background: var(--shell);
+  box-shadow: 0 12px 0 var(--shell);
+}
+
+.rail-view + .rail-off {
+  margin-top: 0;
+}
+
 .rail-off {
   display: grid;
   place-items: center;
@@ -238,25 +255,19 @@ button {
   transition-duration: 180ms, 180ms, 90ms;
 }
 
-@property --p {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
 .hold {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: min(78cqmin, 92px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: conic-gradient(var(--accent-hi) var(--p), color-mix(in oklab, var(--text) 14%, transparent) 0);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to top, color-mix(in oklab, var(--accent-hi) 30%, transparent), color-mix(in oklab, var(--accent-hi) 48%, transparent));
   opacity: 0;
   pointer-events: none;
-  translate: -50% -50%;
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+}
+
+.key.on .hold {
+  background: color-mix(in oklab, var(--on-accent) 24%, transparent);
 }
 
 .key.on {
@@ -855,10 +866,6 @@ button {
     padding: 0 10px;
   }
 
-  .timer .clock-time {
-    font-size: calc(clamp(18px, min(40cqh, 28cqw), 72px) * var(--ts, 1));
-  }
-
   .bars {
     gap: 7px;
     padding: 8px 10px;
@@ -1047,9 +1054,180 @@ button {
   flex: 1 1 100%;
 }
 
+.approval-deadline {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts, 1));
+  font-variant-numeric: tabular-nums;
+}
+
+.approval-deadline::before {
+  content: "";
+  flex: 1;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--line);
+}
+
+.approval-deadline-bar {
+  position: absolute;
+  left: 0;
+  width: calc(100% - var(--deadline-text, 64px));
+  height: 2px;
+  border-radius: 1px;
+  background: var(--text-2);
+  transform-origin: left;
+  transition: transform 1000ms linear;
+}
+
+.approval-deadline.soon {
+  color: var(--accent-hi);
+}
+
+.approval-deadline.soon .approval-deadline-bar {
+  background: var(--accent-hi);
+}
+
+.approval-deadline-text {
+  flex: none;
+  min-width: 56px;
+  text-align: right;
+}
+
 .approval-ended {
   color: var(--text-2);
   font-size: calc(12px * var(--ts, 1));
+}
+
+.approval-ask {
+  margin: 0;
+  color: var(--text-2);
+  font-size: calc(13px * var(--ts, 1));
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.ask-form {
+  display: grid;
+  gap: 12px;
+}
+
+.ask-q {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.ask-q legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  padding: 0 0 4px;
+  font-size: calc(15px * var(--ts, 1));
+  font-weight: 600;
+}
+
+.ask-chip {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--raise);
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts, 1));
+  font-weight: 500;
+}
+
+.ask-option {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--raise);
+}
+
+.ask-option:has(input:checked) {
+  outline: 2px solid var(--accent-hi);
+  outline-offset: -2px;
+}
+
+.ask-option input {
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+  flex: none;
+}
+
+.ask-option span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ask-option small {
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts, 1));
+}
+
+.ask-other {
+  display: grid;
+  gap: 4px;
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts, 1));
+}
+
+.ask-other input, .ask-other textarea {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--ground);
+  color: var(--text);
+  font: inherit;
+  font-size: calc(14px * var(--ts, 1));
+  resize: vertical;
+}
+
+.md {
+  max-height: 46vh;
+  overflow: auto;
+  font-size: calc(14px * var(--ts, 1));
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.md p, .md ul, .md ol, .md pre {
+  margin: 0 0 8px;
+}
+
+.md ul, .md ol {
+  padding-left: 20px;
+}
+
+.md .md-h {
+  margin-top: 10px;
+  font-weight: 700;
+}
+
+.md code, .md pre {
+  font: 12px/1.4 ui-monospace, Consolas, monospace;
+}
+
+.md pre {
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--ground);
+  white-space: pre-wrap;
 }
 
 .toast {
@@ -1186,13 +1364,63 @@ button {
 }
 
 .timer {
-  align-items: flex-start;
-  gap: 4px;
-  padding: 0 18px;
+  gap: clamp(2px, 3cqh, 12px);
+  padding: 0 min(6cqw, 18px);
 }
 
 .timer .value-head {
   order: 0;
+  position: relative;
+  max-width: 100%;
+}
+
+.timer.on .value-head {
+  color: inherit;
+}
+
+.timer-time {
+  position: relative;
+  max-width: 100%;
+  font-size: 24px;
+  font-size: min(54cqh, calc(clamp(12px, min(40cqh, 27cqw), 104px) * var(--ts, 1)));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+@container (max-width: 74px) or (max-height: 60px) {
+  .timer .value-head > span {
+    display: none;
+  }
+}
+
+@container (max-height: 60px) {
+  .timer {
+    flex-direction: row;
+  }
+
+  .timer-time {
+    font-size: min(72cqh, calc(min(66cqh, 27cqw, 40px) * var(--ts, 1)));
+  }
+}
+
+@container (max-height: 30px) or (max-width: 34px) {
+  .timer .value-head {
+    display: none;
+  }
+}
+
+@container (max-width: 64px) and (height > 60px) {
+  .timer-time {
+    display: flex;
+    flex-direction: column;
+    font-size: min(19cqh, calc(min(19cqh, 61cqw, 36px) * var(--ts, 1)));
+  }
+
+  .timer-colon {
+    display: none;
+  }
 }
 
 .graph {
@@ -1356,10 +1584,6 @@ button {
 }
 
 @container (max-width: 150px) {
-  .timer {
-    padding: 0 10px;
-  }
-
   .graph {
     padding: 10px 10px 0;
   }
@@ -1831,4 +2055,130 @@ button {
   .rc-head {
     font-size: calc(16px * var(--ts, 1));
   }
+}
+
+.rail-profile {
+  position: relative;
+  margin-bottom: 4px;
+  color: var(--text);
+  background: var(--raise);
+}
+
+.rail-profile.locked::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-hi);
+}
+
+.pf-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+
+.pf-key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 150px;
+  min-height: 108px;
+  padding: 12px;
+  border-radius: var(--r);
+  background: var(--tile);
+  color: var(--text);
+  font-size: 14px;
+  text-align: center;
+  transition: background 180ms var(--ease), color 180ms var(--ease), transform 120ms var(--ease);
+}
+
+.pf-key:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.pf-key.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.pf-key:disabled {
+  opacity: 0.45;
+}
+
+.pf-key span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pf-options .pf-key {
+  min-height: 72px;
+  flex-direction: row;
+  width: auto;
+  min-width: 150px;
+  padding: 0 18px;
+}
+
+.feed {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 6px 14px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+
+.feed-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.feed-item:last-child {
+  border-bottom: 0;
+}
+
+.feed-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--raise);
+  color: var(--accent-hi);
+}
+
+.feed-title {
+  overflow: hidden;
+  font-size: calc(14px * var(--ts, 1));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feed-time {
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts, 1));
+}
+
+.feed-body {
+  display: -webkit-box;
+  grid-column: 2 / -1;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: calc(13px * var(--ts, 1));
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }

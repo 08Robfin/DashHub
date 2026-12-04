@@ -291,7 +291,7 @@ A tile can open a sheet: a full view that covers the whole screen, rail included
 
 The PC editor reuses the same tokens and adds controls for mouse and keyboard: 36px fields and buttons with 10px corners, popovers, modal windows. It shows the Hub at scale inside a framed stage, so what is edited is the real deck.
 
-The first-run setup assistant (`web/setup.html`) is part of the same world. Every choice in it is a key from the deck, and a miniature Nest Hub beside the steps stays dark until the page shows on a real screen (a Cast device, or an allowed browser), then shows the live deck.
+The first-run setup assistant (`web/setup.html`, eight steps: welcome, this PC, screen, deck, Discord, agents, extensions, done) is part of the same world. The deck step offers three keys (Keep my pages, Desk, Dev) above a scaled plan of the chosen deck's first page, drawn as tiles with their icons. Every choice in it is a key from the deck, and a miniature Nest Hub beside the steps stays dark until the page shows on a real screen (a Cast device, or an allowed browser), then shows the live deck.
 
 The interface exists in French and English. The code holds only translation keys, and each language has its own files (`web/src/i18n/<lang>/`, `server/dashhub/locales/`, `plugins/<id>/locales/`). Every rule on copy below applies to both languages.
 
@@ -570,6 +570,8 @@ The whole tile is the control. Drag anywhere to set the level.
 - **Style:** `--shell` column, 44px buttons with a 12px radius, 24px icons in `--text-2`.
 - **Active page:** `--accent` fill with `--on-accent` icon.
 - **Press:** scale to 0.94. An alert icon in `--accent-hi` sits at the bottom of the rail while the connection to the PC is lost.
+- **Profile button:** when the deck has profiles, the first rail button shows the current profile's icon (layers for All pages) on `--tile`. A 6px `--accent-hi` dot marks a locked profile. It opens the profile sheet: a row of 150px keys (All pages, then each profile, the current one on the accent fill), then two option keys (Keep this profile, Follow the app in front) and a hint.
+- **View-only lock:** on a screen that can only view, a 20px lock in `--text-2` sticks to the bottom of the rail, on `--shell`, so it stays in sight however far the rail scrolls. A tap explains it in a toast.
 
 ### Meters
 - **Style:** a 4px track in `--raise` with a 2px radius, a label at 12px in `--text-2` on the left and the value at 13px on the right. Width animates in 600ms.
@@ -672,6 +674,18 @@ One shared component, `Empty` (`web/src/widgets/core.tsx`, also `window.DashHub.
 
 ### Automations window
 The same wide master-detail modal as the extensions window. Each row in the list has two lines: the name and what triggers it ("At 18:00, Monday, Tuesday"). The detail has an editable 18px title with the on switch, the Run, Duplicate and Delete buttons, the trigger (a select, then a time field and one 36px round chip per weekday, or a condition list), and the action list. With no automation yet, the detail is an empty state with one primary button.
+
+### Profiles window
+The same wide master-detail modal. The list rows show the profile's name and its apps (or its page count). Under the list: a dashed New profile button, Import and a ghost Export every page. The detail has the editable 18px title, Export and Delete, the icon field, the pages as toggle chips in deck order, the apps as removable chips over a process picker, and a hint that says it reads the process name only. An import replaces the detail with its preview: pages as static chips, missing extensions, a list of the actions that arrive switched off (32px rows on `--field`, an alert icon in `--accent-hi`, the place on the left and the action id on the right), then a sticky foot with a top rule that holds the "nothing runs" hint, a ghost Cancel and the one primary button. The foot stays in view however long the list is.
+
+### Sequences
+A second tab of the automations window, behind a segmented control (Automations, Sequences). Same master-detail: rows with the name and the action count, a detail with the editable title, how many places call it, Delete and the action list. Under any action list, a ghost "Save as sequence" opens an inline name field. An imported action that waits for a check carries a 12px "Imported, check it" tag in `--accent-hi` until its switch is turned on.
+
+### Cast status
+At the top of Settings, Connection. Four checks as 40px rows on `--field` with a 10px radius: an 8px dot (`--line` not yet, a 40% mix of `--accent-hi` while in progress, `--accent-hi` done) and the line. In order: the device answers, DashHub is on the screen, the page is connected, and whether this screen can control or only view. A problem shows as one `--accent-hi` hint line, then Cast again (default) and Check again (ghost), then the page address card: a 148px QR code on its own light square (`#d8d0cd`, the code in `#141012`), the address as a link and a hint that the device still has to be allowed. The assistant shows the same card after a failed cast.
+
+### Agent request deadline
+Inside the request card, under the tool name: a 2px bar on `--line` that empties as the request runs out, filled with `--text-2` (and `--accent-hi` in the last 10 seconds), with "41 s left" at 12px in tabular numerals beside it. On a view-only screen the buttons give way to one 13px line saying where to answer, and the command is never shown.
 
 ### Extensions window
 A wide modal in two parts: the list on the left, one detail sheet on the right.

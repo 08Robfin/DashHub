@@ -33,6 +33,7 @@ class Host:
         self.tasks = {}
         self.kicks = {}
         self.disabled = set(settings.get("disabled", []))
+        self.opted = set(settings.get("opted", []))  # opt-in extensions the owner turned on
         self.notify_sink = None
         self.http = None
 
@@ -69,6 +70,8 @@ class Host:
         self.plugins[cls.id] = plugin
 
     def enabled(self, plugin):
+        if plugin.opt_in:
+            return plugin.id in self.opted
         return plugin.builtin or plugin.id not in self.disabled
 
     def working(self, plugin_id):
@@ -145,8 +148,11 @@ class Host:
         plugin = self.plugins[plugin_id]
         if plugin.builtin or on == self.enabled(plugin):
             return
-        (self.disabled.discard if on else self.disabled.add)(plugin_id)
-        save_disabled(self.disabled)
+        if plugin.opt_in:
+            (self.opted.add if on else self.opted.discard)(plugin_id)
+        else:
+            (self.disabled.discard if on else self.disabled.add)(plugin_id)
+        save_disabled(self.disabled, self.opted)
         await (self._start(plugin) if on else self._stop(plugin))
         self.publish("manifest", {})
 
@@ -198,14 +204,33 @@ class Host:
                 "strings": i18n.catalog(loc) if on and loc else {},
                 "script": f"/ext/{p.id}/widget.js" if on and p.folder and (p.folder / "widget.js").exists() else None,
                 "style": f"/ext/{p.id}/widget.css" if on and p.folder and (p.folder / "widget.css").exists() else None,
+                "credits": [{"name": name, "url": url} for name, url in p.credits],
+                "adds": {
+                    "widgets": len(p.widgets),
+                    "presets": len(self._presets(p)),
+                    "actions": sum(not m.get("hidden") for m, _ in p.declared("action").values()),
+                    "controls": len(p.declared("control")),
+                },
             }
             if admin:
                 entry["settings"] = [i18n.translate_field(f, loc) for f in p.settings]
                 entry["config"] = {f["key"]: ("" if f["kind"] == "secret" else p.config.get(f["key"])) for f in p.settings}
                 entry["secrets_set"] = [f["key"] for f in p.settings if f["kind"] == "secret" and p.config.get(f["key"])]
             out.append(entry)
-        return {"plugins": out, "ops": OPS, "lang": i18n.current(), "languages": i18n.LANGUAGES}
+        shared = sorted(f"/ext/_shared/{f.name}" for f in i18n.SHARED.parent.glob("*") if f.suffix in (".js", ".css"))
+        return {"plugins": out, "ops": OPS, "lang": i18n.current(), "languages": i18n.LANGUAGES,
+                "strings": i18n.catalog(i18n.SHARED), "shared": shared}
 
+
+    def visible(self, data, role):
+        """State as a screen with this role may see it: view-only screens get what each plugin's redact() leaves."""
+        if role != "view":
+            return data
+        out = {}
+        for key, value in data.items():
+            plugin = self.plugins.get(key.split("_")[0])
+            out[key] = plugin.redact(key, value) if plugin and value is not None else value
+        return out
 
     def publish(self, event, data):
         for queue in self.clients:
@@ -237,9 +262,10 @@ class Host:
             self.publish("notify", item)
 
     def set_deck(self, cfg):
-        self.deck = deck.clean(cfg)
-        deck.save(self.deck)
-        self.publish("deck", self.deck)
+        cfg = deck.clean(cfg)
+        deck.save(cfg)
+        self.deck = cfg
+        self.publish("deck", cfg)
         self.kick()
 
 
@@ -293,7 +319,8 @@ class Host:
         await fn(value=min(max(float(value), 0.0), 1.0), **params)
 
     def widget_may(self, widget, do):
-        return do in self.actions and do.split(".")[0] == widget["type"].split(".")[0]
+        owner = do.split(".")[0]
+        return do in self.actions and (owner == widget["type"].split(".")[0] or widget["type"] in self.plugins[owner].extends)
 
 
 def _dict(value):

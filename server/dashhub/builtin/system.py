@@ -8,6 +8,7 @@ import time
 
 import psutil
 
+from .. import deck, focus
 from ..api import Plugin, field, preset
 
 METRICS = [["cpu", "core.cpu"], ["ram", "core.memory"], ["gpu", "core.gpu"], ["vram", "core.video_memory"],
@@ -152,6 +153,7 @@ class System(Plugin):
     ])]
 
     async def start(self):
+        self.launches = focus.LaunchWatch()
         self.gpu = None
         self.cards = {}
         self.sizes = vram_sizes()
@@ -237,4 +239,15 @@ class System(Plugin):
                     out.update({k: v for k, v in gpus[0].items() if k != "name"})
             except Exception:
                 pass
+        profiles = self.host.deck.get("profiles") or []
+        modes = {deck.profile_trigger(p) for p in profiles if p.get("apps")}
+        if modes & {"foreground", "fullscreen"}:
+            front = await focus.foreground(fullscreen="fullscreen" in modes)
+            if front is not None:
+                out["focus"] = front.app
+                if front.fullscreen is not None:
+                    out["fullscreen"] = front.fullscreen
+        watched = {focus.app_name(app) for p in profiles if deck.profile_trigger(p) == "launch" for app in p["apps"]} - {""}
+        running = await asyncio.to_thread(focus.running_names) if watched else set()
+        out["profile_launches"] = self.launches.update(watched, running)
         return out

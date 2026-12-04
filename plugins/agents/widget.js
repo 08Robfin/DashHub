@@ -77,6 +77,7 @@ function DiffView({ entry }) {
         <span class="as-diff-path">${parts.slice(0, -1).join("/")}</span>
         <${Counts} add=${entry.add} del=${entry.del} />
       </header>
+      ${entry.n > 1 && !entry.net && html`<p class="as-diff-note">${t("agents.showing_the_last_of_n_changes", { n: entry.n })}</p>`}
       ${diff === undefined ? html`<p class="as-diff-note">${t("agents.loading")}</p>`
         : diff === null ? html`<p class="as-diff-note">${t("agents.this_change_is_no_longer_available")}</p>`
         : html`<div class="as-code">
@@ -121,9 +122,50 @@ function EmptyPane({ s }) {
     </section>`;
 }
 
+const kilo = (n) => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : `${n}`;
+const money = (n) => new Intl.NumberFormat(locale(), { style: "currency", currency: "USD" }).format(n);
+const GIT_TEXT = { modified: "agents.still_changed", clean: "agents.committed_or_undone" };
+
+function FileList({ s, files, shown, onPick }) {
+  const [git, setGit] = hooks.useState(undefined);
+  const names = files.map((f) => f.file).join("\n");
+  hooks.useEffect(() => {
+    let live = true;
+    fetch(`/p/agents/git?${new URLSearchParams({ agent: s.agent, id: s.id })}`)
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => live && setGit(d));
+    return () => { live = false; };
+  }, [names]);
+  return html`
+    <div class="as-log as-files">
+      <ol aria-label=${t("agents.files_changed")}>
+        ${files.map((f) => {
+          const g = git?.files?.[f.file];
+          return html`<li key=${f.file} class="edit">
+            <button class=${`as-edit${f === shown ? " on" : ""}`} aria-pressed=${f === shown} onClick=${() => onPick(f.diff)}>
+              <span class="as-edit-main">
+                <span class="as-edit-name">${f.name}</span>
+                ${g && html`<span class=${`as-git ${g.state}`}>${t(GIT_TEXT[g.state])}</span>`}
+                <span class="as-time">${t(f.net ? "agents.net_change" : f.n > 1 ? "agents.n_changes" : "agents.n_change", { n: f.n })}</span>
+              </span>
+              <${Counts} add=${f.add} del=${f.del} />
+              <${Blocks} add=${f.add} del=${f.del} />
+            </button>
+          </li>`;
+        })}
+      </ol>
+      ${git?.shared && html`<p class="as-git-note">${t("agents.another_session_works_in_this_repository")}</p>`}
+      ${git?.outside?.length > 0 && html`
+        <div class="as-git-note">
+          <b>${t("agents.changed_outside_the_agent")}</b>
+          <ul>${git.outside.map((p) => html`<li key=${p}>${p}</li>`)}</ul>
+        </div>`}
+    </div>`;
+}
+
 function SessionSheet({ agent, id }) {
   const [picked, setPicked] = hooks.useState(null);
   const [talk, setTalk] = hooks.useState(null);
+  const [view, setView] = hooks.useState("steps");
   const s = (state.value.agents?.sessions ?? []).find((x) => x.agent === agent && x.id === id);
   const request = s?.approvals?.[0];
   hooks.useEffect(() => { if (request) { setPicked(null); setTalk(null); } }, [request]);
@@ -135,10 +177,12 @@ function SessionSheet({ agent, id }) {
   if (!s) return html`<div class="sheet-body"><${Empty} icon="check" title=${t("agents.this_session_has_ended")} /></div>`;
   const log = [...(s.log ?? [])].reverse();
   const changes = log.filter((e) => e.diff);
+  const files = Object.entries(s.files ?? {}).map(([file, f]) => ({ ...f, file, text: f.name })).sort((a, b) => b.t - a.t);
   const asking = Boolean(request) || ATTENTION.includes(s.status);
-  const shown = changes.find((e) => e.diff === picked) ?? (asking ? null : changes[0]);
-  const files = new Set(changes.map((e) => e.file)).size;
-  const added = changes.reduce((n, e) => n + e.add, 0), removed = changes.reduce((n, e) => n + e.del, 0);
+  const shown = (picked && (changes.find((e) => e.diff === picked) ?? files.find((f) => f.diff === picked)))
+    || (asking ? null : view === "files" ? files[0] : changes[0] ?? files[0]);
+  const added = files.reduce((n, e) => n + e.add, 0), removed = files.reduce((n, e) => n + e.del, 0);
+  const pick = (diff) => { setPicked(diff); setTalk(null); };
   return html`
     <div class="sheet-body as">
       <header class="as-head">
@@ -146,11 +190,22 @@ function SessionSheet({ agent, id }) {
         <p class="as-sub">
           <span class=${`as-dot ${s.status}`} />${status(s)}
           ${s.title && html`<span class="as-project"><${Icon} name="folder" size=${14} />${s.project}</span>`}
-          ${changes.length > 0 && html`<span class="as-total">${t(files > 1 ? "agents.n_files" : "agents.n_file", { n: files })} <${Counts} add=${added} del=${removed} /></span>`}
+          ${s.branch && html`<span class="as-project"><${Icon} name="branch" size=${14} />${s.branch}</span>`}
+          ${s.tokens && html`<span class="as-ctx">${t("agents.context_used", { used: kilo(s.tokens.used), size: kilo(s.tokens.size), pct: s.tokens.pct })}</span>`}
+          ${s.cost > 0 && html`<span class="as-ctx">${money(s.cost)}</span>`}
+          ${s.premium > 0 && html`<span class="as-ctx">${t(s.premium > 1 ? "agents.n_premium_requests" : "agents.n_premium_request", { n: s.premium })}</span>`}
+          ${files.length > 0 && html`<span class="as-total">${t(files.length > 1 ? "agents.n_files" : "agents.n_file", { n: files.length })} <${Counts} add=${added} del=${removed} /></span>`}
         </p>
       </header>
       <${SubAgents} subs=${s.subagents} open=${talk} onOpen=${(sub) => setTalk(talk === sub ? null : sub)} />
       <div class="as-body">
+        <div class="as-left">
+        ${files.length > 0 && html`
+          <div class="as-tabs" role="tablist">
+            <button role="tab" aria-selected=${view === "steps"} onClick=${() => setView("steps")}>${t("agents.steps")}</button>
+            <button role="tab" aria-selected=${view === "files"} onClick=${() => setView("files")}>${t("agents.by_file")}</button>
+          </div>`}
+        ${view === "files" && files.length ? html`<${FileList} s=${s} files=${files} shown=${!talk && shown} onPick=${pick} />` : html`
         <ol class="as-log" aria-label=${t("agents.latest_steps")}>
           ${log.length ? log.map((e, i) => e.diff ? html`
             <li key=${e.diff} class="edit">
@@ -168,7 +223,8 @@ function SessionSheet({ agent, id }) {
               <span class="as-time">${hour(e.t)}</span><span class="as-text">${e.text}</span>
             </li>`)
             : html`<li class="as-log-empty">${t("agents.no_steps_recorded_for_this_session")}</li>`}
-        </ol>
+        </ol>`}
+        </div>
         <div class="as-side">
           ${asking && (shown || talk) && html`
             <button class="as-back" onClick=${() => { setPicked(null); setTalk(null); }}>
@@ -211,8 +267,20 @@ function SubTalk({ s, sub, onClose }) {
         : html`<ol class="as-talk-list" onScroll=${scroll}>
             ${talk.cut && html`<li class="as-talk-cut">${t("agents.the_start_of_this_conversation_is")}</li>`}
             ${talk.messages.map((m, i) => m.role === "tool" ? html`
-              <li key=${i} class="tool"><span class="as-talk-tool">${m.name}</span><span class="as-talk-arg">${m.text}</span></li>`
+              <li key=${i} class=${`tool ${m.state || "done"}`}>
+                <details>
+                  <summary>
+                    <span class=${`as-dot ${CALL_DOT[m.state] || "done"}`} aria-label=${t(CALL_TEXT[m.state] || CALL_TEXT.done)} />
+                    ${m.icon && html`<${Icon} name=${m.icon} size=${14} />`}
+                    <span class="as-talk-tool">${m.text}</span>
+                    ${m.sub && html`<span class="as-talk-arg">${m.sub}</span>`}
+                  </summary>
+                  <p class="as-talk-out">${m.result || (m.state === "running" ? t("agents.running") : t("agents.no_output"))}</p>
+                </details>
+              </li>`
               : m.role === "result" ? html`<li key=${i} class=${`result${m.error ? " error" : ""}`}>${m.text || t("agents.no_output")}</li>`
+              : m.role === "thinking" ? html`
+                <li key=${i} class="thinking"><details><summary>${t("agents.thinking")}</summary><p>${m.text}</p></details></li>`
               : html`<li key=${i} class=${m.role}>${m.text}</li>`)}
             <li ref=${end} class="as-talk-end" aria-hidden="true" />
           </ol>`}
@@ -220,6 +288,17 @@ function SubTalk({ s, sub, onClose }) {
 }
 
 const running = (s) => Object.values(s.subagents ?? {}).filter((x) => x.status === "working").length;
+const CALL_DOT = { running: "working", done: "done", error: "error" };
+const CALL_TEXT = { running: "agents.running", done: "agents.done", error: "agents.failed" };
+
+function Calls({ calls }) {
+  if (!calls?.length) return null;
+  return html`<ul class="as-calls">
+    ${calls.map((c, i) => html`<li key=${i} class=${c.state}>
+      <span class=${`as-dot ${CALL_DOT[c.state]}`} aria-label=${t(CALL_TEXT[c.state])} /><span>${c.text}</span>
+    </li>`)}
+  </ul>`;
+}
 
 function SubAgents({ subs, open, onOpen }) {
   const list = Object.entries(subs ?? {})
@@ -241,7 +320,11 @@ function SubAgents({ subs, open, onOpen }) {
                 <span class=${`as-dot ${x.status}`} /><span class="as-sub-name">${x.name || x.type}</span>
                 ${x.conv && html`<span class="as-sub-go"><${Icon} name="chat" size=${14} /></span>`}
               </span>
-              <span class="as-sub-info">${x.name && x.type !== "Agent" ? x.type : ""}${x.name && x.type !== "Agent" && x.detail ? ", " : ""}${x.detail || (x.status === "working" ? t("agents.starting") : t("agents.done"))}</span>
+              ${x.name && x.type !== "Agent" && html`<span class="as-sub-info">${x.type}</span>`}
+              ${x.prompt && html`<span class="as-sub-prompt" title=${x.prompt}>${x.prompt}</span>`}
+              <${Calls} calls=${(x.calls ?? []).slice(-3)} />
+              ${!(x.status === "working" && x.calls?.length) && html`<span class=${`as-sub-info${x.status === "done" ? " as-sub-result" : ""}`}>
+                ${x.status === "unknown" ? t("agents.status_unknown") : x.status === "working" ? t("agents.starting") : x.detail || t("agents.done")}</span>`}
             </button>
           </li>`)}
       </ul>
@@ -301,7 +384,7 @@ function SessionRow({ s, w }) {
         onClick=${() => !editing.value && !dx && openSheet(SessionSheet, { agent: s.agent, id: s.id })}>
         <span class="ag-dot" />
         <span class="ag-main">
-          <span class="ag-project">${s.title || s.project}${running(s) > 0 && html`<span class="ag-subs"><${Icon} name="bot" size=${14} />${running(s)}</span>`}</span>
+          <span class="ag-project">${s.title || s.project}${running(s) > 0 && html`<span class="ag-subs"><${Icon} name="bot" size=${14} />${running(s)}</span>`}${s.tokens && html`<span class="ag-ctx" title=${t("agents.context_used", { used: kilo(s.tokens.used), size: kilo(s.tokens.size), pct: s.tokens.pct })}>${t("agents.context_pct", { pct: s.tokens.pct })}</span>`}</span>
           <span class="ag-status">${s.title ? `${s.project} · ` : ""}${status(s)}${s.detail ? `, ${s.detail}` : ""}</span>
         </span>
       </button>
@@ -333,6 +416,8 @@ function Usage() {
       if (w) rows.push({ label: `${NAMES[agent]}, ${label}`, pct: w.pct, note: when(w.resets_at, now) });
     }
   }
+  const gemini = windowsOf(a.gemini).sort(([, x], [, y]) => y.pct - x.pct)[0];
+  if (gemini) rows.push({ label: `Gemini, ${gemini[0]}`, pct: gemini[1].pct, note: when(gemini[1].resets_at, now) });
   if (!rows.length) {
     return html`<${Empty} icon="battery" title=${t("agents.usage_not_known_yet")} hint=${t("agents.it_will_show_up_after_your")} />`;
   }
@@ -439,6 +524,7 @@ function UsageCard({ agent, usage, now, reading, failed }) {
         <span class="us-name">${name}</span>
         ${usage.plan && html`<span class="us-plan">${usage.plan[0].toUpperCase() + usage.plan.slice(1)}</span>`}
       </header>
+      ${usage.stale && html`<p class="us-quiet">${t("agents.usage_not_up_to_date", { who: name })}</p>`}
       <div class="us-windows">
         ${windowsOf(usage).map(([key, w]) => html`
           <div key=${key} class=${`us-window${w.pct >= 80 ? " high" : ""}`}>
@@ -463,7 +549,7 @@ function UsageSheet() {
     fetch("/p/agents/codex-limits").then((r) => setFailed(!r.ok), () => setFailed(true)).finally(() => setReading(false));
     return () => clearInterval(id);
   }, []);
-  const agents = ["claude", "codex"].filter((agent) => windowsOf(a[agent]).length || (agent === "codex" && a.codex?.resets));
+  const agents = ["claude", "codex", "gemini"].filter((agent) => windowsOf(a[agent]).length || (agent === "codex" && a.codex?.resets));
   return html`
     <div class="sheet-body us">
       <h2 class="sheet-title">${t("agents.agent_usage")}</h2>

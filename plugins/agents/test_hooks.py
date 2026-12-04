@@ -1,11 +1,12 @@
 import json
+import subprocess
 import os
 import sys
 import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parents[1] / "server"), str(HERE)]
+sys.path[:0] = [str(HERE.parents[1] / "server"), str(HERE), str(HERE.parent)]
 
 home = tempfile.mkdtemp()
 os.environ.update(HOME=home, USERPROFILE=home)
@@ -13,9 +14,8 @@ for name in ("CLAUDE_CONFIG_DIR", "CODEX_HOME"):
     os.environ.pop(name, None)
 
 import approval_hook as relay  # noqa: E402
-import conversation  # noqa: E402
-import edits  # noqa: E402
-import install  # noqa: E402
+from agents import approvals, conversation, edits, install, sources, tools  # noqa: E402
+from agents.plugin import git_check  # noqa: E402
 
 hunk = {"oldStart": 3, "oldLines": 1, "newStart": 3, "newLines": 2, "lines": [" a", "-b", "+c", "+d"]}
 [(file, lines)] = edits.from_tool({"file_path": "C:/p/x.py"}, {"structuredPatch": [hunk]})
@@ -37,13 +37,63 @@ talk.write_text("\n".join(json.dumps(o) for o in [
     {"type": "user", "message": {"role": "user", "content": "<system-reminder>hidden</system-reminder>"}},
     {"type": "user", "message": {"role": "user", "content": "Find the bug"}},
     {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "thinking", "thinking": "x"},
-        {"type": "tool_use", "name": "Grep", "input": {"pattern": "dismiss"}}]}},
-    {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "content": "a.js:3", "is_error": False}]}},
-    {"type": "response_item", "payload": {"type": "function_call", "name": "shell", "arguments": '{"command": ["ls"]}'}},
+        {"type": "tool_use", "id": "t1", "name": "Grep", "input": {"pattern": "dismiss"}}]}},
+    {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t1", "content": "a.js:3", "is_error": False}]}},
+    {"type": "response_item", "payload": {"type": "function_call_output", "call_id": "c1", "output": '{"output": "boom", "metadata": {"exit_code": 2}}'}},
+    {"type": "response_item", "payload": {"type": "function_call", "call_id": "c1", "name": "shell", "arguments": '{"command": ["bash", "-lc", "ls -la"]}'}},
+    {"type": "response_item", "payload": {"type": "function_call", "call_id": "c2", "name": "write_stdin", "arguments": "{}"}},
+    {"type": "response_item", "payload": {"type": "reasoning", "summary": [{"type": "summary_text", "text": "plan"}]}},
+    {"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "<turn_aborted>x"}]}},
     {"type": "response_item", "payload": {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "Done"}]}},
 ]), "utf-8")
-assert [(e["role"], e["text"]) for e in conversation.read(talk)[0]] == [
-    ("user", "Find the bug"), ("tool", "dismiss"), ("result", "a.js:3"), ("tool", "ls"), ("assistant", "Done")]
+read = conversation.read(talk)[0]
+assert [(e["role"], e["text"], e.get("state")) for e in read] == [
+    ("user", "Find the bug", None), ("thinking", "x", None), ("tool", "Searches dismiss", "done"), ("tool", "ls -la", "error"),
+    ("thinking", "plan", None), ("assistant", "Done", None)], read
+assert read[2]["result"] == "a.js:3" and read[3]["result"] == "boom"
+
+assert tools.describe("Bash", {"command": "npm test", "description": "Run the tests"}) == ("Run the tests", "npm test", "terminal")
+assert tools.describe("Edit", {"file_path": "C:\\p\\web\\a.js"}, "C:/p")[0] == "Edits web/a.js"
+assert tools.describe("mcp__claude_ai_Docs__read", {"path": "x"})[:2] == ("MCP: Claude Ai Docs read", "x")
+assert tools.describe("TodoWrite", {"todos": [{"status": "completed"}, {"status": "in_progress", "content": "B"}]})[:2] == ("1/2 done", "B")
+assert tools.describe("apply_patch", "*** Begin Patch\n*** Update File: a.py\n*** Update File: b.py\n*** End Patch")[0] == "Edits 2 files"
+assert tools.describe("WebFetch", {"url": "https://x.org/a"})[0] == "x.org" and tools.describe("view_image", {}) is None
+assert tools.describe("powershell", {"command": "dir"})[0] == "dir" and tools.describe("read_file", {"absolute_path": "/a/b.c"})[0] == "Reads b.c"
+
+story = Path(home) / "story.jsonl"
+lines = [{"type": "custom-title", "customTitle": "Mine"},
+         {"type": "user", "message": {"role": "user", "content": "<system-reminder>r</system-reminder>Fix   it"}},
+         {"type": "ai-title", "aiTitle": "Generated"},
+         {"type": "assistant", "message": {"role": "assistant", "model": "m", "usage": {"input_tokens": 10, "cache_read_input_tokens": 39_990}}}]
+story.write_text("\n".join(json.dumps(o) for o in lines[1:]) + "\n", "utf-8")
+state = conversation.scan(story)
+assert conversation.title_of(state) == "Generated" and state["first"] == "Fix it", state
+assert conversation.context(state["usage"], state["model"]) == {"used": 40_000, "size": 200_000, "pct": 20}
+with open(story, "a", encoding="utf-8") as f:
+    f.write(json.dumps(lines[0]) + "\n" + json.dumps({"type": "ai-title", "aiTitle": "Newer"}) + "\n")
+state = conversation.scan(story, state)
+assert conversation.title_of(state) == "Mine" and conversation.title_of({"first": "Fix it"}) == "Fix it"
+
+asked = [{"question": "Pick?", "header": "", "options": [{"label": "A, B"}, {"label": "C"}], "multiSelect": True},
+         {"question": "One?", "header": "", "options": [{"label": "X"}], "multiSelect": False}]
+event = {"tool_input": {"questions": []}}
+done = approvals.answer("claude", event, asked, {"Pick?": {"labels": ["A, B", "C"], "other": " mine "}, "One?": {"labels": ["X"]}})
+assert done["updatedInput"]["answers"] == {"Pick?": '"A, B", C, mine', "One?": "X"} and "lists" not in done
+assert approvals.answer("opencode", event, asked, {"Pick?": {"labels": ["C"]}, "One?": {"other": "Y"}})["lists"] == [["C"], ["Y"]]
+for bad in ({"Pick?": {"labels": ["Z"]}, "One?": {"labels": ["X"]}}, {"Pick?": {"labels": ["C"]}, "One?": {"labels": ["X"], "other": "Y"}},
+            {"Pick?": {"labels": []}, "One?": {"labels": ["X"]}}):
+    try:
+        approvals.answer("claude", event, asked, bad)
+        raise AssertionError(bad)
+    except ValueError:
+        pass
+offered = {"type": "setMode", "mode": "acceptEdits", "destination": "localSettings"}
+_, plan = approvals.plan_choices({"permission_suggestions": [offered]})
+assert plan["accept"]["updatedPermissions"] == [offered] and plan["default"]["updatedPermissions"][0]["destination"] == "session"
+assert approvals.kind_of("claude", {"tool_name": "ExitPlanMode", "tool_input": {"plan": "x"}}) == "plan"
+assert approvals.kind_of("codex", {"tool_name": "AskUserQuestion", "tool_input": {"questions": [{"question": "q"}]}}) is None
+
+assert sources.simple_yaml("id: 1\nname: |-\n  Line one\n  two\nuser_named: false\n") == {"id": "1", "name": "Line one\ntwo", "user_named": "false"}
 
 copilot = relay.normalize({"toolName": "bash", "toolArgs": '{"command": "ls"}', "sessionId": "s1", "workdir": "C:/p"},
                           "PermissionRequest")
@@ -78,5 +128,27 @@ assert install.change_hooks(install.AGENTS, port, remove=True) == {}
 assert all(s["state"] == "absent" for s in install.hook_status(port).values())
 settings = json.loads(claude.read_text("utf-8"))
 assert settings == {"model": "x", "hooks": {"Stop": [{"hooks": [foreign]}]}}, settings
+mine = {"type": "command", "command": "bash ~/line.sh", "padding": 0}
+claude.write_text(json.dumps({"statusLine": mine}), "utf-8")
+assert install.change_hooks(["claude"], port, statusline=True) == {}
+wrapped = json.loads(claude.read_text("utf-8"))["statusLine"]
+assert install.chained_statusline(wrapped) == mine and install.hook_status(port)["claude"]["statusline"] == "dashhub"
+assert install.change_hooks(["claude"], port, remove=True) == {}
+assert json.loads(claude.read_text("utf-8")) == {"statusLine": mine}
+
+repo = Path(home) / "repo"
+repo.mkdir()
+for args in (["init", "-q"], ["config", "user.email", "t@t"], ["config", "user.name", "t"]):
+    subprocess.run(["git", "-C", str(repo), *args], check=True)
+for name in ("a.txt", "b.txt"):
+    (repo / name).write_text("1\n", "utf-8")
+subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+subprocess.run(["git", "-C", str(repo), "commit", "-qm", "x"], check=True)
+(repo / "a.txt").write_text("1\n2\n", "utf-8")
+(repo / "c.txt").write_text("new\n", "utf-8")
+found = git_check(str(repo), [str(repo / "a.txt"), str(repo / "b.txt")], [])
+assert found["files"][str(repo / "a.txt")] == {"state": "modified", "add": 1, "del": 0}, found
+assert found["files"][str(repo / "b.txt")]["state"] == "clean" and found["outside"] == ["c.txt"] and not found["shared"], found
+assert git_check(str(repo), [str(repo / "a.txt")], [str(repo)])["outside"] is None
 assert not install.config_path("hermes").parent.exists()
 print("ok")

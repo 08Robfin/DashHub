@@ -143,3 +143,74 @@ Triggers (`trigger.kind`):
 - `start`: when DashHub starts, once the plugins are ready.
 
 `POST /api/admin/automation/<id>/run` runs an automation right away (the editor's Run button).
+
+## Sequences
+
+A sequence is a named action list that any button, gesture or automation can call. Change it once and every caller follows.
+
+```json
+"sequences": [
+  { "id": "s1", "name": "Go live", "actions": [ { "do": "obs.scene", "scene": "Starting" }, { "do": "flow.delay", "ms": 5000 } ] }
+]
+```
+
+`flow.call` runs one: `{ "do": "flow.call", "sequence": "s1" }`. It goes through the same engine as any action, so Wait, If and Repeat work inside, and the usual depth limit applies. A sequence can call another one, but not itself, directly or through others: DashHub refuses to save a deck with such a loop. A call to a sequence that was deleted does nothing and reports that the sequence no longer exists.
+
+In the editor, **Save as sequence** under an action list turns it into a sequence and replaces it with a call. **Automations → Sequences** lists them, with how many places call each one.
+
+## Profiles
+
+A profile groups pages. Screens on a profile show only its pages, and **All pages** shows everything.
+
+```json
+"profiles": [
+  { "id": "p1", "name": "Stream", "icon": "video", "pages": ["home", "obs"], "apps": ["obs64.exe", "obs", "OBS.app"], "trigger": "foreground" }
+]
+```
+
+**Editor → Profiles** sets the trigger for each profile.
+
+- **Foreground** (`foreground`) switches while a listed app is in front, then returns to the previous selection.
+- **Fullscreen** (`fullscreen`) requires the app to be in front and fullscreen. It takes precedence if the app also matches a foreground profile.
+- **On launch** (`launch`) selects the profile when a listed app starts and keeps the selection after it closes. Apps already running when DashHub starts watching establish the initial state.
+- **Manual** (`manual`) leaves selection to the screen.
+
+Automatic switching is on by default. Each screen can disable it or lock its current profile from the profile button in the side rail. A switch waits for five seconds after a touch and while a sheet or agent approval is active. Foreground changes must appear in two consecutive checks. When the foreground is temporarily unknown, the screen keeps its current profile.
+
+DashHub uses process or app names. The foreground name is available as `system.focus` and the fullscreen state as `system.fullscreen` when the desktop reports it. App names match with or without `.exe` and `.app`. The timer keeps counting when a profile hides its page during the current dashboard session.
+
+| Desktop | How DashHub finds the app in front |
+|---|---|
+| Windows | The Win32 foreground window and its monitor bounds. |
+| macOS | `lsappinfo` identifies the front app. Fullscreen uses the window's Accessibility attribute and requires the applicable System Events and Accessibility permissions. |
+| Linux, X11 | `xprop` reads the active window and its fullscreen state. `xdotool` supports foreground detection as a fallback. |
+| Linux, KDE Plasma on Wayland | A KWin script reports the active window and its fullscreen state. |
+| Linux, Sway and Hyprland | `swaymsg` and `hyprctl`. |
+| Linux, GNOME on Wayland | The [Focused Window D-Bus](https://github.com/flexagoon/focused-window-dbus) extension reports the foreground app. Its current response omits fullscreen. |
+| Other Wayland compositors | On-launch and manual profiles are available. |
+
+Only Windows has been tried on a real desktop so far. The others are written from each tool's documented output and still need a real test.
+
+## Import and export
+
+An exported profile is a JSON file:
+
+```json
+{
+  "format": "dashhub.profile", "version": 1, "exported": "2026-12-04T10:00:00",
+  "profile": { "name": "Stream", "icon": "video", "apps": ["obs64.exe"] },
+  "pages": [],
+  "sequences": [],
+  "requires": ["obs"]
+}
+```
+
+`sequences` holds only the sequences its pages call, followed through calls inside them. `requires` lists the extensions its actions use. Settings fields of kind `secret`, HTTP `headers`, user names and passwords in addresses, and query values that look like keys or tokens are left out.
+
+`POST /api/admin/import/preview` reads a file without changing anything, and `POST /api/admin/import` adds it. Both accept this format and a whole `deck.json` from an older version, and refuse a newer `version`. Import never runs anything. It gives every page, widget and sequence a new id, so nothing in your deck gets replaced, and it marks with `"off": true, "review": true`:
+
+- actions that run commands, open apps, change the power state, type text or send HTTP requests (`windows.command`, `windows.open`, `windows.app`, `windows.power`, `keyboard.text`, `http.request`)
+- Home Assistant actions that can reach any device or service (`homeassistant.entity`, `homeassistant.service`, `homeassistant.command`, `homeassistant.set_level`, `homeassistant.area`, `homeassistant.option`, `homeassistant.event`, `homeassistant.assist`), since a lock or an alarm can hide behind them
+- actions from extensions this PC doesn't have
+
+Imported automations arrive with `"enabled": false, "review": true`. Turning one on in the editor clears `review`.

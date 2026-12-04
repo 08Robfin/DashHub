@@ -1,0 +1,217 @@
+import { useId, useRef, useState } from "preact/hooks";
+import { t } from "../core/i18n";
+import { Icon } from "../core/icons";
+import { appName, type Profile, type Trigger } from "../core/profiles";
+import { api, deck, plugins, say, type Deck } from "../core/store";
+import { Fields } from "./Fields";
+import { mutate, uid } from "./model";
+import { Modal } from "./ui";
+
+type Preview = {
+  name: string; pages: { name: string; widgets: number }[]; sequences: string[]; automations: number;
+  requires: string[]; missing: string[]; review: { page: string; item: string; action: string }[]; legacy: boolean;
+};
+
+const list = (): Profile[] => deck.value?.profiles ?? [];
+const save = (next: Profile[]) => mutate((d) => (d.profiles = next));
+
+async function download(profile?: string) {
+  const data = await api("GET", `/api/admin/export${profile ? `?profile=${profile}` : ""}`);
+  const text = JSON.stringify(data, null, 1);
+  const name = `dashhub-${String(data.profile.name).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "profile"}.json`;
+  const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([text], { type: "application/json" })), download: name });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  await navigator.clipboard?.writeText(text).catch(() => {});
+  say(t("profiles.exported_name", { name }));
+}
+
+const pluginName = (id: string) => plugins.value.find((p) => p.id === id)?.name ?? id;
+
+const TRIGGERS: [Trigger, string][] = [
+  ["foreground", "profiles.trigger_foreground"],
+  ["fullscreen", "profiles.trigger_fullscreen"],
+  ["launch", "profiles.trigger_launch"],
+  ["manual", "profiles.trigger_manual"],
+];
+const TRIGGER_HINTS = {
+  foreground: "profiles.trigger_foreground_hint", fullscreen: "profiles.trigger_fullscreen_hint",
+  launch: "profiles.trigger_launch_hint", manual: "profiles.trigger_manual_hint",
+};
+
+function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) => void; onRemove: () => void }) {
+  const pages = deck.value!.pages;
+  const [confirm, setConfirm] = useState(false);
+  const trigger = p.trigger ?? "foreground";
+  const triggerId = useId();
+  const togglePage = (id: string) => onChange({ ...p, pages: p.pages.includes(id) ? p.pages.filter((x) => x !== id) : pages.filter((x) => x.id === id || p.pages.includes(x.id)).map((x) => x.id) });
+  return (
+    <div class="ext-detail auto-detail">
+      <header class="auto-head">
+        <input class="auto-name" value={p.name} aria-label={t("profiles.profile_name")} onInput={(e) => onChange({ ...p, name: e.currentTarget.value })} />
+      </header>
+      <div class="row">
+        <button type="button" class="btn" onClick={() => void download(p.id).catch((e) => say(e.message))}><Icon name="download" size={14} />{t("profiles.export")}</button>
+        <button type="button" class="btn danger" onClick={() => (confirm ? onRemove() : setConfirm(true))}>
+          <Icon name="trash" size={14} />{confirm ? t("editor.confirm") : t("profiles.delete_profile")}
+        </button>
+      </div>
+      {confirm && <span class="hint">{t("profiles.its_pages_stay_in_the_deck")}</span>}
+      <section>
+        <h4>{t("editor.icon")}</h4>
+        <Fields fields={[{ key: "icon", label: t("editor.icon_in_the_side_rail"), kind: "icon" }]} values={p} onChange={(patch) => onChange({ ...p, ...patch })} />
+      </section>
+      <section>
+        <h4>{t("editor.pages")}</h4>
+        <span class="chips">
+          {pages.map((page) => (
+            <button type="button" key={page.id} class={`chip${p.pages.includes(page.id) ? " on" : ""}`} aria-pressed={p.pages.includes(page.id)} onClick={() => togglePage(page.id)}>
+              <Icon name={page.icon} size={14} />{page.name}
+            </button>
+          ))}
+        </span>
+        <span class="hint">{p.pages.length ? t("profiles.screens_on_this_profile_show_n", { n: p.pages.length }) : t("profiles.no_page_yet_screens_show_all")}</span>
+      </section>
+      <section class="field">
+        <label class="label" for={triggerId}>{t("profiles.switch_mode")}</label>
+        <select id={triggerId} class="select-btn" name="trigger" value={trigger} aria-describedby={`${triggerId}-hint`}
+          onChange={(e) => onChange({ ...p, trigger: e.currentTarget.value as Trigger })}>
+          {TRIGGERS.map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
+        </select>
+        <span class="hint" id={`${triggerId}-hint`}>{t(TRIGGER_HINTS[trigger])}</span>
+      </section>
+      {trigger !== "manual" && <section>
+        <h4>{t("profiles.apps_that_switch_to_it")}</h4>
+        {p.apps.length > 0 && (
+          <span class="chips">
+            {p.apps.map((app) => (
+              <span key={app} class="chip on">{app}
+                <button type="button" class="chip-x" aria-label={t("profiles.remove_app", { app })} onClick={() => onChange({ ...p, apps: p.apps.filter((x) => x !== app) })}><Icon name="x" size={12} /></button>
+              </span>
+            ))}
+          </span>
+        )}
+        <Fields fields={[{ key: "add", label: t("profiles.add_an_app"), kind: "process" }]} values={{ add: "" }}
+          onChange={({ add }) => add && !p.apps.some((app) => appName(app) === appName(add)) && onChange({ ...p, apps: [...p.apps, add] })} />
+        <span class="hint">{t("profiles.apps_hint")}</span>
+      </section>}
+    </div>
+  );
+}
+
+function ImportPreview({ file, preview, onDone, onCancel }: { file: unknown; preview: Preview; onDone: (id: string) => void; onCancel: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try {
+      const out = await api<{ profile: string; deck: Deck }>("POST", "/api/admin/import", file);
+      deck.value = out.deck;
+      onDone(out.profile);
+    } catch (e) {
+      say((e as Error).message);
+      setBusy(false);
+    }
+  };
+  const widgets = preview.pages.reduce((n, p) => n + p.widgets, 0);
+  return (
+    <div class="ext-detail auto-detail">
+      <h3 class="settings-title">{t("profiles.import_name", { name: preview.name })}</h3>
+      <p class="auto-when">{t("profiles.n_pages_n_items", { pages: preview.pages.length, items: widgets })}{preview.legacy ? ` · ${t("profiles.older_deck_file")}` : ""}</p>
+      <section>
+        <h4>{t("editor.pages")}</h4>
+        <span class="chips">{preview.pages.map((p, i) => <span key={i} class="chip">{p.name || t("editor.page")} · {p.widgets}</span>)}</span>
+        {(preview.sequences.length > 0 || preview.automations > 0) && (
+          <span class="hint">{t("profiles.also_n_sequences_n_automations", { s: preview.sequences.length, a: preview.automations })}</span>
+        )}
+      </section>
+      {preview.missing.length > 0 && (
+        <section>
+          <h4>{t("profiles.missing_extensions")}</h4>
+          <span class="chips">{preview.missing.map((id) => <span key={id} class="chip">{pluginName(id)}</span>)}</span>
+          <span class="hint warn">{t("profiles.missing_hint")}</span>
+        </section>
+      )}
+      {preview.review.length > 0 && (
+        <section>
+          <h4>{t("profiles.switched_off_until_you_check")}</h4>
+          <ul class="import-review">
+            {preview.review.map((r, i) => (
+              <li key={i}><Icon name="alert" size={14} /><span>{[r.page, r.item].filter(Boolean).join(" · ")}</span><code dir="ltr">{r.action}</code></li>
+            ))}
+          </ul>
+          <span class="hint">{t("profiles.review_hint")}</span>
+        </section>
+      )}
+      <div class="row end import-foot">
+        <span class="hint">{t("profiles.nothing_runs_during_the_import")}</span>
+        <button type="button" class="btn ghost" disabled={busy} onClick={onCancel}>{t("profiles.cancel")}</button>
+        <button type="button" class="btn primary" disabled={busy} onClick={() => void run()}><Icon name="upload" size={14} />{t("profiles.import_as_a_new_profile")}</button>
+      </div>
+    </div>
+  );
+}
+
+export function Profiles({ onClose }: { onClose: () => void }) {
+  const items = list();
+  const [current, setCurrent] = useState<string | undefined>(items[0]?.id);
+  const [incoming, setIncoming] = useState<{ file: unknown; preview: Preview } | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const selected = items.find((p) => p.id === current) ?? items[0];
+  const replace = (p: Profile) => save(items.map((x) => (x.id === p.id ? p : x)));
+  const add = () => {
+    const p: Profile = { id: uid(), name: t("profiles.new_profile"), icon: "layers", pages: [], apps: [] };
+    save([...items, p]);
+    setCurrent(p.id);
+    setIncoming(null);
+  };
+  const read = async (file?: File) => {
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      setIncoming({ file: data, preview: await api<Preview>("POST", "/api/admin/import/preview", data) });
+    } catch (e) {
+      say(e instanceof SyntaxError ? t("profiles.this_file_isnt_valid_json") : (e as Error).message);
+    } finally {
+      if (input.current) input.current.value = "";
+    }
+  };
+  return (
+    <Modal title={t("profiles.profiles")} wide onClose={onClose}>
+      <div class="ext">
+        <div class="auto-side">
+          <ul class="ext-list" role="tablist" aria-label={t("profiles.profiles")}>
+            {items.map((p) => (
+              <li key={p.id}>
+                <button type="button" role="tab" aria-selected={!incoming && p.id === selected?.id} class={`ext-row auto-row${!incoming && p.id === selected?.id ? " on" : ""}`}
+                  onClick={() => { setCurrent(p.id); setIncoming(null); }}>
+                  <Icon name={p.icon} size={18} />
+                  <span class="auto-row-text">
+                    <span class="ext-name">{p.name || t("logic.untitled")}</span>
+                    <span class="auto-row-when">{p.apps.length ? p.apps.join(", ") : t("profiles.n_pages", { n: p.pages.length })}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" class="btn dashed" onClick={add}><Icon name="plus" size={14} />{t("profiles.new_profile")}</button>
+          <button type="button" class="btn" onClick={() => input.current?.click()}><Icon name="upload" size={14} />{t("profiles.import")}</button>
+          <button type="button" class="btn ghost" onClick={() => void download().catch((e) => say(e.message))}><Icon name="download" size={14} />{t("profiles.export_every_page")}</button>
+          <input ref={input} type="file" accept=".json,application/json" hidden onChange={(e) => void read(e.currentTarget.files?.[0])} />
+        </div>
+        {incoming ? (
+          <ImportPreview file={incoming.file} preview={incoming.preview} onCancel={() => setIncoming(null)}
+            onDone={(id) => { setIncoming(null); setCurrent(id); say(t("profiles.imported_check_the_switched_off")); }} />
+        ) : selected ? (
+          <Detail key={selected.id} p={selected} onChange={replace} onRemove={() => { save(items.filter((x) => x.id !== selected.id)); setCurrent(undefined); }} />
+        ) : (
+          <div class="ext-detail auto-empty">
+            <span class="es-icon"><Icon name="layers" size={26} /></span>
+            <h3>{t("profiles.no_profile_yet")}</h3>
+            <p>{t("profiles.a_profile_groups_pages")}</p>
+            <button type="button" class="btn primary" onClick={add}><Icon name="plus" size={14} />{t("profiles.create_a_profile")}</button>
+          </div>
+        )}
+      </div>
+    </Modal>
+  );
+}

@@ -1,0 +1,64 @@
+export type Trigger = "foreground" | "fullscreen" | "launch" | "manual";
+export type Profile = { id: string; name: string; icon: string; pages: string[]; apps: string[]; trigger?: Trigger };
+export type Foreground = { app: string; fullscreen?: boolean };
+type Activity = Foreground & { started: string[] };
+
+export type Choice = {
+  active: string | null;
+  automatic?: string;
+  dismissed?: string;
+  locked: boolean;
+  follow: boolean;
+  manual?: boolean;
+};
+
+export const START: Choice = { active: null, locked: false, follow: true };
+
+export function restoreChoice(saved: Partial<Choice> & { version?: number; previous?: string | null; auto?: boolean }): Choice {
+  return {
+    active: (saved.auto && !saved.locked ? saved.previous : saved.active) ?? null,
+    manual: saved.manual,
+    locked: saved.locked === true,
+    follow: saved.version === 2 ? saved.follow !== false : true,
+  };
+}
+
+export const appName = (app: string) => app.trim().toLowerCase().split(/[\\/]/).pop()!.replace(/\.(exe|app)$/, "");
+const context = (front: Foreground) => `${appName(front.app)}:${front.fullscreen === true}`;
+const mode = (p: Profile) => p.trigger ?? "foreground";
+
+export function follow(profiles: Profile[], activity: Activity, now: Choice, busy: boolean): Choice {
+  if (!now.follow || now.locked || busy) return now;
+  const started = new Set(activity.started.map(appName));
+  const launched = profiles.find((p) => mode(p) === "launch" && p.apps.some((app) => started.has(appName(app))));
+  if (launched) return pick(now, launched.id, activity);
+  const name = appName(activity.app);
+  const focus = name ? context(activity) : undefined;
+  if (focus === now.dismissed && focus !== undefined) return now;
+
+  const matching = profiles.filter((p) => name && p.apps.some((app) => appName(app) === name));
+  const previous = profiles.find((p) => p.id === now.automatic);
+  const keep = previous && previous.apps.length && (mode(previous) === "foreground" || mode(previous) === "fullscreen");
+  const match = activity.fullscreen === true ? matching.find((p) => mode(p) === "fullscreen") : undefined;
+  const automatic = !name && keep ? previous.id
+    : activity.fullscreen === undefined && previous && mode(previous) === "fullscreen" && matching.includes(previous) ? previous.id
+    : (match ?? matching.find((p) => mode(p) === "foreground"))?.id;
+  const dismissed = name ? undefined : now.dismissed;
+  return automatic === now.automatic && dismissed === now.dismissed ? now : { ...now, automatic, dismissed };
+}
+
+export function pick(now: Choice, id: string | null, front?: Foreground): Choice {
+  return { ...now, active: id, automatic: undefined, dismissed: front?.app ? context(front) : undefined, manual: true };
+}
+
+export function activeProfile(profiles: Profile[], choice: Choice, fallback?: string) {
+  if (choice.automatic && profiles.some((p) => p.id === choice.automatic)) return choice.automatic;
+  if (choice.active === null && choice.manual) return null;
+  return profiles.some((p) => p.id === choice.active) ? choice.active : fallback ?? null;
+}
+
+export function pagesOf<T extends { id: string }>(pages: T[], profiles: Profile[], active: string | null): T[] {
+  const profile = active ? profiles.find((p) => p.id === active) : undefined;
+  const shown = profile ? pages.filter((page) => profile.pages.includes(page.id)) : [];
+  return shown.length ? shown : pages;
+}

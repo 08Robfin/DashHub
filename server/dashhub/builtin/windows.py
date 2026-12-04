@@ -144,17 +144,22 @@ SETTINGS_PAGES = [["", "core.home"], ["sound", "core.sound"], ["display", "core.
                   ["nightlight", "core.night_light"], ["notifications", "core.notifications"], ["gaming-gamebar", "core.game_bar"]]
 
 
-def master_volume(volume=None, mute=None):
+def master_volume(volume=None, mute=None, *, microphone=False):
     import comtypes
     from pycaw.pycaw import AudioUtilities
 
     comtypes.CoInitialize()
-    endpoint = AudioUtilities.GetSpeakers().EndpointVolume
-    if volume is not None:
-        endpoint.SetMasterVolumeLevelScalar(min(1.0, max(0.0, float(volume))), None)
-    if mute is not None:
-        endpoint.SetMute(bool(mute), None)
-    return round(endpoint.GetMasterVolumeLevelScalar(), 2), bool(endpoint.GetMute())
+    try:
+        device = AudioUtilities.CreateDevice(AudioUtilities.GetMicrophone()) if microphone else AudioUtilities.GetSpeakers()
+        endpoint = device.EndpointVolume
+        if volume is not None:
+            endpoint.SetMasterVolumeLevelScalar(min(1.0, max(0.0, float(volume))), None)
+        if mute is not None:
+            endpoint.SetMute(bool(mute), None)
+        return round(endpoint.GetMasterVolumeLevelScalar(), 2), bool(endpoint.GetMute())
+    finally:
+        endpoint = device = None
+        comtypes.CoUninitialize()
 
 
 class Windows(Plugin):
@@ -184,6 +189,10 @@ class Windows(Plugin):
             out["volume"], out["muted"] = await asyncio.to_thread(master_volume)
         except Exception:
             pass
+        try:
+            _, out["mic_muted"] = await asyncio.to_thread(master_volume, microphone=True)
+        except Exception:
+            pass
         return out
 
 
@@ -195,6 +204,11 @@ class Windows(Plugin):
     async def mute(self):
         _, muted = await asyncio.to_thread(master_volume)
         await asyncio.to_thread(master_volume, None, not muted)
+
+    @action("mic_mute", "core.mute_or_unmute_the_pc_mic", icon="mic", icon_on="mic-off", short="core.mic", active="windows.mic_muted")
+    async def mic_mute(self):
+        _, muted = await asyncio.to_thread(master_volume, microphone=True)
+        await asyncio.to_thread(master_volume, mute=not muted, microphone=True)
 
     @action("volume_step", "core.turn_the_pc_volume_up_or", icon="volume", fields=[
         field("step", "core.by_how_much_in_negative_to", kind="number", default=5),

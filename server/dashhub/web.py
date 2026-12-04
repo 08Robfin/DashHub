@@ -1,4 +1,6 @@
 import asyncio
+import copy
+import hashlib
 import ipaddress
 import json
 import os
@@ -10,12 +12,12 @@ import time
 import psutil
 from aiohttp import web
 
-from . import deck, i18n, power
+from . import deck, focus, i18n, power, profiles, starters
 from .automations import Automations
-from .cast import CastKeeper, discover
+from .cast import CastKeeper, discover, reachable
 from .host import Host
 from .updates import ACTIONS, Updates
-from .paths import ICONS, LOG, WEB, free_port, load_settings, local_ip, port_free, raw_settings, save_settings
+from .paths import ICONS, LOG, PLUGINS, WEB, free_port, load_settings, local_ip, port_free, raw_settings, save_settings
 
 if sys.platform == "win32":
     from .builtin.windows import app_icon, browse_program, installed_apps, process_list, running_apps
@@ -44,7 +46,11 @@ else:
         return []
 
     def process_list():
-        return []
+        # No app picker here yet, but profiles can follow an app: list what runs, by name.
+        import psutil
+
+        names = sorted({p.info["name"] for p in psutil.process_iter(["name"]) if p.info["name"]}, key=str.lower)
+        return [{"name": n, "count": 1, "exe": ""} for n in names]
 
 LOCAL = {"127.0.0.1", "::1"}
 PC_ONLY = {"/edit", "/setup", "/app"}
@@ -55,6 +61,7 @@ VIRTUAL = re.compile(r"vEthernet|WSL|Hyper-V|VirtualBox|VMware|Loopback|docker|v
 ICON_TYPES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
 EXT_TYPES = {".js", ".css", ".svg", ".png", ".webp"}
 NO_CACHE = {"Cache-Control": "no-cache"}
+CLOCK_SYNC_INTERVAL = 20
 
 routes = web.RouteTableDef()
 
@@ -112,6 +119,7 @@ def guard(settings):
             raise web.HTTPForbidden()
         if role == "view" and req.method not in READ_ONLY:
             raise web.HTTPForbidden()
+        req["role"] = role
         return await handler(req)
 
     return middleware
@@ -149,17 +157,25 @@ async def events(req):
     host.kick()
     try:
         await resp.write(_sse("time", time.time()))
+        loop = asyncio.get_running_loop()
+        next_sync = loop.time() + CLOCK_SYNC_INTERVAL
         index = WEB / "index.html"
         await resp.write(_sse("build", index.stat().st_mtime if index.exists() else 0))
-        await resp.write(_sse("deck", host.deck) + _sse("state", host.state))
+        await resp.write(_sse("deck", host.deck) + _sse("state", host.visible(host.state, req["role"])))
         while True:
-            try:
-                event, data = await asyncio.wait_for(queue.get(), 20)
-                if event is None or access(settings, req.remote) == "none":
-                    break
-                await resp.write(_sse(event, data))
-            except asyncio.TimeoutError:
-                await resp.write(_sse("time", time.time()))
+            delay = next_sync - loop.time()
+            if delay > 0:
+                try:
+                    event, data = await asyncio.wait_for(queue.get(), delay)
+                except asyncio.TimeoutError:
+                    continue
+            else:
+                event, data = "time", time.time()
+                next_sync = loop.time() + CLOCK_SYNC_INTERVAL
+            role = access(settings, req.remote)
+            if event is None or role == "none":
+                break
+            await resp.write(_sse(event, host.visible(data, role) if event == "state" else data))
     except (ConnectionResetError, asyncio.CancelledError):
         pass
     finally:
@@ -221,11 +237,12 @@ async def widget_do(req):
 @routes.get("/ext/{pid}/{file}")
 async def extension_file(req):
     host = _host(req)
-    plugin = host.plugins.get(req.match_info["pid"])
-    name = os.path.basename(req.match_info["file"])
-    if not plugin or not plugin.folder or not host.enabled(plugin) or os.path.splitext(name)[1] not in EXT_TYPES:
+    pid, name = req.match_info["pid"], os.path.basename(req.match_info["file"])
+    plugin = host.plugins.get(pid)
+    folder = PLUGINS / "_shared" if pid == "_shared" else plugin.folder if plugin and host.enabled(plugin) else None
+    if not folder or os.path.splitext(name)[1] not in EXT_TYPES:
         raise web.HTTPNotFound()
-    path = plugin.folder / name
+    path = folder / name
     if not path.is_file():
         raise web.HTTPNotFound()
     return web.FileResponse(path, headers=NO_CACHE)
@@ -355,13 +372,10 @@ async def put_settings(req):
         patch["others"] = body["others"]
     if errors:
         return web.json_response({"errors": errors}, status=400)
-    first_run = not raw_settings()["onboarded"]
     saved = save_settings(patch)
     host = _host(req)
     if "language" in patch:
         i18n.set_language(saved["language"])
-    if first_run and ("language" in patch or saved["onboarded"]):
-        host.set_deck(deck.default(sonar=host.working("sonar")))
     if "language" in patch:
         host.publish("manifest", {})
     running["clients"], running["others"] = saved["clients"], saved["others"]
@@ -431,6 +445,172 @@ async def cast_route(req):
     return web.json_response({"ok": ok, "error": keeper.last_error})
 
 
+@routes.get("/api/admin/cast")
+async def cast_status(req):
+    app = req.app
+    hub = app["settings"]["hub_ip"]
+    out = {**app["cast"].snapshot(), "hub_ip": hub, "url": app["settings"]["hub_url"],
+           "page": bool(hub) and hub in app["viewers"], "can": access(app["settings"], hub) if hub else "none"}
+    if req.query.get("check") and hub:
+        out["reachable"] = await asyncio.to_thread(reachable, hub)
+    return web.json_response(out, headers={"Cache-Control": "no-store"})
+
+
+@routes.get("/api/admin/qr")
+async def qr_code(req):
+    # The plain page address: no token, and scanning it grants nothing. The device still needs to be allowed.
+    import io
+
+    import segno
+
+    # A standalone SVG file (with its namespace): the editor shows it in an <img>, where inline SVG doesn't render.
+    out = io.BytesIO()
+    segno.make(req.app["settings"]["hub_url"], error="m").save(out, kind="svg", scale=4, border=2, dark="#141012", light="#d8d0cd", xmldecl=False)
+    return web.Response(body=out.getvalue(), content_type="image/svg+xml", headers={"Cache-Control": "no-store"})
+
+
+async def _installed(app):
+    if "apps" not in app:
+        try:
+            app["apps"] = await asyncio.to_thread(installed_apps)
+        except (OSError, RuntimeError) as e:
+            print(f"Installed apps unavailable: {e}", flush=True)
+            return []
+    return app["apps"]
+
+
+async def _network_apps():
+    from zeroconf import IPVersion, ServiceStateChange
+    from zeroconf.asyncio import AsyncServiceBrowser, AsyncZeroconf
+
+    services = {"_home-assistant._tcp.local.": "homeassistant", "_elg._tcp.local.": "elgato"}
+    found = set()
+
+    def seen(zeroconf, service_type, name, state_change):
+        if state_change is not ServiceStateChange.Removed:
+            found.add(services[service_type])
+
+    try:
+        async with AsyncZeroconf(ip_version=IPVersion.V4Only) as zc:
+            browser = AsyncServiceBrowser(zc.zeroconf, list(services), handlers=[seen])
+            try:
+                await asyncio.sleep(2)
+            finally:
+                await browser.async_cancel()
+    except OSError:
+        pass
+    return found
+
+
+def _steelseries_audio():
+    if sys.platform != "win32":
+        return False
+    from _ctypes import COMError
+
+    import pythoncom
+    from pycaw.constants import DEVICE_STATE
+    from pycaw.pycaw import AudioUtilities
+
+    pythoncom.CoInitialize()
+    try:
+        for device in AudioUtilities.GetAllDevices():
+            name = (device.FriendlyName or "").lower()
+            if device.state == DEVICE_STATE.ACTIVE and "sonar" not in name and ("steelseries" in name or "arctis" in name):
+                return True
+        return False
+    except (COMError, OSError, RuntimeError):
+        return False
+    finally:
+        pythoncom.CoUninitialize()
+
+
+def _sonar_detected(host, physical):
+    audio = host.state.get("sonar") or {}
+    batteries = (host.state.get("battery") or {}).get("devices") or {}
+    return physical or bool(audio.get("via") in ("asm", "direct") or any(
+        "steelseries" in item.get("source", "").lower() or "arctis" in item.get("name", "").lower()
+        for item in batteries.values()
+    ))
+
+
+@routes.get("/api/admin/setup/apps")
+async def setup_apps(req):
+    host = _host(req)
+    installed, network_apps, physical = await asyncio.gather(
+        _installed(req.app), _network_apps(), asyncio.to_thread(_steelseries_audio),
+    )
+    running = await asyncio.to_thread(focus.running_names)
+    detected = network_apps | ({"sonar"} if _sonar_detected(host, physical) else set())
+    available = starters.available(host)
+    out = {}
+    for pid, aliases in starters.APPS.items():
+        patterns = {focus.app_name(alias) for alias in aliases}
+        plugin = host.plugins.get(pid)
+        if not plugin:
+            continue
+        match = next((a for a in installed if patterns and
+                      (focus.app_name(a.get("process")) in patterns or focus.app_name(a.get("name")) in patterns)), None)
+        usable = pid in available and (bool(starters.NEEDS_CONFIG.get(pid)) or plugin.opt_in)
+        out[pid] = {"detected": bool(match or running.intersection(patterns) or pid in detected),
+                    "configured": usable, "app": match and {"path": match["path"], "process": match.get("process", "")}}
+    return web.json_response(out, headers={"Cache-Control": "no-store"})
+
+
+async def _starter(req, landing="general", *, save_icons=False):
+    host = _host(req)
+    installed, physical = await asyncio.gather(_installed(req.app), asyncio.to_thread(_steelseries_audio))
+    available = starters.available(host)
+    if not _sonar_detected(host, physical):
+        available.discard("sonar")
+    cfg = starters.build(available, host.state, landing, installed)
+    if save_icons:
+        programs = {app["path"]: app for app in installed}
+        for page in cfg["pages"]:
+            for widget in page["widgets"]:
+                action = next((a for a in widget.get("actions", []) if a["do"] == "windows.app"), None)
+                program = programs.get(action["path"]) if action else None
+                if not program:
+                    continue
+                try:
+                    data = await asyncio.to_thread(app_icon, program.get("exe") or program["path"], program["process"])
+                    if data:
+                        widget["icon"] = f"img:{_save_program_icon(data, program['name'])}"
+                except (OSError, web.HTTPException):
+                    pass
+    return cfg
+
+
+@routes.get("/api/admin/starters")
+async def preview_starter(req):
+    return web.json_response(await _starter(req))
+
+
+@routes.post("/api/admin/starter")
+async def use_starter(req):
+    try:
+        body = await req.json()
+    except ValueError:
+        raise web.HTTPBadRequest() from None
+    kind = body.get("kind") if isinstance(body, dict) else None
+    landing = body.get("landing", "general") if isinstance(body, dict) else None
+    if kind not in ("blank", "default") or not isinstance(landing, str) or landing not in starters.PROFILES:
+        raise web.HTTPBadRequest()
+    cfg = deck.empty() if kind == "blank" else await _starter(req, landing, save_icons=True)
+    host = _host(req)
+    deck.backup(host.deck)
+    host.set_deck(starters.restore(host.deck, cfg))
+    return web.json_response({"deck": host.deck})
+
+
+@routes.post("/api/admin/deck/restore")
+async def restore_starter(req):
+    defaults = await _starter(req, save_icons=True)
+    host = _host(req)
+    deck.backup(host.deck)
+    host.set_deck(starters.restore(host.deck, defaults))
+    return web.json_response({"deck": host.deck})
+
+
 def _agents_plugin(req):
     plugin = _host(req).plugins.get("agents")
     if not plugin or not hasattr(plugin, "hook_status"):
@@ -474,6 +654,49 @@ async def put_deck(req):
     return web.json_response({"ok": True})
 
 
+@routes.get("/api/admin/sequences")
+async def sequences(req):
+    return web.json_response([{"value": s["id"], "label": s["name"], "icon": "play"} for s in _host(req).deck.get("sequences", [])])
+
+
+@routes.get("/api/admin/export")
+async def export_profile(req):
+    host = _host(req)
+    try:
+        data = profiles.export(host.deck, host, req.query.get("profile") or None)
+    except KeyError:
+        raise web.HTTPNotFound()
+    name = re.sub(r"[^\w-]+", "-", data["profile"]["name"]).strip("-").lower() or "profile"
+    return web.json_response(data, headers={"Content-Disposition": f'attachment; filename="dashhub-{name}.json"', "Cache-Control": "no-store"})
+
+
+async def _import_body(req):
+    try:
+        return await req.json()
+    except ValueError:
+        raise web.HTTPBadRequest(text=i18n.t("core.this_file_isnt_a_dashhub_profile")) from None
+
+
+@routes.post("/api/admin/import/preview")
+async def import_preview(req):
+    try:
+        return web.json_response(profiles.preview(await _import_body(req), _host(req)))
+    except ValueError as e:
+        raise web.HTTPBadRequest(text=str(e)) from None
+
+
+@routes.post("/api/admin/import")
+async def import_profile(req):
+    host = _host(req)
+    cfg = copy.deepcopy(host.deck)
+    try:
+        pid = profiles.apply(cfg, await _import_body(req), host)
+        host.set_deck(cfg)
+    except ValueError as e:
+        raise web.HTTPBadRequest(text=str(e)) from None
+    return web.json_response({"ok": True, "profile": pid, "deck": host.deck})
+
+
 @routes.post("/api/admin/run")
 async def admin_run(req):
     return web.json_response(await _host(req).run((await req.json()).get("actions", [])))
@@ -502,18 +725,38 @@ async def put_plugin(req):
 
 @routes.get("/api/admin/apps")
 async def apps(req):
-    if "apps" not in req.app:
-        req.app["apps"] = await asyncio.to_thread(installed_apps)
-    return web.json_response({"running": await asyncio.to_thread(running_apps), "installed": req.app["apps"]})
+    installed, running = await asyncio.gather(_installed(req.app), asyncio.to_thread(running_apps))
+    return web.json_response({"running": running, "installed": installed})
+
+
+def _app_icon_kind(data):
+    return "image/svg+xml" if b"<svg" in data[:2048] else "image/jpeg" if data[:3] == b"\xff\xd8\xff" else "image/png"
+
+
+def _save_program_icon(data, label):
+    if len(data) > 1_000_000:
+        raise web.HTTPBadRequest(text=i18n.t("core.image_too_large_1_mb_max"))
+    kind = _app_icon_kind(data)
+    if kind == "image/png" and not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise web.HTTPUnsupportedMediaType(text=i18n.t("core.unsupported_image_format"))
+    stem = re.sub(r"[^\w.-]", "_", label).strip("._-")[:48] or "app"
+    suffix = {"image/svg+xml": "svg", "image/jpeg": "jpg", "image/png": "png"}[kind]
+    name = f"{stem}-{hashlib.sha256(data).hexdigest()[:16]}.{suffix}"
+    path = ICONS / name
+    if not path.exists():
+        path.write_bytes(data)
+    return name
 
 
 @routes.get("/api/admin/app-icon")
+@routes.post("/api/admin/app-icon")
 async def app_icon_route(req):
     data = await asyncio.to_thread(app_icon, req.query.get("path", ""), req.query.get("process", ""))
     if not data:
         raise web.HTTPNotFound()
-    kind = "image/svg+xml" if b"<svg" in data[:2048] else "image/jpeg" if data[:3] == b"\xff\xd8\xff" else "image/png"
-    return web.Response(body=data, content_type=kind, headers={"Cache-Control": "max-age=86400"})
+    if req.method == "POST":
+        return web.json_response({"name": _save_program_icon(data, req.query.get("name", ""))})
+    return web.Response(body=data, content_type=_app_icon_kind(data), headers={"Cache-Control": "max-age=86400"})
 
 
 @routes.get("/api/admin/processes")

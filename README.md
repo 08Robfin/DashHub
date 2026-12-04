@@ -34,24 +34,31 @@ DashHub runs on your PC and shows a grid of widgets on another screen over your 
 DashHub follows Claude Code, Codex, GitHub Copilot CLI, Gemini CLI, Cursor, Muse, Antigravity, OpenCode, Amp and Hermes Agent through their hooks. Each session shows its real name and what it's doing right now.
 
 - Answer permission requests from the Hub: allow, deny, or allow for the rest of the session, without switching windows on the PC.
-- The usage tile shows Claude and Codex limits and when they reset. It warns you when a stored Codex reset expires within three days, and you can spend one from the usage sheet after a confirmation.
+- Answer Claude Code's multiple-choice questions and review its plans from the Hub. You can approve a plan, refuse it, or send back what should change.
+- Each session shows how much of its context window it has used. The usage tile shows Claude and Codex limits and when they reset, plus Gemini quotas when you turn on account reading. It warns you when a stored Codex reset expires within three days, and you can spend one from the usage sheet after a confirmation.
 - Swipe a finished session away, or let it clear itself twelve hours after its last activity.
+- Each request shows how long it has left. Once one screen answers, the others can't answer again. A request that times out, or whose agent went away, goes back to the agent's own dialog: it is never allowed by default.
 
 <img src="docs/media/sessions.webp" alt="A session sheet showing a live diff of the file the agent just edited, and a sub-agent conversation with its tool calls" width="100%">
 
-Tap a session to open its log. Every file the agent touches shows up with a live diff, and sub-agents get their own cards. When the agent supports it, you can open a sub-agent's conversation and read what it was asked and what it found.
+Tap a session to open its log. Every file the agent touches shows up with a live diff, and the **By file** tab adds up the changes per file and checks with git whether each one is still modified or already committed. Sub-agents get their own cards with their last tool calls. When the agent supports it, you can open a sub-agent's conversation and read what it was asked, what it ran and what it found.
 
 ### Pages for everything else
 
 <img src="docs/media/pages.webp" alt="Four DashHub pages: Discord voice and text chat, a full cover player with synced lyrics, a SteelSeries Sonar mixer with vertical faders, and a PC page with power buttons, system load and batteries" width="100%">
 
 - **Discord:** see who's in your voice channel and who's talking, mute, deafen or leave, and read a text channel.
-- **Now playing:** cover art, controls and lyrics synced word by word when they're available. Works with Spotify and your browser.
+- **Now playing:** cover art, controls and lyrics synced word by word when they're available. Works with Spotify and your browser. Once the Spotify extension is signed in, the same player gets like, shuffle and repeat buttons while Spotify is playing.
 - **Mixing:** SteelSeries Sonar channel volumes and mutes, Windows volume and Discord output, as faders or buttons.
 - **Your PC:** open and close apps, lock, sleep, turn the screen off, run commands, and watch CPU, RAM, GPU, disk and network load.
 - **Notifications:** Windows or Linux desktop notifications, with a short banner and a list you can filter by app.
 - **Batteries:** Bluetooth devices, Logitech G HUB, Xbox controllers and PS5 controllers.
 - **Weather:** current conditions and an hourly forecast.
+- **Streaming and recording:** OBS Studio and Streamlabs Desktop scenes, sources, an audio mixer, stream and recording timers, dropped frames, bitrate, replay buffer and studio mode. OBS adds a live monitor of the program, filters, transitions, chapter markers and screenshots. A change made in OBS or Streamlabs shows up on the screen too.
+- **Stream alerts:** a follow, a sub, bits, a raid or a tip shows as a banner on every screen, and a widget keeps the list. They come from Twitch or from your Streamlabs account, and you pick which kinds get a banner.
+- **Twitch and YouTube:** viewers, followers or subscribers, the Twitch chat on screen, stream markers, clips, polls, raids, ads, chat messages and chat modes.
+- **Spotify:** like the current song, start a playlist, shuffle, repeat, volume, move playback to another device, and a player that follows your account even when the music plays on a phone or a speaker.
+- **Lights and home:** Home Assistant devices of any kind with their own controls, thermostats, cameras, rooms, speakers, to-do lists and banners sent by your automations. Philips Hue and Elgato lights too.
 
 ### An editor that stays out of the way
 
@@ -60,6 +67,8 @@ Tap a session to open its log. Every file the agent touches shows up with a live
 Pages slide with a swipe. Widgets go anywhere on a free grid in half-button steps, from 0.5 × 2 up to 4 × 2 and beyond.
 
 A button can run several actions in a row, branch on a condition, do something else on a long press or a double tap, and change its look when a variable changes. Automations run actions on their own at startup, at a set time, or when a condition turns true.
+
+**Profiles** group pages, for streaming, work or games. Each screen can select a profile manually or follow the triggers configured in the editor. **Sequences** are named action lists that several buttons can call, so you fix them in one place. A profile exports to a JSON file you can import on another PC (see [Import and export](#import-and-export)).
 
 Every integration lives in its own extension folder, and you turn each one on or off in the editor. A simple extension is a Python file of about thirty lines: start from the template in [plugins/_template/](plugins/_template/) and read [docs/PLUGINS.md](docs/PLUGINS.md).
 
@@ -72,11 +81,13 @@ On first launch, an assistant walks you through:
 1. the language: English by default, French, or the same as your system
 2. this PC's address and a port, picked for you
 3. your screen: a Cast device found on the network, with a button to show DashHub on it right away, or the address to open in a browser and the devices allowed to use it
-4. linking Discord
-5. linking your AI agents
-6. your city for the weather, and which extensions to turn on.
+4. the apps and devices you want on your display, with suggestions from local detection
+5. optional setup for the selected apps
+6. your dashboard. Start with **General**, **Development**, **Streaming**, and **Recording**, then choose the profile to open first. You can also start with an empty page or keep your current pages when you run setup again.
 
-You can skip any step and change it later in the editor's **Settings**.
+The starter pages use the extensions you enabled. You can skip the app steps and connect them later in the editor's **Extensions** panel.
+
+In **Settings → Appearance**, **Restore default pages and profiles** rebuilds the starter pages for your current extensions. It backs up the old deck in `deck.backup.json` and keeps your connections and credentials.
 
 DashHub lives in the notification area. Closing the window doesn't stop it, so your screen keeps working. From the tray icon you can reopen the editor, cast the page to your Cast device again, restart the server or quit.
 
@@ -110,17 +121,18 @@ DashHub was designed on a first-generation Nest Hub: a 1024 × 600 touch screen.
 
 **Any browser.** Open the address that DashHub shows (`http://<PC address>:<port>/`) in Chrome, Firefox, Safari or Edge on a tablet, a phone, an old laptop or a Raspberry Pi with a touch screen in kiosk mode. You pick which devices may do that, and whether they can only view or also control (see below).
 
-A Nest Hub sometimes drops a cast after a while. DashHub notices and puts the page back by itself. The Lenovo Smart Clock can't show cast web pages.
+A Nest Hub sometimes drops a cast after a while. DashHub notices and puts the page back by itself, waiting a little longer after each failure (up to two minutes). **Settings → Connection** shows where it's stuck: the device doesn't answer, the cast was refused, or the page shows but hasn't connected. When something's wrong it also shows a QR code of the page address, to open it in a browser instead. The QR code holds only the address: the device still has to be allowed in **Access**, and DashHub never opens access by itself. The Lenovo Smart Clock can't show cast web pages.
 
 ## Privacy and security
 
 - By default, only the PC itself and the Cast device you picked can connect. Every other device on the network is refused.
 - You can allow more devices by IP address, each one either **view** (it sees the pages, its taps do nothing) or **control** (it can press your keys). A device that was refused shows up in the settings, so you can allow it in one click.
+- A view-only screen shows a lock in its side rail. It sees that an agent is waiting and for how long, but not the command, the files or the session log, and it can't answer.
 - You can also open the pages to the whole local network, view only or with control. Both are off by default, and full control asks you to confirm first, because a key can start apps and run commands on your PC. Addresses outside your local network are always refused.
 - The editor and anything that changes your setup answer only on `127.0.0.1`, whatever you allow.
 - A screen can only run the actions of widgets you set up. It can't send arbitrary commands.
 - The server checks the `Host` header and the origin of each request, so a web page open on your PC can't drive it.
-- Data leaves your PC only when an integration needs it: your city name goes to Open-Meteo for the weather, the track title and artist go to lrclib.net for lyrics, and Discord runs its own sign-in.
+- Data leaves your PC only when an integration needs it: your city name goes to Open-Meteo for the weather, the track title and artist go to the lyrics sites (LRCLIB, Unison, lrc.red and lrcmux), and Discord runs its own sign-in. The Twitch, YouTube and Spotify extensions talk to those services with your own account, and only once you've signed in. The Streamlabs extension connects to sockets.streamlabs.com only if you give it a Socket API token. With no bridge address set, the Hue extension asks discovery.meethue.com where your bridge is.
 
 The server uses about 50 MB of memory and less than 0.2% of the CPU. The compiled interface is under 20 KB compressed.
 
@@ -154,7 +166,120 @@ After that, open a new Claude Code session, approve the Codex hook in `/hooks` (
 
 The banner, the **Notifications** widget and the **AI agent sessions** widget can all allow or deny a pending request. **Details and options** shows the full action and, for Claude, any suggested permission rules with their scope. **Answer in the agent** hands the request back to the agent's own dialog, as if it had timed out.
 
-DashHub reads Codex session files for task state and usage levels, and asks the Codex app for your stored resets. The **Show Claude usage limits** switch on the Claude card adds a small Claude Code status line that passes your quotas to DashHub. It works when your plan exposes those quotas, and DashHub leaves your own status line alone if you already have one.
+DashHub reads Codex session files for task state and usage levels, and asks the Codex app for your stored resets. The **Show Claude usage limits** switch on the Claude card adds a small Claude Code status line that passes your quotas to DashHub. It works when your plan exposes those quotas. If you already have a status line, DashHub runs it right after reading the quotas, so it looks the same, and removing the hooks puts it back as it was.
+
+The **Read quotas from your agent accounts** option in the AI Agents settings is off by default. It reads Claude, Codex and Gemini quotas with the sign-in each agent saved on the PC, even when no session is open. These services don't document the addresses it calls, so it may stop working. DashHub never refreshes a sign-in itself: when one expires, the quota waits until the agent renews it.
+
+## Link your other apps and devices
+
+Each one is an extension you turn on in **Editor → Extensions**. Its card says what's missing until it's connected.
+
+### OBS Studio and Streamlabs Desktop
+
+**OBS Studio** (28 or later). In OBS, turn on **Tools → WebSocket Server Settings → Enable WebSocket server**. When OBS runs on the same PC, leave the password empty in DashHub: it reads the password OBS saved. For OBS on another PC, enter its address and the password from **Show Connect Info**.
+
+**Streamlabs Desktop.** In Streamlabs, open **Settings → Remote Control**, click **Show details**, turn on the websocket and copy the API token into DashHub. The websocket is off by default in Streamlabs.
+
+Both give you: scenes and a key that goes back to the previous one, showing or hiding a source, mic and audio source mutes, a volume slider per audio source, recording, streaming, the replay buffer (start, stop, save), studio mode with its transition, switching scene collection, changing the text of a text source and refreshing a browser source.
+
+Both also come with four widgets:
+
+- **Status:** stream and recording timers, dropped frames, bitrate, CPU and frame rate, with a warning line when frames drop. OBS also shows free disk space, memory, rendering lag and encoding lag.
+- **Audio mixer:** one row per audio source, with its volume and mute.
+- **Scenes:** a grid of your scenes, the current one lit.
+- **History:** warnings, plus the recordings, replays and screenshots OBS saved. In Streamlabs it's also where stream alerts go.
+
+OBS adds: pausing a recording, the virtual camera, the preview scene, filters, the transition and its duration, profiles, audio monitoring, media sources (play, pause, restart, stop, next, previous), chapter markers, splitting the recording file, screenshots, OBS hotkeys by name and projectors. Its **Monitor** widget shows the program, the preview or one source, refreshed every 0.5 to 5 seconds. Its mixer can show live level meters, off by default.
+
+**Stream alerts from Streamlabs.** The local connection to Streamlabs Desktop carries no follows or subs. To get them, paste your **Socket API token** in the extension's settings (on streamlabs.com: **Settings → API Settings → API Tokens**). DashHub then connects to sockets.streamlabs.com and receives follows, subscriptions, gifted subs, bits, tips, raids, hosts, Super Chats and YouTube members. Each one goes to the **Stream events** widget, and the kinds you tick in the settings also show as a banner on every screen. The **Send a test event** action adds a made-up one, so you can see how it looks before going live.
+
+- The ready-made keys switch scenes, mute the mic, toggle recording, save a replay and show the timers and dropped frames. None of them starts a stream: add a **Stream** action yourself if you want one.
+- DashHub warns you when dropped frames go above the threshold you set (2% by default). OBS also warns when the stream reconnects or stops by itself. You get one warning a minute at most for each kind, and you can turn the banners off and keep the history.
+- Switching profile or scene collection is refused while you stream or record.
+- In OBS, chapter markers need the **Hybrid MP4** recording format, and splitting needs **Automatic File Splitting**.
+- Streamlabs' local connection has no filters, hotkeys, profiles, media controls, screenshots or level meters, so those stay OBS only.
+- Banners use the **Notifications** extension. The history holds the last 30 events and empties when DashHub restarts.
+- When OBS or Streamlabs closes, the keys show nothing instead of a wrong state, and DashHub reconnects by itself when the app comes back.
+- Streamlabs only has toggles for recording, streaming and the replay buffer. DashHub checks the current state first, so **Start** never stops a recording. Streamlabs can't pause a recording.
+- In OBS, the replay buffer and the virtual camera have to be set up in OBS first. Until then their keys say so.
+
+### Twitch and YouTube
+
+**Twitch.** Create an app at [dev.twitch.tv/console](https://dev.twitch.tv/console) (client type **Public**, redirect `http://localhost`) and paste its Client ID. DashHub then shows a code to enter at twitch.tv/activate. You get the viewer count, followers, title and game, how long you've been live and the time before the next ad. The actions: a stream marker, a clip, an ad, pushing the next ad back 5 minutes, a chat message, an announcement, the chat modes (slow, emote only, followers only, subscribers only), shield mode, the stream title and category, a shoutout, a raid and a poll.
+
+Twitch also sends your channel's events live: follows, subscriptions, gifted subs, bits, raids, channel point redemptions, hype trains, polls and predictions, plus the start and end of the stream. Each one goes to the **Twitch events** widget, and the kinds you tick in the settings also show as a banner on every screen. The **Twitch chat** widget shows the chat as it comes in. If you signed in with an earlier version, DashHub asks for a new code once, because events and chat need more permissions.
+
+**YouTube.** In Google Cloud, turn on the **YouTube Data API v3**, create an OAuth client of type **TVs and Limited Input devices**, and paste its client ID and secret. DashHub shows a code to enter on Google's page. You get the live viewer count, likes and subscribers, and an action to post in the live chat.
+
+- No ready-made key posts in chat, runs an ad, starts a raid or a poll, or changes the title. Those are actions you add yourself.
+- Ads, polls, subscriptions and channel points need an affiliate or partner channel. Twitch refuses them otherwise.
+- YouTube events (Super Chats, new members) aren't read directly, because polling them would use up the daily quota. The Streamlabs extension receives them if your YouTube channel is linked to Streamlabs.
+- YouTube gives each app a daily quota. DashHub reads the numbers once a minute and stops for an hour when the quota runs out. A chat message costs far more quota than a read.
+- While your Google app is in **Testing**, Google signs you out after seven days: DashHub then shows a new code.
+
+### Spotify
+
+Create an app at [developer.spotify.com](https://developer.spotify.com/dashboard), paste its Client ID in DashHub, and add the redirect address the extension card shows (`http://127.0.0.1:<port>/p/spotify/callback`) to the app. Then open the sign-in address from the card on this PC.
+
+The **Now playing** widget already plays, pauses and shows the cover without any of this. The Spotify extension adds what needs your account: liking the current song, starting a playlist, adding the song to a playlist, shuffle, repeat, volume, and moving playback to another device. Playback commands need Spotify Premium, and DashHub says so when Spotify refuses.
+
+Once you're signed in, **Now playing** gets like, shuffle and repeat buttons whenever the music comes from Spotify. They show on wide players and in the full-screen view, and they go away when another app plays. So one player is enough for everything. If you'd rather have Spotify only, the **Spotify player** widget follows your account instead of this PC: it also works when the music plays on a phone or a speaker, with the same cover, controls and lyrics.
+
+### Home Assistant
+
+Enter the address you open Home Assistant at, then create a token in your Home Assistant profile under **Security → Long-lived access tokens** and paste it.
+
+Widgets:
+
+- **Device:** a tile for any device or sensor. It shows the state or the value, a tap does the usual thing (a light turns on or off, a script runs) and a long press opens its controls: brightness, color and effect for a light, target and mode for a thermostat, position for a cover, source and volume for a speaker, and so on.
+- **Thermostat**, **Camera** (a picture refreshed every few seconds) and **Room** (the devices of one Home Assistant area).
+- **Speaker:** the DashHub player for a Home Assistant media player, with cover, controls, seeking and lyrics.
+- **To-do list:** tick items off and add new ones.
+- **Home Assistant activity:** the banners your automations sent and the answers from Assist.
+
+Actions:
+
+- **Lights:** on, off, a brightness slider, a color, or a white from warm to cool.
+- **Scenes and scripts.**
+- **Any device:** switches, fans, locks, covers, alarms, media players and so on, with one action that turns it on or off (lock or unlock, open or close, arm or disarm). If your alarm needs a code, enter it in the extension's advanced settings.
+- **Send a command:** open, close or stop a cover or a valve, lock or unlock, arm an alarm in a given mode, start or dock a vacuum, play, pause or skip on a speaker, trigger an automation, press a button, start a timer.
+- **Set a level:** brightness, cover position, fan speed, volume, thermostat target or a number, as an action or as a slider.
+- **Set a temperature**, **Pick an option** (a select, an input source, a thermostat mode) and **Turn a room on or off**.
+- **Send a notification** to a phone, **Say a text** on a speaker, **Ask Assist** a sentence, **Add to a list** and **Fire an event** that an automation can start from.
+- **Call a service:** any Home Assistant service, with optional data in JSON, for what the actions above don't cover.
+
+**Banners from Home Assistant.** An automation can show a banner on your screens, for a doorbell or a finished wash. Add this action to it:
+
+```yaml
+- event: dashhub_notify
+  event_data:
+    title: Doorbell
+    message: Someone is at the front door
+```
+
+The event name is a setting, and the token has to come from an administrator account for DashHub to hear it. DashHub can also show the notifications Home Assistant adds to its own panel.
+
+DashHub only follows the devices your pages use, so a big installation doesn't slow the screens down.
+
+Locks, alarms, doors and gates work like the rest: what goes on your screens is your call. Keep in mind that anyone who can touch a screen with control access can press the key. When you import a profile from someone else, keys that act on any device, send a command, set a level or call a service arrive switched off until you check them.
+
+### Philips Hue and Elgato lights
+
+**Philips Hue** talks to your bridge on the local network, without a Hue account. Turn the extension on, then press the button on the bridge when DashHub asks. Lights and rooms get on and off, a brightness slider, color, white temperature and scenes.
+
+**Elgato** Key Light, Key Light Air, Ring Light and Light Strip are found on the network by themselves. If yours doesn't show up, add its address in the settings. You get on and off, brightness, white temperature, and color on the Light Strip.
+
+Neither needs anything plugged into the PC.
+
+### What stays on the PC
+
+Passwords, tokens and client secrets stay on the PC. They never reach a screen, an exported profile or the log.
+
+## Import and export
+
+**Editor → Profiles → Export** saves a profile with its pages and the sequences they call, as a JSON file. **Export every page** saves the whole deck. Passwords, tokens, HTTP headers and secret-looking values in addresses are left out.
+
+**Import** reads a profile file, or a `deck.json` from an older DashHub. Before anything changes, DashHub shows what the file holds: the pages, the extensions it needs that you don't have, and the actions it will switch off. Nothing runs during the import. The pages arrive as a new profile next to yours. Actions that run commands, open apps, sleep or shut down the PC, type text, call the network, or act on any Home Assistant device or service stay off, and so do actions from missing extensions and every imported automation, until you turn each one on in the editor.
 
 ## Batteries
 
@@ -188,7 +313,7 @@ This starts the server alone, with its data in `data/` at the root of the reposi
 ```
 server/dashhub/           the core: web server, action engine, extension loader, casting, translations
 server/dashhub/builtin/   Windows, keyboard, mouse, hardware, action chains
-plugins/                  one extension per folder (plugin.py, plus widget.js when it has a widget); _template/ is a starting point
+plugins/                  one extension per folder (plugin.py, plus widget.js when it has a widget). _template/ is a starting point, _shared/ holds what several extensions use (the player, the streaming widgets)
 web/                      the interface: Hub, editor and assistant (Preact, Vite, TypeScript)
 desktop/                  the desktop app (Tauri): window and tray icon
 packaging/                the server bundle (PyInstaller)

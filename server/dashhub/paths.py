@@ -39,7 +39,7 @@ ICONS = DATA / "icons"
 SETTINGS = DATA / "settings.json"
 LOG = DATA / "dashhub.log"
 
-DEFAULTS = {"hub_ip": "", "pc_ip": "auto", "port": 0, "language": "en", "onboarded": False, "autostart": True, "disabled": [],
+DEFAULTS = {"hub_ip": "", "pc_ip": "auto", "port": 0, "language": "en", "onboarded": False, "autostart": True, "disabled": [], "opted": [],
             "clients": [], "others": "none"}
 PORTS = range(40000, 49000)
 
@@ -109,5 +109,5 @@ def free_port():
     return 47615
 
 
-def save_disabled(disabled):
-    save_settings({"disabled": sorted(disabled)})
+def save_disabled(disabled, opted=()):
+    save_settings({"disabled": sorted(disabled), "opted": sorted(opted)})

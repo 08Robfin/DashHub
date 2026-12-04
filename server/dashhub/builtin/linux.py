@@ -111,15 +111,16 @@ def browse_program():
     return xdg.pick_file(i18n.t("core.choose_a_program"))
 
 
-async def master_volume(volume=None, mute=None):
+async def master_volume(volume=None, mute=None, *, microphone=False):
+    kind, target = ("source", "@DEFAULT_SOURCE@") if microphone else ("sink", "@DEFAULT_SINK@")
     if volume is not None:
-        await pulse.set_volume("sink", "@DEFAULT_SINK@", volume)
+        await pulse.set_volume(kind, target, volume)
     if mute is not None:
-        await pulse.set_mute("sink", "@DEFAULT_SINK@", mute)
-    name = await pulse.default("sink")
-    node = next((n for n in await pulse.nodes("sinks") if n["name"] == name), None)
+        await pulse.set_mute(kind, target, mute)
+    name = await pulse.default(kind)
+    node = next((n for n in await pulse.nodes(f"{kind}s") if n["name"] == name), None)
     if node is None:
-        raise RuntimeError("no default sink")
+        raise RuntimeError(f"no default {kind}")
     return node["volume"], node["muted"]
 
 
@@ -169,6 +170,10 @@ class Linux(Plugin):
             out["volume"], out["muted"] = await master_volume()
         except Exception:
             pass
+        try:
+            _, out["mic_muted"] = await master_volume(microphone=True)
+        except Exception:
+            pass
         return out
 
     @control("volume", "core.windows_master_volume", icon="volume", value="windows.volume", muted="windows.muted", tap="windows.mute")
@@ -179,6 +184,11 @@ class Linux(Plugin):
     async def mute(self):
         _, muted = await master_volume()
         await master_volume(None, not muted)
+
+    @action("mic_mute", "core.mute_or_unmute_the_pc_mic", icon="mic", icon_on="mic-off", short="core.mic", active="windows.mic_muted")
+    async def mic_mute(self):
+        _, muted = await master_volume(microphone=True)
+        await master_volume(mute=not muted, microphone=True)
 
     @action("volume_step", "core.turn_the_pc_volume_up_or", icon="volume", fields=[
         field("step", "core.by_how_much_in_negative_to", kind="number", default=5),

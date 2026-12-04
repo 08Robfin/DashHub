@@ -76,3 +76,12 @@ class Flow(Plugin):
     @action("page", "core.go_to_page", icon="layers", fields=[field("page", "core.page", kind="page")])
     def page(self, page=None):
         return {"client": [{"do": "flow.page", "page": page}]}
+
+    @action("call", "core.run_a_sequence", icon="play", fields=[
+        field("sequence", "core.sequence", kind="remote", url="/api/admin/sequences"),
+    ])
+    async def call(self, sequence=""):
+        found = next((s for s in self.host.deck.get("sequences", []) if s["id"] == sequence), None)
+        if not found:
+            raise ValueError(i18n.t("core.this_sequence_no_longer_exists"))
+        return await self.host.run(found["actions"])

@@ -46,6 +46,88 @@ def choices(agent, event):
     return options, results
 
 
+def kind_of(agent, event):
+    tool, args = event.get("tool_name"), event.get("tool_input")
+    if not isinstance(args, dict):
+        return None
+    if tool == "AskUserQuestion" and agent in ("claude", "opencode") and questions(event):
+        return "question"
+    if tool == "ExitPlanMode" and agent == "claude" and isinstance(args.get("plan"), str):
+        return "plan"
+    return None
+
+
+def questions(event):
+    found = []
+    raw = (event.get("tool_input") or {}).get("questions")
+    for q in raw[:4] if isinstance(raw, list) else ():
+        if not isinstance(q, dict) or not isinstance(q.get("question"), str) or not q["question"].strip():
+            continue
+        options = [{"label": o["label"][:200], "description": str(o.get("description") or "")[:500]}
+                   for o in q.get("options") or [] if isinstance(o, dict) and isinstance(o.get("label"), str)][:8]
+        found.append({"question": q["question"][:1000], "header": str(q.get("header") or "")[:40], "options": options,
+                      "multiSelect": bool(q.get("multiSelect"))})
+    return found
+
+
+def question_choices():
+    options = [{"id": "dismiss", "label": i18n.t("agents.dont_answer", LOCALES)},
+               {"id": "defer", "label": i18n.t("agents.answer_in_the_agent", LOCALES)}]
+    return options, {"dismiss": {"behavior": "deny"}, "defer": None}
+
+
+def _quoted(label):
+    return json.dumps(label, ensure_ascii=False) if ", " in label or '"' in label else label
+
+
+def answer(agent, event, asked, answers):
+    """Turn the answers picked in DashHub into the PermissionRequest decision. Raises ValueError on a bad answer."""
+    if not isinstance(answers, dict):
+        raise ValueError()
+    joined, lists = {}, []
+    for q in asked:
+        given = answers.get(q["question"])
+        if not isinstance(given, dict):
+            raise ValueError()
+        labels, other = given.get("labels") or [], given.get("other") or ""
+        valid = {o["label"] for o in q["options"]}
+        if not isinstance(labels, list) or not isinstance(other, str) or not all(isinstance(x, str) and x in valid for x in labels):
+            raise ValueError()
+        other = other.strip()[:2000]
+        labels = list(dict.fromkeys(labels))
+        picked = labels + ([other] if other else [])
+        if not picked or (not q["multiSelect"] and len(picked) > 1):
+            raise ValueError()
+        joined[q["question"]] = ", ".join([_quoted(x) for x in labels] + ([other] if other else []))
+        lists.append(picked)
+    decision = {"behavior": "allow", "updatedInput": {**event["tool_input"], "answers": joined}}
+    return {**decision, "lists": lists} if agent == "opencode" else decision
+
+
+def plan_choices(event):
+    suggestions = event.get("permission_suggestions")
+    suggestions = suggestions if isinstance(suggestions, list) else []
+
+    def mode(name):
+        offered = next((s for s in suggestions if isinstance(s, dict) and s.get("type") == "setMode" and s.get("mode") == name), None)
+        return offered or {"type": "setMode", "mode": name, "destination": "session"}
+
+    options = [
+        {"id": "accept", "label": i18n.t("agents.approve_and_accept_edits", LOCALES)},
+        {"id": "default", "label": i18n.t("agents.approve_and_review_each_edit", LOCALES)},
+        {"id": "deny", "label": i18n.t("agents.deny", LOCALES)},
+        {"id": "changes", "label": i18n.t("agents.ask_for_changes", LOCALES)},
+        {"id": "defer", "label": i18n.t("agents.answer_in_the_agent", LOCALES)},
+    ]
+    return options, {
+        "accept": {"behavior": "allow", "updatedPermissions": [mode("acceptEdits")]},
+        "default": {"behavior": "allow", "updatedPermissions": [mode("default")]},
+        "deny": {"behavior": "deny"},
+        "changes": {"behavior": "deny"},
+        "defer": None,
+    }
+
+
 def describe(agent, event):
     tool, args = event.get("tool_name"), event.get("tool_input")
     if not isinstance(tool, str) or not tool or not isinstance(args, dict):

@@ -46,6 +46,12 @@
   filter: brightness(0.78) saturate(0.9);
 }
 
+.mp:not(.d-cover, .d-art) > .mp-artbtn,
+.mp:not(.d-cover, .d-art) > .mp-art {
+  max-height: 40cqw;
+  align-self: center;
+}
+
 .mp-info {
   grid-area: info;
   display: flex;
@@ -79,14 +85,17 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .mp-btn {
   display: grid;
-  flex: none;
+  flex: 0 1 auto;
   place-items: center;
+  min-width: 36px;
   width: 48px;
   height: 48px;
+  max-height: calc(100cqh - 12px);
   border-radius: 14px;
   background: var(--raise);
   transition: transform 120ms var(--ease), background 180ms var(--ease);
@@ -97,6 +106,7 @@
 }
 
 .mp-main {
+  min-width: 44px;
   width: 64px;
   background: var(--accent);
   color: var(--on-accent);
@@ -142,11 +152,29 @@
   .mp.no-seek {
     grid-template: "art info ctrl" 1fr / auto minmax(0, 1fr) auto;
     align-items: center;
+    gap: 8px 12px;
     padding: 10px;
   }
 
   .mp-seek {
     display: none;
+  }
+
+  .mp:not(.d-cover, .d-art) > .mp-artbtn,
+  .mp:not(.d-cover, .d-art) > .mp-art {
+    max-height: 30cqw;
+  }
+
+  .mp-btn {
+    width: 44px;
+  }
+
+  .mp-main {
+    width: 56px;
+  }
+
+  .mp-ctrl {
+    gap: 6px;
   }
 
   .mp-title {
@@ -204,6 +232,23 @@
   }
 }
 
+@container (min-width: 301px) and (max-width: 420px) and (min-height: 151px) and (max-height: 220px) {
+  .mp,
+  .mp.no-seek {
+    grid-template: "art info" auto "ctrl ctrl" 1fr / auto minmax(0, 1fr);
+  }
+
+  .mp-artbtn,
+  .mp-art {
+    width: 64px;
+    height: 64px;
+  }
+
+  .mp-seek {
+    display: none;
+  }
+}
+
 @container (max-width: 300px) and (min-height: 151px) and (max-height: 210px) {
   .mp,
   .mp.no-seek {
@@ -215,7 +260,7 @@
   }
 }
 
-@container (max-width: 420px) and (min-height: 75px) and (max-height: 150px) {
+@container (max-width: 420px) and (min-height: 100px) and (max-height: 150px) {
   .mp,
   .mp.no-seek {
     grid-template: "art info" 1fr "art ctrl" auto / auto minmax(0, 1fr);
@@ -292,6 +337,29 @@
   }
 }
 
+@container (max-width: 260px) and (max-height: 150px) {
+  .mp-btn:not(.mp-main) {
+    display: none;
+  }
+}
+
+@container (max-width: 200px) and (max-height: 99px) {
+  .mp:not(.d-cover, .d-art) > .mp-artbtn {
+    display: none;
+  }
+}
+
+@container (min-height: 151px) and (max-height: 190px) {
+  .mp {
+    gap: 6px 18px;
+    padding: 10px 14px;
+  }
+
+  .mp-seek {
+    height: 24px;
+  }
+}
+
 @container (max-width: 150px) {
   .mp,
   .mp.no-seek {
@@ -304,12 +372,14 @@
     inset: 0;
     width: 100%;
     height: 100%;
+    max-height: none;
     border-radius: 0;
   }
 
   .mp-art {
     width: 100%;
     height: 100%;
+    max-height: none;
     border-radius: 0;
     opacity: 0.45;
   }
@@ -328,8 +398,9 @@
   }
 
   .mp-main {
-    width: 52px;
-    height: 52px;
+    width: min(52px, 100cqh - 8px);
+    min-width: 0;
+    height: min(52px, 100cqh - 8px);
     border-radius: 14px;
     pointer-events: auto;
   }
@@ -337,8 +408,8 @@
 
 @container (max-width: 74px) {
   .mp-main {
-    width: 40px;
-    height: 40px;
+    width: min(40px, 100cqh - 8px);
+    height: min(40px, 100cqh - 8px);
     border-radius: 12px;
   }
 }
@@ -418,7 +489,8 @@
   touch-action: pan-y;
 }
 
-.tile > .ly {
+.tile > .ly,
+.ed-inner > .ly {
   position: absolute;
   inset: 0;
   padding: 0 16px;
@@ -459,19 +531,143 @@
   color: var(--text);
 }
 
-.ly p.words .w {
+.ly p.alt {
+  text-align: end;
+}
+
+.ly .wg {
   display: inline-block;
   white-space: nowrap;
 }
 
-.ly p.words i {
-  color: color-mix(in srgb, var(--text) 36%, transparent);
-  font-style: normal;
-  transition: color 320ms cubic-bezier(0.42, 0, 0.58, 1);
+.ly p.words .w {
+  --ly-fill: 0;
+  --ly-glow: 0;
+  --ly-edge: 0.4em;
+  display: inline-block;
+  /* The fill is painted only inside the box: room for descenders (g, f) and overhangs, taken back by the margin. */
+  padding: 0.2em 0.1em;
+  margin: -0.2em -0.1em;
+  color: transparent;
+  background: linear-gradient(90deg, var(--text) calc(var(--ly-fill) * (100% + var(--ly-edge)) - var(--ly-edge)),
+    color-mix(in srgb, var(--text) 36%, transparent) calc(var(--ly-fill) * (100% + var(--ly-edge))));
+  -webkit-background-clip: text;
+  background-clip: text;
 }
 
-.ly p.words i.lit {
+.ly p.words .w.bg {
+  font-size: 0.78em;
+}
+
+.ly-credit {
+  padding: 16px 0 8px;
+  color: var(--text-2);
+  font-size: calc(10px * var(--ts, 1));
+  opacity: 0.4;
+}
+
+.ly-credit a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Glow: soft wide fill, words rise as they are sung, held notes swell and glow, far lines blur. */
+.ly.s-glow p.words .w {
+  --ly-edge: 1.2em;
+  transform: translateY(calc((1 - var(--ly-fill)) * 0.08em)) scale(calc(1 + var(--ly-glow) * 0.06));
+  filter: drop-shadow(0 0 calc(var(--ly-glow) * 12px) color-mix(in srgb, var(--text) calc(var(--ly-glow) * 60%), transparent));
+}
+
+.ly.s-glow.synced p:not(.now) {
+  filter: blur(1.5px);
+}
+
+/* Karaoke: a word shows up only once it is sung, lines still to come stay hidden. */
+.ly.s-karaoke.synced p:not(.now, .past) {
+  opacity: 0;
+}
+
+.ly.s-karaoke p.words .w {
+  opacity: 0;
+  transform: translateY(0.25em);
+  transition: opacity 160ms var(--ease), transform 240ms var(--ease);
+}
+
+.ly.s-karaoke p.words .w.on {
+  opacity: 1;
+  transform: none;
+}
+
+/* Pop: one line at a time, placed a little differently each time. Each word pops in on its beat and fills with
+   the accent while it is sung. A held word spreads its letters as it lasts and keeps that length, so nothing overlaps. */
+.ly.s-pop.synced p:not(.now) {
+  display: none;
+}
+
+.ly.s-pop p {
+  text-align: center;
+  font-size: calc(30px * var(--ts, 1));
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.ps .ly.s-pop p {
+  font-size: calc(46px * var(--ts, 1));
+}
+
+.ly.s-pop p.now {
+  text-align: var(--ly-align, center);
+  translate: 0 var(--ly-lift, 0);
+  animation: ly-line-in 220ms var(--ease) both;
+}
+
+@keyframes ly-line-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+.ly.s-pop .wg {
+  letter-spacing: var(--ly-spread, 0);
+  margin-right: calc(-1 * var(--ly-spread, 0em));
+}
+
+.ly.s-pop p.words .w {
   color: var(--text);
+  background: none;
+  opacity: 0;
+  transform: translateY(0.3em) scale(0.8);
+  transform-origin: 50% 100%;
+  transition: transform 260ms cubic-bezier(0.3, 1.45, 0.6, 1), opacity 120ms linear;
+}
+
+.ly.s-pop p.words .w.on {
+  opacity: 1;
+  transform: none;
+}
+
+.ly.s-pop p.words .w.cur {
+  color: transparent;
+  background: linear-gradient(90deg, var(--accent-hi) calc(var(--ly-fill) * 100%), var(--text) calc(var(--ly-fill) * 100% + 0.04em));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ly p.words .w {
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .ly .wg {
+    letter-spacing: normal !important;
+    margin-right: 0 !important;
+  }
+
+  .ly p {
+    animation: none !important;
+  }
 }
 
 .ps .ly p {
@@ -589,8 +785,11 @@
   }
 }
 
-@container (min-width: 151px) and (max-width: 300px) and (min-height: 75px) {
-  .mp.d-bar,
+@container (min-width: 151px) and (max-width: 300px) and (min-height: 100px) {
+  .mp.d-bar {
+    grid-template: "info" 1fr "ctrl" auto "seek" auto / minmax(0, 1fr);
+  }
+
   .mp.d-bar.no-seek {
     grid-template: "info" 1fr "ctrl" auto / minmax(0, 1fr);
   }
@@ -607,6 +806,10 @@
 @container (max-width: 150px) {
   .mp.d-bar .mp-ctrl {
     pointer-events: auto;
+  }
+
+  .mp.d-cover .mp-ctrl {
+    position: absolute;
   }
 }
 
@@ -702,4 +905,65 @@
   .mp.d-vinyl .mp-artbtn::after {
     display: none;
   }
+}
+
+.mp-more {
+  display: none;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.mp-extra {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  color: var(--text-2);
+}
+
+.mp-extra.on {
+  color: var(--accent-hi);
+}
+
+.mp-extra[data-badge]::after {
+  content: attr(data-badge);
+  position: absolute;
+  right: 7px;
+  bottom: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+@container (min-width: 520px) and (min-height: 151px) {
+  .mp-more {
+    display: flex;
+  }
+
+  .mp-ctrl {
+    flex-wrap: wrap;
+    max-height: 48px;
+    overflow: hidden;
+  }
+}
+
+.mp.d-bar .mp-more {
+  margin-left: 8px;
+}
+
+.ps-side .mp-ctrl {
+  flex-wrap: wrap;
+  max-height: none;
+  overflow: visible;
+}
+
+.ps-side .mp-more {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 0;
+}
+
+.ps-side .mp-extra {
+  width: 48px;
+  height: 48px;
 }

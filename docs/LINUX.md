@@ -37,6 +37,8 @@ cd desktop/src-tauri && cargo tauri build --bundles deb && cd ../..
 sh packaging/install-linux.sh --udev                  # installs in ~/.local, without root (sudo only for the rule)
 ```
 
+`sh packaging/build-install-linux.sh --udev` does the last three lines in one go, from the current state of the repository.
+
 On Arch and Manjaro, the build needs `webkit2gtk-4.1 libayatana-appindicator librsvg rust nodejs`. `sh packaging/install-linux.sh --uninstall` removes the app.
 
 ## What each integration uses
@@ -52,6 +54,7 @@ On Arch and Manjaro, the build needs `webkit2gtk-4.1 libayatana-appindicator lib
 | Notifications                                      | every notification your desktop shows                                                                                            |
 | Batteries                                          | UPower: Bluetooth devices, PlayStation and Xbox controllers, Logitech devices supported by the kernel, plus SteelSeries headsets |
 | Hardware                                           | CPU, RAM, disks, network, and NVIDIA (NVML) or AMD GPUs                                                                          |
+| Profile that follows the app in front              | X11 (`xdotool` or `xprop`), Hyprland, Sway and KDE on Wayland. GNOME on Wayland needs the Focused Window D-Bus extension. Only the X11 parsers were tested, no desktop was tried yet |
 | SteelSeries                                        | see below                                                                                                                        |
 | Discord, weather, AI agents, HTTP                  | the same as on Windows                                                                                                           |
 

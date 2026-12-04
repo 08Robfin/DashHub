@@ -20,7 +20,9 @@ Subclass `Plugin` in `plugin.py`. Every subclass defined in that file is loaded 
 | `icon` | `"puzzle"` | Icon name from the core icon set (see [Icons](#icons)). |
 | `interval` | `None` | Seconds between two `poll()` calls. `None` turns polling off. |
 | `always` | `False` | `True` polls even when no screen is connected. |
+| `opt_in` | `False` | `True` keeps the plugin off until the user turns it on in **Extensions**. Use it when the plugin reaches a service or a device by itself (a sign-in, a discovery request, a connection that retries). |
 | `category` | `None` | Files the plugin's library items under another plugin's category, for example `"windows"`. Defaults to its own id. |
+| `extends` | `()` | Widget types of other plugins that may run this plugin's actions, for example `["media.player"]`. Needed when the plugin adds buttons to another plugin's widget. |
 | `settings` | `()` | List of `field()`s shown in **Extensions**. Values arrive in `self.config`. |
 | `widgets` | `()` | Widgets drawn by `widget.js`. See [Widget declarations](#widget-declarations). |
 | `presets` | `()` | Ready-made library items, made with `button()`, `slider()` and `preset()`. |
@@ -37,6 +39,7 @@ All are optional.
 | `async configure()` | – | After the user saves the settings, before the next poll. |
 | `status()` | `str` or `None` | When the editor lists the plugin. The default returns `self.error`. |
 | `routes()` | list of `(method, name, handler)` | Once per request to `/p/<id>/<name>`. `handler` is `async def handler(request) -> aiohttp.web.Response`. |
+| `redact(key, value)` | the value to send | Before a state change goes to a view-only screen. `key` is `<id>` or `<id>_<part>`. Return a copy without what such a screen shouldn't see (a command, a path, a log). The default returns `value` unchanged. |
 
 ### Attributes and helpers
 
@@ -51,6 +54,7 @@ All are optional.
 | `self.publish(state, part=None)` | Sets the plugin's state, published as `<id>`, or as `<id>_<part>` with `part`. Sent to screens only when it changed. |
 | `self.refresh()` | Wakes `poll()` now instead of at the next interval. |
 | `self.notify(title, body="", app=None, sticky=False)` | Shows a banner on the screens. `app` defaults to the plugin's name. `sticky` keeps it up longer. |
+| `self.record(icon, title, body="", banner=True)` | Adds an entry to the plugin's feed, published as `<id>_feed` (the last 30, each `{id, icon, title, body, time}`). With `banner`, also shows it as a banner on the screens. Draw the feed with the `Feed` component. |
 | `self.t(key, **values)` | Translates a key from the plugin's `locales/`, replacing each `{name}` with the matching value. |
 
 ## `field()`
@@ -208,6 +212,7 @@ const { html, hooks, state, registerWidget, run, Key, t } = window.DashHub;
 | `Bar` | A labelled meter: `label`, `text`, `short` (shorter text for narrow tiles), `ratio` (0 to 1), `alert` (ratio that turns it red, 0.85 by default). |
 | `Empty` | Placeholder for a widget with nothing to show: `icon`, `title`, `hint`. |
 | `Approval` | The core approval card used by the AI agents plugin. |
+| `Feed` | A list of timed entries, newest first: `items` (the `<id>_feed` state) and `empty` (`{icon, title, hint}` shown when there is none). |
 
 ### Style
 
@@ -223,11 +228,73 @@ const { html, hooks, state, registerWidget, run, Key, t } = window.DashHub;
 
 Each tile is a CSS container: `@container (max-width: 200px) { … }` adapts a widget to its size. The sheet layout uses the classes `sheet-body`, `sheet-title` and `sheet-sub`.
 
+## Shared code
+
+`plugins/_shared` holds code that several extensions use. The screens load every `.js` file there before any extension's `widget.js`, and every `.css` file. Its texts live in `plugins/_shared/locales`, with keys that start with `shared.`. They work in `t()` and as field labels in any extension.
+
+A shared script attaches what it offers to `window.DashHub`. It must not use `import`: the public demo loads these files one by one.
+
+### The media player
+
+`plugins/_shared/player.js` draws the player and the lyrics for any source of music.
+
+```python
+from dashhub.api import LYRICS_STYLE, player
+
+widgets = [player("radio.player", "radio.player")]
+```
+
+`player(type, label, icon="music", fields=())` declares the widget with the player's settings (layout, progress bar, full screen, lyrics style).
+
+```js
+const { player, state, t } = window.DashHub;
+
+player.register("radio.player", {
+  read: (w) => ({ has, title, artist, playing, pos, dur, at, app }),
+  art: (m, w) => "/p/radio/art",
+  actions: { toggle: "radio.toggle", next: "radio.next", prev: "radio.prev", seek: "radio.seek" },
+  params: (w) => ({ station: w.station }),
+  lyrics: (m) => "/p/media/lyrics?" + new URLSearchParams({ title: m.title, artist: m.artist, dur: m.dur }),
+  hint: (big) => t("radio.play_something"),
+});
+```
+
+| Key | Meaning |
+|---|---|
+| `read(w)` | What is playing. `pos` and `dur` are seconds, `at` is the time `pos` was measured at (`now()` scale), `app` names the app that plays. |
+| `art(m, w)` | Address of the cover. |
+| `actions` | The plugin's actions for play or pause, next, previous and seek. Seek gets `pos` in seconds. |
+| `params(w, name)` | Optional. Parameters sent with every action. `name` is `toggle`, `next`, `prev` or `seek`. |
+| `lyrics(m)` | Optional. Address that returns the lyrics. The media plugin's route looks up any track by `title`, `artist` and `dur`. |
+| `hint(big)` | Optional. Text shown when nothing plays. `big` is true in the full-screen player. |
+
+`player.registerLyrics(type, source)` registers a lyrics-only widget for the same source.
+
+`player.extend((m, w) => buttons)` adds buttons to every player, the media plugin's included. Return `null` when the track isn't yours (check `m.app`), or a list of `{ icon, label, active, badge, action, params }`. The plugin that owns `action` must list the widget types it extends in `extends`. The Spotify plugin adds shuffle, repeat and like this way when the music comes from Spotify.
+
+### The streaming widgets
+
+`plugins/_shared/studio.js` draws the widgets the OBS and Streamlabs plugins share: scene grid, status card, audio mixer, monitor and history.
+
+```js
+const { studio, t } = window.DashHub;
+
+studio.register("obs", {
+  monitor: true,
+  off: (s) => ({ title: t("obs.not_connected"), hint: t("obs.not_connected_hint") }),
+  feed: (s) => ({ icon: "list", title: t("obs.nothing_yet") }),
+});
+```
+
+It registers `<id>.scenes`, `<id>.status`, `<id>.mixer` and `<id>.events`, plus `<id>.monitor` when `monitor` is true. The plugin declares those widgets itself. `off(s)` gives the empty state shown while the app isn't connected, `feed(s)` the one of an empty history.
+
+The widgets read the plugin's state: `<id>` (`connected`, `scenes`, `scene`, `streaming`, `recording`, `paused`, `mixer`, `volume`, `muted`), `<id>_stats`, `<id>_time` (`stream` and `record` as text) and `<id>_feed`. They run the plugin's `scene`, `mute` and `set_volume` actions. The monitor fetches a picture from the plugin's `shot` route, and the mixer reads `levels` when the state has `meters`.
+
 ## Icons
 
 Icon names come from the core set, in `web/src/core/remix.ts`:
 
-`home grid mic mic-wave mic-off headphones headphones-off volume volume-off play pause next prev music gamepad chat discord phone-off lock sliders plug bell clock cpu monitor memory disk app folder terminal keyboard mouse globe moon sun cloud cloud-sun rain snow fog bolt drop branch grip repeat variable note layers type puzzle star heart power camera video record broadcast user bot battery settings alert image plus minus x check trash copy chevron-up chevron-down chevron-left chevron-right bluetooth battery-charging battery-low download upload shuffle wifi speed`
+`home grid mic mic-wave mic-off headphones headphones-off volume volume-off play pause next prev music gamepad chat discord phone-off lock sliders plug bell clock cpu monitor memory disk app folder terminal keyboard mouse globe moon sun cloud cloud-sun rain snow fog bolt drop branch grip repeat variable note layers type puzzle star heart power camera video record broadcast user bot battery settings alert image plus minus x check trash copy chevron-up chevron-down chevron-left chevron-right bluetooth battery-charging battery-low download upload shuffle wifi speed lightbulb thermometer lock-open door shield tv speaker fire leaf gift user-add coin megaphone trophy flag eye eye-off scissors film timer pulse refresh swap stop group send list map-pin rocket chart cart key window sparkle search webcam screenshot bookmark windy snowflake garage sofa water siren walk`
 
 To add one, map a name to a [Remix Icon](https://remixicon.com) in `NAMES` in `web/scripts/icons.mjs`, then run `node scripts/icons.mjs` in `web/` (after `pnpm install`) to regenerate `remix.ts`.
 
@@ -237,6 +304,7 @@ To add one, map a name to a [Remix Icon](https://remixicon.com) in `NAMES` in `w
 |---|---|
 | `/p/<id>/<name>` | The plugin's routes, any method. |
 | `/ext/<id>/<file>` | Files at the root of the plugin folder: `.js`, `.css`, `.svg`, `.png`, `.webp`. |
+| `/ext/_shared/<file>` | Files of `plugins/_shared`, served whatever extensions are on. |
 | `/api/manifest` | What the editor and the screens know about every plugin, translated. Useful for debugging. |
 
 Every request goes through the access rules: the PC itself, the Cast device and the devices the user allowed. View-only devices can only `GET`. Plugin routes don't check anything else, so a route meant for the PC alone has to check `request.remote` itself.

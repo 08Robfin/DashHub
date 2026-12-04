@@ -32,7 +32,8 @@ class Backend:
         pos = t.position.total_seconds()
         if playing:
             pos += (dt.datetime.now(dt.timezone.utc) - t.last_updated_time).total_seconds()
-        return {"title": p.title, "artist": p.artist, "playing": playing, "pos": pos, "dur": t.end_time.total_seconds()}
+        return {"title": p.title, "artist": p.artist, "playing": playing, "pos": pos, "dur": t.end_time.total_seconds(),
+                "app": s.source_app_user_model_id.lower()}
 
     async def art(self, prefer):
         s = await self._session(prefer)

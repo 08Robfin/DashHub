@@ -80,8 +80,14 @@ export function Key(props: KeyProps) {
         el.classList.add("down");
         ember(el, e);
         if (props.onHold) {
+          // The key fills from the bottom for exactly the hold time, so the finger sees how long is left.
           sweep.current = ring.current?.animate(
-            [{ "--p": "0deg", opacity: 0 }, { opacity: 1, offset: 0.15 }, { "--p": "360deg", opacity: 1 }],
+            [
+              { transform: "scaleY(0)", opacity: 0 },
+              { opacity: 0, offset: Math.min(0.2, 100 / holdMs) },
+              { opacity: 1, offset: Math.min(0.35, 220 / holdMs) },
+              { transform: "scaleY(1)", opacity: 1 },
+            ],
             { duration: holdMs, easing: "linear", fill: "forwards" },
           ) ?? null;
           timer.current = window.setTimeout(() => {
@@ -90,8 +96,9 @@ export function Key(props: KeyProps) {
             sweep.current?.cancel();
             sweep.current = null;
             el.classList.remove("down");
+            navigator.vibrate?.(18);
             if (!calm()) {
-              ring.current?.animate([{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.4)" }], { duration: 420, easing: "ease-out" });
+              ring.current?.animate([{ transform: "none", opacity: 1, filter: "brightness(1.8)" }, { transform: "none", opacity: 0, filter: "brightness(1)" }], { duration: 420, easing: "ease-out" });
               pop(el, true);
             }
             props.onHold!();
@@ -169,23 +176,43 @@ function Slider({ w }: WidgetProps) {
   const remote = meta?.value ? Number(lookup(s, meta.value, w) ?? 0) : 0;
   const muted = meta?.muted ? Boolean(lookup(s, meta.muted, w)) : false;
   const [local, setLocal] = useState<number | null>(null);
-  const drag = useRef<{ from: number; value: number; sent: number } | null>(null);
+  const drag = useRef<{ from: number; value: number; moved: boolean } | null>(null);
+  const flight = useRef<{ busy: boolean; next: number | null }>({ busy: false, next: null });
   const hold = useRef(0);
   const vertical = w.direction === "v" || (w.direction !== "h" && w.h >= w.w);
   const value = local ?? remote;
 
-  const push = (v: number) => api("POST", `/api/control/${w.id}`, { value: v }).catch((e) => say(e.message));
-  const set = (v: number, final: boolean) => {
-    const next = Math.min(1, Math.max(0, v));
-    setLocal(next);
-    const d = drag.current;
-    if (final || !d || Date.now() - d.sent > 90) {
-      if (d) d.sent = Date.now();
-      push(next);
+  // One request at a time, the latest value wins: a slow device never gets an older value after the last one.
+  const push = (v: number) => {
+    const f = flight.current;
+    if (f.busy) {
+      f.next = v;
+      return;
     }
-    clearTimeout(hold.current);
-    if (final) hold.current = window.setTimeout(() => setLocal(null), 1200);
+    f.busy = true;
+    api("POST", `/api/control/${w.id}`, { value: v })
+      .catch((e) => {
+        say(e.message);
+        setLocal(null);
+      })
+      .finally(() => {
+        f.busy = false;
+        const next = f.next;
+        f.next = null;
+        if (next !== null) push(next);
+      });
   };
+  // Optimistic: the slider shows the new value at once and keeps it until the device reports it (or gives up).
+  const set = (v: number, final: boolean) => {
+    const next = v < 0.01 ? 0 : v > 0.99 ? 1 : v;
+    setLocal(next);
+    push(next);
+    clearTimeout(hold.current);
+    if (final) hold.current = window.setTimeout(() => setLocal(null), 6000);
+  };
+  useEffect(() => {
+    if (local !== null && !drag.current && Math.abs(remote - local) < 0.02) setLocal(null);
+  }, [remote, local]);
   useEffect(() => () => clearTimeout(hold.current), []);
 
   const at = (e: PointerEvent) => (vertical ? -e.clientY : e.clientX);
@@ -205,28 +232,40 @@ function Slider({ w }: WidgetProps) {
       role="slider"
       tabIndex={0}
       aria-label={w.label}
+      aria-orientation={vertical ? "vertical" : "horizontal"}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(value * 100)}
       onPointerDown={(e) => {
         if (editing.value || (e.target as HTMLElement).closest(".slider-tap")) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = { from: at(e), value, sent: 0 };
+        drag.current = { from: at(e), value, moved: false };
       }}
       onPointerMove={(e) => {
         const d = drag.current;
-        if (d) set(d.value + (at(e) - d.from) / length(e.currentTarget), false);
+        if (!d || (!d.moved && Math.abs(at(e) - d.from) <= 3)) return;
+        d.moved = true;
+        const raw = d.value + (at(e) - d.from) / length(e.currentTarget);
+        // Past an end, start over from there: coming back moves the value at once instead of after a dead zone.
+        if (raw < 0 || raw > 1) Object.assign(d, { from: at(e), value: Math.min(1, Math.max(0, raw)) });
+        set(raw, false);
       }}
       onPointerUp={(e) => {
         const d = drag.current;
-        if (!d) return;
-        if (Math.abs(at(e) - d.from) > 3) set(d.value + (at(e) - d.from) / length(e.currentTarget), true);
+        drag.current = null;
+        if (d?.moved) set(d.value + (at(e) - d.from) / length(e.currentTarget), true);
+      }}
+      onPointerCancel={() => {
+        if (drag.current?.moved) hold.current = window.setTimeout(() => setLocal(null), 6000);
         drag.current = null;
       }}
-      onPointerCancel={() => (drag.current = null)}
       onKeyDown={(e) => {
         const step = { ArrowUp: 0.05, ArrowRight: 0.05, ArrowDown: -0.05, ArrowLeft: -0.05 }[e.key];
-        if (step && !editing.value) set(value + step, true);
+        if (e.target !== e.currentTarget || editing.value) return;
+        const next = e.key === "Home" ? 0 : e.key === "End" ? 1 : step && value + step;
+        if (next === undefined) return;
+        e.preventDefault();
+        set(next, true);
       }}
     >
       {design === "fill"
@@ -274,34 +313,50 @@ function Clock({ w }: WidgetProps) {
 const two = (n: number) => String(Math.floor(n)).padStart(2, "0");
 const span = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${two((s % 3600) / 60)}:${two(s % 60)}` : `${two(s / 60)}:${two(s % 60)}`);
 
+const timers = new Map<string, { before: number; since: number | null }>();
+
 function Timer({ w }: WidgetProps) {
   const total = Math.max(1, Number(w.minutes) || 5) * 60;
   const down = w.mode !== "up";
-  const [run, setRun] = useState<{ since: number; before: number } | null>(null);
-  const [elapsed, setElapsed] = useState(0);
-  useEffect(() => {
-    if (!run) return;
-    const tick = () => setElapsed(run.before + (Date.now() - run.since) / 1000);
-    tick();
-    const id = setInterval(tick, 250);
-    return () => clearInterval(id);
-  }, [run]);
+  const [clock, setClock] = useState(() => timers.get(w.id) ?? { since: null, before: 0 });
+  const [now, setNow] = useState(Date.now);
+  const run = clock.since !== null;
+  const elapsedAt = (at: number) => clock.before + (clock.since === null ? 0 : Math.max(0, at - clock.since) / 1000);
+  const elapsed = elapsedAt(now);
   const over = down && elapsed >= total;
+  useEffect(() => {
+    if (!run || over) return;
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [run, over]);
   const shown = down ? Math.max(0, total - elapsed) : elapsed;
+  const name = w.label || (down ? t("hub.timer") : t("hub.stopwatch"));
+  const time = over ? t("hub.done") : span(shown);
+  const ref = useFit(true, over ? time : String(time.length), 1);
   const reset = () => {
-    setRun(null);
-    setElapsed(0);
+    timers.delete(w.id);
+    setClock({ before: 0, since: null });
+  };
+  const toggle = () => {
+    if (over) return reset();
+    const at = Date.now();
+    const next = { before: elapsedAt(at), since: run ? null : at };
+    timers.set(w.id, next);
+    setClock(next);
+    setNow(at);
   };
   return (
-    <Key active={over} label={t(run ? "hub.name_running" : "hub.name_stopped", { name: w.label || t("hub.timer") })} class="timer"
-      onPress={() => (over ? reset() : setRun(run ? null : { since: Date.now(), before: elapsed }))} onHold={reset}>
-      <span class="value-head"><Icon name={run ? "pause" : "play"} size={16} /><span>{w.label || (down ? t("hub.timer") : t("hub.stopwatch"))}</span></span>
-      <span class="clock-time">{over ? t("hub.done") : span(shown)}</span>
+    <Key active={over} label={`${t(run && !over ? "hub.name_running" : "hub.name_stopped", { name })} · ${time}`} class="timer"
+      onPress={toggle} onHold={reset}>
+      <span class="value-head"><Icon name={over ? "check" : run ? "pause" : "play"} size={16} /><span>{name}</span></span>
+      <span class="timer-time" ref={ref}>{over ? time : time.split(":").map((part, i) => (
+        <span key={i}>{i > 0 && <span class="timer-colon">:</span>}{part}</span>
+      ))}</span>
     </Key>
   );
 }
 
-function useFit(on: boolean, text: string) {
+function useFit(on: boolean, text: string, min = 9) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -310,15 +365,16 @@ function useFit(on: boolean, text: string) {
       el.style.fontSize = "";
       if (!on || el.scrollWidth <= el.clientWidth + 1) return;
       const full = parseFloat(getComputedStyle(el).fontSize);
-      el.style.fontSize = `${Math.max(9, Math.floor((full * el.clientWidth) / el.scrollWidth * 10) / 10)}px`;
+      el.style.fontSize = `${Math.max(min, Math.floor((full * el.clientWidth) / el.scrollWidth * 10) / 10)}px`;
     };
     fit();
     const watch = new ResizeObserver(fit);
-    watch.observe(el.parentElement ?? el); 
+    watch.observe(el);
+    if (el.parentElement) watch.observe(el.parentElement);
     document.fonts?.addEventListener("loadingdone", fit);
     document.fonts?.ready.then(fit);
     return () => { watch.disconnect(); document.fonts?.removeEventListener("loadingdone", fit); };
-  }, [on, text]);
+  }, [on, text, min]);
   return ref;
 }
 
@@ -470,4 +526,23 @@ export function Empty({ icon, title, hint }: { icon: string; title: string; hint
   );
 }
 
-Object.assign((window as any).DashHub, { Key, Bar, Empty });
+type FeedItem = { id: string; icon: string; title: string; body?: string; time: number };
+
+export function Feed({ items, empty }: { items?: FeedItem[]; empty: { icon: string; title: string; hint?: string } }) {
+  if (!items?.length) return <Empty {...empty} />;
+  const hour = (time: number) => new Date(time * 1000).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
+  return (
+    <ul class="feed">
+      {[...items].reverse().map((item) => (
+        <li class="feed-item" key={item.id}>
+          <span class="feed-icon"><Icon name={item.icon} size={18} /></span>
+          <span class="feed-title">{item.title}</span>
+          <span class="feed-time">{hour(item.time)}</span>
+          {item.body && <span class="feed-body">{item.body}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+Object.assign((window as any).DashHub, { Key, Bar, Empty, Feed });

@@ -1,0 +1,317 @@
+import asyncio
+import copy
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+os.environ["DASHHUB_DATA"] = tempfile.mkdtemp()
+sys.path.insert(0, str(HERE))
+
+from aiohttp import web  # noqa: E402
+from aiohttp.test_utils import make_mocked_request  # noqa: E402
+
+from dashhub import deck, profiles, starters, web as hub_web  # noqa: E402
+from dashhub.api import Plugin, action, field  # noqa: E402
+from dashhub.host import Host  # noqa: E402
+from dashhub.web import guard  # noqa: E402
+
+OLD = {
+    "theme": {"accent": "#6b1a22"},
+    "pages": [{"id": "p1", "name": "Home", "icon": "home", "cols": 8, "rows": 5, "widgets": [
+        {"type": "button", "x": 0, "y": 0, "w": 2, "h": 2, "label": "Mic", "actions": [
+            {"do": "flow.if", "path": "discord.mute", "op": "true", "then": [{"do": "discord.mute"}], "else": []}]},
+    ]}],
+}
+cfg = deck.clean(copy.deepcopy(OLD))
+assert cfg["profiles"] == [] and cfg["sequences"] == [] and cfg["automations"] == []
+assert cfg["pages"][0]["widgets"][0]["id"] and cfg["pages"][0]["widgets"][0]["actions"][0]["then"] == [{"do": "discord.mute"}]
+assert cfg["idle"] == {"seconds": 90, "level": 0.6}
+
+cfg["profiles"] = [{"name": "Stream", "pages": ["p1", "gone"], "apps": ["OBS64.exe", " "]}]
+deck.clean(cfg)
+assert cfg["profiles"][0]["pages"] == ["p1"] and cfg["profiles"][0]["apps"] == ["obs64.exe"] and cfg["profiles"][0]["id"]
+assert cfg["profiles"][0]["trigger"] == "foreground"
+
+looped = copy.deepcopy(cfg)
+looped["sequences"] = [{"id": "a", "name": "A", "actions": [{"do": "flow.call", "sequence": "b"}]},
+                       {"id": "b", "name": "B", "actions": [{"do": "flow.repeat", "actions": [{"do": "flow.call", "sequence": "a"}]}]}]
+try:
+    deck.clean(looped)
+    raise AssertionError("cycle accepted")
+except ValueError:
+    pass
+chained = copy.deepcopy(cfg)
+chained["sequences"] = [{"id": "a", "name": "A", "actions": [{"do": "flow.call", "sequence": "b"}]}, {"id": "b", "name": "B", "actions": []}]
+deck.clean(chained)
+
+
+def fits(page):
+    seen = set()
+    for w in page["widgets"]:
+        assert w["x"] >= 0 and w["y"] >= 0 and w["x"] + w["w"] <= page["cols"] * 2 and w["y"] + w["h"] <= page["rows"] * 2, w
+        cells = {(x, y) for x in range(w["x"], w["x"] + w["w"]) for y in range(w["y"], w["y"] + w["h"])}
+        assert not cells & seen, w
+        seen |= cells
+
+
+basic = {"media", "windows", "notifications", "battery"}
+full = basic | {"agents", "discord", "sonar", "obs", "streamlabs", "twitch", "youtube", "homeassistant", "spotify", "weather", "hue"}
+for enabled in (set(), {"discord"}, basic, full):
+    cfg = deck.clean(starters.build(enabled, {
+        "sonar": {"monitoring": {"master": {}, "game": {}, "chatRender": {}, "chatCapture": {}, "media": {"missing": True}}},
+        "hue": {"names": {"light-1": "Desk light"}, "brightness": {"light-1": 0.5}},
+    }, "record"))
+    assert len(cfg["profiles"]) == 4
+    assert cfg["defaultProfile"] == cfg["profiles"][-1]["id"]
+    assert all(p["pages"] for p in cfg["profiles"])
+    assert {"code.exe", "code", "visual studio code.app"} <= set(cfg["profiles"][1]["apps"])
+    assert {"obs64.exe", "obs", "obs.app"} <= set(cfg["profiles"][2]["apps"])
+    for page in cfg["pages"]:
+        fits(page)
+        assert page["widgets"]
+        assert page.get("requires") is None or page["requires"] in enabled
+        for w in page["widgets"]:
+            assert "." not in w["type"] or w["type"].split(".")[0] in enabled
+            assert not w.get("control") or w["control"].split(".")[0] in enabled
+            assert all(a["do"].split(".")[0] in enabled for a in deck.walk(w.get("actions")))
+            assert w.get("channel") != "media" or w.get("control") != "sonar.volume"
+    types = {w["type"] for p in cfg["pages"] for w in p["widgets"]}
+    assert ("obs.monitor" in types) == ("obs" in enabled)
+    assert ("agents.sessions" in types) == ("agents" in enabled)
+    home = cfg["pages"][0]["widgets"]
+    sound = next((w for w in home if w.get("control") == "windows.volume"), None)
+    if "windows" in enabled:
+        assert sound and sound["direction"] == "v" and sound["design"] == "rail" and sound["h"] > sound["w"]
+        actions = {a["do"] for w in home for a in w.get("actions", [])}
+        voice = {"discord.mute", "discord.deafen"} if "discord" in enabled else {"windows.mic_mute", "windows.mute"}
+        assert voice <= actions
+        assert not actions & ({"discord.mute", "discord.deafen", "windows.mic_mute", "windows.mute"} - voice)
+assert deck.empty()["pages"][0]["widgets"] == [] and deck.empty()["profiles"] == []
+
+current = starters.build(
+    basic | {"agents", "discord", "obs", "homeassistant", "weather"},
+    {"obs": {"connected": True}, "battery": {"devices": {"fixture": {"name": "Battery fixture"}}}},
+    apps=[{"name": "Steam", "path": "Steam.lnk", "process": "Steam.exe"},
+          {"name": "IntelliJ IDEA", "path": "Idea.lnk", "process": "idea64.exe"},
+          {"name": "Visual Studio Code", "path": "Editor.lnk", "process": "Code.exe"}],
+)
+assert [p["icon"] for p in current["pages"]] == ["home", "discord", "music", "terminal", "video", "timer", "monitor", "timer", "home"]
+general, development, *_ = current["profiles"]
+assert current["defaultProfile"] == general["id"]
+assert general["pages"] == [current["pages"][i]["id"] for i in (0, 1, 2, 3, 8)]
+assert development["pages"] == [current["pages"][3]["id"]]
+home = current["pages"][0]["widgets"]
+assert [(w["type"], w["x"], w["y"], w["w"], w["h"]) for w in home] == [
+    ("clock", 0, 0, 6, 4), ("weather.now", 0, 4, 6, 2), ("media.player", 6, 0, 10, 4),
+    ("battery.list", 0, 6, 5, 4), ("slider", 5, 6, 2, 4), ("button", 7, 6, 4, 2),
+    ("button", 7, 8, 4, 2), ("button", 11, 6, 2, 2), ("button", 11, 8, 2, 2),
+    ("media.lyrics", 6, 4, 10, 2), ("discord.voice", 13, 6, 3, 4),
+]
+assert home[-2]["style"] == "fill" and home[-1]["compact"] is False
+assert home[7]["actions"][0]["path"] == "Steam.lnk"
+assert current["pages"][1]["widgets"][-2]["design"] == "rail"
+editor = current["pages"][3]["widgets"][-3]
+assert editor["label"] == "VSCode" and editor["actions"][0]["path"] == "Editor.lnk"
+
+for connected in (False, True):
+    cfg = starters.build({"obs", "streamlabs"}, {"obs": {"connected": connected}}, "stream")
+    stream = cfg["profiles"][2]
+    pages = [p for p in cfg["pages"] if p["id"] in stream["pages"]]
+    assert [p["id"] for p in pages] == stream["pages"]
+    assert pages[0].get("requires") == ("obs" if connected else None)
+
+custom = {**copy.deepcopy(OLD), "theme": {"accent": "#005577"}, "sequences": [{"id": "keep"}],
+          "automations": [{"id": "keep"}], "idle": {"seconds": 51}}
+restored = starters.restore(custom, starters.build(basic, {}))
+assert all(restored[key] == custom[key] for key in ("theme", "idle", "automations", "sequences"))
+assert restored["pages"] != custom["pages"] and len(restored["profiles"]) == 4
+
+
+class Fake(Plugin):
+    id = "http"
+    builtin = False
+
+    @action("request", "x", fields=[field("url", "x"), field("headers", "x"), field("token", "x", kind="secret")])
+    def request(self, **_):
+        raise AssertionError("an import must never run an action")
+
+
+class FakeHost:
+    def __init__(self):
+        self.plugins = {"http": Fake(self, None)}
+        flow = Plugin(self, None)
+        flow.id, flow.builtin = "flow", True
+        self.plugins["flow"] = flow
+
+    def enabled(self, plugin):
+        return True
+
+
+host = FakeHost()
+source = deck.clean({"pages": [{"id": "p1", "name": "Ops", "widgets": [
+    {"type": "button", "x": 0, "y": 0, "w": 2, "h": 2, "label": "Ping", "actions": [
+        {"do": "http.request", "url": "https://user:pw@api.x/ping?token=abc&city=Paris", "headers": '{"Authorization": "Bearer s3cret"}', "token": "zzz"},
+        {"do": "flow.call", "sequence": "s1"}]},
+]}], "sequences": [{"id": "s1", "name": "Wrap", "actions": [{"do": "windows.command", "cmd": "shutdown /s"}]},
+                   {"id": "s2", "name": "Unused", "actions": []}],
+    "profiles": [{"id": "pr", "name": "Ops", "pages": ["p1"], "apps": ["code.exe"], "trigger": "fullscreen"}]})
+
+out = profiles.export(source, host, "pr")
+text = str(out)
+assert out["format"] == profiles.FORMAT and out["version"] == profiles.VERSION and out["profile"]["apps"] == ["code.exe"]
+assert out["profile"]["trigger"] == "fullscreen"
+assert [s["name"] for s in out["sequences"]] == ["Wrap"] and out["requires"] == ["http", "windows"]
+assert "s3cret" not in text and "zzz" not in text and "abc" not in text and "pw@" not in text and "city=Paris" in text
+assert source["pages"][0]["widgets"][0]["actions"][0]["token"] == "zzz", "export must not change the deck"
+
+host.plugins.pop("http")
+before = copy.deepcopy(source)
+seen = profiles.preview(out, host)
+assert seen["missing"] == ["http", "windows"] and seen["pages"] == [{"name": "Ops", "widgets": 1}]
+assert {r["action"] for r in seen["review"]} == {"http.request", "windows.command"} and not seen["legacy"]
+assert source == before
+
+target = deck.clean(copy.deepcopy(OLD))
+pid = profiles.apply(target, out, host)
+deck.clean(target)
+new_page = target["pages"][-1]
+button = new_page["widgets"][0]
+assert pid == target["profiles"][-1]["id"] and target["profiles"][-1]["pages"] == [new_page["id"]] and new_page["id"] != "p1"
+assert target["profiles"][-1]["trigger"] == "fullscreen"
+assert button["actions"][0]["off"] and button["actions"][0]["review"]
+call = button["actions"][1]
+assert not call.get("off") and call["sequence"] == target["sequences"][-1]["id"] != "s1"
+assert target["sequences"][-1]["actions"][0]["off"]
+
+legacy = copy.deepcopy(OLD)
+legacy["automations"] = [{"id": "a", "name": "Night", "enabled": True, "trigger": {"kind": "start"}, "actions": [{"do": "windows.power"}]}]
+assert profiles.preview(legacy, host)["legacy"]
+target = deck.clean(copy.deepcopy(OLD))
+profiles.apply(target, legacy, host)
+auto = target["automations"][-1]
+assert auto["enabled"] is False and auto["review"] and auto["actions"][0]["off"]
+for bad in ({"format": profiles.FORMAT, "version": 99, "pages": [{}]}, {"hello": 1}, [], {"pages": []}):
+    try:
+        profiles.preview(bad, host)
+        raise AssertionError(f"accepted {bad}")
+    except ValueError:
+        pass
+
+
+async def screens():
+    settings = {"port": 4000, "pc_ip": "192.168.1.10", "hub_ip": "192.168.1.20", "others": "none",
+                "clients": [{"ip": "192.168.1.30", "can": "view"}, {"ip": "192.168.1.31", "can": "control"}]}
+    middleware = guard(settings)
+    app = web.Application()
+    app["refused"] = {}
+
+    async def ok(req):
+        return web.Response(text=req["role"])
+
+    def request(method, ip, path="/api/press/x"):
+        transport = mock.Mock()
+        transport.get_extra_info.side_effect = lambda key, default=None: (ip, 5000) if key == "peername" else default
+        return make_mocked_request(method, path, headers={"Host": "192.168.1.10:4000"}, transport=transport, app=app)
+
+    async def status(method, ip, path="/api/press/x"):
+        try:
+            return (await middleware(request(method, ip, path), ok)).text
+        except web.HTTPForbidden:
+            return 403
+
+    assert await status("POST", "192.168.1.30") == 403
+    assert await status("GET", "192.168.1.30", "/api/manifest") == "view"
+    assert await status("POST", "192.168.1.31") == "control"
+    assert await status("POST", "192.168.1.20") == "control"
+    assert await status("POST", "192.168.1.31", "/api/admin/deck") == 403
+    assert await status("POST", "192.168.1.31", "/api/admin/app-icon") == 403
+    assert await status("GET", "192.168.1.99", "/") == 403
+    assert await status("GET", "8.8.8.8", "/") == 403
+
+
+asyncio.run(screens())
+
+
+async def program_icon():
+    png = b"\x89PNG\r\n\x1a\n" + b"icon fixture"
+    with tempfile.TemporaryDirectory() as folder, mock.patch.object(hub_web, "ICONS", Path(folder)):
+        with mock.patch.object(hub_web, "app_icon", return_value=png):
+            preview = await hub_web.app_icon_route(make_mocked_request("GET", "/api/admin/app-icon"))
+            assert preview.content_type == "image/png" and preview.body == png
+            assert not list(Path(folder).iterdir())
+            request = make_mocked_request("POST", "/api/admin/app-icon?name=Visual%20Studio%20Code")
+            saved = json.loads((await hub_web.app_icon_route(request)).body)["name"]
+            assert saved.startswith("Visual_Studio_Code-") and saved.endswith(".png")
+            assert (Path(folder) / saved).read_bytes() == png
+            assert json.loads((await hub_web.app_icon_route(request)).body)["name"] == saved
+            assert len(list(Path(folder).iterdir())) == 1
+        with mock.patch.object(hub_web, "app_icon", return_value=None):
+            try:
+                await hub_web.app_icon_route(request)
+                raise AssertionError("saved a missing icon")
+            except web.HTTPNotFound:
+                pass
+
+
+asyncio.run(program_icon())
+
+
+class Secretive(Plugin):
+    id = "agents"
+
+    def redact(self, key, value):
+        return {"hidden": True}
+
+
+fake = Host.__new__(Host)
+fake.plugins = {"agents": Secretive(None, None)}
+state = {"agents_approvals": {"r": {"detail": "rm -rf /"}}, "media": {"title": "x"}, "vars": {}}
+assert fake.visible(state, "view") == {"agents_approvals": {"hidden": True}, "media": {"title": "x"}, "vars": {}}
+assert fake.visible(state, "control") is state
+
+from dashhub.host import Host as RealHost  # noqa: E402
+
+real = RealHost({"disabled": ["weather"], "opted": []})
+real.discover()
+quiet = [p.id for p in real.plugins.values() if p.opt_in]
+assert {"hue", "elgato", "twitch", "youtube", "spotify", "homeassistant", "obs", "streamlabs"} <= set(quiet), quiet
+assert not any(real.enabled(real.plugins[i]) for i in quiet)
+assert real.enabled(real.plugins["media"]) and not real.enabled(real.plugins["weather"]) and real.enabled(real.plugins["flow"])
+for p in real.plugins.values():
+    shadowed = [a for a in ("id", "name", "icon", "description", "category", "presets", "settings", "widgets", "extends", "credits") if callable(getattr(p, a))]
+    assert not shadowed, (p.id, shadowed)
+real.opted.add("hue")
+assert real.enabled(real.plugins["hue"]) and not real.enabled(real.plugins["elgato"])
+
+if system_audio := real.plugins.get("windows"):
+    meta, mute_mic = system_audio.declared("action")["mic_mute"]
+    assert meta["active"] == "windows.mic_muted"
+    mock_endpoint = mock.Mock if os.name == "nt" else mock.AsyncMock
+    with mock.patch(f"{type(system_audio).__module__}.master_volume", mock_endpoint(return_value=(0.5, False))) as level:
+        asyncio.run(mute_mic())
+        assert level.call_args_list == [mock.call(microphone=True), mock.call(mute=True, microphone=True)]
+
+real.actions.update({"spotify.like": None, "media.toggle": None})
+media_player, spotify_player = {"type": "media.player"}, {"type": "spotify.player"}
+assert real.widget_may(media_player, "media.toggle") and real.widget_may(media_player, "spotify.like")
+assert real.widget_may(spotify_player, "spotify.like") and not real.widget_may(spotify_player, "media.toggle")
+
+seen = []
+real.notify_sink = seen.append
+media = real.plugins["media"]
+for n in range(32):
+    media.record("star", f"Event {n}", "body", banner=n == 31)
+feed = real.state["media_feed"]
+assert len(feed) == 30 and feed[-1]["title"] == "Event 31" and feed[0]["title"] == "Event 2" and feed[-1]["icon"] == "star"
+assert [item["title"] for item in seen] == ["Event 31"]
+
+from dashhub import i18n  # noqa: E402
+
+assert i18n.t("shared.player_pause", media.folder / "locales") == "Pause" and i18n.t("shared.player_pause") == "shared.player_pause"
+assert "shared.player_pause" in i18n.catalog(i18n.SHARED)
+
+print("core: ok")

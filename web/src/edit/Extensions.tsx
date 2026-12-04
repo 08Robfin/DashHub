@@ -11,8 +11,7 @@ const put = (id: string, body: unknown) => api("PUT", `/api/admin/plugin/${id}`,
 function Detail({ p }: { p: PluginInfo }) {
   const [draft, setDraft] = useState<Record<string, any>>(p.config ?? {});
   const [dirty, setDirty] = useState(false);
-  const widgets = p.widgets.length, presets = p.presets?.length ?? 0, controls = p.controls.length;
-  const actions = p.actions.filter((a) => !a.hidden).length;
+  const { widgets, presets, actions, controls } = p.adds;
   const provides = [
     widgets && (widgets > 1 ? t("editor.n_widgets", { n: widgets }) : t("editor.n_widget", { n: widgets })),
     presets && (presets > 1 ? t("editor.n_ready_made_items", { n: presets }) : t("editor.n_ready_made_item", { n: presets })),
@@ -29,16 +28,20 @@ function Detail({ p }: { p: PluginInfo }) {
         </div>
         {p.builtin ? <span class="tag">{t("editor.always_on")}</span> : <Switch checked={p.enabled} label={t("editor.turn_on_name", { name: p.name })} onChange={(on) => put(p.id, { enabled: on })} />}
       </header>
-      {p.enabled && p.status && <p class="plugin-status">{p.status}</p>}
-      <section>
+      {p.enabled ? p.status && <p class="plugin-status">{p.status}</p> : (
+        <div class="plugin-off">
+          <p>{provides.length ? t("editor.off_its_items_stay_hidden") : t("editor.off_it_does_nothing")}</p>
+          <button type="button" class="btn primary" onClick={() => put(p.id, { enabled: true })}>{t("editor.turn_on")}</button>
+        </div>
+      )}
+      <section class={p.enabled ? undefined : "ext-off"}>
         <h4>{t("editor.what_it_adds")}</h4>
         {provides.length ? <span class="chips">{provides.map((x) => <span key={x} class="chip static">{x}</span>)}</span>
           : <p class="hint">{t("editor.nothing_to_add_to_a_page")}</p>}
       </section>
       <section>
         <h4>{t("editor.settings")}</h4>
-        {!p.enabled ? <p class="hint">{t("editor.turn_on_the_extension_to_set")}</p>
-          : !(p.settings?.length) ? <p class="hint">{t("editor.this_extension_has_no_settings")}</p>
+        {!(p.settings?.length) ? <p class="hint">{t("editor.this_extension_has_no_settings")}</p>
           : (
             <>
               <Fields fields={p.settings!} values={draft} onChange={(patch) => { setDraft({ ...draft, ...patch }); setDirty(true); }} />
@@ -51,6 +54,15 @@ function Detail({ p }: { p: PluginInfo }) {
             </>
           )}
       </section>
+      {p.credits?.length ? (
+        <section>
+          <h4>{t("editor.credits")}</h4>
+          <p class="hint">{t("editor.this_extension_uses_data_from")}</p>
+          <span class="chips">
+            {p.credits.map((c) => <a key={c.url} class="chip" href={c.url} target="_blank" rel="noopener noreferrer">{c.name}</a>)}
+          </span>
+        </section>
+      ) : null}
       {p.id === "agents" && (
         <section>
           <h4>{t("hooks.agent_hooks")}</h4>

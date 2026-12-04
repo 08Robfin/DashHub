@@ -2,7 +2,8 @@ import { useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { paths, resolve } from "../core/logic";
-import { actionMeta, api, plugins, say, state, type Action, type Field, type Widget } from "../core/store";
+import { actionMeta, api, deck, plugins, say, state, type Action, type Field, type Widget } from "../core/store";
+import { saveAsSequence } from "./Sequences";
 import { Fields } from "./Fields";
 import { Select, Switch, type Option } from "./ui";
 
@@ -33,6 +34,7 @@ export function summarize(a: Action): string {
     const first = branchesOf(a).branches[0];
     return first ? `${t("logic.if")} ${first.conds.map(condText).join(first.join === "or" ? ` ${t("logic.or")} ` : ` ${t("logic.and")} `)}` : "";
   }
+  if (a.do === "flow.call") return deck.value?.sequences?.find((s) => s.id === a.sequence)?.name ?? t("sequences.sequence_missing");
   if (a.do === "flow.repeat") {
     const k = (a.actions ?? []).length;
     return t(k === 1 ? "logic.n_times_1_action" : "logic.n_times_k_actions", { n: a.times ?? 2, k });
@@ -45,7 +47,7 @@ export function summarize(a: Action): string {
       const v = a[f.key];
       if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) return "";
       if (f.kind === "bool") return v ? f.label : "";
-      if (f.kind === "select") return f.choices?.find(([k]) => String(k) === String(v))?.[1] ?? show(v);
+      if (f.kind === "select" || f.kind === "variant") return f.choices?.find(([k]) => String(k) === String(v))?.[1] ?? show(v);
       if (f.kind === "keys") return String(v).split("+").join(" + ");
       if (f.kind === "app" || f.kind === "path") return String(v).split(/[\\/]/).pop() ?? "";
       return show(v);
@@ -57,7 +59,8 @@ export function summarize(a: Action): string {
 
 let dragging: { list: object; index: number } | null = null;
 
-export function ActionList({ actions, onChange, nested }: { actions: Action[]; onChange: (v: Action[]) => void; nested?: boolean }) {
+export function ActionList({ actions, onChange, nested, inSequence }: { actions: Action[]; onChange: (v: Action[]) => void; nested?: boolean; inSequence?: string }) {
+  const [naming, setNaming] = useState<string | null>(null);
   const list = useRef({}).current; 
   const [over, setOver] = useState<number | null>(null);
   const [fresh, setFresh] = useState<number | null>(null);
@@ -101,7 +104,17 @@ export function ActionList({ actions, onChange, nested }: { actions: Action[]; o
             say(out.errors?.length ? out.errors[0] : t("editor.actions_ran_on_the_pc"));
           }}><Icon name="play" size={14} />{t("editor.try_it")}</button>
         )}
+        {!nested && !inSequence && actions.length > 0 && !(actions.length === 1 && actions[0].do === "flow.call") && naming === null && (
+          <button type="button" class="btn ghost" onClick={() => setNaming("")}><Icon name="copy" size={14} />{t("sequences.save_as_sequence")}</button>
+        )}
       </div>
+      {naming !== null && (
+        <form class="row seq-name" onSubmit={(e) => { e.preventDefault(); onChange(saveAsSequence(naming, actions)); setNaming(null); say(t("sequences.saved_reuse_it")); }}>
+          <input autofocus value={naming} placeholder={t("sequences.sequence_name")} aria-label={t("sequences.sequence_name")} onInput={(e) => setNaming(e.currentTarget.value)} />
+          <button type="submit" class="btn" disabled={!naming.trim()}>{t("sequences.save")}</button>
+          <button type="button" class="btn ghost" onClick={() => setNaming(null)}>{t("profiles.cancel")}</button>
+        </form>
+      )}
     </div>
   );
 }
@@ -142,11 +155,12 @@ function ActionCard({ a, startOpen, over, onChange, onRemove, onDragStart, onDra
           onDragStart={(e) => { e.dataTransfer?.setData("text/plain", a.do); onDragStart(); }} onDragEnd={onDragEnd}>
           <Icon name="grip" size={16} />
         </span>
-        <Switch checked={!a.off} label={t("logic.action_on")} onChange={(on) => onChange({ ...a, off: on ? undefined : true })} />
+        <Switch checked={!a.off} label={t("logic.action_on")} onChange={(on) => onChange({ ...a, off: on ? undefined : true, review: on ? undefined : a.review })} />
         <button type="button" class="act-main" aria-expanded={open} disabled={!body} onClick={() => setOpen(!open)}>
           <Icon name={meta?.icon ?? "alert"} size={16} />
           <span class="act-name" title={meta?.label}>{meta?.label ?? t("editor.action_unavailable_id", { id: a.do })}</span>
-          <span class="act-sum" title={sum}>{sum}</span>
+          {a.review ? <span class="act-review" title={t("sequences.imported_review_hint")}>{t("sequences.imported_check_it")}</span>
+            : <span class="act-sum" title={sum}>{sum}</span>}
           {body && <span class={`act-chev${open ? " open" : ""}`}><Icon name="chevron-right" size={14} /></span>}
         </button>
         <button type="button" class={`mini act-notebtn${noting ? " on" : ""}`} aria-label={t("logic.note")} title={t("logic.note")} aria-pressed={noting}

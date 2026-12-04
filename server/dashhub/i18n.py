@@ -3,11 +3,12 @@ import os
 import sys
 from pathlib import Path
 
-from .paths import read_json
+from .paths import PLUGINS, read_json
 
 SOURCE = "en"
 LANGUAGES = {"en": "English", "fr": "Français"}
 CORE = Path(__file__).resolve().parent / "locales"
+SHARED = PLUGINS / "_shared" / "locales"
 
 _lang = SOURCE
 _catalogs = {}
@@ -59,7 +60,7 @@ def catalog(folder=None):
 def t(text, folder=None, **values):
     if not isinstance(text, str) or not text:
         return text
-    out = catalog(folder).get(text) or (catalog().get(text) if folder else None) or text
+    out = catalog(folder).get(text) or (folder and (catalog(SHARED).get(text) or catalog().get(text))) or text
     return out.format(**values) if values else out
 
 

@@ -1,0 +1,77 @@
+"""Lyricsfile parsing: both indent styles, and word ends filled in when lrclib leaves them out.
+
+Run: python plugins/media/test_lyrics.py
+"""
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parents[1] / "server"), str(HERE.parent)]
+
+from media.plugin import parse_lrc, parse_lyricsfile, parse_ttml  # noqa: E402
+
+# lrclib style: sequences not indented, words without end_ms.
+LRCLIB = """version: '1.0'
+metadata:
+  title: T
+  artist: A
+lines:
+- text: We're no strangers
+  start_ms: 19220
+  end_ms: 21504
+  words:
+  - text: 'We''re '
+    start_ms: 19220
+  - text: 'no '
+    start_ms: 19485
+  - text: strangers
+    start_ms: 19665
+- text: Next
+  start_ms: 23000
+  words:
+  - text: Next
+    start_ms: 23000
+"""
+
+# Spec style: indented sequences, explicit end_ms, a plain block that must be ignored.
+SPEC = """version: '1.0'
+metadata:
+  title: 'T'
+  artist: 'A'
+lines:
+  - text: 'Hello world'
+    start_ms: 1000
+    end_ms: 2000
+    words:
+      - text: 'Hello '
+        start_ms: 1000
+        end_ms: 1400
+      - text: 'world'
+        start_ms: 1400
+plain: |
+  - text: not a line
+"""
+
+assert parse_lyricsfile(LRCLIB) == [
+    [19.22, "We're no strangers", [[19.22, 19.485, "We're "], [19.485, 19.665, "no "], [19.665, 21.504, "strangers"]]],
+    [23.0, "Next", [[23.0, 26.0, "Next"]]],
+]
+assert parse_lyricsfile(SPEC) == [[1.0, "Hello world", [[1.0, 1.4, "Hello "], [1.4, 2.0, "world"]]]]
+
+# Apple-style TTML as lrc.red and Unison send it: syllables, a background vocal, a second singer, a line-only paragraph.
+TTML = """<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata"><body><div>
+<p begin="1:02.5" end="1:04.0" ttm:agent="v1"><span begin="1:02.5" end="1:03.0">No</span><span begin="1:03.0" end="1:03.5">thing</span> <span ttm:role="x-bg"><span begin="1:03.5" end="1:04.0">(oh)</span></span></p>
+<p begin="70s" end="71s" ttm:agent="v2"><span begin="70s" end="71s">Hi</span></p>
+<p begin="72.000" end="74.000" ttm:agent="v1000">Line only</p>
+</div></body></tt>"""
+
+assert parse_ttml(TTML) == [
+    [62.5, "Nothing (oh)", [[62.5, 63.0, "No"], [63.0, 63.5, "thing "], [63.5, 64.0, "(oh)", 1]]],
+    [70.0, "Hi", [[70.0, 71.0, "Hi"]], 1],
+    [72.0, "Line only", []],
+]
+
+# LRC: one line sung twice, enhanced word tags stripped.
+assert parse_lrc("[ar:x]\n[00:01.50][01:00.00]Chorus\n[00:30.00]<00:30.00>Two <00:30.50>words") == [
+    [1.5, "Chorus", []], [30.0, "Two words", []], [60.0, "Chorus", []]]
+print("ok")

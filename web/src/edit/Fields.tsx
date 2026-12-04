@@ -1,4 +1,5 @@
 import { signal } from "@preact/signals";
+import type { ComponentChildren } from "preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon, ICONS } from "../core/icons";
@@ -12,6 +13,13 @@ type Change = (patch: Values) => void;
 type App = { name: string; path: string; process: string; title?: string; exe?: string };
 
 const userIcons = signal<string[] | null>(null);
+
+const appIconUrl = (path = "", process = "", name = "") =>
+  `/api/admin/app-icon?${new URLSearchParams({ path, process, ...(name ? { name } : {}) })}`;
+
+// Only https:// becomes a link, so example addresses like http://localhost stay plain text.
+const linked = (text: string) => text.split(/(https:\/\/\S*[^\s.,;:)])/).map((part, i) =>
+  i % 2 ? <a key={i} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : part);
 
 const ops = (): [string, string][] => [
   ["true", t("editor.is_true")], ["false", t("editor.is_false")], ["==", t("editor.equals")], ["!=", t("editor.is_not")],
@@ -51,7 +59,7 @@ function AppBadge({ exe, name, process }: { exe?: string; name: string; process?
   return (
     <span class="app-badge">
       {((exe && /\.(exe|desktop)$/i.test(exe)) || process) && !failed
-        ? <img src={`/api/admin/app-icon?path=${encodeURIComponent(exe ?? "")}&process=${encodeURIComponent(process ?? "")}`} width={24} height={24} alt="" loading="lazy" onError={() => setFailed(true)} />
+        ? <img src={appIconUrl(exe, process)} width={24} height={24} alt="" loading="lazy" onError={() => setFailed(true)} />
         : name ? name.slice(0, 1).toUpperCase() : <Icon name="app" size={16} />}
     </span>
   );
@@ -100,6 +108,9 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
       break;
     case "select":
       control = <Select id={id} value={String(value ?? "")} options={toOptions(f.choices)} onChange={set} />;
+      break;
+    case "variant":
+      control = <VariantField label={f.label} value={String(value ?? "")} choices={f.choices ?? []} set={set} />;
       break;
     case "bgcolor":
       control = <ColorField value={value ?? ""} set={set} colors={f.source === "on" ? ON_COLORS : TILE_COLORS} label={f.label} />;
@@ -178,9 +189,27 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
   }
   return (
     <div class="field">
-      <label class="label" for={id}>{f.label}</label>
+      {f.kind === "variant" ? <span class="label">{f.label}</span> : <label class="label" for={id}>{f.label}</label>}
       {control}
-      {f.help && <span class="hint">{f.help}</span>}
+      {f.help && <span class="hint">{linked(f.help)}</span>}
+    </div>
+  );
+}
+
+// A widget's look, as cards. A choice written "Name: what it does" shows the name with the rest below it.
+function VariantField({ label, value, choices, set }: { label: string; value: string; choices: [any, string][]; set: (v: string) => void }) {
+  return (
+    <div class="variants" role="group" aria-label={label}>
+      {choices.map(([v, text]) => {
+        const [name, ...rest] = text.split(": ");
+        const on = String(v) === value;
+        return (
+          <button type="button" key={v} class={`variant${on ? " on" : ""}`} aria-pressed={on} onClick={() => set(String(v))}>
+            <span class="variant-name">{name}</span>
+            {rest.length > 0 && <span class="variant-sub">{rest.join(": ")}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -326,14 +355,56 @@ function KeysField({ id, value, set }: { id: string; value: string; set: (v: str
   );
 }
 
+type AppTab = "running" | "installed";
+
+function AppPicker({ value, open = true, initialTab = "running", onPick, onClose, footer, busy, error }: {
+  value?: string; open?: boolean; initialTab?: AppTab; onPick: (app: App) => void; onClose: () => void;
+  footer?: ComponentChildren; busy?: boolean; error?: string;
+}) {
+  const [apps, setApps] = useState<{ running: App[]; installed: App[] } | null>(null);
+  const [tab, setTab] = useState<AppTab>(initialTab);
+  const [query, setQuery] = useState("");
+  const [loadError, setLoadError] = useState("");
+  useEffect(() => {
+    if (!open) return;
+    api<{ running: App[]; installed: App[] }>("GET", "/api/admin/apps")
+      .then((found) => { setApps(found); setLoadError(""); })
+      .catch((e) => setLoadError(e.message));
+  }, [open]);
+  if (!open) return null;
+  const q = query.trim().toLowerCase();
+  const list = (apps?.[tab] ?? []).filter((a) => !q || `${a.name} ${a.title ?? ""} ${a.process}`.toLowerCase().includes(q));
+  return (
+    <Modal title={t("editor.choose_an_app")} onClose={onClose} footer={footer}>
+      <div class="segmented" role="tablist">
+        {([["running", t("editor.open")], ["installed", t("editor.installed")]] as const).map(([id, label]) => (
+          <button type="button" key={id} role="tab" aria-selected={tab === id} class={tab === id ? "on" : ""} onClick={() => setTab(id)}>
+            {label}{apps && <span class="count">{apps[id].length}</span>}
+          </button>
+        ))}
+      </div>
+      <input class="search" autofocus placeholder={t("editor.search_apps")} aria-label={t("editor.search_apps")} value={query} onInput={(e) => setQuery(e.currentTarget.value)}
+        onKeyDown={(e) => !busy && !e.isComposing && e.key === "Enter" && list[0] && onPick(list[0])} />
+      {(error || loadError) && <p class="hint warn" role="alert">{error || loadError}</p>}
+      {busy && <p class="hint" role="status">{t("editor.loading")}</p>}
+      <ul class="picklist">
+        {!apps && !loadError && <li class="pick-empty">{t("editor.looking_for_apps")}</li>}
+        {list.map((a) => (
+          <li key={a.path}>
+            <button type="button" class={`pickrow${a.path === value ? " on" : ""}`} disabled={busy} onClick={() => onPick(a)}>
+              <AppBadge exe={a.exe || a.path} name={a.name} process={a.process} />
+              <span class="picker-text"><span>{a.name}</span><span class="picker-sub">{a.title || a.process}</span></span>
+            </button>
+          </li>
+        ))}
+        {apps && !list.length && <li class="pick-empty">{t(q || tab === "installed" ? "editor.no_app_matches" : "editor.no_apps_are_open_right_now")}</li>}
+      </ul>
+    </Modal>
+  );
+}
+
 function AppField({ value, process, onChange }: { value: string; process: string; onChange: Change }) {
   const [open, setOpen] = useState(false);
-  const [apps, setApps] = useState<{ running: App[]; installed: App[] } | null>(null);
-  const [tab, setTab] = useState<"running" | "installed">("running");
-  const [query, setQuery] = useState("");
-  useEffect(() => {
-    if (open) api("GET", "/api/admin/apps").then(setApps).catch((e) => say(e.message));
-  }, [open]);
   const pick = (app: Pick<App, "path" | "process">) => {
     onChange({ path: app.path, process: app.process, args: "" });
     setOpen(false);
@@ -342,8 +413,6 @@ function AppField({ value, process, onChange }: { value: string; process: string
     const out = await api("POST", "/api/admin/browse").catch((e) => (say(e.message), null));
     if (out?.path) pick(out);
   };
-  const q = query.trim().toLowerCase();
-  const list = (apps?.[tab] ?? []).filter((a) => !q || `${a.name} ${a.title ?? ""} ${a.process}`.toLowerCase().includes(q));
   const name = (process || value.split(/[\\/]/).pop() || "").replace(/\.(exe|lnk)$/i, "");
   return (
     <>
@@ -352,35 +421,11 @@ function AppField({ value, process, onChange }: { value: string; process: string
         <span class="picker-text"><span>{name || t("editor.choose_an_app")}</span></span>
         <Icon name="chevron-right" size={14} />
       </button>
-      {open && (
-        <Modal title={t("editor.choose_an_app")} onClose={() => setOpen(false)}
-          footer={<>
-            <span class="hint">{t("editor.cant_find_your_app")}</span>
-            <button type="button" class="btn" onClick={browse}><Icon name="folder" size={16} />{t("editor.browse_this_pc")}</button>
-          </>}>
-          <div class="segmented" role="tablist">
-            {([["running", t("editor.open")], ["installed", t("editor.installed")]] as const).map(([id, label]) => (
-              <button type="button" key={id} role="tab" aria-selected={tab === id} class={tab === id ? "on" : ""} onClick={() => setTab(id)}>
-                {label}{apps && <span class="count">{apps[id].length}</span>}
-              </button>
-            ))}
-          </div>
-          <input class="search" autofocus placeholder={t("editor.search_apps")} aria-label={t("editor.search_apps")} value={query} onInput={(e) => setQuery(e.currentTarget.value)}
-            onKeyDown={(e) => e.key === "Enter" && list[0] && pick(list[0])} />
-          <ul class="picklist">
-            {!apps && <li class="pick-empty">{t("editor.looking_for_apps")}</li>}
-            {list.map((a) => (
-              <li key={a.path}>
-                <button type="button" class={`pickrow${a.path === value ? " on" : ""}`} onClick={() => pick(a)}>
-                  <AppBadge exe={a.exe} name={a.name} />
-                  <span class="picker-text"><span>{a.name}</span><span class="picker-sub">{a.title || a.process}</span></span>
-                </button>
-              </li>
-            ))}
-            {apps && !list.length && <li class="pick-empty">{q ? t("editor.no_app_matches") : t("editor.no_apps_are_open_right_now")}</li>}
-          </ul>
-        </Modal>
-      )}
+      <AppPicker open={open} value={value} onPick={pick} onClose={() => setOpen(false)}
+        footer={<>
+          <span class="hint">{t("editor.cant_find_your_app")}</span>
+          <button type="button" class="btn" onClick={browse}><Icon name="folder" size={16} />{t("editor.browse_this_pc")}</button>
+        </>} />
     </>
   );
 }
@@ -434,42 +479,85 @@ function ProcessField({ value, set }: { value: string; set: (v: string) => void 
 }
 
 function IconField({ value, set }: { value: string; set: (v: string) => void }) {
-  const [open, setOpen] = useState(false);
+  const [picker, setPicker] = useState<"icons" | "apps" | null>(null);
   const [query, setQuery] = useState("");
+  const [savingApp, setSavingApp] = useState(false);
+  const [appError, setAppError] = useState("");
   const file = useRef<HTMLInputElement>(null);
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
-    if (open && !userIcons.value) api("GET", "/api/admin/icons").then((l) => (userIcons.value = l)).catch(() => (userIcons.value = []));
-  }, [open]);
+    if (picker === "icons" && !userIcons.value) api("GET", "/api/admin/icons").then((l) => (userIcons.value = l)).catch(() => (userIcons.value = []));
+  }, [picker]);
   const pick = (name: string) => {
     set(name);
-    setOpen(false);
+    setPicker(null);
+  };
+  const addImage = (name: string) => {
+    userIcons.value = [...new Set([...(userIcons.value ?? []), name])];
+    pick(`img:${name}`);
   };
   const upload = async (f: File) => {
     try {
       const res = await fetch(`/api/admin/icon?name=${encodeURIComponent(f.name)}`, { method: "POST", body: f });
       if (!res.ok) throw new Error(await res.text());
       const { name } = await res.json();
-      userIcons.value = [...new Set([...(userIcons.value ?? []), name])];
-      pick(`img:${name}`);
+      addImage(name);
     } catch (e) {
       say((e as Error).message);
+    }
+  };
+  const backToIcons = () => {
+    request.current?.abort();
+    request.current = null;
+    setSavingApp(false);
+    setAppError("");
+    setPicker("icons");
+  };
+  const useAppIcon = async (app: App) => {
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setSavingApp(true);
+    setAppError("");
+    try {
+      const res = await fetch(appIconUrl(app.exe || app.path, app.process, app.name), { method: "POST", signal: controller.signal });
+      if (!res.ok) throw new Error(res.status === 404 ? t("editor.app_icon_unavailable") : await res.text());
+      const { name } = await res.json();
+      if (!controller.signal.aborted) addImage(name);
+    } catch (e) {
+      if (!controller.signal.aborted) setAppError((e as Error).message);
+    } finally {
+      if (request.current === controller) {
+        request.current = null;
+        setSavingApp(false);
+      }
     }
   };
   const names = Object.keys(ICONS).filter((n) => n.includes(query.trim().toLowerCase()));
   return (
     <>
-      <button type="button" class="picker" onClick={() => setOpen(true)}>
+      <button type="button" class="picker" onClick={() => setPicker("icons")}>
         <span class="app-badge">{value ? <Icon name={value} size={18} /> : null}</span>
         <span class="picker-text"><span>{value ? (value.startsWith("img:") ? value.slice(4) : value) : t("editor.no_icon")}</span></span>
         <Icon name="chevron-right" size={14} />
       </button>
-      {open && (
-        <Modal title={t("editor.choose_an_icon")} onClose={() => setOpen(false)}
-          footer={<>
+      {picker === "apps" && (
+        <AppPicker initialTab="installed" onPick={useAppIcon} onClose={backToIcons} busy={savingApp} error={appError}
+          footer={<button type="button" class="btn" onClick={backToIcons}>{t("hub.back")}</button>} />
+      )}
+      {picker === "icons" && (
+        <Modal title={t("editor.choose_an_icon")} onClose={() => setPicker(null)}
+          footer={<div class="row wrap end">
             <button type="button" class="btn ghost" onClick={() => pick("")}>{t("editor.no_icon")}</button>
-            <button type="button" class="btn" onClick={() => file.current?.click()}><Icon name="image" size={16} />{t("editor.import_an_image")}</button>
+            <div class="row wrap end">
+              <button type="button" class="btn" onClick={() => file.current?.click()}><Icon name="image" size={16} />{t("editor.import_an_image")}</button>
+              <button type="button" class="btn" style={{ whiteSpace: "normal", maxWidth: "100%" }} onClick={() => setPicker("apps")}>
+                <Icon name="app" size={16} />{t("editor.use_a_program_icon")}
+              </button>
+            </div>
             <input ref={file} type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.svg" hidden onChange={(e) => e.currentTarget.files?.[0] && upload(e.currentTarget.files[0])} />
-          </>}>
+          </div>}>
           <input class="search" autofocus placeholder={t("editor.search_icons_for_example_mic_play")} aria-label={t("editor.search_icons")} value={query}
             onInput={(e) => setQuery(e.currentTarget.value)} />
           {(userIcons.value?.length ?? 0) > 0 && !query && (

@@ -6,8 +6,9 @@ import { test } from "../core/logic";
 import { TEXT_SIZES, widgetFor } from "../core/registry";
 import { Approval } from "../widgets/Approval";
 import { LinkLayer } from "./Link";
+import { activeProfile, follow, pick } from "../core/profiles";
 import {
-  ambient, banner, closeSheet, deck, editing, goToPage, online, pageIndex, sheet, state, toast,
+  access, ambient, banner, closeSheet, effectiveProfile, enabledPlugins, openSheet, profileChoice, say, shownPages, deck, editing, goToPage, online, pageIndex, sheet, state, toast,
   type Deck as DeckConfig, type Page, type Widget,
 } from "../core/store";
 
@@ -47,6 +48,7 @@ export function arrange(widgets: Widget[], shown: (w: Widget) => boolean): Map<s
 }
 
 export function isShown(w: Widget) {
+  if (!editing.value && w.requires && !enabledPlugins.value.has(w.requires)) return false;
   const rule = w.showWhen;
   return !rule?.path || test(state.value, rule.path, rule.op ?? "true", rule.value);
 }
@@ -184,6 +186,91 @@ function Banner() {
   );
 }
 
+const foreground = () => ({ app: String(state.value.system?.focus ?? ""), fullscreen: state.value.system?.fullscreen as boolean | undefined });
+
+function ProfileSheet() {
+  const d = deck.value!;
+  const choice = profileChoice.value;
+  const active = effectiveProfile.value;
+  const choose = (id: string | null) => {
+    profileChoice.value = pick(choice, id, foreground());
+    pageIndex.value = 0;
+    closeSheet();
+  };
+  const toggleLock = () => (profileChoice.value = choice.locked
+    ? { ...choice, locked: false, dismissed: undefined }
+    : { ...pick(choice, active), locked: true });
+  const toggleFollow = () => {
+    profileChoice.value = { ...choice, follow: !choice.follow, automatic: undefined, dismissed: undefined };
+    if (active !== effectiveProfile.value) pageIndex.value = 0;
+  };
+  return (
+    <div class="sheet-body">
+      <h2 class="sheet-title">{t("hub.profiles")}</h2>
+      <p class="sheet-sub">{t("hub.this_screen_shows")}</p>
+      <div class="pf-keys" role="group" aria-label={t("hub.profiles")}>
+        <button type="button" class={`pf-key${active ? "" : " on"}`} aria-pressed={!active} onClick={() => choose(null)}>
+          <Icon name="grid" size={26} /><span>{t("hub.all_pages")}</span>
+        </button>
+        {(d.profiles ?? []).map((p) => (
+          <button type="button" key={p.id} class={`pf-key${active === p.id ? " on" : ""}`} aria-pressed={active === p.id} onClick={() => choose(p.id)}>
+            <Icon name={p.icon} size={26} /><span>{p.name}</span>
+          </button>
+        ))}
+      </div>
+      <div class="pf-keys pf-options">
+        <button type="button" class={`pf-key${choice.locked ? " on" : ""}`} aria-pressed={choice.locked} onClick={toggleLock}>
+          <Icon name="lock" size={22} /><span>{t("hub.keep_this_profile")}</span>
+        </button>
+        <button type="button" class={`pf-key${choice.follow ? " on" : ""}`} aria-pressed={choice.follow} disabled={choice.locked} onClick={toggleFollow}>
+          <Icon name="app" size={22} /><span>{t("hub.follow_the_app_in_front")}</span>
+        </button>
+      </div>
+      <p class="sheet-sub">{choice.locked ? t("hub.locked_this_screen_stays_on") : choice.follow ? t("hub.following_switches_when_you_bring") : t("hub.each_screen_keeps_its_own")}</p>
+    </div>
+  );
+}
+
+/** Switch profile with the app in front of the PC, never while the screen is touched, a sheet is open or an agent waits. */
+function useFollow() {
+  const touched = useRef(0);
+  useEffect(() => {
+    let seen = "";
+    let launches: Record<string, number> | undefined;
+    const pending = new Set<string>();
+    const touch = () => (touched.current = Date.now());
+    window.addEventListener("pointerdown", touch, true);
+    const id = setInterval(() => {
+      const d = deck.value, choice = profileChoice.value;
+      if (!d?.profiles?.length || editing.value || !online.value) return;
+      const busy = Date.now() - touched.current < 5000 || !!sheet.value || !!banner.value?.approval_id || (state.value.agents?.attention ?? 0) > 0;
+      const current = state.value.system?.profile_launches as Record<string, number> | undefined;
+      if (current) {
+        if (launches) {
+          for (const [app, event] of Object.entries(current)) if (event && launches[app] !== event) pending.add(app);
+        }
+        launches = current;
+      }
+      if (!choice.follow || choice.locked) pending.clear();
+      const front = foreground();
+      const sample = JSON.stringify(front);
+      const steady = sample === seen;
+      seen = sample;
+      if (!steady) return;
+      const next = follow(d.profiles, { ...front, started: [...pending] }, choice, busy);
+      if (!busy) pending.clear();
+      if (next !== choice) {
+        if (activeProfile(d.profiles, next, d.defaultProfile) !== effectiveProfile.value) pageIndex.value = 0;
+        profileChoice.value = next;
+      }
+    }, 1500);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("pointerdown", touch, true);
+    };
+  }, []);
+}
+
 function SheetLayer() {
   const current = sheet.value;
   const last = useRef(current);
@@ -212,6 +299,7 @@ export function Deck() {
   const swipe = useRef<{ x: number; y: number; on: boolean } | null>(null);
   useTheme(d);
   const dim = useIdle(d?.idle.seconds ?? 0, !editing.value);
+  useFollow();
   const [intro, setIntro] = useState(true);
   useEffect(() => {
     const id = setTimeout(() => setIntro(false), INTRO_MS);
@@ -219,7 +307,9 @@ export function Deck() {
   }, []);
   if (!d || intro) return <Boot text={t("hub.connecting_to_pc")} />;
 
-  const count = d.pages.length;
+  const pages = shownPages.value;
+  const count = pages.length;
+  const profile = d.profiles?.find((p) => p.id === effectiveProfile.value);
   const index = Math.min(pageIndex.value, count - 1);
   const shift = (dx: number, animate: boolean) => {
     const el = track.current;
@@ -231,12 +321,30 @@ export function Deck() {
   return (
     <div class="deck deck-enter">
       <nav class="rail" aria-label={t("editor.pages")}>
-        {d.pages.map((p, i) => (
+        {(d.profiles?.length ?? 0) > 0 && (
+          <button type="button" class={`rail-btn rail-profile${profileChoice.value.locked ? " locked" : ""}`}
+            aria-label={t("hub.profile_name", { name: profile?.name ?? t("hub.all_pages") })} title={profile?.name ?? t("hub.all_pages")}
+            onClick={() => openSheet(ProfileSheet)}>
+            <Icon name={profile?.icon ?? "layers"} size={22} />
+          </button>
+        )}
+        {pages.map((p, i) => (
           <button key={p.id} class={`rail-btn${i === index ? " on" : ""}`} aria-label={p.name} aria-current={i === index ? "page" : undefined}
             onClick={() => goToPage(i)}>
             <Icon name={p.icon} size={24} />
           </button>
         ))}
+        {access.value === "admin" && (
+          <a class="rail-btn rail-editor" href="/edit" aria-label={t("setup.open_the_editor")} title={t("setup.open_the_editor")}>
+            <Icon name="settings" size={22} />
+          </a>
+        )}
+        {access.value === "view" && (
+          <button type="button" class="rail-btn rail-view" aria-label={t("hub.view_only_screen")} title={t("hub.view_only_screen")}
+            onClick={() => say(t("hub.this_screen_can_only_view"))}>
+            <Icon name="lock" size={20} />
+          </button>
+        )}
         {!online.value && (
           <span class="rail-off" title={t("hub.lost_connection_to_pc")}>
             <Icon name="alert" size={20} />
@@ -269,7 +377,7 @@ export function Deck() {
         }}
       >
         <div class="track" ref={track} style={{ transform: `translateX(${-index * 100}%)` }}>
-          {d.pages.map((p, i) => (
+          {pages.map((p, i) => (
             <section key={p.id} class="page" aria-label={p.name} aria-hidden={i !== index} inert={i !== index || Boolean(sheet.value)}>
               <PageGrid page={p} />
             </section>

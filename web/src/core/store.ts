@@ -1,7 +1,8 @@
-import { computed, signal } from "@preact/signals";
+import { computed, effect, signal } from "@preact/signals";
 import type { ComponentType } from "preact";
 import { setLanguage, t } from "./i18n";
 import type { Cond, State } from "./logic";
+import { activeProfile, pagesOf, restoreChoice, START, type Choice, type Profile } from "./profiles";
 
 export type Action = { do: string; [key: string]: any };
 export type Rule = {
@@ -9,8 +10,12 @@ export type Rule = {
   label?: string; icon?: string; color?: string; active?: boolean;
 };
 export type Widget = { id: string; type: string; x: number; y: number; w: number; h: number; [key: string]: any };
-export type Page = { id: string; name: string; icon: string; cols: number; rows: number; widgets: Widget[] };
-export type Deck = { theme: { accent: string }; idle: { seconds: number; level: number }; pages: Page[] };
+export type Page = { id: string; name: string; icon: string; cols: number; rows: number; widgets: Widget[]; requires?: string };
+export type Sequence = { id: string; name: string; actions: Action[] };
+export type Deck = {
+  theme: { accent: string }; idle: { seconds: number; level: number }; pages: Page[];
+  profiles?: Profile[]; defaultProfile?: string; sequences?: Sequence[]; automations?: any[];
+};
 export type Field = { key: string; label: string; kind: string; default?: any; choices?: [any, string][]; help?: string; source?: string; url?: string; advanced?: boolean; quick?: boolean; multi?: boolean;
   choicesFrom?: (state: any, current: any[]) => [any, string][] };
 export type Meta = { id: string; label: string; fields: Field[]; icon?: string; active?: string; value?: string; muted?: string; tap?: string; short?: string; hidden?: boolean };
@@ -20,6 +25,8 @@ export type PluginInfo = {
   id: string; name: string; icon: string; description: string; category: string; builtin: boolean; enabled: boolean; status: string | null;
   actions: Meta[]; controls: Meta[]; widgets: WidgetMeta[]; presets: Preset[]; script: string | null; style: string | null;
   settings?: Field[]; config?: Record<string, any>; secrets_set?: string[]; strings?: Record<string, string>;
+  credits?: { name: string; url: string }[];
+  adds: { widgets: number; presets: number; actions: number; controls: number };
 };
 export type Notif = { id: string | number; app: string; title: string; body: string; time: number; sticky?: boolean; approval_id?: string };
 export type Sheet = { component: ComponentType<any>; props: Record<string, any> };
@@ -31,9 +38,37 @@ export const online = signal(false);
 export const banner = signal<Notif | null>(null);
 export const toast = signal<string | null>(null);
 export const pageIndex = signal(0);
+
+const CHOICE_KEY = "dashhub.profile";
+function savedChoice(): Choice {
+  try {
+    return restoreChoice(JSON.parse(localStorage.getItem(CHOICE_KEY) ?? "{}"));
+  } catch {
+    return START;
+  }
+}
+/** This screen's profile, kept in its own browser: each screen picks its own. */
+export const profileChoice = signal<Choice>(typeof localStorage === "undefined" ? START : savedChoice());
+if (typeof localStorage !== "undefined") effect(() => {
+  const { active, manual, locked, follow } = profileChoice.value;
+  localStorage.setItem(CHOICE_KEY, JSON.stringify({ version: 2, active, manual, locked, follow }));
+});
+export const effectiveProfile = computed(() => activeProfile(deck.value?.profiles ?? [], profileChoice.value, deck.value?.defaultProfile));
+export const enabledPlugins = computed(() => new Set(plugins.value.filter((p) => p.enabled).map((p) => p.id)));
+/** The pages this screen shows: its profile's, or all of them (always all in the editor). */
+export const shownPages = computed(() => {
+  const d = deck.value;
+  if (!d) return [];
+  if (editing.value) return d.pages;
+  const enabled = enabledPlugins.value;
+  const pages = d.pages.filter((p) => !p.requires || enabled.has(p.requires));
+  return pagesOf(pages.length ? pages : d.pages, d.profiles ?? [], effectiveProfile.value);
+});
 export const editing = signal(false);
 export const sheet = signal<Sheet | null>(null);
 export const ambient = signal<string | null>(null);
+/** What this screen may do: the PC itself is "admin", a Cast device or allowed device "control" or "view". */
+export const access = signal<"admin" | "control" | "view">("control");
 
 export function openSheet(component: ComponentType<any>, props: Record<string, any> = {}) {
   if (!editing.value) sheet.value = { component, props };
@@ -77,7 +112,7 @@ export async function send(url: string, body?: unknown) {
 }
 
 export function goToPage(target: string | number) {
-  const pages = deck.value?.pages ?? [];
+  const pages = shownPages.value;
   if (!pages.length) return;
   let index = typeof target === "number" ? target : pages.findIndex((p) => p.id === target);
   if (target === "next") index = (pageIndex.value + 1) % pages.length;
@@ -88,31 +123,29 @@ export function goToPage(target: string | number) {
 const loaded = new Set<string>();
 
 export async function loadPlugins() {
-  const data = await api<{ plugins: PluginInfo[]; lang: string; access?: string }>("GET", "/api/manifest");
+  const data = await api<{ plugins: PluginInfo[]; lang: string; access?: string; strings?: Record<string, string>; shared?: string[] }>("GET", "/api/manifest");
   viewOnly = data.access === "view";
+  access.value = (data.access as typeof access.value) ?? "control";
   document.documentElement.toggleAttribute("data-view-only", viewOnly);
-  setLanguage(data.lang, Object.assign({}, ...data.plugins.map((p) => p.strings ?? {})));
-  await Promise.all(
-    data.plugins.map(async (p) => {
-      if (p.style && !loaded.has(p.style)) {
-        loaded.add(p.style);
-        document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: p.style }));
-      }
-      if (p.script && !loaded.has(p.script)) {
-        loaded.add(p.script);
-        try {
-          await import(/* @vite-ignore */ p.script);
-        } catch (e) {
-          console.error(`Extension ${p.id}: widget.js failed to load`, e);
-        }
-      }
-    }),
-  );
+  setLanguage(data.lang, Object.assign({}, data.strings, ...data.plugins.map((p) => p.strings ?? {})));
+  const load = async (url: string | null | undefined, from: string) => {
+    if (!url || loaded.has(url)) return;
+    loaded.add(url);
+    if (/\.css(\?|$)/.test(url)) return void document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: url }));
+    try {
+      await import(/* @vite-ignore */ url);
+    } catch (e) {
+      console.error(`${from}: ${url} failed to load`, e);
+    }
+  };
+  await Promise.all((data.shared ?? []).map((url) => load(url, "Shared code")));
+  await Promise.all(data.plugins.flatMap((p) => [load(p.style, `Extension ${p.id}`), load(p.script, `Extension ${p.id}`)]));
   plugins.value = data.plugins;
 }
 
-let skew = 0;
-export const now = () => Date.now() / 1000 + skew;
+// Measure elapsed time on the screen even if its system clock is adjusted.
+let clockOffset = (Date.now() - performance.now()) / 1000;
+export const now = () => performance.now() / 1000 + clockOffset;
 
 export const link = signal<"up" | "down" | "sleep">("up");
 export const cycle = signal(0);
@@ -153,7 +186,7 @@ export function goToSleep() {
 
 export function connect() {
   const source = new EventSource("/api/events");
-  source.addEventListener("time", (e) => (skew = Number((e as MessageEvent).data) - Date.now() / 1000));
+  source.addEventListener("time", (e) => (clockOffset = Number((e as MessageEvent).data) - performance.now() / 1000));
   source.onopen = () => {
     online.value = true;
     muted = false;

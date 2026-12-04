@@ -1,0 +1,76 @@
+import asyncio
+import os
+import sys
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from dashhub import focus  # noqa: E402
+
+pick = focus.backend
+assert pick({}, "win32") == "windows" and pick({}, "darwin") == "mac" and pick({}, "freebsd14") is None
+assert pick({"HYPRLAND_INSTANCE_SIGNATURE": "x", "XDG_SESSION_TYPE": "wayland"}, "linux") == "hyprland"
+assert pick({"SWAYSOCK": "/run/sway.sock", "WAYLAND_DISPLAY": "wayland-1"}, "linux") == "sway"
+assert pick({"XDG_SESSION_TYPE": "wayland", "XDG_CURRENT_DESKTOP": "KDE"}, "linux") == "kwin"
+assert pick({"XDG_SESSION_TYPE": "wayland", "XDG_CURRENT_DESKTOP": "ubuntu:GNOME"}, "linux") == "gnome"
+assert pick({"XDG_SESSION_TYPE": "wayland", "XDG_CURRENT_DESKTOP": "COSMIC"}, "linux") is None
+assert pick({"XDG_SESSION_TYPE": "x11", "XDG_CURRENT_DESKTOP": "KDE", "DISPLAY": ":0"}, "linux") == "x11"
+assert pick({"WAYLAND_DISPLAY": "wayland-0", "DISPLAY": ":0", "XDG_CURRENT_DESKTOP": "GNOME"}, "linux") == "gnome"
+assert pick({}, "linux") is None
+
+assert focus.xprop_window("_NET_ACTIVE_WINDOW(WINDOW): window id # 0x3e00007") == "0x3e00007"
+assert focus.xprop_window("_NET_ACTIVE_WINDOW(WINDOW): window id # 0x0") == "" and focus.xprop_window("") == ""
+assert focus.xprop_pid("_NET_WM_PID(CARDINAL) = 48213") == 48213 and focus.xprop_pid("_NET_WM_PID:  not found.") == 0
+tree = ('{"focused": false, "nodes": [{"type": "workspace", "focused": false, "nodes": [{"pid": 11, "focused": false},'
+        ' {"nodes": [{"pid": 22, "focused": true, "name": "private", "fullscreen_mode": 1}]}], "floating_nodes": [{"pid": 33, "focused": false}]}]}')
+assert focus.sway_window(tree)["pid"] == 22 and focus.sway_window("oops") == {}
+assert focus.lsappinfo_pid('"pid"=612') == 612 and focus.lsappinfo_pid('"pid" = 7') == 7 and focus.lsappinfo_pid("") == 0
+assert focus.app_name(r"C:\program files\OBS\obs64.EXE") == "obs64"
+assert focus.app_name("/Applications/Visual Studio Code.app") == "visual studio code"
+assert focus.bundle_name("/Applications/Visual Studio Code.app/Contents/MacOS/Electron") == "Visual Studio Code"
+assert focus.fills_monitor((-1920, 0, 0, 1080), (-1920, 0, 0, 1080))
+assert not focus.fills_monitor((-1920, 0, 0, 1040), (-1920, 0, 0, 1080))
+
+with mock.patch.object(focus.shutil, "which", return_value=True), mock.patch.object(focus, "name_of", return_value="obs"):
+    for mode in (False, True, 0, 1, 2, 3):
+        with mock.patch.object(focus, "_run", return_value=f'{{"fullscreen": {str(mode).lower()}}}'):
+            assert focus._hyprland(True) == focus.Window("obs", mode is True or mode in (2, 3))
+    with mock.patch.object(focus, "_run", return_value=tree):
+        assert focus._sway(True) == focus.Window("obs", True)
+    with mock.patch.object(focus, "_run", side_effect=["window id # 0x10", "_NET_WM_PID(CARDINAL) = 1\n_NET_WM_STATE(ATOM) = _NET_WM_STATE_FULLSCREEN"]):
+        assert focus._x11(True) == focus.Window("obs", True)
+
+watch = focus.LaunchWatch()
+assert watch.update({"obs64"}, {"obs64"}) == {"obs64": 0}
+assert watch.update({"obs64"}, set()) == {"obs64": 0}
+started = watch.update({"obs64"}, {"obs64"})["obs64"]
+assert started > 0 and watch.update({"obs64"}, {"obs64", "code"})["obs64"] == started
+assert watch.update({"obs64", "code"}, {"obs64", "code"})["code"] == 0
+assert watch.update({"code"}, {"code"}) == {"code": 0}
+
+if sys.platform == "win32":
+    import win32api
+    import win32con
+    import win32gui
+    import win32process
+
+    monitor = (0, 0, 1920, 1080)
+    with (mock.patch.object(win32gui, "GetForegroundWindow", return_value=123),
+          mock.patch.object(win32process, "GetWindowThreadProcessId", return_value=(0, 456)),
+          mock.patch.object(focus, "name_of", return_value="code.exe"),
+          mock.patch.object(win32api, "MonitorFromWindow", return_value=1),
+          mock.patch.object(win32api, "GetMonitorInfo", return_value={"Monitor": monitor}),
+          mock.patch.object(win32gui, "GetWindowRect", return_value=monitor),
+          mock.patch.object(win32gui, "GetWindowPlacement", return_value=(0, win32con.SW_SHOWMAXIMIZED)),
+          mock.patch.object(win32gui, "GetWindowLong", return_value=win32con.WS_CAPTION) as style):
+        assert focus._windows(True) == focus.Window("code.exe", False)
+        style.return_value = 0
+        assert focus._windows(True) == focus.Window("code.exe", True)
+
+assert focus.name_of(os.getpid()) in ("python.exe", "python", "python3", "python3.11") and focus.name_of(0) == "" and focus.name_of("x") == ""
+
+front = asyncio.run(focus.foreground(fullscreen=True))
+assert front is None or (isinstance(front, focus.Window) and front.app == front.app.lower()), front
+if front is None:
+    assert focus._state["unknown_until"] > 0
+print(f"focus: ok ({focus.backend()}: {front!r})")

@@ -1,5 +1,4 @@
 {
-  "hooks.ai_agents": "AI Agents",
   "hooks.agent_hooks": "Agent hooks",
   "hooks.hooks_not_installed": "Hooks not installed",
   "hooks.hooks_installed": "Hooks installed",
@@ -10,7 +9,6 @@
   "hooks.checking_hooks": "Checking hooks…",
   "hooks.could_not_read_hook_status": "Could not read hook status.",
   "hooks.try_again": "Try again",
-  "hooks.claude_will_continue_to_use_your": "Claude will continue to use your existing status line.",
   "hooks.show_claude_usage_limits": "Show Claude usage limits",
   "hooks.update_hooks": "Update hooks",
   "hooks.install_hooks": "Install hooks",
@@ -18,8 +16,8 @@
   "hooks.start_a_new_claude_code_session": "Start a new Claude Code session to load the hooks.",
   "hooks.trust_the_hooks_in_codex_settings": "Trust the hooks in Codex settings or with /hooks in the terminal.",
   "hooks.updating_hooks": "Updating hooks…",
-  "hooks.install_hooks_to_track_your_sessions": "Install hooks to track your sessions and respond to permission requests from DashHub.",
   "hooks.restart_name_to_load_the_hooks": "Restart {name} to load the hooks.",
   "hooks.turn_on_the_plugin_with_hermes": "Turn on the plugin with hermes plugins enable dashhub, then restart Hermes.",
-  "hooks.dashhub_only_tracks_sessions_for_this": "DashHub only tracks sessions for this agent. Answer permission requests in the agent."
+  "hooks.dashhub_only_tracks_sessions_for_this": "DashHub only tracks sessions for this agent. Answer permission requests in the agent.",
+  "hooks.dashhub_reads_the_usage_then_runs": "DashHub reads the usage, then runs your own status line, so it looks the same as before."
 }

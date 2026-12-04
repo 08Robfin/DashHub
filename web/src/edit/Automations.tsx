@@ -4,10 +4,11 @@ import { Icon } from "../core/icons";
 import { api, deck, say, type Action } from "../core/store";
 import { ActionList, CondList, type Cond } from "./Logic";
 import { mutate, uid } from "./model";
+import { Sequences } from "./Sequences";
 import { Modal, Select, Switch } from "./ui";
 
 type Trigger = { kind: "time" | "when" | "start"; at?: string; days?: number[]; conds?: Cond[]; join?: "and" | "or" };
-type Automation = { id: string; name: string; enabled: boolean; trigger: Trigger; actions: Action[] };
+type Automation = { id: string; name: string; enabled: boolean; trigger: Trigger; actions: Action[]; review?: boolean };
 
 const dayName = (d: number, style: "long" | "narrow") => new Date(2026, 0, 4 + d).toLocaleDateString(locale(), { weekday: style });
 
@@ -33,9 +34,9 @@ function Detail({ a, onChange, onRemove, onDuplicate }: { a: Automation; onChang
     <div class="ext-detail auto-detail">
       <header class="auto-head">
         <input class="auto-name" value={a.name} aria-label={t("logic.automation_name")} onInput={(e) => onChange({ ...a, name: e.currentTarget.value })} />
-        <Switch checked={a.enabled} label={t("logic.automation_on")} onChange={(enabled) => onChange({ ...a, enabled })} />
+        <Switch checked={a.enabled} label={t("logic.automation_on")} onChange={(enabled) => onChange({ ...a, enabled, review: enabled ? undefined : a.review })} />
       </header>
-      <p class="auto-when">{a.enabled ? describe(a) : t("logic.paused_it_wont_run_on_its")}</p>
+      <p class="auto-when">{a.enabled ? describe(a) : a.review ? t("sequences.imported_automation_paused") : t("logic.paused_it_wont_run_on_its")}</p>
       <div class="row">
         <button type="button" class="btn" onClick={() => void run()}><Icon name="play" size={14} />{t("logic.run")}</button>
         <button type="button" class="btn" onClick={onDuplicate}><Icon name="copy" size={14} />{t("editor.duplicate")}</button>
@@ -92,6 +93,19 @@ function Detail({ a, onChange, onRemove, onDuplicate }: { a: Automation; onChang
 }
 
 export function Automations({ onClose }: { onClose: () => void }) {
+  const [tab, setTab] = useState<"automations" | "sequences">("automations");
+  return (
+    <Modal title={t("logic.automations")} wide onClose={onClose}>
+      <div class="segmented auto-tabs" role="tablist" aria-label={t("logic.automations")}>
+        <button type="button" role="tab" aria-selected={tab === "automations"} class={tab === "automations" ? "on" : ""} onClick={() => setTab("automations")}>{t("logic.automations")}</button>
+        <button type="button" role="tab" aria-selected={tab === "sequences"} class={tab === "sequences" ? "on" : ""} onClick={() => setTab("sequences")}>{t("sequences.sequences")}</button>
+      </div>
+      {tab === "automations" ? <AutomationList /> : <Sequences />}
+    </Modal>
+  );
+}
+
+function AutomationList() {
   const items = list();
   const [current, setCurrent] = useState<string | undefined>(items[0]?.id);
   const selected = items.find((a) => a.id === current) ?? items[0];
@@ -104,7 +118,6 @@ export function Automations({ onClose }: { onClose: () => void }) {
     setCurrent(a.id);
   };
   return (
-    <Modal title={t("logic.automations")} wide onClose={onClose}>
       <div class="ext">
         <div class="auto-side">
           <ul class="ext-list" role="tablist" aria-label={t("logic.automations")}>
@@ -135,6 +148,5 @@ export function Automations({ onClose }: { onClose: () => void }) {
           </div>
         )}
       </div>
-    </Modal>
   );
 }

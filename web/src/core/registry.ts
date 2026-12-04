@@ -27,6 +27,7 @@ export function widgetFor(type: string) {
 const text = (key: string, label: string, extra: Partial<Field> = {}): Field => ({ key, label, kind: "text", ...extra });
 const bool = (key: string, label: string, value: boolean): Field => ({ key, label, kind: "bool", default: value });
 const choice = (key: string, label: string, choices: [string, string][], value: string): Field => ({ key, label, kind: "select", choices, default: value });
+const variant = (key: string, label: string, choices: [string, string][], value: string): Field => ({ key, label, kind: "variant", choices, default: value });
 
 export const BACKGROUND: Field = { key: "bg", get label() { return t("editor.background_color"); }, kind: "bgcolor" };
 
@@ -63,7 +64,7 @@ export const CORE_WIDGETS: WidgetMeta[] = [
       { key: "control", label: "hub.setting", kind: "control" },
       text("label", "hub.text"),
       { key: "icon", label: "editor.icon", kind: "icon" },
-      choice("design", "hub.style", [["fill", "hub.fill_the_tile_fills_up"], ["glass", "hub.glass_graduated_rail_and_value_bubble"],
+      variant("design", "hub.style", [["fill", "hub.fill_the_tile_fills_up"], ["glass", "hub.glass_graduated_rail_and_value_bubble"],
         ["rail", "hub.thin_rail_a_line_and_a"], ["seg", "hub.segments_level_bars"]], "fill"),
       choice("direction", "hub.direction", [["auto", "hub.based_on_tile_shape"], ["v", "hub.vertical"], ["h", "hub.horizontal"]], "auto"),
       bool("showValue", "hub.show_percentage", true),
@@ -118,7 +119,7 @@ export const CORE_WIDGETS: WidgetMeta[] = [
     fields: [
       { key: "metrics", label: "hub.metrics_shown", kind: "multi", default: DEFAULT_METRICS, choicesFrom: choices,
         help: "hub.each_graphics_card_each_disk_and" },
-      choice("design", "hub.layout", [["ring", "hub.compact_ring"], ["card", "hub.card_title_large_ring_and_number"]], "ring"),
+      variant("design", "hub.layout", [["ring", "hub.compact_ring"], ["card", "hub.card_title_large_ring_and_number"]], "ring"),
     ],
   },
   {

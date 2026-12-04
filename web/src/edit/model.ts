@@ -4,10 +4,16 @@ import { allWidgets } from "../core/registry";
 import { api, deck, pageIndex, say, type Deck, type Page, type Widget } from "../core/store";
 
 export const selected = signal<string | null>(null);
-export const dialog = signal<"plugins" | "settings" | "automations" | null>(null);
+export const dialog = signal<"plugins" | "settings" | "automations" | "profiles" | null>(null);
 export const saving = signal<"saved" | "saving" | "error">("saved");
 
 export const uid = () => Math.random().toString(16).slice(2, 10);
+
+export type Spot = { x: number; y: number };
+export type Carried = { label: string; icon: string; w: number; h: number; add: (at?: Spot) => void; x: number; y: number };
+// A library item being dragged to the page, and how the page turns a pointer position into a grid spot.
+export const carried = signal<Carried | null>(null);
+export const spotUnder: { find: ((x: number, y: number, w: number, h: number) => (Spot & { ok: boolean }) | null) | null } = { find: null };
 
 let timer = 0;
 function scheduleSave() {
@@ -60,9 +66,16 @@ function freeSpot(page: Page, w: number, h: number) {
   return null;
 }
 
-function drop(base: Record<string, any> & { type: string; w: number; h: number }) {
+function drop(base: Record<string, any> & { type: string; w: number; h: number }, at?: Spot) {
   const page = currentPage();
   if (!page) return;
+  if (at) {
+    if (!fits(page, { ...at, w: base.w, h: base.h })) return say(t("editor.that_spot_is_taken_or_goes"));
+    const widget = { ...structuredClone(base), id: uid(), ...at } as Widget;
+    mutate((d) => d.pages[pageIndex.value].widgets.push(widget));
+    selected.value = widget.id;
+    return;
+  }
   const size = [[base.w, base.h], [2, 2], [1, 1]].find(([w, h]) => freeSpot(page, w, h));
   if (!size) return say(t("editor.this_page_is_full_free_up"));
   const widget = { ...structuredClone(base), id: uid(), ...freeSpot(page, size[0], size[1])!, w: size[0], h: size[1] } as Widget;
@@ -70,16 +83,16 @@ function drop(base: Record<string, any> & { type: string; w: number; h: number }
   selected.value = widget.id;
 }
 
-export function addWidget(type: string) {
+export function addWidget(type: string, at?: Spot) {
   const meta = allWidgets().find((m) => m.type === type);
   if (!meta) return;
   const defaults = Object.fromEntries(meta.fields.filter((f) => f.default !== undefined).map((f) => [f.key, f.default]));
   const extra = type === "button" ? { label: t("editor.button"), icon: "star", actions: [] } : type === "slider" ? { label: t("editor.volume"), icon: "volume" } : {};
-  drop({ type, w: meta.w, h: meta.h, ...defaults, ...extra });
+  drop({ type, w: meta.w, h: meta.h, ...defaults, ...extra }, at);
 }
 
-export function addPreset(widget: Record<string, any>) {
-  drop(widget as { type: string; w: number; h: number });
+export function addPreset(widget: Record<string, any>, at?: Spot) {
+  drop(widget as { type: string; w: number; h: number }, at);
 }
 
 export function removeWidget(id: string) {

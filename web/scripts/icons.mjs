@@ -19,6 +19,15 @@ const NAMES = {
   "chevron-up": "arrow-up-s-line", "chevron-down": "arrow-down-s-line", "chevron-left": "arrow-left-s-line", "chevron-right": "arrow-right-s-line",
   bluetooth: "bluetooth-line", "battery-charging": "battery-2-charge-line", "battery-low": "battery-low-line",
   download: "download-2-line", upload: "upload-2-line", shuffle: "shuffle-line", wifi: "wifi-line", speed: "speed-line",
+  lightbulb: "lightbulb-line", thermometer: "temp-hot-line", "lock-open": "lock-unlock-line", door: "door-open-line", shield: "shield-line", tv: "tv-line",
+  speaker: "speaker-line", fire: "fire-line", leaf: "leaf-line", gift: "gift-line", "user-add": "user-add-line", coin: "coin-line",
+  megaphone: "megaphone-line", trophy: "trophy-line", flag: "flag-line", eye: "eye-line", "eye-off": "eye-off-line", scissors: "scissors-line",
+  film: "film-line", timer: "timer-line", pulse: "pulse-line", refresh: "refresh-line", swap: "swap-line", stop: "stop-fill",
+  group: "group-line", send: "send-plane-line", list: "list-check", "map-pin": "map-pin-line", rocket: "rocket-line", chart: "bar-chart-line",
+  cart: "shopping-cart-line", key: "key-line", window: "window-line", sparkle: "sparkling-line", search: "search-line", webcam: "webcam-line",
+  screenshot: "screenshot-2-line", bookmark: "bookmark-line", windy: "windy-line", snowflake: "snowflake-line", garage: "home-gear-line", sofa: "sofa-line",
+  water: "water-flash-line", siren: "alarm-warning-line", walk: "walk-line",
+  steam: "steam-line", spotify: "spotify-line", twitch: "twitch-line", youtube: "youtube-line",
 };
 
 const root = join(import.meta.dirname, "..", "node_modules", "remixicon", "icons");

@@ -3,6 +3,7 @@ certifi
 psutil
 PyChromecast
 Pillow
+segno
 hidapi
 pywin32; sys_platform == "win32"
 winsdk; sys_platform == "win32"
