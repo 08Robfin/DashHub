@@ -1,0 +1,6 @@
+node_modules/
+out/
+capture/.tmp/
+# frame-exact takes, about 180 MB: re-create them with `npm run capture`
+public/textures/journey/
+public/textures/editor/

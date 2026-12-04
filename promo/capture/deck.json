@@ -1,0 +1,1160 @@
+{
+ "theme": {
+  "accent": "#6b1a22"
+ },
+ "idle": {
+  "seconds": 0,
+  "level": 1
+ },
+ "pages": [
+  {
+   "id": "8e8f247f",
+   "name": "Home",
+   "icon": "home",
+   "cols": 8,
+   "rows": 5,
+   "widgets": [
+    {
+     "id": "887e69b5",
+     "type": "clock",
+     "x": 0,
+     "y": 0,
+     "w": 6,
+     "h": 3
+    },
+    {
+     "id": "6e887f18",
+     "type": "discord.voice",
+     "x": 0,
+     "y": 3,
+     "w": 6,
+     "h": 2,
+     "compact": true,
+     "showWhen": {
+      "path": "discord.channel",
+      "op": "true"
+     }
+    },
+    {
+     "id": "9b978c6f",
+     "type": "weather.now",
+     "x": 0,
+     "y": 5,
+     "w": 4,
+     "h": 2
+    },
+    {
+     "id": "aa495f7d",
+     "type": "battery.list",
+     "x": 4,
+     "y": 5,
+     "w": 2,
+     "h": 2
+    },
+    {
+     "id": "2edec299",
+     "type": "button",
+     "x": 0,
+     "y": 7,
+     "w": 2,
+     "h": 3,
+     "label": "Mic",
+     "icon": "mic",
+     "actions": [
+      {
+       "do": "discord.mute"
+      }
+     ],
+     "rules": [
+      {
+       "name": "Muted",
+       "conds": [
+        {
+         "path": "discord.mute",
+         "op": "true"
+        }
+       ],
+       "join": "and",
+       "label": "Mic muted",
+       "icon": "mic-off",
+       "active": true
+      }
+     ],
+     "bg": "#141f2e"
+    },
+    {
+     "id": "6deec3ab",
+     "type": "button",
+     "x": 2,
+     "y": 7,
+     "w": 2,
+     "h": 3,
+     "label": "Headset",
+     "icon": "headphones",
+     "actions": [
+      {
+       "do": "discord.deafen"
+      }
+     ],
+     "rules": [
+      {
+       "name": "Deafened",
+       "conds": [
+        {
+         "path": "discord.deaf",
+         "op": "true"
+        }
+       ],
+       "join": "and",
+       "label": "Deafened",
+       "icon": "headphones-off",
+       "active": true
+      }
+     ],
+     "bg": "#141f2e"
+    },
+    {
+     "id": "a59d3678",
+     "type": "slider",
+     "x": 4,
+     "y": 7,
+     "w": 2,
+     "h": 3,
+     "control": "discord.output",
+     "label": "Discord",
+     "icon": "headphones"
+    },
+    {
+     "id": "1884d720",
+     "type": "media.player",
+     "x": 6,
+     "y": 0,
+     "w": 10,
+     "h": 5
+    },
+    {
+     "id": "b48c368e",
+     "type": "media.lyrics",
+     "x": 6,
+     "y": 5,
+     "w": 10,
+     "h": 5,
+     "showWhen": {
+      "path": "media.has",
+      "op": "true"
+     }
+    }
+   ]
+  },
+  {
+   "id": "dd86b615",
+   "name": "Discord & games",
+   "icon": "gamepad",
+   "cols": 8,
+   "rows": 5,
+   "widgets": [
+    {
+     "id": "4c451f11",
+     "type": "discord.voice",
+     "x": 0,
+     "y": 0,
+     "w": 5,
+     "h": 6,
+     "showWhen": {
+      "path": "discord.channel",
+      "op": "true"
+     }
+    },
+    {
+     "id": "21fbc557",
+     "type": "discord.channel",
+     "x": 5,
+     "y": 0,
+     "w": 6,
+     "h": 6,
+     "channels": [
+      {
+       "value": "c1",
+       "label": "squad"
+      }
+     ]
+    },
+    {
+     "id": "2c981f53",
+     "type": "media.player",
+     "x": 11,
+     "y": 0,
+     "w": 5,
+     "h": 6
+    },
+    {
+     "id": "7b1b800f",
+     "type": "button",
+     "x": 0,
+     "y": 6,
+     "w": 2,
+     "h": 2,
+     "label": "Mic",
+     "icon": "mic",
+     "actions": [
+      {
+       "do": "discord.mute"
+      }
+     ],
+     "rules": [
+      {
+       "name": "Muted",
+       "conds": [
+        {
+         "path": "discord.mute",
+         "op": "true"
+        }
+       ],
+       "join": "and",
+       "label": "Mic muted",
+       "icon": "mic-off",
+       "active": true
+      }
+     ],
+     "bg": "#141f2e"
+    },
+    {
+     "id": "81e2fe4a",
+     "type": "button",
+     "x": 2,
+     "y": 6,
+     "w": 2,
+     "h": 2,
+     "label": "Headset",
+     "icon": "headphones",
+     "actions": [
+      {
+       "do": "discord.deafen"
+      }
+     ],
+     "rules": [
+      {
+       "name": "Deafened",
+       "conds": [
+        {
+         "path": "discord.deaf",
+         "op": "true"
+        }
+       ],
+       "join": "and",
+       "label": "Deafened",
+       "icon": "headphones-off",
+       "active": true
+      }
+     ],
+     "bg": "#141f2e"
+    },
+    {
+     "id": "3b0ecfda",
+     "type": "button",
+     "x": 4,
+     "y": 6,
+     "w": 1,
+     "h": 2,
+     "label": "Leave",
+     "icon": "phone-off",
+     "actions": [
+      {
+       "do": "discord.leave"
+      }
+     ],
+     "showWhen": {
+      "path": "discord.channel",
+      "op": "true"
+     }
+    },
+    {
+     "id": "143a734b",
+     "type": "slider",
+     "x": 5,
+     "y": 6,
+     "w": 6,
+     "h": 2,
+     "control": "sonar.volume",
+     "channel": "game",
+     "mix": "monitoring",
+     "label": "Game",
+     "icon": "gamepad"
+    },
+    {
+     "id": "75c50447",
+     "type": "slider",
+     "x": 11,
+     "y": 6,
+     "w": 5,
+     "h": 2,
+     "control": "sonar.volume",
+     "channel": "chatCapture",
+     "mix": "monitoring",
+     "label": "Mic",
+     "icon": "mic"
+    },
+    {
+     "id": "97d8890f",
+     "type": "button",
+     "x": 0,
+     "y": 8,
+     "w": 2,
+     "h": 2,
+     "label": "Steam",
+     "icon": "gamepad",
+     "actions": [
+      {
+       "do": "windows.app"
+      }
+     ]
+    },
+    {
+     "id": "f58220c2",
+     "type": "button",
+     "x": 2,
+     "y": 8,
+     "w": 2,
+     "h": 2,
+     "label": "PC sound",
+     "icon": "volume",
+     "actions": [
+      {
+       "do": "windows.mute"
+      }
+     ],
+     "rules": [
+      {
+       "name": "Muted",
+       "conds": [
+        {
+         "path": "windows.muted",
+         "op": "true"
+        }
+       ],
+       "join": "and",
+       "label": "Sound muted",
+       "icon": "volume-off",
+       "active": true
+      }
+     ]
+    },
+    {
+     "id": "154223ad",
+     "type": "button",
+     "x": 4,
+     "y": 8,
+     "w": 1,
+     "h": 2,
+     "label": "Capture",
+     "icon": "camera",
+     "actions": [
+      {
+       "do": "windows.screenshot"
+      }
+     ],
+     "holdActions": [
+      {
+       "do": "keyboard.hotkey"
+      }
+     ]
+    },
+    {
+     "id": "7f1d2ae0",
+     "type": "slider",
+     "x": 5,
+     "y": 8,
+     "w": 6,
+     "h": 2,
+     "control": "sonar.volume",
+     "channel": "chatRender",
+     "mix": "monitoring",
+     "label": "Chat",
+     "icon": "chat"
+    },
+    {
+     "id": "3447e820",
+     "type": "battery.list",
+     "x": 11,
+     "y": 8,
+     "w": 2,
+     "h": 2
+    },
+    {
+     "id": "2a13511f",
+     "type": "clock",
+     "x": 13,
+     "y": 8,
+     "w": 3,
+     "h": 2
+    }
+   ]
+  },
+  {
+   "id": "3552ae39",
+   "name": "Music",
+   "icon": "music",
+   "cols": 8,
+   "rows": 5,
+   "widgets": [
+    {
+     "id": "7e2bdf4f",
+     "type": "media.player",
+     "x": 0,
+     "y": 0,
+     "w": 7,
+     "h": 10,
+     "design": "cover"
+    },
+    {
+     "id": "681e10b2",
+     "type": "media.lyrics",
+     "x": 7,
+     "y": 0,
+     "w": 9,
+     "h": 6
+    },
+    {
+     "id": "e22bb3ac",
+     "type": "slider",
+     "x": 7,
+     "y": 6,
+     "w": 9,
+     "h": 2,
+     "control": "sonar.volume",
+     "channel": "media",
+     "mix": "monitoring",
+     "label": "Media",
+     "icon": "music"
+    },
+    {
+     "id": "e3329001",
+     "type": "clock",
+     "x": 7,
+     "y": 8,
+     "w": 5,
+     "h": 2
+    },
+    {
+     "id": "5e17be42",
+     "type": "button",
+     "x": 12,
+     "y": 8,
+     "w": 2,
+     "h": 2,
+     "label": "Mic",
+     "icon": "mic",
+     "actions": [
+      {
+       "do": "discord.mute"
+      }
+     ],
+     "rules": [
+      {
+       "name": "Muted",
+       "conds": [
+        {
+         "path": "discord.mute",
+         "op": "true"
+        }
+       ],
+       "join": "and",
+       "label": "Mic muted",
+       "icon": "mic-off",
+       "active": true
+      }
+     ],
+     "bg": "#141f2e"
+    },
+    {
+     "id": "06e932ef",
+     "type": "button",
+     "x": 14,
+     "y": 8,
+     "w": 2,
+     "h": 2,
+     "label": "Headset",
+     "icon": "headphones",
+     "actions": [
+      {
+       "do": "discord.deafen"
+      }
+     ],
+     "rules": [
+      {
+       "name": "Deafened",
+       "conds": [
+        {
+         "path": "discord.deaf",
+         "op": "true"
+        }
+       ],
+       "join": "and",
+       "label": "Deafened",
+       "icon": "headphones-off",
+       "active": true
+      }
+     ],
+     "bg": "#141f2e"
+    }
+   ]
+  },
+  {
+   "id": "da5f84f8",
+   "name": "Work",
+   "icon": "terminal",
+   "cols": 8,
+   "rows": 5,
+   "widgets": [
+    {
+     "id": "69e95d66",
+     "type": "agents.sessions",
+     "x": 0,
+     "y": 0,
+     "w": 8,
+     "h": 6
+    },
+    {
+     "id": "9d3f6edc",
+     "type": "agents.usage",
+     "x": 8,
+     "y": 0,
+     "w": 4,
+     "h": 4
+    },
+    {
+     "id": "b79ca3e2",
+     "type": "clock",
+     "x": 12,
+     "y": 0,
+     "w": 4,
+     "h": 2
+    },
+    {
+     "id": "c1ede6e5",
+     "type": "timer",
+     "x": 12,
+     "y": 2,
+     "w": 4,
+     "h": 2,
+     "label": "Focus",
+     "minutes": 25,
+     "mode": "down"
+    },
+    {
+     "id": "bf2ab4a6",
+     "type": "button",
+     "x": 8,
+     "y": 4,
+     "w": 2,
+     "h": 2,
+     "label": "Mic",
+     "icon": "mic",
+     "actions": [
+      {
+       "do": "discord.mute"
+      }
+     ],
+     "rules": [
+      {
+       "name": "Muted",
+       "conds": [
+        {
+         "path": "discord.mute",
+         "op": "true"
+        }
+       ],
+       "join": "and",
+       "label": "Mic muted",
+       "icon": "mic-off",
+       "active": true
+      }
+     ],
+     "bg": "#141f2e"
+    },
+    {
+     "id": "f236bf52",
+     "type": "button",
+     "x": 10,
+     "y": 4,
+     "w": 2,
+     "h": 2,
+     "label": "Headset",
+     "icon": "headphones",
+     "actions": [
+      {
+       "do": "discord.deafen"
+      }
+     ],
+     "rules": [
+      {
+       "name": "Deafened",
+       "conds": [
+        {
+         "path": "discord.deaf",
+         "op": "true"
+        }
+       ],
+       "join": "and",
+       "label": "Deafened",
+       "icon": "headphones-off",
+       "active": true
+      }
+     ],
+     "bg": "#141f2e"
+    },
+    {
+     "id": "6de8711e",
+     "type": "rings",
+     "x": 12,
+     "y": 4,
+     "w": 4,
+     "h": 2,
+     "metrics": [
+      "cpu",
+      "ram"
+     ]
+    },
+    {
+     "id": "778cc5d2",
+     "type": "button",
+     "x": 0,
+     "y": 6,
+     "w": 2,
+     "h": 2,
+     "label": "VS Code",
+     "icon": "app",
+     "actions": [
+      {
+       "do": "windows.app"
+      }
+     ]
+    },
+    {
+     "id": "23456d7f",
+     "type": "button",
+     "x": 2,
+     "y": 6,
+     "w": 2,
+     "h": 2,
+     "label": "Terminal",
+     "icon": "terminal",
+     "actions": [
+      {
+       "do": "windows.app"
+      }
+     ]
+    },
+    {
+     "id": "e8fd1204",
+     "type": "button",
+     "x": 6,
+     "y": 6,
+     "w": 2,
+     "h": 2,
+     "label": "Music",
+     "icon": "play",
+     "actions": [
+      {
+       "do": "media.toggle"
+      }
+     ],
+     "doubleActions": [
+      {
+       "do": "media.next"
+      }
+     ],
+     "holdActions": [
+      {
+       "do": "media.prev"
+      }
+     ],
+     "rules": [
+      {
+       "name": "Playing",
+       "conds": [
+        {
+         "path": "media.playing",
+         "op": "true"
+        }
+       ],
+       "join": "and",
+       "label": "{media.title}",
+       "icon": "pause",
+       "active": true
+      }
+     ]
+    },
+    {
+     "id": "fcc9b623",
+     "type": "media.player",
+     "x": 0,
+     "y": 8,
+     "w": 8,
+     "h": 2,
+     "design": "bar"
+    },
+    {
+     "id": "4a60799f",
+     "type": "notifications.list",
+     "x": 8,
+     "y": 6,
+     "w": 8,
+     "h": 4
+    },
+    {
+     "id": "f11mb0w5",
+     "type": "button",
+     "x": 4,
+     "y": 6,
+     "w": 2,
+     "h": 2,
+     "icon": "globe",
+     "label": "Browser",
+     "actions": [
+      {
+       "do": "windows.app"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "946381bf",
+   "name": "Mixer",
+   "icon": "sliders",
+   "cols": 8,
+   "rows": 5,
+   "widgets": [
+    {
+     "id": "480da657",
+     "type": "slider",
+     "x": 0,
+     "y": 0,
+     "w": 2,
+     "h": 10,
+     "control": "sonar.volume",
+     "channel": "master",
+     "mix": "monitoring",
+     "label": "Master",
+     "icon": "volume"
+    },
+    {
+     "id": "38b9803a",
+     "type": "slider",
+     "x": 2,
+     "y": 0,
+     "w": 2,
+     "h": 10,
+     "control": "sonar.volume",
+     "channel": "game",
+     "mix": "monitoring",
+     "label": "Game",
+     "icon": "gamepad"
+    },
+    {
+     "id": "b5d8b6dd",
+     "type": "slider",
+     "x": 4,
+     "y": 0,
+     "w": 2,
+     "h": 10,
+     "control": "sonar.volume",
+     "channel": "chatRender",
+     "mix": "monitoring",
+     "label": "Chat",
+     "icon": "chat"
+    },
+    {
+     "id": "64f390bc",
+     "type": "slider",
+     "x": 6,
+     "y": 0,
+     "w": 2,
+     "h": 10,
+     "control": "sonar.volume",
+     "channel": "chatCapture",
+     "mix": "monitoring",
+     "label": "Mic",
+     "icon": "mic"
+    },
+    {
+     "id": "62db4afb",
+     "type": "slider",
+     "x": 8,
+     "y": 0,
+     "w": 2,
+     "h": 10,
+     "control": "sonar.volume",
+     "channel": "media",
+     "mix": "monitoring",
+     "label": "Media",
+     "icon": "music"
+    },
+    {
+     "id": "2fb974b9",
+     "type": "media.player",
+     "x": 10,
+     "y": 0,
+     "w": 6,
+     "h": 4
+    },
+    {
+     "id": "803a69d3",
+     "type": "button",
+     "x": 10,
+     "y": 4,
+     "w": 2,
+     "h": 2,
+     "label": "Headset",
+     "icon": "headphones",
+     "actions": [
+      {
+       "do": "sonar.mute"
+      }
+     ],
+     "rules": [
+      {
+       "name": "Muted",
+       "conds": [
+        {
+         "path": "sonar.monitoring.master.muted",
+         "op": "true"
+        }
+       ],
+       "join": "and",
+       "label": "Headset muted",
+       "icon": "headphones-off",
+       "active": true
+      }
+     ]
+    },
+    {
+     "id": "6d40c003",
+     "type": "button",
+     "x": 12,
+     "y": 4,
+     "w": 2,
+     "h": 2,
+     "label": "Mic",
+     "icon": "mic",
+     "actions": [
+      {
+       "do": "sonar.mute"
+      }
+     ],
+     "rules": [
+      {
+       "name": "Muted",
+       "conds": [
+        {
+         "path": "sonar.monitoring.chatCapture.muted",
+         "op": "true"
+        }
+       ],
+       "join": "and",
+       "label": "Mic muted",
+       "icon": "mic-off",
+       "active": true
+      }
+     ]
+    },
+    {
+     "id": "2d5573f3",
+     "type": "button",
+     "x": 14,
+     "y": 4,
+     "w": 2,
+     "h": 2,
+     "label": "Headset",
+     "icon": "headphones",
+     "actions": [
+      {
+       "do": "discord.deafen"
+      }
+     ],
+     "rules": [
+      {
+       "name": "Deafened",
+       "conds": [
+        {
+         "path": "discord.deaf",
+         "op": "true"
+        }
+       ],
+       "join": "and",
+       "label": "Deafened",
+       "icon": "headphones-off",
+       "active": true
+      }
+     ],
+     "bg": "#141f2e"
+    },
+    {
+     "id": "3543f541",
+     "type": "slider",
+     "x": 10,
+     "y": 6,
+     "w": 6,
+     "h": 2,
+     "control": "windows.volume",
+     "label": "PC sound",
+     "icon": "volume"
+    },
+    {
+     "id": "2f3d2904",
+     "type": "slider",
+     "x": 10,
+     "y": 8,
+     "w": 6,
+     "h": 2,
+     "control": "discord.output",
+     "label": "Discord",
+     "icon": "headphones"
+    }
+   ]
+  },
+  {
+   "id": "8e0ba9c6",
+   "name": "PC",
+   "icon": "monitor",
+   "cols": 8,
+   "rows": 5,
+   "widgets": [
+    {
+     "id": "7ef956dc",
+     "type": "slider",
+     "x": 0,
+     "y": 0,
+     "w": 2,
+     "h": 6,
+     "control": "windows.volume",
+     "label": "PC sound",
+     "icon": "volume"
+    },
+    {
+     "id": "954198aa",
+     "type": "button",
+     "x": 2,
+     "y": 0,
+     "w": 2,
+     "h": 2,
+     "label": "Lock",
+     "icon": "lock",
+     "actions": [
+      {
+       "do": "windows.lock"
+      }
+     ]
+    },
+    {
+     "id": "c3c30d2a",
+     "type": "button",
+     "x": 4,
+     "y": 0,
+     "w": 2,
+     "h": 2,
+     "label": "Sleep",
+     "icon": "moon",
+     "actions": [
+      {
+       "do": "windows.sleep"
+      }
+     ]
+    },
+    {
+     "id": "07883385",
+     "type": "button",
+     "x": 6,
+     "y": 0,
+     "w": 2,
+     "h": 2,
+     "label": "Screen off",
+     "icon": "monitor",
+     "actions": [
+      {
+       "do": "windows.screen_off"
+      }
+     ]
+    },
+    {
+     "id": "c2854abe",
+     "type": "button",
+     "x": 8,
+     "y": 0,
+     "w": 2,
+     "h": 2,
+     "label": "Capture",
+     "icon": "camera",
+     "actions": [
+      {
+       "do": "windows.screenshot"
+      }
+     ],
+     "holdActions": [
+      {
+       "do": "keyboard.hotkey"
+      }
+     ]
+    },
+    {
+     "id": "b729bb8f",
+     "type": "button",
+     "x": 2,
+     "y": 2,
+     "w": 2,
+     "h": 2,
+     "label": "Files",
+     "icon": "folder",
+     "actions": [
+      {
+       "do": "windows.explorer"
+      }
+     ]
+    },
+    {
+     "id": "578b8f3b",
+     "type": "button",
+     "x": 4,
+     "y": 2,
+     "w": 2,
+     "h": 2,
+     "label": "Tasks",
+     "icon": "cpu",
+     "actions": [
+      {
+       "do": "windows.task_manager"
+      }
+     ]
+    },
+    {
+     "id": "68d0724f",
+     "type": "button",
+     "x": 6,
+     "y": 2,
+     "w": 2,
+     "h": 2,
+     "label": "PC sound",
+     "icon": "volume",
+     "actions": [
+      {
+       "do": "windows.mute"
+      }
+     ],
+     "rules": [
+      {
+       "name": "Muted",
+       "conds": [
+        {
+         "path": "windows.muted",
+         "op": "true"
+        }
+       ],
+       "join": "and",
+       "label": "Sound muted",
+       "icon": "volume-off",
+       "active": true
+      }
+     ]
+    },
+    {
+     "id": "f4271af5",
+     "type": "button",
+     "x": 8,
+     "y": 2,
+     "w": 2,
+     "h": 2,
+     "label": "Settings",
+     "icon": "settings",
+     "actions": [
+      {
+       "do": "windows.settings"
+      }
+     ]
+    },
+    {
+     "id": "4a1c7890",
+     "type": "button",
+     "x": 2,
+     "y": 4,
+     "w": 4,
+     "h": 2,
+     "label": "Hold to restart",
+     "icon": "power",
+     "actions": [],
+     "holdActions": [
+      {
+       "do": "windows.power"
+      }
+     ]
+    },
+    {
+     "id": "2155df3c",
+     "type": "button",
+     "x": 6,
+     "y": 4,
+     "w": 4,
+     "h": 2,
+     "label": "Hold to shut down",
+     "icon": "power",
+     "actions": [],
+     "holdActions": [
+      {
+       "do": "windows.power"
+      }
+     ]
+    },
+    {
+     "id": "8edd78fc",
+     "type": "clock",
+     "x": 10,
+     "y": 0,
+     "w": 6,
+     "h": 2
+    },
+    {
+     "id": "c4e48257",
+     "type": "rings",
+     "x": 10,
+     "y": 2,
+     "w": 6,
+     "h": 4,
+     "metrics": [
+      "cpu",
+      "ram",
+      "gpu",
+      "disk"
+     ]
+    },
+    {
+     "id": "f1ddb95e",
+     "type": "media.player",
+     "x": 0,
+     "y": 6,
+     "w": 10,
+     "h": 4
+    },
+    {
+     "id": "80dc853c",
+     "type": "value",
+     "x": 10,
+     "y": 6,
+     "w": 6,
+     "h": 2,
+     "label": "Uptime",
+     "icon": "clock",
+     "text": "{system.uptime}"
+    },
+    {
+     "id": "92ec6a71",
+     "type": "battery.list",
+     "x": 10,
+     "y": 8,
+     "w": 6,
+     "h": 2
+    }
+   ]
+  }
+ ],
+ "automations": []
+}

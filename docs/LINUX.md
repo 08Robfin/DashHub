@@ -6,7 +6,7 @@ DashHub runs on Linux with the same features as on Windows. It was tested on Man
 
 Download a package from the Releases page:
 
-- **Debian, Ubuntu, Mint, Pop!_OS:** `DashHub_x.y.z_amd64.deb`, then `sudo apt install ./DashHub_x.y.z_amd64.deb`
+- **Debian, Ubuntu, Mint, Pop!\_OS:** `DashHub_x.y.z_amd64.deb`, then `sudo apt install ./DashHub_x.y.z_amd64.deb`
 - **Fedora, openSUSE:** `DashHub-x.y.z-1.x86_64.rpm`, then `sudo dnf install ./DashHub-x.y.z-1.x86_64.rpm`
 - **Anything else, Arch and Manjaro included:** `DashHub_x.y.z_amd64.AppImage`. Make it executable (`chmod +x`) and run it. Then do the one-time step below.
 
@@ -41,19 +41,19 @@ On Arch and Manjaro, the build needs `webkit2gtk-4.1 libayatana-appindicator lib
 
 ## What each integration uses
 
-| Integration | On Linux |
-|---|---|
-| PC volume and mute | PipeWire or PulseAudio, through `pactl` |
-| Apps | the `.desktop` entries of your menu, Flatpak included. An app shows as open when its process runs |
-| Lock, sleep, shut down, restart, sign out | systemd-logind, and KDE or GNOME for a clean sign-out |
-| Screen off, show desktop, close window, screenshot | KDE (KWin, Spectacle, kscreen-doctor), or GNOME and X11 equivalents |
-| Keyboard and mouse | a virtual device on `/dev/uinput`, so it works on Wayland. Shortcuts follow your keyboard layout (AZERTY, QWERTZ…) |
-| Now playing | MPRIS: Spotify, Firefox, Chrome, VLC and any other player that shows up in your desktop's media controls |
-| Notifications | every notification your desktop shows |
-| Batteries | UPower: Bluetooth devices, PlayStation and Xbox controllers, Logitech devices supported by the kernel, plus SteelSeries headsets |
-| Hardware | CPU, RAM, disks, network, and NVIDIA (NVML) or AMD GPUs |
-| SteelSeries | see below |
-| Discord, weather, AI agents, HTTP | the same as on Windows |
+| Integration                                        | On Linux                                                                                                                         |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| PC volume and mute                                 | PipeWire or PulseAudio, through `pactl`                                                                                          |
+| Apps                                               | the `.desktop` entries of your menu, Flatpak included. An app shows as open when its process runs                                |
+| Lock, sleep, shut down, restart, sign out          | systemd-logind, and KDE or GNOME for a clean sign-out                                                                            |
+| Screen off, show desktop, close window, screenshot | KDE (KWin, Spectacle, kscreen-doctor), or GNOME and X11 equivalents                                                              |
+| Keyboard and mouse                                 | a virtual device on `/dev/uinput`, so it works on Wayland. Shortcuts follow your keyboard layout (AZERTY, QWERTZ…)               |
+| Now playing                                        | MPRIS: Spotify, Firefox, Chrome, VLC and any other player that shows up in your desktop's media controls                         |
+| Notifications                                      | every notification your desktop shows                                                                                            |
+| Batteries                                          | UPower: Bluetooth devices, PlayStation and Xbox controllers, Logitech devices supported by the kernel, plus SteelSeries headsets |
+| Hardware                                           | CPU, RAM, disks, network, and NVIDIA (NVML) or AMD GPUs                                                                          |
+| SteelSeries                                        | see below                                                                                                                        |
+| Discord, weather, AI agents, HTTP                  | the same as on Windows                                                                                                           |
 
 ## SteelSeries headsets
 

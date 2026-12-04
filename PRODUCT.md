@@ -34,7 +34,7 @@ It runs on hardware the owner already has, talks to the local APIs of the tools 
 - Button actions: open, close or toggle an app, hotkey, typed text, mouse, media keys, Sonar mute and volume, Discord mute, deafen, push to talk, join and leave, page change, shell command, lock, sleep, HTTP request. A button can chain several actions, branch on a variable, and run a second list on long press.
 - Each extension declares ready-made buttons and sliders. The editor lists them by category.
 - Optional accent tint taken from the current album cover.
-- The Hub displays Claude Code permission requests. It never answers them.
+- The Hub displays AI agent permission requests and answers them: allow, deny, or allow for the rest of the session. This works for Claude Code, Codex, GitHub Copilot CLI, Muse Code and OpenCode. The other agents are tracked only.
 - Network rule: by default only the PC itself and the chosen Cast device may connect. The owner can allow more devices by IP, each with view (read only) or control. They can also open the pages to the whole local network, view only or with control. Both are off by default and full control asks for confirmation. Public addresses are always refused. The editor and anything that changes configuration answer on loopback only, whatever is allowed.
 - Discord needs a developer application created by the owner. Discord's local API does not expose who watches a stream.
 - Idle behaviour: the interface dims after a delay and wakes on touch.

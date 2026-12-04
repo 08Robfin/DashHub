@@ -16,3 +16,6 @@ __pycache__/
 
 # Environnement Python local
 server/.venv/
+
+# Signing keys and GitHub Actions secrets (never commit)
+secrets/

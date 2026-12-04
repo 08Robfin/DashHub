@@ -15,7 +15,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDA2OEVDOEY5QjZBRjBDOTAKUldTUURLKzIrY2lPQnFjMlF1UnhxWXczTFV5MThtamJ0Y2M4bWEzSkwweHRkUGxiT2dBaVcybVUK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUzMUMyMTIyRUQ3NEIxMDkKUldRSnNYVHRJaUVjNDU1V2dXZ3BiQ01PRkI2cE5qcXNLaEgraXB5ckJVNmtocm8wYzRCMzBUS1gK",
       "endpoints": ["https://github.com/alexistb2904/DashHub/releases/latest/download/latest.json"],
       "windows": { "installMode": "passive" }
     }

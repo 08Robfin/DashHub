@@ -38,12 +38,12 @@ Operators: `true`, `false`, `==`, `!=`, `>`, `<`, `>=`, `<=`, `contains`. Severa
 
 ```json
 {
-  "do": "flow.if",
-  "branches": [
-    { "join": "and", "conds": [{ "path": "vars.stream_live", "op": "true" }], "then": [] },
-    { "join": "or", "conds": [{ "path": "system.cpu", "op": ">", "value": "80" }], "then": [] }
-  ],
-  "else": []
+	"do": "flow.if",
+	"branches": [
+		{ "join": "and", "conds": [{ "path": "vars.stream_live", "op": "true" }], "then": [] },
+		{ "join": "or", "conds": [{ "path": "system.cpu", "op": ">", "value": "80" }], "then": [] }
+	],
+	"else": []
 }
 ```
 
@@ -87,11 +87,17 @@ The URL, the headers, the body and `path` accept variables in braces. A later re
 
 ```json
 [
-  { "do": "http.request", "url": "https://api.example.com/user", "name": "user" },
-  { "do": "flow.if",
-    "branches": [{ "conds": [{ "path": "http.user.ok", "op": "true" }],
-                   "then": [{ "do": "http.request", "method": "POST", "url": "https://api.example.com/users/{http.user.json.id}/ping", "name": "ping" }] }],
-    "else": [{ "do": "flow.set", "name": "error", "op": "set", "value": "unavailable" }] }
+	{ "do": "http.request", "url": "https://api.example.com/user", "name": "user" },
+	{
+		"do": "flow.if",
+		"branches": [
+			{
+				"conds": [{ "path": "http.user.ok", "op": "true" }],
+				"then": [{ "do": "http.request", "method": "POST", "url": "https://api.example.com/users/{http.user.json.id}/ping", "name": "ping" }]
+			}
+		],
+		"else": [{ "do": "flow.set", "name": "error", "op": "set", "value": "unavailable" }]
+	}
 ]
 ```
 
@@ -99,9 +105,11 @@ The URL, the headers, the body and `path` accept variables in braces. A later re
 
 ```json
 {
-  "type": "button", "label": "Mic", "icon": "mic",
-  "rules": [{ "name": "Muted", "path": "discord.mute", "op": "true", "label": "Muted", "icon": "mic-off", "color": "#6b1a22", "active": true }],
-  "cycle": false
+	"type": "button",
+	"label": "Mic",
+	"icon": "mic",
+	"rules": [{ "name": "Muted", "path": "discord.mute", "op": "true", "label": "Muted", "icon": "mic-off", "color": "#6b1a22", "active": true }],
+	"cycle": false
 }
 ```
 

@@ -1,0 +1,23 @@
+{
+ "render": "out/dashhub-launch-16x9-nobgm.mp4",
+ "codec": "aac in mp4, 48 kHz",
+ "remotion": "4.0.484",
+ "measured": [
+  {
+   "file": "fs-278204.mp3",
+   "sequence_from": 525,
+   "late_frames": 1.29
+  },
+  {
+   "file": "fs-534103.mp3",
+   "sequence_from": 760,
+   "late_frames": 1.28
+  },
+  {
+   "file": "fs-534103.mp3",
+   "sequence_from": 788,
+   "late_frames": 1.3
+  }
+ ],
+ "mean_late_frames": 1.29
+}

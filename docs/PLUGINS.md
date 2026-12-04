@@ -33,9 +33,9 @@ DashHub skips folders whose name starts with `_` or `.`, which is why the templa
 
 DashHub loads plugins from two places:
 
-| Folder | Used for |
-|---|---|
-| `plugins/` in the repository | built-in plugins, and your own while you develop from source |
+| Folder                           | Used for                                                     |
+| -------------------------------- | ------------------------------------------------------------ |
+| `plugins/` in the repository     | built-in plugins, and your own while you develop from source |
 | `extensions/` in the data folder | plugins added to an installed DashHub, without rebuilding it |
 
 The data folder is `%APPDATA%\com.dashhub.desktop` on Windows, `~/.local/share/com.dashhub.desktop` on Linux and `~/Library/Application Support/com.dashhub.desktop` on macOS. When you run the server from source, it is `data/` at the root of the repository, unless `DASHHUB_DATA` points elsewhere.
@@ -69,10 +69,10 @@ class Counter(Plugin):
 ```json
 // locales/en.json
 {
-  "counter.name": "Counter",
-  "counter.description": "A counter that a button adds to.",
-  "counter.add_to_the_counter": "Add to the counter",
-  "counter.step": "Step"
+	"counter.name": "Counter",
+	"counter.description": "A counter that a button adds to.",
+	"counter.add_to_the_counter": "Add to the counter",
+	"counter.step": "Step"
 }
 ```
 
@@ -93,13 +93,13 @@ After a restart:
 
 ## Lifecycle
 
-| Method | When it runs |
-|---|---|
-| `start()` | When DashHub starts, or when the user turns the plugin on. Set up your state and connections here, not in `__init__`. |
-| `poll()` | Every `interval` seconds, while at least one screen is connected (always, with `always = True`). |
-| `configure()` | After the user saves the plugin's settings. `self.config` already holds the new values. |
-| `stop()` | When DashHub stops, or when the user turns the plugin off. Close connections, cancel tasks. |
-| `status()` | When the editor lists the plugin. Return a short sentence, or `None` when all is well. |
+| Method        | When it runs                                                                                                          |
+| ------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `start()`     | When DashHub starts, or when the user turns the plugin on. Set up your state and connections here, not in `__init__`. |
+| `poll()`      | Every `interval` seconds, while at least one screen is connected (always, with `always = True`).                      |
+| `configure()` | After the user saves the plugin's settings. `self.config` already holds the new values.                               |
+| `stop()`      | When DashHub stops, or when the user turns the plugin off. Close connections, cancel tasks.                           |
+| `status()`    | When the editor lists the plugin. Return a short sentence, or `None` when all is well.                                |
 
 These methods are `async`, except `status()`.
 
@@ -229,10 +229,8 @@ async def volume(self, value):
 const { html, state, registerWidget, run, Key, t } = window.DashHub;
 
 function Big({ w }) {
-  const total = state.value.counter?.total ?? 0;
-  return html`<${Key} class="counter-big" label=${t("counter.add_one")} onPress=${() => run(w, "counter.add", { step: 1 })}>
-    ${total}
-  <//>`;
+	const total = state.value.counter?.total ?? 0;
+	return html`<${Key} class="counter-big" label=${t("counter.add_one")} onPress=${() => run(w, "counter.add", { step: 1 })}> ${total} <//>`;
 }
 
 registerWidget("counter.big", Big);
@@ -317,16 +315,16 @@ DashHub is in English and French. English is the default; the user can pick Fren
 ```json
 // locales/en.json
 {
-  "counter.volume_up": "Volume up",
-  "counter.volume_set_to_n": "Volume set to {n}%"
+	"counter.volume_up": "Volume up",
+	"counter.volume_set_to_n": "Volume set to {n}%"
 }
 ```
 
 ```json
 // locales/fr.json
 {
-  "counter.volume_up": "Monter le volume",
-  "counter.volume_set_to_n": "Volume réglé à {n} %"
+	"counter.volume_up": "Monter le volume",
+	"counter.volume_set_to_n": "Volume réglé à {n} %"
 }
 ```
 
