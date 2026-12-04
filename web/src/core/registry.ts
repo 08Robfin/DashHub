@@ -43,7 +43,7 @@ export const CORE_WIDGETS: WidgetMeta[] = [
   {
     type: "button", label: "hub.empty_button", icon: "app", w: 2, h: 2,
     fields: [
-      text("label", "hub.text", { help: "hub.you_can_add_a_variable_for" }),
+      { key: "labels", label: "hub.text", kind: "labels", help: "hub.you_can_add_a_variable_for" },
       bool("showLabel", "hub.show_text", true),
       { key: "icon", label: "editor.icon", kind: "icon" },
       { key: "iconOn", label: "hub.icon_when_on", kind: "icon" },
@@ -128,6 +128,15 @@ export const CORE_WIDGETS: WidgetMeta[] = [
       text("text", "hub.text", { kind: "textarea", help: "hub.a_note_a_title_or_variables" }),
       choice("size", "hub.size", [["s", "hub.small_2"], ["m", "hub.medium_2"], ["l", "hub.large_2"]], "m"),
       choice("align", "hub.alignment", [["left", "hub.left"], ["center", "hub.centered"]], "left"),
+    ],
+  },
+  {
+    type: "web", label: "hub.web_page", icon: "globe", w: 6, h: 4,
+    fields: [
+      text("url", "hub.web_address", { help: "hub.web_address_help" }),
+      { key: "zoom", label: "hub.zoom_percent", kind: "number", default: 100 },
+      { key: "reload", label: "hub.reload_every_minutes", kind: "number", default: 0, help: "hub.reload_help" },
+      bool("interactive", "hub.touch_the_page", true),
     ],
   },
 ];

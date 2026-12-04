@@ -63,6 +63,7 @@ class Discord:
         self.transport = None
         self.pending = {}
         self.channel_id = None
+        self.me = {}
         self.watched = set()
         self.subscribed = set()
         self.restart = asyncio.Event()
@@ -146,7 +147,7 @@ class Discord:
             raise RuntimeError(msg.get("message", i18n.t("discord.connection_refused_by_discord", LOCALES)))
         reading = asyncio.create_task(self._read_loop(reader))
         try:
-            user = await self._auth()
+            user = self.me = await self._auth()
             for evt in ("VOICE_SETTINGS_UPDATE", "VOICE_CHANNEL_SELECT", "NOTIFICATION_CREATE"):
                 try:
                     await self.cmd("SUBSCRIBE", evt=evt)
@@ -293,7 +294,9 @@ class Discord:
                         pass
             self.channel_id = new_id
         members = [self._member(v) for v in chan.get("voice_states", [])] if chan else []
-        self._set(channel=chan["name"] if chan else None, members=members)
+        if chan and self.me.get("id") and all(m["id"] != self.me["id"] for m in members):
+            members.append(self._member({"user": self.me}))
+        self._set(channel=(chan.get("name") or "") if chan else None, members=members)
 
 
     @staticmethod

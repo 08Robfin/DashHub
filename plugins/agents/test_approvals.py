@@ -1,13 +1,15 @@
 import asyncio
+import json
 import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1] / "server"), str(HERE.parent)]
 home = tempfile.mkdtemp()
-os.environ.update(HOME=home, USERPROFILE=home, DASHHUB_DATA=tempfile.mkdtemp())
+os.environ.update(HOME=home, USERPROFILE=home, DASHHUB_DATA=tempfile.mkdtemp(), CODEX_HOME=os.path.join(home, ".codex"))
 
 from aiohttp import web  # noqa: E402
 
@@ -51,11 +53,12 @@ EVENT = {"hook_event_name": "PermissionRequest", "session_id": "s1", "tool_name"
          "tool_input": {"command": "rm -rf build"}}
 
 
-async def ask(plugin, transport=None):
-    task = asyncio.create_task(plugin.approval_hook(Request(dict(EVENT), transport=transport)))
-    while not plugin.pending:
+async def ask(plugin, transport=None, event=EVENT, name="claude-approval"):
+    before = set(plugin.pending)
+    task = asyncio.create_task(plugin.approval_hook(Request(dict(event), name=name, transport=transport)))
+    while set(plugin.pending) == before:
         await asyncio.sleep(0.01)
-    return task, next(iter(plugin.pending))
+    return task, next(iter(set(plugin.pending) - before))
 
 
 async def decide(plugin, rid, choice):
@@ -94,6 +97,7 @@ async def main():
     assert await decide(plugin, rid, "allow") == "conflict"
     reply = await task
     assert reply.body == b"{}" and host.state["agents_resolved"][rid]["state"] == "disconnected"
+    assert plugin.sessions[("claude", "s1")]["status"] == "idle"
 
     task, rid = await ask(plugin)
     assert await decide(plugin, rid, "defer") == "ok"
@@ -115,7 +119,97 @@ async def main():
             pass
     await decide(plugin, rid, "deny")
     await task
+    await answered_elsewhere(plugin, host)
     await plugin.stop()
+
+
+def hook(plugin, agent, name, **fields):
+    plugin._event(agent, {"hook_event_name": name, "session_id": "s1", **fields})
+
+
+async def still_waiting(task):
+    await asyncio.sleep(0.05)
+    return not task.done()
+
+
+async def settled(host, task, rid, state="elsewhere"):
+    reply = await asyncio.wait_for(task, 3)
+    assert reply.body == b"{}" and host.state["agents_resolved"][rid]["state"] == state, host.state["agents_resolved"][rid]
+    assert rid not in host.state["agents_approvals"]
+
+
+def stamp(at):
+    return time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(at))
+
+
+async def answered_elsewhere(plugin, host):
+    agents.APPROVAL_TIMEOUT = 30
+    claude = {**EVENT, "prompt_id": "p1"}
+
+    task, rid = await ask(plugin, event=claude)
+    hook(plugin, "claude", "PostToolUse", tool_name="Bash", tool_input={"command": "ls"}, prompt_id="p1")
+    hook(plugin, "claude", "Stop", agent_id="sub-1", prompt_id="p1")
+    hook(plugin, "claude", "UserPromptSubmit", prompt_id="p1")
+    assert await still_waiting(task)
+    hook(plugin, "claude", "PostToolUse", tool_name="Bash", tool_input={"command": "rm -rf build"}, prompt_id="p1")
+    await settled(host, task, rid)
+    assert plugin.sessions[("claude", "s1")]["status"] == "working"
+
+    for name, fields in (("Stop", {"prompt_id": "p1"}), ("UserPromptSubmit", {"prompt_id": "p2"}),
+                         ("PostToolUseFailure", {"tool_name": "Bash", "tool_input": {"command": "rm -rf build"}})):
+        task, rid = await ask(plugin, event=claude)
+        hook(plugin, "claude", name, **fields)
+        await settled(host, task, rid)
+
+    task, rid = await ask(plugin, event={**claude, "agent_id": "sub-1"})
+    hook(plugin, "claude", "Stop", prompt_id="p1")
+    assert await still_waiting(task)
+    hook(plugin, "claude", "SubagentStop", agent_id="sub-1")
+    await settled(host, task, rid)
+
+    task, rid = await ask(plugin, event=claude)
+    hook(plugin, "claude", "SessionEnd")
+    await settled(host, task, rid, "disconnected")
+
+    task, rid = await ask(plugin, event={**EVENT, "tool_input": {"command": "x"}}, name="opencode-approval")
+    hook(plugin, "opencode", "PermissionReplied")
+    await settled(host, task, rid)
+
+    sid = "01a24189-1e2b-7241-b83f-381f90d863e1"
+    folder = os.path.join(os.environ["CODEX_HOME"], "sessions", "2026", "12", "04")
+    os.makedirs(folder, exist_ok=True)
+    rollout = os.path.join(folder, f"rollout-2026-12-04T15-50-35-{sid}.jsonl")
+
+    def write(*lines):
+        with open(rollout, "a", encoding="utf-8") as f:
+            f.writelines(json.dumps(o) + "\n" for o in lines)
+        plugin._codex()
+
+    def event(at, kind, **payload):
+        return {"timestamp": stamp(at), "type": "event_msg", "payload": {"type": kind, **payload}}
+
+    now = time.time()
+    write({"timestamp": stamp(now - 60), "type": "session_meta", "payload": {"id": sid, "cwd": "C:/p"}}, event(now - 60, "task_started"))
+    task, rid = await ask(plugin, event={**EVENT, "session_id": sid, "tool_use_id": "c1"}, name="codex-approval")
+    key = ("codex", sid)
+    assert plugin.sessions[key]["status"] == "approval"
+    write(event(now - 30, "item_completed", item={"type": "CommandExecution"}))
+    assert await still_waiting(task) and plugin.sessions[key]["status"] == "approval"
+    write(event(now + 5, "item_completed", item={"type": "CommandExecution"}))
+    assert await still_waiting(task) and plugin.sessions[key]["status"] == "working"
+    write(event(now - 30, "task_complete"))
+    assert await still_waiting(task)
+    write({"timestamp": stamp(now + 6), "type": "response_item",
+           "payload": {"type": "function_call", "name": "request_user_input_async", "call_id": "c2", "arguments": "{}"}},
+          event(now + 7, "task_complete", last_agent_message="Which one?"))
+    await settled(host, task, rid)
+    assert plugin.sessions[key]["status"] == "waiting"
+    write(event(now + 8, "task_started"), event(now + 9, "task_complete", error={"message": "boom"}))
+    assert plugin.sessions[key]["status"] == "error"
+
+    task, rid = await ask(plugin, event={**EVENT, "session_id": sid}, name="codex-approval")
+    write(event(time.time() + 1, "turn_aborted"))
+    await settled(host, task, rid)
 
 
 asyncio.run(main())

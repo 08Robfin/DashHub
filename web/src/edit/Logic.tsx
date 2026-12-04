@@ -3,6 +3,7 @@ import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { paths, resolve } from "../core/logic";
 import { actionMeta, api, deck, plugins, say, state, type Action, type Field, type Widget } from "../core/store";
+import { MAX_LABELS } from "../widgets/labels";
 import { saveAsSequence } from "./Sequences";
 import { Fields } from "./Fields";
 import { Select, Switch, type Option } from "./ui";
@@ -295,8 +296,9 @@ export function Gestures({ w, onChange }: { w: Widget; onChange: (patch: Values)
 }
 
 
-const look = (): Field[] => [
+const look = (w: Widget): Field[] => [
   { key: "label", label: t("editor.text_shown"), kind: "text" },
+  ...(w.labels ?? []).slice(1, MAX_LABELS).map((_: unknown, i: number): Field => ({ key: `label${i + 2}`, label: t("hub.text_n", { n: i + 2 }), kind: "text" })),
   { key: "icon", label: t("editor.icon"), kind: "icon" },
   { key: "color", label: t("editor.background_color"), kind: "bgcolor", source: "on" },
   { key: "active", label: t("editor.on_or_off"), kind: "select", choices: [["", t("editor.dont_change")], ["on", t("editor.on")], ["off", t("editor.off")]] },
@@ -353,7 +355,7 @@ export function States({ w, onChange }: { w: Widget; onChange: (patch: Values) =
                 }} />
               </>
             )}
-            <Fields fields={look()} values={values}
+            <Fields fields={look(w)} values={values}
               onChange={(p: Values) => set(i, "active" in p ? { active: p.active === "on" ? true : p.active === "off" ? false : undefined } : p)} />
           </div>
         );

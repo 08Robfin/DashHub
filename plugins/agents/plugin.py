@@ -7,6 +7,7 @@ import subprocess
 import sys
 import time
 import uuid
+from datetime import datetime
 
 from aiohttp import web
 
@@ -36,8 +37,12 @@ CODEX_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$", re.I)
 CLAUDE_EVENTS = {
     "SessionStart": "idle", "UserPromptSubmit": "working", "PreToolUse": "working", "PostToolUse": "working",
     "PostToolUseFailure": "working", "PermissionDenied": "working", "PermissionRequest": "approval",
-    "Stop": "done", "StopFailure": "error",
+    "PermissionReplied": "working", "Stop": "done", "StopFailure": "error",
 }
+TURN_EVENTS = {"UserPromptSubmit", "Stop", "StopFailure", "SubagentStop", "PermissionReplied"}
+TOOL_DONE = {"PostToolUse", "PostToolUseFailure", "PermissionDenied"}
+CODEX_ACTIVE = {"function_call", "custom_tool_call", "local_shell_call", "function_call_output", "custom_tool_call_output",
+                "item_completed", "exec_command_end", "patch_apply_end", "mcp_tool_call_end", "web_search_end", "agent_message"}
 WINDOWS = {300: "five_hour", 10080: "seven_day"}
 TEXTS = {"approval": "agents.asking_for_permission", "waiting": "agents.waiting_for_your_answer", "error": "agents.error", "working": "agents.working",
          "done": "agents.finished", "idle": "agents.idle", "ended": "agents.session_ended"}
@@ -51,6 +56,13 @@ def _private(req):
 
 def project_of(cwd):
     return os.path.basename(str(cwd or "").rstrip("\\/")) or "Session"
+
+
+def stamp_of(text):
+    try:
+        return datetime.fromisoformat(str(text).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return float("-inf")
 
 
 def what(event):
@@ -124,6 +136,21 @@ class Agents(Plugin):
             if not pending["answer"].done():
                 pending["answer"].set_result(None)
         approvals.clear()
+
+    def _settle(self, key, thread=None, done=None, outcome="elsewhere", prompt=None, same=True, before=float("inf")):
+        for pending in self.pending.values():
+            asked = pending["event"]
+            if pending["key"] != key or pending["answer"].done() or pending["at"] > before:
+                continue
+            if thread is not None and str(asked.get("agent_id") or "") != thread:
+                continue
+            # Async hooks can arrive late: a prompt only settles requests from other prompts, a stop only its own.
+            if prompt and asked.get("prompt_id") and (asked["prompt_id"] == prompt) != same:
+                continue
+            if done and (asked.get("tool_name"), asked.get("tool_input")) != (done.get("tool_name"), done.get("tool_input")):
+                continue
+            pending["outcome"] = outcome
+            pending["answer"].set_result(None)
 
     def status(self):
         if self.error:
@@ -503,6 +530,7 @@ class Agents(Plugin):
         answer = asyncio.get_running_loop().create_future()
         pending = {
             "key": key, "answer": answer, "decisions": decisions, "transport": req.transport, "event": event, "agent": agent,
+            "at": time.time(),
             "expires": time.monotonic() + (ASK_TIMEOUT if kind else APPROVAL_TIMEOUT),
             "public": {"id": request_id, "kind": kind or "permission", "tool": tool, "detail": detail, "cwd": cwd,
                        "app": NAMES[agent], "project": session["project"], "options": options,
@@ -524,13 +552,18 @@ class Agents(Plugin):
                     return web.json_response({})
                 await asyncio.wait({answer}, timeout=min(remaining, 1))
             decision = answer.result()
-            outcome = "answered" if decision else "deferred"
+            outcome = pending.get("outcome") or ("answered" if decision else "deferred")
             return web.json_response({"hookSpecificOutput": {
                 "hookEventName": "PermissionRequest", "decision": decision,
             }} if decision else {})
         finally:
             self.resolved[request_id] = {"state": outcome, "at": time.time(), "app": NAMES[agent]}
             if self.pending.pop(request_id, None) is pending:
+                s = self.sessions.get(key)
+                # A hook killed by the agent means its dialog was denied or interrupted, and no later hook says so.
+                if outcome == "disconnected" and s and s["status"] in ("approval", "waiting") and all(
+                        p["key"] != key for p in self.pending.values()):
+                    self._set(s, "idle", quiet=True)
                 self._emit()
 
     async def decide(self, req):
@@ -601,9 +634,7 @@ class Agents(Plugin):
             return
         key = (agent, sid)
         if name == "SessionEnd":
-            for pending in self.pending.values():
-                if pending["key"] == key and not pending["answer"].done():
-                    pending["answer"].set_result(None)
+            self._settle(key, outcome="disconnected")
             ended = self.sessions.get(key)
             self.briefs.pop(key, None)
             if ended and ended.get("log"):
@@ -613,6 +644,9 @@ class Agents(Plugin):
             else:
                 self.sessions.pop(key, None)
             return self._emit()
+        if name in TURN_EVENTS or name in TOOL_DONE:
+            self._settle(key, str(e.get("agent_id") or ""), e if name in TOOL_DONE else None, prompt=e.get("prompt_id"),
+                         same=name != "UserPromptSubmit")
         s = self._session(agent, sid)
         s["seen"] = time.time()
         if isinstance(e.get("cwd"), str) and e["cwd"] and not e.get("agent_id"):
@@ -772,6 +806,9 @@ class Agents(Plugin):
                     text = tools.line(payload.get("name") or "shell", payload.get("arguments") or payload.get("input")
                                       or payload.get("action"), s.get("cwd", ""))
                     self._call(target, str(payload.get("call_id") or ""), text, "running")
+                    if not parent and (str(payload.get("name") or "").startswith("request_user_input")
+                                       or "tools.request_user_input" in str(payload.get("input") or "")):
+                        s["asked"] = True
                 elif o.get("type") == "response_item" and kind in ("function_call_output", "custom_tool_call_output"):
                     failed = conversation.codex_output(payload.get("output"))[1]
                     self._call(target, str(payload.get("call_id") or ""), "-", "error" if failed else "done")
@@ -779,6 +816,9 @@ class Agents(Plugin):
                     text = "".join(str(c.get("text", "")) for c in payload.get("content") or [] if isinstance(c, dict))
                     if text.lstrip().startswith("<subagent_notification>"):
                         self._codex_notice(s, text)
+                if (kind in CODEX_ACTIVE and not parent and s["status"] in ("approval", "waiting")
+                        and stamp_of(o.get("timestamp")) > s["since"]):
+                    self._set(s, "working", quiet=True)
                 if o.get("type") != "event_msg":
                     continue
                 if kind in ("collab_agent_spawn_end", "collab_close_end") and not parent:
@@ -800,6 +840,13 @@ class Agents(Plugin):
                         self._sub_done(s, sub, payload.get("last_agent_message"))
                     continue
                 status = {"task_started": "working", "task_complete": "done", "turn_aborted": "idle"}.get(kind)
+                if status:
+                    self._settle(key, before=stamp_of(o.get("timestamp")))
+                    asked = s.pop("asked", False)
+                    if kind == "task_complete" and payload.get("error"):
+                        status = "error"
+                    elif kind == "task_complete" and asked:
+                        status = "waiting"
                 if "approval" in kind:
                     status = "approval"
                 elif kind in ("error", "stream_error"):

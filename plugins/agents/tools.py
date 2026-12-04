@@ -16,9 +16,12 @@ ALIASES = {
     "rg": "Grep", "search_code": "Grep", "grep_search": "Grep", "search_file_content": "Grep", "glob": "Glob",
     "file_search": "Glob", "list": "Glob", "web_search": "WebSearch", "google_web_search": "WebSearch",
     "websearch": "WebSearch", "webfetch": "WebFetch", "web_fetch": "WebFetch", "write_todos": "TodoWrite",
-    "todowrite": "TodoWrite", "task": "Task", "skill": "Skill", "use_mcp_tool": "MCP",
+    "todowrite": "TodoWrite", "update_plan": "TodoWrite", "task": "Task", "skill": "Skill", "use_mcp_tool": "MCP",
+    "web__run": "WebSearch",
 }
-HIDDEN = {"write_stdin", "update_plan", "view_image"}
+HIDDEN = {"write_stdin", "view_image"}
+CODE_CALL = re.compile(r"\btools\.(\w+)\s*\(")
+CODE_ARG = re.compile(r"""\b(cmd|command|q|query|url|path)["']?\s*:\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`[^`]*`)""")
 WRAPPERS = re.compile(r"^(?:(?:/usr)?/bin/)?(?:ba|z)?sh\s+-l?c\s+|^(?:pwsh|powershell)(?:\.exe)?\s+(?:-NoProfile\s+)?-Command\s+", re.I)
 ICONS = {"Bash": "terminal", "Read": "note", "Write": "note", "Edit": "type", "MultiEdit": "type", "Grep": "folder",
          "Glob": "folder", "WebSearch": "globe", "WebFetch": "globe", "TodoWrite": "check", "Task": "bot", "Agent": "bot",
@@ -62,11 +65,38 @@ def _file(args):
     return next((args[k] for k in ("file_path", "filePath", "absolute_path", "path", "notebook_path") if isinstance(args.get(k), str)), "")
 
 
+def _code(script):
+    calls = list(CODE_CALL.finditer(script))
+    for n, call in enumerate(calls):
+        name = call.group(1)
+        if name in HIDDEN or name == "update_plan":
+            continue
+        if name == "apply_patch":
+            return name, script
+        end = calls[n + 1].start() if n + 1 < len(calls) else len(script)
+        found = CODE_ARG.search(script, call.end(), end)
+        if not found:
+            return name, {}
+        value = found.group(2)
+        try:
+            value = json.loads(value) if value[0] == '"' else value[1:-1]
+        except ValueError:
+            value = value[1:-1]
+        return name, {"query" if found.group(1) == "q" else found.group(1): value}
+    return None if calls else ("exec", script)
+
+
 def describe(tool, raw=None, cwd=""):
     """Return (title, sub, icon) for a tool call, or None when the call should stay hidden."""
     name = str(tool or "")
     if name in HIDDEN:
         return None
+    if name == "exec" and isinstance(raw, str) and "tools." in raw:
+        inner = _code(raw)
+        if inner is None:
+            return None
+        if inner[0] != "exec":
+            return describe(*inner, cwd)
     args = _args(raw)
     kind = ALIASES.get(name.lower(), name)
     if name.startswith("mcp__"):
@@ -77,7 +107,7 @@ def describe(tool, raw=None, cwd=""):
     if kind == "Bash" or name == "shell":
         line = command(args.get("command") or args.get("cmd") or args.get("input") or "")
         described = _text(args.get("description"), 120)
-        return (described, line, "terminal") if described else (line or name, "", "terminal")
+        return (described, line, "terminal") if described else (line or t("agents.tool_runs_a_command"), "", "terminal")
     if name == "apply_patch" or (kind == "Edit" and isinstance(args.get("input"), str)):
         patch = edits.patch_text(args.get("input") or args.get("patch"))
         files = [f for f, _ in edits.from_patch(patch)] if patch else []
@@ -95,14 +125,14 @@ def describe(tool, raw=None, cwd=""):
         pattern = _text(args.get("pattern") or args.get("query") or args.get("glob") or file, 120)
         return t("agents.tool_searches", pattern=pattern), relative(file, cwd) if file and file != pattern else "", "folder"
     if kind == "WebSearch":
-        return _text(args.get("query"), 120) or name, "", "globe"
+        return _text(args.get("query"), 120) or t("agents.tool_searches_the_web"), "", "globe"
     if kind == "WebFetch":
         url = str(args.get("url") or "")
         return urlparse(url).hostname or url[:80] or name, url[:160], "globe"
     if kind == "TodoWrite":
-        todos = [x for x in args.get("todos") or [] if isinstance(x, dict)]
+        todos = [x for x in args.get("todos") or args.get("plan") or [] if isinstance(x, dict)]
         done = sum(x.get("status") == "completed" for x in todos)
-        doing = next((x.get("activeForm") or x.get("content") or x.get("description") for x in todos
+        doing = next((x.get("activeForm") or x.get("content") or x.get("description") or x.get("step") for x in todos
                       if x.get("status") == "in_progress"), "")
         return t("agents.tool_todos", done=done, n=len(todos)), _text(doing, 120), "check"
     if kind in ("Task", "Agent"):

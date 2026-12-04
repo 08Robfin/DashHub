@@ -164,7 +164,7 @@ def master_volume(volume=None, mute=None, *, microphone=False):
 
 class Windows(Plugin):
     id = "windows"
-    name = "core.windows"
+    name = "core.computer"
     icon = "monitor"
     description = "core.apps_volume_power_system_shortcuts_and"
     interval = 2

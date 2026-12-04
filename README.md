@@ -271,6 +271,22 @@ Locks, alarms, doors and gates work like the rest: what goes on your screens is 
 
 Neither needs anything plugged into the PC.
 
+### Network and Wake-on-LAN
+
+The **Network** extension is off until you turn it on. List the addresses to watch, one per line: an IP, a host name, or an `https://` address for services that don't answer ping. Each one gets its status, latency, a short history and the packet loss over the last probes. An address is marked down only after 3 failed probes in a row, and back up after 2 good ones. You can change both numbers. HTTPS failures are counted on their own, apart from ping loss.
+
+Automations can react to `network.targets.<name>.up`, for example to warn you when the internet drops.
+
+**Wake-on-LAN** wakes a device you listed (name, MAC address, broadcast address, port, and the address to ping). The key first says the packet left, then waits for the device to answer ping before saying it's awake. DashHub can't wake the PC it runs on, since it sleeps with it: for that, send the packet from something that stays on, like your router, a NAS, a Raspberry Pi or a phone app.
+
+### Clipboard
+
+The **Clipboard** extension copies text (variables included), an image or files to the PC's clipboard, clears it, tells you what it holds, or reads its text into a variable when you ask. It doesn't watch the clipboard unless you turn that on, and even then screens only learn the type and the length. A short preview of the text is a second setting, off by default, and view-only screens never get it.
+
+### Web pages on a tile
+
+The **Web page** widget shows a site inside a tile, with a zoom and an optional reload every few minutes. Some sites refuse to be shown inside another page and stay blank.
+
 ### What stays on the PC
 
 Passwords, tokens and client secrets stay on the PC. They never reach a screen, an exported profile or the log.

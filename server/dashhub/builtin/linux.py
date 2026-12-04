@@ -145,7 +145,7 @@ def _launch(*cmd):
 
 class Linux(Plugin):
     id = "windows"
-    name = "core.this_pc"
+    name = "core.computer"
     icon = "monitor"
     description = "core.apps_volume_power_system_shortcuts_and"
     interval = 2

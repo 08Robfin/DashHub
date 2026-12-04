@@ -34,6 +34,7 @@ class Discord(Plugin):
     settings = [
         field("client_id", "discord.application_id_client_id", help=HELP),
         field("client_secret", "discord.application_secret_client_secret", kind="secret"),
+        field("hide_self", "discord.hide_me_from_the_voice_channel_list", kind="bool", default=False, quick=True),
     ]
     presets = [
         slider("discord.discord_mic", "mic", "discord.input"),
@@ -63,10 +64,16 @@ class Discord(Plugin):
 
     async def configure(self):
         self.rpc.configure(self.config.get("client_id"), self.config.get("client_secret"))
+        self._changed()
 
     def _changed(self):
         state = copy.deepcopy(self.rpc.state)
         state["input_ratio"], state["output_ratio"] = state["input"] / 100, state["output"] / 100
+        me = state.get("user_id")
+        if state["channel"] == "":
+            state["channel"] = ", ".join(m["name"] for m in state["members"] if m["id"] != me) or self.t("discord.call")
+        state["members"] = [{**m, "mute": state["mute"], "deaf": state["deaf"]} if m["id"] == me else m
+                            for m in state["members"] if m["id"] != me or not self.config.get("hide_self")]
         self.publish(state.pop("channels"), part="chat")
         self.publish(state)
 

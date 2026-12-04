@@ -117,7 +117,6 @@
   "core.metrics_shown": "Mesures affichées",
   "core.days_d_hours_h": "{days} j {hours} h",
   "core.hours_h_minutes_02d_min": "{hours} h {minutes:02d}",
-  "core.windows": "Windows",
   "core.apps_volume_power_system_shortcuts_and": "Applis, volume, alimentation, raccourcis système et charge du PC.",
   "core.pc_volume": "Volume du PC",
   "core.shut_down": "Éteindre le PC",
@@ -186,7 +185,6 @@
   "core.master": "Général",
   "core.headset": "Casque",
   "core.task_manager_2": "Tâches",
-  "core.this_pc": "Ce PC",
   "core.system_updates": "Mises à jour",
   "core.no_task_manager_found": "Aucun gestionnaire de tâches trouvé",
   "core.no_settings_app_found": "Aucune appli de paramètres trouvée",
@@ -207,5 +205,6 @@
   "core.this_file_is_too_large": "Ce fichier est trop gros : 30 pages et 400 éléments au plus.",
   "core.imported_profile": "Profil importé",
   "core.run_a_sequence": "Lancer une séquence",
-  "core.this_sequence_no_longer_exists": "Cette séquence n'existe plus."
+  "core.this_sequence_no_longer_exists": "Cette séquence n'existe plus.",
+  "core.computer": "Ordinateur"
 }

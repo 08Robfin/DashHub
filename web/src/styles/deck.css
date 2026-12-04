@@ -292,7 +292,7 @@ button {
 .key-label {
   max-width: 100%;
   overflow: hidden;
-  font-size: calc(13px * var(--ts, 1));
+  font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
   line-height: 1.2;
   text-align: center;
   text-overflow: ellipsis;
@@ -313,9 +313,35 @@ button {
 
   .key-label {
     display: block;
-    font-size: calc(15px * var(--ts, 1));
+    font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
   }
 }
+
+.web {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #fff;
+}
+
+.web iframe {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+}
+
+.key-label.at {
+  position: absolute;
+  max-width: calc(100% - 16px);
+}
+
+.at-top, .at-top-left, .at-top-right { top: 8px; }
+.at-bottom, .at-bottom-left, .at-bottom-right { bottom: 8px; }
+.at-top-left, .at-bottom-left { left: 8px; text-align: left; }
+.at-top-right, .at-bottom-right { right: 8px; text-align: right; }
+.at-top, .at-bottom { left: 50%; translate: -50% 0; }
+.at-middle { top: 50%; left: 50%; translate: -50% -50%; }
 
 .slider {
   position: absolute;
@@ -1573,7 +1599,7 @@ button {
   filter: brightness(0.8);
 }
 
-.key:has(.key-fill) .key-label {
+.key:has(.key-fill) .key-label:not(.at) {
   position: absolute;
   right: 6px;
   bottom: 6px;

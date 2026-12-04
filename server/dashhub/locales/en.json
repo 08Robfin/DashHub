@@ -117,7 +117,6 @@
   "core.metrics_shown": "Metrics shown",
   "core.days_d_hours_h": "{days} d {hours} h",
   "core.hours_h_minutes_02d_min": "{hours} h {minutes:02d} min",
-  "core.windows": "Windows",
   "core.apps_volume_power_system_shortcuts_and": "Apps, volume, power, system shortcuts and PC load.",
   "core.pc_volume": "PC volume",
   "core.shut_down": "Shut down",
@@ -186,7 +185,6 @@
   "core.master": "Master",
   "core.headset": "Headset",
   "core.task_manager_2": "Task Manager",
-  "core.this_pc": "This PC",
   "core.system_updates": "Updates",
   "core.no_task_manager_found": "No task manager found",
   "core.no_settings_app_found": "No settings app found",
@@ -207,5 +205,6 @@
   "core.this_file_is_too_large": "This file is too large: 30 pages and 400 items at most.",
   "core.imported_profile": "Imported profile",
   "core.run_a_sequence": "Run a sequence",
-  "core.this_sequence_no_longer_exists": "This sequence no longer exists."
+  "core.this_sequence_no_longer_exists": "This sequence no longer exists.",
+  "core.computer": "Computer"
 }

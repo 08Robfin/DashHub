@@ -2363,3 +2363,21 @@ input.auto-name {
   background: color-mix(in oklab, var(--warn) 12%, transparent);
   color: var(--warn);
 }
+
+.key-text {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.key-text .act-inline {
+  gap: 6px;
+}
+
+.key-text .act-inline > input,
+.key-text .act-inline > .select {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}

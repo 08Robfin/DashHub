@@ -5,6 +5,7 @@ import { Icon } from "../core/icons";
 import { lookup, render, resolve, test, testAll } from "../core/logic";
 import { registerWidget, type WidgetProps } from "../core/registry";
 import { actionMeta, api, controlMeta, editing, say, send, state, type Rule } from "../core/store";
+import { keyLabels, LABEL_SIZES } from "./labels";
 import { chosen, DEFAULT_METRICS } from "./measures";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -136,7 +137,7 @@ function Button({ w }: WidgetProps) {
   const first = (w.actions ?? [])[0];
   const meta = first && actionMeta.value.get(first.do);
   let active = meta?.active ? Boolean(lookup(s, meta.active, first)) : false;
-  let { label = "", icon } = w;
+  let { icon } = w;
   let background: string | undefined;
   if (active && w.iconOn) icon = w.iconOn;
   const rules = (w.rules ?? []) as Rule[];
@@ -144,19 +145,19 @@ function Button({ w }: WidgetProps) {
     ? rules[(s.states?.[w.id] ?? 0) - 1]
     : rules.find((r) => (r.conds?.length ? testAll(s, r.conds, r.join) : r.path && test(s, r.path, r.op, r.value)));
   if (rule) {
-    label = rule.label || label;
     icon = rule.icon || icon;
     background = rule.color || undefined;
     if (typeof rule.active === "boolean") active = rule.active;
   }
   if (active && w.bgOn && !rule?.color) background = w.bgOn;
-  const shown = w.showLabel === false ? "" : render(label, s);
+  const texts = keyLabels(w, rule).map((l) => ({ ...l, text: render(l.text, s) }));
+  const shown = w.showLabel === false ? [] : texts.filter((l) => l.text);
   const size = ({ s: 22, m: 30, l: 44 } as Record<string, number>)[w.iconSize ?? "m"] ?? 30;
   return (
     <Key
       active={active}
       background={background}
-      label={shown || render(label, s) || w.type}
+      label={texts.map((l) => l.text).filter(Boolean).join(", ") || w.type}
       holdMs={(Number(w.holdTime) || HOLD_MS / 1000) * 1000}
       onPress={() => send(`/api/press/${w.id}?gesture=tap`)}
       onHold={w.holdActions?.length ? () => send(`/api/press/${w.id}?gesture=hold`) : undefined}
@@ -165,7 +166,10 @@ function Button({ w }: WidgetProps) {
       {icon && (w.iconSize === "fill" && icon.startsWith("img:")
         ? <img class="key-fill" src={`/icons/${encodeURIComponent(icon.slice(4))}`} alt="" />
         : <Icon name={icon} size={size} />)}
-      {shown && <span class="key-label">{shown}</span>}
+      {shown.map((l, i) => {
+        const at = l.pos && l.pos !== "auto" ? ` at at-${l.pos}` : "";
+        return <span key={i} class={`key-label${at}`} style={{ "--ls": LABEL_SIZES[l.size ?? "m"] ?? 1, color: l.color || undefined }}>{l.text}</span>;
+      })}
     </Key>
   );
 }
@@ -444,6 +448,27 @@ function Text({ w }: WidgetProps) {
   return <div class={`note note-${w.size ?? "m"} note-${w.align ?? "left"}`}>{render(w.text ?? "", state.value)}</div>;
 }
 
+function Web({ w }: WidgetProps) {
+  const url = render(w.url ?? "", state.value).trim();
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    const every = Number(w.reload) * 60_000;
+    if (!every) return;
+    const id = window.setInterval(() => setRound((n) => n + 1), Math.max(every, 60_000));
+    return () => clearInterval(id);
+  }, [w.reload]);
+  if (!/^https?:\/\/\S+$/i.test(url)) return <Empty icon="globe" title={t("hub.no_web_page")} hint={t("hub.add_an_address_in_the_editor")} />;
+  const zoom = Math.min(Math.max(Number(w.zoom) || 100, 25), 300) / 100;
+  return (
+    <div class="web">
+      <iframe key={round} src={url} title={w.label || url} loading="lazy" referrerpolicy="no-referrer"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+        style={{ width: `${100 / zoom}%`, height: `${100 / zoom}%`, transform: `scale(${zoom})`,
+          pointerEvents: editing.value || w.interactive === false ? "none" : undefined }} />
+    </div>
+  );
+}
+
 function SystemStats({ w }: WidgetProps) {
   const sys = state.value.system ?? {};
   const go = (used?: number, total?: number) => (used === undefined ? "…" : total ? t("hub.used_total_gb", { used, total }) : t("hub.n_gb", { n: used }));
@@ -513,6 +538,7 @@ registerWidget("value", Value);
 registerWidget("gauge", Gauge);
 registerWidget("graph", Graph);
 registerWidget("text", Text);
+registerWidget("web", Web);
 registerWidget("system.stats", SystemStats);
 registerWidget("rings", Rings);
 

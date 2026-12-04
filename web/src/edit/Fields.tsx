@@ -5,6 +5,7 @@ import { locale, t } from "../core/i18n";
 import { Icon, ICONS } from "../core/icons";
 import { paths, resolve } from "../core/logic";
 import { api, controlMeta, deck, plugins, say, state, type Field } from "../core/store";
+import { LABEL_SPOTS, MAX_LABELS, keyLabels, storeLabels, type KeyLabel } from "../widgets/labels";
 import { ActionList, States } from "./Logic";
 import { ColorPop, Modal, Select, Switch, Track, type Option } from "./ui";
 
@@ -93,6 +94,7 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
       </div>
     );
   }
+  if (f.kind === "labels") return <LabelsField field={f} values={values} onChange={onChange} />;
   if (f.kind === "control") return <ControlField value={value ?? ""} values={values} onChange={onChange} />;
 
   let control;
@@ -191,6 +193,53 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
     <div class="field">
       {f.kind === "variant" ? <span class="label">{f.label}</span> : <label class="label" for={id}>{f.label}</label>}
       {control}
+      {f.help && <span class="hint">{linked(f.help)}</span>}
+    </div>
+  );
+}
+
+function LabelsField({ field: f, values, onChange }: { field: Field; values: Values; onChange: Change }) {
+  const list = keyLabels(values);
+  const save = (next: KeyLabel[]) => onChange(storeLabels(next));
+  const edit = (i: number, patch: Partial<KeyLabel>) => save(list.map((l, k) => (k === i ? { ...l, ...patch } : l)));
+  const names: Record<string, string> = {
+    auto: t("hub.spot_auto"), top: t("hub.spot_top"), middle: t("hub.spot_middle"), bottom: t("hub.spot_bottom"),
+    "top-left": t("hub.spot_top_left"), "top-right": t("hub.spot_top_right"), "bottom-left": t("hub.spot_bottom_left"), "bottom-right": t("hub.spot_bottom_right"),
+  };
+  const spots = LABEL_SPOTS.map((p) => ({ value: p, label: names[p] }));
+  const sizes = [["s", "hub.small_2"], ["m", "hub.normal"], ["l", "hub.large_2"], ["xl", "hub.extra_large"]].map(([value, label]) => ({ value, label: t(label) }));
+  return (
+    <div class="field">
+      <span class="label">{f.label}</span>
+      {list.map((l, i) => (
+        <div key={i} class="key-text">
+          <span class="act-inline">
+            <input type="text" value={l.text} placeholder={t("hub.text_n", { n: i + 1 })} aria-label={t("hub.text_n", { n: i + 1 })}
+              onInput={(e) => edit(i, { text: e.currentTarget.value })} />
+            {i > 0 && (
+              <button type="button" class="mini danger" aria-label={t("hub.remove_text_n", { n: i + 1 })} onClick={() => save(list.filter((_, k) => k !== i))}>
+                <Icon name="trash" size={14} />
+              </button>
+            )}
+          </span>
+          <span class="act-inline">
+            <Select value={l.pos ?? "auto"} options={spots} label={t("hub.position")} onChange={(v) => edit(i, { pos: v === "auto" ? undefined : v })} />
+            <Select value={l.size ?? "m"} options={sizes} label={t("hub.size")} onChange={(v) => edit(i, { size: v === "m" ? undefined : v })} />
+            <ColorPop value={l.color ?? ""} active={Boolean(l.color)} label={t("hub.text_color")} lightness={[0.7, 0.95]} chroma={0.13}
+              onChange={(c) => edit(i, { color: c })} />
+            {l.color && (
+              <button type="button" class="mini" aria-label={t("hub.default_text_color")} title={t("hub.default_text_color")} onClick={() => edit(i, { color: undefined })}>
+                <Icon name="x" size={14} />
+              </button>
+            )}
+          </span>
+        </div>
+      ))}
+      {list.length < MAX_LABELS && (
+        <button type="button" class="btn dashed" onClick={() => save([...list, { text: "", pos: "bottom" }])}>
+          <Icon name="plus" size={14} />{t("hub.add_a_text")}
+        </button>
+      )}
       {f.help && <span class="hint">{linked(f.help)}</span>}
     </div>
   );

@@ -195,5 +195,6 @@
   "editor.gray": "Gris",
   "editor.general": "Général",
   "editor.credits": "Crédits",
-  "editor.this_extension_uses_data_from": "Cette extension utilise des données de ces sites."
+  "editor.this_extension_uses_data_from": "Cette extension utilise des données de ces sites.",
+  "editor.computer": "Ordinateur"
 }

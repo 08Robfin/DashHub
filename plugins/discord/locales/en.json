@@ -3,6 +3,8 @@
   "discord.mic_deafen_voice_channel_per_person": "Mic, deafen, voice channel, per-person volume and channel messages.",
   "discord.application_id_client_id": "Application ID (Client ID)",
   "discord.application_secret_client_secret": "Application secret (Client Secret)",
+  "discord.hide_me_from_the_voice_channel_list": "Hide me from the voice channel list",
+  "discord.call": "Call",
   "discord.create_an_application_at_discord_com": "Create an application at https://discord.com/developers/applications, add the redirect http://localhost under OAuth2, then copy its ID and secret here.",
   "discord.discord_mic": "Discord mic",
   "discord.discord_output": "Discord output",

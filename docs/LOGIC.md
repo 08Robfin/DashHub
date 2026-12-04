@@ -116,6 +116,26 @@ The URL, the headers, the body and `path` accept variables in braces. A later re
 - The default state is the button's own look. Each item in `rules` is one more state, with its name, its look, and the condition that turns it on (tied to a variable). The first state whose condition is true is shown.
 - `cycle: true`: the conditions are ignored, and each short press moves to the next state (the default, then each state, then the default again). The server keeps the current state in `state.states[<widget>]` (0 for the default).
 
+### Several texts on one button
+
+A button shows up to 4 texts at once. Each one has its own variables, position, size and color:
+
+```json
+{
+	"type": "button",
+	"label": "CPU",
+	"labels": [
+		{ "text": "CPU" },
+		{ "text": "{system.cpu} %", "pos": "bottom", "size": "l", "color": "oklch(0.85 0.13 140)" }
+	],
+	"rules": [{ "path": "system.cpu", "op": ">", "value": "85", "label2": "{system.cpu} % hot" }]
+}
+```
+
+- `pos` is `auto` (under the icon, the default), `top`, `middle`, `bottom`, `top-left`, `top-right`, `bottom-left` or `bottom-right`. `size` is `s`, `m`, `l` or `xl`.
+- `label` is always the first text. A button without `labels` keeps working as before, with its single text.
+- A state replaces the first text with `label`, and the others with `label2`, `label3` and `label4`. An empty value keeps the default text.
+
 ## Conditional display
 
 `showWhen` (a condition, as above) hides the item on the Hub while it's false. Its space doesn't stay empty: a visible neighbour that shares a whole edge with it takes it over. DashHub looks left then right first (same row, same height), then above then below (same column, same width). With no such neighbour, the space stays empty. The saved deck doesn't change: only the display adapts.

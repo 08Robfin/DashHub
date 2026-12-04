@@ -9,6 +9,9 @@ const EVENTS = {
   "session.execution.started": "UserPromptSubmit",
   "session.execution.succeeded": "Stop",
   "session.execution.failed": "StopFailure",
+  "permission.replied": "PermissionReplied",
+  "question.replied": "PermissionReplied",
+  "question.rejected": "PermissionReplied",
 };
 const PERMISSION_WAIT = 55000;
 const QUESTION_WAIT = 600000;

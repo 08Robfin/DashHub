@@ -10,7 +10,7 @@ type Request = {
   kind?: "permission" | "question" | "plan"; questions?: Question[]; plan?: string;
   since?: number; expires?: number; redacted?: boolean;
 };
-type Resolved = { state: "answered" | "expired" | "disconnected" | "deferred"; app: string };
+type Resolved = { state: "answered" | "expired" | "disconnected" | "deferred" | "elsewhere"; app: string };
 type Picked = Record<string, { labels: string[]; other: string }>;
 
 function requestFor(id: string): Request | undefined {
@@ -19,7 +19,7 @@ function requestFor(id: string): Request | undefined {
 
 const ENDED: Record<Resolved["state"], string> = {
   answered: "hub.request_answered", expired: "hub.request_expired_back_in_app",
-  disconnected: "hub.app_stopped_waiting", deferred: "hub.request_handed_back_to_app",
+  disconnected: "hub.app_stopped_waiting", deferred: "hub.request_handed_back_to_app", elsewhere: "agents.answered_in_app",
 };
 
 /** Seconds left before the request goes back to the agent's own dialog, ticking once a second. */

@@ -59,6 +59,17 @@ assert tools.describe("TodoWrite", {"todos": [{"status": "completed"}, {"status"
 assert tools.describe("apply_patch", "*** Begin Patch\n*** Update File: a.py\n*** Update File: b.py\n*** End Patch")[0] == "Edits 2 files"
 assert tools.describe("WebFetch", {"url": "https://x.org/a"})[0] == "x.org" and tools.describe("view_image", {}) is None
 assert tools.describe("powershell", {"command": "dir"})[0] == "dir" and tools.describe("read_file", {"absolute_path": "/a/b.c"})[0] == "Reads b.c"
+cell = lambda body: f"const r = await Promise.allSettled([{body}]);\ntext(JSON.stringify(r));"
+assert tools.describe("exec", cell('tools.write_stdin({session_id: 1}), tools.exec_command({cmd:"npm test", yield_time_ms: 1000})'))[:3:2] == ("npm test", "terminal")
+assert tools.describe("exec", cell("tools.exec_command({cmd:`git status`})"))[0] == "git status"
+assert tools.describe("exec", cell("cmds.map((cmd) => tools.exec_command({cmd, yield_time_ms: 500}))"))[0] == "Runs a command"
+assert tools.describe("exec", cell('tools.web__run({search_query:[{"q":"aiohttp disconnect"}]})'))[:3:2] == ("aiohttp disconnect", "globe")
+assert tools.describe("exec", cell("tools.web__run({open:[{ref_id:\"turn0\"}]})"))[0] == "Searches the web"
+assert tools.describe("exec", cell("tools.mcp__codex_app__open_in_codex({})"))[2] == "plug"
+assert tools.describe("exec", 'await tools.apply_patch("*** Begin Patch\\n*** Update File: C:/p/a.py\\n@@\\n-x\\n+y\\n*** End Patch")', "C:/p")[0] == "Edits a.py"
+assert tools.describe("exec", cell("tools.write_stdin({session_id: 1})")) is None and tools.describe("exec", "1 + 1")[0] == "exec"
+plan = '{"plan": [{"step": "Read", "status": "completed"}, {"step": "Fix", "status": "in_progress"}]}'
+assert tools.describe("update_plan", plan)[:2] == ("1/2 done", "Fix")
 
 story = Path(home) / "story.jsonl"
 lines = [{"type": "custom-title", "customTitle": "Mine"},

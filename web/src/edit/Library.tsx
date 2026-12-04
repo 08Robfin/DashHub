@@ -31,7 +31,10 @@ function useCategories(): Category[] {
     for (const p of plugins.value) if (p.enabled) groups.set(p.category, [...(groups.get(p.category) ?? []), p]);
     const rest = [...groups].map(([id, members]) => {
       const head = members.find((p) => p.id === id) ?? members[0];
-      return { id, name: head.name, icon: head.icon, items: members.flatMap(itemsOf) };
+      // The PC's own actions share the "windows" id on every OS, macOS included where that extension doesn't exist.
+      return id === "windows"
+        ? { id, name: t("editor.computer"), icon: "monitor", items: members.flatMap(itemsOf) }
+        : { id, name: head.name, icon: head.icon, items: members.flatMap(itemsOf) };
     }).filter((c) => c.items.length);
     return [core, ...rest];
   }, [plugins.value, lang.value]);
