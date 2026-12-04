@@ -1746,30 +1746,48 @@ button {
 .rings {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 40px 6px;
-  padding: 8px 12px;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows, 1), minmax(0, 1fr));
+  gap: 12px;
+  padding: 10px 12px;
   overflow: hidden;
 }
 
-.ring {
+.ring,
+.rc {
   display: flex;
-  flex: 1 1 0;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-width: 40px;
-  height: 100%;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.rings.side .ring,
+.rings.side .rc {
+  flex-direction: row;
+  gap: 10px;
+}
+
+.rings-more {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 1;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--raise);
+  color: var(--text-2);
+  font-size: calc(11px * var(--ts, 1));
+  line-height: 1.5;
 }
 
 .ring-dial {
   position: relative;
   flex: none;
-  width: 100%;
-  max-width: min(calc(100cqh - 52px), 160px);
+  width: var(--d);
   color: var(--text-2);
 }
 
@@ -1799,6 +1817,18 @@ button {
   width: 32%;
   height: auto;
   transform: translate(-50%, -50%);
+}
+
+.ring-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rings.side .ring-text {
+  align-items: flex-start;
 }
 
 .ring-value {
@@ -1832,92 +1862,36 @@ button {
   white-space: nowrap;
 }
 
+.rings.big .ring-value {
+  font-size: calc(22px * var(--ts, 1));
+}
+
+.rings.side .ring-value {
+  font-size: calc(clamp(15px, var(--d) * 0.2, 24px) * var(--ts, 1));
+}
+
+.rings.big .ring-value small {
+  font-size: calc(13px * var(--ts, 1));
+}
+
+.rings.big .ring-name {
+  font-size: calc(14px * var(--ts, 1));
+}
+
 .ring.off .ring-arc,
 .ring.off .ring-value {
   opacity: 0.55;
 }
 
-@container (max-width: 150px) {
-  .ring:not(:first-child) {
-    display: none;
-  }
-}
-
-@container (max-height: 74px) {
-  .rings {
-    gap: 20px 12px;
-    padding: 6px 10px;
-  }
-
-  .ring {
-    flex: 1 0 auto;
-    flex-direction: row;
-    gap: 6px;
-    min-width: 0;
-  }
-
-  .ring-dial {
-    width: auto;
-    max-width: none;
-    height: 100%;
-    aspect-ratio: 100 / 94;
-  }
-
-  .ring-arc {
-    width: auto;
-    height: 100%;
-  }
-
-  .ring-dial .icon {
-    width: 40%;
-  }
-
-  .ring-name {
-    display: none;
-  }
-}
-
-@container (min-height: 200px) and (min-width: 300px) {
-  .rings {
-    padding: 16px 18px;
-  }
-
-  .ring {
-    gap: 4px;
-  }
-
-  .ring-dial {
-    max-width: min(calc(100cqh - 76px), 160px);
-  }
-
-  .ring-value {
-    font-size: calc(22px * var(--ts, 1));
-  }
-
-  .ring-value small {
-    font-size: calc(13px * var(--ts, 1));
-  }
-
-  .ring-name {
-    font-size: calc(14px * var(--ts, 1));
-  }
-}
-
-.rings.cards {
-  flex-wrap: nowrap;
-  align-content: stretch;
-  gap: 0 18px;
-  padding: 14px 16px;
-}
-
 .rc {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  justify-content: center;
   gap: 8px;
-  min-width: 0;
-  height: 100%;
+  container-type: inline-size;
+}
+
+@container (max-width: 70px) {
+  .rc-title {
+    display: none;
+  }
 }
 
 .rc-head {
@@ -1925,13 +1899,23 @@ button {
   align-items: center;
   gap: 8px;
   min-width: 0;
+  max-width: 100%;
   color: var(--text);
   font-size: calc(14px * var(--ts, 1));
   font-weight: 500;
   line-height: 1.2;
 }
 
+.rings.big .rc-head {
+  font-size: calc(16px * var(--ts, 1));
+}
+
+.rings.side .rc-head {
+  order: 1;
+}
+
 .rc-head .icon {
+  flex: none;
   color: var(--text-2);
 }
 
@@ -1946,9 +1930,7 @@ button {
   display: grid;
   flex: none;
   place-items: center;
-  width: 100%;
-  max-width: min(calc(100cqh - 56px * var(--ts, 1)), 190px);
-  margin: 0 auto;
+  width: var(--d);
   aspect-ratio: 1;
 }
 
@@ -1970,7 +1952,7 @@ button {
 .rc-value {
   grid-area: 1 / 1;
   color: var(--text);
-  font-size: calc(clamp(16px, min(17cqh, calc(36cqw / var(--n, 1))), 40px) * var(--ts, 1));
+  font-size: max(11px, calc(var(--d) * 0.22 * var(--ts, 1)));
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1;
@@ -1993,6 +1975,10 @@ button {
   transform: translateX(-50%);
 }
 
+.rings:not(.big) .rc-glyph {
+  display: none;
+}
+
 .rc.high .rc-value {
   color: var(--accent-hi);
 }
@@ -2000,87 +1986,6 @@ button {
 .rc.off .rc-arc,
 .rc.off .rc-value {
   opacity: 0.55;
-}
-
-@container (max-width: 150px) {
-  .rc:not(:first-child) {
-    display: none;
-  }
-}
-
-@container (max-height: 130px) {
-  .rings.cards {
-    gap: 0 14px;
-    padding: 8px 12px;
-  }
-
-  .rc {
-    flex-direction: row;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .rc-dial {
-    order: -1;
-    width: auto;
-    max-width: none;
-    height: 100%;
-    margin: 0;
-  }
-
-  .rc-head {
-    align-items: flex-start;
-    min-width: 0;
-  }
-
-  .rc-title {
-    display: -webkit-box;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-  }
-
-  .rings.cards:not([data-n="1"]) .rc-title {
-    display: none;
-  }
-}
-
-@container (max-height: 74px) {
-  .rings.cards {
-    gap: 0 12px;
-    padding: 6px 10px;
-  }
-
-  .rc {
-    flex-direction: row;
-    align-items: center;
-  }
-
-  .rc-head {
-    display: none;
-  }
-
-  .rc-dial {
-    width: auto;
-    max-width: none;
-    height: 100%;
-    margin: 0;
-  }
-
-  .rc-glyph {
-    display: none;
-  }
-}
-
-@container (min-height: 200px) and (min-width: 300px) {
-  .rings.cards {
-    padding: 18px 20px;
-  }
-
-  .rc-head {
-    font-size: calc(16px * var(--ts, 1));
-  }
 }
 
 .rail-profile {

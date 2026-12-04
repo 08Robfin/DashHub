@@ -7,6 +7,7 @@ import { registerWidget, type WidgetProps } from "../core/registry";
 import { actionMeta, api, controlMeta, editing, say, send, state, type Rule } from "../core/store";
 import { keyLabels, LABEL_SIZES } from "./labels";
 import { chosen, DEFAULT_METRICS } from "./measures";
+import { ringPlan } from "./ringPlan";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const HOLD_MS = 600; 
@@ -487,16 +488,37 @@ function SystemStats({ w }: WidgetProps) {
 const RING = "M29 86.37 A42 42 0 1 1 71 86.37";
 const CARD = "M21.72 78.28 A40 40 0 1 1 78.28 78.28";
 
+function useBox(on: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ width: number; height: number; ts: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const watch = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      const ts = parseFloat(getComputedStyle(el).getPropertyValue("--ts")) || 1;
+      setSize((old) => (old && old.width === width && old.height === height && old.ts === ts ? old : { width, height, ts }));
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [on]);
+  return [ref, size] as const;
+}
+
 function Rings({ w }: WidgetProps) {
   const rings = chosen(state.value, w.metrics?.length ? w.metrics : DEFAULT_METRICS, w.device);
+  const [box, size] = useBox(rings.length > 0);
   if (!rings.length) {
     return <Empty icon="battery" title={w.device ? t("hub.name_isnt_connected", { name: w.device }) : t("hub.no_wireless_device")}
       hint={t("hub.connected_wireless_devices_show_up_here")} />;
   }
   const card = w.design === "card";
+  const plan = size && ringPlan(size.width, size.height, rings.length, card, size.ts);
   return (
-    <div class={`rings${card ? " cards" : ""}`} data-n={rings.length} style={{ "--n": rings.length }}>
-      {rings.map((r) => {
+    <div ref={box} class={`rings${card ? " cards" : ""}${plan?.side ? " side" : ""}${plan?.big ? " big" : ""}`}
+      style={plan ? { "--cols": plan.cols, "--rows": plan.rows, "--d": `${plan.dial}px` } : undefined}>
+      {plan && plan.shown < rings.length && <span class="rings-more">+{rings.length - plan.shown}</span>}
+      {plan && rings.slice(0, plan.shown).map((r) => {
         const v = r.level === undefined || r.level === null ? null : Math.round(Math.min(100, Math.max(0, r.level)));
         const label = `${r.name}, ${v === null ? "…" : t("hub.n", { n: v })}`;
         const value = <>{v ?? "…"}{v !== null && <small>%</small>}</>;
@@ -521,8 +543,10 @@ function Rings({ w }: WidgetProps) {
               {arc(RING, "ring-arc")}
               <Icon name={r.icon} size={20} />
             </span>
-            <span class="ring-value" aria-hidden="true">{value}</span>
-            <span class="ring-name" aria-hidden="true">{r.name}</span>
+            <span class="ring-text" aria-hidden="true">
+              <span class="ring-value">{value}</span>
+              <span class="ring-name">{r.name}</span>
+            </span>
           </div>
         );
       })}
