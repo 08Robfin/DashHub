@@ -279,5 +279,22 @@
   "images": [
    "/shots/http.jpg"
   ]
+ },
+ {
+  "slug": "habits",
+  "title": "Habit Streaks",
+  "summary": "Tick off your habits with a tap and keep your streaks going, with a calendar of the last 21 weeks and a ring that fills up as your day goes.",
+  "category": "productivity",
+  "tags": [
+   "habits",
+   "streaks",
+   "routine"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/habits",
+  "since": "0.2.5",
+  "logo": "/logos/habits.svg",
+  "images": [
+   "/shots/habits.jpg"
+  ]
  }
 ]

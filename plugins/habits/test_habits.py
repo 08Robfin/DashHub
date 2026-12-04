@@ -1,0 +1,68 @@
+import asyncio
+import datetime as dt
+import importlib.util
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+os.environ["DASHHUB_DATA"] = tempfile.mkdtemp()
+sys.path.insert(0, str(HERE.parents[1] / "server"))
+
+spec = importlib.util.spec_from_file_location("habits_plugin", HERE / "plugin.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+
+class FakeHost:
+    def __init__(self):
+        self.data = Path(os.environ["DASHHUB_DATA"])
+        self.state = {}
+        self.plugins = {}
+
+    def set_state(self, key, value):
+        self.state[key] = value
+
+
+def streaks():
+    d = dt.date(2026, 12, 4)
+    ago = lambda *n: {d - dt.timedelta(days=i) for i in n}
+    assert mod._run(ago(0, 1, 2), d) == 3
+    assert mod._run(ago(1, 2), d) == 2
+    assert mod._run(ago(2, 3), d) == 0
+    assert mod._best(ago(0, 1, 5, 6, 7, 8)) == 4
+    assert mod._best(set()) == 0
+
+
+async def plugin():
+    host = FakeHost()
+    p = mod.Habits(host, HERE)
+    host.plugins["habits"] = p
+    p.config = {"habits": ["Water", " walk ", "Walk", ""]}
+    await p.start()
+    s = host.state["habits"]
+    assert [h["label"] for h in s["list"]] == ["Water", "walk"]
+    assert len(s["calendar"]) % 7 == dt.date.today().weekday() + 1 and len(s["calendar"]) > 7 * 20
+    await p.tick("WATER")
+    s = host.state["habits"]
+    assert s["list"][0]["done"] and s["list"][0]["streak"] == 1 and s["calendar"][-1] == 2
+    await p.tick("walk")
+    assert host.state["habits"]["calendar"][-1] == 4 and host.state["habits"]["best"] == 1
+    await p.tick("water")
+    assert not host.state["habits"]["list"][0]["done"]
+    try:
+        await p.tick("swim")
+        raise AssertionError("unknown habit accepted")
+    except ValueError:
+        pass
+
+    again = mod.Habits(host, HERE)
+    again.config = {"habits": ["Water", "Walk"]}
+    await again.start()
+    assert host.state["habits"]["list"][1]["done"]
+
+
+streaks()
+asyncio.run(plugin())
+print("habits: ok")

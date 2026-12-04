@@ -114,6 +114,9 @@ Every widget also takes `bg` (a background color such as `#1c3f6e`), `textSize` 
 | `agents.sessions` | 6 × 4 | agents | `only` (all, claude, codex, copilot, gemini, cursor, muse, antigravity, opencode, amp, hermes), `expand` |
 | `agents.usage` | 4 × 4 | agents | |
 | `discord.voice` | 6 × 6 | discord | `compact` |
+| `habits.calendar` | 11 × 6 | habits | |
+| `habits.today` | 5 × 6 | habits | |
+| `habits.habit` | 4 × 4 | habits | `habit` (the habit's name in lower case), `icon` |
 | `discord.channel` | 6 × 6 | discord | `guild`, `channels`, `rotate`, `every`, `media` |
 | `network.monitor` | 4 × 4 | network | |
 | `obs.scenes`, `obs.status` | 8 × 4, 6 × 4 | obs | |
@@ -154,7 +157,7 @@ A button runs a list of actions: `{ "do": "<extension>.<action>", ...fields }`.
 
 **Hue and Elgato lights:** `hue.light` (`light`, `mode`), `hue.scene` (`scene`), `hue.set_brightness`, `hue.color`, `hue.white`, `elgato.light` (`light`, `mode`), `elgato.color`, `elgato.temperature`.
 
-**Other:** `http.request` (`method`, `url`, `headers`, `body`, `name`, `path`), `http.get_json`, `clipboard.copy` (`text`), `clipboard.read` (`name`), `clipboard.clear`, `network.wake` (`device`).
+**Other:** `http.request` (`method`, `url`, `headers`, `body`, `name`, `path`), `http.get_json`, `clipboard.copy` (`text`), `clipboard.read` (`name`), `clipboard.clear`, `network.wake` (`device`), `habits.tick` (`habit`).
 
 **Controls** for a `slider`'s `control` field: `windows.volume`, `discord.input`, `discord.output`, `spotify.volume`, `sonar.volume` (with `channel` and `mix` on the slider), `obs.volume` and `streamlabs.volume` (with `input`), `hue.brightness` and `elgato.brightness` (with `light`), `homeassistant.brightness` (with `light`), `homeassistant.level` (with `entity`).
 

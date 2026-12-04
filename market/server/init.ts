@@ -6,12 +6,13 @@ import { startSync } from "./sync";
 /** Brings the extensions that ship with DashHub into the catalog, so a search for "Spotify" finds one. */
 async function seedBuiltin() {
   for (const b of builtin) {
+    const logo = "logo" in b ? b.logo : null;
     await db
       .insert(extensions)
-      .values({ slug: b.slug, title: b.title, summary: b.summary, category: b.category, tags: b.tags, images: b.images, repoUrl: b.repoUrl, builtin: true, status: "published", publishedAt: new Date() })
+      .values({ slug: b.slug, title: b.title, summary: b.summary, category: b.category, tags: b.tags, images: b.images, logo, repoUrl: b.repoUrl, builtin: true, status: "published", publishedAt: new Date() })
       .onConflictDoUpdate({
         target: extensions.slug,
-        set: { title: b.title, summary: b.summary, tags: b.tags, images: b.images, repoUrl: b.repoUrl },
+        set: { title: b.title, summary: b.summary, tags: b.tags, images: b.images, logo, repoUrl: b.repoUrl },
         setWhere: sql`${extensions.builtin} = true`,
       });
   }
