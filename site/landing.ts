@@ -25,6 +25,8 @@ new IntersectionObserver(([e]) => {
 addEventListener("resize", settle);
 
 const tell = (message: object) => frame.contentWindow?.postMessage(message, location.origin);
+// A screen keeps its profile between visits, so the tour always starts from the general one.
+frame.addEventListener("load", () => tell({ profile: "general" }));
 
 let current = 0;
 function show(index: number) {
@@ -33,7 +35,7 @@ function show(index: number) {
   chapters.forEach((c, i) => c.classList.toggle("on", i === index));
   tabs.forEach((t, i) => t.setAttribute("aria-current", String(i === index)));
   const chapter = chapters[index];
-  tell({ page: Number(chapter.dataset.page) });
+  tell({ profile: chapter.dataset.profile ?? "general", page: Number(chapter.dataset.page) });
   if ("approval" in chapter.dataset) setTimeout(() => current === index && tell({ approval: true }), 700);
 }
 

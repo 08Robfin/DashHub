@@ -7,7 +7,7 @@ import { LYRICS, T0, avatar, cover, initialState } from "../../promo/capture/dat
 import { lookup } from "../../web/src/core/logic";
 import { actionMeta, controlMeta, now, type Deck, type Widget } from "../../web/src/core/store";
 
-const KEY = "dashhub-demo-deck";
+const KEY = "dashhub-demo-deck-2";
 const channel = new BroadcastChannel("dashhub-demo");
 
 // The extensions' widget.js and widget.css, served from the build instead of /ext/ on a PC.
@@ -19,7 +19,7 @@ const manifest = {
   shared: shared.map(([, url]) => url),
   strings: sharedStrings,
   plugins: manifestFile.plugins.map((p: any) => ({
-    ...p, script: ext(p.script), style: ext(p.style),
+    ...p, script: ext(p.script), style: ext(p.style), enabled: p.enabled || ["obs", "twitch"].includes(p.id),
     adds: p.adds ?? { widgets: p.widgets.length, presets: p.presets.length, actions: p.actions.filter((a: any) => !a.hidden).length, controls: p.controls.length },
   })),
 };
@@ -31,11 +31,89 @@ const savedDeck = () => {
     return null;
   }
 };
-// The film's pages are full, so the demo adds an empty one to build on.
-const startDeck = () => ({ ...deckFile, pages: [...structuredClone(deckFile.pages), { id: "sandbox", name: "Sandbox", icon: "star", cols: 8, rows: 5, widgets: [] }] });
+// On top of the film's pages: a stream setup like the one setup builds, the profiles that group them, and an empty page to build on.
+const key = (id: string, x: number, y: number, w: number, h: number, label: string, icon: string, action: Record<string, any>, rule?: [string, string, string]) => ({
+  id, type: "button", x, y, w, h, label, icon, iconSize: "l", requires: action.do.split(".")[0], actions: [action],
+  ...(rule && { rules: [{ name: label, conds: [{ path: rule[0], op: "true" }], active: true, icon: rule[1], label: rule[2] }] }),
+});
+const STREAM_PAGES = [
+  {
+    id: "obs", name: "OBS", icon: "video", cols: 8, rows: 5, requires: "obs", widgets: [
+      { id: "obs-scenes", type: "obs.scenes", x: 0, y: 0, w: 10, h: 6, requires: "obs" },
+      { id: "obs-status", type: "obs.status", x: 10, y: 0, w: 6, h: 4, requires: "obs" },
+      key("obs-live", 10, 4, 6, 2, "Go live", "broadcast", { do: "obs.stream" }, ["obs.streaming", "stop", "End stream"]),
+      key("obs-mic", 0, 6, 4, 4, "Mic", "mic", { do: "obs.mic" }, ["obs.mic_muted", "mic-off", "Mic muted"]),
+      key("obs-replay", 4, 6, 6, 2, "Replay buffer", "repeat", { do: "obs.replay" }, ["obs.replay", "repeat", "Replay buffer"]),
+      key("obs-brb", 4, 8, 6, 2, "Be right back", "pause", { do: "flow.call", sequence: "brb" }),
+      { id: "obs-mixer", type: "obs.mixer", x: 10, y: 6, w: 6, h: 4, requires: "obs" },
+    ],
+  },
+  {
+    id: "twitch", name: "Twitch", icon: "chat", cols: 8, rows: 5, requires: "twitch", widgets: [
+      { id: "tw-chat", type: "twitch.chat", x: 0, y: 0, w: 10, h: 10, requires: "twitch" },
+      { id: "tw-events", type: "twitch.events", x: 10, y: 0, w: 6, h: 6, requires: "twitch" },
+      { id: "tw-viewers", type: "value", x: 10, y: 6, w: 6, h: 2, label: "Viewers", icon: "eye", text: "{twitch.viewers}" },
+      key("tw-clip", 10, 8, 3, 2, "Clip", "scissors", { do: "twitch.clip" }),
+      key("tw-marker", 13, 8, 3, 2, "Marker", "bookmark", { do: "twitch.marker" }),
+    ],
+  },
+];
+const startDeck = () => {
+  const film = structuredClone(deckFile.pages);
+  const id = (name: string) => film.find((p: any) => p.name === name)!.id;
+  return {
+    ...deckFile,
+    pages: [...film, ...structuredClone(STREAM_PAGES), { id: "sandbox", name: "Sandbox", icon: "star", cols: 8, rows: 5, widgets: [] }],
+    profiles: [
+      { id: "general", name: "General", icon: "gamepad", pages: [...film.map((p: any) => p.id), "sandbox"], apps: ["steam.exe", "discord.exe"] },
+      { id: "dev", name: "Development", icon: "terminal", pages: [id("Work")], apps: ["code.exe", "cursor.exe"] },
+      { id: "stream", name: "Streaming", icon: "broadcast", pages: ["obs", "twitch"], apps: ["obs64.exe"] },
+    ],
+    defaultProfile: "general",
+    sequences: [
+      { id: "brb", name: "Be right back", actions: [{ do: "obs.scene", scene: "Be right back" }, { do: "obs.mic" }] },
+      { id: "start", name: "Start the show", actions: [{ do: "obs.scene", scene: "Starting soon" }, { do: "obs.stream" }] },
+    ],
+  };
+};
 let deck = savedDeck() ?? startDeck();
 let state: Record<string, any> = initialState();
 state.media = { ...state.media, playing: true, pos: 41.4, at: T0 };
+
+// A stream that has been live for a while, on made-up channels and people.
+const SCENES = ["Starting soon", "Gameplay", "Just chatting", "Be right back"];
+const LIVE_SINCE = T0 - 4352;
+const span = (seconds: number) => {
+  const s = Math.max(0, Math.floor(seconds));
+  const two = (n: number) => String(n).padStart(2, "0");
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}` : `${two(Math.floor(s / 60))}:${two(s % 60)}`;
+};
+const CHAT = [
+  ["pixelmoth", "#e57175", "that dodge was clean"], ["neonfox", "#7aa2f7", "what headset is that?"], ["quietkeys", "#9ece6a", "gg"],
+  ["lumen_ok", "#e0af68", "first time here, love the overlay"], ["harborlight", "#bb9af7", "lyrics on stream when?"],
+  ["pixelmoth", "#e57175", "clip it!"], ["tidewalker", "#7dcfff", "back from dinner, did I miss the boss?"],
+  ["neonfox", "#7aa2f7", "the mixer page is so smooth"], ["quietkeys", "#9ece6a", "hydrate check"],
+];
+let chatAt = 5;
+Object.assign(state, {
+  obs: {
+    connected: true, status: "ready", scene: "Gameplay", scenes: SCENES, current: { Gameplay: true }, previous: "Starting soon",
+    streaming: true, recording: false, paused: false, reconnecting: false, replay: true, virtualcam: false, studio: false,
+    preview: "", previewing: {}, muted: { "Desktop audio": false, Mic: false, Music: false }, volume: { "Desktop audio": 0.72, Mic: 0.86, Music: 0.38 },
+    inputs: ["Desktop audio", "Mic", "Music"], mixer: ["Desktop audio", "Mic", "Music"], monitored: {}, visible: {}, filters: {}, playing: {},
+    profile: "Main", profile_on: { Main: true }, collection: "Main", collection_on: { Main: true }, transition: "Fade", transition_on: { Fade: true },
+    transition_ms: 300, meters: false, mic: "Mic", mic_muted: false,
+  },
+  obs_stats: { cpu: 6.4, memory: 418, fps: 60, frame_ms: 2.1, disk: 214.6, low_disk: false, bitrate: 6040, dropped: 12, dropped_pct: 0.02, dropping: 0, dropping_now: false },
+  obs_time: { stream: span(T0 - LIVE_SINCE), record: "" },
+  twitch: { connected: true, events: true, viewers: 128 },
+  twitch_chat: CHAT.slice(0, chatAt).map(([name, color, text], i) => ({ id: `c${i}`, name, color, text })),
+  twitch_feed: [
+    { id: "f1", icon: "heart", title: "harborlight followed", time: T0 - 1260 },
+    { id: "f2", icon: "star", title: "lumen_ok subscribed", body: "Tier 1, 3 months", time: T0 - 640 },
+    { id: "f3", icon: "users", title: "Raid from tidewalker", body: "24 viewers", time: T0 - 210 },
+  ],
+});
 
 const svg = (text: string) => `data:image/svg+xml,${encodeURIComponent(text)}`;
 const asset = (url: string) => (url.startsWith("/p/media/art") ? svg(cover) : url.startsWith("/__avatar/") ? svg(avatar(Number(url.match(/\d/)?.[0] ?? 0))) : null);
@@ -105,6 +183,17 @@ function run(actions: Record<string, any>[], w: Record<string, any> = {}) {
     const params = { ...w, ...a };
     const meta = actionMeta.value.get(a.do);
     if (a.do === "flow.page") out.client.push(a);
+    else if (a.do === "flow.call") {
+      const sequence = deck.sequences?.find((x: any) => x.id === a.sequence);
+      const inner = run(sequence?.actions ?? [], w);
+      out.client.push(...inner.client);
+      out.errors.push(...inner.errors);
+    } else if (a.do === "obs.scene" && state.obs.scenes.includes(a.scene)) {
+      setState({ obs: { previous: state.obs.scene, scene: a.scene, current: Object.fromEntries(SCENES.map((x) => [x, x === a.scene ? true : null])) } });
+    } else if (a.do === "obs.mic") {
+      const muted = !state.obs.mic_muted;
+      setState({ obs: { mic_muted: muted, muted: { Mic: muted } } });
+    } else if (a.do === "obs.set_volume") setState({ obs: { volume: { [a.input]: a.level / 100 } } });
     else if (a.do === "media.toggle") {
       const m = state.media;
       setState({ media: { playing: !m.playing, pos: m.playing ? m.pos + now() - m.at : m.pos, at: now() } });
@@ -193,6 +282,15 @@ async function route(method: string, url: URL, body: any): Promise<unknown> {
     return {};
   }
   if (p === "/api/admin/run") return run(body.actions ?? []);
+  if (p === "/api/admin/sequences") return (deck.sequences ?? []).map((x: any) => ({ value: x.id, label: x.name, icon: "play" }));
+  if (p === "/api/admin/export") {
+    const profile = deck.profiles?.find((x: any) => x.id === url.searchParams.get("profile")) ?? deck.profiles?.[0];
+    return { version: 1, profile, pages: deck.pages.filter((x: any) => profile?.pages.includes(x.id)), sequences: deck.sequences ?? [], automations: [] };
+  }
+  if (p.startsWith("/api/admin/import")) throw new Error(NO_PC);
+  if (p === "/p/obs/scenes") return SCENES.map((x) => ({ value: x, label: x, icon: "video" }));
+  if (p === "/p/obs/inputs") return state.obs.inputs.map((x: string) => ({ value: x, label: x, icon: "mic" }));
+  if (p === "/p/obs/levels") return {};
   if (p.startsWith("/api/admin/automation/")) return { errors: [`Demo: ${NO_PC}`] };
   if (p === "/api/admin/settings") {
     if (method === "PUT") settings = { ...settings, ...body };
@@ -269,4 +367,13 @@ setInterval(() => {
   const s = state.system;
   const gpu = drift(s.gpu, 20, 60);
   setState({ system: { cpu: drift(s.cpu, 9, 48), gpu, gpus: [{ ...s.gpus[0], gpu }], net_down: Math.round(Math.random() * 60) / 10 } });
+  setState({
+    obs_time: { stream: state.obs.streaming ? span(now() - LIVE_SINCE) : "" },
+    obs_stats: { bitrate: state.obs.streaming ? drift(6040, 5900, 6200) : 0, cpu: drift(6, 4, 9) },
+    twitch: { viewers: drift(state.twitch.viewers, 110, 150) },
+  });
+  if (Math.random() < 0.35) {
+    const [name, color, text] = CHAT[chatAt++ % CHAT.length];
+    setState({ twitch_chat: [...state.twitch_chat, { id: `c${chatAt}`, name, color, text }].slice(-30) });
+  }
 }, 2000);

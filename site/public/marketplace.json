@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "extensions": [
+    {
+      "id": "obs",
+      "title": "OBS Studio",
+      "description": "Scenes, sources, the audio mixer, stream and recording health, filters, transitions, the replay buffer and a live monitor of the program, through OBS's WebSocket server.",
+      "url": "https://github.com/alexistb2904/DashHub/tree/main/plugins/obs",
+      "author": "DashHub",
+      "tags": ["obs", "streaming", "recording", "scenes"],
+      "builtin": true,
+      "since": "0.2.0"
+    },
+    {
+      "id": "streamlabs",
+      "title": "Streamlabs Desktop",
+      "description": "Scenes, sources, the audio mixer, the replay buffer and scene collections through Remote Control. Follows, subs, tips and raids show as banners on every screen.",
+      "url": "https://github.com/alexistb2904/DashHub/tree/main/plugins/streamlabs",
+      "author": "DashHub",
+      "tags": ["streamlabs", "streaming", "alerts"],
+      "builtin": true,
+      "since": "0.2.0"
+    },
+    {
+      "id": "twitch",
+      "title": "Twitch",
+      "description": "Follows, subs and chat on your screens, plus viewers, polls, raids, markers, clips and ads for your channel.",
+      "url": "https://github.com/alexistb2904/DashHub/tree/main/plugins/twitch",
+      "author": "DashHub",
+      "tags": ["twitch", "streaming", "chat", "alerts"],
+      "builtin": true,
+      "since": "0.2.0"
+    },
+    {
+      "id": "youtube",
+      "title": "YouTube Live",
+      "description": "Viewers, likes and subscribers of your live stream, and messages in its chat.",
+      "url": "https://github.com/alexistb2904/DashHub/tree/main/plugins/youtube",
+      "author": "DashHub",
+      "tags": ["youtube", "streaming", "chat"],
+      "builtin": true,
+      "since": "0.2.0"
+    },
+    {
+      "id": "spotify",
+      "title": "Spotify",
+      "description": "Liked songs, playlists, shuffle, repeat, devices and volume. The player follows your account even when the music plays on a phone or a speaker.",
+      "url": "https://github.com/alexistb2904/DashHub/tree/main/plugins/spotify",
+      "author": "DashHub",
+      "tags": ["spotify", "music"],
+      "builtin": true,
+      "since": "0.2.0"
+    },
+    {
+      "id": "homeassistant",
+      "title": "Home Assistant",
+      "description": "Devices, sensors, rooms, cameras and to-do lists, plus banners sent by your automations.",
+      "url": "https://github.com/alexistb2904/DashHub/tree/main/plugins/homeassistant",
+      "author": "DashHub",
+      "tags": ["home assistant", "smart home", "lights"],
+      "builtin": true,
+      "since": "0.2.0"
+    },
+    {
+      "id": "hue",
+      "title": "Philips Hue",
+      "description": "Lights, rooms and scenes, through the Hue Bridge on your network.",
+      "url": "https://github.com/alexistb2904/DashHub/tree/main/plugins/hue",
+      "author": "DashHub",
+      "tags": ["hue", "lights", "smart home"],
+      "builtin": true,
+      "since": "0.2.0"
+    },
+    {
+      "id": "elgato",
+      "title": "Elgato lights",
+      "description": "Key Light, Ring Light and Light Strip on your network.",
+      "url": "https://github.com/alexistb2904/DashHub/tree/main/plugins/elgato",
+      "author": "DashHub",
+      "tags": ["elgato", "lights", "streaming"],
+      "builtin": true,
+      "since": "0.2.0"
+    },
+    {
+      "id": "network",
+      "title": "Network and Wake-on-LAN",
+      "description": "Watches local and public addresses with ping or HTTPS: status, latency, history and packet loss, with an outage alert that ignores a single missed reply. Wakes a listed device and tells you when it answers again.",
+      "url": "https://github.com/alexistb2904/DashHub/tree/main/plugins/network",
+      "author": "DashHub",
+      "tags": ["network", "ping", "wake-on-lan", "wol", "monitoring"],
+      "builtin": true,
+      "since": "0.2.1"
+    },
+    {
+      "id": "clipboard",
+      "title": "Clipboard",
+      "description": "Copies text, an image or files to the PC's clipboard, clears it, checks what it holds or reads its text into a variable. Nothing it holds reaches a screen unless you allow it.",
+      "url": "https://github.com/alexistb2904/DashHub/tree/main/plugins/clipboard",
+      "author": "DashHub",
+      "tags": ["clipboard", "copy", "paste"],
+      "builtin": true,
+      "since": "0.2.1"
+    },
+    {
+      "id": "agents",
+      "title": "AI Agents",
+      "description": "Live sessions, permission requests, questions, plans and usage for Claude Code, Codex, Copilot CLI, Gemini CLI and OpenCode.",
+      "url": "https://github.com/alexistb2904/DashHub/tree/main/plugins/agents",
+      "author": "DashHub",
+      "tags": ["ai", "claude", "codex", "agents"],
+      "builtin": true
+    },
+    {
+      "id": "discord",
+      "title": "Discord",
+      "description": "Mic, deafen, the voice channel, per-person volume and channel messages.",
+      "url": "https://github.com/alexistb2904/DashHub/tree/main/plugins/discord",
+      "author": "DashHub",
+      "tags": ["discord", "voice", "chat"],
+      "builtin": true
+    },
+    {
+      "id": "media",
+      "title": "Now playing",
+      "description": "Title, cover art, playback controls and lyrics synced word by word, from Spotify, your browser or a Windows player.",
+      "url": "https://github.com/alexistb2904/DashHub/tree/main/plugins/media",
+      "author": "DashHub",
+      "tags": ["music", "lyrics", "media"],
+      "builtin": true
+    },
+    {
+      "id": "sonar",
+      "title": "SteelSeries Sonar",
+      "description": "Volume and mute for each Sonar channel.",
+      "url": "https://github.com/alexistb2904/DashHub/tree/main/plugins/sonar",
+      "author": "DashHub",
+      "tags": ["steelseries", "audio", "mixer"],
+      "builtin": true
+    },
+    {
+      "id": "notifications",
+      "title": "Notifications",
+      "description": "Windows and extension notifications, as banners and in a list.",
+      "url": "https://github.com/alexistb2904/DashHub/tree/main/plugins/notifications",
+      "author": "DashHub",
+      "tags": ["notifications", "windows"],
+      "builtin": true
+    },
+    {
+      "id": "battery",
+      "title": "Batteries",
+      "description": "Battery level of wireless mice, headsets, phones and controllers.",
+      "url": "https://github.com/alexistb2904/DashHub/tree/main/plugins/battery",
+      "author": "DashHub",
+      "tags": ["battery", "bluetooth", "controller"],
+      "builtin": true
+    },
+    {
+      "id": "weather",
+      "title": "Weather",
+      "description": "Temperature and conditions for your city.",
+      "url": "https://github.com/alexistb2904/DashHub/tree/main/plugins/weather",
+      "author": "DashHub",
+      "tags": ["weather"],
+      "builtin": true
+    },
+    {
+      "id": "http",
+      "title": "HTTP",
+      "description": "Sends HTTP requests, keeps the response in variables and chains requests.",
+      "url": "https://github.com/alexistb2904/DashHub/tree/main/plugins/http",
+      "author": "DashHub",
+      "tags": ["http", "webhook", "api"],
+      "builtin": true
+    }
+  ]
+}

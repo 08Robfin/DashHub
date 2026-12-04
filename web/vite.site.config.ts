@@ -8,7 +8,18 @@ const site = resolve(import.meta.dirname, "../site");
 export default defineConfig({
   root: site,
   base: "./",
-  plugins: [preact()],
+  plugins: [
+    preact(),
+    // site/ sits outside web/, so its bare preact imports are resolved as if they came from web/.
+    {
+      name: "web-deps",
+      enforce: "pre",
+      resolveId(id, importer, opts) {
+        if (!/^preact(\/|$)/.test(id) || importer?.startsWith(import.meta.dirname)) return null;
+        return this.resolve(id, resolve(import.meta.dirname, "index.html"), { ...opts, skipSelf: true });
+      },
+    },
+  ],
   build: {
     target: "es2022",
     outDir: resolve(site, "dist"),

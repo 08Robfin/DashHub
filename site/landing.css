@@ -422,6 +422,116 @@ p {
   pointer-events: none;
 }
 
+/* Extensions */
+.apps {
+  max-width: calc(var(--max) + 2 * var(--pad));
+  margin: 0 auto;
+  padding: clamp(96px, 14vh, 160px) var(--pad) 0;
+  display: grid;
+  gap: clamp(36px, 5vh, 56px);
+}
+
+.apps-head {
+  display: grid;
+  gap: 20px;
+  max-width: 62ch;
+}
+
+.apps-head p,
+.also {
+  color: var(--text-2);
+}
+
+.logos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.logos li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  min-height: 150px;
+  padding: 24px 12px 20px;
+  border-radius: 20px;
+  background: var(--tile);
+  color: var(--text);
+  font-size: 16px;
+  text-align: center;
+  transition: background-color 240ms var(--arrive);
+}
+
+.logos svg {
+  color: var(--on-accent);
+  transition: color 240ms var(--arrive), transform 240ms var(--arrive);
+}
+
+.logos li:hover {
+  background: var(--raise);
+}
+
+/* At rest the logos share one ink, so the wall stays calm. A hover shows the brand color, unless it's too dark to read here. */
+.logos li:hover svg {
+  color: color-mix(in oklab, var(--brand) 85%, white);
+  transform: scale(1.06);
+}
+
+.logos li.mono:hover svg {
+  color: var(--on-accent);
+}
+
+.logos .new::after {
+  content: "New";
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.also {
+  max-width: 70ch;
+  margin-top: -16px;
+  font-size: 16px;
+}
+
+.market {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 40px;
+  padding: clamp(24px, 3vw, 36px);
+  border-radius: 24px;
+  border: 1px dashed var(--line);
+}
+
+.market > div {
+  display: grid;
+  gap: 10px;
+  max-width: 64ch;
+}
+
+.market h3 {
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+.market p {
+  color: var(--text-2);
+  font-size: 17px;
+}
+
 /* The editor */
 .editor-part,
 .film,
@@ -742,6 +852,10 @@ p {
     font-size: 16px;
   }
 
+  .logos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .track,
   .details {
     grid-template-columns: minmax(0, 1fr);
@@ -768,5 +882,13 @@ p {
 
   .editor-head > p:first-of-type {
     font-size: 18px;
+  }
+
+  .logos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .logos li {
+    min-height: 128px;
   }
 }
