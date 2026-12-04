@@ -53,7 +53,8 @@ class Template(Plugin):
 
     async def start(self):
         # Runs when DashHub starts or when the plugin is turned on. Set up your state here, not in __init__.
-        self.count = 0
+        # self.storage keeps data across restarts and updates of the plugin. Every call is awaited.
+        self.count = await self.storage.get("count", 0)
         self.on = False
         self.level = 0.5
         self.started = time.time()
@@ -92,14 +93,16 @@ class Template(Plugin):
     @action("add", "template.add_to_the_counter", icon="plus", short="template.add", fields=[
         field("amount", "template.amount", kind="number", help="template.amount_help"),
     ])
-    def add(self, amount=None):
+    async def add(self, amount=None):
         # Left empty, the amount falls back to the "step" setting.
         self.count += int(amount if amount not in (None, "") else self.config.get("step") or 1)
+        await self.storage.set("count", self.count)
         self._publish()
 
     @action("reset", "template.reset_the_counter", icon="x", short="template.reset")
-    def reset(self):
+    async def reset(self):
         self.count = 0
+        await self.storage.delete("count")
         self._publish()
         self.notify(self.t("template.counter_reset"))
 

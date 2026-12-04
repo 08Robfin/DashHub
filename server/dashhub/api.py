@@ -1,8 +1,11 @@
+import functools
 import inspect
 import itertools
+import re
 import time
 
 from . import i18n
+from .storage import Storage
 
 _ids = itertools.count(1)
 
@@ -76,6 +79,7 @@ class Plugin:
     interval = None
     always = False
     opt_in = False  # True: off until the owner turns it on, for an extension that reaches a service or a device by itself
+    private_storage = False
     category = None
     presets = ()
     settings = ()
@@ -122,6 +126,20 @@ class Plugin:
         path = self.host.data / "plugins"
         path.mkdir(parents=True, exist_ok=True)
         return path
+
+    @functools.cached_property
+    def storage(self):
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", self.id or ""):
+            raise ValueError(f"extension id {self.id!r} cannot name a storage file")
+        return Storage(self.host.data / "storage" / f"{self.id}.db", self._peer_storage)
+
+    def _peer_storage(self, plugin_id):
+        other = self.host.plugins.get(plugin_id)
+        if other is None:
+            raise LookupError(f"no extension {plugin_id!r}")
+        if other.private_storage and other is not self:
+            raise PermissionError(f"{plugin_id} keeps its storage private")
+        return other.storage
 
     def t(self, text, **values):
         return i18n.t(text, self.folder / "locales" if self.folder else None, **values)
