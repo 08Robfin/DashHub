@@ -1,0 +1,24 @@
+import { json } from "../../server/api";
+import { listCards } from "../../server/catalog";
+import { env } from "../../server/env";
+import type { Route } from "./+types/api.list";
+
+export async function loader({ request }: Route.LoaderArgs) {
+  const q = new URL(request.url).searchParams.get("q")?.slice(0, 80) || undefined;
+  const { items } = await listCards({ q, size: 500 });
+  return json({
+    extensions: items.map((e) => ({
+      slug: e.slug,
+      title: e.title,
+      summary: e.summary,
+      category: e.category,
+      tags: e.tags,
+      builtin: e.builtin,
+      version: e.version,
+      downloads: e.downloads,
+      likes: e.likes,
+      updated_at: (e.releasedAt ?? e.publishedAt)?.toISOString() ?? null,
+      url: `${env.publicUrl}/extensions/${e.slug}`,
+    })),
+  });
+}

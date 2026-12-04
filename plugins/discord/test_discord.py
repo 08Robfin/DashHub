@@ -48,6 +48,11 @@ async def main():
     await rpc._channel()
     assert pub()["channel"] == "ana" and names() == ["ana", "Me"], pub()
     assert ("SUBSCRIBE", "dm", "SPEAKING_START") in calls
+    opened = []
+    discord.os.startfile = opened.append
+    discord.xdg.spawn = lambda args: opened.append(args[-1])
+    await plugin.open_call()
+    assert opened == ["discord://-/channels/@me/dm"], opened
 
     chan["now"] = {"id": "group", "name": None, "type": 3, "guild_id": None, "voice_states": [vs(ANA), vs(BOB)]}
     rpc._event("VOICE_CHANNEL_SELECT", {"channel_id": "group", "guild_id": None})
@@ -66,6 +71,8 @@ async def main():
     chan["now"] = {"id": "g", "name": "General", "type": 2, "guild_id": "9", "voice_states": [vs(BOB, self_mute=True), vs(ME)]}
     await rpc._channel()
     assert pub()["channel"] == "General" and names() == ["Bob", "Me"] and pub()["members"][0]["mute"]
+    await plugin.open_call()
+    assert opened[-1] == "discord://-/channels/9/g", opened
     rpc._event("SPEAKING_START", {"user_id": ME["id"]})
     rpc._voice({"mute": True, "deaf": False})
     me = pub()["members"][1]
@@ -82,6 +89,11 @@ async def main():
     chan["now"] = None
     await rpc._channel()
     assert pub()["channel"] is None and pub()["members"] == []
+    try:
+        await plugin.open_call()
+        raise AssertionError("opened with no call")
+    except ValueError:
+        pass
 
 
 asyncio.run(main())

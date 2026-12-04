@@ -30,6 +30,11 @@ assert focus.app_name("/Applications/Visual Studio Code.app") == "visual studio 
 assert focus.bundle_name("/Applications/Visual Studio Code.app/Contents/MacOS/Electron") == "Visual Studio Code"
 assert focus.fills_monitor((-1920, 0, 0, 1080), (-1920, 0, 0, 1080))
 assert not focus.fills_monitor((-1920, 0, 0, 1040), (-1920, 0, 0, 1080))
+screen = (0, 0, 2560, 1440)
+assert focus.is_fullscreen("UnityWndClass", 0, False, screen, screen)
+assert not focus.is_fullscreen("Chrome_WidgetWin_1", 0xC00000, True, screen, screen)
+assert not focus.is_fullscreen("WorkerW", 0, False, screen, screen) and not focus.is_fullscreen("Progman", 0, False, screen, screen)
+assert not focus.is_fullscreen("Notepad", 0, False, (0, 0, 1280, 720), screen)
 
 with mock.patch.object(focus.shutil, "which", return_value=True), mock.patch.object(focus, "name_of", return_value="obs"):
     for mode in (False, True, 0, 1, 2, 3):
@@ -61,11 +66,14 @@ if sys.platform == "win32":
           mock.patch.object(win32api, "MonitorFromWindow", return_value=1),
           mock.patch.object(win32api, "GetMonitorInfo", return_value={"Monitor": monitor}),
           mock.patch.object(win32gui, "GetWindowRect", return_value=monitor),
+          mock.patch.object(win32gui, "GetClassName", return_value="Chrome_WidgetWin_1") as cls,
           mock.patch.object(win32gui, "GetWindowPlacement", return_value=(0, win32con.SW_SHOWMAXIMIZED)),
           mock.patch.object(win32gui, "GetWindowLong", return_value=win32con.WS_CAPTION) as style):
         assert focus._windows(True) == focus.Window("code.exe", False)
         style.return_value = 0
         assert focus._windows(True) == focus.Window("code.exe", True)
+        cls.return_value = "WorkerW"
+        assert focus._windows(True) == focus.Window("code.exe", False)
 
 assert focus.name_of(os.getpid()) in ("python.exe", "python", "python3", "python3.11") and focus.name_of(0) == "" and focus.name_of("x") == ""
 

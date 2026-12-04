@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="0 0 320 320" role="img" aria-labelledby="title desc">
+  <title id="title">DashHub</title>
+  <desc id="desc">Four rounded dashboard widgets, alternating red and slate gray on a charcoal rounded square.</desc>
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="0.16" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#3b3f46"/>
+      <stop offset="1" stop-color="#292c33"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="0.1" y2="1">
+      <stop offset="0" stop-color="#d52b3e"/>
+      <stop offset="1" stop-color="#cd2637"/>
+    </linearGradient>
+    <linearGradient id="slate" x1="0" y1="0" x2="0.15" y2="1">
+      <stop offset="0" stop-color="#90939f"/>
+      <stop offset="1" stop-color="#818592"/>
+    </linearGradient>
+    <linearGradient id="coral" x1="0" y1="0" x2="0.1" y2="1">
+      <stop offset="0" stop-color="#f64f4d"/>
+      <stop offset="1" stop-color="#ee4947"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".19"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".025"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="304" height="304" rx="65" fill="url(#base)"/>
+  <g stroke="url(#edge)" stroke-width="1.15">
+    <rect x="52" y="55" width="102" height="102" rx="26" fill="url(#red)"/>
+    <rect x="166" y="55" width="102" height="102" rx="26" fill="url(#slate)"/>
+    <rect x="52" y="169" width="102" height="102" rx="26" fill="url(#slate)"/>
+    <rect x="166" y="169" width="102" height="102" rx="26" fill="url(#coral)"/>
+  </g>
+</svg>

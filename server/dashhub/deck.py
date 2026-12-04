@@ -4,7 +4,7 @@ from . import i18n
 from .paths import DATA, read_json, write_json
 
 FILE = DATA / "deck.json"
-DEFAULT_IDLE = {"seconds": 90, "level": 0.6}
+DEFAULT_IDLE = {"seconds": 90, "level": 0.6, "wake_only": False}
 
 
 def new_id():
@@ -75,8 +75,10 @@ def _profiles(cfg):
         profile.setdefault("icon", "layers")
         shown = profile.get("pages")
         profile["pages"] = [pid for pid in shown if pid in pages] if isinstance(shown, list) else []
-        apps = profile.get("apps")
-        profile["apps"] = [str(a).strip().lower()[:120] for a in apps if str(a).strip()][:20] if isinstance(apps, list) else []
+        for key in ("apps", "exclude"):
+            apps = profile.get(key)
+            profile[key] = [str(a).strip().lower()[:120] for a in apps if str(a).strip()][:20] if isinstance(apps, list) else []
+        profile["anyFullscreen"] = profile.get("anyFullscreen") is True
         profile["trigger"] = profile_trigger(profile)
 
 

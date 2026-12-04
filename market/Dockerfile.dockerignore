@@ -1,0 +1,13 @@
+*
+!web
+!site
+!plugins
+!promo/capture
+!market
+**/node_modules
+**/.env
+web/dist
+site/dist
+market/build
+market/.react-router
+market/public/demo

@@ -1,5 +1,5 @@
 export type Trigger = "foreground" | "fullscreen" | "launch" | "manual";
-export type Profile = { id: string; name: string; icon: string; pages: string[]; apps: string[]; trigger?: Trigger };
+export type Profile = { id: string; name: string; icon: string; pages: string[]; apps: string[]; trigger?: Trigger; anyFullscreen?: boolean; exclude?: string[] };
 export type Foreground = { app: string; fullscreen?: boolean };
 type Activity = Foreground & { started: string[] };
 
@@ -38,11 +38,13 @@ export function follow(profiles: Profile[], activity: Activity, now: Choice, bus
 
   const matching = profiles.filter((p) => name && p.apps.some((app) => appName(app) === name));
   const previous = profiles.find((p) => p.id === now.automatic);
-  const keep = previous && previous.apps.length && (mode(previous) === "foreground" || mode(previous) === "fullscreen");
+  const anyFull = (p: Profile) => !!p.anyFullscreen && mode(p) !== "manual";
+  const keep = previous && (anyFull(previous) || (previous.apps.length && (mode(previous) === "foreground" || mode(previous) === "fullscreen")));
   const match = activity.fullscreen === true ? matching.find((p) => mode(p) === "fullscreen") : undefined;
+  const any = activity.fullscreen === true && name ? profiles.find((p) => anyFull(p) && !p.exclude?.some((app) => appName(app) === name)) : undefined;
   const automatic = !name && keep ? previous.id
-    : activity.fullscreen === undefined && previous && mode(previous) === "fullscreen" && matching.includes(previous) ? previous.id
-    : (match ?? matching.find((p) => mode(p) === "foreground"))?.id;
+    : activity.fullscreen === undefined && previous && (anyFull(previous) || (mode(previous) === "fullscreen" && matching.includes(previous))) ? previous.id
+    : (match ?? matching.find((p) => mode(p) === "foreground") ?? any)?.id;
   const dismissed = name ? undefined : now.dismissed;
   return automatic === now.automatic && dismissed === now.dismissed ? now : { ...now, automatic, dismissed };
 }

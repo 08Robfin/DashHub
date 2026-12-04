@@ -1597,6 +1597,14 @@ kbd {
   color: var(--accent-hi);
 }
 
+.market-find {
+  align-items: flex-end;
+}
+
+.market-find .field {
+  flex: 1;
+}
+
 .acts {
   display: flex;
   flex-direction: column;
@@ -2380,4 +2388,19 @@ input.auto-name {
   flex: 1;
   width: auto;
   min-width: 0;
+}
+
+.market-needs ul {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.market-needs li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }

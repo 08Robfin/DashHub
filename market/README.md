@@ -1,0 +1,88 @@
+# DashHub website and extension marketplace
+
+The site at the root is the DashHub landing page. `/extensions` is the marketplace: a catalog of extensions, one page per extension, sign-in with GitHub or Discord, likes, comments, submissions and an admin area.
+
+It's a React Router app rendered on the server, with PostgreSQL through Drizzle. The database isn't part of the image: you point it at your own.
+
+## How it works
+
+- **Submissions.** An author signs in, fills in the form and points it at a public GitHub or GitLab repository. The first submission waits in the review queue until a moderator publishes it.
+- **Versions come from Git tags.** Every 30 minutes the server reads each repository's tags. A tag that looks like a version (`v1.2.0`, `1.2.0`) and holds a valid `dashhub.json` at the root becomes a version. Later tags appear without another review. Deleting a tag removes the version.
+- **Compatibility.** `dashhub.json` says which DashHub version the extension was built on. The site compares it with the list of breaking API changes in `docs/plugin-api-breaks.json` (read from the main branch on GitHub) and warns people when the latest version won't run on their DashHub, pointing them at the newest one that will.
+- **Install.** The Install button opens `dashhub://install/<name>`. The desktop app reads `/api/v1/extensions/<name>` and downloads the tag from `/api/v1/extensions/<name>/download/<tag>`, which counts the download and redirects to the GitHub or GitLab zip.
+- **Built-in extensions** (`server/builtin.json`) are listed so people can find them, and are marked as included with DashHub.
+
+## Deploy on Coolify
+
+1. Create a PostgreSQL database (Coolify's own, or any other) and keep its connection string.
+2. Create the two OAuth apps:
+   - GitHub: Settings, Developer settings, OAuth Apps. Callback URL: `https://<your domain>/auth/github/callback`.
+   - Discord: Developer Portal, your application, OAuth2. Redirect: `https://<your domain>/auth/discord/callback`. The site only asks for the `identify` scope.
+3. In Coolify, add a resource from this Git repository with the **Dockerfile** build pack:
+   - Base directory: `/` (the build needs `web/`, `site/` and `plugins/` for the live demo on the landing page)
+   - Dockerfile location: `/market/Dockerfile`
+   - Port: `3000`
+4. Set the environment variables below, then deploy. The server creates and updates its tables on startup.
+5. Sign in once with the account listed in `ADMINS`. It becomes admin, and the shield in the top bar opens the admin area.
+
+To build the image by hand, from the repository root:
+
+```sh
+docker build -f market/Dockerfile -t dashhub-market .
+docker run -p 3000:3000 --env-file market/.env dashhub-market
+```
+
+## Environment variables
+
+| Name | Required | What it's for |
+| --- | --- | --- |
+| `DATABASE_URL` | yes | PostgreSQL connection string |
+| `PUBLIC_URL` | yes | The site's public address, without a trailing slash. Used for canonical links, the sitemap, OAuth callbacks and the API |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | one of the two providers | GitHub sign-in |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | one of the two providers | Discord sign-in |
+| `ADMINS` | yes | Accounts that become admin when they sign in, as `provider:id`, comma separated. GitHub uses the numeric user id (`https://api.github.com/users/<name>` shows it), Discord the user id (Developer Mode, Copy User ID) |
+| `GITHUB_TOKEN` | strongly advised | A token with no scope. Without it GitHub allows 60 API requests an hour, which runs out after a few extensions |
+| `GITLAB_TOKEN` | no | Only needed if GitLab starts limiting requests |
+| `RYBBIT_HOST`, `RYBBIT_SITE_ID` | no | Rybbit analytics. The script loads from `RYBBIT_HOST/api/script.js` |
+| `RYBBIT_API_KEY` | no | Lets the admin show Rybbit's numbers: visitors, pages, custom events, funnels and retention. Create it in Rybbit, Settings, API keys |
+| `IMGUR_CLIENT_ID` | advised | Lets people upload logos and pictures, stored on Imgur without an account. Register an app at api.imgur.com/oauth2/addclient ("Anonymous usage without user authorization"). Without it, the forms take links only |
+| `OPERATOR_NAME` | advised | Who runs the site, shown in the terms and the privacy policy |
+| `CONTACT_EMAIL` | advised | Where people send reports and data requests. Without it the legal pages point to GitHub issues |
+| `SYNC_MINUTES` | no | How often repositories are read, 30 by default |
+| `DASHHUB_REPO` | no | Where DashHub releases are read from, `alexistb2904/DashHub` by default |
+| `BREAKS_URL` | no | Where the list of breaking API changes is read from |
+| `PORT` | no | 3000 in the image |
+
+The desktop app looks for the marketplace at the address in its `DASHHUB_MARKET` setting (`server/dashhub/market.py`). Its default must match `PUBLIC_URL`.
+
+## Roles
+
+- **Member**: likes, comments, submits extensions, edits their own.
+- **Moderator**: reviews submissions (messages to the author, internal notes, publish, ask for changes, refuse), hides listings, edits and locks them, pauses downloads, sets a notice on an extension, deletes comments, sees the statistics.
+- **Admin**: everything a moderator does, plus managing users (roles, verified badge, suspension, renaming, deletion) and deleting extensions.
+
+Every moderation and admin action goes to the activity log at `/admin/activity`.
+
+Uploaded pictures keep their Imgur delete key in the `uploads` table. They are deleted from Imgur when someone removes them from a listing, when the extension or the account is deleted, and when an upload was never attached to a listing after a day.
+
+## Local development
+
+You need Node 24 and pnpm, and a PostgreSQL database. With Docker:
+
+```sh
+docker run -d --name dashhub-market-pg -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=market -p 55432:5432 postgres:17-alpine
+```
+
+Copy `.env.example` to `.env`, set `DATABASE_URL=postgres://postgres:dev@localhost:55432/market` and `PUBLIC_URL=http://localhost:5173`, then:
+
+```sh
+pnpm install
+pnpm demo        # builds the live Hub and editor for the landing page into public/demo
+pnpm dev
+```
+
+Other scripts: `pnpm test` (compatibility and Markdown tests), `pnpm typecheck`, `pnpm build`, `pnpm db:generate` (a new migration after a schema change).
+
+## For search engines and AI assistants
+
+The site serves `sitemap.xml`, `robots.txt` (AI crawlers allowed outside the private pages), `llms.txt`, `llms-full.txt`, and a Markdown copy of each extension page at `/extensions/<name>/readme.md`. Pages carry canonical links, Open Graph tags and JSON-LD.

@@ -1,0 +1,217 @@
+/* The DashHub site. Same world as the Hub: oxblood on near-black, fills mean "on", Google Sans. */
+:root {
+  --accent: #6b1a22;
+  --ground: color-mix(in oklab, var(--accent) 8%, #050506);
+  --shell: color-mix(in oklab, var(--accent) 16%, #0d0d0e);
+  --tile: color-mix(in oklab, var(--accent) 9%, #171718);
+  --raise: color-mix(in oklab, var(--accent) 11%, #242426);
+  --line: color-mix(in oklab, var(--accent) 16%, #323235);
+  --text: #d8d0cd;
+  --text-2: #a0978f;
+  --on-accent: #f1e7e4;
+  --accent-hi: #e57175;
+  --arrive: cubic-bezier(0.16, 1, 0.3, 1);
+  --move: cubic-bezier(0.33, 0, 0.2, 1);
+  --pad: clamp(20px, 5vw, 72px);
+  --max: 1320px;
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font: 400 18px/1.55 "Google Sans", "Segoe UI Variable Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  scrollbar-color: var(--line) var(--ground);
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-hi);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 500;
+  text-wrap: balance;
+  color: var(--on-accent);
+}
+
+h2 {
+  font-size: clamp(2rem, 3.6vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.fine {
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.skip {
+  position: absolute;
+  text-decoration: none;
+  font-weight: 500;
+  left: 12px;
+  top: -60px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  z-index: 10;
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+/* Top bar */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 64px;
+  padding: 0 var(--pad);
+  background: color-mix(in oklab, var(--ground) 94%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--line) 60%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 19px;
+  color: var(--on-accent);
+  text-decoration: none;
+}
+
+.top-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.top-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 15px;
+  color: var(--text-2);
+  text-decoration: none;
+  transition: color 180ms var(--arrive), background-color 180ms var(--arrive);
+}
+
+.top-nav a:hover {
+  color: var(--text);
+  background: var(--tile);
+}
+
+.top-nav .gh {
+  color: var(--text);
+  background: var(--tile);
+  margin-left: 6px;
+}
+
+.top-nav .gh:hover {
+  background: var(--raise);
+}
+
+/* Buttons: the primary is a lit key, the other one a key at rest. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 12px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 22px;
+  border-radius: 14px;
+  background: var(--raise);
+  color: var(--text);
+  font-weight: 500;
+  font-size: 17px;
+  text-decoration: none;
+  transition: background-color 180ms var(--arrive), transform 180ms var(--arrive);
+}
+
+.button:hover {
+  background: color-mix(in oklab, var(--accent) 18%, #2c2c2e);
+}
+
+.button:active {
+  transform: scale(0.97);
+}
+
+.button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.button.primary:hover {
+  background: color-mix(in oklab, var(--accent) 86%, #e57175);
+}
+
+.button svg {
+  transition: transform 180ms var(--arrive);
+}
+
+.button:hover svg {
+  transform: translateX(3px);
+}
+
+.actions .fine {
+  margin-left: 8px;
+}
+
+
+/* Footer */
+.foot {
+  display: grid;
+  gap: 6px;
+  padding: 28px var(--pad) 40px;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 14px;
+  text-align: center;
+}

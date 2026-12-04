@@ -8,11 +8,14 @@ import re
 import sys
 import threading
 import time
+from urllib.parse import quote
 
+import aiohttp
 import psutil
 from aiohttp import web
+from yarl import URL
 
-from . import deck, focus, i18n, power, profiles, starters
+from . import deck, focus, i18n, market, power, profiles, starters
 from .automations import Automations
 from .cast import CastKeeper, discover, reachable
 from .host import Host
@@ -403,6 +406,73 @@ async def restart_route(req):
     req.app["exit"] = RESTART
     asyncio.get_running_loop().call_later(0.3, req.app["stop"].set)
     return web.json_response({"ok": True, "port": raw_settings()["port"]})
+
+
+@routes.get("/api/admin/market/{slug}")
+async def market_info(req):
+    slug = req.match_info["slug"]
+    if not market.SLUG.match(slug):
+        raise web.HTTPNotFound()
+    version = market.app_version(req.app["updates"].snapshot())
+    url = URL(f"{market.MARKET}/api/v1/extensions/{slug}").with_query({"dashhub": version} if version else {})
+    try:
+        async with _host(req).http.get(url) as res:
+            if res.status == 404:
+                raise web.HTTPNotFound()
+            res.raise_for_status()
+            info = await res.json()
+    except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+        raise web.HTTPBadGateway() from None
+    builtin = (PLUGINS / slug).exists()
+    plugins = _host(req).plugins
+    for dep in info.get("dependencies") or []:
+        if dep.get("kind") == "extension":
+            dep["installed"] = isinstance(dep.get("slug"), str) and dep["slug"] in plugins
+    return web.json_response({**info, "app_version": version, "builtin": builtin, "installed": slug in plugins},
+                             headers={"Cache-Control": "no-store"})
+
+
+async def _download(url):
+    allowed = {URL(market.MARKET).host} | market.HOSTS
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=120)) as http:
+        for _ in range(6):
+            if url.scheme != "https" or url.host not in allowed:
+                raise market.Refused("bad_source")
+            async with http.get(url, allow_redirects=False) as res:
+                if res.status in (301, 302, 303, 307, 308):
+                    url = url.join(URL(res.headers.get("Location", "")))
+                    allowed = market.HOSTS
+                    continue
+                if res.status == 403:
+                    raise market.Refused("blocked")
+                if res.status != 200 or url.host not in market.HOSTS:
+                    raise market.Refused("download_failed")
+                data = bytearray()
+                async for chunk in res.content.iter_chunked(65536):
+                    data += chunk
+                    if len(data) > market.MAX_ZIP:
+                        raise market.Refused("too_big")
+                return bytes(data)
+    raise market.Refused("download_failed")
+
+
+@routes.post("/api/admin/market/install")
+async def market_install(req):
+    try:
+        body = await req.json()
+        slug, tag = market.check_slug(body.get("slug")), body.get("tag")
+        if not isinstance(tag, str) or not market.TAG.match(tag):
+            raise market.Refused("bad_release")
+        url = URL(f"{market.MARKET}/api/v1/extensions/{slug}/download/{quote(tag, safe='')}", encoded=True)
+        files = market.unpack(await _download(url), slug)
+        await asyncio.to_thread(market.install, files, slug)
+    except market.Refused as e:
+        return web.json_response({"error": str(e)}, status=400)
+    except (ValueError, AttributeError):
+        raise web.HTTPBadRequest() from None
+    except (aiohttp.ClientError, asyncio.TimeoutError, OSError):
+        return web.json_response({"error": "download_failed"}, status=502)
+    return web.json_response({"ok": True, "restart": True})
 
 
 @routes.get("/api/admin/network")

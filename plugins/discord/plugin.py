@@ -1,8 +1,11 @@
 import asyncio
 import copy
+import os
+import sys
 
 from aiohttp import web
 
+from dashhub import xdg
 from dashhub.api import Plugin, action, control, field, slider
 
 from .rpc import Discord as Rpc
@@ -142,7 +145,17 @@ class Discord(Plugin):
     async def leave(self):
         await self.rpc.leave()
 
-    @action("join", "discord.join_a_voice_channel", icon="volume", short="discord.join_a_channel", fields=[GUILD, VOICE])
+    @action("open_call", "discord.open_the_call_in_discord", icon="discord", short="discord.open_the_call")
+    async def open_call(self):
+        if not self.rpc.channel_id:
+            raise ValueError(self.t("discord.not_in_a_voice_channel"))
+        url = f"discord://-/channels/{self.rpc.guild_id or '@me'}/{self.rpc.channel_id}"
+        if sys.platform == "win32":
+            os.startfile(url)
+        else:
+            xdg.spawn(["open" if sys.platform == "darwin" else "xdg-open", url])
+
+    @action("join","discord.join_a_voice_channel", icon="volume", short="discord.join_a_channel", fields=[GUILD, VOICE])
     async def join(self, guild="", channel=""):
         if not channel:
             raise ValueError(self.t("discord.pick_a_voice_channel_in_the"))

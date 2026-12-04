@@ -1,0 +1,29 @@
+import { sql } from "drizzle-orm";
+import builtin from "./builtin.json";
+import { db, extensions, migrateDb } from "./db";
+import { startSync } from "./sync";
+
+/** Brings the extensions that ship with DashHub into the catalog, so a search for "Spotify" finds one. */
+async function seedBuiltin() {
+  for (const b of builtin) {
+    await db
+      .insert(extensions)
+      .values({ slug: b.slug, title: b.title, summary: b.summary, category: b.category, tags: b.tags, repoUrl: b.repoUrl, builtin: true, status: "published", publishedAt: new Date() })
+      .onConflictDoUpdate({
+        target: extensions.slug,
+        set: { title: b.title, summary: b.summary, tags: b.tags, repoUrl: b.repoUrl },
+        setWhere: sql`${extensions.builtin} = true`,
+      });
+  }
+}
+
+let ready: Promise<void> | null = null;
+
+export function init() {
+  ready ??= (async () => {
+    await migrateDb();
+    await seedBuiltin();
+    startSync();
+  })();
+  return ready;
+}

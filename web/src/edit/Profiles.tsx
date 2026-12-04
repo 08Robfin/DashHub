@@ -5,7 +5,7 @@ import { appName, type Profile, type Trigger } from "../core/profiles";
 import { api, deck, plugins, say, type Deck } from "../core/store";
 import { Fields } from "./Fields";
 import { mutate, uid } from "./model";
-import { Modal } from "./ui";
+import { Modal, Switch } from "./ui";
 
 type Preview = {
   name: string; pages: { name: string; widgets: number }[]; sequences: string[]; automations: number;
@@ -38,6 +38,24 @@ const TRIGGER_HINTS = {
   foreground: "profiles.trigger_foreground_hint", fullscreen: "profiles.trigger_fullscreen_hint",
   launch: "profiles.trigger_launch_hint", manual: "profiles.trigger_manual_hint",
 };
+
+function AppList({ apps, onChange }: { apps: string[]; onChange: (apps: string[]) => void }) {
+  return (
+    <>
+      {apps.length > 0 && (
+        <span class="chips">
+          {apps.map((app) => (
+            <span key={app} class="chip on">{app}
+              <button type="button" class="chip-x" aria-label={t("profiles.remove_app", { app })} onClick={() => onChange(apps.filter((x) => x !== app))}><Icon name="x" size={12} /></button>
+            </span>
+          ))}
+        </span>
+      )}
+      <Fields fields={[{ key: "add", label: t("profiles.add_an_app"), kind: "process" }]} values={{ add: "" }}
+        onChange={({ add }) => add && !apps.some((app) => appName(app) === appName(add)) && onChange([...apps, add])} />
+    </>
+  );
+}
 
 function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) => void; onRemove: () => void }) {
   const pages = deck.value!.pages;
@@ -82,18 +100,20 @@ function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) 
       </section>
       {trigger !== "manual" && <section>
         <h4>{t("profiles.apps_that_switch_to_it")}</h4>
-        {p.apps.length > 0 && (
-          <span class="chips">
-            {p.apps.map((app) => (
-              <span key={app} class="chip on">{app}
-                <button type="button" class="chip-x" aria-label={t("profiles.remove_app", { app })} onClick={() => onChange({ ...p, apps: p.apps.filter((x) => x !== app) })}><Icon name="x" size={12} /></button>
-              </span>
-            ))}
-          </span>
-        )}
-        <Fields fields={[{ key: "add", label: t("profiles.add_an_app"), kind: "process" }]} values={{ add: "" }}
-          onChange={({ add }) => add && !p.apps.some((app) => appName(app) === appName(add)) && onChange({ ...p, apps: [...p.apps, add] })} />
+        <AppList apps={p.apps} onChange={(apps) => onChange({ ...p, apps })} />
         <span class="hint">{t("profiles.apps_hint")}</span>
+      </section>}
+      {trigger !== "manual" && <section>
+        <div class="field inline">
+          <span class="label">{t("profiles.any_fullscreen")}</span>
+          <Switch checked={!!p.anyFullscreen} label={t("profiles.any_fullscreen")} onChange={(anyFullscreen) => onChange({ ...p, anyFullscreen })} />
+        </div>
+        <span class="hint">{t("profiles.any_fullscreen_hint")}</span>
+        {p.anyFullscreen && <>
+          <h4>{t("profiles.apps_left_out")}</h4>
+          <AppList apps={p.exclude ?? []} onChange={(exclude) => onChange({ ...p, exclude })} />
+          <span class="hint">{t("profiles.apps_left_out_hint")}</span>
+        </>}
       </section>}
     </div>
   );

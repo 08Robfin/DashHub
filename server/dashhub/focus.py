@@ -11,6 +11,7 @@ from dataclasses import dataclass
 import psutil
 
 HOSTS = {"applicationframehost.exe"}
+SHELL = {"progman", "workerw", "shell_traywnd", "shell_secondarytraywnd", "windows.ui.core.corewindow"}
 RETRY = 60
 KWIN_NAME = "dashhub-focus"
 KWIN_SCRIPT = """
@@ -151,6 +152,10 @@ def fills_monitor(window, monitor):
     return all(abs(a - b) <= 2 for a, b in zip(window, monitor))
 
 
+def is_fullscreen(cls, caption, maximized, window, monitor):
+    return cls.lower() not in SHELL and not (caption and maximized) and fills_monitor(window, monitor)
+
+
 def _windows(fullscreen):
     import win32api
     import win32con
@@ -184,7 +189,7 @@ def _windows(fullscreen):
                 bounds = win32api.GetMonitorInfo(monitor)["Monitor"]
                 caption = win32gui.GetWindowLong(window, win32con.GWL_STYLE) & win32con.WS_CAPTION
                 maximized = win32gui.GetWindowPlacement(window)[1] == win32con.SW_SHOWMAXIMIZED
-                full = not (caption and maximized) and fills_monitor(win32gui.GetWindowRect(window), bounds)
+                full = is_fullscreen(win32gui.GetClassName(window), caption, maximized, win32gui.GetWindowRect(window), bounds)
             except Exception:
                 pass
         return Window(name, full)

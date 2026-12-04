@@ -109,7 +109,7 @@ export function useTheme(d: DeckConfig | null) {
   }, [d?.theme.accent, tint]);
 }
 
-function useIdle(seconds: number, enabled: boolean) {
+function useIdle(seconds: number, enabled: boolean, wakeOnly: boolean) {
   const [dim, setDim] = useState(false);
   const dimmed = useRef(false);
   dimmed.current = dim;
@@ -119,18 +119,18 @@ function useIdle(seconds: number, enabled: boolean) {
     const touch = (e: Event) => {
       clearTimeout(timer);
       timer = window.setTimeout(() => setDim(true), seconds * 1000);
-      if (dimmed.current) {
+      if (dimmed.current && wakeOnly) {
         e.stopPropagation();
         e.preventDefault();
-        setDim(false);
       }
+      setDim(false);
     };
     window.addEventListener("pointerdown", touch, true);
     return () => {
       clearTimeout(timer);
       window.removeEventListener("pointerdown", touch, true);
     };
-  }, [seconds, enabled]);
+  }, [seconds, enabled, wakeOnly]);
   return dim;
 }
 
@@ -299,7 +299,7 @@ export function Deck() {
   const track = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ x: number; y: number; on: boolean } | null>(null);
   useTheme(d);
-  const dim = useIdle(d?.idle.seconds ?? 0, !editing.value);
+  const dim = useIdle(d?.idle.seconds ?? 0, !editing.value, Boolean(d?.idle.wake_only));
   useFollow();
   const [intro, setIntro] = useState(true);
   useEffect(() => {
@@ -388,7 +388,7 @@ export function Deck() {
       <SheetLayer />
       <Banner />
       <div class={`toast${toast.value ? " show" : ""}`} role="status">{toast.value}</div>
-      <div class={`dim${dim ? " on" : ""}`} style={{ opacity: dim ? 1 - (d.idle.level ?? 0.2) : 0 }} />
+      <div class={`dim${dim && d.idle.wake_only ? " on" : ""}`} style={{ opacity: dim ? 1 - (d.idle.level ?? 0.2) : 0 }} />
       <LinkLayer />
     </div>
   );

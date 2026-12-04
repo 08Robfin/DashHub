@@ -308,3 +308,8 @@ To add one, map a name to a [Remix Icon](https://remixicon.com) in `NAMES` in `w
 | `/api/manifest` | What the editor and the screens know about every plugin, translated. Useful for debugging. |
 
 Every request goes through the access rules: the PC itself, the Cast device and the devices the user allowed. View-only devices can only `GET`. Plugin routes don't check anything else, so a route meant for the PC alone has to check `request.remote` itself.
+
+## API changes
+
+[`plugin-api-breaks.json`](plugin-api-breaks.json) lists the DashHub versions that changed this API in a way that breaks existing plugins, each with a one-line summary. A release whose `dashhub.json` names a version on one side of such a change is treated as unfit for a DashHub on the other side. The marketplace and the editor warn before installing it.
+

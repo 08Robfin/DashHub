@@ -8,6 +8,7 @@ A working DashHub plugin to copy and change. It shows every part a plugin can ha
 | `widget.js` | a custom widget that reads the state and runs the plugin's actions |
 | `widget.css` | its style, built on the theme variables |
 | `locales/en.json`, `locales/fr.json` | the text: English is required and is the fallback, other languages are optional |
+| `dashhub.json` | the plugin id and the DashHub version it was built on, read by the marketplace |
 
 DashHub skips folders whose name starts with `_`, so this template never shows up in the app as it is.
 
@@ -25,7 +26,7 @@ DashHub skips folders whose name starts with `_`, so this template never shows u
 
 2. Replace `template` with your plugin id everywhere: `id` in `plugin.py`, the widget type, the action paths,
    the keys in `locales/*.json`, and the names in `widget.js` and `widget.css`. The id, the folder name and the key
-   prefix should all be the same.
+   prefix should all be the same. Set the same id in `dashhub.json`.
 
 3. Restart DashHub. The plugin appears in **Editor → Extensions**, its buttons and widgets in the library.
 

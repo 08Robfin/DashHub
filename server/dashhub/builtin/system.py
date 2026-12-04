@@ -241,6 +241,7 @@ class System(Plugin):
                 pass
         profiles = self.host.deck.get("profiles") or []
         modes = {deck.profile_trigger(p) for p in profiles if p.get("apps")}
+        modes |= {"fullscreen" for p in profiles if p.get("anyFullscreen")}
         if modes & {"foreground", "fullscreen"}:
             front = await focus.foreground(fullscreen="fullscreen" in modes)
             if front is not None:

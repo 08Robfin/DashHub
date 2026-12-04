@@ -68,6 +68,10 @@ function MemberSheet({ w, id }) {
           <${Level} label=${t("discord.their_volume_for_you")} value=${m.volume} max=${200} snap=${100} onSet=${(v) => run(w, "discord.user_volume", { user: m.id, volume: v })} />
           <${Toggle} on=${m.local_mute} icon="volume" iconOn="volume-off" label=${t(m.local_mute ? "discord.muted_for_you_tap_to_unmute" : "discord.mute_this_person_for_you")}
             onClick=${() => run(w, "discord.user_mute", { user: m.id, mute: !m.local_mute })} />`}
+      <button class="dm-mute" onClick=${() => run(w, "discord.open_call")}>
+        <${Icon} name="discord" size=${24} />${t("discord.open_the_call_in_discord")}
+      </button>
+      <p class="dm-note">${t("discord.streams_and_cameras_play_in_discord")}</p>
     </div>`;
 }
 

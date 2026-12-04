@@ -1,0 +1,678 @@
+/* The landing page: the live Hub tour and what DashHub does. */
+/* Hero */
+.hero {
+  max-width: calc(var(--max) + 2 * var(--pad));
+  margin: 0 auto;
+  padding: clamp(32px, 6vh, 72px) var(--pad) 8px;
+  display: grid;
+  gap: 20px;
+}
+
+.hero h1 {
+  font-size: clamp(2.5rem, 5vw, 4.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+.hero h1 span {
+  display: block;
+}
+
+.hero h1 span + span {
+  color: var(--accent-hi);
+}
+
+.hero .lede {
+  max-width: 60ch;
+  font-size: clamp(18px, 1.5vw, 21px);
+  color: var(--text-2);
+}
+
+.hero .actions {
+  margin-top: 8px;
+}
+
+/* The tour: the Hub stays put while the chapters scroll past. */
+.tour {
+  position: relative;
+  overflow-x: clip;
+}
+
+.stage {
+  position: sticky;
+  top: 64px;
+  height: calc(100svh - 64px);
+  min-height: 520px;
+  max-width: calc(var(--max) + 2 * var(--pad));
+  margin: 0 auto;
+  padding: clamp(16px, 3vh, 32px) var(--pad) 24px;
+  display: grid;
+  align-items: start;
+  align-content: start;
+  --gap: clamp(24px, 4vw, 56px);
+  --caption: clamp(260px, 24vw, 320px);
+  grid-template-columns: minmax(0, 1fr) var(--caption);
+  gap: var(--gap);
+  transition: padding-top 700ms var(--arrive);
+}
+
+.dock {
+  position: absolute;
+  top: 0;
+  height: 1px;
+}
+
+.steps {
+  margin-top: calc(-100svh + 64px);
+}
+
+.steps > div {
+  height: 90svh;
+}
+
+.steps > div:last-child {
+  height: 100svh;
+}
+
+.device {
+  position: relative;
+  margin: 0;
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+  /* The bezel is as wide as the column allows, and never taller than the stage. */
+  --w: min(100%, calc((100svh - 64px - 110px) * 1.62));
+}
+
+.device::before {
+  content: "";
+  position: absolute;
+  inset: -12% -8% 0;
+  z-index: -1;
+  background: radial-gradient(60% 55% at 50% 45%, color-mix(in oklab, var(--accent) 55%, transparent), transparent 70%);
+  filter: blur(30px);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.bezel {
+  width: var(--w);
+  padding: 2.1% 2.4%;
+  border-radius: clamp(18px, 3.2cqw, 34px);
+  background: #141315;
+  border: 1px solid var(--line);
+  box-shadow: 0 40px 80px -24px rgb(0 0 0 / 0.75);
+  container-type: inline-size;
+}
+
+.screen {
+  position: relative;
+  aspect-ratio: 1024 / 600;
+  border-radius: clamp(6px, 1.2cqw, 12px);
+  overflow: hidden;
+  background: #050506;
+  box-shadow: 0 0 0 clamp(3px, 0.9cqw, 9px) #0a0a0b;
+}
+
+.screen iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1024px;
+  height: 600px;
+  border: 0;
+  transform-origin: 0 0;
+  transform: scale(var(--s, 0.5));
+  background: #050506;
+}
+
+.device figcaption {
+  font-size: 15px;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.device figcaption strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.captions {
+  display: grid;
+  gap: 28px;
+  align-self: center;
+  min-width: 0;
+  transition: opacity 600ms var(--arrive), transform 600ms var(--arrive);
+}
+
+/* The captions arrive when the stage docks, so the first view is headline, actions, device. */
+/* Before that, the device sits in the middle; it slides over as they arrive. */
+.device {
+  transition: translate 700ms var(--arrive);
+}
+
+.js .stage:not(.docked) .device {
+  translate: calc((var(--caption) + var(--gap)) / 2) 0;
+}
+
+.js .stage:not(.docked) .captions {
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+}
+
+.chapters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chapters button {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--tile);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 180ms var(--arrive), color 180ms var(--arrive);
+}
+
+.chapters button:hover {
+  color: var(--text);
+  background: var(--raise);
+}
+
+.chapters button[aria-current="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.chapter-text {
+  display: grid;
+}
+
+.chapter {
+  grid-area: 1 / 1;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  transition: opacity 420ms var(--arrive), transform 420ms var(--arrive), filter 420ms var(--arrive);
+}
+
+.chapter h2 {
+  font-size: clamp(1.75rem, 2.5vw, 2.5rem);
+}
+
+.chapter p {
+  color: var(--text-2);
+}
+
+.js .chapter:not(.on) {
+  opacity: 0;
+  transform: translateY(14px);
+  filter: blur(4px);
+  pointer-events: none;
+}
+
+/* Extensions */
+.apps {
+  max-width: calc(var(--max) + 2 * var(--pad));
+  margin: 0 auto;
+  padding: clamp(96px, 14vh, 160px) var(--pad) 0;
+  display: grid;
+  gap: clamp(36px, 5vh, 56px);
+}
+
+.apps-head {
+  display: grid;
+  gap: 20px;
+  max-width: 62ch;
+}
+
+.apps-head p,
+.also {
+  color: var(--text-2);
+}
+
+.logos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.logos li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  min-height: 150px;
+  padding: 24px 12px 20px;
+  border-radius: 20px;
+  background: var(--tile);
+  color: var(--text);
+  font-size: 16px;
+  text-align: center;
+  transition: background-color 240ms var(--arrive);
+}
+
+.logos svg {
+  color: var(--on-accent);
+  transition: color 240ms var(--arrive), transform 240ms var(--arrive);
+}
+
+.logos li:hover {
+  background: var(--raise);
+}
+
+/* At rest the logos share one ink, so the wall stays calm. A hover shows the brand color, unless it's too dark to read here. */
+.logos li:hover svg {
+  color: color-mix(in oklab, var(--brand) 85%, white);
+  transform: scale(1.06);
+}
+
+.logos li.mono:hover svg {
+  color: var(--on-accent);
+}
+
+.logos .new::after {
+  content: "New";
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.also {
+  max-width: 70ch;
+  margin-top: -16px;
+  font-size: 16px;
+}
+
+.market {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 40px;
+  padding: clamp(24px, 3vw, 36px);
+  border-radius: 24px;
+  border: 1px dashed var(--line);
+}
+
+.market > div {
+  display: grid;
+  gap: 10px;
+  max-width: 64ch;
+}
+
+.market h3 {
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+.market p {
+  color: var(--text-2);
+  font-size: 17px;
+}
+
+/* The editor */
+.editor-part,
+.film,
+.setup,
+.details,
+.close {
+  max-width: calc(var(--max) + 2 * var(--pad));
+  margin: 0 auto;
+  padding: clamp(96px, 14vh, 160px) var(--pad) 0;
+}
+
+.editor-head {
+  display: grid;
+  gap: 20px;
+  max-width: 62ch;
+}
+
+.editor-head > p {
+  color: var(--text-2);
+}
+
+.editor-head > p:first-of-type {
+  font-size: 20px;
+}
+
+.editor-head .actions {
+  margin-top: 8px;
+}
+
+.editor-shot {
+  display: block;
+  margin-top: clamp(40px, 6vh, 64px);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--line), 0 28px 70px rgb(0 0 0 / 0.55);
+  transition: transform 420ms var(--arrive), box-shadow 420ms var(--arrive);
+}
+
+.editor-shot:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent-hi) 40%, var(--line)), 0 36px 80px rgb(0 0 0 / 0.6);
+}
+
+.editor-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The film */
+.film h2 {
+  margin-bottom: clamp(28px, 4vh, 44px);
+}
+
+.film-frame {
+  border-radius: 18px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 0 0 1px var(--line), 0 28px 70px rgb(0 0 0 / 0.55);
+}
+
+.film video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Setup: an ordered track, because the order matters. */
+.setup h2 {
+  margin-bottom: clamp(36px, 5vh, 56px);
+}
+
+.track {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px;
+  counter-reset: step;
+}
+
+.track li {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding-top: 72px;
+  counter-increment: step;
+}
+
+.track li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--tile);
+  color: var(--accent-hi);
+  font-weight: 600;
+  font-size: 20px;
+}
+
+.track li:first-child::before {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.track li::after {
+  content: "";
+  position: absolute;
+  top: 24px;
+  left: 64px;
+  right: -24px;
+  height: 1px;
+  background: var(--line);
+}
+
+.track li:last-child::after {
+  display: none;
+}
+
+.track h3 {
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+.track p {
+  color: var(--text-2);
+  font-size: 17px;
+}
+
+/* Screens and privacy */
+.details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(40px, 6vw, 96px);
+}
+
+.details > div {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+
+.details h2 {
+  font-size: clamp(1.75rem, 2.6vw, 2.4rem);
+}
+
+.details p {
+  color: var(--text-2);
+}
+
+.screens {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.screens li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.screens li span:first-child {
+  color: var(--text);
+}
+
+.screens li span:last-child {
+  white-space: nowrap;
+  color: var(--text-2);
+  text-align: right;
+  font-size: 16px;
+}
+
+/* Close */
+.close {
+  display: grid;
+  justify-items: center;
+  gap: 32px;
+  text-align: center;
+  padding-bottom: clamp(96px, 14vh, 160px);
+}
+
+.close h2 {
+  font-size: clamp(2.5rem, 5.6vw, 5rem);
+  letter-spacing: -0.035em;
+}
+
+.close .actions {
+  justify-content: center;
+}
+
+
+
+/* Motion: content is visible by default; with scripts on, it rises once as it arrives. */
+.js .rise {
+  animation: rise 900ms var(--arrive) both;
+}
+
+.js .hero .rise:nth-child(2) {
+  animation-delay: 90ms;
+}
+
+.js .hero .rise:nth-child(3) {
+  animation-delay: 180ms;
+}
+
+.js .device {
+  animation: device 1200ms var(--arrive) 240ms both;
+}
+
+.js .reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 900ms var(--arrive), transform 900ms var(--arrive);
+}
+
+.js .reveal.in {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes device {
+  from {
+    opacity: 0;
+    transform: translateY(32px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+
+  .js .rise,
+  .js .device {
+    animation: none;
+  }
+
+  .js .reveal,
+  .captions,
+  .stage,
+  .device,
+  .chapter,
+  .js .chapter:not(.on) {
+    transform: none;
+    filter: none;
+    transition: opacity 1ms;
+  }
+}
+
+/* Narrow screens: the Hub on top, its chapter below. */
+@media (max-width: 960px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    align-content: start;
+    gap: 20px;
+    padding-top: 12px;
+  }
+
+  .js .stage:not(.docked) .device {
+    translate: none;
+  }
+
+  .device {
+    --w: min(100%, calc((100svh - 64px - 330px) * 1.62));
+    gap: 10px;
+  }
+
+  .device figcaption {
+    font-size: 13px;
+  }
+
+  .captions {
+    gap: 16px;
+    align-content: start;
+  }
+
+  .chapters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 calc(-1 * var(--pad));
+    padding: 0 var(--pad);
+    mask-image: linear-gradient(90deg, transparent, #000 var(--pad), #000 calc(100% - var(--pad)), transparent);
+  }
+
+  .chapters button {
+    flex: none;
+  }
+
+  .chapter p {
+    font-size: 16px;
+  }
+
+  .logos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .track,
+  .details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .track li::after {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  body {
+    font-size: 17px;
+  }
+
+  .actions .fine {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+
+  .editor-head > p:first-of-type {
+    font-size: 18px;
+  }
+
+  .logos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .logos li {
+    min-height: 128px;
+  }
+}
+

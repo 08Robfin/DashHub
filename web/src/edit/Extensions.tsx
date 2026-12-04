@@ -4,6 +4,7 @@ import { Icon } from "../core/icons";
 import { api, plugins, say, type PluginInfo } from "../core/store";
 import { AgentHooks } from "./AgentHooks";
 import { Fields } from "./Fields";
+import { Market } from "./Market";
 import { Modal, Switch } from "./ui";
 
 const put = (id: string, body: unknown) => api("PUT", `/api/admin/plugin/${id}`, body).catch((e) => say(e.message));
@@ -73,9 +74,11 @@ function Detail({ p }: { p: PluginInfo }) {
   );
 }
 
-export function Extensions({ onClose }: { onClose: () => void }) {
-  const [current, setCurrent] = useState(plugins.value.find((p) => !p.builtin)?.id ?? plugins.value[0]?.id);
-  const selected = plugins.value.find((p) => p.id === current) ?? plugins.value[0];
+const MARKET = "@market";
+
+export function Extensions({ onClose, install }: { onClose: () => void; install?: string }) {
+  const [current, setCurrent] = useState(install ? MARKET : plugins.value.find((p) => !p.builtin)?.id ?? plugins.value[0]?.id);
+  const selected = current === MARKET ? null : plugins.value.find((p) => p.id === current) ?? plugins.value[0];
   return (
     <Modal title={t("editor.extensions")} wide onClose={onClose}>
       <div class="ext">
@@ -90,8 +93,14 @@ export function Extensions({ onClose }: { onClose: () => void }) {
               </button>
             </li>
           ))}
+          <li>
+            <button type="button" role="tab" aria-selected={current === MARKET} class={`ext-row${current === MARKET ? " on" : ""}`} onClick={() => setCurrent(MARKET)}>
+              <Icon name="download" size={18} />
+              <span class="ext-name">{t("editor.market_get")}</span>
+            </button>
+          </li>
         </ul>
-        {selected && <Detail key={`${selected.id}-${JSON.stringify(selected.config)}`} p={selected} />}
+        {current === MARKET ? <Market initial={install} /> : selected && <Detail key={`${selected.id}-${JSON.stringify(selected.config)}`} p={selected} />}
       </div>
     </Modal>
   );

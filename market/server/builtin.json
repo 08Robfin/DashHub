@@ -1,0 +1,229 @@
+[
+ {
+  "slug": "obs",
+  "title": "OBS Studio",
+  "summary": "Scenes, sources, the audio mixer, stream and recording health, filters, transitions, the replay buffer and a live monitor of the program, through OBS's WebSocket server.",
+  "category": "streaming",
+  "tags": [
+   "obs",
+   "streaming",
+   "recording",
+   "scenes"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/obs",
+  "since": "0.2.0"
+ },
+ {
+  "slug": "streamlabs",
+  "title": "Streamlabs Desktop",
+  "summary": "Scenes, sources, the audio mixer, the replay buffer and scene collections through Remote Control. Follows, subs, tips and raids show as banners on every screen.",
+  "category": "streaming",
+  "tags": [
+   "streamlabs",
+   "streaming",
+   "alerts"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/streamlabs",
+  "since": "0.2.0"
+ },
+ {
+  "slug": "twitch",
+  "title": "Twitch",
+  "summary": "Follows, subs and chat on your screens, plus viewers, polls, raids, markers, clips and ads for your channel.",
+  "category": "streaming",
+  "tags": [
+   "twitch",
+   "streaming",
+   "chat",
+   "alerts"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/twitch",
+  "since": "0.2.0"
+ },
+ {
+  "slug": "youtube",
+  "title": "YouTube Live",
+  "summary": "Viewers, likes and subscribers of your live stream, and messages in its chat.",
+  "category": "streaming",
+  "tags": [
+   "youtube",
+   "streaming",
+   "chat"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/youtube",
+  "since": "0.2.0"
+ },
+ {
+  "slug": "spotify",
+  "title": "Spotify",
+  "summary": "Liked songs, playlists, shuffle, repeat, devices and volume. The player follows your account even when the music plays on a phone or a speaker.",
+  "category": "music",
+  "tags": [
+   "spotify",
+   "music"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/spotify",
+  "since": "0.2.0"
+ },
+ {
+  "slug": "homeassistant",
+  "title": "Home Assistant",
+  "summary": "Devices, sensors, rooms, cameras and to-do lists, plus banners sent by your automations.",
+  "category": "smart-home",
+  "tags": [
+   "home assistant",
+   "smart home",
+   "lights"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/homeassistant",
+  "since": "0.2.0"
+ },
+ {
+  "slug": "hue",
+  "title": "Philips Hue",
+  "summary": "Lights, rooms and scenes, through the Hue Bridge on your network.",
+  "category": "smart-home",
+  "tags": [
+   "hue",
+   "lights",
+   "smart home"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/hue",
+  "since": "0.2.0"
+ },
+ {
+  "slug": "elgato",
+  "title": "Elgato lights",
+  "summary": "Key Light, Ring Light and Light Strip on your network.",
+  "category": "smart-home",
+  "tags": [
+   "elgato",
+   "lights",
+   "streaming"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/elgato",
+  "since": "0.2.0"
+ },
+ {
+  "slug": "network",
+  "title": "Network and Wake-on-LAN",
+  "summary": "Watches local and public addresses with ping or HTTPS: status, latency, history and packet loss, with an outage alert that ignores a single missed reply. Wakes a listed device and tells you when it answers again.",
+  "category": "system",
+  "tags": [
+   "network",
+   "ping",
+   "wake-on-lan",
+   "wol",
+   "monitoring"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/network",
+  "since": "0.2.1"
+ },
+ {
+  "slug": "clipboard",
+  "title": "Clipboard",
+  "summary": "Copies text, an image or files to the PC's clipboard, clears it, checks what it holds or reads its text into a variable. Nothing it holds reaches a screen unless you allow it.",
+  "category": "system",
+  "tags": [
+   "clipboard",
+   "copy",
+   "paste"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/clipboard",
+  "since": "0.2.1"
+ },
+ {
+  "slug": "agents",
+  "title": "AI Agents",
+  "summary": "Live sessions, permission requests, questions, plans and usage for Claude Code, Codex, Copilot CLI, Gemini CLI and OpenCode.",
+  "category": "ai",
+  "tags": [
+   "ai",
+   "claude",
+   "codex",
+   "agents"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/agents"
+ },
+ {
+  "slug": "discord",
+  "title": "Discord",
+  "summary": "Mic, deafen, the voice channel, per-person volume and channel messages.",
+  "category": "chat",
+  "tags": [
+   "discord",
+   "voice",
+   "chat"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/discord"
+ },
+ {
+  "slug": "media",
+  "title": "Now playing",
+  "summary": "Title, cover art, playback controls and lyrics synced word by word, from Spotify, your browser or a Windows player.",
+  "category": "music",
+  "tags": [
+   "music",
+   "lyrics",
+   "media"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/media"
+ },
+ {
+  "slug": "sonar",
+  "title": "SteelSeries Sonar",
+  "summary": "Volume and mute for each Sonar channel.",
+  "category": "music",
+  "tags": [
+   "steelseries",
+   "audio",
+   "mixer"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/sonar"
+ },
+ {
+  "slug": "notifications",
+  "title": "Notifications",
+  "summary": "Windows and extension notifications, as banners and in a list.",
+  "category": "system",
+  "tags": [
+   "notifications",
+   "windows"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/notifications"
+ },
+ {
+  "slug": "battery",
+  "title": "Batteries",
+  "summary": "Battery level of wireless mice, headsets, phones and controllers.",
+  "category": "system",
+  "tags": [
+   "battery",
+   "bluetooth",
+   "controller"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/battery"
+ },
+ {
+  "slug": "weather",
+  "title": "Weather",
+  "summary": "Temperature and conditions for your city.",
+  "category": "productivity",
+  "tags": [
+   "weather"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/weather"
+ },
+ {
+  "slug": "http",
+  "title": "HTTP",
+  "summary": "Sends HTTP requests, keeps the response in variables and chains requests.",
+  "category": "system",
+  "tags": [
+   "http",
+   "webhook",
+   "api"
+  ],
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/http"
+ }
+]

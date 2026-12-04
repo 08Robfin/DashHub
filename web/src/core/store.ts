@@ -13,7 +13,7 @@ export type Widget = { id: string; type: string; x: number; y: number; w: number
 export type Page = { id: string; name: string; icon: string; cols: number; rows: number; widgets: Widget[]; requires?: string };
 export type Sequence = { id: string; name: string; actions: Action[] };
 export type Deck = {
-  theme: { accent: string }; idle: { seconds: number; level: number }; pages: Page[];
+  theme: { accent: string }; idle: { seconds: number; level: number; wake_only?: boolean }; pages: Page[];
   profiles?: Profile[]; defaultProfile?: string; sequences?: Sequence[]; automations?: any[];
 };
 export type Field = { key: string; label: string; kind: string; default?: any; choices?: [any, string][]; help?: string; source?: string; url?: string; advanced?: boolean; quick?: boolean; multi?: boolean;

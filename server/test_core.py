@@ -29,12 +29,13 @@ OLD = {
 cfg = deck.clean(copy.deepcopy(OLD))
 assert cfg["profiles"] == [] and cfg["sequences"] == [] and cfg["automations"] == []
 assert cfg["pages"][0]["widgets"][0]["id"] and cfg["pages"][0]["widgets"][0]["actions"][0]["then"] == [{"do": "discord.mute"}]
-assert cfg["idle"] == {"seconds": 90, "level": 0.6}
+assert cfg["idle"] == {"seconds": 90, "level": 0.6, "wake_only": False}
 
 cfg["profiles"] = [{"name": "Stream", "pages": ["p1", "gone"], "apps": ["OBS64.exe", " "]}]
 deck.clean(cfg)
 assert cfg["profiles"][0]["pages"] == ["p1"] and cfg["profiles"][0]["apps"] == ["obs64.exe"] and cfg["profiles"][0]["id"]
 assert cfg["profiles"][0]["trigger"] == "foreground"
+assert cfg["profiles"][0]["anyFullscreen"] is False and cfg["profiles"][0]["exclude"] == []
 
 looped = copy.deepcopy(cfg)
 looped["sequences"] = [{"id": "a", "name": "A", "actions": [{"do": "flow.call", "sequence": "b"}]},
@@ -158,7 +159,8 @@ source = deck.clean({"pages": [{"id": "p1", "name": "Ops", "widgets": [
         {"do": "flow.call", "sequence": "s1"}]},
 ]}], "sequences": [{"id": "s1", "name": "Wrap", "actions": [{"do": "windows.command", "cmd": "shutdown /s"}]},
                    {"id": "s2", "name": "Unused", "actions": []}],
-    "profiles": [{"id": "pr", "name": "Ops", "pages": ["p1"], "apps": ["code.exe"], "trigger": "fullscreen"}]})
+    "profiles": [{"id": "pr", "name": "Ops", "pages": ["p1"], "apps": ["code.exe"], "trigger": "fullscreen",
+                  "anyFullscreen": True, "exclude": ["Chrome.exe"]}]})
 
 out = profiles.export(source, host, "pr")
 text = str(out)
@@ -182,6 +184,7 @@ new_page = target["pages"][-1]
 button = new_page["widgets"][0]
 assert pid == target["profiles"][-1]["id"] and target["profiles"][-1]["pages"] == [new_page["id"]] and new_page["id"] != "p1"
 assert target["profiles"][-1]["trigger"] == "fullscreen"
+assert target["profiles"][-1]["anyFullscreen"] is True and target["profiles"][-1]["exclude"] == ["chrome.exe"]
 assert button["actions"][0]["off"] and button["actions"][0]["review"]
 call = button["actions"][1]
 assert not call.get("off") and call["sequence"] == target["sequences"][-1]["id"] != "s1"

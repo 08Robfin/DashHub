@@ -14,6 +14,7 @@ use tauri::webview::NewWindowResponse;
 use tauri::window::Color;
 use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
+use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 
@@ -56,6 +57,7 @@ struct State {
     fr: Mutex<bool>,
     updates: Mutex<Updates>,
     tray_status: Mutex<&'static str>,
+    install: Mutex<Option<String>>,
 }
 
 fn main() {
@@ -65,6 +67,7 @@ fn main() {
     }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![HIDDEN])))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -99,7 +102,16 @@ fn main() {
                 fr: Mutex::new(false),
                 updates: Mutex::new(updates),
                 tray_status: Mutex::new("idle"),
+                install: Mutex::new(None),
             });
+
+            #[cfg(any(windows, target_os = "linux"))]
+            let _ = app.deep_link().register_all();
+            let links = app.handle().clone();
+            app.deep_link().on_open_url(move |event| event.urls().iter().for_each(|url| open_link(&links, url)));
+            for url in app.deep_link().get_current().ok().flatten().unwrap_or_default() {
+                open_link(app.handle(), &url);
+            }
 
             TrayIconBuilder::with_id("main")
                 .icon(app.default_window_icon().unwrap().clone())
@@ -170,6 +182,31 @@ fn show(app: &AppHandle) {
     if let Ok(window) = built {
         let _ = window.set_focus();
     }
+}
+fn valid_slug(slug: &str) -> bool {
+    let mut chars = slug.chars();
+    (2..=40).contains(&slug.len())
+        && chars.next().is_some_and(|c| c.is_ascii_lowercase())
+        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+}
+fn install_page(server: &Url, slug: &str) -> Url {
+    let mut url = server.clone();
+    url.set_path("/edit");
+    url.set_query(Some(&format!("install={slug}")));
+    url
+}
+fn open_link(app: &AppHandle, link: &Url) {
+    let slug = link.path().trim_matches('/');
+    if link.scheme() != "dashhub" || link.host_str() != Some("install") || !valid_slug(slug) {
+        return;
+    }
+    let state = app.state::<State>();
+    let server = state.page.lock().unwrap().clone().filter(|p| p.host_str() == Some("127.0.0.1"));
+    match server {
+        Some(server) => go(app, install_page(&server, slug)),
+        None => *state.install.lock().unwrap() = Some(slug.to_string()),
+    }
+    show(app);
 }
 fn go(app: &AppHandle, url: Url) {
     *app.state::<State>().page.lock().unwrap() = Some(url.clone());
@@ -335,7 +372,8 @@ fn read(app: &AppHandle, stdout: ChildStdout) {
         let event = msg["event"].as_str().unwrap_or_default();
         if event == "ready" {
             if let Some(url) = msg["url"].as_str().and_then(|u| Url::parse(u).ok()) {
-                go(app, url);
+                let pending = app.state::<State>().install.lock().unwrap().take();
+                go(app, pending.map_or(url.clone(), |slug| install_page(&url, &slug)));
             }
         }
         if event == "ready" || event == "settings" {

@@ -63,6 +63,7 @@ class Discord:
         self.transport = None
         self.pending = {}
         self.channel_id = None
+        self.guild_id = None
         self.me = {}
         self.watched = set()
         self.subscribed = set()
@@ -293,6 +294,7 @@ class Discord:
                     except Exception:
                         pass
             self.channel_id = new_id
+        self.guild_id = chan.get("guild_id") if chan else None
         members = [self._member(v) for v in chan.get("voice_states", [])] if chan else []
         if chan and self.me.get("id") and all(m["id"] != self.me["id"] for m in members):
             members.append(self._member({"user": self.me}))

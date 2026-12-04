@@ -16,7 +16,7 @@ import {
   addPage, carried, currentPage, dialog, duplicateWidget, findWidget, fits, movePage, mutate, patchWidget,
   removePage, removeWidget, saving, selected, spotUnder,
 } from "./model";
-import { ColorPop, Modal, Track } from "./ui";
+import { ColorPop, Modal, Switch, Track } from "./ui";
 import { Updates } from "./Updates";
 
 const HUB = { w: 1024, h: 600 };
@@ -324,6 +324,10 @@ function Appearance() {
         <span class="label">{t("editor.brightness_when_dimmed_n", { n: Math.round(d.idle.level * 100) })}</span>
         <Track label={t("editor.brightness_when_dimmed")} value={d.idle.level} min={0} max={0.8} step={0.05} onChange={(v) => mutate((x) => (x.idle.level = Math.round(v * 20) / 20))} />
       </div>
+      <div class="field inline">
+        <span class="label">{t("editor.first_tap_only_wakes")}</span>
+        <Switch checked={Boolean(d.idle.wake_only)} label={t("editor.first_tap_only_wakes")} onChange={(on) => mutate((x) => (x.idle.wake_only = on))} />
+      </div>
       <section class="field" aria-label={t("editor.restore_default_layout")}>
         <p class="hint">{t("editor.restore_default_layout_hint")}</p>
         <div class="row">
@@ -378,6 +382,12 @@ function SettingsBody() {
 export function Editor() {
   const d = deck.value;
   useTheme(d);
+  const [install, setInstall] = useState(() => new URLSearchParams(location.search).get("install") ?? undefined);
+  useEffect(() => {
+    if (!install) return;
+    history.replaceState(null, "", location.pathname);
+    openDialog("plugins");
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
@@ -439,7 +449,7 @@ export function Editor() {
       </aside>
 
       {dialog.value === "plugins" && (
-        <Extensions onClose={() => (dialog.value = null)} />
+        <Extensions install={install} onClose={() => { dialog.value = null; setInstall(undefined); }} />
       )}
       {dialog.value === "automations" && <Automations onClose={() => (dialog.value = null)} />}
       {dialog.value === "profiles" && <Profiles onClose={() => (dialog.value = null)} />}
