@@ -43,11 +43,9 @@
   "editor.accent_color": "Accent color",
   "editor.color_c": "Color {c}",
   "editor.other_accent_color": "Other accent color",
-  "editor.dashhub_darkens_light_colors_so_the": "DashHub darkens light colors so the screen stays easy on the eyes at night and the text stays readable.",
   "editor.dim_after_this_many_seconds_0": "Dim after this many seconds (0 for never)",
   "editor.brightness_when_dimmed_n": "Brightness when dimmed: {n}%",
   "editor.brightness_when_dimmed": "Brightness when dimmed",
-  "editor.to_tint_the_screen_to_match": "To tint the screen to match the album art, click the player in the preview.",
   "editor.dashhub_editor": "DashHub editor",
   "editor.loading_your_setup": "Loading your setup…",
   "editor.saved": "Saved",
@@ -185,5 +183,6 @@
   "editor.indigo": "Indigo",
   "editor.purple": "Purple",
   "editor.pink": "Pink",
-  "editor.gray": "Gray"
+  "editor.gray": "Gray",
+  "editor.general": "General"
 }

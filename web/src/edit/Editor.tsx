@@ -254,7 +254,15 @@ function PagePanel({ page }: { page: Page }) {
 }
 
 
-function SettingsBody() {
+const SETTINGS = [
+  { id: "general", icon: "settings", label: "editor.general" },
+  { id: "appearance", icon: "monitor", label: "editor.appearance" },
+  { id: "connection", icon: "wifi", label: "setup.connection" },
+  { id: "access", icon: "lock", label: "access.access" },
+  { id: "updates", icon: "download", label: "updates.title" },
+] as const;
+
+function Appearance() {
   const d = deck.value!;
   const presets = ["#6b1a22", "#6b3413", "#5c4a12", "#1c5133", "#145055", "#1c3f6e", "#2f2f7a", "#4c2470", "#6b1d4d"];
   return (
@@ -269,7 +277,6 @@ function SettingsBody() {
           <ColorPop value={presets.includes(d.theme.accent) ? "" : d.theme.accent} active={!presets.includes(d.theme.accent)} label={t("editor.other_accent_color")}
             lightness={[0.3, 0.42]} chroma={0.12} onChange={(c) => c && mutate((x) => (x.theme.accent = c))} />
         </span>
-        <span class="hint">{t("editor.dashhub_darkens_light_colors_so_the")}</span>
       </div>
       <div class="field">
         <label class="label" for="idle-s">{t("editor.dim_after_this_many_seconds_0")}</label>
@@ -279,9 +286,28 @@ function SettingsBody() {
         <span class="label">{t("editor.brightness_when_dimmed_n", { n: Math.round(d.idle.level * 100) })}</span>
         <Track label={t("editor.brightness_when_dimmed")} value={d.idle.level} min={0} max={0.8} step={0.05} onChange={(v) => mutate((x) => (x.idle.level = Math.round(v * 20) / 20))} />
       </div>
-      <span class="hint">{t("editor.to_tint_the_screen_to_match")}</span>
-      <Connection />
-      <Updates />
+    </div>
+  );
+}
+
+function SettingsBody() {
+  const [tab, setTab] = useState<(typeof SETTINGS)[number]["id"]>("general");
+  return (
+    <div class="ext">
+      <ul class="ext-list" role="tablist" aria-label={t("editor.settings")}>
+        {SETTINGS.map((s) => (
+          <li key={s.id}>
+            <button type="button" role="tab" aria-selected={tab === s.id} class={`ext-row${tab === s.id ? " on" : ""}`} onClick={() => setTab(s.id)}>
+              <Icon name={s.icon} size={18} />
+              <span class="ext-name">{t(s.label)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div class="ext-detail" role="tabpanel">
+        <h3 class="settings-title">{t(SETTINGS.find((s) => s.id === tab)!.label)}</h3>
+        {tab === "appearance" ? <Appearance /> : tab === "updates" ? <Updates /> : <Connection key={tab} part={tab} />}
+      </div>
     </div>
   );
 }
@@ -322,7 +348,7 @@ export function Editor() {
     <div class="ed">
       <header class="ed-top">
         <span class="brand"><Logo size={24} />DashHub</span>
-        <nav class="pagetabs" aria-label={t("editor.pages")}>
+        <nav class="pagetabs" aria-label={t("editor.pages")} onWheel={(e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }}>
           {d.pages.map((p, i) => (
             <button type="button" key={p.id} class={`pagetab${i === pageIndex.value ? " on" : ""}`} aria-current={i === pageIndex.value ? "page" : undefined}
               onClick={() => { pageIndex.value = i; selected.value = null; }}>
@@ -349,7 +375,7 @@ export function Editor() {
       )}
       {dialog.value === "automations" && <Automations onClose={() => (dialog.value = null)} />}
       {dialog.value === "settings" && (
-        <Modal title={t("editor.settings")} onClose={() => (dialog.value = null)}><SettingsBody /></Modal>
+        <Modal title={t("editor.settings")} wide onClose={() => (dialog.value = null)}><SettingsBody /></Modal>
       )}
       <div class={`toast${toast.value ? " show" : ""}`} role="status">{toast.value}</div>
     </div>

@@ -157,6 +157,7 @@ fn show(app: &AppHandle) {
         .title("DashHub")
         .inner_size(1280.0, 820.0)
         .min_inner_size(1024.0, 700.0)
+        .maximized(true)
         .background_color(Color(8, 7, 13, 255))
         .center()
         .focused(true)

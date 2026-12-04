@@ -4,6 +4,7 @@ data/
 # Dependencies and the built interface (pnpm build regenerates it)
 web/node_modules/
 web/dist/
+site/dist/
 
 # Bundled server build output (packaging/build.py)
 packaging/build/

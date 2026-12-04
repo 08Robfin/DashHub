@@ -14,7 +14,6 @@
   "updates.last_check": "Dernière recherche: {time}",
   "updates.notes": "Nouveautés",
   "updates.automatic": "Mettre à jour automatiquement",
-  "updates.automatic_hint": "DashHub cherche une nouvelle version au démarrage puis toutes les 6 heures, et la télécharge en arrière-plan. Elle s'installe quand tu cliques sur Redémarrer et mettre à jour, ici ou dans l'icône de la barre des tâches.",
   "updates.admin_password": "Linux demandera ton mot de passe pour installer le paquet.",
   "updates.check": "Rechercher",
   "updates.update_now": "Mettre à jour",

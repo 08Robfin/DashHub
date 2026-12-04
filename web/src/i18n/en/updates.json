@@ -14,7 +14,6 @@
   "updates.last_check": "Last checked: {time}",
   "updates.notes": "What's new",
   "updates.automatic": "Update automatically",
-  "updates.automatic_hint": "DashHub looks for a new version at startup and every 6 hours, and downloads it in the background. It installs when you click Restart to update, here or from the tray icon.",
   "updates.admin_password": "Linux will ask for your password to install the package.",
   "updates.check": "Check now",
   "updates.update_now": "Update",

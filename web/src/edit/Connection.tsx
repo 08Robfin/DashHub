@@ -6,7 +6,7 @@ import { say } from "../core/store";
 import { AccessList, useAccess, WebAddress } from "./Access";
 import { Select, Switch } from "./ui";
 
-export function Connection() {
+export function Connection({ part }: { part: "general" | "connection" | "access" }) {
   const [view, setView] = useState<SettingsView | null>(null);
   const [net, setNet] = useState<Network | null>(null);
   const [hub, setHub] = useState("");
@@ -59,10 +59,10 @@ export function Connection() {
   const changed = hub.trim() !== s.hub_ip || Number(port) !== s.port || view.restart;
   const auto = t("setup.automatic_ip", { ip: net?.detected ?? view.running.pc_ip });
 
-  return (
+  if (part === "general") return (
     <div class="fields conn">
-      <h3 class="modal-sub">{t("setup.language")}</h3>
       <div class="field">
+        <span class="label">{t("setup.language")}</span>
         <Select label={t("setup.language")} value={s.language}
           options={[
             { value: "auto", label: t("setup.same_as_the_system_lang", { lang: view.languages[view.system_language] ?? view.system_language }) },
@@ -70,8 +70,28 @@ export function Connection() {
           ]}
           onChange={(language) => void save({ language })} />
       </div>
+      {view.managed && (
+        <div class="field inline">
+          <span class="label">{t("setup.start_dashhub_when_you_sign_in")}</span>
+          <Switch checked={s.autostart} label={t("setup.start_dashhub_when_you_sign_in")} onChange={(autostart) => void save({ autostart })} />
+        </div>
+      )}
+      <div class="row end">
+        <a class="btn ghost" href="/setup">{t("setup.run_setup_again")}</a>
+      </div>
+    </div>
+  );
 
-      <h3 class="modal-sub">{t("setup.connection")}</h3>
+  if (part === "access") return (
+    <div class="fields conn">
+      <span class="hint">{t("access.only_devices_you_allow")}</span>
+      <WebAddress view={view} detected={net?.detected} />
+      <AccessList settings={s} live={live} onSave={save} />
+    </div>
+  );
+
+  return (
+    <div class="fields conn">
       <div class="field">
         <label class="label" for="conn-hub">{t("setup.cast_device_address")}</label>
         <div class="row">
@@ -85,14 +105,12 @@ export function Connection() {
               <button type="button" key={d.ip} class={`chip${hub === d.ip ? " on" : ""}`} onClick={() => setHub(d.ip)}>{d.name} · {d.ip}</button>
             ))}</span>
           : <span class="hint">{t("setup.no_cast_device_found_check_that")}</span>)}
-        <span class="hint">{t("setup.this_device_can_always_use_the")} {t("setup.give_it_a_fixed_address_in")}</span>
       </div>
       <div class="field">
         <span class="label">{t("setup.this_pcs_address")}</span>
         <Select label={t("setup.this_pcs_address")} value={s.pc_ip}
           options={[{ value: "auto", label: auto }, ...(net?.interfaces ?? []).map((i) => ({ value: i.ip, label: i.ip, hint: i.name }))]}
           onChange={(pc_ip) => void save({ pc_ip })} />
-        <span class="hint">{t("setup.leave_this_on_automatic_unless_the")}</span>
       </div>
       <div class="field">
         <label class="label" for="conn-port">{t("setup.port")}</label>
@@ -102,23 +120,9 @@ export function Connection() {
             <Icon name="star" size={16} />{t("setup.random")}
           </button>
         </div>
-        <span class={`hint${portFree === false ? " warn" : ""}`}>
-          {portFree === false ? t("setup.another_app_already_uses_this_port_2") : t("setup.the_port_dashhub_answers_on_only")}
-        </span>
+        {portFree === false && <span class="hint warn">{t("setup.another_app_already_uses_this_port_2")}</span>}
       </div>
-      <h3 class="modal-sub">{t("access.access")}</h3>
-      <span class="hint">{t("access.only_devices_you_allow")}</span>
-      <WebAddress view={view} detected={net?.detected} />
-      <AccessList settings={s} live={live} onSave={save} />
-      <span class="hint">{t("access.dashhub_recognizes_devices_by_their_ip")}</span>
-      {view.managed && (
-        <div class="field inline">
-          <span class="label">{t("setup.start_dashhub_when_you_sign_in")}</span>
-          <Switch checked={s.autostart} label={t("setup.start_dashhub_when_you_sign_in")} onChange={(autostart) => void save({ autostart })} />
-        </div>
-      )}
       <div class="row end">
-        <a class="btn ghost" href="/setup">{t("setup.run_setup_again")}</a>
         <button type="button" class="btn primary" disabled={busy || portFree === false} onClick={() => void apply()}>
           {busy ? t("setup.restarting") : changed ? t("setup.save_and_restart") : t("setup.restart_the_server")}
         </button>

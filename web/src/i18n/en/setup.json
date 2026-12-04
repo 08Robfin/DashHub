@@ -75,14 +75,11 @@
   "setup.same_as_the_system_lang": "Same as the system ({lang})",
   "setup.connection": "Connection",
   "setup.save_and_restart": "Save and restart",
-  "setup.leave_this_on_automatic_unless_the": "Leave this on automatic, unless the PC has several networks and the screen isn't on the first one.",
-  "setup.the_port_dashhub_answers_on_only": "The port DashHub answers on. Only change it if it clashes with another app.",
   "setup.search": "Search",
   "setup.searching": "Searching…",
   "setup.restarting": "Restarting…",
   "setup.restart_the_server": "Restart the server",
   "setup.run_setup_again": "Run setup again",
-  "setup.this_device_can_always_use_the": "This device can always show and use the pages. DashHub puts the page back if it drops it.",
   "setup.skip_setup": "Skip setup",
   "setup.this_port_cant_be_used_pick": "This port can't be used. Pick a free port between 1024 and 65535.",
   "setup.your_pages_will_show_up_here": "Your pages will show up here",
@@ -98,6 +95,5 @@
   "setup.open_on_ip": "Open on {ip}",
   "setup.a_device_allowed_to_view": "A device allowed to view sees the pages but can't press anything. Everything stays on your network.",
   "setup.if_you_can_give_this_pc": "If you can, give this PC a fixed address. In your internet router's settings, look for “DHCP reservation” or “static lease” and assign an address to the PC. Otherwise it can change when the router restarts.",
-  "setup.do_the_same_for_the_cast": "Do the same for the Cast device, especially a Nest Hub: with a fixed address in your router, DashHub finds it every time.",
-  "setup.give_it_a_fixed_address_in": "Give it a fixed address in your router's settings, so DashHub always finds it."
+  "setup.do_the_same_for_the_cast": "Do the same for the Cast device, especially a Nest Hub: with a fixed address in your router, DashHub finds it every time."
 }

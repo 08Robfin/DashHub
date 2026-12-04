@@ -75,14 +75,11 @@
   "setup.same_as_the_system_lang": "Comme le système ({lang})",
   "setup.connection": "Connexion",
   "setup.save_and_restart": "Enregistrer et redémarrer",
-  "setup.leave_this_on_automatic_unless_the": "Laisse en automatique, sauf si le PC a plusieurs réseaux et que l'écran n'est pas sur le premier.",
-  "setup.the_port_dashhub_answers_on_only": "Le port sur lequel DashHub répond. Change-le seulement s'il entre en conflit avec une autre appli.",
   "setup.search": "Rechercher",
   "setup.searching": "Recherche…",
   "setup.restarting": "Redémarrage…",
   "setup.restart_the_server": "Redémarrer le serveur",
   "setup.run_setup_again": "Relancer l'assistant",
-  "setup.this_device_can_always_use_the": "Cet appareil peut toujours afficher et utiliser les pages. DashHub y remet la page s'il l'oublie.",
   "setup.skip_setup": "Tout passer",
   "setup.this_port_cant_be_used_pick": "Ce port n'est pas utilisable. Choisis un port libre entre 1024 et 65535.",
   "setup.your_pages_will_show_up_here": "Tes pages apparaîtront ici",
@@ -98,6 +95,5 @@
   "setup.open_on_ip": "Ouvert sur {ip}",
   "setup.a_device_allowed_to_view": "Un appareil autorisé à afficher voit les pages sans pouvoir appuyer dessus. Tout reste sur ton réseau.",
   "setup.if_you_can_give_this_pc": "Si tu peux, donne une adresse fixe à ce PC. Dans les réglages de ta box internet, cherche « bail DHCP statique » ou « réservation d'adresse IP » et attribue une adresse au PC. Sans ça, elle peut changer quand la box redémarre.",
-  "setup.do_the_same_for_the_cast": "Fais pareil pour l'appareil Cast, surtout un Nest Hub: avec une adresse fixe dans ta box, DashHub le retrouve à chaque fois.",
-  "setup.give_it_a_fixed_address_in": "Donne-lui une adresse fixe dans les réglages de ta box, pour que DashHub le retrouve toujours."
+  "setup.do_the_same_for_the_cast": "Fais pareil pour l'appareil Cast, surtout un Nest Hub: avec une adresse fixe dans ta box, DashHub le retrouve à chaque fois."
 }

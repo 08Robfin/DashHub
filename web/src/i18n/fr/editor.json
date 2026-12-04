@@ -43,11 +43,9 @@
   "editor.accent_color": "Couleur d'accent",
   "editor.color_c": "Couleur {c}",
   "editor.other_accent_color": "Autre couleur d'accent",
-  "editor.dashhub_darkens_light_colors_so_the": "DashHub assombrit les couleurs claires, pour que l'écran reste doux la nuit et le texte lisible.",
   "editor.dim_after_this_many_seconds_0": "Mise en veille après, en secondes (0 pour jamais)",
   "editor.brightness_when_dimmed_n": "Luminosité en veille: {n} %",
   "editor.brightness_when_dimmed": "Luminosité en veille",
-  "editor.to_tint_the_screen_to_match": "Pour teinter l'écran selon la pochette, clique sur le lecteur dans l'aperçu.",
   "editor.dashhub_editor": "DashHub, éditeur",
   "editor.loading_your_setup": "Chargement de la configuration…",
   "editor.saved": "Enregistré",
@@ -185,5 +183,6 @@
   "editor.indigo": "Indigo",
   "editor.purple": "Violet",
   "editor.pink": "Rose",
-  "editor.gray": "Gris"
+  "editor.gray": "Gris",
+  "editor.general": "Général"
 }

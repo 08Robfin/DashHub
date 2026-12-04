@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0708" />
+    <title>DashHub · Turn the screen on your desk into a control deck for your PC</title>
+    <meta name="description" content="DashHub turns a Nest Hub, a tablet or any browser into a touch panel for your music, Discord, audio mix, apps and AI agents. Free and open source, for Windows, Linux and macOS." />
+    <meta property="og:title" content="DashHub" />
+    <meta property="og:description" content="The screen on your desk, now a control deck for your PC." />
+    <meta property="og:image" content="https://alexistb2904.github.io/DashHub/media/dashhub-film.webp" />
+    <link rel="icon" href="../docs/media/logo.svg" />
+    <script>document.documentElement.classList.add("js")</script>
+    <script type="module" src="./landing.ts"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="top">
+      <a class="brand" href="./" aria-label="DashHub home"><img src="../docs/media/logo.svg" width="28" height="28" alt="" />DashHub</a>
+      <nav class="top-nav" aria-label="Site">
+        <a href="#tour">Tour</a>
+        <a href="#setup">How it works</a>
+        <a href="editor.html">Demo editor</a>
+        <a class="gh" href="https://github.com/alexistb2904/DashHub">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12c0 4.43 2.86 8.16 6.84 9.49.5.09.69-.21.69-.48 0-.24-.01-1.02-.01-1.86-2.51.46-3.16-.61-3.36-1.18-.11-.29-.6-1.18-1.03-1.41-.35-.19-.85-.65-.01-.66.79-.01 1.35.72 1.54 1.02.9 1.51 2.34 1.09 2.91.83.09-.65.35-1.09.64-1.34-2.23-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.26 2.75 1.03.8-.23 1.65-.34 2.5-.34s1.7.11 2.5.34c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.69 0 3.84-2.34 4.69-4.56 4.94.36.31.68.91.68 1.85 0 1.34-.01 2.41-.01 2.75 0 .26.19.58.69.48A10.01 10.01 0 0 0 22 12c0-5.52-4.48-10-10-10Z" fill="currentColor" /></svg>
+          GitHub
+        </a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <h1 id="hero-title" class="rise"><span>The screen on your desk,</span> <span>now a control deck for your PC.</span></h1>
+        <p class="lede rise">DashHub turns a Nest Hub, a tablet or any screen with a browser into a touch panel for your music, Discord, audio mix, apps and AI agents. You lay out every page yourself, and everything stays on your own network.</p>
+        <div class="actions rise">
+          <a class="button primary" href="editor.html">Try the editor<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M16.17 11 10.8 5.64l1.42-1.42L20 12l-7.78 7.78-1.42-1.42L16.17 13H4v-2h12.17Z" fill="currentColor" /></svg></a>
+          <a class="button" href="https://github.com/alexistb2904/DashHub">Get it on GitHub</a>
+          <span class="fine">Free and open source. Windows, Linux and macOS.</span>
+        </div>
+      </section>
+
+      <section class="tour" id="tour" aria-label="A tour of the Hub">
+        <span class="dock" aria-hidden="true"></span>
+        <div class="stage">
+          <figure class="device">
+            <div class="bezel">
+              <div class="screen">
+                <iframe src="hub.html" title="The DashHub Hub, running on made-up data. You can tap it." width="1024" height="600"></iframe>
+              </div>
+            </div>
+            <figcaption>This is the real Hub on made-up data. <strong>Tap it, drag a fader, swipe the pages.</strong></figcaption>
+          </figure>
+
+          <div class="captions">
+            <nav class="chapters" aria-label="Pages of the Hub">
+              <button type="button" data-chapter="0" aria-current="true">Home</button>
+              <button type="button" data-chapter="1">Music</button>
+              <button type="button" data-chapter="2">Discord</button>
+              <button type="button" data-chapter="3">AI agents</button>
+              <button type="button" data-chapter="4">Mixer</button>
+              <button type="button" data-chapter="5">Your PC</button>
+            </nav>
+            <div class="chapter-text" aria-live="polite">
+              <article class="chapter on" data-page="0">
+                <h2>Everything at a glance.</h2>
+                <p>The time, the weather, who's talking in your voice channel, the song that's playing and its lyrics. Your mic and headset keys sit right next to them, one tap away.</p>
+              </article>
+              <article class="chapter" data-page="2">
+                <h2>Now playing, word by word.</h2>
+                <p>Cover art, controls and lyrics that light up as they're sung, from Spotify or whatever plays in your browser. Skip a track without leaving your game.</p>
+              </article>
+              <article class="chapter" data-page="1">
+                <h2>Your voice channel, without alt-tab.</h2>
+                <p>See who's in the channel and who's talking. Mute, deafen or leave, read the text channel, and set the game and chat volumes on the same page.</p>
+              </article>
+              <article class="chapter" data-page="3" data-approval>
+                <h2>Answer your AI agents from across the desk.</h2>
+                <p>Claude Code, Codex, Copilot CLI, Gemini CLI and others show what they're working on. When one asks for permission, allow or deny it here. A request just came in: try it.</p>
+              </article>
+              <article class="chapter" data-page="4">
+                <h2>A mixer under your fingers.</h2>
+                <p>SteelSeries Sonar channels, Windows volume and Discord's output as faders. Drag one, or tap its icon to mute it.</p>
+              </article>
+              <article class="chapter" data-page="5">
+                <h2>And the PC itself.</h2>
+                <p>Lock it, put it to sleep, turn the screen off, open apps and run commands. Keep an eye on the CPU, GPU, memory and the batteries of your mouse and controller.</p>
+              </article>
+            </div>
+          </div>
+        </div>
+        <div class="steps" aria-hidden="true">
+          <div data-step="0"></div><div data-step="1"></div><div data-step="2"></div><div data-step="3"></div><div data-step="4"></div><div data-step="5"></div>
+        </div>
+      </section>
+
+      <section class="editor-part" aria-labelledby="editor-title">
+        <div class="editor-head reveal">
+          <h2 id="editor-title">You design every page.</h2>
+          <p>Lay out the screen in the editor on your PC. Drag a widget in, resize it, point a key at a hotkey, an app or a command. The screen updates while you work, no code involved.</p>
+          <p>A key can chain several actions, branch on a condition and do something else on a long press. A widget can show only when it matters, like the voice channel while you're in one. Automations run on their own, at a set time or when something changes.</p>
+          <div class="actions">
+            <a class="button primary" href="editor.html">Open the demo editor<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M16.17 11 10.8 5.64l1.42-1.42L20 12l-7.78 7.78-1.42-1.42L16.17 13H4v-2h12.17Z" fill="currentColor" /></svg></a>
+            <span class="fine">Works best on a computer. Nothing you do there leaves your browser.</span>
+          </div>
+        </div>
+        <a class="editor-shot reveal" href="editor.html" aria-label="Open the demo editor">
+          <img src="/media/editor-demo.webp" width="2880" height="1680" loading="lazy" alt="The demo editor: the widget library on the left, the same Hub you just touched in the middle, and on the right the settings of the selected voice channel widget, set to show only while you're in a channel." />
+        </a>
+      </section>
+
+      <section class="film" aria-labelledby="film-title">
+        <h2 id="film-title" class="reveal">Forty seconds, start to finish.</h2>
+        <div class="film-frame reveal">
+          <video controls preload="none" playsinline poster="/media/dashhub-film.webp" width="1280" height="720" aria-label="DashHub launch film, 41 seconds, with music">
+            <source src="/media/dashhub-film.mp4" type="video/mp4" />
+          </video>
+        </div>
+      </section>
+
+      <section class="setup" id="setup" aria-labelledby="setup-title">
+        <h2 id="setup-title" class="reveal">Three steps to get going.</h2>
+        <ol class="track reveal">
+          <li>
+            <h3>Install it on your PC.</h3>
+            <p>An installer for Windows, a .deb, .rpm or AppImage for Linux, and a macOS build with fewer integrations. No admin rights and no account.</p>
+          </li>
+          <li>
+            <h3>Put it on a screen.</h3>
+            <p>Cast it to a Nest Hub or another Google Cast display in one click, or open its address in any browser on your network: a tablet, a phone, an old laptop.</p>
+          </li>
+          <li>
+            <h3>Make it yours.</h3>
+            <p>A short assistant links Discord, your AI agents and the weather. Then the editor takes over, and every page is yours to build.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="details" aria-label="Screens and privacy">
+        <div class="reveal">
+          <h2>Made for a Nest Hub. Happy on any screen.</h2>
+          <ul class="screens">
+            <li><span>Google Nest Hub</span><span>Touch, tested every day</span></li>
+            <li><span>Nest Hub Max, Lenovo Smart Display</span><span>Reported, not tested here</span></li>
+            <li><span>TVs and Chromecast</span><span>As a display to watch</span></li>
+            <li><span>Any browser</span><span>Tablet, phone, laptop, Raspberry Pi</span></li>
+          </ul>
+        </div>
+        <div class="reveal">
+          <h2>It stays on your network.</h2>
+          <p>DashHub runs on your PC, with no account and no cloud. By default only the PC and the screen you picked can connect. You choose which other devices may watch or press keys, and the editor only answers on the PC itself.</p>
+          <p class="fine">The only data that leaves the PC is what an integration needs, such as your city for the weather.</p>
+        </div>
+      </section>
+
+      <section class="close" aria-labelledby="close-title">
+        <h2 id="close-title" class="reveal">Put that screen to work.</h2>
+        <div class="actions reveal">
+          <a class="button primary" href="https://github.com/alexistb2904/DashHub/releases/latest">Download DashHub</a>
+          <a class="button" href="https://github.com/alexistb2904/DashHub">Read the source on GitHub</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>DashHub is free and open source. Everything in the demo is made up: the people, the songs, the projects.</p>
+      <p>Not affiliated with Google, Discord, SteelSeries or Spotify.</p>
+    </footer>
+  </body>
+</html>

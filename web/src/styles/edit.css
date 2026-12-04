@@ -1014,7 +1014,7 @@ kbd {
 
 .modal-body {
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 12px;
   min-height: 0;
@@ -1348,7 +1348,7 @@ kbd {
   flex-direction: column;
   gap: 2px;
   margin: 0;
-  padding: 0;
+  padding: 0 12px 0 0;
   overflow-y: auto;
   list-style: none;
   scrollbar-color: var(--line) transparent;
@@ -1398,7 +1398,7 @@ kbd {
   flex-direction: column;
   gap: 20px;
   min-width: 0;
-  padding: 2px 6px 12px 2px;
+  padding: 6px 16px 12px 6px;
   overflow-y: auto;
   scrollbar-color: var(--line) transparent;
   scrollbar-width: thin;
@@ -2048,4 +2048,10 @@ input.auto-name {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.settings-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
 }

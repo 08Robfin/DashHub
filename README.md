@@ -11,6 +11,15 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/alexistb2904/DashHub/releases/latest"><img src="https://img.shields.io/github/v/release/alexistb2904/DashHub?label=release" alt="Latest release"></a>
+  <a href="https://github.com/alexistb2904/DashHub/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/alexistb2904/DashHub/release.yml?label=build" alt="Build status"></a>
+  <a href="https://github.com/alexistb2904/DashHub/releases"><img src="https://img.shields.io/github/downloads/alexistb2904/DashHub/total" alt="Downloads"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-informational" alt="Platforms: Windows, macOS, Linux">
+  <a href="https://github.com/alexistb2904/DashHub/commits/main"><img src="https://img.shields.io/github/last-commit/alexistb2904/DashHub" alt="Last commit"></a>
+  <a href="https://www.youtube.com/watch?v=jbH5P3Oc31g"><img src="https://img.shields.io/badge/demo-YouTube-FF0000?logo=youtube&logoColor=white" alt="Watch the demo on YouTube"></a>
+</p>
+
+<p align="center">
   <img src="docs/media/hero.webp" alt="Two Nest Hub screens running DashHub: a home page with the clock, Discord voice, weather, a music player and synced lyrics, and a work page with AI agent sessions, usage quotas and notifications" width="100%">
 </p>
 

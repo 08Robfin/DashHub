@@ -1,0 +1,19 @@
+// The public site (GitHub Pages): a landing page plus the real Hub and editor on demo data. `pnpm site` builds it into site/dist.
+import preact from "@preact/preset-vite";
+import { resolve } from "node:path";
+import { defineConfig } from "vite";
+
+const site = resolve(import.meta.dirname, "../site");
+
+export default defineConfig({
+  root: site,
+  base: "./",
+  plugins: [preact()],
+  build: {
+    target: "es2022",
+    outDir: resolve(site, "dist"),
+    emptyOutDir: true,
+    rollupOptions: { input: { index: resolve(site, "index.html"), editor: resolve(site, "editor.html"), hub: resolve(site, "hub.html") } },
+  },
+  server: { fs: { allow: [resolve(import.meta.dirname, "..")] } },
+});

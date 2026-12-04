@@ -2,6 +2,16 @@
   "detector": {
     "ignoreRules": [],
     "ignoreFiles": [],
-    "ignoreValues": []
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "site/index.html"
+        ],
+        "createdAt": "2026-12-04T01:46:09.178Z",
+        "reason": "agent: false positive, the stylesheet is loaded through landing.ts so the static scan sees browser defaults; rendered h1 is ~76px, h2 52px, body 18px"
+      }
+    ]
   }
 }

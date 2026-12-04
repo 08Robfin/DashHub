@@ -86,7 +86,6 @@ export function Updates() {
 
   return (
     <div class="fields conn">
-      <h3 class="modal-sub">{t("updates.title")}</h3>
       <div class="field">
         <span>{t("updates.installed", { version: view.current || "—" })}</span>
         {!view.supported
@@ -116,7 +115,6 @@ export function Updates() {
             <Switch checked={!!view.automatic} label={t("updates.automatic")} disabled={sending}
               onChange={(value) => void act({ action: "automatic", value })} />
           </div>
-          <span class="hint">{t("updates.automatic_hint")}</span>
           {admin && (view.status === "available" || view.status === "ready") && <span class="hint">{t("updates.admin_password")}</span>}
           <div class="row end">
             {view.status !== "ready" && (
