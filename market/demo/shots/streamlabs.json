@@ -1,0 +1,373 @@
+{
+  "page": {
+    "id": "shot",
+    "name": "Streamlabs",
+    "icon": "video",
+    "cols": 8,
+    "rows": 5,
+    "widgets": [
+      {
+        "id": "w1",
+        "type": "streamlabs.events",
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 6,
+        "requires": "streamlabs"
+      },
+      {
+        "id": "w2",
+        "type": "streamlabs.scenes",
+        "x": 6,
+        "y": 0,
+        "w": 10,
+        "h": 3,
+        "requires": "streamlabs"
+      },
+      {
+        "id": "w3",
+        "type": "streamlabs.status",
+        "x": 6,
+        "y": 3,
+        "w": 6,
+        "h": 3,
+        "requires": "streamlabs"
+      },
+      {
+        "id": "k1",
+        "type": "button",
+        "x": 12,
+        "y": 3,
+        "w": 2,
+        "h": 3,
+        "label": "Go live",
+        "icon": "broadcast",
+        "iconSize": "l",
+        "requires": "streamlabs",
+        "actions": [
+          {
+            "do": "streamlabs.stream"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Go live",
+            "conds": [
+              {
+                "path": "streamlabs.streaming",
+                "op": "true"
+              }
+            ],
+            "active": true,
+            "icon": "stop",
+            "label": "End stream"
+          }
+        ]
+      },
+      {
+        "id": "k2",
+        "type": "button",
+        "x": 14,
+        "y": 3,
+        "w": 2,
+        "h": 3,
+        "label": "Mic",
+        "icon": "mic",
+        "iconSize": "l",
+        "requires": "streamlabs",
+        "actions": [
+          {
+            "do": "streamlabs.mic"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Mic",
+            "conds": [
+              {
+                "path": "streamlabs.mic_muted",
+                "op": "true"
+              }
+            ],
+            "active": true,
+            "icon": "mic-off",
+            "label": "Mic muted"
+          }
+        ]
+      },
+      {
+        "id": "w4",
+        "type": "streamlabs.mixer",
+        "x": 0,
+        "y": 6,
+        "w": 10,
+        "h": 4,
+        "requires": "streamlabs"
+      },
+      {
+        "id": "k3",
+        "type": "button",
+        "x": 10,
+        "y": 6,
+        "w": 2,
+        "h": 2,
+        "label": "Record",
+        "icon": "record",
+        "iconSize": "l",
+        "requires": "streamlabs",
+        "actions": [
+          {
+            "do": "streamlabs.record",
+            "mode": "toggle"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Record",
+            "conds": [
+              {
+                "path": "streamlabs.recording",
+                "op": "true"
+              }
+            ],
+            "active": true,
+            "icon": "record",
+            "label": "Recording"
+          }
+        ]
+      },
+      {
+        "id": "k4",
+        "type": "button",
+        "x": 12,
+        "y": 6,
+        "w": 2,
+        "h": 2,
+        "label": "Replay buffer",
+        "icon": "repeat",
+        "iconSize": "l",
+        "requires": "streamlabs",
+        "actions": [
+          {
+            "do": "streamlabs.replay"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Replay buffer",
+            "conds": [
+              {
+                "path": "streamlabs.replay",
+                "op": "true"
+              }
+            ],
+            "active": true,
+            "icon": "repeat",
+            "label": "Replay on"
+          }
+        ]
+      },
+      {
+        "id": "k5",
+        "type": "button",
+        "x": 14,
+        "y": 6,
+        "w": 2,
+        "h": 2,
+        "label": "Save replay",
+        "icon": "download",
+        "iconSize": "l",
+        "requires": "streamlabs",
+        "actions": [
+          {
+            "do": "streamlabs.save_replay"
+          }
+        ]
+      },
+      {
+        "id": "k6",
+        "type": "button",
+        "x": 10,
+        "y": 8,
+        "w": 2,
+        "h": 2,
+        "label": "Studio mode",
+        "icon": "monitor",
+        "iconSize": "l",
+        "requires": "streamlabs",
+        "actions": [
+          {
+            "do": "streamlabs.studio"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Studio mode",
+            "conds": [
+              {
+                "path": "streamlabs.studio",
+                "op": "true"
+              }
+            ],
+            "active": true,
+            "icon": "monitor",
+            "label": "Studio mode"
+          }
+        ]
+      },
+      {
+        "id": "k7",
+        "type": "button",
+        "x": 12,
+        "y": 8,
+        "w": 2,
+        "h": 2,
+        "label": "Test event",
+        "icon": "bell",
+        "iconSize": "l",
+        "requires": "streamlabs",
+        "actions": [
+          {
+            "do": "streamlabs.test_event",
+            "kind": "follow"
+          }
+        ]
+      },
+      {
+        "id": "k8",
+        "type": "button",
+        "x": 14,
+        "y": 8,
+        "w": 2,
+        "h": 2,
+        "label": "Previous scene",
+        "icon": "swap",
+        "iconSize": "l",
+        "requires": "streamlabs",
+        "actions": [
+          {
+            "do": "streamlabs.previous_scene"
+          }
+        ]
+      }
+    ]
+  },
+  "state": {
+    "streamlabs": {
+      "connected": true,
+      "status": "ready",
+      "feed_status": "ready",
+      "scene": "Just chatting",
+      "previous": "Gameplay",
+      "scenes": [
+        "Intro",
+        "Gameplay",
+        "Just chatting",
+        "Webcam only",
+        "Be right back",
+        "Outro"
+      ],
+      "current": {
+        "Just chatting": true
+      },
+      "streaming": true,
+      "recording": true,
+      "paused": false,
+      "replay": true,
+      "studio": false,
+      "reconnecting": false,
+      "inputs": [
+        "Mic/Aux",
+        "Desktop Audio",
+        "Music",
+        "Alerts"
+      ],
+      "mixer": [
+        "Mic/Aux",
+        "Desktop Audio",
+        "Music",
+        "Alerts"
+      ],
+      "muted": {
+        "Mic/Aux": false,
+        "Desktop Audio": false,
+        "Music": false,
+        "Alerts": false
+      },
+      "volume": {
+        "Mic/Aux": 0.78,
+        "Desktop Audio": 0.55,
+        "Music": 0.27,
+        "Alerts": 0.66
+      },
+      "mic": "Mic/Aux",
+      "mic_muted": false
+    },
+    "streamlabs_stats": {
+      "cpu": 11.2,
+      "memory": 684,
+      "fps": 30,
+      "disk": 96.3,
+      "bitrate": 4480,
+      "dropped": 3,
+      "dropped_pct": 0.01,
+      "dropping_now": false,
+      "low_disk": false
+    },
+    "streamlabs_time": {
+      "stream": "00:36:48",
+      "record": "00:12:07"
+    },
+    "streamlabs_feed": [
+      {
+        "id": "e9",
+        "icon": "user-add",
+        "title": "oakhollow followed",
+        "body": "",
+        "time": 1796327640
+      },
+      {
+        "id": "e0",
+        "icon": "user-add",
+        "title": "wrenfield followed",
+        "body": "",
+        "time": 1796327940
+      },
+      {
+        "id": "e1",
+        "icon": "coin",
+        "title": "kiwibyte tipped $25.00",
+        "body": "Great stream, keep it up!",
+        "time": 1796328420
+      },
+      {
+        "id": "e2",
+        "icon": "heart",
+        "title": "marlowe_k subscribed for 6 months",
+        "body": "Six months already, wow",
+        "time": 1796328780
+      },
+      {
+        "id": "e3",
+        "icon": "gift",
+        "title": "dustypaws gifted 5 subs",
+        "body": "",
+        "time": 1796329140
+      },
+      {
+        "id": "e4",
+        "icon": "sparkle",
+        "title": "cinderfern cheered 500 bits",
+        "body": "Take my bits",
+        "time": 1796329500
+      },
+      {
+        "id": "e5",
+        "icon": "group",
+        "title": "lowtide_ raided with 42 viewers",
+        "body": "",
+        "time": 1796329840
+      }
+    ]
+  }
+}

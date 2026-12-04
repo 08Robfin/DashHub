@@ -1,0 +1,279 @@
+{
+ "page": {
+  "id": "shot",
+  "name": "YouTube Live",
+  "icon": "youtube",
+  "cols": 8,
+  "rows": 5,
+  "widgets": [
+   {
+    "id": "t1",
+    "type": "text",
+    "x": 0,
+    "y": 0,
+    "w": 10,
+    "h": 2,
+    "text": "LIVE  {youtube.title}",
+    "size": "l",
+    "align": "left",
+    "requires": "youtube"
+   },
+   {
+    "id": "c1",
+    "type": "clock",
+    "x": 10,
+    "y": 0,
+    "w": 6,
+    "h": 2,
+    "requires": "youtube"
+   },
+   {
+    "id": "v1",
+    "type": "value",
+    "x": 0,
+    "y": 2,
+    "w": 5,
+    "h": 3,
+    "label": "Viewers",
+    "icon": "user",
+    "text": "{youtube.viewers}",
+    "requires": "youtube"
+   },
+   {
+    "id": "v2",
+    "type": "value",
+    "x": 5,
+    "y": 2,
+    "w": 5,
+    "h": 3,
+    "label": "Likes",
+    "icon": "heart",
+    "text": "{youtube.likes}",
+    "requires": "youtube"
+   },
+   {
+    "id": "v3",
+    "type": "value",
+    "x": 10,
+    "y": 2,
+    "w": 6,
+    "h": 3,
+    "label": "Subscribers",
+    "icon": "star",
+    "text": "{youtube.subscribers}",
+    "requires": "youtube"
+   },
+   {
+    "id": "g1",
+    "type": "gauge",
+    "x": 0,
+    "y": 5,
+    "w": 5,
+    "h": 1,
+    "label": "Peak viewers",
+    "path": "youtube.viewers",
+    "max": 1800,
+    "unit": "watching",
+    "alert": 95,
+    "requires": "youtube"
+   },
+   {
+    "id": "g2",
+    "type": "gauge",
+    "x": 5,
+    "y": 5,
+    "w": 5,
+    "h": 1,
+    "label": "Likes goal",
+    "path": "youtube.likes",
+    "max": 5000,
+    "unit": "likes",
+    "alert": 95,
+    "requires": "youtube"
+   },
+   {
+    "id": "g3",
+    "type": "gauge",
+    "x": 10,
+    "y": 5,
+    "w": 6,
+    "h": 1,
+    "label": "Subscriber goal",
+    "path": "youtube.subscribers",
+    "max": 25000,
+    "unit": "subs",
+    "alert": 95,
+    "requires": "youtube"
+   },
+   {
+    "id": "k1",
+    "type": "button",
+    "x": 0,
+    "y": 6,
+    "w": 4,
+    "h": 2,
+    "label": "Welcome",
+    "icon": "chat",
+    "iconSize": "l",
+    "requires": "youtube",
+    "actions": [
+     {
+      "do": "youtube.chat",
+      "text": "Welcome in, grab a seat!"
+     }
+    ],
+    "rules": [
+     {
+      "name": "Live",
+      "conds": [
+       {
+        "path": "youtube.live",
+        "op": "true"
+       }
+      ],
+      "active": true,
+      "icon": "chat",
+      "label": "Welcome"
+     }
+    ]
+   },
+   {
+    "id": "k2",
+    "type": "button",
+    "x": 4,
+    "y": 6,
+    "w": 4,
+    "h": 2,
+    "label": "Thanks",
+    "icon": "heart",
+    "iconSize": "l",
+    "requires": "youtube",
+    "actions": [
+     {
+      "do": "youtube.chat",
+      "text": "Thanks for hanging out tonight!"
+     }
+    ]
+   },
+   {
+    "id": "k3",
+    "type": "button",
+    "x": 8,
+    "y": 6,
+    "w": 4,
+    "h": 2,
+    "label": "Like reminder",
+    "icon": "star",
+    "iconSize": "l",
+    "requires": "youtube",
+    "actions": [
+     {
+      "do": "youtube.chat",
+      "text": "If you are enjoying the stream, a like helps a lot."
+     }
+    ]
+   },
+   {
+    "id": "k4",
+    "type": "button",
+    "x": 12,
+    "y": 6,
+    "w": 4,
+    "h": 2,
+    "label": "Giveaway",
+    "icon": "gift",
+    "iconSize": "l",
+    "requires": "youtube",
+    "actions": [
+     {
+      "do": "youtube.chat",
+      "text": "The giveaway ends in 10 minutes, type !enter to join."
+     }
+    ]
+   },
+   {
+    "id": "k5",
+    "type": "button",
+    "x": 0,
+    "y": 8,
+    "w": 4,
+    "h": 2,
+    "label": "Schedule",
+    "icon": "clock",
+    "iconSize": "l",
+    "requires": "youtube",
+    "actions": [
+     {
+      "do": "youtube.chat",
+      "text": "Next stream: Friday at 8 PM."
+     }
+    ]
+   },
+   {
+    "id": "k6",
+    "type": "button",
+    "x": 4,
+    "y": 8,
+    "w": 4,
+    "h": 2,
+    "label": "Chat rules",
+    "icon": "shield",
+    "iconSize": "l",
+    "requires": "youtube",
+    "actions": [
+     {
+      "do": "youtube.chat",
+      "text": "Be kind, no spoilers, no spam."
+     }
+    ]
+   },
+   {
+    "id": "k7",
+    "type": "button",
+    "x": 8,
+    "y": 8,
+    "w": 4,
+    "h": 2,
+    "label": "Links",
+    "icon": "globe",
+    "iconSize": "l",
+    "requires": "youtube",
+    "actions": [
+     {
+      "do": "youtube.chat",
+      "text": "All my links are in the description."
+     }
+    ]
+   },
+   {
+    "id": "k8",
+    "type": "button",
+    "x": 12,
+    "y": 8,
+    "w": 4,
+    "h": 2,
+    "label": "Starting soon",
+    "icon": "megaphone",
+    "iconSize": "l",
+    "requires": "youtube",
+    "actions": [
+     {
+      "do": "youtube.chat",
+      "text": "Back in 5 minutes, stay tuned!"
+     }
+    ]
+   }
+  ]
+ },
+ "state": {
+  "youtube": {
+   "connected": true,
+   "live": true,
+   "viewers": 1284,
+   "likes": 3412,
+   "subscribers": 18420,
+   "title": "Building a night market in Hollow Tides | Live Q&A"
+  }
+ },
+ "routes": {}
+}

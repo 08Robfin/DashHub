@@ -14,12 +14,15 @@ const channel = new BroadcastChannel("dashhub-demo");
 const files = import.meta.glob(["../../plugins/*/widget.{js,css}", "../../plugins/_shared/*.{js,css}"], { query: "?url", import: "default", eager: true }) as Record<string, string>;
 const ext = (url: string | null) => url && files[`../../plugins/${url.replace(/^\/ext\//, "")}`];
 const shared = Object.entries(files).filter(([path]) => path.includes("/_shared/"));
+// ?shot=obs shows only shots/obs.json: one page, the state it needs, answers to its /p/ requests and pictures for its <img> URLs (promo/capture/shots.mjs).
+const shots = import.meta.glob("./shots/*.json", { eager: true, import: "default" }) as Record<string, { page: any; state?: Record<string, any>; routes?: Record<string, unknown>; images?: Record<string, string> }>;
+const shot = shots[`./shots/${new URLSearchParams(location.search).get("shot")}.json`];
 const manifest = {
   ...manifestFile,
   shared: shared.map(([, url]) => url),
   strings: sharedStrings,
   plugins: manifestFile.plugins.map((p: any) => ({
-    ...p, script: ext(p.script), style: ext(p.style), enabled: p.enabled || ["obs", "twitch"].includes(p.id),
+    ...p, script: ext(p.script), style: ext(p.style), enabled: !!shot || p.enabled || ["obs", "twitch"].includes(p.id),
     adds: p.adds ?? { widgets: p.widgets.length, presets: p.presets.length, actions: p.actions.filter((a: any) => !a.hidden).length, controls: p.controls.length },
   })),
 };
@@ -76,7 +79,9 @@ const startDeck = () => {
     ],
   };
 };
-let deck = savedDeck() ?? startDeck();
+let deck = shot
+  ? { ...deckFile, pages: [shot.page], profiles: [{ id: "shot", name: shot.page.name, icon: shot.page.icon, pages: [shot.page.id] }], defaultProfile: "shot" }
+  : (savedDeck() ?? startDeck());
 let state: Record<string, any> = initialState();
 state.media = { ...state.media, playing: true, pos: 41.4, at: T0 };
 
@@ -114,9 +119,11 @@ Object.assign(state, {
     { id: "f3", icon: "users", title: "Raid from tidewalker", body: "24 viewers", time: T0 - 210 },
   ],
 });
+if (shot?.state) merge(state, structuredClone(shot.state));
 
 const svg = (text: string) => `data:image/svg+xml,${encodeURIComponent(text)}`;
-const asset = (url: string) => (url.startsWith("/p/media/art") ? svg(cover) : url.startsWith("/__avatar/") ? svg(avatar(Number(url.match(/\d/)?.[0] ?? 0))) : null);
+const shotImage = (url: string) => Object.entries(shot?.images ?? {}).find(([path]) => url.startsWith(path))?.[1];
+const asset = (url: string) => shotImage(url) ?? (url.startsWith("/p/media/art") ? svg(cover) : url.startsWith("/__avatar/") ? svg(avatar(Number(url.match(/\d/)?.[0] ?? 0))) : null);
 
 // Images ask for /p/media/art and /__avatar/ directly, without fetch.
 const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src")!;
@@ -250,6 +257,7 @@ const NO_PC = "The demo has no PC behind it: download DashHub to do this for rea
 async function route(method: string, url: URL, body: any): Promise<unknown> {
   const p = url.pathname;
   const id = p.split("/").pop()!;
+  if (shot?.routes && p in shot.routes) return shot.routes[p];
   if (p === "/api/manifest") return manifest;
   if (p === "/api/ping") return {};
   if (p === "/api/admin/deck" || p === "/api/admin/deck/restore") {
@@ -360,7 +368,7 @@ export function resetDemo() {
 }
 
 // Keep the screen alive: the song loops on its lyrics, the PC's load moves a little.
-setInterval(() => {
+if (!shot) setInterval(() => {
   const m = state.media;
   if (m.playing && m.pos + now() - m.at > 74) setState({ media: { pos: 28, at: now() } });
   const drift = (v: number, lo: number, hi: number) => Math.round(Math.min(hi, Math.max(lo, v + (Math.random() - 0.5) * 8)));

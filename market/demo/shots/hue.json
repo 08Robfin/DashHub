@@ -1,0 +1,715 @@
+{
+  "page": {
+    "id": "shot",
+    "name": "Philips Hue",
+    "icon": "sun",
+    "cols": 8,
+    "rows": 5,
+    "widgets": [
+      {
+        "id": "h-s1",
+        "type": "slider",
+        "x": 0,
+        "y": 0,
+        "w": 2,
+        "h": 10,
+        "label": "Living room",
+        "icon": "sofa",
+        "control": "hue.brightness",
+        "requires": "hue",
+        "light": "room-1"
+      },
+      {
+        "id": "h-s2",
+        "type": "slider",
+        "x": 2,
+        "y": 0,
+        "w": 2,
+        "h": 10,
+        "label": "Desk lamp",
+        "icon": "lightbulb",
+        "control": "hue.brightness",
+        "requires": "hue",
+        "light": "light-1"
+      },
+      {
+        "id": "h-s3",
+        "type": "slider",
+        "x": 4,
+        "y": 0,
+        "w": 2,
+        "h": 10,
+        "label": "Light strip",
+        "icon": "sparkle",
+        "control": "hue.brightness",
+        "requires": "hue",
+        "light": "light-2"
+      },
+      {
+        "id": "h-1",
+        "type": "button",
+        "x": 6,
+        "y": 0,
+        "w": 2,
+        "h": 2,
+        "label": "Living room",
+        "icon": "sofa",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.light",
+            "light": "room-1",
+            "mode": "toggle"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Living room",
+            "conds": [
+              {
+                "path": "hue.on.room-1",
+                "op": "true"
+              }
+            ],
+            "active": true
+          }
+        ]
+      },
+      {
+        "id": "h-2",
+        "type": "button",
+        "x": 8,
+        "y": 0,
+        "w": 2,
+        "h": 2,
+        "label": "Bedroom",
+        "icon": "moon",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.light",
+            "light": "room-2",
+            "mode": "toggle"
+          }
+        ]
+      },
+      {
+        "id": "h-3",
+        "type": "button",
+        "x": 10,
+        "y": 0,
+        "w": 2,
+        "h": 2,
+        "label": "Desk lamp",
+        "icon": "lightbulb",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.light",
+            "light": "light-1",
+            "mode": "toggle"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Desk lamp",
+            "conds": [
+              {
+                "path": "hue.on.light-1",
+                "op": "true"
+              }
+            ],
+            "active": true
+          }
+        ]
+      },
+      {
+        "id": "h-4",
+        "type": "button",
+        "x": 12,
+        "y": 0,
+        "w": 2,
+        "h": 2,
+        "label": "Light strip",
+        "icon": "sparkle",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.light",
+            "light": "light-2",
+            "mode": "toggle"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Light strip",
+            "conds": [
+              {
+                "path": "hue.on.light-2",
+                "op": "true"
+              }
+            ],
+            "active": true
+          }
+        ]
+      },
+      {
+        "id": "h-5",
+        "type": "button",
+        "x": 14,
+        "y": 0,
+        "w": 2,
+        "h": 2,
+        "label": "Ceiling",
+        "icon": "sun",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.light",
+            "light": "light-3",
+            "mode": "toggle"
+          }
+        ]
+      },
+      {
+        "id": "h-6",
+        "type": "button",
+        "x": 6,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "label": "Movie night",
+        "icon": "film",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.scene",
+            "scene": "movie-night"
+          }
+        ]
+      },
+      {
+        "id": "h-7",
+        "type": "button",
+        "x": 8,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "label": "Relax",
+        "icon": "leaf",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.scene",
+            "scene": "relax"
+          }
+        ]
+      },
+      {
+        "id": "h-8",
+        "type": "button",
+        "x": 10,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "label": "Energize",
+        "icon": "bolt",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.scene",
+            "scene": "energize"
+          }
+        ]
+      },
+      {
+        "id": "h-9",
+        "type": "button",
+        "x": 12,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "label": "Focus",
+        "icon": "eye",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.scene",
+            "scene": "focus"
+          }
+        ]
+      },
+      {
+        "id": "h-10",
+        "type": "button",
+        "x": 14,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "label": "Sunrise",
+        "icon": "sun",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.scene",
+            "scene": "sunrise"
+          }
+        ]
+      },
+      {
+        "id": "h-11",
+        "type": "button",
+        "x": 6,
+        "y": 4,
+        "w": 2,
+        "h": 2,
+        "label": "Sunset",
+        "icon": "drop",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.color",
+            "light": "room-1",
+            "color": "#ff8800"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Sunset",
+            "conds": [
+              {
+                "path": "hue.on.room-1",
+                "op": "true"
+              }
+            ],
+            "color": "#ff8800"
+          }
+        ]
+      },
+      {
+        "id": "h-12",
+        "type": "button",
+        "x": 8,
+        "y": 4,
+        "w": 2,
+        "h": 2,
+        "label": "Ocean",
+        "icon": "drop",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.color",
+            "light": "room-1",
+            "color": "#1e6fff"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Ocean",
+            "conds": [
+              {
+                "path": "hue.on.room-1",
+                "op": "true"
+              }
+            ],
+            "color": "#1e6fff"
+          }
+        ]
+      },
+      {
+        "id": "h-13",
+        "type": "button",
+        "x": 10,
+        "y": 4,
+        "w": 2,
+        "h": 2,
+        "label": "Rose",
+        "icon": "drop",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.color",
+            "light": "room-1",
+            "color": "#ff5d8f"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Rose",
+            "conds": [
+              {
+                "path": "hue.on.room-1",
+                "op": "true"
+              }
+            ],
+            "color": "#ff5d8f"
+          }
+        ]
+      },
+      {
+        "id": "h-14",
+        "type": "button",
+        "x": 12,
+        "y": 4,
+        "w": 2,
+        "h": 2,
+        "label": "Mint",
+        "icon": "drop",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.color",
+            "light": "room-1",
+            "color": "#3ddc97"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Mint",
+            "conds": [
+              {
+                "path": "hue.on.room-1",
+                "op": "true"
+              }
+            ],
+            "color": "#3ddc97"
+          }
+        ]
+      },
+      {
+        "id": "h-15",
+        "type": "button",
+        "x": 14,
+        "y": 4,
+        "w": 2,
+        "h": 2,
+        "label": "Violet",
+        "icon": "drop",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.color",
+            "light": "room-1",
+            "color": "#9b5cff"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Violet",
+            "conds": [
+              {
+                "path": "hue.on.room-1",
+                "op": "true"
+              }
+            ],
+            "color": "#9b5cff"
+          }
+        ]
+      },
+      {
+        "id": "h-16",
+        "type": "button",
+        "x": 6,
+        "y": 6,
+        "w": 2,
+        "h": 2,
+        "label": "Warm white",
+        "icon": "fire",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.white",
+            "light": "room-1",
+            "kelvin": 2700
+          }
+        ]
+      },
+      {
+        "id": "h-17",
+        "type": "button",
+        "x": 8,
+        "y": 6,
+        "w": 2,
+        "h": 2,
+        "label": "Neutral",
+        "icon": "sun",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.white",
+            "light": "room-1",
+            "kelvin": 4000
+          }
+        ]
+      },
+      {
+        "id": "h-18",
+        "type": "button",
+        "x": 10,
+        "y": 6,
+        "w": 2,
+        "h": 2,
+        "label": "Cool white",
+        "icon": "snowflake",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.white",
+            "light": "room-1",
+            "kelvin": 6000
+          }
+        ]
+      },
+      {
+        "id": "h-19",
+        "type": "button",
+        "x": 12,
+        "y": 6,
+        "w": 2,
+        "h": 2,
+        "label": "Reading",
+        "icon": "lightbulb",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.white",
+            "light": "light-1",
+            "kelvin": 4000
+          }
+        ]
+      },
+      {
+        "id": "h-20",
+        "type": "button",
+        "x": 14,
+        "y": 6,
+        "w": 2,
+        "h": 2,
+        "label": "Night",
+        "icon": "moon",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.white",
+            "light": "room-2",
+            "kelvin": 2000
+          }
+        ]
+      },
+      {
+        "id": "h-21",
+        "type": "button",
+        "x": 6,
+        "y": 8,
+        "w": 2,
+        "h": 2,
+        "label": "Bedroom off",
+        "icon": "power",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.light",
+            "light": "room-2",
+            "mode": "off"
+          }
+        ]
+      },
+      {
+        "id": "h-22",
+        "type": "button",
+        "x": 8,
+        "y": 8,
+        "w": 2,
+        "h": 2,
+        "label": "Bedroom on",
+        "icon": "moon",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.light",
+            "light": "room-2",
+            "mode": "on"
+          }
+        ]
+      },
+      {
+        "id": "h-23",
+        "type": "button",
+        "x": 10,
+        "y": 8,
+        "w": 2,
+        "h": 2,
+        "label": "Lamp 20%",
+        "icon": "lightbulb",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.set_brightness",
+            "light": "light-1",
+            "percent": 20
+          }
+        ]
+      },
+      {
+        "id": "h-24",
+        "type": "button",
+        "x": 12,
+        "y": 8,
+        "w": 2,
+        "h": 2,
+        "label": "Strip 100%",
+        "icon": "sparkle",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.set_brightness",
+            "light": "light-2",
+            "percent": 100
+          }
+        ]
+      },
+      {
+        "id": "h-25",
+        "type": "button",
+        "x": 14,
+        "y": 8,
+        "w": 2,
+        "h": 2,
+        "label": "Ceiling on",
+        "icon": "sun",
+        "iconSize": "l",
+        "requires": "hue",
+        "actions": [
+          {
+            "do": "hue.light",
+            "light": "light-3",
+            "mode": "on"
+          }
+        ]
+      }
+    ]
+  },
+  "state": {
+    "hue": {
+      "connected": true,
+      "names": {
+        "room-1": "Living room",
+        "room-2": "Bedroom",
+        "light-1": "Desk lamp",
+        "light-2": "Light strip",
+        "light-3": "Ceiling"
+      },
+      "on": {
+        "room-1": true,
+        "room-2": false,
+        "light-1": true,
+        "light-2": true,
+        "light-3": false
+      },
+      "reachable": {
+        "room-1": true,
+        "room-2": true,
+        "light-1": true,
+        "light-2": true,
+        "light-3": true
+      },
+      "brightness": {
+        "room-1": 0.72,
+        "room-2": 0.0,
+        "light-1": 0.55,
+        "light-2": 0.9,
+        "light-3": 0.0
+      }
+    }
+  },
+  "routes": {
+    "/p/hue/lights": [
+      {
+        "value": "light-1",
+        "label": "Desk lamp",
+        "group": "Lights",
+        "icon": "sun"
+      },
+      {
+        "value": "light-2",
+        "label": "Light strip",
+        "group": "Lights",
+        "icon": "sun"
+      },
+      {
+        "value": "light-3",
+        "label": "Ceiling",
+        "group": "Lights",
+        "icon": "sun"
+      },
+      {
+        "value": "room-1",
+        "label": "Living room",
+        "group": "Rooms",
+        "icon": "home"
+      },
+      {
+        "value": "room-2",
+        "label": "Bedroom",
+        "group": "Rooms",
+        "icon": "home"
+      }
+    ],
+    "/p/hue/scenes": [
+      {
+        "value": "movie-night",
+        "label": "Movie night",
+        "group": "Living room",
+        "icon": "star"
+      },
+      {
+        "value": "relax",
+        "label": "Relax",
+        "group": "Living room",
+        "icon": "star"
+      },
+      {
+        "value": "energize",
+        "label": "Energize",
+        "group": "Living room",
+        "icon": "star"
+      },
+      {
+        "value": "focus",
+        "label": "Focus",
+        "group": "Living room",
+        "icon": "star"
+      },
+      {
+        "value": "sunrise",
+        "label": "Sunrise",
+        "group": "Living room",
+        "icon": "star"
+      }
+    ]
+  }
+}

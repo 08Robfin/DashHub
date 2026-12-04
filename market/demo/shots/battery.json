@@ -1,0 +1,198 @@
+{
+  "page": {
+    "id": "shot",
+    "name": "Batteries",
+    "icon": "battery",
+    "cols": 8,
+    "rows": 5,
+    "widgets": [
+      {
+        "id": "w1",
+        "type": "battery.list",
+        "x": 0,
+        "y": 0,
+        "w": 10,
+        "h": 10,
+        "requires": "battery"
+      },
+      {
+        "id": "v1",
+        "type": "value",
+        "x": 10,
+        "y": 0,
+        "w": 3,
+        "h": 3,
+        "label": "Lowest",
+        "icon": "battery-low",
+        "text": "{battery.lowest}%",
+        "requires": "battery"
+      },
+      {
+        "id": "v2",
+        "type": "value",
+        "x": 13,
+        "y": 0,
+        "w": 3,
+        "h": 3,
+        "label": "Devices",
+        "icon": "mouse",
+        "text": "{battery.count}",
+        "requires": "battery"
+      },
+      {
+        "id": "v3",
+        "type": "value",
+        "x": 10,
+        "y": 3,
+        "w": 6,
+        "h": 3,
+        "label": "Charging",
+        "icon": "bolt",
+        "text": "{battery.charging_name}",
+        "requires": "battery"
+      },
+      {
+        "id": "c1",
+        "type": "clock",
+        "x": 10,
+        "y": 6,
+        "w": 6,
+        "h": 4
+      }
+    ]
+  },
+  "state": {
+    "battery": {
+      "devices": {
+        "d0": {
+          "name": "Keyboard",
+          "level": 91,
+          "charging": false,
+          "source": "Bluetooth",
+          "icon": "keyboard"
+        },
+        "d1": {
+          "name": "Wireless mouse",
+          "level": 78,
+          "charging": false,
+          "source": "Bluetooth",
+          "icon": "mouse"
+        },
+        "d2": {
+          "name": "Tablet",
+          "level": 83,
+          "charging": false,
+          "source": "Bluetooth",
+          "icon": "gamepad"
+        },
+        "d3": {
+          "name": "Headset",
+          "level": 64,
+          "charging": false,
+          "source": "Bluetooth",
+          "icon": "headphones"
+        },
+        "d4": {
+          "name": "Earbuds",
+          "level": 54,
+          "charging": false,
+          "source": "Bluetooth",
+          "icon": "headphones"
+        },
+        "d5": {
+          "name": "Speaker",
+          "level": 47,
+          "charging": true,
+          "source": "Bluetooth",
+          "icon": "speaker"
+        },
+        "d6": {
+          "name": "Remote",
+          "level": 36,
+          "charging": false,
+          "source": "Bluetooth",
+          "icon": "gamepad"
+        },
+        "d7": {
+          "name": "Controller",
+          "level": 14,
+          "charging": false,
+          "source": "Bluetooth",
+          "icon": "gamepad"
+        }
+      },
+      "list": [
+        {
+          "name": "Keyboard",
+          "level": 91,
+          "charging": false,
+          "source": "Bluetooth",
+          "icon": "keyboard"
+        },
+        {
+          "name": "Wireless mouse",
+          "level": 78,
+          "charging": false,
+          "source": "Bluetooth",
+          "icon": "mouse"
+        },
+        {
+          "name": "Tablet",
+          "level": 83,
+          "charging": false,
+          "source": "Bluetooth",
+          "icon": "gamepad"
+        },
+        {
+          "name": "Headset",
+          "level": 64,
+          "charging": false,
+          "source": "Bluetooth",
+          "icon": "headphones"
+        },
+        {
+          "name": "Earbuds",
+          "level": 54,
+          "charging": false,
+          "source": "Bluetooth",
+          "icon": "headphones"
+        },
+        {
+          "name": "Speaker",
+          "level": 47,
+          "charging": true,
+          "source": "Bluetooth",
+          "icon": "speaker"
+        },
+        {
+          "name": "Remote",
+          "level": 36,
+          "charging": false,
+          "source": "Bluetooth",
+          "icon": "gamepad"
+        },
+        {
+          "name": "Controller",
+          "level": 14,
+          "charging": false,
+          "source": "Bluetooth",
+          "icon": "gamepad"
+        }
+      ],
+      "names": [
+        "Keyboard",
+        "Wireless mouse",
+        "Tablet",
+        "Headset",
+        "Earbuds",
+        "Speaker",
+        "Remote",
+        "Controller"
+      ],
+      "lowest": 14,
+      "lowest_name": "Controller",
+      "count": 8,
+      "charging_name": "Speaker"
+    }
+  }
+}

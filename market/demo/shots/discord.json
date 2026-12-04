@@ -1,0 +1,440 @@
+{
+ "page": {
+  "id": "shot",
+  "name": "Discord",
+  "icon": "discord",
+  "cols": 8,
+  "rows": 5,
+  "widgets": [
+   {
+    "id": "a1",
+    "type": "discord.voice",
+    "x": 0,
+    "y": 0,
+    "w": 4,
+    "h": 6,
+    "requires": "discord"
+   },
+   {
+    "id": "a2",
+    "type": "discord.channel",
+    "x": 4,
+    "y": 0,
+    "w": 8,
+    "h": 6,
+    "guild": "g1",
+    "channels": [
+     {
+      "value": "c1",
+      "label": "squad"
+     },
+     {
+      "value": "c2",
+      "label": "clips"
+     },
+     {
+      "value": "c3",
+      "label": "dev-talk"
+     },
+     {
+      "value": "c4",
+      "label": "memes"
+     }
+    ],
+    "rotate": false,
+    "media": true,
+    "requires": "discord"
+   },
+   {
+    "id": "s1",
+    "type": "slider",
+    "x": 12,
+    "y": 0,
+    "w": 2,
+    "h": 6,
+    "label": "Discord mic",
+    "icon": "mic",
+    "control": "discord.input",
+    "requires": "discord"
+   },
+   {
+    "id": "s2",
+    "type": "slider",
+    "x": 14,
+    "y": 0,
+    "w": 2,
+    "h": 6,
+    "label": "Discord output",
+    "icon": "headphones",
+    "control": "discord.output",
+    "requires": "discord"
+   },
+   {
+    "id": "k1",
+    "type": "button",
+    "x": 0,
+    "y": 6,
+    "w": 4,
+    "h": 2,
+    "label": "Mute",
+    "icon": "mic",
+    "iconSize": "l",
+    "requires": "discord",
+    "actions": [
+     {
+      "do": "discord.mute"
+     }
+    ],
+    "iconOn": "mic-off",
+    "rules": [
+     {
+      "name": "Muted",
+      "conds": [
+       {
+        "path": "discord.mute",
+        "op": "true"
+       }
+      ],
+      "active": true,
+      "icon": "mic-off",
+      "label": "Muted"
+     }
+    ]
+   },
+   {
+    "id": "k2",
+    "type": "button",
+    "x": 4,
+    "y": 6,
+    "w": 4,
+    "h": 2,
+    "label": "Deafen",
+    "icon": "headphones",
+    "iconSize": "l",
+    "requires": "discord",
+    "actions": [
+     {
+      "do": "discord.deafen"
+     }
+    ],
+    "iconOn": "headphones-off",
+    "rules": [
+     {
+      "name": "Deaf",
+      "conds": [
+       {
+        "path": "discord.deaf",
+        "op": "true"
+       }
+      ],
+      "active": true,
+      "icon": "headphones-off",
+      "label": "Deafened"
+     }
+    ]
+   },
+   {
+    "id": "k3",
+    "type": "button",
+    "x": 8,
+    "y": 6,
+    "w": 4,
+    "h": 2,
+    "label": "Push to talk",
+    "icon": "keyboard",
+    "iconSize": "l",
+    "requires": "discord",
+    "actions": [
+     {
+      "do": "discord.ptt"
+     }
+    ],
+    "rules": [
+     {
+      "name": "On",
+      "conds": [
+       {
+        "path": "discord.ptt",
+        "op": "true"
+       }
+      ],
+      "active": true,
+      "icon": "keyboard",
+      "label": "Push to talk on"
+     }
+    ]
+   },
+   {
+    "id": "k4",
+    "type": "button",
+    "x": 12,
+    "y": 6,
+    "w": 4,
+    "h": 2,
+    "label": "Open call",
+    "icon": "discord",
+    "iconSize": "l",
+    "requires": "discord",
+    "actions": [
+     {
+      "do": "discord.open_call"
+     }
+    ]
+   },
+   {
+    "id": "k5",
+    "type": "button",
+    "x": 0,
+    "y": 8,
+    "w": 4,
+    "h": 2,
+    "label": "Squad voice",
+    "icon": "volume",
+    "iconSize": "l",
+    "requires": "discord",
+    "actions": [
+     {
+      "do": "discord.join",
+      "guild": "g1",
+      "channel": "v1"
+     }
+    ]
+   },
+   {
+    "id": "k6",
+    "type": "button",
+    "x": 4,
+    "y": 8,
+    "w": 4,
+    "h": 2,
+    "label": "Chill lounge",
+    "icon": "music",
+    "iconSize": "l",
+    "requires": "discord",
+    "actions": [
+     {
+      "do": "discord.join",
+      "guild": "g1",
+      "channel": "v2"
+     }
+    ]
+   },
+   {
+    "id": "k7",
+    "type": "button",
+    "x": 8,
+    "y": 8,
+    "w": 4,
+    "h": 2,
+    "label": "Mute Rafa",
+    "icon": "volume-off",
+    "iconSize": "l",
+    "requires": "discord",
+    "actions": [
+     {
+      "do": "discord.user_mute",
+      "user": "u4",
+      "mute": true
+     }
+    ]
+   },
+   {
+    "id": "k8",
+    "type": "button",
+    "x": 12,
+    "y": 8,
+    "w": 4,
+    "h": 2,
+    "label": "Leave voice",
+    "icon": "phone-off",
+    "iconSize": "l",
+    "requires": "discord",
+    "actions": [
+     {
+      "do": "discord.leave"
+     }
+    ]
+   }
+  ]
+ },
+ "state": {
+  "discord": {
+   "status": "ready",
+   "mute": false,
+   "deaf": false,
+   "ptt": true,
+   "input": 80,
+   "output": 85,
+   "input_ratio": 0.8,
+   "output_ratio": 0.85,
+   "channel": "Squad voice",
+   "user_id": "u1",
+   "messages": true,
+   "members": [
+    {
+     "id": "u1",
+     "name": "Nova",
+     "avatar": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ff8a7a%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c0397b%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2238%22%20r%3D%2217%22%20fill%3D%22%23fff%22%20opacity%3D%22.9%22/%3E%3Cpath%20d%3D%22M14%2096c2-22%2016-34%2034-34s32%2012%2034%2034z%22%20fill%3D%22%23fff%22%20opacity%3D%22.9%22/%3E%3C/svg%3E",
+     "speaking": true,
+     "mute": false,
+     "deaf": false,
+     "volume": 100,
+     "local_mute": false
+    },
+    {
+     "id": "u2",
+     "name": "Mika",
+     "avatar": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%236aa7ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%233a4fb8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2238%22%20r%3D%2217%22%20fill%3D%22%23fff%22%20opacity%3D%22.9%22/%3E%3Cpath%20d%3D%22M14%2096c2-22%2016-34%2034-34s32%2012%2034%2034z%22%20fill%3D%22%23fff%22%20opacity%3D%22.9%22/%3E%3C/svg%3E",
+     "speaking": false,
+     "mute": true,
+     "deaf": false,
+     "volume": 100,
+     "local_mute": false
+    },
+    {
+     "id": "u3",
+     "name": "Juno",
+     "avatar": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%237be0b0%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231f8f78%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2238%22%20r%3D%2217%22%20fill%3D%22%23fff%22%20opacity%3D%22.9%22/%3E%3Cpath%20d%3D%22M14%2096c2-22%2016-34%2034-34s32%2012%2034%2034z%22%20fill%3D%22%23fff%22%20opacity%3D%22.9%22/%3E%3C/svg%3E",
+     "speaking": false,
+     "mute": false,
+     "deaf": false,
+     "volume": 100,
+     "local_mute": false
+    },
+    {
+     "id": "u4",
+     "name": "Rafa",
+     "avatar": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffd27a%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e07a2f%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2238%22%20r%3D%2217%22%20fill%3D%22%23fff%22%20opacity%3D%22.9%22/%3E%3Cpath%20d%3D%22M14%2096c2-22%2016-34%2034-34s32%2012%2034%2034z%22%20fill%3D%22%23fff%22%20opacity%3D%22.9%22/%3E%3C/svg%3E",
+     "speaking": false,
+     "mute": false,
+     "deaf": false,
+     "volume": 100,
+     "local_mute": true
+    },
+    {
+     "id": "u5",
+     "name": "Kit",
+     "avatar": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23c49bff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%236a3fc0%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2238%22%20r%3D%2217%22%20fill%3D%22%23fff%22%20opacity%3D%22.9%22/%3E%3Cpath%20d%3D%22M14%2096c2-22%2016-34%2034-34s32%2012%2034%2034z%22%20fill%3D%22%23fff%22%20opacity%3D%22.9%22/%3E%3C/svg%3E",
+     "speaking": true,
+     "mute": false,
+     "deaf": false,
+     "volume": 100,
+     "local_mute": false
+    },
+    {
+     "id": "u6",
+     "name": "Sol",
+     "avatar": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%237fe0e8%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232a7fa8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2238%22%20r%3D%2217%22%20fill%3D%22%23fff%22%20opacity%3D%22.9%22/%3E%3Cpath%20d%3D%22M14%2096c2-22%2016-34%2034-34s32%2012%2034%2034z%22%20fill%3D%22%23fff%22%20opacity%3D%22.9%22/%3E%3C/svg%3E",
+     "speaking": false,
+     "mute": false,
+     "deaf": false,
+     "volume": 100,
+     "local_mute": false
+    },
+    {
+     "id": "u7",
+     "name": "Ivy",
+     "avatar": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2096%2096%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ff9ec4%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23b8397a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2296%22%20height%3D%2296%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2238%22%20r%3D%2217%22%20fill%3D%22%23fff%22%20opacity%3D%22.9%22/%3E%3Cpath%20d%3D%22M14%2096c2-22%2016-34%2034-34s32%2012%2034%2034z%22%20fill%3D%22%23fff%22%20opacity%3D%22.9%22/%3E%3C/svg%3E",
+     "speaking": false,
+     "mute": false,
+     "deaf": false,
+     "volume": 100,
+     "local_mute": false
+    }
+   ]
+  },
+  "discord_chat": {
+   "c1": {
+    "name": "squad",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "Juno",
+      "time": "2026-12-03T20:01:00.000Z",
+      "text": "anyone up for ranked tonight? lobby opens soon"
+     },
+     {
+      "id": "m4",
+      "author": "Kit",
+      "time": "2026-12-03T20:09:00.000Z",
+      "text": "my best run of the week, be kind",
+      "files": [
+       {
+        "kind": "image",
+        "name": "harbor-run.png",
+        "url": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22480%22%20height%3D%22270%22%20viewBox%3D%220%200%20480%20270%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22s%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%232a1140%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c2455a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22480%22%20height%3D%22270%22%20fill%3D%22url%28%23s%29%22/%3E%3Ccircle%20cx%3D%22330%22%20cy%3D%22100%22%20r%3D%2246%22%20fill%3D%22%23ffd9a0%22%20opacity%3D%22.9%22/%3E%3Cpath%20d%3D%22M0%20270V190L90%20130L160%20190L250%20110L350%20200L430%20150L480%20190V270Z%22%20fill%3D%22%23120a1c%22%20opacity%3D%22.92%22/%3E%3Cpath%20d%3D%22M0%20270V225L120%20190L240%20230L360%20200L480%20235V270Z%22%20fill%3D%22%230a0612%22/%3E%3C/svg%3E",
+        "preview": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22480%22%20height%3D%22270%22%20viewBox%3D%220%200%20480%20270%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22s%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%232a1140%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23c2455a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22480%22%20height%3D%22270%22%20fill%3D%22url%28%23s%29%22/%3E%3Ccircle%20cx%3D%22330%22%20cy%3D%22100%22%20r%3D%2246%22%20fill%3D%22%23ffd9a0%22%20opacity%3D%22.9%22/%3E%3Cpath%20d%3D%22M0%20270V190L90%20130L160%20190L250%20110L350%20200L430%20150L480%20190V270Z%22%20fill%3D%22%23120a1c%22%20opacity%3D%22.92%22/%3E%3Cpath%20d%3D%22M0%20270V225L120%20190L240%20230L360%20200L480%20235V270Z%22%20fill%3D%22%230a0612%22/%3E%3C/svg%3E"
+       }
+      ]
+     },
+     {
+      "id": "m5",
+      "author": "Mika",
+      "time": "2026-12-03T20:11:00.000Z",
+      "text": "that sunset though. I'm in, bringing snacks to voice"
+     }
+    ]
+   },
+   "c2": {
+    "name": "clips",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "Kit",
+      "time": "2026-12-03T19:44:00.000Z",
+      "text": "clip of the week",
+      "files": [
+       {
+        "kind": "video",
+        "name": "boss-phase.mp4",
+        "url": "",
+        "preview": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22480%22%20height%3D%22270%22%20viewBox%3D%220%200%20480%20270%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22s%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%231b1a3a%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%235a3fa8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22480%22%20height%3D%22270%22%20fill%3D%22url%28%23s%29%22/%3E%3Ccircle%20cx%3D%22330%22%20cy%3D%22100%22%20r%3D%2246%22%20fill%3D%22%23ffb27a%22%20opacity%3D%22.9%22/%3E%3Cpath%20d%3D%22M0%20270V190L90%20130L160%20190L250%20110L350%20200L430%20150L480%20190V270Z%22%20fill%3D%22%23120a1c%22%20opacity%3D%22.92%22/%3E%3Cpath%20d%3D%22M0%20270V225L120%20190L240%20230L360%20200L480%20235V270Z%22%20fill%3D%22%230a0612%22/%3E%3C/svg%3E"
+       }
+      ]
+     },
+     {
+      "id": "m2",
+      "author": "Pip",
+      "time": "2026-12-03T20:00:40.000Z",
+      "text": "that dodge was unreal"
+     }
+    ]
+   },
+   "c3": {
+    "name": "dev-talk",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "Otto",
+      "time": "2026-12-03T19:44:00.000Z",
+      "text": "pushed the fix for the lobby timer"
+     },
+     {
+      "id": "m2",
+      "author": "Wren",
+      "time": "2026-12-03T20:00:40.000Z",
+      "text": "review is up, two small nits"
+     }
+    ]
+   },
+   "c4": {
+    "name": "memes",
+    "messages": [
+     {
+      "id": "m1",
+      "author": "Lark",
+      "time": "2026-12-03T19:44:00.000Z",
+      "text": "meme of the day"
+     },
+     {
+      "id": "m2",
+      "author": "Moss",
+      "time": "2026-12-03T20:00:40.000Z",
+      "text": "I cannot stop laughing"
+     }
+    ]
+   }
+  }
+ },
+ "routes": {}
+}

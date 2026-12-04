@@ -1,0 +1,603 @@
+{
+  "page": {
+    "id": "shot",
+    "name": "Elgato lights",
+    "icon": "sun",
+    "cols": 8,
+    "rows": 5,
+    "widgets": [
+      {
+        "id": "e-s1",
+        "type": "slider",
+        "x": 0,
+        "y": 0,
+        "w": 2,
+        "h": 10,
+        "label": "Key Light left",
+        "icon": "sun",
+        "control": "elgato.brightness",
+        "requires": "elgato",
+        "light": "kl-left"
+      },
+      {
+        "id": "e-s2",
+        "type": "slider",
+        "x": 2,
+        "y": 0,
+        "w": 2,
+        "h": 10,
+        "label": "Key Light right",
+        "icon": "sun",
+        "control": "elgato.brightness",
+        "requires": "elgato",
+        "light": "kl-right"
+      },
+      {
+        "id": "e-s3",
+        "type": "slider",
+        "x": 4,
+        "y": 0,
+        "w": 2,
+        "h": 10,
+        "label": "Ring light",
+        "icon": "record",
+        "control": "elgato.brightness",
+        "requires": "elgato",
+        "light": "ring"
+      },
+      {
+        "id": "e-s4",
+        "type": "slider",
+        "x": 6,
+        "y": 0,
+        "w": 2,
+        "h": 10,
+        "label": "Light Strip",
+        "icon": "sparkle",
+        "control": "elgato.brightness",
+        "requires": "elgato",
+        "light": "strip"
+      },
+      {
+        "id": "e-1",
+        "type": "button",
+        "x": 8,
+        "y": 0,
+        "w": 2,
+        "h": 2,
+        "label": "Key Light left",
+        "icon": "sun",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.light",
+            "light": "kl-left",
+            "mode": "toggle"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Key Light left",
+            "conds": [
+              {
+                "path": "elgato.on.kl-left",
+                "op": "true"
+              }
+            ],
+            "active": true
+          }
+        ]
+      },
+      {
+        "id": "e-2",
+        "type": "button",
+        "x": 10,
+        "y": 0,
+        "w": 2,
+        "h": 2,
+        "label": "Key Light right",
+        "icon": "sun",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.light",
+            "light": "kl-right",
+            "mode": "toggle"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Key Light right",
+            "conds": [
+              {
+                "path": "elgato.on.kl-right",
+                "op": "true"
+              }
+            ],
+            "active": true
+          }
+        ]
+      },
+      {
+        "id": "e-3",
+        "type": "button",
+        "x": 12,
+        "y": 0,
+        "w": 2,
+        "h": 2,
+        "label": "Ring light",
+        "icon": "record",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.light",
+            "light": "ring",
+            "mode": "toggle"
+          }
+        ]
+      },
+      {
+        "id": "e-4",
+        "type": "button",
+        "x": 14,
+        "y": 0,
+        "w": 2,
+        "h": 2,
+        "label": "Light Strip",
+        "icon": "sparkle",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.light",
+            "light": "strip",
+            "mode": "toggle"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Light Strip",
+            "conds": [
+              {
+                "path": "elgato.on.strip",
+                "op": "true"
+              }
+            ],
+            "active": true
+          }
+        ]
+      },
+      {
+        "id": "e-5",
+        "type": "button",
+        "x": 8,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "label": "Left warm",
+        "icon": "fire",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.temperature",
+            "light": "kl-left",
+            "kelvin": 3200
+          }
+        ]
+      },
+      {
+        "id": "e-6",
+        "type": "button",
+        "x": 10,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "label": "Left daylight",
+        "icon": "sun",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.temperature",
+            "light": "kl-left",
+            "kelvin": 5600
+          }
+        ]
+      },
+      {
+        "id": "e-7",
+        "type": "button",
+        "x": 12,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "label": "Right warm",
+        "icon": "fire",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.temperature",
+            "light": "kl-right",
+            "kelvin": 3200
+          }
+        ]
+      },
+      {
+        "id": "e-8",
+        "type": "button",
+        "x": 14,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "label": "Right daylight",
+        "icon": "sun",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.temperature",
+            "light": "kl-right",
+            "kelvin": 5600
+          }
+        ]
+      },
+      {
+        "id": "e-9",
+        "type": "button",
+        "x": 8,
+        "y": 4,
+        "w": 2,
+        "h": 2,
+        "label": "Ring warm",
+        "icon": "fire",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.temperature",
+            "light": "ring",
+            "kelvin": 3200
+          }
+        ]
+      },
+      {
+        "id": "e-10",
+        "type": "button",
+        "x": 10,
+        "y": 4,
+        "w": 2,
+        "h": 2,
+        "label": "Ring daylight",
+        "icon": "sun",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.temperature",
+            "light": "ring",
+            "kelvin": 5600
+          }
+        ]
+      },
+      {
+        "id": "e-11",
+        "type": "button",
+        "x": 12,
+        "y": 4,
+        "w": 2,
+        "h": 2,
+        "label": "Sunset",
+        "icon": "drop",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.color",
+            "light": "strip",
+            "color": "#ff8800"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Sunset",
+            "conds": [
+              {
+                "path": "elgato.on.strip",
+                "op": "true"
+              }
+            ],
+            "color": "#ff8800"
+          }
+        ]
+      },
+      {
+        "id": "e-12",
+        "type": "button",
+        "x": 14,
+        "y": 4,
+        "w": 2,
+        "h": 2,
+        "label": "Ocean",
+        "icon": "drop",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.color",
+            "light": "strip",
+            "color": "#1e6fff"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Ocean",
+            "conds": [
+              {
+                "path": "elgato.on.strip",
+                "op": "true"
+              }
+            ],
+            "color": "#1e6fff"
+          }
+        ]
+      },
+      {
+        "id": "e-13",
+        "type": "button",
+        "x": 8,
+        "y": 6,
+        "w": 2,
+        "h": 2,
+        "label": "Rose",
+        "icon": "drop",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.color",
+            "light": "strip",
+            "color": "#ff5d8f"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Rose",
+            "conds": [
+              {
+                "path": "elgato.on.strip",
+                "op": "true"
+              }
+            ],
+            "color": "#ff5d8f"
+          }
+        ]
+      },
+      {
+        "id": "e-14",
+        "type": "button",
+        "x": 10,
+        "y": 6,
+        "w": 2,
+        "h": 2,
+        "label": "Mint",
+        "icon": "drop",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.color",
+            "light": "strip",
+            "color": "#3ddc97"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Mint",
+            "conds": [
+              {
+                "path": "elgato.on.strip",
+                "op": "true"
+              }
+            ],
+            "color": "#3ddc97"
+          }
+        ]
+      },
+      {
+        "id": "e-15",
+        "type": "button",
+        "x": 12,
+        "y": 6,
+        "w": 2,
+        "h": 2,
+        "label": "Violet",
+        "icon": "drop",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.color",
+            "light": "strip",
+            "color": "#9b5cff"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Violet",
+            "conds": [
+              {
+                "path": "elgato.on.strip",
+                "op": "true"
+              }
+            ],
+            "color": "#9b5cff"
+          }
+        ]
+      },
+      {
+        "id": "e-16",
+        "type": "button",
+        "x": 14,
+        "y": 6,
+        "w": 2,
+        "h": 2,
+        "label": "Red",
+        "icon": "drop",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.color",
+            "light": "strip",
+            "color": "#ff3b3b"
+          }
+        ],
+        "rules": [
+          {
+            "name": "Red",
+            "conds": [
+              {
+                "path": "elgato.on.strip",
+                "op": "true"
+              }
+            ],
+            "color": "#ff3b3b"
+          }
+        ]
+      },
+      {
+        "id": "e-17",
+        "type": "button",
+        "x": 8,
+        "y": 8,
+        "w": 2,
+        "h": 2,
+        "label": "Ring on",
+        "icon": "record",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.light",
+            "light": "ring",
+            "mode": "on"
+          }
+        ]
+      },
+      {
+        "id": "e-18",
+        "type": "button",
+        "x": 10,
+        "y": 8,
+        "w": 2,
+        "h": 2,
+        "label": "Left cool",
+        "icon": "snowflake",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.temperature",
+            "light": "kl-left",
+            "kelvin": 6500
+          }
+        ]
+      },
+      {
+        "id": "e-19",
+        "type": "button",
+        "x": 12,
+        "y": 8,
+        "w": 2,
+        "h": 2,
+        "label": "Right cool",
+        "icon": "snowflake",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.temperature",
+            "light": "kl-right",
+            "kelvin": 6500
+          }
+        ]
+      },
+      {
+        "id": "e-20",
+        "type": "button",
+        "x": 14,
+        "y": 8,
+        "w": 2,
+        "h": 2,
+        "label": "Ring cool",
+        "icon": "snowflake",
+        "iconSize": "l",
+        "requires": "elgato",
+        "actions": [
+          {
+            "do": "elgato.temperature",
+            "light": "ring",
+            "kelvin": 6500
+          }
+        ]
+      }
+    ]
+  },
+  "state": {
+    "elgato": {
+      "connected": true,
+      "names": {
+        "kl-left": "Key Light left",
+        "kl-right": "Key Light right",
+        "ring": "Ring light",
+        "strip": "Light Strip"
+      },
+      "on": {
+        "kl-left": true,
+        "kl-right": true,
+        "ring": false,
+        "strip": true
+      },
+      "brightness": {
+        "kl-left": 0.7,
+        "kl-right": 0.55,
+        "ring": 0.0,
+        "strip": 0.85
+      },
+      "temperature": {
+        "kl-left": 3200,
+        "kl-right": 3200,
+        "ring": 5600
+      }
+    }
+  },
+  "routes": {
+    "/p/elgato/lights": [
+      {
+        "value": "kl-left",
+        "label": "Key Light left",
+        "icon": "sun"
+      },
+      {
+        "value": "kl-right",
+        "label": "Key Light right",
+        "icon": "sun"
+      },
+      {
+        "value": "ring",
+        "label": "Ring light",
+        "icon": "sun"
+      },
+      {
+        "value": "strip",
+        "label": "Light Strip",
+        "icon": "sun"
+      }
+    ]
+  }
+}

@@ -1,0 +1,266 @@
+{
+  "page": {
+    "id": "shot",
+    "name": "AI Agents",
+    "icon": "bot",
+    "cols": 8,
+    "rows": 5,
+    "widgets": [
+      {
+        "id": "w1",
+        "type": "agents.sessions",
+        "x": 0,
+        "y": 0,
+        "w": 9,
+        "h": 7,
+        "requires": "agents"
+      },
+      {
+        "id": "w2",
+        "type": "agents.usage",
+        "x": 9,
+        "y": 0,
+        "w": 7,
+        "h": 5,
+        "requires": "agents"
+      },
+      {
+        "id": "w3",
+        "type": "rings",
+        "x": 9,
+        "y": 5,
+        "w": 7,
+        "h": 2,
+        "metrics": [
+          "cpu",
+          "ram"
+        ]
+      },
+      {
+        "id": "k1",
+        "type": "button",
+        "x": 0,
+        "y": 7,
+        "w": 3,
+        "h": 3,
+        "label": "VS Code",
+        "icon": "app",
+        "iconSize": "l",
+        "actions": [
+          {
+            "do": "windows.app"
+          }
+        ]
+      },
+      {
+        "id": "k2",
+        "type": "button",
+        "x": 3,
+        "y": 7,
+        "w": 3,
+        "h": 3,
+        "label": "Terminal",
+        "icon": "terminal",
+        "iconSize": "l",
+        "actions": [
+          {
+            "do": "windows.app"
+          }
+        ]
+      },
+      {
+        "id": "k3",
+        "type": "button",
+        "x": 6,
+        "y": 7,
+        "w": 3,
+        "h": 3,
+        "label": "Git",
+        "icon": "branch",
+        "iconSize": "l",
+        "actions": [
+          {
+            "do": "windows.app"
+          }
+        ]
+      },
+      {
+        "id": "w4",
+        "type": "timer",
+        "x": 9,
+        "y": 7,
+        "w": 4,
+        "h": 3,
+        "label": "Focus",
+        "minutes": 25,
+        "mode": "down"
+      },
+      {
+        "id": "w5",
+        "type": "clock",
+        "x": 13,
+        "y": 7,
+        "w": 3,
+        "h": 3
+      }
+    ]
+  },
+  "state": {
+    "agents": {
+      "attention": 1,
+      "working": 2,
+      "sessions": [
+        {
+          "id": "s1",
+          "agent": "claude",
+          "project": "storefront",
+          "title": "Checkout retries",
+          "status": "approval",
+          "detail": "Bash",
+          "approvals": [
+            "a1"
+          ],
+          "since": 1796329140,
+          "log": [],
+          "tokens": {
+            "used": 84000,
+            "size": 200000,
+            "pct": 42
+          }
+        },
+        {
+          "id": "s2",
+          "agent": "codex",
+          "project": "dashboard",
+          "title": "Warn before a reset expires",
+          "status": "working",
+          "detail": "UsageTile.js +9 −3",
+          "since": 1796329640,
+          "log": [],
+          "tokens": {
+            "used": 61000,
+            "size": 258000,
+            "pct": 24
+          }
+        },
+        {
+          "id": "s3",
+          "agent": "claude",
+          "project": "api-gateway",
+          "title": "Rate limit headers",
+          "status": "working",
+          "detail": "limiter.ts +41 −8",
+          "since": 1796329340,
+          "log": [],
+          "tokens": {
+            "used": 132000,
+            "size": 200000,
+            "pct": 66
+          },
+          "subagents": {
+            "x1": {
+              "status": "working",
+              "type": "Explore",
+              "name": "Explore",
+              "since": 1796329900,
+              "calls": []
+            }
+          }
+        },
+        {
+          "id": "s4",
+          "agent": "gemini",
+          "project": "docs-site",
+          "title": "Rewrite the install guide",
+          "status": "done",
+          "detail": "",
+          "since": 1796327640,
+          "log": []
+        },
+        {
+          "id": "s5",
+          "agent": "cursor",
+          "project": "mobile-app",
+          "title": "Fix the onboarding crash",
+          "status": "waiting",
+          "detail": "Which login flow should I keep?",
+          "since": 1796328840,
+          "log": []
+        },
+        {
+          "id": "s6",
+          "agent": "copilot",
+          "project": "ledger-cli",
+          "status": "idle",
+          "detail": "",
+          "since": 1796325040,
+          "log": []
+        }
+      ],
+      "claude": {
+        "five_hour": {
+          "pct": 34,
+          "resets_at": 1796430554
+        },
+        "seven_day": {
+          "pct": 18,
+          "resets_at": 1796698394
+        }
+      },
+      "codex": {
+        "five_hour": {
+          "pct": 61,
+          "resets_at": 1796426234
+        },
+        "seven_day": {
+          "pct": 27,
+          "resets_at": 1796773994
+        },
+        "plan": "plus",
+        "resets": [
+          {
+            "id": "r1",
+            "title": "Full reset",
+            "expires": 1797198794
+          },
+          {
+            "id": "r2",
+            "title": "Full reset",
+            "expires": 1797803594
+          }
+        ]
+      },
+      "gemini": {
+        "daily": {
+          "pct": 12,
+          "resets_at": 1796449994
+        }
+      }
+    },
+    "agents_approvals": {
+      "a1": {
+        "id": "a1",
+        "app": "Claude Code",
+        "project": "storefront",
+        "cwd": "~/code/storefront",
+        "tool": "Bash",
+        "detail": "pnpm test --filter checkout",
+        "options": [
+          {
+            "id": "allow",
+            "label": "Allow"
+          },
+          {
+            "id": "deny",
+            "label": "Deny"
+          },
+          {
+            "id": "session",
+            "label": "Allow for this session"
+          }
+        ]
+      }
+    }
+  },
+  "routes": {}
+}

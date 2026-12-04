@@ -11,7 +11,10 @@
    "scenes"
   ],
   "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/obs",
-  "since": "0.2.0"
+  "since": "0.2.0",
+  "images": [
+   "/shots/obs.jpg"
+  ]
  },
  {
   "slug": "streamlabs",
@@ -24,7 +27,10 @@
    "alerts"
   ],
   "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/streamlabs",
-  "since": "0.2.0"
+  "since": "0.2.0",
+  "images": [
+   "/shots/streamlabs.jpg"
+  ]
  },
  {
   "slug": "twitch",
@@ -38,7 +44,10 @@
    "alerts"
   ],
   "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/twitch",
-  "since": "0.2.0"
+  "since": "0.2.0",
+  "images": [
+   "/shots/twitch.jpg"
+  ]
  },
  {
   "slug": "youtube",
@@ -51,7 +60,10 @@
    "chat"
   ],
   "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/youtube",
-  "since": "0.2.0"
+  "since": "0.2.0",
+  "images": [
+   "/shots/youtube.jpg"
+  ]
  },
  {
   "slug": "spotify",
@@ -63,7 +75,10 @@
    "music"
   ],
   "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/spotify",
-  "since": "0.2.0"
+  "since": "0.2.0",
+  "images": [
+   "/shots/spotify.jpg"
+  ]
  },
  {
   "slug": "homeassistant",
@@ -76,7 +91,10 @@
    "lights"
   ],
   "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/homeassistant",
-  "since": "0.2.0"
+  "since": "0.2.0",
+  "images": [
+   "/shots/homeassistant.jpg"
+  ]
  },
  {
   "slug": "hue",
@@ -89,7 +107,10 @@
    "smart home"
   ],
   "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/hue",
-  "since": "0.2.0"
+  "since": "0.2.0",
+  "images": [
+   "/shots/hue.jpg"
+  ]
  },
  {
   "slug": "elgato",
@@ -102,7 +123,10 @@
    "streaming"
   ],
   "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/elgato",
-  "since": "0.2.0"
+  "since": "0.2.0",
+  "images": [
+   "/shots/elgato.jpg"
+  ]
  },
  {
   "slug": "network",
@@ -117,7 +141,10 @@
    "monitoring"
   ],
   "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/network",
-  "since": "0.2.1"
+  "since": "0.2.1",
+  "images": [
+   "/shots/network.jpg"
+  ]
  },
  {
   "slug": "clipboard",
@@ -130,7 +157,10 @@
    "paste"
   ],
   "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/clipboard",
-  "since": "0.2.1"
+  "since": "0.2.1",
+  "images": [
+   "/shots/clipboard.jpg"
+  ]
  },
  {
   "slug": "agents",
@@ -143,7 +173,10 @@
    "codex",
    "agents"
   ],
-  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/agents"
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/agents",
+  "images": [
+   "/shots/agents.jpg"
+  ]
  },
  {
   "slug": "discord",
@@ -155,7 +188,10 @@
    "voice",
    "chat"
   ],
-  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/discord"
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/discord",
+  "images": [
+   "/shots/discord.jpg"
+  ]
  },
  {
   "slug": "media",
@@ -167,7 +203,10 @@
    "lyrics",
    "media"
   ],
-  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/media"
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/media",
+  "images": [
+   "/shots/media.jpg"
+  ]
  },
  {
   "slug": "sonar",
@@ -179,7 +218,10 @@
    "audio",
    "mixer"
   ],
-  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/sonar"
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/sonar",
+  "images": [
+   "/shots/sonar.jpg"
+  ]
  },
  {
   "slug": "notifications",
@@ -190,7 +232,10 @@
    "notifications",
    "windows"
   ],
-  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/notifications"
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/notifications",
+  "images": [
+   "/shots/notifications.jpg"
+  ]
  },
  {
   "slug": "battery",
@@ -202,7 +247,10 @@
    "bluetooth",
    "controller"
   ],
-  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/battery"
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/battery",
+  "images": [
+   "/shots/battery.jpg"
+  ]
  },
  {
   "slug": "weather",
@@ -212,7 +260,10 @@
   "tags": [
    "weather"
   ],
-  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/weather"
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/weather",
+  "images": [
+   "/shots/weather.jpg"
+  ]
  },
  {
   "slug": "http",
@@ -224,6 +275,9 @@
    "webhook",
    "api"
   ],
-  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/http"
+  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/http",
+  "images": [
+   "/shots/http.jpg"
+  ]
  }
 ]

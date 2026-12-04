@@ -1,0 +1,445 @@
+{
+  "page": {
+    "id": "shot",
+    "name": "SteelSeries Sonar",
+    "icon": "sliders",
+    "cols": 8,
+    "rows": 5,
+    "widgets": [
+      {
+        "id": "s-s1",
+        "type": "slider",
+        "x": 0,
+        "y": 0,
+        "w": 2,
+        "h": 10,
+        "label": "Master",
+        "icon": "volume",
+        "control": "sonar.volume",
+        "requires": "sonar",
+        "channel": "master",
+        "mix": "monitoring"
+      },
+      {
+        "id": "s-s2",
+        "type": "slider",
+        "x": 2,
+        "y": 0,
+        "w": 2,
+        "h": 10,
+        "label": "Game",
+        "icon": "gamepad",
+        "control": "sonar.volume",
+        "requires": "sonar",
+        "channel": "game",
+        "mix": "monitoring"
+      },
+      {
+        "id": "s-s3",
+        "type": "slider",
+        "x": 4,
+        "y": 0,
+        "w": 2,
+        "h": 10,
+        "label": "Chat",
+        "icon": "chat",
+        "control": "sonar.volume",
+        "requires": "sonar",
+        "channel": "chatRender",
+        "mix": "monitoring"
+      },
+      {
+        "id": "s-s4",
+        "type": "slider",
+        "x": 6,
+        "y": 0,
+        "w": 2,
+        "h": 10,
+        "label": "Media",
+        "icon": "music",
+        "control": "sonar.volume",
+        "requires": "sonar",
+        "channel": "media",
+        "mix": "monitoring"
+      },
+      {
+        "id": "s-s5",
+        "type": "slider",
+        "x": 8,
+        "y": 0,
+        "w": 2,
+        "h": 10,
+        "label": "Mic",
+        "icon": "mic-wave",
+        "control": "sonar.volume",
+        "requires": "sonar",
+        "channel": "chatCapture",
+        "mix": "monitoring"
+      },
+      {
+        "id": "s-1",
+        "type": "button",
+        "x": 10,
+        "y": 0,
+        "w": 2,
+        "h": 2,
+        "label": "Mute mic",
+        "icon": "mic-wave",
+        "iconSize": "l",
+        "requires": "sonar",
+        "actions": [
+          {
+            "do": "sonar.mute",
+            "channel": "chatCapture",
+            "mix": "both",
+            "op": "toggle"
+          }
+        ],
+        "iconOn": "mic-off",
+        "rules": [
+          {
+            "name": "Mute mic",
+            "conds": [
+              {
+                "path": "sonar.both.chatCapture.muted",
+                "op": "true"
+              }
+            ],
+            "active": true
+          }
+        ]
+      },
+      {
+        "id": "s-2",
+        "type": "button",
+        "x": 12,
+        "y": 0,
+        "w": 2,
+        "h": 2,
+        "label": "Mute headset",
+        "icon": "volume",
+        "iconSize": "l",
+        "requires": "sonar",
+        "actions": [
+          {
+            "do": "sonar.mute",
+            "channel": "master",
+            "mix": "monitoring",
+            "op": "toggle"
+          }
+        ],
+        "iconOn": "volume-off"
+      },
+      {
+        "id": "s-3",
+        "type": "button",
+        "x": 14,
+        "y": 0,
+        "w": 2,
+        "h": 2,
+        "label": "Mute game",
+        "icon": "gamepad",
+        "iconSize": "l",
+        "requires": "sonar",
+        "actions": [
+          {
+            "do": "sonar.mute",
+            "channel": "game",
+            "mix": "monitoring",
+            "op": "toggle"
+          }
+        ],
+        "iconOn": "volume-off"
+      },
+      {
+        "id": "s-4",
+        "type": "button",
+        "x": 10,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "label": "Mute chat",
+        "icon": "chat",
+        "iconSize": "l",
+        "requires": "sonar",
+        "actions": [
+          {
+            "do": "sonar.mute",
+            "channel": "chatRender",
+            "mix": "monitoring",
+            "op": "toggle"
+          }
+        ],
+        "iconOn": "volume-off",
+        "rules": [
+          {
+            "name": "Mute chat",
+            "conds": [
+              {
+                "path": "sonar.monitoring.chatRender.muted",
+                "op": "true"
+              }
+            ],
+            "active": true
+          }
+        ]
+      },
+      {
+        "id": "s-5",
+        "type": "button",
+        "x": 12,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "label": "Mute media",
+        "icon": "music",
+        "iconSize": "l",
+        "requires": "sonar",
+        "actions": [
+          {
+            "do": "sonar.mute",
+            "channel": "media",
+            "mix": "monitoring",
+            "op": "toggle"
+          }
+        ],
+        "iconOn": "volume-off"
+      },
+      {
+        "id": "s-6",
+        "type": "button",
+        "x": 14,
+        "y": 2,
+        "w": 2,
+        "h": 2,
+        "label": "Mic 100%",
+        "icon": "mic-wave",
+        "iconSize": "l",
+        "requires": "sonar",
+        "actions": [
+          {
+            "do": "sonar.set_volume",
+            "channel": "chatCapture",
+            "mix": "monitoring",
+            "value": 100
+          }
+        ]
+      },
+      {
+        "id": "s-7",
+        "type": "button",
+        "x": 10,
+        "y": 4,
+        "w": 2,
+        "h": 2,
+        "label": "Game 60%",
+        "icon": "gamepad",
+        "iconSize": "l",
+        "requires": "sonar",
+        "actions": [
+          {
+            "do": "sonar.set_volume",
+            "channel": "game",
+            "mix": "monitoring",
+            "value": 60
+          }
+        ]
+      },
+      {
+        "id": "s-8",
+        "type": "button",
+        "x": 12,
+        "y": 4,
+        "w": 2,
+        "h": 2,
+        "label": "Media 30%",
+        "icon": "music",
+        "iconSize": "l",
+        "requires": "sonar",
+        "actions": [
+          {
+            "do": "sonar.set_volume",
+            "channel": "media",
+            "mix": "monitoring",
+            "value": 30
+          }
+        ]
+      },
+      {
+        "id": "s-9",
+        "type": "button",
+        "x": 14,
+        "y": 4,
+        "w": 2,
+        "h": 2,
+        "label": "Chat 80%",
+        "icon": "chat",
+        "iconSize": "l",
+        "requires": "sonar",
+        "actions": [
+          {
+            "do": "sonar.set_volume",
+            "channel": "chatRender",
+            "mix": "monitoring",
+            "value": 80
+          }
+        ]
+      },
+      {
+        "id": "s-10",
+        "type": "button",
+        "x": 10,
+        "y": 6,
+        "w": 2,
+        "h": 2,
+        "label": "Master 50%",
+        "icon": "volume",
+        "iconSize": "l",
+        "requires": "sonar",
+        "actions": [
+          {
+            "do": "sonar.set_volume",
+            "channel": "master",
+            "mix": "monitoring",
+            "value": 50
+          }
+        ]
+      },
+      {
+        "id": "s-11",
+        "type": "button",
+        "x": 12,
+        "y": 6,
+        "w": 2,
+        "h": 2,
+        "label": "Master 80%",
+        "icon": "volume",
+        "iconSize": "l",
+        "requires": "sonar",
+        "actions": [
+          {
+            "do": "sonar.set_volume",
+            "channel": "master",
+            "mix": "monitoring",
+            "value": 80
+          }
+        ]
+      },
+      {
+        "id": "s-12",
+        "type": "button",
+        "x": 14,
+        "y": 6,
+        "w": 2,
+        "h": 2,
+        "label": "Game 100%",
+        "icon": "gamepad",
+        "iconSize": "l",
+        "requires": "sonar",
+        "actions": [
+          {
+            "do": "sonar.set_volume",
+            "channel": "game",
+            "mix": "monitoring",
+            "value": 100
+          }
+        ]
+      },
+      {
+        "id": "s-13",
+        "type": "button",
+        "x": 10,
+        "y": 8,
+        "w": 2,
+        "h": 2,
+        "label": "Mute all",
+        "icon": "volume-off",
+        "iconSize": "l",
+        "requires": "sonar",
+        "actions": [
+          {
+            "do": "sonar.mute",
+            "channel": "master",
+            "mix": "monitoring",
+            "op": "on"
+          }
+        ]
+      },
+      {
+        "id": "s-14",
+        "type": "button",
+        "x": 12,
+        "y": 8,
+        "w": 2,
+        "h": 2,
+        "label": "Unmute all",
+        "icon": "volume",
+        "iconSize": "l",
+        "requires": "sonar",
+        "actions": [
+          {
+            "do": "sonar.mute",
+            "channel": "master",
+            "mix": "monitoring",
+            "op": "off"
+          }
+        ]
+      },
+      {
+        "id": "s-15",
+        "type": "button",
+        "x": 14,
+        "y": 8,
+        "w": 2,
+        "h": 2,
+        "label": "Headset 20%",
+        "icon": "headphones",
+        "iconSize": "l",
+        "requires": "sonar",
+        "actions": [
+          {
+            "do": "sonar.set_volume",
+            "channel": "master",
+            "mix": "monitoring",
+            "value": 20
+          }
+        ]
+      }
+    ]
+  },
+  "state": {
+    "sonar": {
+      "monitoring": {
+        "master": {
+          "vol": 0.72,
+          "muted": false
+        },
+        "game": {
+          "vol": 0.6,
+          "muted": false
+        },
+        "chatRender": {
+          "vol": 0.8,
+          "muted": true
+        },
+        "media": {
+          "vol": 0.3,
+          "muted": false
+        },
+        "chatCapture": {
+          "vol": 1,
+          "muted": true
+        }
+      },
+      "both": {
+        "chatCapture": {
+          "vol": 1,
+          "muted": true
+        }
+      }
+    }
+  },
+  "routes": {
+    "/p/sonar/settings": []
+  }
+}

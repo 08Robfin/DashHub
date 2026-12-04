@@ -1,0 +1,26 @@
+{
+  "page": {
+    "id": "shot", "name": "HTTP", "icon": "globe", "cols": 8, "rows": 5,
+    "widgets": [
+      { "id": "v1", "type": "value", "x": 0, "y": 0, "w": 10, "h": 2, "label": "Last deploy", "icon": "rocket", "text": "{http.deploy.value}" },
+      { "id": "v2", "type": "value", "x": 10, "y": 0, "w": 6, "h": 2, "label": "Server", "icon": "pulse", "text": "{http.ping.value}" },
+      { "id": "k1", "type": "button", "x": 0, "y": 2, "w": 4, "h": 4, "label": "Deploy site", "icon": "rocket", "iconSize": "l", "requires": "http", "rules": [{ "name": "Deployed", "conds": [{ "path": "http.deploy.ok", "op": "true" }], "active": true }], "actions": [{ "do": "http.request", "method": "POST", "url": "https://ci.example.com/api/sites/harbor/deploy", "headers": "{\"Authorization\": \"Bearer {vars.deploy_token}\"}", "name": "deploy", "path": "message" }] },
+      { "id": "k2", "type": "button", "x": 4, "y": 2, "w": 4, "h": 4, "label": "Open garage", "icon": "garage", "iconSize": "l", "requires": "http", "actions": [{ "do": "http.request", "method": "POST", "url": "https://home.example.net/hooks/garage-open", "headers": "{\"Content-Type\": \"application/json\"}", "body": "{\"door\": \"main\"}" }] },
+      { "id": "k3", "type": "button", "x": 8, "y": 2, "w": 4, "h": 4, "label": "Ping server", "icon": "pulse", "iconSize": "l", "requires": "http", "actions": [{ "do": "http.request", "method": "GET", "url": "https://status.example.com/health", "name": "ping", "path": "state" }] },
+      { "id": "k4", "type": "button", "x": 12, "y": 2, "w": 4, "h": 4, "label": "Start backup", "icon": "disk", "iconSize": "l", "requires": "http", "actions": [{ "do": "http.request", "method": "POST", "url": "https://nas.example.net/api/backup/start", "headers": "{\"Authorization\": \"Bearer {vars.nas_token}\"}" }] },
+      { "id": "k5", "type": "button", "x": 0, "y": 6, "w": 4, "h": 4, "label": "Lights off", "icon": "lightbulb", "iconSize": "l", "requires": "http", "actions": [{ "do": "http.request", "method": "POST", "url": "https://home.example.net/hooks/lights-off" }] },
+      { "id": "k6", "type": "button", "x": 4, "y": 6, "w": 4, "h": 4, "label": "Movie night", "icon": "tv", "iconSize": "l", "requires": "http", "rules": [{ "name": "Movie night", "conds": [{ "path": "home.movie", "op": "true" }], "active": true }], "actions": [{ "do": "http.request", "method": "POST", "url": "https://home.example.net/hooks/movie-night" }] },
+      { "id": "k7", "type": "button", "x": 8, "y": 6, "w": 4, "h": 4, "label": "Check forecast", "icon": "cloud-sun", "iconSize": "l", "requires": "http", "actions": [{ "do": "http.get_json", "name": "forecast", "url": "https://weather.example.com/api/today", "path": "high" }] },
+      { "id": "k8", "type": "button", "x": 12, "y": 6, "w": 4, "h": 4, "label": "Restart server", "icon": "refresh", "iconSize": "l", "requires": "http", "actions": [{ "do": "http.request", "method": "POST", "url": "https://ops.example.com/api/restart" }] }
+    ]
+  },
+  "state": {
+    "http": {
+      "deploy": { "status": 200, "ok": true, "error": "", "text": "", "json": null, "value": "Live, build 412" },
+      "ping": { "status": 200, "ok": true, "error": "", "text": "", "json": null, "value": "Online, 38 ms" },
+      "forecast": 21
+    },
+    "home": { "movie": true }
+  },
+  "routes": {}
+}

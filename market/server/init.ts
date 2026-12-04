@@ -8,10 +8,10 @@ async function seedBuiltin() {
   for (const b of builtin) {
     await db
       .insert(extensions)
-      .values({ slug: b.slug, title: b.title, summary: b.summary, category: b.category, tags: b.tags, repoUrl: b.repoUrl, builtin: true, status: "published", publishedAt: new Date() })
+      .values({ slug: b.slug, title: b.title, summary: b.summary, category: b.category, tags: b.tags, images: b.images, repoUrl: b.repoUrl, builtin: true, status: "published", publishedAt: new Date() })
       .onConflictDoUpdate({
         target: extensions.slug,
-        set: { title: b.title, summary: b.summary, tags: b.tags, repoUrl: b.repoUrl },
+        set: { title: b.title, summary: b.summary, tags: b.tags, images: b.images, repoUrl: b.repoUrl },
         setWhere: sql`${extensions.builtin} = true`,
       });
   }

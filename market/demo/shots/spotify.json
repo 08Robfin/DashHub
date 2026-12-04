@@ -1,0 +1,475 @@
+{
+ "page": {
+  "id": "shot",
+  "name": "Spotify",
+  "icon": "spotify",
+  "cols": 8,
+  "rows": 5,
+  "widgets": [
+   {
+    "id": "p",
+    "type": "spotify.player",
+    "x": 0,
+    "y": 0,
+    "w": 10,
+    "h": 4,
+    "requires": "spotify",
+    "design": "ambient"
+   },
+   {
+    "id": "k1",
+    "type": "button",
+    "x": 10,
+    "y": 0,
+    "w": 2,
+    "h": 2,
+    "label": "Like",
+    "icon": "heart",
+    "iconSize": "l",
+    "requires": "spotify",
+    "actions": [
+     {
+      "do": "spotify.like"
+     }
+    ]
+   },
+   {
+    "id": "k2",
+    "type": "button",
+    "x": 12,
+    "y": 0,
+    "w": 2,
+    "h": 2,
+    "label": "Shuffle",
+    "icon": "shuffle",
+    "iconSize": "l",
+    "requires": "spotify",
+    "actions": [
+     {
+      "do": "spotify.shuffle"
+     }
+    ]
+   },
+   {
+    "id": "k3",
+    "type": "button",
+    "x": 10,
+    "y": 2,
+    "w": 2,
+    "h": 2,
+    "label": "Repeat",
+    "icon": "repeat",
+    "iconSize": "l",
+    "requires": "spotify",
+    "actions": [
+     {
+      "do": "spotify.repeat"
+     }
+    ],
+    "rules": [
+     {
+      "name": "On",
+      "conds": [
+       {
+        "path": "spotify.repeat",
+        "op": "!=",
+        "value": "off"
+       }
+      ],
+      "active": true
+     }
+    ]
+   },
+   {
+    "id": "k6",
+    "type": "button",
+    "x": 12,
+    "y": 2,
+    "w": 2,
+    "h": 2,
+    "label": "Add to playlist",
+    "icon": "plus",
+    "iconSize": "l",
+    "requires": "spotify",
+    "actions": [
+     {
+      "do": "spotify.add",
+      "playlist": "pl1"
+     }
+    ]
+   },
+   {
+    "id": "v",
+    "type": "slider",
+    "x": 14,
+    "y": 0,
+    "w": 2,
+    "h": 10,
+    "label": "Spotify volume",
+    "icon": "volume",
+    "control": "spotify.volume",
+    "requires": "spotify"
+   },
+   {
+    "id": "l0",
+    "type": "button",
+    "x": 0,
+    "y": 4,
+    "w": 4,
+    "h": 3,
+    "label": "Night Drive",
+    "labels": [
+     {
+      "text": "Night Drive",
+      "size": "l"
+     },
+     {
+      "text": "42 songs",
+      "size": "s"
+     }
+    ],
+    "icon": "moon",
+    "iconSize": "l",
+    "requires": "spotify",
+    "actions": [
+     {
+      "do": "spotify.playlist",
+      "playlist": "pl0"
+     }
+    ],
+    "rules": [
+     {
+      "name": "Playing",
+      "conds": [
+       {
+        "path": "spotify.context",
+        "op": "==",
+        "value": "Night Drive"
+       }
+      ],
+      "active": true
+     }
+    ]
+   },
+   {
+    "id": "l1",
+    "type": "button",
+    "x": 4,
+    "y": 4,
+    "w": 4,
+    "h": 3,
+    "label": "Slow Bloom",
+    "labels": [
+     {
+      "text": "Slow Bloom",
+      "size": "l"
+     },
+     {
+      "text": "18 songs",
+      "size": "s"
+     }
+    ],
+    "icon": "leaf",
+    "iconSize": "l",
+    "requires": "spotify",
+    "actions": [
+     {
+      "do": "spotify.playlist",
+      "playlist": "pl1"
+     }
+    ],
+    "rules": [
+     {
+      "name": "Playing",
+      "conds": [
+       {
+        "path": "spotify.context",
+        "op": "==",
+        "value": "Slow Bloom"
+       }
+      ],
+      "active": true
+     }
+    ]
+   },
+   {
+    "id": "l2",
+    "type": "button",
+    "x": 8,
+    "y": 4,
+    "w": 4,
+    "h": 3,
+    "label": "Deep Focus",
+    "labels": [
+     {
+      "text": "Deep Focus",
+      "size": "l"
+     },
+     {
+      "text": "120 songs",
+      "size": "s"
+     }
+    ],
+    "icon": "headphones",
+    "iconSize": "l",
+    "requires": "spotify",
+    "actions": [
+     {
+      "do": "spotify.playlist",
+      "playlist": "pl2"
+     }
+    ],
+    "rules": [
+     {
+      "name": "Playing",
+      "conds": [
+       {
+        "path": "spotify.context",
+        "op": "==",
+        "value": "Deep Focus"
+       }
+      ],
+      "active": true
+     }
+    ]
+   },
+   {
+    "id": "l3",
+    "type": "button",
+    "x": 0,
+    "y": 7,
+    "w": 4,
+    "h": 3,
+    "label": "Morning Light",
+    "labels": [
+     {
+      "text": "Morning Light",
+      "size": "l"
+     },
+     {
+      "text": "35 songs",
+      "size": "s"
+     }
+    ],
+    "icon": "sun",
+    "iconSize": "l",
+    "requires": "spotify",
+    "actions": [
+     {
+      "do": "spotify.playlist",
+      "playlist": "pl3"
+     }
+    ],
+    "rules": [
+     {
+      "name": "Playing",
+      "conds": [
+       {
+        "path": "spotify.context",
+        "op": "==",
+        "value": "Morning Light"
+       }
+      ],
+      "active": true
+     }
+    ]
+   },
+   {
+    "id": "l4",
+    "type": "button",
+    "x": 4,
+    "y": 7,
+    "w": 4,
+    "h": 3,
+    "label": "Rooftop Party",
+    "labels": [
+     {
+      "text": "Rooftop Party",
+      "size": "l"
+     },
+     {
+      "text": "64 songs",
+      "size": "s"
+     }
+    ],
+    "icon": "fire",
+    "iconSize": "l",
+    "requires": "spotify",
+    "actions": [
+     {
+      "do": "spotify.playlist",
+      "playlist": "pl4"
+     }
+    ],
+    "rules": [
+     {
+      "name": "Playing",
+      "conds": [
+       {
+        "path": "spotify.context",
+        "op": "==",
+        "value": "Rooftop Party"
+       }
+      ],
+      "active": true
+     }
+    ]
+   },
+   {
+    "id": "l5",
+    "type": "button",
+    "x": 8,
+    "y": 7,
+    "w": 4,
+    "h": 3,
+    "label": "Rainy Notes",
+    "labels": [
+     {
+      "text": "Rainy Notes",
+      "size": "l"
+     },
+     {
+      "text": "27 songs",
+      "size": "s"
+     }
+    ],
+    "icon": "drop",
+    "iconSize": "l",
+    "requires": "spotify",
+    "actions": [
+     {
+      "do": "spotify.playlist",
+      "playlist": "pl5"
+     }
+    ],
+    "rules": [
+     {
+      "name": "Playing",
+      "conds": [
+       {
+        "path": "spotify.context",
+        "op": "==",
+        "value": "Rainy Notes"
+       }
+      ],
+      "active": true
+     }
+    ]
+   },
+   {
+    "id": "d0",
+    "type": "button",
+    "x": 12,
+    "y": 4,
+    "w": 2,
+    "h": 2,
+    "label": "Studio desktop",
+    "icon": "monitor",
+    "iconSize": "l",
+    "requires": "spotify",
+    "actions": [
+     {
+      "do": "spotify.device",
+      "device": "d0"
+     }
+    ],
+    "rules": [
+     {
+      "name": "Here",
+      "conds": [
+       {
+        "path": "spotify.device",
+        "op": "==",
+        "value": "Studio desktop"
+       }
+      ],
+      "active": true
+     }
+    ]
+   },
+   {
+    "id": "d1",
+    "type": "button",
+    "x": 12,
+    "y": 6,
+    "w": 2,
+    "h": 2,
+    "label": "Living room",
+    "icon": "speaker",
+    "iconSize": "l",
+    "requires": "spotify",
+    "actions": [
+     {
+      "do": "spotify.device",
+      "device": "d1"
+     }
+    ],
+    "rules": [
+     {
+      "name": "Here",
+      "conds": [
+       {
+        "path": "spotify.device",
+        "op": "==",
+        "value": "Living room"
+       }
+      ],
+      "active": true
+     }
+    ]
+   },
+   {
+    "id": "d2",
+    "type": "button",
+    "x": 12,
+    "y": 8,
+    "w": 2,
+    "h": 2,
+    "label": "Phone",
+    "icon": "headphones",
+    "iconSize": "l",
+    "requires": "spotify",
+    "actions": [
+     {
+      "do": "spotify.device",
+      "device": "d2"
+     }
+    ],
+    "rules": [
+     {
+      "name": "Here",
+      "conds": [
+       {
+        "path": "spotify.device",
+        "op": "==",
+        "value": "Phone"
+       }
+      ],
+      "active": true
+     }
+    ]
+   }
+  ]
+ },
+ "state": {
+  "spotify": {
+   "connected": true,
+   "playing": true,
+   "track": "Paper Lanterns",
+   "artist": "Velvet Orchard",
+   "album": "Slow Bloom",
+   "art": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20600%20600%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%230d3b3a%22%2F%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%23127a66%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%239bd16b%22%2F%3E%3C%2FlinearGradient%3E%3CradialGradient%20id%3D%22moon%22%20cx%3D%22.4%22%20cy%3D%22.35%22%20r%3D%22.8%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff6d6%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23f2c76b%22%2F%3E%3C%2FradialGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22600%22%20height%3D%22600%22%20fill%3D%22url(%23bg)%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23e8ffd0%22%20stroke-opacity%3D%22.18%22%20stroke-width%3D%222%22%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22260%22%20r%3D%22110%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22260%22%20r%3D%22170%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22260%22%20r%3D%22230%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22260%22%20r%3D%22290%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22260%22%20r%3D%2292%22%20fill%3D%22url(%23moon)%22%2F%3E%3Cg%20stroke%3D%22%23f7e3a1%22%20stroke-width%3D%223%22%20opacity%3D%22.9%22%3E%3Cpath%20d%3D%22M300%200V90%22%2F%3E%3Cpath%20d%3D%22M180%200V150%22%2F%3E%3Cpath%20d%3D%22M420%200V120%22%2F%3E%3Cpath%20d%3D%22M90%200V70%22%2F%3E%3Cpath%20d%3D%22M510%200V170%22%2F%3E%3C%2Fg%3E%3Cg%3E%3Crect%20x%3D%22161%22%20y%3D%22150%22%20width%3D%2238%22%20height%3D%2252%22%20rx%3D%2214%22%20fill%3D%22%23ff8a5c%22%2F%3E%3Crect%20x%3D%22401%22%20y%3D%22120%22%20width%3D%2238%22%20height%3D%2252%22%20rx%3D%2214%22%20fill%3D%22%23ffb35c%22%2F%3E%3Crect%20x%3D%22281%22%20y%3D%2290%22%20width%3D%2238%22%20height%3D%2252%22%20rx%3D%2214%22%20fill%3D%22%23ff6f6f%22%2F%3E%3Crect%20x%3D%2271%22%20y%3D%2270%22%20width%3D%2238%22%20height%3D%2252%22%20rx%3D%2214%22%20fill%3D%22%23ffd27a%22%2F%3E%3Crect%20x%3D%22491%22%20y%3D%22170%22%20width%3D%2238%22%20height%3D%2252%22%20rx%3D%2214%22%20fill%3D%22%23ff8a5c%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M0%20600V470C110%20410%20200%20450%20300%20420S500%20380%20600%20430V600Z%22%20fill%3D%22%2306231f%22%2F%3E%3Cpath%20d%3D%22M0%20600V520C120%20480%20220%20520%20320%20500S510%20470%20600%20510V600Z%22%20fill%3D%22%230b3a31%22%2F%3E%3Cg%20fill%3D%22%239bd16b%22%20opacity%3D%22.8%22%3E%3Cpath%20d%3D%22M70%20600C60%20540%2080%20510%20110%20480C110%20520%20100%20560%2070%20600Z%22%2F%3E%3Cpath%20d%3D%22M130%20600C150%20550%20190%20530%20230%20530C200%20560%20170%20590%20130%20600Z%22%2F%3E%3Cpath%20d%3D%22M520%20600C510%20550%20530%20520%20560%20495C565%20535%20550%20570%20520%20600Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E",
+   "pos": 74,
+   "at": 1796330040,
+   "dur": 203,
+   "liked": true,
+   "shuffle": true,
+   "repeat": "off",
+   "device": "Studio desktop",
+   "volume": 0.64,
+   "premium": true,
+   "context": "Slow Bloom"
+  }
+ },
+ "routes": {}
+}

@@ -1,0 +1,24 @@
+{
+  "page": {
+    "id": "shot", "name": "Clipboard", "icon": "copy", "cols": 8, "rows": 5,
+    "widgets": [
+      { "id": "v1", "type": "value", "x": 0, "y": 0, "w": 10, "h": 2, "label": "Last copied", "icon": "copy", "text": "{clipboard.preview}" },
+      { "id": "v2", "type": "value", "x": 10, "y": 0, "w": 6, "h": 2, "label": "Length", "icon": "type", "text": "{clipboard.length} characters" },
+      { "id": "k1", "type": "button", "x": 0, "y": 2, "w": 4, "h": 4, "label": "Email signature", "icon": "user", "iconSize": "l", "requires": "clipboard", "actions": [{ "do": "clipboard.copy", "text": "Best regards,\nJordan Lee\nHarbor Studio\n+1 555 0142" }] },
+      { "id": "k2", "type": "button", "x": 4, "y": 2, "w": 4, "h": 4, "label": "Home address", "icon": "map-pin", "iconSize": "l", "requires": "clipboard", "actions": [{ "do": "clipboard.copy", "text": "42 Harbor Street\nSpringfield, IL 62704" }] },
+      { "id": "k3", "type": "button", "x": 8, "y": 2, "w": 4, "h": 4, "label": "Code snippet", "icon": "terminal", "iconSize": "l", "requires": "clipboard", "actions": [{ "do": "clipboard.copy", "text": "git status --short" }] },
+      { "id": "k4", "type": "button", "x": 12, "y": 2, "w": 4, "h": 4, "label": "Party emoji", "icon": "sparkle", "iconSize": "l", "requires": "clipboard", "actions": [{ "do": "clipboard.copy", "text": "🎉" }] },
+      { "id": "k5", "type": "button", "x": 0, "y": 6, "w": 4, "h": 4, "label": "Project folder", "icon": "folder", "iconSize": "l", "requires": "clipboard", "actions": [{ "do": "clipboard.copy_files", "paths": ["C:/Users/jordan/Projects/harbor-site"] }] },
+      { "id": "k6", "type": "button", "x": 4, "y": 6, "w": 4, "h": 4, "label": "Logo image", "icon": "image", "iconSize": "l", "requires": "clipboard", "actions": [{ "do": "clipboard.copy_image", "path": "C:/Users/jordan/Pictures/logo.png" }] },
+      { "id": "k7", "type": "button", "x": 8, "y": 6, "w": 4, "h": 4, "label": "Check clipboard", "icon": "eye", "iconSize": "l", "requires": "clipboard", "rules": [{ "name": "Changed", "conds": [{ "path": "clipboard.changed", "op": "true" }], "active": true }], "actions": [{ "do": "clipboard.check" }] },
+      { "id": "k8", "type": "button", "x": 12, "y": 6, "w": 4, "h": 4, "label": "Clear clipboard", "icon": "trash", "iconSize": "l", "requires": "clipboard", "actions": [{ "do": "clipboard.clear" }] }
+    ]
+  },
+  "state": {
+    "clipboard": {
+      "type": "text", "length": 58, "count": 0, "changed": true, "time": 0,
+      "preview": "Best regards, Jordan Lee, Harbor Studio, +1 555 0142"
+    }
+  },
+  "routes": {}
+}

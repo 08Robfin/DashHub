@@ -1,0 +1,803 @@
+{
+ "page": {
+  "id": "shot",
+  "name": "Home Assistant",
+  "icon": "home",
+  "cols": 8,
+  "rows": 5,
+  "widgets": [
+   {
+    "id": "r1",
+    "type": "homeassistant.room",
+    "x": 5,
+    "y": 0,
+    "w": 6,
+    "h": 4,
+    "requires": "homeassistant",
+    "area": "living_room"
+   },
+   {
+    "id": "td",
+    "type": "homeassistant.todo",
+    "x": 11,
+    "y": 0,
+    "w": 5,
+    "h": 4,
+    "requires": "homeassistant",
+    "entity": "todo.shopping"
+   },
+   {
+    "id": "c1",
+    "type": "homeassistant.thermostat",
+    "x": 0,
+    "y": 4,
+    "w": 4,
+    "h": 2,
+    "requires": "homeassistant",
+    "entity": "climate.living"
+   },
+   {
+    "id": "c2",
+    "type": "homeassistant.thermostat",
+    "x": 4,
+    "y": 4,
+    "w": 4,
+    "h": 2,
+    "requires": "homeassistant",
+    "entity": "climate.bedroom"
+   },
+   {
+    "id": "t1",
+    "type": "homeassistant.entity",
+    "x": 0,
+    "y": 6,
+    "w": 2,
+    "h": 2,
+    "requires": "homeassistant",
+    "entity": "lock.front_door"
+   },
+   {
+    "id": "t2",
+    "type": "homeassistant.entity",
+    "x": 2,
+    "y": 6,
+    "w": 2,
+    "h": 2,
+    "requires": "homeassistant",
+    "entity": "cover.garage"
+   },
+   {
+    "id": "t3",
+    "type": "homeassistant.entity",
+    "x": 4,
+    "y": 6,
+    "w": 2,
+    "h": 2,
+    "requires": "homeassistant",
+    "entity": "alarm_control_panel.home"
+   },
+   {
+    "id": "t4",
+    "type": "homeassistant.entity",
+    "x": 6,
+    "y": 6,
+    "w": 2,
+    "h": 2,
+    "requires": "homeassistant",
+    "entity": "sensor.outside_temp"
+   },
+   {
+    "id": "k1",
+    "type": "button",
+    "x": 0,
+    "y": 8,
+    "w": 2,
+    "h": 2,
+    "label": "Floor lamp",
+    "icon": "lightbulb",
+    "iconSize": "l",
+    "requires": "homeassistant",
+    "actions": [
+     {
+      "do": "homeassistant.light",
+      "light": "light.floor_lamp",
+      "mode": "toggle"
+     }
+    ],
+    "rules": [
+     {
+      "name": "Floor lamp",
+      "conds": [
+       {
+        "path": "homeassistant.on.light.floor_lamp",
+        "op": "true"
+       }
+      ],
+      "active": true
+     }
+    ]
+   },
+   {
+    "id": "k2",
+    "type": "button",
+    "x": 2,
+    "y": 8,
+    "w": 2,
+    "h": 2,
+    "label": "Movie mode",
+    "icon": "film",
+    "iconSize": "l",
+    "requires": "homeassistant",
+    "actions": [
+     {
+      "do": "homeassistant.scene",
+      "scene": "scene.movie_mode"
+     }
+    ]
+   },
+   {
+    "id": "k3",
+    "type": "button",
+    "x": 4,
+    "y": 8,
+    "w": 2,
+    "h": 2,
+    "label": "Goodnight",
+    "icon": "moon",
+    "iconSize": "l",
+    "requires": "homeassistant",
+    "actions": [
+     {
+      "do": "homeassistant.script",
+      "script": "script.goodnight"
+     }
+    ]
+   },
+   {
+    "id": "k4",
+    "type": "button",
+    "x": 6,
+    "y": 8,
+    "w": 2,
+    "h": 2,
+    "label": "Lights off",
+    "icon": "lightbulb",
+    "iconSize": "l",
+    "requires": "homeassistant",
+    "actions": [
+     {
+      "do": "homeassistant.area",
+      "area": "living_room",
+      "what": "lights",
+      "mode": "off"
+     }
+    ]
+   },
+   {
+    "id": "a1",
+    "type": "homeassistant.activity",
+    "x": 8,
+    "y": 4,
+    "w": 4,
+    "h": 6,
+    "requires": "homeassistant"
+   },
+   {
+    "id": "p1",
+    "type": "homeassistant.player",
+    "x": 12,
+    "y": 4,
+    "w": 4,
+    "h": 2,
+    "requires": "homeassistant",
+    "entity": "media_player.living_speaker",
+    "design": "classic",
+    "seek": true
+   },
+   {
+    "id": "k5",
+    "type": "button",
+    "x": 12,
+    "y": 6,
+    "w": 2,
+    "h": 2,
+    "label": "Ask Assist",
+    "icon": "chat",
+    "iconSize": "l",
+    "requires": "homeassistant",
+    "actions": [
+     {
+      "do": "homeassistant.assist",
+      "text": "Turn off the kitchen lights"
+     }
+    ]
+   },
+   {
+    "id": "k6",
+    "type": "button",
+    "x": 14,
+    "y": 6,
+    "w": 2,
+    "h": 2,
+    "label": "Blinds",
+    "icon": "window",
+    "iconSize": "l",
+    "requires": "homeassistant",
+    "actions": [
+     {
+      "do": "homeassistant.command",
+      "entity": "cover.living_blinds",
+      "command": "close"
+     }
+    ]
+   },
+   {
+    "id": "k7",
+    "type": "button",
+    "x": 12,
+    "y": 8,
+    "w": 2,
+    "h": 2,
+    "label": "Tower fan",
+    "icon": "windy",
+    "iconSize": "l",
+    "requires": "homeassistant",
+    "actions": [
+     {
+      "do": "homeassistant.entity",
+      "entity": "fan.tower_fan",
+      "mode": "toggle"
+     }
+    ]
+   },
+   {
+    "id": "k8",
+    "type": "button",
+    "x": 14,
+    "y": 8,
+    "w": 2,
+    "h": 2,
+    "label": "Vacuum",
+    "icon": "sparkle",
+    "iconSize": "l",
+    "requires": "homeassistant",
+    "actions": [
+     {
+      "do": "homeassistant.command",
+      "entity": "vacuum.robot",
+      "command": "start"
+     }
+    ]
+   },
+   {
+    "id": "cam",
+    "type": "homeassistant.camera",
+    "x": 0,
+    "y": 0,
+    "w": 5,
+    "h": 4,
+    "requires": "homeassistant",
+    "entity": "camera.front_porch",
+    "every": 5
+   }
+  ]
+ },
+ "state": {
+  "homeassistant": {
+   "connected": true,
+   "status": "ready",
+   "lights_on": 4,
+   "on": {
+    "light": {
+     "floor_lamp": true,
+     "shelf_strip": true,
+     "counter": true,
+     "pendant": true
+    },
+    "media_player": {
+     "living_speaker": true
+    },
+    "cover": {
+     "living_blinds": true
+    },
+    "switch": {
+     "tv_backlight": true,
+     "coffee_maker": true,
+     "dishwasher": true
+    },
+    "climate": {
+     "living": true,
+     "bedroom": true
+    },
+    "alarm_control_panel": {
+     "home": true
+    }
+   },
+   "state": {
+    "light": {
+     "floor_lamp": "on",
+     "shelf_strip": "on",
+     "ceiling": "off",
+     "counter": "on",
+     "pendant": "on",
+     "island": "off"
+    },
+    "sensor": {
+     "living_temp": 21.5,
+     "living_humidity": 46,
+     "kitchen_temp": 22.1,
+     "kitchen_humidity": 52,
+     "outside_temp": 9.5
+    },
+    "media_player": {
+     "living_speaker": "playing"
+    },
+    "cover": {
+     "living_blinds": "open",
+     "garage": "closed"
+    },
+    "switch": {
+     "tv_backlight": "on",
+     "coffee_maker": "on",
+     "dishwasher": "on"
+    },
+    "fan": {
+     "tower_fan": "off"
+    },
+    "climate": {
+     "living": "heat",
+     "bedroom": "auto"
+    },
+    "binary_sensor": {
+     "fridge_door": "off"
+    },
+    "vacuum": {
+     "robot": "docked"
+    },
+    "lock": {
+     "front_door": "locked"
+    },
+    "alarm_control_panel": {
+     "home": "armed_home"
+    },
+    "todo": {
+     "shopping": 5
+    }
+   },
+   "names": {
+    "light": {
+     "floor_lamp": "Floor lamp",
+     "shelf_strip": "Shelf strip",
+     "ceiling": "Ceiling",
+     "counter": "Counter lights",
+     "pendant": "Pendant",
+     "island": "Island"
+    },
+    "sensor": {
+     "living_temp": "Living room temperature",
+     "living_humidity": "Living room humidity",
+     "kitchen_temp": "Kitchen temperature",
+     "kitchen_humidity": "Kitchen humidity",
+     "outside_temp": "Outside"
+    },
+    "media_player": {
+     "living_speaker": "Speaker"
+    },
+    "cover": {
+     "living_blinds": "Blinds",
+     "garage": "Garage"
+    },
+    "switch": {
+     "tv_backlight": "TV backlight",
+     "coffee_maker": "Coffee maker",
+     "dishwasher": "Dishwasher"
+    },
+    "fan": {
+     "tower_fan": "Tower fan"
+    },
+    "climate": {
+     "living": "Living room",
+     "bedroom": "Bedroom"
+    },
+    "binary_sensor": {
+     "fridge_door": "Fridge door"
+    },
+    "vacuum": {
+     "robot": "Robot vacuum"
+    },
+    "lock": {
+     "front_door": "Front door"
+    },
+    "alarm_control_panel": {
+     "home": "Alarm"
+    },
+    "todo": {
+     "shopping": "Shopping list"
+    }
+   }
+  },
+  "homeassistant_entities": [
+   {
+    "light.floor_lamp": {
+     "name": "Floor lamp",
+     "state": "on",
+     "on": true,
+     "icon": "lightbulb",
+     "level": 0.8,
+     "dim": true,
+     "color": true,
+     "white": true,
+     "kelvin": 3000,
+     "min_k": 2000,
+     "max_k": 6500
+    },
+    "light.shelf_strip": {
+     "name": "Shelf strip",
+     "state": "on",
+     "on": true,
+     "icon": "lightbulb",
+     "level": 0.55,
+     "dim": true,
+     "color": true,
+     "white": true,
+     "kelvin": 3000,
+     "min_k": 2000,
+     "max_k": 6500
+    },
+    "light.ceiling": {
+     "name": "Ceiling",
+     "state": "off",
+     "on": false,
+     "icon": "lightbulb",
+     "level": 0,
+     "dim": true,
+     "color": true,
+     "white": true,
+     "kelvin": 3000,
+     "min_k": 2000,
+     "max_k": 6500
+    },
+    "light.counter": {
+     "name": "Counter lights",
+     "state": "on",
+     "on": true,
+     "icon": "lightbulb",
+     "level": 0.9,
+     "dim": true,
+     "color": true,
+     "white": true,
+     "kelvin": 3000,
+     "min_k": 2000,
+     "max_k": 6500
+    },
+    "light.pendant": {
+     "name": "Pendant",
+     "state": "on",
+     "on": true,
+     "icon": "lightbulb",
+     "level": 0.6,
+     "dim": true,
+     "color": true,
+     "white": true,
+     "kelvin": 3000,
+     "min_k": 2000,
+     "max_k": 6500
+    },
+    "light.island": {
+     "name": "Island",
+     "state": "off",
+     "on": false,
+     "icon": "lightbulb",
+     "level": 0,
+     "dim": true,
+     "color": true,
+     "white": true,
+     "kelvin": 3000,
+     "min_k": 2000,
+     "max_k": 6500
+    },
+    "sensor.living_temp": {
+     "name": "Living room temperature",
+     "state": 21.5,
+     "on": false,
+     "unit": "°C",
+     "cls": "temperature",
+     "icon": "thermometer"
+    },
+    "sensor.living_humidity": {
+     "name": "Living room humidity",
+     "state": 46,
+     "on": false,
+     "unit": "%",
+     "cls": "humidity",
+     "icon": "drop"
+    },
+    "sensor.kitchen_temp": {
+     "name": "Kitchen temperature",
+     "state": 22.1,
+     "on": false,
+     "unit": "°C",
+     "cls": "temperature",
+     "icon": "thermometer"
+    },
+    "sensor.kitchen_humidity": {
+     "name": "Kitchen humidity",
+     "state": 52,
+     "on": false,
+     "unit": "%",
+     "cls": "humidity",
+     "icon": "drop"
+    },
+    "media_player.living_speaker": {
+     "name": "Speaker",
+     "state": "playing",
+     "on": true,
+     "icon": "speaker",
+     "level": 0.4,
+     "title": "Paper Lanterns",
+     "artist": "Harbor Static",
+     "muted": false,
+     "source": "Line in",
+     "sources": [
+      "Line in",
+      "Bluetooth"
+     ]
+    },
+    "cover.living_blinds": {
+     "name": "Blinds",
+     "state": "open",
+     "on": true,
+     "icon": "window",
+     "level": 0.7
+    },
+    "switch.tv_backlight": {
+     "name": "TV backlight",
+     "state": "on",
+     "on": true,
+     "icon": "tv"
+    },
+    "fan.tower_fan": {
+     "name": "Tower fan",
+     "state": "off",
+     "on": false,
+     "icon": "windy",
+     "level": 0,
+     "turning": false,
+     "presets": []
+    },
+    "climate.living": {
+     "name": "Living room",
+     "state": "heat",
+     "on": true,
+     "icon": "thermometer",
+     "current": 20.8,
+     "target": 21.5,
+     "step": 0.5,
+     "min": 7,
+     "max": 30,
+     "modes": [
+      "off",
+      "heat",
+      "auto"
+     ],
+     "doing": "heating",
+     "presets": []
+    },
+    "climate.bedroom": {
+     "name": "Bedroom",
+     "state": "auto",
+     "on": true,
+     "icon": "thermometer",
+     "current": 19.4,
+     "target": 18.5,
+     "step": 0.5,
+     "min": 7,
+     "max": 30,
+     "modes": [
+      "off",
+      "heat",
+      "auto"
+     ],
+     "doing": "idle",
+     "presets": []
+    },
+    "switch.coffee_maker": {
+     "name": "Coffee maker",
+     "state": "on",
+     "on": true,
+     "icon": "fire"
+    },
+    "binary_sensor.fridge_door": {
+     "name": "Fridge door",
+     "state": "off",
+     "on": false,
+     "icon": "door",
+     "cls": "door"
+    },
+    "vacuum.robot": {
+     "name": "Robot vacuum",
+     "state": "docked",
+     "on": false,
+     "icon": "sparkle"
+    },
+    "switch.dishwasher": {
+     "name": "Dishwasher",
+     "state": "on",
+     "on": true,
+     "icon": "water"
+    },
+    "lock.front_door": {
+     "name": "Front door",
+     "state": "locked",
+     "on": false,
+     "icon": "lock"
+    },
+    "cover.garage": {
+     "name": "Garage",
+     "state": "closed",
+     "on": false,
+     "icon": "garage",
+     "level": 0
+    },
+    "alarm_control_panel.home": {
+     "name": "Alarm",
+     "state": "armed_home",
+     "on": true,
+     "icon": "shield"
+    },
+    "sensor.outside_temp": {
+     "name": "Outside",
+     "state": 9.5,
+     "on": false,
+     "unit": "°C",
+     "cls": "temperature",
+     "icon": "thermometer"
+    },
+    "todo.shopping": {
+     "name": "Shopping list",
+     "state": 5,
+     "on": false,
+     "icon": "list"
+    },
+    "camera.front_porch": {
+     "name": "Front porch",
+     "state": "idle",
+     "on": false,
+     "icon": "video"
+    }
+   }
+  ],
+  "homeassistant_rooms": {
+   "living_room": {
+    "name": "Living room",
+    "lights": [
+     "light.floor_lamp",
+     "light.shelf_strip",
+     "light.ceiling"
+    ],
+    "temp": "sensor.living_temp",
+    "humidity": "sensor.living_humidity",
+    "devices": [
+     "media_player.living_speaker",
+     "cover.living_blinds",
+     "switch.tv_backlight"
+    ]
+   },
+   "kitchen": {
+    "name": "Kitchen",
+    "lights": [
+     "light.counter",
+     "light.pendant"
+    ],
+    "temp": "sensor.kitchen_temp",
+    "humidity": "sensor.kitchen_humidity",
+    "devices": [
+     "switch.coffee_maker",
+     "switch.dishwasher"
+    ]
+   }
+  },
+  "homeassistant_todo": {
+   "todo.shopping": [
+    {
+     "uid": "t0",
+     "summary": "Oat milk",
+     "done": false
+    },
+    {
+     "uid": "t1",
+     "summary": "Fresh basil",
+     "done": false
+    },
+    {
+     "uid": "t2",
+     "summary": "Coffee beans",
+     "done": false
+    },
+    {
+     "uid": "t3",
+     "summary": "Dish soap",
+     "done": false
+    },
+    {
+     "uid": "t4",
+     "summary": "Lemons",
+     "done": false
+    },
+    {
+     "uid": "t5",
+     "summary": "Bin bags",
+     "done": true
+    },
+    {
+     "uid": "t6",
+     "summary": "Butter",
+     "done": true
+    }
+   ]
+  },
+  "homeassistant_media": {
+   "media_player.living_speaker": {
+    "title": "Paper Lanterns",
+    "artist": "Harbor Static",
+    "album": "Slow Weather",
+    "playing": true,
+    "pos": 84,
+    "dur": 215,
+    "at": 1796421240,
+    "volume": 0.4,
+    "muted": false,
+    "source": "Line in",
+    "art": true
+   }
+  },
+  "homeassistant_feed": [
+   {
+    "id": "f1",
+    "icon": "door",
+    "title": "Front door unlocked",
+    "body": "Opened from the keypad",
+    "time": 1796415840
+   },
+   {
+    "id": "f2",
+    "icon": "bolt",
+    "title": "Washing machine finished",
+    "body": "Cycle done, 1 h 12 min",
+    "time": 1796417940
+   },
+   {
+    "id": "f3",
+    "icon": "sun",
+    "title": "Sunset",
+    "body": "Evening scene started",
+    "time": 1796418840
+   },
+   {
+    "id": "f4",
+    "icon": "thermometer",
+    "title": "Heating is on",
+    "body": "Living room at 20.8 degrees",
+    "time": 1796419740
+   },
+   {
+    "id": "f5",
+    "icon": "bell",
+    "title": "Package delivered",
+    "body": "Left at the front door",
+    "time": 1796420540
+   },
+   {
+    "id": "f6",
+    "icon": "lock",
+    "title": "Front door locked",
+    "time": 1796421120
+   }
+  ]
+ },
+ "routes": {},
+ "images": {
+  "/p/homeassistant/camera": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20800%20600%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%0A%3Cdefs%3E%0A%3ClinearGradient%20id%3D%22sky%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23070b1d%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231f2a52%22%2F%3E%3C%2FlinearGradient%3E%0A%3CradialGradient%20id%3D%22glow%22%20cx%3D%220.5%22%20cy%3D%220.5%22%20r%3D%220.5%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffd9a0%22%20stop-opacity%3D%220.9%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ffb060%22%20stop-opacity%3D%220%22%2F%3E%3C%2FradialGradient%3E%0A%3CradialGradient%20id%3D%22moon%22%20cx%3D%220.5%22%20cy%3D%220.5%22%20r%3D%220.5%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23f4f1e6%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23cfd6ee%22%2F%3E%3C%2FradialGradient%3E%0A%3ClinearGradient%20id%3D%22wall%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%232d3558%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231a2040%22%2F%3E%3C%2FlinearGradient%3E%0A%3ClinearGradient%20id%3D%22path%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%233a3f5e%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2314172b%22%2F%3E%3C%2FlinearGradient%3E%0A%3C%2Fdefs%3E%0A%3Crect%20width%3D%22800%22%20height%3D%22600%22%20fill%3D%22url(%23sky)%22%2F%3E%0A%3Cg%20fill%3D%22%23fff%22%20opacity%3D%220.8%22%3E%3Ccircle%20cx%3D%2290%22%20cy%3D%2260%22%20r%3D%221.6%22%2F%3E%3Ccircle%20cx%3D%22230%22%20cy%3D%22110%22%20r%3D%221.2%22%2F%3E%3Ccircle%20cx%3D%22420%22%20cy%3D%2250%22%20r%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%22560%22%20cy%3D%22130%22%20r%3D%221.2%22%2F%3E%3Ccircle%20cx%3D%22700%22%20cy%3D%2270%22%20r%3D%221.8%22%2F%3E%3Ccircle%20cx%3D%22330%22%20cy%3D%22170%22%20r%3D%221%22%2F%3E%3Ccircle%20cx%3D%22640%22%20cy%3D%22200%22%20r%3D%221.1%22%2F%3E%3C%2Fg%3E%0A%3Ccircle%20cx%3D%22650%22%20cy%3D%22110%22%20r%3D%2238%22%20fill%3D%22url(%23moon)%22%2F%3E%0A%3Crect%20x%3D%220%22%20y%3D%22230%22%20width%3D%22800%22%20height%3D%22250%22%20fill%3D%22url(%23wall)%22%2F%3E%0A%3Crect%20x%3D%220%22%20y%3D%22215%22%20width%3D%22800%22%20height%3D%2222%22%20fill%3D%22%2312162e%22%2F%3E%0A%3Crect%20x%3D%2270%22%20y%3D%22290%22%20width%3D%22150%22%20height%3D%22130%22%20rx%3D%226%22%20fill%3D%22%23ffcf84%22%20opacity%3D%220.85%22%2F%3E%0A%3Cpath%20d%3D%22M145%20290V420M70%20355H220%22%20stroke%3D%22%231a2040%22%20stroke-width%3D%226%22%2F%3E%0A%3Crect%20x%3D%22560%22%20y%3D%22290%22%20width%3D%22150%22%20height%3D%22130%22%20rx%3D%226%22%20fill%3D%22%23ffcf84%22%20opacity%3D%220.35%22%2F%3E%0A%3Cpath%20d%3D%22M635%20290V420M560%20355H710%22%20stroke%3D%22%231a2040%22%20stroke-width%3D%226%22%2F%3E%0A%3Crect%20x%3D%22320%22%20y%3D%22275%22%20width%3D%22170%22%20height%3D%22205%22%20rx%3D%228%22%20fill%3D%22%230f1330%22%2F%3E%0A%3Crect%20x%3D%22334%22%20y%3D%22289%22%20width%3D%22142%22%20height%3D%22191%22%20rx%3D%225%22%20fill%3D%22%237a2c3a%22%2F%3E%0A%3Ccircle%20cx%3D%22455%22%20cy%3D%22390%22%20r%3D%227%22%20fill%3D%22%23e8c27a%22%2F%3E%0A%3Crect%20x%3D%22344%22%20y%3D%22305%22%20width%3D%22122%22%20height%3D%2260%22%20rx%3D%224%22%20fill%3D%22%239b4152%22%2F%3E%0A%3Ccircle%20cx%3D%22405%22%20cy%3D%22245%22%20r%3D%22150%22%20fill%3D%22url(%23glow)%22%20opacity%3D%220.55%22%2F%3E%0A%3Crect%20x%3D%22390%22%20y%3D%22232%22%20width%3D%2230%22%20height%3D%2226%22%20rx%3D%225%22%20fill%3D%22%23ffe3b0%22%2F%3E%0A%3Cpath%20d%3D%22M280%20480H520L640%20600H160Z%22%20fill%3D%22url(%23path)%22%2F%3E%0A%3Crect%20x%3D%220%22%20y%3D%22480%22%20width%3D%22800%22%20height%3D%22120%22%20fill%3D%22%230d1126%22%2F%3E%0A%3Cpath%20d%3D%22M280%20480H520L640%20600H160Z%22%20fill%3D%22url(%23path)%22%2F%3E%0A%3Cg%20fill%3D%22%2316301f%22%3E%3Cellipse%20cx%3D%2290%22%20cy%3D%22470%22%20rx%3D%2290%22%20ry%3D%2242%22%2F%3E%3Cellipse%20cx%3D%22250%22%20cy%3D%22480%22%20rx%3D%2262%22%20ry%3D%2230%22%2F%3E%3Cellipse%20cx%3D%22560%22%20cy%3D%22482%22%20rx%3D%2262%22%20ry%3D%2230%22%2F%3E%3Cellipse%20cx%3D%22720%22%20cy%3D%22470%22%20rx%3D%2295%22%20ry%3D%2244%22%2F%3E%3C%2Fg%3E%0A%3Cg%20fill%3D%22%231f4a2f%22%20opacity%3D%220.8%22%3E%3Cellipse%20cx%3D%2280%22%20cy%3D%22455%22%20rx%3D%2260%22%20ry%3D%2222%22%2F%3E%3Cellipse%20cx%3D%22730%22%20cy%3D%22455%22%20rx%3D%2264%22%20ry%3D%2222%22%2F%3E%3C%2Fg%3E%0A%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%22800%22%20height%3D%22600%22%20fill%3D%22%230a1030%22%20opacity%3D%220.12%22%2F%3E%0A%3C%2Fsvg%3E",
+  "/p/homeassistant/art": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20400%22%3E%0A%3Cdefs%3E%0A%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ff9a5a%22%2F%3E%3Cstop%20offset%3D%220.5%22%20stop-color%3D%22%23d94f7a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%233b2a7a%22%2F%3E%3C%2FlinearGradient%3E%0A%3CradialGradient%20id%3D%22s%22%20cx%3D%220.5%22%20cy%3D%220.5%22%20r%3D%220.5%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff2c9%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ffc16a%22%2F%3E%3C%2FradialGradient%3E%0A%3C%2Fdefs%3E%0A%3Crect%20width%3D%22400%22%20height%3D%22400%22%20fill%3D%22url(%23g)%22%2F%3E%0A%3Ccircle%20cx%3D%22200%22%20cy%3D%22170%22%20r%3D%2284%22%20fill%3D%22url(%23s)%22%2F%3E%0A%3Cg%20fill%3D%22%23fff%22%20opacity%3D%220.18%22%3E%3Crect%20x%3D%220%22%20y%3D%22262%22%20width%3D%22400%22%20height%3D%226%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%22282%22%20width%3D%22400%22%20height%3D%2210%22%2F%3E%3C%2Fg%3E%0A%3Cpath%20d%3D%22M0%20300C70%20270%20130%20330%20200%20300S330%20270%20400%20305V400H0Z%22%20fill%3D%22%23241a52%22%2F%3E%0A%3Cpath%20d%3D%22M0%20340C80%20315%20140%20365%20220%20340S340%20320%20400%20345V400H0Z%22%20fill%3D%22%23150f35%22%2F%3E%0A%3Cg%20fill%3D%22%23ffd98e%22%3E%3Ccircle%20cx%3D%2290%22%20cy%3D%22120%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%22320%22%20cy%3D%2290%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%22200%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22350%22%20cy%3D%22190%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%0A%3C%2Fsvg%3E"
+ }
+}

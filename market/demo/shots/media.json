@@ -1,0 +1,268 @@
+{
+ "page": {
+  "id": "shot",
+  "name": "Now playing",
+  "icon": "music",
+  "cols": 8,
+  "rows": 5,
+  "widgets": [
+   {
+    "id": "p",
+    "type": "media.player",
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 6,
+    "requires": "media",
+    "design": "vinyl"
+   },
+   {
+    "id": "ly",
+    "type": "media.lyrics",
+    "x": 8,
+    "y": 0,
+    "w": 8,
+    "h": 10,
+    "requires": "media",
+    "style": "glow"
+   },
+   {
+    "id": "k1",
+    "type": "button",
+    "x": 0,
+    "y": 6,
+    "w": 2,
+    "h": 2,
+    "label": "Previous",
+    "icon": "prev",
+    "iconSize": "l",
+    "requires": "media",
+    "actions": [
+     {
+      "do": "media.prev"
+     }
+    ]
+   },
+   {
+    "id": "k2",
+    "type": "button",
+    "x": 2,
+    "y": 6,
+    "w": 2,
+    "h": 2,
+    "label": "Play",
+    "icon": "play",
+    "iconSize": "l",
+    "requires": "media",
+    "rules": [
+     {
+      "name": "Playing",
+      "conds": [
+       {
+        "path": "media.playing",
+        "op": "true"
+       }
+      ],
+      "active": true,
+      "icon": "pause",
+      "label": "Pause"
+     }
+    ],
+    "actions": [
+     {
+      "do": "media.toggle"
+     }
+    ]
+   },
+   {
+    "id": "k3",
+    "type": "button",
+    "x": 4,
+    "y": 6,
+    "w": 2,
+    "h": 2,
+    "label": "Next",
+    "icon": "next",
+    "iconSize": "l",
+    "requires": "media",
+    "actions": [
+     {
+      "do": "media.next"
+     }
+    ]
+   },
+   {
+    "id": "k4",
+    "type": "button",
+    "x": 6,
+    "y": 6,
+    "w": 2,
+    "h": 2,
+    "label": "Restart",
+    "icon": "refresh",
+    "iconSize": "l",
+    "requires": "media",
+    "actions": [
+     {
+      "do": "media.seek",
+      "pos": 0
+     }
+    ]
+   },
+   {
+    "id": "c",
+    "type": "clock",
+    "x": 0,
+    "y": 8,
+    "w": 4,
+    "h": 2
+   },
+   {
+    "id": "k5",
+    "type": "button",
+    "x": 4,
+    "y": 8,
+    "w": 2,
+    "h": 2,
+    "label": "Skip intro",
+    "icon": "chevron-right",
+    "iconSize": "l",
+    "requires": "media",
+    "actions": [
+     {
+      "do": "media.seek",
+      "pos": 30
+     }
+    ]
+   },
+   {
+    "id": "k6",
+    "type": "button",
+    "x": 6,
+    "y": 8,
+    "w": 2,
+    "h": 2,
+    "label": "Chorus",
+    "icon": "sparkle",
+    "iconSize": "l",
+    "requires": "media",
+    "actions": [
+     {
+      "do": "media.seek",
+      "pos": 42
+     }
+    ]
+   }
+  ]
+ },
+ "state": {
+  "media": {
+   "has": true,
+   "title": "Neon Harbor",
+   "artist": "Glass Coast",
+   "playing": true,
+   "app": "chrome",
+   "ambient": true,
+   "offset": 0,
+   "pos": 41.4,
+   "dur": 214,
+   "at": 1796330040
+  }
+ },
+ "routes": {
+  "/p/media/lyrics": {
+   "lines": [
+    [
+     4,
+     "Streetlights hum a quiet tune"
+    ],
+    [
+     8,
+     "Rain still clinging to the glass"
+    ],
+    [
+     12,
+     "Fold the map beneath the moon"
+    ],
+    [
+     16,
+     "Let the slow trains rattle past"
+    ],
+    [
+     20,
+     "Sleeves rolled up, the night is young"
+    ],
+    [
+     24,
+     "Tin cups clink along the quay"
+    ],
+    [
+     27,
+     "Someone sings a half-lit song"
+    ],
+    [
+     30,
+     "Salt and static in the air"
+    ],
+    [
+     34,
+     "Every ferry leaves at three"
+    ],
+    [
+     38,
+     "I keep waiting on the stair"
+    ],
+    [
+     42,
+     "Neon harbor, hold the light"
+    ],
+    [
+     46,
+     "Paint the water gold and blue"
+    ],
+    [
+     50,
+     "Neon harbor, through the night"
+    ],
+    [
+     54,
+     "Every signal leads to you"
+    ],
+    [
+     58,
+     "Counting cranes along the pier"
+    ],
+    [
+     62,
+     "Radio in the passenger seat"
+    ],
+    [
+     66,
+     "Turn it up and disappear"
+    ],
+    [
+     70,
+     "Neon harbor, hold the light"
+    ],
+    [
+     74,
+     "Paint the water gold and blue"
+    ],
+    [
+     78,
+     "Neon harbor, through the night"
+    ],
+    [
+     82,
+     "Every signal leads to you"
+    ]
+   ],
+   "synced": true,
+   "key": "Neon Harbor|Glass Coast",
+   "credit": {
+    "name": "LRCLIB",
+    "url": "https://lrclib.net"
+   }
+  }
+ }
+}
