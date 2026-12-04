@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { api, say } from "../core/store";
+import { Markdown } from "../widgets/Approval";
 import { Switch } from "./ui";
 
 const ENDPOINT = "/api/admin/updates";
@@ -107,7 +108,7 @@ export function Updates() {
           {view.notes && (view.status === "available" || view.status === "ready") && (
             <details class="field">
               <summary>{t("updates.notes")}</summary>
-              <p class="hint" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{view.notes}</p>
+              <Markdown text={view.notes} />
             </details>
           )}
           <div class="field inline">

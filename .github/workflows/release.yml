@@ -12,12 +12,15 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: write
 
 jobs:
   build:
+    if: github.event_name != 'release'
     strategy:
       fail-fast: false
       matrix:
@@ -137,3 +140,27 @@ jobs:
           print(json.dumps({"version": v, "notes": "Installers for Windows, macOS and Linux.", "pub_date": now, "platforms": platforms}, indent=2))
           EOF
           gh release upload "v$version" latest.json --clobber -R "$RELEASES"
+
+  # The notes are written by hand while the release is a draft. Once it is published, the app's update
+  # panel gets them through latest.json, without the Download table that only makes sense on GitHub.
+  notes:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Release notes in latest.json
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+          BODY: ${{ github.event.release.body }}
+        run: |
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p latest.json
+          python3 - <<'EOF'
+          import json, os, re
+          notes = re.split(r"^## Download", os.environ["BODY"].replace(chr(13), ""), flags=re.M)[0].strip()
+          notes = re.sub(r"\[([^\]]+)\]\([^)]+\)", lambda m: m.group(1), notes)
+          data = json.load(open("latest.json"))
+          data["notes"] = notes or data["notes"]
+          json.dump(data, open("latest.json", "w"), indent=2)
+          EOF
+          gh release upload "$TAG" latest.json --clobber -R "$GITHUB_REPOSITORY"
