@@ -320,16 +320,16 @@ function Chart({ items, more }: { items: Card[]; more: string }) {
         </h2>
         <Link to={more}>See the chart</Link>
       </div>
-      <ol className="chart">
+      <ol className="top-chart">
         {items.map((e, i) => (
           <li key={e.id} style={{ "--i": i } as React.CSSProperties}>
             <Link to={`/extensions/${e.slug}`} prefetch="intent">
               <b>{i + 1}</b>
               <AppIcon ext={e} />
-              <span className="chart-text">
+              <span className="top-chart-text">
                 <strong>{e.title}</strong>
                 <span>{categoryName(e.category)}</span>
-                <span className="chart-stats">
+                <span className="top-chart-stats">
                   <Icon name="download" size={14} />
                   {count(e.downloads)}
                   <Icon name="heart" size={14} />

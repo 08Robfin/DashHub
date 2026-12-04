@@ -1,7 +1,7 @@
 import { requireModerator } from "../../server/auth";
 import { env } from "../../server/env";
 import { insights, traffic } from "../../server/rybbit";
-import { RANGES, pickRange } from "../../server/stats";
+import { RANGES, pickRange } from "../range";
 import { Bars, Figure, Head, Tabs, n, query } from "../components/admin";
 import { Icon } from "../components/Icon";
 import type { Route } from "./+types/admin.analytics";
