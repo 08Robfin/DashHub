@@ -22,10 +22,10 @@ function merge(into, patch) {
   }
 }
 
-export function start() {
+export function start({ manifest: extra } = {}) {
   let state = initialState();
   let deck = JSON.parse(fs.readFileSync(path.join(HERE, 'deck.json'), 'utf8'));
-  const manifest = fs.readFileSync(path.join(HERE, 'manifest.en.json'));
+  const manifest = extra ? JSON.stringify(extra) : fs.readFileSync(path.join(HERE, 'manifest.en.json'));
   const clients = new Set();
   const publish = (event, data) => { for (const res of clients) res.write(`event: ${event}\ndata: ${typeof data === 'string' ? data : JSON.stringify(data)}\n\n`); };
   const file = (res, target, base) => {
@@ -57,7 +57,10 @@ export function start() {
     if (p === '/__deck') { deck = await body(req); return json(res, {}); }
     if (p === '/__font.woff2') return file(res, path.join(HERE, '../public/fonts/GoogleSansFlex.woff2'), HERE.replace(/capture$/, ''));
     if (p === '/__reset') { state = initialState(); publish('state', state); return json(res, {}); }
-    if (p.startsWith('/ext/')) return file(res, path.join(PLUGINS, p.slice(5)), PLUGINS);
+    if (p.startsWith('/ext/')) {
+      const own = path.join(HERE, 'ext', p.slice(5)); // film-only extensions (capture/ext) before the real ones
+      return fs.existsSync(own) ? file(res, own, path.join(HERE, 'ext')) : file(res, path.join(PLUGINS, p.slice(5)), PLUGINS);
+    }
     if (p.startsWith('/api/') || p.startsWith('/p/')) return json(res, {});
     const target = path.join(DIST, p === '/' ? 'index.html' : p);
     if (target.endsWith('.html') && fs.existsSync(target)) {

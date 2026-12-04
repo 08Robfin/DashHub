@@ -76,6 +76,39 @@ Shots 1 to 6 are one unbroken camera move. Captions in 9:16 use the `tall` wordi
   previews, not the uploaders' originals. Each cue is pinned to its action in `src/sound.ts`.
 - The encoded audio track runs 1.28 frames late (AAC priming, `analysis/av-sync.json`). `sfxFrom` subtracts it.
 
+## The store film
+
+A second, 21 s film for the extension store (`src/Store.tsx`, compositions `Store16x9` and `Store9x16`). Same room,
+Hub, type, colours and soundtrack. The click on Install falls on the drop at bar 4.
+
+| Bars | Shot | Caption |
+|---|---|---|
+| 0–2 | The catalog in a browser window scrolls back to its hero, the pointer opens Habit Streaks | Meet the DashHub store. |
+| 2–4 | The camera pushes to Install, the pointer clicks on the drop | Pick an extension. Tap Install. |
+| 4–5 | The icon lifts off the page and flies along a curve into the Hub's rail (shot card bezier-source-converge-merge: real curve, three-stage shrink, a +12 % pulse where it lands). The new page opens from that point, the tiles light up in turn | none |
+| 5–7 | A finger ticks off Walk, the day is complete | Its widgets land on your Hub. |
+| 7–9 | The store's grid as a wall going by | From DashHub and the community. All free. |
+| 9–11½ | Logo, name, where to find the store | New widgets, one tap away. |
+
+Habit Streaks is not a real extension. Its widgets (`capture/ext/habits`) are written against the real plugin API
+and drawn by the built Hub, because every extension that exists today ships with DashHub and has no Install button.
+The other community listings (Soundboard, Moon Phase, Air Quality, Fan Curves, Plant Care) and their authors are made
+up too, and live only in a throwaway database.
+
+```sh
+docker run -d --name dashhub-promo-pg -e POSTGRES_PASSWORD=promo -e POSTGRES_DB=market -p 55433:5432 postgres:17-alpine
+# in market/, without its .env: SYNC_MINUTES under 35000, or Node's timer overflows and the sync runs in a loop
+DATABASE_URL=postgres://postgres:promo@localhost:55433/market PUBLIC_URL=https://dashhub.alexistb.com SYNC_MINUTES=30000 \
+  node ./node_modules/@react-router/dev/bin.cjs dev --port 5190 --strictPort
+# in promo/: the Hub before and after, the tap take, then the store (it empties the database's users and community listings)
+MARKET_DB=postgres://postgres:promo@localhost:55433/market node capture/market.mjs
+npx remotion render src/index.ts Store16x9 out/dashhub-store-16x9.mp4 --crf=17
+capture/nobgm.sh Store16x9 out/dashhub-store-16x9.mp4
+```
+
+Set `CHROME` to a `chrome-headless-shell` binary if Playwright asks for a browser version you don't have.
+`node capture/stills.mjs Store16x9 222 249` renders single frames to `out/qa/` for checking.
+
 ## Licences to check before a commercial release
 
 Remotion is free for individuals and small teams, and needs a company licence above that:

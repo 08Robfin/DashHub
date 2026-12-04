@@ -3,7 +3,7 @@ import { BOOT, EDITOR_TAKE, SHOTS, bar, beatF } from './timeline';
 // Every sound effect, pinned to the action it belongs to. All are CC0 from Freesound
 // (public/audio/sfx/FREESOUND-CREDITS.md). `at` is the frame where the sound's peak must land.
 // `lead` is how far into the file that peak sits, in frames, from the measurements in audio-manifest.json.
-const FILES = {
+export const FILES = {
   whoosh: { src: 'fs-877978.mp3', lead: 8.85, frames: 30 }, // Whoosh Fast Pass-By
   swish: { src: 'fs-878248.mp3', lead: 1.05, frames: 7 }, // UI Hover Micro Swish
   thud: { src: 'fs-879272.mp3', lead: 0.45, frames: 16 }, // Low Thud
@@ -16,7 +16,7 @@ const FILES = {
 } as const;
 
 export type Sfx = { at: number; src: string; volume: number; lead: number; frames: number; what: string };
-const cue = (file: keyof typeof FILES, at: number, volume: number, what: string): Sfx => ({ ...FILES[file], at, volume, what });
+export const cue = (file: keyof typeof FILES, at: number, volume: number, what: string): Sfx => ({ ...FILES[file], at, volume, what });
 
 // The encoded audio track runs this many frames late (AAC priming). Measured on the render: analysis/av-sync.json says 1.28.
 export const OUTPUT_AUDIO_OFFSET = 1.3;
