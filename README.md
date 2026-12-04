@@ -295,6 +295,8 @@ Passwords, tokens and client secrets stay on the PC. They never reach a screen, 
 
 **Editor → Profiles → Export** saves a profile with its pages and the sequences they call, as a JSON file. **Export every page** saves the whole deck. Passwords, tokens, HTTP headers and secret-looking values in addresses are left out.
 
+To have an AI assistant build a profile for you, give it [HUB_CREATOR.md](HUB_CREATOR.md) and ask for a hub that fits you. It writes a profile file that you import here.
+
 **Import** reads a profile file, or a `deck.json` from an older DashHub. Before anything changes, DashHub shows what the file holds: the pages, the extensions it needs that you don't have, and the actions it will switch off. Nothing runs during the import. The pages arrive as a new profile next to yours. Actions that run commands, open apps, sleep or shut down the PC, type text, call the network, or act on any Home Assistant device or service stay off, and so do actions from missing extensions and every imported automation, until you turn each one on in the editor.
 
 ## Batteries
