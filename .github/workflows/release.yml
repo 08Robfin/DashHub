@@ -93,9 +93,47 @@ jobs:
           args: --config ${{ github.workspace }}/release.conf.json
           owner: ${{ steps.updates.outputs.owner }}
           repo: ${{ steps.updates.outputs.repo }}
-          updaterJsonPreferNsis: true
+          includeUpdaterJson: false
           tagName: v__VERSION__
           releaseName: DashHub v__VERSION__
           releaseBody: Installers for Windows, macOS and Linux.
           releaseDraft: true
           prerelease: ${{ contains(github.ref_name, '-beta.') }}
+
+  # Each build job only uploads its installers and .sig files. latest.json is written once, after all of them,
+  # so jobs finishing at the same time can't overwrite each other's platforms.
+  updater:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Updater file
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+          RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
+        run: |
+          version=$(jq -r .version desktop/src-tauri/tauri.conf.json)
+          mkdir updater && cd updater
+          gh release download "v$version" -R "$RELEASES" -p '*.sig'
+          python3 - "$version" "$RELEASES" > latest.json <<'EOF'
+          import datetime, json, os, sys
+          v, repo = sys.argv[1], sys.argv[2]
+          app, image, exe = "DashHub_aarch64.app.tar.gz", f"DashHub_{v}_amd64.AppImage", f"DashHub_{v}_x64-setup.exe"
+          files = {
+              "darwin-aarch64": app, "darwin-aarch64-app": app,
+              "linux-x86_64": image, "linux-x86_64-appimage": image,
+              "linux-x86_64-deb": f"DashHub_{v}_amd64.deb", "linux-x86_64-rpm": f"DashHub-{v}-1.x86_64.rpm",
+              "windows-x86_64": exe, "windows-x86_64-nsis": exe, "windows-x86_64-msi": f"DashHub_{v}_x64_en-US.msi",
+          }
+          base = f"https://github.com/{repo}/releases/download/v{v}/"
+          platforms = {key: {"signature": open(f"{name}.sig").read().strip(), "url": base + name}
+                       for key, name in files.items() if os.path.exists(f"{name}.sig")}
+          missing = sorted(set(files) - set(platforms))
+          if missing:
+              sys.exit(f"No signature for {', '.join(missing)}")
+          now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+          print(json.dumps({"version": v, "notes": "Installers for Windows, macOS and Linux.", "pub_date": now, "platforms": platforms}, indent=2))
+          EOF
+          gh release upload "v$version" latest.json --clobber -R "$RELEASES"
