@@ -139,15 +139,28 @@ function Lines({ m, source, pos, style }) {
       <div class="ly-inner" ref=${inner}>
         ${data.lines.map((line, i) => i === current && sung
           ? html`<${Words} key=${i} m=${m} line=${sung} />`
-          : html`<p key=${i} class=${`${i === current ? "now" : i < current ? "past" : ""}${line[3] ? " alt" : ""}`}>${line[1] || "♪"}</p>`)}
+          : html`<p key=${i} class=${`${i === current ? "now" : i < current ? "past" : ""}${line[3] ? " alt" : ""}`}>${line[1] ? backing(line[1]) : "♪"}</p>`)}
         <${Credit} c=${data.credit} />
       </div>
     </div>`;
 }
 
+// Background vocals are usually written in parentheses: "(Oh, baby)".
+const backing = (text) => text.split(/(\([^)]*\)?)/).map((part, i) => (i % 2 ? html`<span class="bg">${part}</span>` : part));
+
+function backingWords(words) {
+  let depth = 0;
+  return words.map((word) => {
+    const text = word[2];
+    const background = word[3] || depth > 0 || text.includes("(");
+    depth = Math.max(0, depth + (text.split("(").length - 1) - (text.split(")").length - 1));
+    return background ? [word[0], word[1], text, 1] : word;
+  });
+}
+
 function karaoke(lines, i) {
   const [start, text, words] = lines[i];
-  if (words?.length) return lines[i];
+  if (words?.length) return [start, text, backingWords(words), ...lines[i].slice(3)];
   const parts = String(text || "").split(/\s+/).filter(Boolean);
   if (!parts.length) return null;
   const letters = parts.reduce((n, w) => n + w.length, 0);
@@ -160,7 +173,7 @@ function karaoke(lines, i) {
     at += d;
     return word;
   });
-  return [start, text, timed, ...lines[i].slice(3)];
+  return [start, text, backingWords(timed), ...lines[i].slice(3)];
 }
 
 function Words({ m, line }) {
