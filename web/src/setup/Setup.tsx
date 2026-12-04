@@ -490,11 +490,10 @@ export function Setup() {
     void getSettings().then((v) => {
       setView(v);
       if (v.settings.onboarded) {
+        setStarter("keep");
         if (new URLSearchParams(location.search).get("step") === "apps") {
           setIndex(STEPS.indexOf("apps"));
           setReached(STEPS.indexOf("apps"));
-        } else {
-          setStarter("keep");
         }
       }
       setHubLit(!!v.settings.hub_ip && v.settings.onboarded);
