@@ -14,7 +14,7 @@ import { Library } from "./Library";
 import { Profiles } from "./Profiles";
 import {
   addPage, carried, currentPage, dialog, duplicateWidget, findWidget, fits, movePage, mutate, patchWidget,
-  removePage, removeWidget, saving, selected, spotUnder,
+  panels, removePage, removeWidget, saving, selected, showPanel, spotUnder,
 } from "./model";
 import { AccentPicker, Modal, Select, Switch, Track } from "./ui";
 import { Updates } from "./Updates";
@@ -70,6 +70,7 @@ function Stage({ page }: { page: Page }) {
     e.stopPropagation();
     e.preventDefault();
     selected.value = w.id;
+    showPanel("right", true);
     const rect = grid.current!.getBoundingClientRect();
     const stepX = (rect.width + 8 * scale) / (page.cols * 2), stepY = (rect.height + 8 * scale) / (page.rows * 2);
     const from = { x: e.clientX, y: e.clientY };
@@ -116,7 +117,7 @@ function Stage({ page }: { page: Page }) {
                     class={`tile ed-tile${selected.value === w.id ? " sel" : ""}${g && !g.ok ? " bad" : ""}${g ? " moving" : ""}${isShown(w) ? "" : " cond-off"}`}
                     style={{ ...place({ ...w, ...(g ?? {}) }), ...tileStyle(w) }}
                     onPointerDown={(e) => begin(e, w)}
-                    onFocus={() => (selected.value = w.id)}>
+                    onFocus={() => { selected.value = w.id; showPanel("right", true); }}>
                     <div class="ed-inner">
                       {Component ? <Component w={w} /> : <div class="missing"><Icon name="alert" size={22} /><span>{t("editor.extension_turned_off")}</span></div>}
                     </div>
@@ -457,11 +458,17 @@ export function Editor() {
   const page = currentPage()!;
   const widget = findWidget(d, selected.value);
   const status = { saved: t("editor.saved"), saving: t("editor.saving"), error: t("editor.not_saved") }[saving.value];
+  const { left, right } = panels.value;
+  const leftLabel = t(left ? "editor.hide_the_library" : "editor.show_the_library");
+  const rightLabel = t(right ? "editor.hide_the_settings_panel" : "editor.show_the_settings_panel");
 
   return (
-    <div class="ed">
+    <div class={`ed${left ? "" : " no-left"}${right ? "" : " no-right"}`}>
       <header class="ed-top">
-        <span class="brand"><Logo size={24} />DashHub</span>
+        <button type="button" class="btn ed-toggle" aria-pressed={left} aria-label={leftLabel} title={leftLabel} onClick={() => showPanel("left", !left)}>
+          <Icon name="panel-left" size={18} />
+        </button>
+        <span class="brand"><Logo size={24} /><span>DashHub</span></span>
         <nav class="pagetabs" aria-label={t("editor.pages")} onWheel={(e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }}>
           {d.pages.map((p, i) => (
             <button type="button" key={p.id} class={`pagetab${i === pageIndex.value ? " on" : ""}`} aria-current={i === pageIndex.value ? "page" : undefined}
@@ -472,13 +479,16 @@ export function Editor() {
           <button type="button" class="pagetab add" aria-label={t("editor.new_page")} title={t("editor.new_page")} onClick={addPage}><Icon name="plus" size={16} /></button>
         </nav>
         <span class={`save ${saving.value}`}><span class="save-dot" />{status}</span>
-        <button type="button" class="btn" onClick={() => openDialog("profiles")}><Icon name="layers" size={16} />{t("profiles.profiles")}</button>
-        <button type="button" class="btn" onClick={() => openDialog("automations")}><Icon name="bolt" size={16} />{t("logic.automations")}</button>
-        <button type="button" class="btn" onClick={() => openDialog("plugins")}><Icon name="puzzle" size={16} />{t("editor.extensions")}</button>
-        <button type="button" class="btn" onClick={() => openDialog("settings")}><Icon name="settings" size={16} />{t("editor.settings")}</button>
+        <button type="button" class="btn" title={t("profiles.profiles")} onClick={() => openDialog("profiles")}><Icon name="layers" size={16} /><span>{t("profiles.profiles")}</span></button>
+        <button type="button" class="btn" title={t("logic.automations")} onClick={() => openDialog("automations")}><Icon name="bolt" size={16} /><span>{t("logic.automations")}</span></button>
+        <button type="button" class="btn" title={t("editor.extensions")} onClick={() => openDialog("plugins")}><Icon name="puzzle" size={16} /><span>{t("editor.extensions")}</span></button>
+        <button type="button" class="btn" title={t("editor.settings")} onClick={() => openDialog("settings")}><Icon name="settings" size={16} /><span>{t("editor.settings")}</span></button>
         <button type="button" class="btn" disabled={saving.value === "saving"} onClick={() => { location.href = "/"; }}
           aria-label={t("setup.open_dashboard")} title={t("setup.open_dashboard")}>
           <Icon name="monitor" size={16} />
+        </button>
+        <button type="button" class="btn ed-toggle" aria-pressed={right} aria-label={rightLabel} title={rightLabel} onClick={() => showPanel("right", !right)}>
+          <Icon name="panel-right" size={18} />
         </button>
       </header>
 

@@ -110,6 +110,98 @@
   overflow-y: auto;
 }
 
+.ed {
+  position: relative;
+}
+
+.ed.no-left {
+  grid-template-columns: 0 minmax(0, 1fr) 388px;
+}
+
+.ed.no-right {
+  grid-template-columns: 372px minmax(0, 1fr) 0;
+}
+
+.ed.no-left.no-right {
+  grid-template-columns: 0 minmax(0, 1fr) 0;
+}
+
+.ed.no-left .ed-left,
+.ed.no-right .ed-right {
+  display: none;
+}
+
+.ed-toggle {
+  flex: none;
+  padding: 0 9px;
+}
+
+.ed-toggle[aria-pressed="false"] {
+  color: var(--text-2);
+}
+
+/* Not enough room for both panels beside the page: they float over it instead, one at a time. */
+@media (max-width: 1179px) {
+  .ed,
+  .ed.no-left,
+  .ed.no-right {
+    grid-template-columns: 0 minmax(0, 1fr) 0;
+  }
+
+  .ed-left,
+  .ed-right {
+    grid-area: auto;
+    position: absolute;
+    top: 56px;
+    bottom: 0;
+    z-index: 30;
+    width: min(380px, calc(100vw - 40px));
+    box-shadow: 0 0 0 1px var(--line), 0 20px 50px rgb(0 0 0 / 0.5);
+  }
+
+  .ed-left {
+    left: 0;
+  }
+
+  .ed-right {
+    right: 0;
+  }
+
+  .ed-top {
+    gap: 8px;
+    padding: 0 10px;
+  }
+
+  .ed-top .btn > span,
+  .brand > span,
+  .save {
+    display: none;
+  }
+
+  .ed-top .btn {
+    padding: 0 9px;
+  }
+}
+
+@media (max-width: 480px) {
+  .lib-body {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .lib-cats {
+    padding: 10px 6px 16px;
+  }
+
+  .lib-cat {
+    justify-content: center;
+    padding: 6px;
+  }
+
+  .lib-cat span {
+    display: none;
+  }
+}
+
 .lib-head {
   display: flex;
   flex-direction: column;
@@ -1279,26 +1371,6 @@ kbd {
   overflow: hidden;
 }
 
-.lib-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  padding: 10px 6px 8px;
-  border-radius: 12px;
-  text-align: center;
-  transition: background 140ms var(--ease), transform 120ms var(--ease);
-}
-
-.lib-tile:hover {
-  background: var(--tile);
-}
-
-.lib-tile:active {
-  transform: scale(0.96);
-}
-
 .lib-key {
   display: grid;
   place-items: center;
@@ -1311,25 +1383,10 @@ kbd {
   transition: background 140ms var(--ease);
 }
 
-.lib-tile:hover .lib-key {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.lib-name {
-  display: -webkit-box;
-  max-width: 100%;
-  overflow: hidden;
-  font-size: 13px;
-  line-height: 1.2;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
 .lib-body {
   display: grid;
   flex: 1;
-  grid-template-columns: 148px minmax(0, 1fr);
+  grid-template-columns: 136px minmax(0, 1fr);
   min-height: 0;
   border-top: 1px solid var(--line);
 }
@@ -1351,7 +1408,7 @@ kbd {
   transition: opacity 160ms var(--ease);
 }
 
-.lib-cats.dim {
+.lib-cats.searching {
   opacity: 0.55;
 }
 
@@ -1370,6 +1427,12 @@ kbd {
   transition: background 140ms var(--ease), color 140ms var(--ease);
 }
 
+.lib-cat span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .lib-cat svg {
   flex: none;
 }
@@ -1384,27 +1447,217 @@ kbd {
   color: var(--on-accent);
 }
 
+/* Separates the person's own favorites and recent items from the extensions. */
+.lib-cat.split {
+  margin-top: 9px;
+  position: relative;
+}
+
+.lib-cat.split::before {
+  position: absolute;
+  top: -6px;
+  right: 6px;
+  left: 6px;
+  height: 1px;
+  background: var(--line);
+  content: "";
+}
+
 .lib-items {
-  padding: 4px 8px 20px;
+  padding: 4px 6px 20px;
 }
 
 .lib-items h3 {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  margin: 14px 6px 6px;
+  margin: 14px 8px 6px;
   font-size: 13px;
   font-weight: 600;
 }
 
-.lib-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px;
+.lib-items .count {
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
-.lib-tile .lib-hint {
-  font-size: 11px;
+.lib-rows {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.lib-row {
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+  transition: background 140ms var(--ease);
+}
+
+.lib-row:hover,
+.lib-row:focus-within {
+  background: var(--tile);
+}
+
+.lib-add {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 2px 6px 6px;
+  border-radius: 10px;
+  font-size: 13px;
+  text-align: left;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.lib-add:active .lib-thumb > span {
+  transform: scale(0.92);
+}
+
+.lib-thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+
+.lib-thumb > span {
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text);
+  transition: background 140ms var(--ease), color 140ms var(--ease), transform 120ms var(--ease);
+}
+
+.lib-add:hover .lib-thumb > span {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+}
+
+.lib-star {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-right: 2px;
+  border-radius: 50%;
+  color: var(--text-2);
+  opacity: 0;
+  transition: opacity 140ms var(--ease), color 140ms var(--ease);
+}
+
+.lib-row:hover .lib-star,
+.lib-row:focus-within .lib-star,
+.lib-star.on {
+  opacity: 1;
+}
+
+.lib-star:hover {
+  color: var(--text);
+}
+
+.lib-star.on {
+  color: var(--accent-hi);
+}
+
+@media (hover: none) {
+  .lib-star {
+    opacity: 0.6;
+  }
+}
+
+.lib-items .empty {
+  margin: 18px 10px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+/* A live copy of the widget, drawn at the size it takes on the hub and scaled down to fit. */
+.lib-peek {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 304px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--raise);
+  box-shadow: 0 0 0 1px var(--line), 0 16px 40px rgb(0 0 0 / 0.45);
+  pointer-events: none;
+  animation: lib-peek-in 140ms var(--ease);
+}
+
+@keyframes lib-peek-in {
+  from {
+    opacity: 0;
+    translate: -4px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lib-peek {
+    animation: none;
+  }
+}
+
+.lib-peek-frame {
+  position: relative;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border-radius: var(--r, 16px);
+  background: var(--ground);
+}
+
+.lib-peek-tile {
+  font-size: 15px;
+  transform-origin: 0 0;
+}
+
+/* Stands in for a widget that still needs a device, an account or a value, so the preview shows its shape rather than its setup message. */
+.lib-peek-ph {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--tile);
+  color: var(--text-2);
+}
+
+.lib-peek-frame.blank .lib-peek-ph,
+.lib-peek-frame:has(.empty-state) .lib-peek-ph {
+  display: flex;
+}
+
+.lib-peek-ph i {
+  width: 46%;
+  max-width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.lib-peek-ph i + i {
+  width: 30%;
+  max-width: 80px;
+}
+
+.lib-peek-name {
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .ext {
@@ -2636,11 +2889,6 @@ input.auto-name {
 .auto-tabs {
   width: max-content;
   margin-bottom: 14px;
-}
-
-.lib-tile {
-  touch-action: pan-y;
-  user-select: none;
 }
 
 .lib-carry {

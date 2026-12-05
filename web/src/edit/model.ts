@@ -9,6 +9,24 @@ export const saving = signal<"saved" | "saving" | "error">("saved");
 
 export const uid = () => Math.random().toString(16).slice(2, 10);
 
+// Below this width the side panels float over the page instead of taking room beside it, so only one is open at a time.
+const narrow = () => matchMedia("(max-width: 1179px)").matches;
+const PANELS = "dashhub.editor.panels";
+function savedPanels() {
+  try {
+    return JSON.parse(localStorage.getItem(PANELS) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+const kept = savedPanels();
+export const panels = signal({ left: !narrow() && kept.left !== false, right: !narrow() && kept.right !== false });
+export function showPanel(side: "left" | "right", open: boolean) {
+  const other = side === "left" ? "right" : "left";
+  panels.value = { ...panels.peek(), [side]: open, ...(open && narrow() ? { [other]: false } : {}) };
+  if (!narrow()) localStorage.setItem(PANELS, JSON.stringify(panels.value));
+}
+
 export type Spot = { x: number; y: number };
 export type Carried = { label: string; icon: string; w: number; h: number; add: (at?: Spot) => void; x: number; y: number };
 // A library item being dragged to the page, and how the page turns a pointer position into a grid spot.
@@ -83,12 +101,12 @@ function drop(base: Record<string, any> & { type: string; w: number; h: number }
   selected.value = widget.id;
 }
 
-export function addWidget(type: string, at?: Spot) {
+export function newWidget(type: string) {
   const meta = allWidgets().find((m) => m.type === type);
-  if (!meta) return;
+  if (!meta) return null;
   const defaults = Object.fromEntries(meta.fields.filter((f) => f.default !== undefined).map((f) => [f.key, f.default]));
   const extra = type === "button" ? { label: t("editor.button"), icon: "star", actions: [] } : type === "slider" ? { label: t("editor.volume"), icon: "volume" } : {};
-  drop({ type, w: meta.w, h: meta.h, ...defaults, ...extra }, at);
+  return { type, w: meta.w, h: meta.h, ...defaults, ...extra };
 }
 
 export function addPreset(widget: Record<string, any>, at?: Spot) {
