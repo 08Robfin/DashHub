@@ -9,6 +9,18 @@ import { LABEL_SPOTS, MAX_LABELS, keyLabels, storeLabels, type KeyLabel } from "
 import { ActionList, States } from "./Logic";
 import { ColorPop, Modal, Select, Switch, Track, type Option } from "./ui";
 
+export function variableOptions(): Option[] {
+  return paths(state.value).map((path) => {
+    const [top, ...rest] = path.split(".");
+    const ext = plugins.value.find((p) => p.id === top);
+    const group = ext?.name ?? top;
+    const label = rest.join(".") || path;
+    const now = resolve(state.value, path);
+    const hint = now === undefined || now === null || now === "" || typeof now === "object" ? undefined : String(now);
+    return { value: path, label, group, icon: ext?.icon, hint: hint && hint.length > 24 ? `${hint.slice(0, 23)}…` : hint, full: `${group} · ${label}` };
+  });
+}
+
 type Values = Record<string, any>;
 type Change = (patch: Values) => void;
 type App = { name: string; path: string; process: string; title?: string; exe?: string };
@@ -130,7 +142,7 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
       control = (
         <>
           <Select id={id} value={value ?? ""} onChange={set} custom placeholder={t("editor.choose_a_variable")}
-            options={paths(state.value).map((p) => ({ value: p, label: p, group: p.split(".")[0] }))} />
+            options={variableOptions()} />
           {value && <span class="hint">{t("editor.current_value_value", { value: String(resolve(state.value, value) ?? t("editor.none")) })}</span>}
         </>
       );
@@ -336,7 +348,7 @@ function ConditionField({ value, set }: { value?: { path?: string; op?: string; 
   return (
     <>
       <Select value={rule.path ?? ""} custom placeholder={t("editor.always_shown")} onChange={(path) => (path ? patch({ path }) : set(undefined))}
-        options={[{ value: "", label: t("editor.always_shown") }, ...paths(state.value).map((p) => ({ value: p, label: p, group: p.split(".")[0] }))]} />
+        options={[{ value: "", label: t("editor.always_shown") }, ...variableOptions()]} />
       {rule.path && (
         <span class="row">
           <Select value={rule.op ?? "true"} options={toOptions(ops())} onChange={(op) => patch({ op })} />

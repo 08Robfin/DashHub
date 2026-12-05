@@ -29,16 +29,19 @@ async function download(profile?: string) {
 
 const pluginName = (id: string) => plugins.value.find((p) => p.id === id)?.name ?? id;
 
-const TRIGGERS: [Trigger, string, string][] = [
+type Mode = Trigger | "any";
+const TRIGGERS: [Mode, string, string][] = [
   ["manual", "profiles.trigger_manual", "user"],
   ["foreground", "profiles.trigger_foreground", "window"],
-  ["fullscreen", "profiles.trigger_fullscreen", "monitor"],
   ["launch", "profiles.trigger_launch", "rocket"],
+  ["fullscreen", "profiles.trigger_fullscreen", "monitor"],
+  ["any", "profiles.trigger_any", "gamepad"],
 ];
 const TRIGGER_HINTS = {
   foreground: "profiles.trigger_foreground_hint", fullscreen: "profiles.trigger_fullscreen_hint",
-  launch: "profiles.trigger_launch_hint", manual: "profiles.trigger_manual_hint",
+  launch: "profiles.trigger_launch_hint", manual: "profiles.trigger_manual_hint", any: "profiles.trigger_any_hint",
 };
+const modeOf = (p: Profile): Mode => (p.trigger !== "manual" && p.anyFullscreen ? "any" : p.trigger ?? "foreground");
 
 function AppList({ apps, onChange }: { apps: string[]; onChange: (apps: string[]) => void }) {
   return (
@@ -61,7 +64,7 @@ function AppList({ apps, onChange }: { apps: string[]; onChange: (apps: string[]
 function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) => void; onRemove: () => void }) {
   const pages = deck.value!.pages;
   const [confirm, setConfirm] = useState(false);
-  const trigger = p.trigger ?? "foreground";
+  const mode = modeOf(p);
   const defaultId = useId();
   const own = pages.filter((x) => p.pages.includes(x.id));
   const togglePage = (id: string) => onChange({ ...p, pages: p.pages.includes(id) ? p.pages.filter((x) => x !== id) : pages.filter((x) => x.id === id || p.pages.includes(x.id)).map((x) => x.id) });
@@ -104,29 +107,23 @@ function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) 
         <div class="prof-card-head"><h3>{t("profiles.switch_mode")}</h3></div>
         <div class="prof-triggers" role="radiogroup" aria-label={t("profiles.switch_mode")}>
           {TRIGGERS.map(([value, label, icon]) => (
-            <button type="button" key={value} role="radio" aria-checked={trigger === value} class={`prof-trigger${trigger === value ? " on" : ""}`}
-              onClick={() => onChange({ ...p, trigger: value })}>
+            <button type="button" key={value} role="radio" aria-checked={mode === value} class={`prof-trigger${mode === value ? " on" : ""}`}
+              onClick={() => onChange({ ...p, trigger: value === "any" ? "fullscreen" : value, anyFullscreen: value === "any" })}>
               <Icon name={icon} size={18} />
               <span><strong>{t(label)}</strong><span class="hint">{t(TRIGGER_HINTS[value])}</span></span>
             </button>
           ))}
         </div>
-        {trigger !== "manual" && <>
-          <div class="prof-sub">
+        {mode !== "manual" && <>
+          {mode === "any" ? <div class="prof-sub">
+            <h4>{t("profiles.apps_left_out")}</h4>
+            <AppList apps={p.exclude ?? []} onChange={(exclude) => onChange({ ...p, exclude })} />
+            <span class="hint">{t("profiles.apps_left_out_hint")}</span>
+          </div> : <div class="prof-sub">
             <h4>{t("profiles.apps_that_switch_to_it")}</h4>
             <AppList apps={p.apps} onChange={(apps) => onChange({ ...p, apps })} />
             <span class="hint">{t("profiles.apps_hint")}</span>
-            <div class="field inline">
-              <span class="label">{t("profiles.any_fullscreen")}</span>
-              <Switch checked={!!p.anyFullscreen} label={t("profiles.any_fullscreen")} onChange={(anyFullscreen) => onChange({ ...p, anyFullscreen })} />
-            </div>
-            <span class="hint">{t("profiles.any_fullscreen_hint")}</span>
-            {p.anyFullscreen && <>
-              <h4>{t("profiles.apps_left_out")}</h4>
-              <AppList apps={p.exclude ?? []} onChange={(exclude) => onChange({ ...p, exclude })} />
-              <span class="hint">{t("profiles.apps_left_out_hint")}</span>
-            </>}
-          </div>
+          </div>}
           <div class="prof-sub">
             <h4>{t("profiles.only_if")}</h4>
             <span class="hint">{t("profiles.only_if_hint")}</span>
@@ -242,7 +239,7 @@ export function Profiles({ onClose }: { onClose: () => void }) {
                   <Icon name={p.icon} size={18} />
                   <span class="auto-row-text">
                     <span class="ext-name">{p.name || t("logic.untitled")}</span>
-                    <span class="auto-row-when">{p.apps.length ? p.apps.join(", ") : t("profiles.n_pages", { n: p.pages.length })}</span>
+                    <span class="auto-row-when">{modeOf(p) === "any" || modeOf(p) === "manual" ? t(TRIGGERS.find(([m]) => m === modeOf(p))![1]) : p.apps.length ? p.apps.join(", ") : t("profiles.n_pages", { n: p.pages.length })}</span>
                   </span>
                 </button>
               </li>

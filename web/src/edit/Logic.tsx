@@ -1,11 +1,11 @@
 import { useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { paths, resolve } from "../core/logic";
+import { resolve } from "../core/logic";
 import { actionMeta, api, deck, plugins, say, state, type Action, type Field, type Widget } from "../core/store";
 import { MAX_LABELS } from "../widgets/labels";
 import { saveAsSequence } from "./Sequences";
-import { Fields } from "./Fields";
+import { Fields, variableOptions } from "./Fields";
 import { Select, Switch, type Option } from "./ui";
 
 export type Cond = { path: string; op: string; value?: string };
@@ -183,7 +183,7 @@ function ActionCard({ a, startOpen, over, onChange, onRemove, onDragStart, onDra
 export function CondList({ conds, join, onChange }: { conds: Cond[]; join?: string; onChange: (conds: Cond[], join: "and" | "or") => void }) {
   const j = join === "or" ? "or" : "and";
   const set = (i: number, c: Partial<Cond>) => onChange(conds.map((x, k) => (k === i ? { ...x, ...c } : x)), j);
-  const vars = paths(state.value).map((p) => ({ value: p, label: p, group: p.split(".")[0] }));
+  const vars = variableOptions();
   return (
     <div class="conds">
       {conds.length > 1 && (

@@ -2,10 +2,10 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { paths } from "../core/logic";
-import { api, deck, say, state, toast, type Action, type Sequence } from "../core/store";
+import { api, deck, say, toast, type Action, type Sequence } from "../core/store";
 import { ActionList, CondList, condText, type Cond } from "./Logic";
 import { dialog, mutate, saving, uid } from "./model";
+import { variableOptions } from "./Fields";
 import { Sequences } from "./Sequences";
 import { missing, TEMPLATES, type Template } from "./templates";
 import { Select, Switch } from "./ui";
@@ -95,7 +95,7 @@ export function Step({ icon, title, hint, children, aside }: { icon: string; tit
 }
 
 function TriggerStep({ tr, onChange }: { tr: Trigger; onChange: (p: Partial<Trigger>) => void }) {
-  const vars = paths(state.value).map((p) => ({ value: p, label: p, group: p.split(".")[0] }));
+  const vars = variableOptions();
   return (
     <Step icon={kindIcon(tr.kind)} title={t("automate.step_when")}>
       <div class="kinds" role="radiogroup" aria-label={t("logic.trigger")}>

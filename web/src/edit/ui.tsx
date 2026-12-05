@@ -3,7 +3,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "pr
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 
-export type Option = { value: string; label: string; group?: string; icon?: string; hint?: string };
+export type Option = { value: string; label: string; group?: string; icon?: string; hint?: string; full?: string };
 
 type SelectProps = {
   value: string; options: Option[]; onChange: (value: string) => void;
@@ -67,7 +67,7 @@ export function Select(props: SelectProps) {
         aria-label={props.label} popovertarget={`pop-${uid}`} style={{ anchorName: `--sel-${uid}` }}>
         {props.adder ? <Icon name="plus" size={16} /> : current?.icon && <Icon name={current.icon} size={16} />}
         <span class={`select-text${current || props.adder ? "" : " none"}`}>
-          {props.adder ? props.placeholder : current?.label ?? (value || props.placeholder || t("editor.choose"))}
+          {props.adder ? props.placeholder : current?.full ?? current?.label ?? (value || props.placeholder || t("editor.choose"))}
         </span>
         {!props.adder && <Icon name="chevron-down" size={14} />}
       </button>
