@@ -58,7 +58,7 @@ Tap a session to open its log. Every file the agent touches shows up with a live
 - **Stream alerts:** a follow, a sub, bits, a raid or a tip shows as a banner on every screen, and a widget keeps the list. They come from Twitch or from your Streamlabs account, and you pick which kinds get a banner.
 - **Twitch and YouTube:** viewers, followers or subscribers, the Twitch chat on screen, stream markers, clips, polls, raids, ads, chat messages and chat modes.
 - **Spotify:** like the current song, start a playlist, shuffle, repeat, volume, move playback to another device, and a player that follows your account even when the music plays on a phone or a speaker.
-- **Lights and home:** Home Assistant devices of any kind with their own controls, thermostats, cameras, rooms, speakers, to-do lists and banners sent by your automations. Philips Hue and Elgato lights too.
+- **Lights and home:** Home Assistant devices of any kind with their own controls, thermostats, cameras, rooms, speakers, to-do lists and banners sent by your automations. Google Home devices, Google speakers and Nest thermostats. Philips Hue and Elgato lights too.
 
 ### An editor that stays out of the way
 
@@ -135,7 +135,7 @@ A Nest Hub sometimes drops a cast after a while. DashHub notices and puts the pa
 - The editor and anything that changes your setup answer only on `127.0.0.1`, whatever you allow.
 - A screen can only run the actions of widgets you set up. It can't send arbitrary commands.
 - The server checks the `Host` header and the origin of each request, so a web page open on your PC can't drive it.
-- Data leaves your PC only when an integration needs it: your city name goes to Open-Meteo for the weather, the track title and artist go to the lyrics sites (LRCLIB, Unison, lrc.red and lrcmux), and Discord runs its own sign-in. The Twitch, YouTube and Spotify extensions talk to those services with your own account, and only once you've signed in. The Streamlabs extension connects to sockets.streamlabs.com only if you give it a Socket API token. With no bridge address set, the Hue extension asks discovery.meethue.com where your bridge is.
+- Data leaves your PC only when an integration needs it: your city name goes to Open-Meteo for the weather, the track title and artist go to the lyrics sites (LRCLIB, Unison, lrc.red and lrcmux), and Discord runs its own sign-in. The Twitch, YouTube and Spotify extensions talk to those services with your own account, and only once you've signed in. The Streamlabs extension connects to sockets.streamlabs.com only if you give it a Socket API token. With no bridge address set, the Hue extension asks discovery.meethue.com where your bridge is. The Google Home extension sends the commands you give it to Google Assistant once you've signed in, and finds your Google speakers on the local network without any account.
 
 The server uses about 50 MB of memory and less than 0.2% of the CPU. The compiled interface is under 20 KB compressed.
 
@@ -270,6 +270,29 @@ The event name is a setting, and the token has to come from an administrator acc
 DashHub only follows the devices your pages use, so a big installation doesn't slow the screens down.
 
 Locks, alarms, doors and gates work like the rest: what goes on your screens is your call. Keep in mind that anyone who can touch a screen with control access can press the key. When you import a profile from someone else, keys that act on any device, send a command, set a level or call a service arrive switched off until you check them.
+
+### Google Home
+
+Google doesn't offer a way to read your Google Home devices, so the extension works in three parts. Turn it on and use whichever you need.
+
+**Speakers and screens.** Nest speakers, Nest Hubs, Chromecasts, Google TVs and speaker groups on your network show up by themselves, with no account. The **Google speakers** widget lists them with what's playing, play and pause, mute and a volume slider. The **Google speaker player** is the DashHub player for one of them, with cover, controls, seeking and lyrics. There's also a volume slider preset and an action that plays a link to a song, a video or a picture.
+
+**Everything else, through Google Assistant.** Lights, plugs, blinds, locks, vacuums, TVs and thermostats get their commands the way you would say them, like "turn on Living room lamp" or "set Bedroom to 19 degrees". This needs a Google Cloud project of your own:
+
+1. At [console.cloud.google.com](https://console.cloud.google.com), create a project and turn on the **Google Assistant API**.
+2. Set up the OAuth consent screen as External and add your Google account as a test user.
+3. Create an OAuth client of type **Web application** with `http://localhost:<port>/p/googlehome/callback` as the redirect URI. The extension card shows the exact address.
+4. Paste the client ID and secret in DashHub, then open the sign-in address from the card on this PC.
+
+Name devices and rooms in DashHub exactly as they're named in the Google Home app, and pick the Assistant language they're named in. Widgets:
+
+- **Google Home device:** a tile for a light, plug, fan, blind, lock, garage door, vacuum, TV, speaker, thermostat or scene. A tap does the usual thing and a long press opens its controls: brightness and colors, speed, position, volume and channels, temperature and modes.
+- **Google Home room:** all the lights of a room with a brightness slider and colors, plus the room's devices as chips.
+- **Google Home thermostat** and **Google Assistant:** type or tap a command, broadcast a message on every speaker, and read Google's answers.
+
+Google doesn't tell DashHub the state of these devices, so the tiles show the last command DashHub sent. A change made by voice or in the Google Home app doesn't show up. Routines don't run from typed commands, which is a Google limit.
+
+**Nest thermostats with their real state.** If you have a Device Access project (Google charges a one-time fee to open one), enter its project ID in the advanced settings and sign in again. The thermostat widget then shows the real temperature, humidity, mode and whether it's heating, and changes the target and the mode directly.
 
 ### Philips Hue and Elgato lights
 
