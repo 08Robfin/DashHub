@@ -27,18 +27,20 @@ function layout(width, height, list) {
   return { ...plan(width, height, 1), shown: 1 };
 }
 
+// A callback ref, because the element is missing while there is no device to list.
 function useSize() {
-  const ref = hooks.useRef(null);
+  const [el, setEl] = hooks.useState(null);
   const [size, setSize] = hooks.useState(null);
   hooks.useLayoutEffect(() => {
+    if (!el) return;
     const watch = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
       setSize((old) => (old && old.width === width && old.height === height ? old : { width, height }));
     });
-    watch.observe(ref.current);
+    watch.observe(el);
     return () => watch.disconnect();
-  }, []);
-  return [ref, size];
+  }, [el]);
+  return [setEl, size];
 }
 
 function Device({ d, low }) {
