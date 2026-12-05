@@ -20,10 +20,12 @@ const want = (name) => process.argv.length < 3 || process.argv.includes(name);
 
 // Virtual time needs the headless shell build: the full browser crashes when screenshotting under it.
 function shell() {
-  const cache = path.join(os.homedir(), '.cache/ms-playwright');
+  if (process.env.CHROME) return process.env.CHROME;
+  const win = process.platform === 'win32';
+  const cache = path.join(os.homedir(), win ? 'AppData/Local/ms-playwright' : '.cache/ms-playwright');
   const dir = fs.readdirSync(cache).filter((d) => /^chromium_headless_shell-\d+$/.test(d)).sort().reverse()[0];
   if (!dir) throw new Error('Run: npx playwright install chromium-headless-shell');
-  return path.join(cache, dir, 'chrome-headless-shell-linux64/chrome-headless-shell');
+  return path.join(cache, dir, win ? 'chrome-headless-shell-win64/chrome-headless-shell.exe' : 'chrome-headless-shell-linux64/chrome-headless-shell');
 }
 
 const post = (url, body) => fetch(BASE + url, { method: 'POST', body: JSON.stringify(body) });
@@ -215,6 +217,73 @@ async function journey(browser) {
   console.log('journey done');
 }
 
+// The approvals film (src/Approve.tsx): on the Work page, Claude Code asks three times and each one is answered by touch.
+// Frame 0 of the take is film frame bar(2) - 6, so the events below line up with the film's bars.
+async function approvals(browser) {
+  await post('/__reset', {});
+  await post('/__deck', deckFile());
+  fs.mkdirSync(path.join(OUT, 'approvals'), { recursive: true });
+  const { ctx, page, step, shot, set, clock } = await open(browser, '/', { width: 1024, height: 600 }, 2, '.ly-inner p');
+  await page.evaluate(() => document.querySelectorAll('.rail-btn')[3].click());
+  await step(1500);
+  const BAR = 4 * BEAT;
+  const at = (n, beats = 0) => Math.round(n * BAR + beats * BEAT) - (Math.round(2 * BAR) - 6);
+  const E = { req1: at(2, 1), tap1: at(3, 1), req2: at(4), tap2: at(4, 3), req3: at(5), answer: at(5, 2), pick: at(6), send: at(6, 2), close: at(6, 3) };
+  const TOTAL = at(7) + 8;
+  const cwd = '~/code/storefront';
+  const json = (o) => JSON.stringify(o, null, 2);
+  const permission = (id, tool, input, rule) => ({ id, kind: 'permission', app: 'Claude Code', project: 'storefront', cwd, tool, detail: json(input),
+    options: [{ id: 'allow', label: 'Allow' }, { id: 'deny', label: 'Deny' }, { id: 'remember-2', label: 'Allow for this session', scope: rule }, { id: 'defer', label: 'Answer in the agent' }] });
+  const asks = {
+    a1: permission('a1', 'Bash', { command: 'git push origin main', description: 'Push the checkout retry fix' }, 'Bash(git push:*)'),
+    a2: permission('a2', 'Edit', { file_path: 'src/checkout/retry.ts', old_string: 'maxRetries: 3', new_string: 'maxRetries: 5' }, 'Edit whole tool'),
+    a3: { id: 'a3', kind: 'question', app: 'Claude Code', project: 'storefront', cwd, tool: 'Question', detail: 'Which provider should the retry tests mock?', other: true,
+      questions: [{ question: 'Which provider should the retry tests mock?', header: 'Tests', multiSelect: false, options: [
+        { label: 'Stripe', description: 'What production uses' }, { label: 'PayPal', description: 'The fallback provider' }, { label: 'Both', description: 'Slower, covers every path' }] }],
+      options: [{ id: 'dismiss', label: "Don't answer" }, { id: 'defer', label: 'Answer in the agent' }] },
+  };
+  const base = (await import('./server.mjs')).initialState().agents;
+  const agentsFor = (id) => ({ ...base, attention: id ? 1 : 0, working: id ? 1 : 2,
+    sessions: base.sessions.map((s, i) => (i ? s : { ...s, status: id ? (id === 'a3' ? 'waiting' : 'approval') : 'working', detail: id ? asks[id].tool : s.detail, approvals: id ? [id] : [] })) });
+  const ask = async (id) => {
+    const since = Math.round(clock());
+    await set({ agents_approvals: { [id]: { ...asks[id], since, expires: since + (id === 'a3' ? 600 : 45) } }, agents: agentsFor(id) });
+    await post('/__notify', { id: `b-${id}`, app: 'Claude Code', title: 'Permission needed', body: 'storefront', time: since, sticky: true, approval_id: id });
+    await page.waitForTimeout(60);
+  };
+  const done = (id) => set({ agents_approvals: { [id]: null }, agents_resolved: { [id]: { state: 'answered', app: 'Claude Code' } }, agents: agentsFor(null) });
+  const centre = (sel, n = 0) => page.evaluate(([s, i]) => { const r = document.querySelectorAll(s)[i]?.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; }, [sel, n]);
+  const box = (sel) => page.evaluate((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; }, sel);
+  const events = [], boxes = {};
+  const tap = async (f, sel, n = 0) => {
+    const c = await centre(sel, n);
+    if (!c) throw new Error(`nothing to tap at ${sel}`);
+    events.push({ frame: f, kind: 'tap', x: Math.round(c.x), y: Math.round(c.y) });
+    await page.evaluate(([s, i]) => document.querySelectorAll(s)[i].click(), [sel, n]);
+    await page.waitForTimeout(60);
+  };
+
+  for (let f = 0; f < TOTAL; f++) {
+    if (f === E.req1) await ask('a1');
+    if (f === E.tap1) { await tap(f, '.banner .approve'); await done('a1'); }
+    if (f === E.req2) await ask('a2');
+    if (f === E.tap2) { await tap(f, '.banner .approve'); await done('a2'); }
+    if (f === E.req3) await ask('a3');
+    if (f === E.answer) await tap(f, '.banner .approve');
+    if (f === E.pick) await tap(f, '.sheet .ask-option', 0);
+    if (f === E.send) await tap(f, '.sheet .ask-form button[type=submit]');
+    if (f === E.close) { await tap(f, '.sheet-close'); await done('a3'); }
+    await step(1000 / FPS);
+    if (f === E.req1 + 12) boxes.banner = await box('.banner');
+    if (f === E.answer + 14) boxes.sheet = await box('.sheet-body');
+    await shot(`approvals/${String(f).padStart(4, '0')}.jpg`, 'jpeg');
+    if (f % 60 === 0) console.log('approvals frame', f, '/', TOTAL);
+  }
+  fs.writeFileSync(path.join(OUT, 'approvals.json'), JSON.stringify({ frames: TOTAL, events, cuts: [E.tap1, E.tap2, E.close], boxes }, null, 1));
+  await ctx.close();
+  console.log('approvals done', JSON.stringify(events), JSON.stringify(boxes));
+}
+
 fs.mkdirSync(OUT, { recursive: true });
 const server = await start();
 const browser = await chromium.launch({ executablePath: shell(), args: [] });
@@ -222,6 +291,7 @@ try {
   if (want('stills')) await stills(browser);
   if (want('editor')) await editor(browser);
   if (want('journey')) await journey(browser);
+  if (want('approvals')) await approvals(browser);
 } finally {
   await browser.close();
   server.close();

@@ -141,3 +141,25 @@ capture/nobgm.sh Automate9x16 out/dashhub-automations-9x16.mp4
 
 Remotion is free for individuals and small teams, and needs a company licence above that:
 https://github.com/remotion-dev/remotion/blob/main/LICENSE.md
+
+## The approvals film
+
+A 16 s film in 16:9 (`src/Approve.tsx`, composition `Approve16x9`): Claude Code asks for permission, and every request is
+answered on the Hub. Same room, Hub, type, colours and soundtrack as the launch film. The music's drop at bar 4 lands on the
+second request.
+
+| Bars | Shot | Caption |
+|---|---|---|
+| 0–2 | A terminal: Claude Code fixes the checkout, then asks to run `git push origin main` | Claude Code needs your OK. |
+| 2–4 | The Hub's Work page, the request arrives as a banner, a finger taps Allow | Give it from your Nest Hub. |
+| 4–5 | An Edit request, allowed the same way | Allow a command or an edit. |
+| 5–7 | A question: Answer opens it, the finger picks Stripe, taps Send, closes the sheet | Answer its questions too. |
+| 7–8½ | Logo, name, where to get it | Claude asks. You tap. |
+
+The terminal is drawn in the film. The Hub is the real one: `node capture/capture.mjs approvals` shoots the take
+(`public/textures/approvals/`, `approvals.json`) from the mock server, with the request fields the agents extension sends.
+
+```sh
+node capture/capture.mjs approvals
+npx remotion render src/index.ts Approve16x9 out/dashhub-approvals-16x9.mp4 --crf=17
+```
