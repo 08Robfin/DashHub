@@ -7,6 +7,7 @@
   "editor.that_spot_is_taken_or_goes": "That spot is taken or goes off the page.",
   "editor.name_w_by_h": "{name}, {w} by {h}",
   "editor.extension_turned_off": "Extension turned off",
+  "editor.widget_failed": "This widget ran into an error",
   "editor.this_page_is_empty_pick_an": "This page is empty. Pick an item from the library on the left.",
   "editor.drag_an_item_to_move_it": "Drag an item from the library to where you want it. On the page, drag an item to move it or pull an edge or a corner to resize it.",
   "editor.decrease_label": "Decrease {label}",
