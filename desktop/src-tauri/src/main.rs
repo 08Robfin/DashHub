@@ -131,7 +131,7 @@ fn main() {
             thread::spawn(move || {
                 thread::sleep(FIRST_CHECK);
                 loop {
-                    check(&handle, false);
+                    check(&handle, false, false);
                     thread::sleep(CHECK_EVERY);
                 }
             });
@@ -273,6 +273,7 @@ fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         } else {
             menu.append(&item("update_check", "Rechercher les mises à jour", "Check for updates", !busy(status))?)?;
         }
+        menu.append(&item("update_force", "Forcer la mise à jour", "Force update", !busy(status))?)?;
         menu.append(&PredefinedMenuItem::separator(app)?)?;
     }
     menu.append(&item("quit", "Quitter", "Quit", true)?)?;
@@ -290,7 +291,14 @@ fn on_menu(app: &AppHandle, id: &str) {
         "recast" | "uncast" => send(app, id),
         "update_check" => {
             let app = app.clone();
-            thread::spawn(move || check(&app, true));
+            thread::spawn(move || check(&app, true, false));
+        }
+        "update_force" => {
+            let app = app.clone();
+            thread::spawn(move || {
+                check(&app, true, true);
+                install(&app);
+            });
         }
         "update_install" => {
             let app = app.clone();
@@ -518,7 +526,7 @@ fn on_update(app: &AppHandle, msg: &Value) {
     let app = app.clone();
     match msg["action"].as_str() {
         Some("check") => {
-            thread::spawn(move || check(&app, true));
+            thread::spawn(move || check(&app, true, false));
         }
         Some("install") => {
             thread::spawn(move || install(&app));
@@ -530,14 +538,15 @@ fn on_update(app: &AppHandle, msg: &Value) {
             let _ = std::fs::write(state.data.join("updates.json"), json!({ "automatic": on }).to_string());
             publish(&app);
             if on {
-                thread::spawn(move || check(&app, false));
+                thread::spawn(move || check(&app, false, false));
             }
         }
         _ => {}
     }
 }
 
-fn check(app: &AppHandle, manual: bool) {
+// force: takes the latest release even when it is the installed version, to repair a broken install.
+fn check(app: &AppHandle, manual: bool, force: bool) {
     {
         let state = app.state::<State>();
         let mut u = state.updates.lock().unwrap();
@@ -548,7 +557,13 @@ fn check(app: &AppHandle, manual: bool) {
         u.error = None;
     }
     publish(app);
-    let result = tauri::async_runtime::block_on(async { app.updater()?.check().await });
+    let result = tauri::async_runtime::block_on(async {
+        if force {
+            app.updater_builder().version_comparator(|_, _| true).build()?.check().await
+        } else {
+            app.updater()?.check().await
+        }
+    });
     let download_now = {
         let state = app.state::<State>();
         let mut u = state.updates.lock().unwrap();

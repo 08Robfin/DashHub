@@ -74,7 +74,7 @@ Uninstalling on macOS: turn off start at sign-in in Settings (this removes `~/Li
 
 ## Updates
 
-The app updates itself with the [Tauri updater plugin](https://v2.tauri.app/plugin/updater/). At startup and then every 6 hours, it reads `latest.json` from the latest published release, downloads the package that matches its install, and checks its signature. It installs it when the user clicks **Restart to update**, in Settings or in the tray menu. **Settings → Updates** can also turn automatic checks off.
+The app updates itself with the [Tauri updater plugin](https://v2.tauri.app/plugin/updater/). At startup and then every 6 hours, it reads `latest.json` from the latest published release, downloads the package that matches its install, and checks its signature. It installs it when the user clicks **Restart to update**, in Settings or in the tray menu. **Settings → Updates** can also turn automatic checks off. The tray menu's **Force update** downloads the latest release even when it's the installed version, then restarts into it, which repairs a broken install.
 
 What updates itself:
 
