@@ -135,7 +135,6 @@ class System(Plugin):
     icon = "cpu"
     description = "core.cpu_memory_graphics_card_disk_and"
     category = "windows"
-    interval = 2
     presets = [
         preset("core.cpu", "cpu", "gauge", w=4, h=2, label="core.cpu", path="system.cpu", max=100, unit="%"),
         preset("core.memory", "cpu", "gauge", w=4, h=2, label="core.memory", path="system.ram", max=100, unit="%"),
@@ -151,6 +150,10 @@ class System(Plugin):
     widgets = [dict(type="system.stats", label="core.pc_load", icon="cpu", w=4, h=2, fields=[
         field("metrics", "core.metrics_shown", kind="multi", choices=METRICS, default=["cpu", "ram", "vram"]),
     ])]
+
+    @property
+    def interval(self):
+        return deck.checks(self.host.deck)["system"]
 
     async def start(self):
         self.launches = focus.LaunchWatch()

@@ -154,5 +154,12 @@
   "setup.typed_address": "Typed address",
   "setup.show_it_on_n_screens": "Show it on the screens ({n})",
   "setup.each_screen_follows_the_pc_for_now": "For now, every screen follows the PC. Later, in Settings > Connection, you can give each one its own profile or pages.",
-  "setup.showing_on_n_screens": "Showing on {n} screens"
+  "setup.showing_on_n_screens": "Showing on {n} screens",
+  "setup.check_speed": "Reaction speed",
+  "setup.check_light": "Light",
+  "setup.check_balanced": "Balanced",
+  "setup.check_fast": "Fast",
+  "setup.check_light_hint": "Checks automations every 3 seconds, the app in front and the PC stats every 5. Easiest on the PC, but profiles can take about 10 seconds to switch.",
+  "setup.check_balanced_hint": "Checks automations every second, the app in front and the PC stats every 2. The default, and plenty for most setups.",
+  "setup.check_fast_hint": "Checks automations twice a second, the app in front and the PC stats every second. Automations and profiles react sooner, and DashHub uses a little more CPU."
 }

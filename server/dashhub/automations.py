@@ -4,6 +4,7 @@ import time
 import traceback
 from collections import deque
 
+from .deck import checks
 from .logic import resolve, test_all
 
 START_DELAY = 3
@@ -91,7 +92,7 @@ class Automations:
                     self._check(auto, now, new_minute, time.monotonic())
                 except Exception as e:
                     print(f"Automation \"{auto.get('name')}\" is unreadable: {e!r}", flush=True)
-            await asyncio.sleep(1)
+            await asyncio.sleep(checks(self.host.deck)["automations"])
 
     def _check(self, auto, now, new_minute, mono):
         trigger, on, aid = auto.get("trigger", {}), auto.get("enabled", True), auto["id"]
@@ -105,7 +106,7 @@ class Automations:
                 self.armed[aid] = False
                 self.launch(auto)
         elif kind == "change":
-            # shortcut: polled once a second, so a value that flips and flips back within a second is missed. Hook set_state if that matters.
+            # shortcut: polled at the check speed (every 0.5 to 3 s), so a value that flips and flips back in between is missed. Hook set_state if that matters.
             value = resolve(self.host.state, trigger.get("path", "")) if trigger.get("path") else None
             key = (trigger.get("path"), value)
             before = self.seen.get(aid)

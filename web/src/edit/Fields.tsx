@@ -17,7 +17,7 @@ export function variableOptions(): Option[] {
     const label = rest.join(".") || path;
     const now = resolve(state.value, path);
     const hint = now === undefined || now === null || now === "" || typeof now === "object" ? undefined : String(now);
-    return { value: path, label, group, icon: ext?.icon, hint: hint && hint.length > 24 ? `${hint.slice(0, 23)}…` : hint, full: `${group} · ${label}` };
+    return { value: path, label: label === path ? path : `${label} (${path})`, group, icon: ext?.icon, hint: hint && hint.length > 24 ? `${hint.slice(0, 23)}…` : hint, full: `${group} · ${label}${label === path ? "" : ` (${path})`}` };
   });
 }
 

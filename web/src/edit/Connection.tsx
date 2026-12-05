@@ -2,10 +2,33 @@ import { useEffect, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { checkPort, getNetwork, getSettings, restartAndOpen, saveSettings, type Network, type Settings, type SettingsView } from "../core/server";
-import { say } from "../core/store";
+import { deck, say } from "../core/store";
 import { AccessList, useAccess, WebAddress } from "./Access";
 import { CastScreens } from "./Cast";
+import { mutate } from "./model";
 import { Select, Switch } from "./ui";
+
+const SPEEDS = [
+  ["light", "setup.check_light", "setup.check_light_hint"],
+  ["balanced", "setup.check_balanced", "setup.check_balanced_hint"],
+  ["fast", "setup.check_fast", "setup.check_fast_hint"],
+] as const;
+
+function CheckSpeed() {
+  const now = deck.value?.checks ?? "balanced";
+  return (
+    <div class="field">
+      <span class="label">{t("setup.check_speed")}</span>
+      <div class="segmented" role="radiogroup" aria-label={t("setup.check_speed")}>
+        {SPEEDS.map(([s, label]) => (
+          <button type="button" key={s} role="radio" aria-checked={now === s} class={now === s ? "on" : ""}
+            onClick={() => mutate((d) => { if (s === "balanced") delete d.checks; else d.checks = s; })}>{t(label)}</button>
+        ))}
+      </div>
+      <span class="hint">{t(SPEEDS.find(([s]) => s === now)![2])}</span>
+    </div>
+  );
+}
 
 export function Connection({ part }: { part: "general" | "connection" | "access" }) {
   const [view, setView] = useState<SettingsView | null>(null);
@@ -72,6 +95,7 @@ export function Connection({ part }: { part: "general" | "connection" | "access"
           onChange={(keyboard) => void save({ keyboard: keyboard as Settings["keyboard"] })} />
         <span class="hint">{t("setup.screen_keyboard_hint")}</span>
       </div>
+      <CheckSpeed />
       {view.managed && (
         <div class="field inline">
           <span class="label">{t("setup.start_dashhub_when_you_sign_in")}</span>

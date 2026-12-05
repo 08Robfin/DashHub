@@ -247,6 +247,7 @@ function ProfileSheet() {
 /** Switch profile with the app in front of the PC, never while the screen is touched, a sheet is open or an agent waits. */
 function useFollow() {
   const touched = useRef(0);
+  const every = { light: 3000, balanced: 1500, fast: 750 }[deck.value?.checks ?? "balanced"] ?? 1500;
   useEffect(() => {
     let seen = "";
     let launches: Record<string, number> | undefined;
@@ -277,12 +278,12 @@ function useFollow() {
         profileChoice.value = next;
         if (switched) openProfile();
       }
-    }, 1500);
+    }, every);
     return () => {
       clearInterval(id);
       window.removeEventListener("pointerdown", touch, true);
     };
-  }, []);
+  }, [every]);
 }
 
 function SheetLayer() {

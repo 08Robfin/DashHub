@@ -5,6 +5,11 @@ from .paths import DATA, read_json, write_json
 
 FILE = DATA / "deck.json"
 DEFAULT_IDLE = {"seconds": 90, "level": 0.6, "wake_only": False}
+CHECKS = {"light": {"automations": 3, "system": 5}, "balanced": {"automations": 1, "system": 2}, "fast": {"automations": 0.5, "system": 1}}
+
+
+def checks(cfg):
+    return CHECKS.get(cfg.get("checks"), CHECKS["balanced"])
 
 
 def new_id():
@@ -35,6 +40,8 @@ def clean(cfg):
     idle = cfg.setdefault("idle", {})
     for key, value in DEFAULT_IDLE.items():
         idle.setdefault(key, value)
+    if cfg.get("checks") not in CHECKS:
+        cfg.pop("checks", None)
     for page in cfg["pages"]:
         page.setdefault("id", new_id())
         page.setdefault("name", i18n.t("core.page"))
