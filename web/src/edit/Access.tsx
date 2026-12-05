@@ -75,19 +75,19 @@ export function AccessList({ settings, live, onSave }: { settings: Settings; liv
     await allow(ip);
     setDraft("");
   };
-  const asking = live.refused.filter((ip) => ip !== settings.hub_ip && !clients.some((c) => c.ip === ip));
+  const asking = live.refused.filter((ip) => !settings.casts.some((c) => c.ip === ip) && !clients.some((c) => c.ip === ip));
   const others = OTHERS.find((o) => o.value === settings.others) ?? OTHERS[0];
 
   return (
     <div class="access">
       <div class="access-list" role="list">
-        {settings.hub_ip && (
-          <div class="access-row" role="listitem">
-            <span class={`access-dot${live.connected.includes(settings.hub_ip) ? " on" : ""}`} />
-            <span class="access-ip">{settings.hub_ip}</span>
+        {settings.casts.map((c) => (
+          <div class="access-row" role="listitem" key={c.ip}>
+            <span class={`access-dot${live.connected.includes(c.ip) ? " on" : ""}`} />
+            <span class="access-ip" title={c.name || undefined}>{c.ip}</span>
             <span class="access-note">{t("access.cast_device_can_control")}</span>
           </div>
-        )}
+        ))}
         {clients.map((c) => {
           const on = live.connected.includes(c.ip);
           return (
@@ -105,7 +105,7 @@ export function AccessList({ settings, live, onSave }: { settings: Settings; liv
             </div>
           );
         })}
-        {!clients.length && !settings.hub_ip && <p class="hint access-empty">{t("access.no_device_allowed_yet")}</p>}
+        {!clients.length && !settings.casts.length && <p class="hint access-empty">{t("access.no_device_allowed_yet")}</p>}
       </div>
 
       {asking.length > 0 && (

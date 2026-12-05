@@ -122,28 +122,54 @@ function ThisPc({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void
   );
 }
 
-function CastPick({ ctx, ip, setIp }: { ctx: Ctx; ip: string; setIp: (ip: string) => void }) {
+/** Saves the Cast screens picked here, keeping what each one already showed. */
+function saveScreens(ips: string[], ctx: Ctx, names: Record<string, string>) {
+  const before = ctx.view.settings.casts;
+  const casts = ips.map((ip) => before.find((c) => c.ip === ip) ?? { ip, name: names[ip] ?? "", show: "" });
+  const same = casts.length === before.length && casts.every((c, i) => c.ip === before[i].ip);
+  return same ? Promise.resolve() : save({ casts }, ctx);
+}
+
+function useDevices(onFound?: (found: CastDevice[]) => void) {
   const [devices, setDevices] = useState<CastDevice[] | null>(null);
   const [scanning, setScanning] = useState(false);
-  const [manual, setManual] = useState(false);
-  const [test, setTest] = useState<"idle" | "busy" | "ok" | "fail">("idle");
   const scan = async () => {
     setScanning(true);
     try {
       const found = (await discoverDevices()).devices;
       setDevices(found);
-      const touch = found.filter((d) => d.touch);
-      if (!ip && touch.length === 1) setIp(touch[0].ip);
+      onFound?.(found);
     } finally {
       setScanning(false);
     }
   };
   useEffect(() => void scan(), []);
+  return { devices, scanning, scan };
+}
+
+function Scanning() {
+  return (
+    <div class="su-key su-scan" role="status">
+      <span class="su-radar" aria-hidden="true"><i /><i /><i /><Icon name="monitor" size={24} /></span>
+      <span class="su-key-title">{t("setup.searching")}</span>
+      <span class="su-key-hint">{t("setup.this_takes_a_few_seconds")}</span>
+    </div>
+  );
+}
+
+function CastPick({ ctx, ip, setIp, names }: { ctx: Ctx; ip: string; setIp: (ip: string) => void; names: Record<string, string> }) {
+  const [manual, setManual] = useState(false);
+  const [test, setTest] = useState<"idle" | "busy" | "ok" | "fail">("idle");
+  const { devices, scanning, scan } = useDevices((found) => {
+    for (const d of found) names[d.ip] = d.name;
+    const touch = found.filter((d) => d.touch);
+    if (!ip && touch.length === 1) setIp(touch[0].ip);
+  });
   const show = async () => {
     setTest("busy");
     try {
-      if (ip !== ctx.view.settings.hub_ip) await save({ hub_ip: ip }, ctx);
-      const r = await castTo();
+      await saveScreens([ip], ctx, names);
+      const r = await castTo(ip);
       setTest(r.ok ? "ok" : "fail");
       if (r.ok) ctx.setHubLit(true);
     } catch {
@@ -157,13 +183,7 @@ function CastPick({ ctx, ip, setIp }: { ctx: Ctx; ip: string; setIp: (ip: string
       <p class="su-hint">{t("setup.dashhub_looks_for_cast_devices")}</p>
       <h2>{scanning ? t("setup.searching_the_network") : t("setup.devices_found")}</h2>
       <div class="su-keys" aria-busy={scanning}>
-        {scanning && (
-          <div class="su-key su-scan" role="status">
-            <span class="su-radar" aria-hidden="true"><i /><i /><i /><Icon name="monitor" size={24} /></span>
-            <span class="su-key-title">{t("setup.searching")}</span>
-            <span class="su-key-hint">{t("setup.this_takes_a_few_seconds")}</span>
-          </div>
-        )}
+        {scanning && <Scanning />}
         {(devices ?? []).map((d) => (
           <Choice key={d.ip} on={ip === d.ip} icon={d.screen ? "monitor" : "volume"} title={d.name} disabled={!d.screen}
             hint={!d.screen ? t("setup.no_screen") : d.touch ? d.ip : t("setup.display_only_ip", { ip: d.ip })}
@@ -191,11 +211,78 @@ function CastPick({ ctx, ip, setIp }: { ctx: Ctx; ip: string; setIp: (ip: string
   );
 }
 
+function CastPickMany({ ctx, ips, setIps, names }: { ctx: Ctx; ips: string[]; setIps: (ips: string[]) => void; names: Record<string, string> }) {
+  const [manual, setManual] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [test, setTest] = useState<Record<string, "busy" | "ok" | "fail">>({});
+  const { devices, scanning, scan } = useDevices((found) => found.forEach((d) => (names[d.ip] = d.name)));
+  const toggle = (ip: string) => {
+    setIps(ips.includes(ip) ? ips.filter((x) => x !== ip) : [...ips, ip]);
+    setTest(({ [ip]: _, ...rest }) => rest);
+  };
+  const add = () => {
+    const ip = draft.trim();
+    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return;
+    if (!ips.includes(ip)) setIps([...ips, ip]);
+    setDraft("");
+  };
+  const show = async () => {
+    setTest(Object.fromEntries(ips.map((ip) => [ip, "busy"])));
+    try {
+      await saveScreens(ips, ctx, names);
+    } catch {
+      return setTest(Object.fromEntries(ips.map((ip) => [ip, "fail"])));
+    }
+    await Promise.all(ips.map(async (ip) => {
+      const r = await castTo(ip).catch(() => ({ ok: false }));
+      setTest((now) => ({ ...now, [ip]: r.ok ? "ok" : "fail" }));
+      if (r.ok) ctx.setHubLit(true);
+    }));
+  };
+  const state = (ip: string) => test[ip] === "ok" ? t("setup.cast_phase_showing") : test[ip] === "fail" ? t("setup.no_answer") : test[ip] === "busy" ? t("setup.showing") : undefined;
+  const typed = ips.filter((ip) => !devices?.some((d) => d.ip === ip));
+  const failed = ips.find((ip) => test[ip] === "fail");
+  const busy = Object.values(test).includes("busy");
+  return (
+    <>
+      <p class="su-hint">{t("setup.tick_every_screen")}</p>
+      <h2>{scanning ? t("setup.searching_the_network") : t("setup.devices_found")}</h2>
+      <div class="su-keys" aria-busy={scanning}>
+        {scanning && <Scanning />}
+        {(devices ?? []).map((d) => (
+          <Choice key={d.ip} on={ips.includes(d.ip)} icon={d.screen ? "monitor" : "volume"} title={d.name} disabled={!d.screen}
+            hint={!d.screen ? t("setup.no_screen") : state(d.ip) ?? d.ip} onClick={() => toggle(d.ip)} />
+        ))}
+        {typed.map((ip) => <Choice key={ip} on icon="monitor" title={ip} hint={state(ip) ?? t("setup.typed_address")} onClick={() => toggle(ip)} />)}
+        <Choice on={manual} icon="plus" title={t("setup.enter_an_address")} hint={t("setup.if_yours_isnt_listed")} onClick={() => setManual(true)} />
+      </div>
+      {devices?.length === 0 && !scanning && <p class="su-hint">{t("setup.no_device_found_check_that_the")}</p>}
+      {manual && (
+        <div class="su-row">
+          <input class="su-port" inputMode="decimal" placeholder="192.168.1.20" aria-label={t("setup.cast_device_address")} value={draft}
+            onInput={(e) => setDraft(e.currentTarget.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
+          <button type="button" class="btn" onClick={add}><Icon name="plus" size={16} />{t("setup.add_screen")}</button>
+        </div>
+      )}
+      <div class="su-row">
+        <button type="button" class={`btn${ctx.hubLit ? "" : " primary"}`} disabled={!ips.length || busy} onClick={() => void show()}>
+          <Icon name="play" size={16} />{busy ? t("setup.showing") : t("setup.show_it_on_n_screens", { n: ips.length })}
+        </button>
+        <button type="button" class="btn ghost" disabled={scanning} onClick={() => void scan()}>{scanning ? t("setup.searching") : t("setup.search_again")}</button>
+      </div>
+      {failed && <CastFailed ip={failed} />}
+      <p class="su-note"><Icon name="layers" size={16} /><span>{t("setup.each_screen_follows_the_pc_for_now")}</span></p>
+      <FixedNote text={t("setup.do_the_same_for_the_cast")} />
+    </>
+  );
+}
+
 /** After a failed test: say what was checked, and offer the page address as a QR code instead. */
 function CastFailed({ ip }: { ip: string }) {
   const { cast } = useCast(5000);
-  const why = cast?.reachable === false ? t("setup.the_device_doesnt_answer_at_ip", { ip })
-    : cast?.reachable ? t("setup.the_device_answers_but_refused_the_cast") : t("setup.the_device_didnt_answer_check_that");
+  const screen = cast?.casts.find((c) => c.ip === ip);
+  const why = screen?.reachable === false ? t("setup.the_device_doesnt_answer_at_ip", { ip })
+    : screen?.reachable ? t("setup.the_device_answers_but_refused_the_cast") : t("setup.the_device_didnt_answer_check_that");
   return (
     <>
       <p class="su-hint warn" role="alert">{why}</p>
@@ -226,8 +313,13 @@ function BrowserPick({ ctx }: { ctx: Ctx }) {
 function Hub({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) => void }) {
   const s = ctx.view.settings;
   const [ip, setIp] = useState(s.hub_ip);
+  const [many, setMany] = useState(s.casts.length > 1);
+  const [ips, setIps] = useState(s.casts.map((c) => c.ip));
+  const names = useRef<Record<string, string>>({});
   onReady(async () => {
-    if (ctx.mode === "cast" && ip !== s.hub_ip) await save({ hub_ip: ip }, ctx);
+    if (ctx.mode !== "cast") return;
+    if (many) await saveScreens(ips, ctx, names.current);
+    else if (ip) await saveScreens([ip], ctx, names.current);
   });
   return (
     <>
@@ -237,7 +329,14 @@ function Hub({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) 
         <Choice on={ctx.mode === "cast"} icon="broadcast" title={t("setup.cast_device")} hint={t("setup.nest_hub_chromecast_tv")} onClick={() => ctx.setMode("cast")} />
         <Choice on={ctx.mode === "web"} icon="globe" title={t("setup.web_browser")} hint={t("setup.tablet_phone_other_pc")} onClick={() => ctx.setMode("web")} />
       </div>
-      {ctx.mode === "cast" ? <CastPick ctx={ctx} ip={ip} setIp={setIp} /> : <BrowserPick ctx={ctx} />}
+      {ctx.mode === "cast" ? <>
+        <h2>{t("setup.how_many_screens")}</h2>
+        <div class="su-keys">
+          <Choice on={!many} icon="monitor" title={t("setup.one_screen")} hint={t("setup.one_screen_hint")} onClick={() => setMany(false)} />
+          <Choice on={many} icon="layers" title={t("setup.several_screens")} hint={t("setup.several_screens_hint")} onClick={() => setMany(true)} />
+        </div>
+        {many ? <CastPickMany ctx={ctx} ips={ips} setIps={setIps} names={names.current} /> : <CastPick ctx={ctx} ip={ip} setIp={setIp} names={names.current} />}
+      </> : <BrowserPick ctx={ctx} />}
     </>
   );
 }
@@ -459,7 +558,7 @@ function HubPreview({ ctx, step }: { ctx: Ctx; step: Step }) {
       </div>
       <p class="su-device-state">
         <span class={`su-dot${lit ? " on" : ""}`} />
-        {ctx.hubLit ? t("setup.showing_on_ip", { ip: s.hub_ip })
+        {ctx.hubLit ? (s.casts.length > 1 ? t("setup.showing_on_n_screens", { n: s.casts.length }) : t("setup.showing_on_ip", { ip: s.hub_ip }))
           : ctx.seen ? t("setup.open_on_ip", { ip: ctx.seen })
           : s.hub_ip ? t("setup.device_selected_ip", { ip: s.hub_ip }) : t("setup.no_screen_yet")}
       </p>

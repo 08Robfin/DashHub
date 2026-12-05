@@ -4,6 +4,7 @@ import socket
 import threading
 import time
 import traceback
+from urllib.parse import quote
 
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
@@ -16,6 +17,12 @@ CHECK_EVERY = 30
 
 
 TOUCH = re.compile(r"hub|smart display|link view|wk9", re.I)
+
+
+def cast_url(hub_url, show):
+    """The page a screen opens: the hub itself, or pinned to one profile or some pages ("profile:<id>", "pages:<id>,<id>")."""
+    kind, _, target = (show or "").partition(":")
+    return f"{hub_url}?{kind}={quote(target, safe=',')}" if kind in ("profile", "pages") and target else hub_url
 
 
 def discover(timeout=5):
@@ -84,6 +91,9 @@ class CastKeeper:
         if dev is None or not dev.socket_client.is_connected:
             if dev is not None:
                 _drop(dev)
+            # An address that doesn't answer would hold the lock through pychromecast's timeouts (half a minute).
+            if not reachable(self.hub_ip):
+                raise OSError(f"Nothing answers at {self.hub_ip}")
             dev = pychromecast.get_chromecast_from_host((self.hub_ip, 8009, None, None, None), tries=1, timeout=8)
             dev.wait(timeout=8)
             self.dev = dev

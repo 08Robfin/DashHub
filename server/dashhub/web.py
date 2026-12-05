@@ -17,7 +17,7 @@ from yarl import URL
 
 from . import deck, focus, i18n, market, power, profiles, starters
 from .automations import Automations
-from .cast import CastKeeper, discover, reachable
+from .cast import CastKeeper, cast_url, discover, reachable
 from .host import Host
 from .updates import ACTIONS, Updates
 from .paths import ICONS, KEYBOARDS, LOG, PLUGINS, WEB, free_port, load_settings, local_ip, port_free, raw_settings, save_settings
@@ -80,7 +80,7 @@ def _private(ip):
 def access(settings, ip):
     if ip in LOCAL:
         return "admin"
-    if ip and ip == settings["hub_ip"]:
+    if ip and any(cast["ip"] == ip for cast in settings["casts"]):
         return "control"
     for client in settings["clients"]:
         if isinstance(client, dict) and client.get("ip") == ip:
@@ -299,6 +299,48 @@ def _clients(value, errors):
     return [{"ip": ip, "can": can} for ip, can in out.items()]
 
 
+SHOW = re.compile(r"profile:[\w-]{1,64}|pages:[\w-]{1,64}(,[\w-]{1,64}){0,99}")
+
+
+def _casts(value, errors):
+    out = {}
+    for cast in value if isinstance(value, list) else [None]:
+        ip = str(cast.get("ip", "")).strip() if isinstance(cast, dict) else ""
+        if not _ipv4(ip) or ip.startswith("127.") or ip == "0.0.0.0":
+            errors.append(i18n.t("core.invalid_cast_device_address"))
+            continue
+        show = cast.get("show")
+        out[ip] = {"ip": ip, "name": str(cast.get("name") or "")[:80],
+                   "show": show if isinstance(show, str) and SHOW.fullmatch(show) else ""}
+    if len(out) > 16:
+        errors.append(i18n.t("core.too_many_devices"))
+    return list(out.values())
+
+
+def _keepers(settings):
+    return {cast["ip"]: CastKeeper(cast["ip"], cast_url(settings["hub_url"], cast["show"])) for cast in settings["casts"]}
+
+
+def _retire(keeper):
+    keeper.uncast()
+    keeper.stop()
+
+
+def _sync_casts(app):
+    """Keep a screen's keeper while its page stays the same, recast the screens whose page changed, take the page off removed screens."""
+    old, app["casts"] = app["casts"], _keepers(app["settings"])
+    for ip, keeper in app["casts"].items():
+        previous = old.pop(ip, None)
+        if previous and previous.hub_url == keeper.hub_url:
+            app["casts"][ip] = previous
+            continue
+        if previous:
+            previous.stop()
+        keeper.start(force=previous is not None)
+    for keeper in old.values():
+        threading.Thread(target=_retire, args=(keeper,), daemon=True, name="uncast").start()
+
+
 def _interfaces():
     out = []
     for name, addrs in psutil.net_if_addrs().items():
@@ -345,10 +387,17 @@ async def put_settings(req):
     body = await req.json()
     app, running = req.app, req.app["settings"]
     patch, errors = {}, []
-    if "hub_ip" in body:
-        if body["hub_ip"] and not _ipv4(body["hub_ip"]):
+    if "casts" in body:
+        patch["casts"] = _casts(body["casts"], errors)
+    elif "hub_ip" in body:
+        # The setup wizard picks one screen: it goes first, the others stay.
+        ip = body["hub_ip"] or ""
+        if ip and not _ipv4(ip):
             errors.append(i18n.t("core.invalid_cast_device_address"))
-        patch["hub_ip"] = body["hub_ip"] or ""
+        first = next((c for c in running["casts"] if c["ip"] == ip), {"ip": ip, "name": "", "show": ""})
+        patch["casts"] = [first, *(c for c in running["casts"] if c["ip"] != ip)] if ip else []
+    if "casts" in patch:
+        patch["hub_ip"] = patch["casts"][0]["ip"] if patch["casts"] else ""
     if "pc_ip" in body:
         if body["pc_ip"] not in ("", "auto") and not _ipv4(body["pc_ip"]):
             errors.append(i18n.t("core.invalid_pc_address"))
@@ -364,6 +413,10 @@ async def put_settings(req):
         if body["language"] not in ("auto", *i18n.LANGUAGES):
             errors.append(i18n.t("core.unknown_language"))
         patch["language"] = body["language"]
+    if "keyboard" in body:
+        if body["keyboard"] not in KEYBOARDS:
+            errors.append(i18n.t("core.unknown_keyboard_layout"))
+        patch["keyboard"] = body["keyboard"]
     for key in ("onboarded", "autostart"):
         if key in body:
             patch[key] = bool(body[key])
@@ -382,11 +435,9 @@ async def put_settings(req):
     if "language" in patch or "keyboard" in patch:
         host.publish("manifest", {})
     running["clients"], running["others"] = saved["clients"], saved["others"]
-    if "hub_ip" in patch and patch["hub_ip"] != running["hub_ip"]:
-        running["hub_ip"] = patch["hub_ip"]
-        app["cast"].stop()
-        app["cast"] = CastKeeper(running["hub_ip"], running["hub_url"])
-        app["cast"].start()
+    if "casts" in patch and patch["casts"] != running["casts"]:
+        running["hub_ip"], running["casts"] = saved["hub_ip"], saved["casts"]
+        _sync_casts(app)
     _announce(app, "settings")
     resolved_pc = saved["pc_ip"] if saved["pc_ip"] != "auto" else local_ip(saved["hub_ip"] or "192.168.0.1")
     restart = saved["port"] != running["port"] or resolved_pc != running["pc_ip"]
@@ -413,10 +464,6 @@ async def market_info(req):
     slug = req.match_info["slug"]
     if not market.SLUG.match(slug):
         raise web.HTTPNotFound()
-    if "keyboard" in body:
-        if body["keyboard"] not in KEYBOARDS:
-            errors.append(i18n.t("core.unknown_keyboard_layout"))
-        patch["keyboard"] = body["keyboard"]
     version = market.app_version(req.app["updates"].snapshot())
     url = URL(f"{market.MARKET}/api/v1/extensions/{slug}").with_query({"dashhub": version} if version else {})
     try:
@@ -530,27 +577,35 @@ async def discover_route(_):
 async def cast_route(req):
     body = await req.json()
     app = req.app
-    if body.get("hub_ip") and body["hub_ip"] != app["settings"]["hub_ip"]:
-        if not _ipv4(body["hub_ip"]):
+    ip = body.get("ip") or body.get("hub_ip")
+    if ip and ip not in app["casts"]:
+        if not _ipv4(ip):
             raise web.HTTPBadRequest(text=i18n.t("core.invalid_cast_device_address"))
-        trial = CastKeeper(body["hub_ip"], app["settings"]["hub_url"])
+        trial = CastKeeper(ip, app["settings"]["hub_url"])
         ok = await asyncio.to_thread(trial.recast)
         trial.stop()
         return web.json_response({"ok": ok, "error": trial.last_error})
-    keeper = app["cast"]
-    ok = await asyncio.to_thread(keeper.uncast if body.get("action") == "uncast" else keeper.recast)
-    return web.json_response({"ok": ok, "error": keeper.last_error})
+    keepers = [app["casts"][ip]] if ip else list(app["casts"].values())
+    action = "uncast" if body.get("action") == "uncast" else "recast"
+    done = await asyncio.gather(*(asyncio.to_thread(getattr(k, action)) for k in keepers))
+    return web.json_response({"ok": bool(done) and all(done), "error": next((k.last_error for k in keepers if k.last_error), None)})
 
 
 @routes.get("/api/admin/cast")
 async def cast_status(req):
     app = req.app
-    hub = app["settings"]["hub_ip"]
-    out = {**app["cast"].snapshot(), "hub_ip": hub, "url": app["settings"]["hub_url"],
-           "page": bool(hub) and hub in app["viewers"], "can": access(app["settings"], hub) if hub else "none"}
-    if req.query.get("check") and hub:
-        out["reachable"] = await asyncio.to_thread(reachable, hub)
-    return web.json_response(out, headers={"Cache-Control": "no-store"})
+    check = bool(req.query.get("check"))
+
+    async def screen(cast):
+        keeper = app["casts"][cast["ip"]]
+        out = {**keeper.snapshot(), **cast, "url": keeper.hub_url, "page": cast["ip"] in app["viewers"],
+               "can": access(app["settings"], cast["ip"])}
+        if check:
+            out["reachable"] = await asyncio.to_thread(reachable, cast["ip"])
+        return out
+
+    casts = await asyncio.gather(*(screen(c) for c in app["settings"]["casts"] if c["ip"] in app["casts"]))
+    return web.json_response({"url": app["settings"]["hub_url"], "casts": casts}, headers={"Cache-Control": "no-store"})
 
 
 @routes.get("/api/admin/qr")
@@ -907,8 +962,8 @@ def _listen_stdin(state):
     def handle(command):
         app = state["app"]
         if command in ("recast", "uncast"):
-            keeper = app["cast"]
-            asyncio.get_running_loop().run_in_executor(None, keeper.recast if command == "recast" else keeper.uncast)
+            for keeper in app["casts"].values():
+                asyncio.get_running_loop().run_in_executor(None, getattr(keeper, command))
         elif command.startswith("update "):
             app["updates"].receive(command[7:])
         elif command == "quit":
@@ -938,7 +993,8 @@ def _on_power(app, loop, event):
     if event == "sleep":
         loop.call_soon_threadsafe(app["host"].publish, "power", {"state": "sleep"})
     else:
-        app["cast"].wake.set()
+        for keeper in app["casts"].values():
+            keeper.wake.set()
 
 
 async def _watch_address(app):
@@ -957,7 +1013,8 @@ async def _watch_address(app):
 async def _lifecycle(app):
     await app["host"].start()
     app["automations"].start()
-    app["cast"].start(force=app["recast"])
+    for keeper in app["casts"].values():
+        keeper.start(force=app["recast"])
     power.watch(lambda event: _on_power(app, app["loop"], event))
     watcher = asyncio.create_task(_watch_address(app))
     checker = asyncio.create_task(_extension_updates(app))
@@ -965,7 +1022,8 @@ async def _lifecycle(app):
     watcher.cancel()
     checker.cancel()
     await app["automations"].stop()
-    app["cast"].stop()
+    for keeper in app["casts"].values():
+        keeper.stop()
     await app["host"].stop()
 
 
@@ -982,7 +1040,7 @@ def make_app(settings, managed=False):
     app["updates"] = Updates(managed, lambda version: app["host"].notify(
         "DashHub", i18n.t("core.dashhub_version_is_ready", version=version), i18n.t("core.restart_dashhub_to_install_it")))
     app["automations"] = Automations(app["host"])
-    app["cast"] = CastKeeper(settings["hub_ip"], settings["hub_url"])
+    app["casts"] = _keepers(settings)
     app["stop"] = asyncio.Event()
     app["exit"] = None
     app.add_routes(routes)

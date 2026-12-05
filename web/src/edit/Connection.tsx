@@ -1,25 +1,22 @@
 import { useEffect, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { checkPort, discoverDevices, getNetwork, getSettings, restartAndOpen, saveSettings, type CastDevice, type Network, type Settings, type SettingsView } from "../core/server";
+import { checkPort, getNetwork, getSettings, restartAndOpen, saveSettings, type Network, type Settings, type SettingsView } from "../core/server";
 import { say } from "../core/store";
 import { AccessList, useAccess, WebAddress } from "./Access";
-import { CastStatus } from "./Cast";
+import { CastScreens } from "./Cast";
 import { Select, Switch } from "./ui";
 
 export function Connection({ part }: { part: "general" | "connection" | "access" }) {
   const [view, setView] = useState<SettingsView | null>(null);
   const [net, setNet] = useState<Network | null>(null);
-  const [hub, setHub] = useState("");
   const [port, setPort] = useState("");
   const [portFree, setPortFree] = useState<boolean | null>(null);
-  const [devices, setDevices] = useState<CastDevice[] | null>(null);
-  const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
   const live = useAccess(3000);
 
   useEffect(() => {
-    void getSettings().then((v) => { setView(v); setHub(v.settings.hub_ip); setPort(String(v.settings.port)); });
+    void getSettings().then((v) => { setView(v); setPort(String(v.settings.port)); });
     void getNetwork().then(setNet);
   }, []);
   useEffect(() => {
@@ -39,27 +36,30 @@ export function Connection({ part }: { part: "general" | "connection" | "access"
       return false;
     }
   };
-  const scan = async () => {
-    setScanning(true);
-    try {
-      setDevices((await discoverDevices()).devices);
-    } finally {
-      setScanning(false);
-    }
-  };
   const apply = async () => {
     setBusy(true);
     try {
-      if (await save({ hub_ip: hub.trim(), port: Number(port) })) await restartAndOpen("/edit");
+      if (await save({ port: Number(port) })) await restartAndOpen("/edit");
     } catch (e) {
       say((e as Error).message);
     } finally {
       setBusy(false);
     }
   };
-  const changed = hub.trim() !== s.hub_ip || Number(port) !== s.port || view.restart;
+  const changed = Number(port) !== s.port || view.restart;
   const auto = t("setup.automatic_ip", { ip: net?.detected ?? view.running.pc_ip });
 
+  if (part === "general") return (
+    <div class="fields conn">
+      <div class="field">
+        <span class="label">{t("setup.language")}</span>
+        <Select label={t("setup.language")} value={s.language}
+          options={[
+            { value: "auto", label: t("setup.same_as_the_system_lang", { lang: view.languages[view.system_language] ?? view.system_language }) },
+            ...Object.entries(view.languages).map(([value, label]) => ({ value, label })),
+          ]}
+          onChange={(language) => void save({ language })} />
+      </div>
       <div class="field">
         <span class="label">{t("setup.screen_keyboard")}</span>
         <Select label={t("setup.screen_keyboard")} value={s.keyboard}
@@ -71,17 +71,6 @@ export function Connection({ part }: { part: "general" | "connection" | "access"
           ]}
           onChange={(keyboard) => void save({ keyboard: keyboard as Settings["keyboard"] })} />
         <span class="hint">{t("setup.screen_keyboard_hint")}</span>
-      </div>
-  if (part === "general") return (
-    <div class="fields conn">
-      <div class="field">
-        <span class="label">{t("setup.language")}</span>
-        <Select label={t("setup.language")} value={s.language}
-          options={[
-            { value: "auto", label: t("setup.same_as_the_system_lang", { lang: view.languages[view.system_language] ?? view.system_language }) },
-            ...Object.entries(view.languages).map(([value, label]) => ({ value, label })),
-          ]}
-          onChange={(language) => void save({ language })} />
       </div>
       {view.managed && (
         <div class="field inline">
@@ -106,22 +95,9 @@ export function Connection({ part }: { part: "general" | "connection" | "access"
   return (
     <div class="fields conn">
       <div class="field">
-        <span class="label">{t("setup.cast_diagnosis")}</span>
-        <CastStatus />
-      </div>
-      <div class="field">
-        <label class="label" for="conn-hub">{t("setup.cast_device_address")}</label>
-        <div class="row">
-          <input id="conn-hub" inputMode="decimal" placeholder="192.168.1.20" value={hub} onInput={(e) => setHub(e.currentTarget.value)} />
-          <button type="button" class="btn" disabled={scanning} onClick={() => void scan()}>
-            <Icon name="broadcast" size={16} />{scanning ? t("setup.searching") : t("setup.search")}
-          </button>
-        </div>
-        {devices && (devices.length
-          ? <span class="chips">{devices.map((d) => (
-              <button type="button" key={d.ip} class={`chip${hub === d.ip ? " on" : ""}`} onClick={() => setHub(d.ip)}>{d.name} · {d.ip}</button>
-            ))}</span>
-          : <span class="hint">{t("setup.no_cast_device_found_check_that")}</span>)}
+        <span class="label">{t("setup.cast_screens")}</span>
+        <span class="hint">{t("setup.each_screen_can_follow_the_pc")}</span>
+        <CastScreens settings={s} onSave={save} />
       </div>
       <div class="field">
         <span class="label">{t("setup.this_pcs_address")}</span>

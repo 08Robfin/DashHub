@@ -211,7 +211,7 @@ for bad in ({"format": profiles.FORMAT, "version": 99, "pages": [{}]}, {"hello":
 
 
 async def screens():
-    settings = {"port": 4000, "pc_ip": "192.168.1.10", "hub_ip": "192.168.1.20", "others": "none",
+    settings = {"port": 4000, "pc_ip": "192.168.1.10", "hub_ip": "192.168.1.20", "others": "none", "casts": [{"ip": "192.168.1.20", "name": "", "show": ""}],
                 "clients": [{"ip": "192.168.1.30", "can": "view"}, {"ip": "192.168.1.31", "can": "control"}]}
     middleware = guard(settings)
     app = web.Application()
@@ -242,6 +242,18 @@ async def screens():
 
 
 asyncio.run(screens())
+
+from dashhub.cast import cast_url  # noqa: E402
+
+assert cast_url("http://pc:4000/", "") == "http://pc:4000/"
+assert cast_url("http://pc:4000/", "pages:ab12,cd34") == "http://pc:4000/?pages=ab12,cd34"
+assert cast_url("http://pc:4000/", "profile:p1") == "http://pc:4000/?profile=p1"
+assert cast_url("http://pc:4000/", "other:x") == "http://pc:4000/"
+errors = []
+casts = hub_web._casts([{"ip": "192.168.1.20", "show": "profile:p1"}, {"ip": "192.168.1.20", "name": "Hub", "show": "<script>"},
+                        {"ip": "192.168.1.21", "show": "pages:a,b"}, {"ip": "nope"}], errors)
+assert casts == [{"ip": "192.168.1.20", "name": "Hub", "show": ""}, {"ip": "192.168.1.21", "name": "", "show": "pages:a,b"}]
+assert len(errors) == 1
 
 
 async def program_icon():

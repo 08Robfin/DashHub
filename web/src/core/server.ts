@@ -4,8 +4,10 @@ import { api } from "./store";
 export type Can = "view" | "control";
 export type Others = "none" | Can;
 export type Client = { ip: string; can: Can };
+/** show: "" follows the PC, "profile:<id>" or "pages:<id>,<id>" pins the screen. */
+export type CastScreen = { ip: string; name: string; show: string };
 export type Settings = {
-  hub_ip: string; pc_ip: string; port: number; language: string; keyboard: "auto" | "azerty" | "qwerty" | "qwertz"; onboarded: boolean; autostart: boolean; disabled: string[];
+  hub_ip: string; casts: CastScreen[]; pc_ip: string; port: number; language: string; keyboard: "auto" | "azerty" | "qwerty" | "qwertz"; onboarded: boolean; autostart: boolean; disabled: string[];
   clients: Client[]; others: Others;
 };
 export type AccessState = { refused: string[]; connected: string[] };

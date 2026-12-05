@@ -9,7 +9,7 @@ import { Approval } from "../widgets/Approval";
 import { LinkLayer } from "./Link";
 import { activeProfile, follow, pick } from "../core/profiles";
 import {
-  access, ambient, banner, closeSheet, effectiveProfile, enabledPlugins, openProfile, openSheet, profileChoice, say, shownPages, deck, editing, goToPage, online, pageIndex, sheet, state, toast,
+  access, ambient, banner, pinnedPages, closeSheet, effectiveProfile, enabledPlugins, openProfile, openSheet, profileChoice, say, shownPages, deck, editing, goToPage, online, pageIndex, sheet, state, toast,
   type Deck as DeckConfig, type Page, type Widget,
 } from "../core/store";
 
@@ -343,7 +343,7 @@ export function Deck() {
   return (
     <div class="deck deck-enter">
       <nav class="rail" aria-label={t("editor.pages")}>
-        {(d.profiles?.length ?? 0) > 0 && (
+        {(d.profiles?.length ?? 0) > 0 && !pinnedPages.length && (
           <button type="button" class={`rail-btn rail-profile${profileChoice.value.locked ? " locked" : ""}`}
             aria-label={t("hub.profile_name", { name: profile?.name ?? t("hub.all_pages") })} title={profile?.name ?? t("hub.all_pages")}
             onClick={() => openSheet(ProfileSheet)}>

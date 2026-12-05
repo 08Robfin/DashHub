@@ -48,8 +48,13 @@ function savedChoice(): Choice {
     return START;
   }
 }
+/** What the PC chose for this Cast screen, from the address it opened: one profile or some pages. */
+const pinned = typeof location === "undefined" ? null : new URLSearchParams(location.search);
+const pinnedProfile = pinned?.get("profile");
+export const pinnedPages = pinned?.get("pages")?.split(",") ?? [];
 /** This screen's profile, kept in its own browser: each screen picks its own. */
-export const profileChoice = signal<Choice>(typeof localStorage === "undefined" ? START : savedChoice());
+export const profileChoice = signal<Choice>(pinnedProfile ? { active: pinnedProfile, manual: true, locked: true, follow: false }
+  : typeof localStorage === "undefined" ? START : savedChoice());
 if (typeof localStorage !== "undefined") effect(() => {
   const { active, manual, locked, follow } = profileChoice.value;
   localStorage.setItem(CHOICE_KEY, JSON.stringify({ version: 2, active, manual, locked, follow }));
@@ -63,6 +68,8 @@ export const shownPages = computed(() => {
   if (editing.value) return d.pages;
   const enabled = enabledPlugins.value;
   const pages = d.pages.filter((p) => !p.requires || enabled.has(p.requires));
+  const only = d.pages.filter((p) => pinnedPages.includes(p.id));
+  if (only.length) return only;
   return pagesOf(pages.length ? pages : d.pages, d.profiles ?? [], effectiveProfile.value);
 });
 export function openProfile() {
@@ -132,6 +139,7 @@ export async function loadPlugins() {
   access.value = (data.access as typeof access.value) ?? "control";
   document.documentElement.toggleAttribute("data-view-only", viewOnly);
   setLanguage(data.lang, Object.assign({}, data.strings, ...data.plugins.map((p) => p.strings ?? {})));
+  keyboardLayout.value = data.keyboard ?? "auto";
   const load = async (url: string | null | undefined, from: string) => {
     if (!url || loaded.has(url)) return;
     loaded.add(url);
@@ -139,7 +147,6 @@ export async function loadPlugins() {
     try {
       await import(/* @vite-ignore */ url);
     } catch (e) {
-  keyboardLayout.value = data.keyboard ?? "auto";
       console.error(`${from}: ${url} failed to load`, e);
     }
   };
