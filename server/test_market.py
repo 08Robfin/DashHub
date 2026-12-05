@@ -55,5 +55,10 @@ with tempfile.TemporaryDirectory() as root:
     market.install(files, "counter", root)
     assert sorted(p.name for p in root.iterdir()) == ["counter"]
     assert not (root / "counter" / "stale.txt").exists() and (root / "counter" / "plugin.py").read_text() == "x = 1"
+    assert market.installed_tags(root) == {}
+    market.install(files, "counter", root, tag="v1.2.0")
+    (root / "manual").mkdir()
+    (root / "manual" / market.RELEASE).write_text("[]")
+    assert market.installed_tags(root) == {"counter": "v1.2.0"}
 
 print("market ok")

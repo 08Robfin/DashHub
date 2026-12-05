@@ -294,6 +294,18 @@ function SheetLayer() {
   );
 }
 
+let updatesTold = false;
+
+function useUpdatesBanner() {
+  const list = state.value.extension_updates as { title: string; to: { version: string } }[] | undefined;
+  useEffect(() => {
+    if (updatesTold || !list?.length || banner.value) return;
+    updatesTold = true;
+    const names = list.map((u) => `${u.title} ${u.to.version}`).join(", ");
+    banner.value = { id: "extension-updates", app: "DashHub", title: t("hub.ext_updates_title"), body: t("hub.ext_updates_body", { names }), time: Date.now() / 1000 };
+  }, [list, banner.value]);
+}
+
 export function Deck() {
   const d = deck.value;
   const track = useRef<HTMLDivElement>(null);
@@ -301,6 +313,7 @@ export function Deck() {
   useTheme(d);
   const dim = useIdle(d?.idle.seconds ?? 0, !editing.value, Boolean(d?.idle.wake_only));
   useFollow();
+  useUpdatesBanner();
   const [intro, setIntro] = useState(true);
   useEffect(() => {
     const id = setTimeout(() => setIntro(false), INTRO_MS);

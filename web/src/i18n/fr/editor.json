@@ -237,5 +237,19 @@
   "editor.market_needs_installed": "Installée",
   "editor.market_needs_get": "La récupérer",
   "editor.market_needs_gone": "Plus sur le marketplace",
-  "editor.market_needs_app": "Télécharger l'app"
+  "editor.market_needs_app": "Télécharger l'app",
+  "editor.market_installed_same": "Tu as déjà cette version. L'installer la remet à neuf.",
+  "editor.market_installed_older": "Tu as la version {version}. L'installer la met à jour, tes réglages et tes données restent.",
+  "editor.market_installed_newer": "Tu as la version {version}, plus récente que celle-ci. L'installer te fait revenir en arrière.",
+  "editor.market_update": "Mettre à jour",
+  "editor.market_reinstall": "Réinstaller",
+  "editor.ext_updates_title": "Mises à jour d'extensions",
+  "editor.ext_updates_intro": "Ces extensions ont une nouvelle version sur la boutique.",
+  "editor.ext_updates_versions": "{from} → {to}",
+  "editor.ext_updates_disclaimer": "Leurs auteurs les écrivent et les maintiennent, pas DashHub. DashHub ne relit pas leur code et n'est pas responsable de ce que la mise à jour change. Lis les notes de version avant de mettre à jour.",
+  "editor.ext_updates_later": "Plus tard",
+  "editor.ext_updates_update_all": "Tout mettre à jour",
+  "editor.ext_updates_updating": "Mise à jour…",
+  "editor.ext_updates_done": "C'est fait. Redémarre DashHub pour charger les nouvelles versions.",
+  "editor.ext_updates_failed": "La mise à jour a échoué pour {names}."
 }

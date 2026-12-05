@@ -10,6 +10,7 @@ It's a React Router app rendered on the server, with PostgreSQL through Drizzle.
 - **Versions come from Git tags.** Every 30 minutes the server reads each repository's tags. A tag that looks like a version (`v1.2.0`, `1.2.0`) and holds a valid `dashhub.json` at the root becomes a version. Later tags appear without another review. Deleting a tag removes the version.
 - **Compatibility.** `dashhub.json` says which DashHub version the extension was built on. The site compares it with the list of breaking API changes in `docs/plugin-api-breaks.json` (read from the main branch on GitHub) and warns people when the latest version won't run on their DashHub, pointing them at the newest one that will.
 - **Install.** The Install button opens `dashhub://install/<name>`. The desktop app reads `/api/v1/extensions/<name>` and downloads the tag from `/api/v1/extensions/<name>/download/<tag>`, which counts the download and redirects to the GitHub or GitLab zip.
+- **Updates.** The app records the tag it installed. At startup it asks `/api/v1/updates?dashhub=<version>&have=<name>@<tag>,...` which extensions have a newer release that fits its DashHub version, then offers them in the editor and on the cast screens.
 - **Built-in extensions** (`server/builtin.json`) are listed so people can find them, and are marked as included with DashHub.
 
 ## Deploy on Coolify

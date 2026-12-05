@@ -428,8 +428,29 @@ async def market_info(req):
     for dep in info.get("dependencies") or []:
         if dep.get("kind") == "extension":
             dep["installed"] = isinstance(dep.get("slug"), str) and dep["slug"] in plugins
-    return web.json_response({**info, "app_version": version, "builtin": builtin, "installed": slug in plugins},
-                             headers={"Cache-Control": "no-store"})
+    installed_tag = (await asyncio.to_thread(market.installed_tags)).get(slug)
+    return web.json_response({**info, "app_version": version, "builtin": builtin, "installed": slug in plugins,
+                              "installed_tag": installed_tag}, headers={"Cache-Control": "no-store"})
+
+
+async def _extension_updates(app):
+    host = app["host"]
+    await asyncio.sleep(10)
+    while True:
+        have = await asyncio.to_thread(market.installed_tags)
+        version = market.app_version(app["updates"].snapshot())
+        query = {"have": ",".join(f"{slug}@{tag}" for slug, tag in have.items()), **({"dashhub": version} if version else {})}
+        try:
+            if have:
+                async with host.http.get(URL(f"{market.MARKET}/api/v1/updates").with_query(query)) as res:
+                    res.raise_for_status()
+                    found = (await res.json()).get("updates")
+                if isinstance(found, list):
+                    host.set_state("extension_updates", [u for u in found if isinstance(u, dict) and u.get("slug") in have
+                                                         and isinstance(u.get("to"), dict) and isinstance(u["to"].get("tag"), str)])
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, AttributeError):
+            pass
+        await asyncio.sleep(6 * 3600)
 
 
 async def _download(url):
@@ -465,7 +486,9 @@ async def market_install(req):
             raise market.Refused("bad_release")
         url = URL(f"{market.MARKET}/api/v1/extensions/{slug}/download/{quote(tag, safe='')}", encoded=True)
         files = market.unpack(await _download(url), slug)
-        await asyncio.to_thread(market.install, files, slug)
+        await asyncio.to_thread(market.install, files, slug, tag=tag)
+        host = _host(req)
+        host.set_state("extension_updates", [u for u in host.state.get("extension_updates") or [] if u["slug"] != slug])
     except market.Refused as e:
         return web.json_response({"error": str(e)}, status=400)
     except (ValueError, AttributeError):
@@ -933,8 +956,10 @@ async def _lifecycle(app):
     app["cast"].start(force=app["recast"])
     power.watch(lambda event: _on_power(app, app["loop"], event))
     watcher = asyncio.create_task(_watch_address(app))
+    checker = asyncio.create_task(_extension_updates(app))
     yield
     watcher.cancel()
+    checker.cancel()
     await app["automations"].stop()
     app["cast"].stop()
     await app["host"].stop()

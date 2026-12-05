@@ -237,5 +237,19 @@
   "editor.market_needs_installed": "Installed",
   "editor.market_needs_get": "Get it",
   "editor.market_needs_gone": "No longer on the marketplace",
-  "editor.market_needs_app": "Get the app"
+  "editor.market_needs_app": "Get the app",
+  "editor.market_installed_same": "You already have this version. Installing it again gives you a fresh copy.",
+  "editor.market_installed_older": "You have version {version}. Installing updates it, and your settings and data stay.",
+  "editor.market_installed_newer": "You have version {version}, which is newer than this one. Installing this one takes you back.",
+  "editor.market_update": "Update",
+  "editor.market_reinstall": "Reinstall",
+  "editor.ext_updates_title": "Extension updates",
+  "editor.ext_updates_intro": "These extensions have a new version on the marketplace.",
+  "editor.ext_updates_versions": "{from} → {to}",
+  "editor.ext_updates_disclaimer": "Their authors write and maintain them, not DashHub. DashHub doesn't review their code and isn't responsible for what an update changes. Read the release notes before you update.",
+  "editor.ext_updates_later": "Later",
+  "editor.ext_updates_update_all": "Update all",
+  "editor.ext_updates_updating": "Updating…",
+  "editor.ext_updates_done": "Done. Restart DashHub to load the new versions.",
+  "editor.ext_updates_failed": "These couldn't be updated: {names}."
 }

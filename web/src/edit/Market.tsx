@@ -9,7 +9,7 @@ type Release = { tag: string; version: string; dashhub: string; published_at: st
 type Info = {
   slug: string; title: string; summary: string; author: { name: string }; url: string; repo: string;
   latest: Release | null; recommended: Release | null; compatible: boolean; releases: Release[];
-  app_version: string; builtin: boolean; installed: boolean;
+  app_version: string; builtin: boolean; installed: boolean; installed_tag?: string | null;
   blocked?: { reason: string } | null; notice?: { level: "info" | "warning" | "danger"; text: string } | null;
   dependencies?: Dependency[];
 };
@@ -61,6 +61,12 @@ export function Market({ initial }: { initial?: string }) {
   };
 
   const chosen = info?.releases.find((r) => r.tag === tag);
+  const have = info?.installed_tag;
+  const haveAt = info?.releases.findIndex((r) => r.tag === have) ?? -1;
+  const chosenAt = info?.releases.findIndex((r) => r.tag === tag) ?? -1;
+  const haveVersion = info?.releases[haveAt]?.version ?? have?.replace(/^v/, "");
+  const already = !info?.installed && !have ? "" : !have ? "editor.market_installed_already"
+    : have === tag ? "editor.market_installed_same" : haveAt !== -1 && haveAt < chosenAt ? "editor.market_installed_newer" : "editor.market_installed_older";
   const choices = info && !info.compatible && info.latest
     ? [info.recommended, info.latest].filter((r, i, all): r is Release => !!r && all.findIndex((x) => x?.tag === r.tag) === i) : [];
 
@@ -139,11 +145,12 @@ export function Market({ initial }: { initial?: string }) {
                   </div>
                 ) : null}
                 {chosen && <p class="hint">{t("editor.market_release", { version: chosen.version, dashhub: chosen.dashhub })}</p>}
-                {info.installed && <p class="hint">{t("editor.market_installed_already")}</p>}
+                {already && <p class="hint">{t(already, { version: haveVersion ?? "" })}</p>}
                 <div class="row end">
                   <button type="button" class="btn" onClick={() => { setInfo(null); setQuery(""); setError(""); }}>{t("editor.market_cancel")}</button>
                   <button type="button" class="btn primary" disabled={!tag || state === "installing"} onClick={install}>
-                    {state === "installing" ? t("editor.market_installing") : t("editor.market_install")}
+                    {t(state === "installing" ? "editor.market_installing" : already === "editor.market_installed_older" ? "editor.market_update"
+                      : already === "editor.market_installed_same" ? "editor.market_reinstall" : "editor.market_install")}
                   </button>
                 </div>
               </>

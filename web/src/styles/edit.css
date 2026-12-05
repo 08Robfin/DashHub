@@ -2405,6 +2405,19 @@ input.auto-name {
   gap: 12px;
 }
 
+.ext-updates {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ext-updates li {
+  display: grid;
+  gap: 2px;
+}
+
 /* Automation studio */
 
 .studio {

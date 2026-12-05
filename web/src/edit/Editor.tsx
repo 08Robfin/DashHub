@@ -18,6 +18,7 @@ import {
 } from "./model";
 import { ColorPop, Modal, Switch, Track } from "./ui";
 import { Updates } from "./Updates";
+import { ExtensionUpdates } from "./ExtensionUpdates";
 
 const HUB = { w: 1024, h: 600 };
 const SIZES: [number, number][] = [[1, 4], [2, 2], [4, 2], [2, 4], [4, 4], [8, 4], [2, 6]];
@@ -457,6 +458,7 @@ export function Editor() {
       {dialog.value === "settings" && (
         <Modal title={t("editor.settings")} wide onClose={() => (dialog.value = null)}><SettingsBody /></Modal>
       )}
+      {!dialog.value && !install && <ExtensionUpdates />}
       <div class={`toast${toast.value ? " show" : ""}`} role="status">{toast.value}</div>
     </div>
   );

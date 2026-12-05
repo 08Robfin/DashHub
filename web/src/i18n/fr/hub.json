@@ -154,5 +154,7 @@
   "hub.reload_help": "0 pour ne jamais recharger.",
   "hub.touch_the_page": "Toucher et faire défiler la page",
   "hub.no_web_page": "Pas encore de page",
-  "hub.add_an_address_in_the_editor": "Ajoute une adresse dans l'éditeur."
+  "hub.add_an_address_in_the_editor": "Ajoute une adresse dans l'éditeur.",
+  "hub.ext_updates_title": "Extensions à mettre à jour",
+  "hub.ext_updates_body": "{names}. Ouvre l'éditeur sur ton PC pour les mettre à jour."
 }

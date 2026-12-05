@@ -154,5 +154,7 @@
   "hub.reload_help": "0 never reloads the page.",
   "hub.touch_the_page": "Touch and scroll the page",
   "hub.no_web_page": "No page yet",
-  "hub.add_an_address_in_the_editor": "Add an address in the editor."
+  "hub.add_an_address_in_the_editor": "Add an address in the editor.",
+  "hub.ext_updates_title": "Extension updates",
+  "hub.ext_updates_body": "{names}. Open the editor on your PC to update them."
 }

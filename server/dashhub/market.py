@@ -17,6 +17,7 @@ HOSTS = {"codeload.github.com", "gitlab.com", "github.com"}
 MAX_ZIP = 20_000_000
 MAX_FILES = 2000
 MAX_UNPACKED = 80_000_000
+RELEASE = ".dashhub-release.json"
 
 
 class Refused(Exception):
@@ -65,7 +66,19 @@ def unpack(data, slug):
     return files
 
 
-def install(files, slug, root=USER_PLUGINS):
+def installed_tags(root=USER_PLUGINS):
+    tags = {}
+    for folder in sorted(root.iterdir()) if root.exists() else ():
+        record = read_json(folder / RELEASE, {}) if SLUG.match(folder.name) else {}
+        tag = record.get("tag") if isinstance(record, dict) else None
+        if isinstance(tag, str) and TAG.match(tag):
+            tags[folder.name] = tag
+    return tags
+
+
+def install(files, slug, root=USER_PLUGINS, tag=None):
+    if tag:
+        files = {**files, RELEASE: json.dumps({"tag": tag}).encode()}
     root.mkdir(parents=True, exist_ok=True)
     temp = Path(tempfile.mkdtemp(prefix=f".{slug}-", dir=root))
     try:
