@@ -89,7 +89,8 @@ y:8 [           ][          ][ btn 4×2 ][ btn 2×2 ][ btn 3×2 ]
 |---|---|---|
 | `button` | 2 × 2 | `label`, `icon`, `iconOn`, `iconSize` (s, m, l, fill), `bg`, `bgOn`, `actions`, `holdActions`, `doubleActions`, `rules`, `cycle` |
 | `slider` | 2 × 6 | `control` (see controls below), `label`, `icon`, `design` (fill, glass, rail, seg), `direction` (auto, v, h), `showValue` |
-| `clock` | 4 × 2 | `seconds`, `date`, `hours` (24, 12) |
+| `clock` | 4 × 2 | `design` (digital, analog, hour, words, binary), `zone` (an IANA time zone such as `Asia/Tokyo`, empty for local time), `label`, `seconds`, `date`, `hours` (24, 12) |
+| `worldclock` | 4 × 4 | `zones` (a list of IANA time zones), `hours` (24, 12) |
 | `timer` | 4 × 2 | `label`, `mode` (down, up), `minutes` |
 | `value` | 2 × 2 | `label`, `icon`, `text` (with variables, `{system.cpu} %`), `fit` |
 | `gauge` | 4 × 2 | `label`, `path`, `max`, `unit`, `alert` |

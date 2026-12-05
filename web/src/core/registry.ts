@@ -9,6 +9,7 @@ import { keyboard, TextField } from "./keyboard";
 import { numpad } from "./numpad";
 import { lookup, render, resolve, test } from "./logic";
 import { choices, DEFAULT_METRICS } from "../widgets/measures";
+import { ZONES } from "../widgets/clocks";
 import { ambient, closeSheet, deck, editing, goToPage, now, openSheet, playSound, plugins, send, state, type Field, type Notif, type Widget, type WidgetMeta } from "./store";
 
 export type WidgetProps = { w: Widget };
@@ -92,8 +93,19 @@ export const CORE_WIDGETS: WidgetMeta[] = [
   {
     type: "clock", label: "hub.clock", icon: "clock", w: 4, h: 2,
     fields: [
+      variant("design", "hub.style", [["digital", "hub.clock_digital"], ["analog", "hub.clock_analog"], ["hour", "hub.clock_hour"],
+        ["words", "hub.clock_words"], ["binary", "hub.clock_binary"]], "digital"),
+      choice("zone", "hub.time_zone", [["", "hub.local_time"], ...ZONES], ""),
+      text("label", "hub.place_name", { help: "hub.place_name_help" }),
       bool("seconds", "hub.show_seconds", false),
       bool("date", "hub.show_date", true),
+      choice("hours", "hub.format", [["24", "hub.24_hour"], ["12", "hub.12_hour"]], "24"),
+    ],
+  },
+  {
+    type: "worldclock", label: "hub.world_clock", icon: "globe", w: 4, h: 4,
+    fields: [
+      { key: "zones", label: "hub.cities", kind: "multi", choices: ZONES, default: ["Europe/London", "America/New_York", "Asia/Tokyo"] },
       choice("hours", "hub.format", [["24", "hub.24_hour"], ["12", "hub.12_hour"]], "24"),
     ],
   },

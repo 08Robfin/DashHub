@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { locale, t } from "../core/i18n";
+import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { lookup, render, resolve, test, testAll } from "../core/logic";
 import { registerWidget, type WidgetProps } from "../core/registry";
@@ -8,6 +8,7 @@ import { numpad } from "../core/numpad";
 import { actionMeta, api, controlMeta, editing, playSound, say, send, state, type Rule } from "../core/store";
 import { keyLabels, LABEL_SIZES } from "./labels";
 import { chosen, DEFAULT_METRICS } from "./measures";
+import { inWords, wallTime, ZONES, zoneOk } from "./clocks";
 import { ringPlan } from "./ringPlan";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -293,25 +294,119 @@ function Slider({ w }: WidgetProps) {
   );
 }
 
-function Clock({ w }: WidgetProps) {
+function useNow(fast: boolean) {
   const [now, setNow] = useState(new Date());
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), w.seconds ? 1000 : 5000);
+    const id = setInterval(() => setNow(new Date()), fast ? 1000 : 5000);
     return () => clearInterval(id);
-  }, [w.seconds]);
-  const time = now.toLocaleTimeString(locale(), {
-    hour: "2-digit", minute: "2-digit", second: w.seconds ? "2-digit" : undefined, hour12: w.hours === "12",
-  });
+  }, [fast]);
+  return now;
+}
+
+const cityOf = (zone: string) => t(ZONES.find(([z]) => z === zone)?.[1] ?? zone.split("/").pop()!.replace(/_/g, " "));
+
+function Clock({ w }: WidgetProps) {
+  const design = w.design || "digital";
+  const now = useNow(Boolean(w.seconds) && ["digital", "analog", "binary"].includes(design));
+  const zone = zoneOk(w.zone);
+  const wall = wallTime(now, zone);
+  const h12 = w.hours === "12";
+  const time = now.toLocaleTimeString(locale(), { timeZone: zone, hour: "2-digit", minute: "2-digit", second: w.seconds ? "2-digit" : undefined, hour12: h12 });
+  const date = (long: boolean) => now.toLocaleDateString(locale(), { timeZone: zone, weekday: long ? "long" : "short", day: "numeric", month: long ? "long" : "short" });
+  const place = w.label || (zone ? cityOf(zone) : "");
+  const foot = (place || w.date !== false) && (
+    <span class="clock-date">
+      {place && <b>{place}</b>}
+      {w.date !== false && <span><span class="long">{date(true)}</span><span class="short">{date(false)}</span></span>}
+    </span>
+  );
+
+  if (design === "analog") {
+    return (
+      <div class="clock analog">
+        <svg class="dial" viewBox="-50 -50 100 100" role="img" aria-label={time}>
+          <circle class="dial-face" r="48" />
+          {Array.from({ length: 12 }, (_, i) => <line key={i} class={i % 3 ? "tick" : "tick major"} y1={-43} y2={i % 3 ? -39 : -35} transform={`rotate(${i * 30})`} />)}
+          <line class="hand hour" y1="5" y2="-23" transform={`rotate(${(wall.h % 12) * 30 + wall.m / 2})`} />
+          <line class="hand minute" y1="7" y2="-36" transform={`rotate(${wall.m * 6 + wall.s / 10})`} />
+          {w.seconds && <line class="hand second" y1="9" y2="-40" transform={`rotate(${wall.s * 6})`} />}
+          <circle class="pin" r="2.6" />
+        </svg>
+        {foot}
+      </div>
+    );
+  }
+  if (design === "hour") {
+    const hour = now.toLocaleTimeString(locale(), { timeZone: zone, hour: "numeric", hour12: h12 });
+    return (
+      <div class="clock hour">
+        <span class="clock-time" aria-label={time}><span aria-hidden="true">{hour}</span></span>
+        <span class="clock-bar" aria-hidden="true"><i style={{ width: `${(wall.m / 60) * 100}%` }} /></span>
+        {foot}
+      </div>
+    );
+  }
+  if (design === "words") {
+    const [lead, said] = inWords(wall.h, wall.m, lang.value);
+    return (
+      <div class="clock words">
+        <span class="clock-lead">{lead}</span>
+        <span class="clock-words">{said}</span>
+        {foot}
+      </div>
+    );
+  }
+  if (design === "binary") {
+    const digits = [two(h12 ? wall.h % 12 || 12 : wall.h), two(wall.m), ...(w.seconds ? [two(wall.s)] : [])].join("");
+    return (
+      <div class="clock binary">
+        <span class="bits" role="img" aria-label={time}>
+          {[...digits].map((d, i) => (
+            <span key={i} class="bit-col">
+              {[8, 4, 2, 1].map((b) => <i key={b} class={Number(d) & b ? "on" : undefined} />)}
+              <small>{d}</small>
+            </span>
+          ))}
+        </span>
+        {foot}
+      </div>
+    );
+  }
   const parts = time.split(":");
-  const date = (long: boolean) => now.toLocaleDateString(locale(), { weekday: long ? "long" : "short", day: "numeric", month: long ? "long" : "short" });
   return (
     <div class={`clock${w.seconds ? " secs" : ""}`}>
       <span class="clock-time" aria-label={time}>
         {parts.map((part, i) => <span key={i} class="clock-part" aria-hidden="true">{i > 0 && <i>:</i>}{part}</span>)}
       </span>
-      {w.date !== false && (
-        <span class="clock-date"><span class="long">{date(true)}</span><span class="short">{date(false)}</span></span>
-      )}
+      {foot}
+    </div>
+  );
+}
+
+function WorldClock({ w }: WidgetProps) {
+  const now = useNow(false);
+  const here = wallTime(now);
+  const zones = (Array.isArray(w.zones) ? w.zones : []).map(zoneOk).filter((z): z is string => Boolean(z));
+  if (!zones.length) return <Empty icon="globe" title={t("hub.no_city_yet")} hint={t("hub.pick_cities_in_the_settings")} />;
+  return (
+    <div class="world" style={{ "--n": zones.length }}>
+      {zones.map((zone) => {
+        const at = wallTime(now, zone);
+        const days = Math.floor(at.minutes / 1440) - Math.floor(here.minutes / 1440);
+        const gap = at.minutes - here.minutes;
+        const shift = gap ? `${gap > 0 ? "+" : "-"}${Math.floor(Math.abs(gap) / 60)}${Math.abs(gap) % 60 ? `:${two(Math.abs(gap) % 60)}` : ""} h` : "";
+        const night = at.h < 7 || at.h >= 20;
+        return (
+          <div key={zone} class={`world-row${night ? " night" : ""}`}>
+            <Icon name={night ? "moon" : "sun"} size={18} />
+            <span class="world-city">
+              {cityOf(zone)}
+              <small>{[days ? t(days > 0 ? "hub.tomorrow" : "hub.yesterday") : "", shift].filter(Boolean).join(", ")}</small>
+            </span>
+            <span class="world-time">{now.toLocaleTimeString(locale(), { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: w.hours === "12" })}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -658,6 +753,7 @@ function Rings({ w }: WidgetProps) {
 registerWidget("button", Button);
 registerWidget("slider", Slider);
 registerWidget("clock", Clock);
+registerWidget("worldclock", WorldClock);
 registerWidget("timer", Timer);
 registerWidget("pomodoro", Pomodoro);
 registerWidget("value", Value);

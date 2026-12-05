@@ -28,7 +28,12 @@ function useCategories(): Category[] {
     const essentials = t("editor.essentials");
     const core: Category = {
       id: "core", name: essentials, icon: "grid",
-      items: CORE_WIDGETS.map((m) => ({ key: m.type, label: t(m.label), icon: m.icon, hint: `${units(m.w)} × ${units(m.h)}`, base: newWidget(m.type)!, from: essentials })),
+      items: CORE_WIDGETS.flatMap((m) => {
+        const item = { key: m.type, label: t(m.label), icon: m.icon, hint: `${units(m.w)} × ${units(m.h)}`, base: newWidget(m.type)!, from: essentials };
+        // Each clock style gets its own entry so the styles show up with a live preview.
+        const styles = m.type === "clock" ? m.fields.find((f) => f.key === "design")!.choices!.slice(1) : [];
+        return [item, ...styles.map(([v, name]) => ({ ...item, key: `clock:${v}`, label: `${item.label} (${t(name).split(":")[0].toLowerCase()})`, base: { ...item.base, design: v } }))];
+      }),
     };
     const groups = new Map<string, PluginInfo[]>();
     for (const p of plugins.value) if (p.enabled) groups.set(p.category, [...(groups.get(p.category) ?? []), p]);
