@@ -31,6 +31,7 @@ def vs(user, **voice):
 async def main():
     host = Host()
     plugin = discord.Discord(host, HERE)
+    plugin.lobbies, plugin.lobby_at = set(), 0
     rpc = plugin.rpc = discord.Rpc(Path(tempfile.mkdtemp()) / "t.json", None, plugin._changed, lambda *_: None)
     rpc.transport = True
     rpc.state.update(status="ready", user="Me", user_id=ME["id"])
@@ -39,6 +40,10 @@ async def main():
 
     async def cmd(name, args=None, evt=None, timeout=15):
         calls.append((name, (args or {}).get("channel_id"), evt))
+        if name == "GET_CHANNELS":
+            return {"channels": [{"id": "v1", "name": "Squad", "type": 2}, {"id": "t1", "name": "chat", "type": 0}, {"id": "v2", "name": "AFK", "type": 2}]}
+        if name == "GET_CHANNEL":
+            return {"voice_states": [vs(ANA)] if args["channel_id"] == "v1" else []}
         return chan.get("now") if name == "GET_SELECTED_VOICE_CHANNEL" else {}
     rpc.cmd = cmd
     pub = lambda: host.state["discord"]
@@ -85,6 +90,15 @@ async def main():
     assert names() == ["Bob"]
     rpc._event("VOICE_STATE_CREATE", vs(ANA))
     assert names() == ["Bob", "ana"]
+
+    host.deck = {"pages": [{"widgets": [{"type": "discord.lobby", "guild": "9"}]}]}
+    await plugin.poll()
+    rooms = host.state["discord_lobby"]["9"]
+    assert [(r["name"], [m["name"] for m in r["members"]]) for r in rooms] == [("Squad", ["ana"]), ("AFK", [])], rooms
+    assert pub()["channel_id"] == "g"
+    calls.clear()
+    await plugin.poll()
+    assert not any(c[0] == "GET_CHANNELS" for c in calls), "lobby refreshed before its interval"
 
     chan["now"] = None
     await rpc._channel()

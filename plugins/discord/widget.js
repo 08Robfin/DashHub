@@ -11,7 +11,7 @@ const MESSAGES = {
 const empty = ([title, hint]) => html`<${Empty} icon="discord" title=${t(title)} hint=${hint && t(hint)} />`;
 
 function Avatar({ m, size = 32 }) {
-  const style = { width: `${size}px`, height: `${size}px` };
+  const style = size ? { width: `${size}px`, height: `${size}px` } : null;
   return m.avatar
     ? html`<img class="dv-avatar" style=${style} src=${m.avatar} alt="" />`
     : html`<span class="dv-avatar dv-initial" style=${style}>${(m.name || "?").slice(0, 1).toUpperCase()}</span>`;
@@ -75,23 +75,55 @@ function MemberSheet({ w, id }) {
     </div>`;
 }
 
+const quiet = (m) => m.mute || m.deaf || m.local_mute;
+
+const Status = ({ m, size = 18 }) => html`
+  ${m.local_mute ? html`<${Icon} name="volume-off" size=${size} />` : null}
+  ${m.deaf ? html`<${Icon} name="headphones-off" size=${size} />` : m.mute ? html`<${Icon} name="mic-off" size=${size} />` : null}`;
+
+const badge = (m) => (m.deaf ? "headphones-off" : m.mute ? "mic-off" : m.local_mute ? "volume-off" : null);
+
+function Face({ m, size, onClick }) {
+  return html`
+    <button class=${`dv-face${m.speaking ? " speaking" : ""}${quiet(m) ? " quiet" : ""}`} aria-label=${m.name} onClick=${onClick}>
+      <${Avatar} m=${m} size=${size} />
+    </button>`;
+}
+
+function Spotlight({ d, open }) {
+  const last = hooks.useRef(null);
+  const talking = d.members.find((m) => m.speaking);
+  if (talking) last.current = talking.id;
+  const star = talking ?? d.members.find((m) => m.id === last.current) ?? d.members[0];
+  if (!star) return null;
+  const others = d.members.filter((m) => m !== star);
+  return html`
+    <div class="dv dv-spot">
+      <button class=${`dv-star${star.speaking ? " speaking" : ""}`} onClick=${() => open(star)}>
+        <${Avatar} m=${star} size=${0} />
+        <span class="dv-star-text">
+          <span class="dv-star-name">${star.name}</span>
+          <span class="dv-star-state"><${Status} m=${star} size=${16} /><span>${d.channel}</span></span>
+        </span>
+      </button>
+      ${others.length > 0 && html`
+        <div class="dv-row">${others.map((m) => html`<${Face} key=${m.id} m=${m} size=${36} onClick=${() => open(m)} />`)}</div>`}
+    </div>`;
+}
+
 function Voice({ w }) {
   const d = state.value.discord ?? { status: "connecting", members: [] };
   if (d.status !== "ready") return empty(MESSAGES[d.status] ?? MESSAGES.error);
   if (!d.channel) return empty(["discord.not_in_a_voice_channel", "discord.join_a_channel_and_it_will"]);
   const open = (m) => !editing.value && openSheet(MemberSheet, { w, id: m.id });
-  if (w.compact) {
-    return html`
-      <div class="dv dv-compact">
-        ${d.members.map((m) => html`
-          <button key=${m.id} class=${`dv-face${m.speaking ? " speaking" : ""}${m.mute || m.deaf || m.local_mute ? " quiet" : ""}`}
-            aria-label=${m.name} onClick=${() => open(m)}>
-            <${Avatar} m=${m} size=${44} />
-          </button>`)}
-      </div>`;
+  const design = w.design || (w.compact ? "faces" : "list");
+  if (design === "spotlight") return html`<${Spotlight} d=${d} open=${open} />`;
+  if (design === "faces") {
+    return html`<div class="dv dv-compact">${d.members.map((m) => html`<${Face} key=${m.id} m=${m} size=${44} onClick=${() => open(m)} />`)}</div>`;
   }
+  const grid = design === "grid";
   return html`
-    <div class="dv">
+    <div class=${`dv dv-design-${design}`}>
       <div class="dv-head">
         <${Icon} name="volume" size=${18} />
         <span class="dv-name">${d.channel}</span>
@@ -100,11 +132,12 @@ function Voice({ w }) {
       <ul class="dv-list">
         ${d.members.map((m) => html`
           <li key=${m.id}>
-            <button class=${`dv-member${m.speaking ? " speaking" : ""}`} onClick=${() => open(m)}>
-              <${Avatar} m=${m} />
+            <button class=${`dv-member${m.speaking ? " speaking" : ""}${quiet(m) ? " quiet" : ""}`} onClick=${() => open(m)}>
+              ${grid
+                ? html`<span class="dv-pic"><${Avatar} m=${m} size=${0} />${badge(m) && html`<span class="dv-badge"><${Icon} name=${badge(m)} size=${14} /></span>`}</span>`
+                : html`<${Avatar} m=${m} />`}
               <span class="dv-who">${m.name}</span>
-              ${m.local_mute ? html`<${Icon} name="volume-off" size=${18} />` : null}
-              ${m.deaf ? html`<${Icon} name="headphones-off" size=${18} />` : m.mute ? html`<${Icon} name="mic-off" size=${18} />` : null}
+              ${!grid && html`<span class="dv-icons"><${Status} m=${m} /></span>`}
             </button>
           </li>`)}
       </ul>
@@ -148,28 +181,69 @@ function Attachments({ m }) {
       </div>`)}`;
 }
 
-function Page({ chat, media }) {
+const MINUTES = 5 * 60 * 1000;
+const follows = (m, prev) => prev && prev.author === m.author && new Date(m.time) - new Date(prev.time) < MINUTES;
+
+function Message({ m, prev, design, media }) {
+  const extra = media && html`<div class="dc-extra"><${Attachments} m=${m} /></div>`;
+  if (design === "compact") {
+    return html`
+      <li class="dc-msg dc-line">
+        <span class="dc-time">${hour(m.time)}</span>
+        <span class="dc-text"><b class="dc-author">${m.author}</b> ${m.text}</span>
+        ${extra}
+      </li>`;
+  }
+  if (design === "cozy") {
+    const same = follows(m, prev);
+    return html`
+      <li class=${`dc-msg dc-cozy${same ? " same" : ""}`}>
+        ${same ? html`<span />` : html`<${Avatar} m=${{ avatar: m.avatar, name: m.author }} size=${36} />`}
+        <div class="dc-body">
+          ${!same && html`<div class="dc-meta"><span class="dc-author">${m.author}</span><span class="dc-time">${hour(m.time)}</span></div>`}
+          ${m.text && html`<span class="dc-text">${m.text}</span>`}
+          ${extra}
+        </div>
+      </li>`;
+  }
+  return html`
+    <li class="dc-msg">
+      <span class="dc-author">${m.author}</span>
+      <span class="dc-time">${hour(m.time)}</span>
+      ${m.text && html`<span class="dc-text">${m.text}</span>`}
+      ${extra}
+    </li>`;
+}
+
+function Latest({ m, media }) {
+  return html`
+    <div class="dc-latest">
+      <div class="dc-meta">
+        <${Avatar} m=${{ avatar: m.avatar, name: m.author }} size=${28} />
+        <span class="dc-author">${m.author}</span>
+        <span class="dc-time">${hour(m.time)}</span>
+      </div>
+      ${m.text && html`<p class="dc-big">${m.text}</p>`}
+      ${media && html`<div class="dc-extra"><${Attachments} m=${m} /></div>`}
+    </div>`;
+}
+
+function Page({ chat, media, design }) {
   const list = hooks.useRef(null);
   const count = chat?.messages?.length ?? 0;
   hooks.useEffect(() => {
     if (list.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [count]);
-  return html`
-    <div class="dc-page">
-      ${!chat
-        ? html`<p class="dc-none">${t("discord.loading_channel")}</p>`
-        : count
-          ? html`<ul class="dc-list" ref=${list}>
-              ${chat.messages.map((m) => html`
-                <li key=${m.id} class="dc-msg">
-                  <span class="dc-author">${m.author}</span>
-                  <span class="dc-time">${hour(m.time)}</span>
-                  ${m.text && html`<span class="dc-text">${m.text}</span>`}
-                  ${media && html`<div class="dc-extra"><${Attachments} m=${m} /></div>`}
-                </li>`)}
-            </ul>`
-          : html`<p class="dc-none">${t("discord.no_recent_messages_in_this_channel")}</p>`}
-    </div>`;
+  }, [count, design]);
+  const body = !chat
+    ? html`<p class="dc-none">${t("discord.loading_channel")}</p>`
+    : !count
+      ? html`<p class="dc-none">${t("discord.no_recent_messages_in_this_channel")}</p>`
+      : design === "latest"
+        ? html`<${Latest} m=${chat.messages[count - 1]} media=${media} />`
+        : html`<ul class="dc-list" ref=${list}>
+            ${chat.messages.map((m, i) => html`<${Message} key=${m.id} m=${m} prev=${chat.messages[i - 1]} design=${design} media=${media} />`)}
+          </ul>`;
+  return html`<div class="dc-page">${body}</div>`;
 }
 
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -221,10 +295,66 @@ function Channel({ w }) {
           </button>`)}
       </div>
       <div class=${`dc-track${many ? "" : " one"}`} ref=${track} onScroll=${seen} data-noswipe=${many ? "" : null}>
-        ${followed.map((c) => html`<${Page} key=${c.value} chat=${chats[c.value]} media=${w.media !== false} />`)}
+        ${followed.map((c) => html`<${Page} key=${c.value} chat=${chats[c.value]} media=${w.media !== false} design=${w.design || "list"} />`)}
       </div>
     </div>`;
 }
 
+const Stack = ({ members, max = 4 }) => html`
+  <span class="dx-stack">
+    ${members.slice(0, max).map((m) => html`<span key=${m.id} class=${`dx-dot${m.speaking ? " speaking" : ""}`}><${Avatar} m=${m} size=${0} /></span>`)}
+    ${members.length > max && html`<span class="dx-dot dx-more">+${members.length - max}</span>`}
+  </span>`;
+
+function Controls({ w }) {
+  const d = state.value.discord ?? { status: "connecting", members: [] };
+  if (d.status !== "ready") return empty(MESSAGES[d.status] ?? MESSAGES.error);
+  const go = (what) => !editing.value && run(w, what);
+  const Key = ({ on, icon, label, what }) => html`
+    <button class=${`dk-key${on ? " on" : ""}`} aria-pressed=${on === undefined ? null : on} onClick=${() => go(what)}>
+      <${Icon} name=${icon} size=${26} /><span>${label}</span>
+    </button>`;
+  return html`
+    <div class="dk">
+      <div class="dk-head">
+        <span class="dk-name">${d.channel ?? t("discord.not_in_a_voice_channel")}</span>
+        ${d.channel && html`<${Stack} members=${d.members ?? []} />`}
+      </div>
+      <div class="dk-keys">
+        <${Key} on=${d.mute} icon=${d.mute ? "mic-off" : "mic"} label=${t(d.mute ? "discord.mic_muted" : "discord.mute_text")} what="discord.mute" />
+        <${Key} on=${d.deaf} icon=${d.deaf ? "headphones-off" : "headphones"} label=${t(d.deaf ? "discord.deafened" : "discord.deafen_text")} what="discord.deafen" />
+        ${d.channel && html`<${Key} icon="phone-off" label=${t("discord.leave_voice")} what="discord.leave" />`}
+      </div>
+    </div>`;
+}
+
+function Lobby({ w }) {
+  const d = state.value.discord ?? { status: "connecting" };
+  if (d.status !== "ready") return empty(MESSAGES[d.status] ?? MESSAGES.error);
+  if (!w.guild) return empty(["discord.no_server_picked", "discord.pick_a_server_in_the_editor"]);
+  const rooms = (state.value.discord_lobby ?? {})[w.guild];
+  if (!rooms) return empty(["discord.loading_voice_channels", ""]);
+  const shown = w.hide_empty ? rooms.filter((r) => r.members.length || r.id === d.channel_id) : rooms;
+  if (!shown.length) return empty(["discord.nobody_in_voice", "discord.voice_channels_with_people_show_up_here"]);
+  const join = (r) => !editing.value && r.id !== d.channel_id && run(w, "discord.join", { channel: r.id });
+  return html`
+    <div class="dl">
+      ${shown.map((r) => {
+        const here = r.id === d.channel_id;
+        return html`
+          <button key=${r.id} class=${`dl-key${here ? " on" : ""}${r.members.length ? "" : " idle"}`} aria-pressed=${here} onClick=${() => join(r)}
+            aria-label=${t(here ? "discord.you_are_in_name" : "discord.join_name", { name: r.name })}>
+            <span class="dl-name">${r.name}</span>
+            <span class="dl-foot">
+              <${Stack} members=${r.members} />
+              ${r.members.length > 0 && html`<span class="dl-count">${r.members.length}</span>`}
+            </span>
+          </button>`;
+      })}
+    </div>`;
+}
+
 registerWidget("discord.voice", Voice);
+registerWidget("discord.controls", Controls);
+registerWidget("discord.lobby", Lobby);
 registerWidget("discord.channel", Channel);

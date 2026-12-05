@@ -359,6 +359,12 @@ class Discord:
     async def channels(self, guild_id):
         return (await self.cmd("GET_CHANNELS", {"guild_id": guild_id})).get("channels", [])
 
+    async def lobby(self, guild_id):
+        voice = [c for c in await self.channels(guild_id) if c.get("type") == 2]
+        found = await asyncio.gather(*(self.cmd("GET_CHANNEL", {"channel_id": c["id"]}) for c in voice))
+        return [{"id": c["id"], "name": c.get("name"), "members": [self._member(v) for v in (f or {}).get("voice_states") or []]}
+                for c, f in zip(voice, found)]
+
 
     def _event(self, evt, data):
         members = self.state["members"]
