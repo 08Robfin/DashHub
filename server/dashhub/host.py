@@ -208,7 +208,7 @@ class Host:
                 "version": None if p.builtin or not p.folder else market.installed_tag(p.folder),
                 "actions": [{**self._meta(m, loc), "id": f"{p.id}.{k}"} for k, (m, _) in p.declared("action").items()] if on else [],
                 "controls": [{**self._meta(m, loc), "id": f"{p.id}.{k}"} for k, (m, _) in p.declared("control").items()] if on else [],
-                "widgets": [i18n.translate_widget(w, loc) for w in p.widgets] if on else [],
+                "widgets": [{"fields": [], **i18n.translate_widget(w, loc)} for w in p.widgets] if on else [],
                 "presets": [i18n.translate_widget(x, loc) for x in self._presets(p)] if on else [],
                 "strings": i18n.catalog(loc) if on and loc else {},
                 "script": f"/ext/{p.id}/widget.js" if on and p.folder and (p.folder / "widget.js").exists() else None,
