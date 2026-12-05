@@ -1,3 +1,4 @@
+import { cached } from "./cache";
 import { and, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { comments, db, extensions, likes, releases, users } from "./db";
 
@@ -35,7 +36,11 @@ const ORDER: Record<Sort, SQL[]> = {
 	new: [sql`${extensions.publishedAt} desc nulls last`],
 };
 
-export async function listCards(opts: { q?: string; category?: string; source?: "builtin" | "community"; sort?: Sort; page?: number; size?: number; author?: number }) {
+type CardQuery = { q?: string; category?: string; source?: "builtin" | "community"; sort?: Sort; page?: number; size?: number; author?: number };
+
+export const listCards = (opts: CardQuery) => cached(`cards:${JSON.stringify(opts)}`, 30_000, () => queryCards(opts));
+
+async function queryCards(opts: CardQuery) {
 	const size = opts.size ?? 24;
 	const page = Math.max(1, opts.page ?? 1);
 	const filters = [eq(extensions.status, "published")];

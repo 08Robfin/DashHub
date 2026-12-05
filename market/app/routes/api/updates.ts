@@ -1,10 +1,12 @@
 import { installInfo, json } from "../../../server/api";
+import { limited, tooMany } from "../../../server/cache";
 import { VERSION } from "../../../server/compat";
 import type { Route } from "./+types/updates";
 
 const SLUG = /^[a-z][a-z0-9_]{1,39}$/;
 
 export async function loader({ request }: Route.LoaderArgs) {
+	if (limited(request, "updates", 30)) return tooMany();
 	const params = new URL(request.url).searchParams;
 	const v = params.get("dashhub");
 	const app = v && VERSION.test(v) ? v.replace(/^v/, "") : null;

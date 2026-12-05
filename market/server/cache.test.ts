@@ -1,0 +1,24 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { cached, limited } from "./cache.ts";
+
+test("one load per key while fresh", async () => {
+	let n = 0;
+	const load = async () => ++n;
+	assert.equal(await cached("a", 60_000, load), 1);
+	assert.equal(await cached("a", 60_000, load), 1);
+	assert.equal(await cached("b", 60_000, load), 2);
+});
+
+test("a failed load is not kept", async () => {
+	await assert.rejects(cached("c", 60_000, async () => { throw new Error("x"); }));
+	assert.equal(await cached("c", 60_000, async () => 3), 3);
+});
+
+test("limits each address per bucket, last forwarded entry wins", () => {
+	const from = (ip: string) => new Request("http://x", { headers: { "x-forwarded-for": `1.1.1.1, ${ip}` } });
+	assert.equal(limited(from("2.2.2.2"), "t", 2), false);
+	assert.equal(limited(from("2.2.2.2"), "t", 2), false);
+	assert.equal(limited(from("2.2.2.2"), "t", 2), true);
+	assert.equal(limited(from("3.3.3.3"), "t", 2), false);
+});

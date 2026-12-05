@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Form, Link, useNavigation } from "react-router";
 import { listCards, type Card } from "../../../server/catalog";
 import { CATEGORIES, SORTS, type Sort, categoryName } from "../../categories";
+import { limited } from "../../../server/cache";
 import { env } from "../../../server/env";
 import { ExtensionCard, ytThumb } from "../../components/ExtensionCard";
 import { Icon, type IconName } from "../../components/Icon";
@@ -29,6 +30,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 	const source = (["builtin", "community"] as const).find((s) => s === sp.get("source")) ?? "";
 	const sort = (Object.keys(SORTS) as Sort[]).find((s) => s === sp.get("sort")) ?? "downloads";
 	const page = Math.max(1, Math.min(500, Number(sp.get("page")) || 1));
+	if (q && limited(request, "search", 60)) throw new Response("Too many searches. Try again in a minute.", { status: 429, headers: { "retry-after": "60" } });
 	const filtered = !!(q || category || source || page > 1 || sp.has("sort"));
 	const [all, featured, chart, liked, fresh] = await Promise.all([
 		listCards({ q, category: category || undefined, source: source || undefined, sort, page }),

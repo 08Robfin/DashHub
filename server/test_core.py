@@ -388,6 +388,26 @@ async def store_install():
 asyncio.run(store_install())
 
 
+async def extension_check():
+    class Res:
+        async def __aenter__(self): return self
+        async def __aexit__(self, *_): pass
+        def raise_for_status(self): pass
+        async def json(self): return {"updates": [{"slug": "clock", "to": {"tag": "v2"}}, {"slug": "elsewhere", "to": {"tag": "v9"}}]}
+
+    host = mock.Mock(state={"extension_updates": [{"slug": "ticker", "to": {"tag": "v3"}}, {"slug": "gone", "to": {"tag": "v1"}}]})
+    host.set_state = lambda key, value: host.state.__setitem__(key, value)
+    host.http.get = mock.Mock(return_value=Res())
+    app = {"host": host, "updates": mock.Mock(snapshot=lambda: {"current": "1.0.0"})}
+    with mock.patch.object(hub_web.market, "installed_tags", lambda: {"ticker": "v1", "clock": "v1"}):
+        assert await hub_web._check_extension_updates(app, "clock") == [{"slug": "clock", "to": {"tag": "v2"}}]
+        assert "have=clock@v1" in str(host.http.get.call_args[0][0])
+        assert [u["slug"] for u in host.state["extension_updates"]] == ["ticker", "clock"], "one check keeps the others, drops removed ones"
+        assert await hub_web._check_extension_updates(app, "nope") == [] and host.http.get.call_count == 1
+
+asyncio.run(extension_check())
+
+
 async def sounds():
     import io
     import wave

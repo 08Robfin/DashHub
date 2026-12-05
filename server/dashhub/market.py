@@ -70,14 +70,15 @@ def unpack(data, slug=None):
     return files
 
 
+def installed_tag(folder):
+    record = read_json(folder / RELEASE, {})
+    tag = record.get("tag") if isinstance(record, dict) else None
+    return tag if isinstance(tag, str) and TAG.match(tag) else None
+
+
 def installed_tags(root=USER_PLUGINS):
-    tags = {}
-    for folder in sorted(root.iterdir()) if root.exists() else ():
-        record = read_json(folder / RELEASE, {}) if SLUG.match(folder.name) else {}
-        tag = record.get("tag") if isinstance(record, dict) else None
-        if isinstance(tag, str) and TAG.match(tag):
-            tags[folder.name] = tag
-    return tags
+    folders = sorted(root.iterdir()) if root.exists() else ()
+    return {f.name: tag for f in folders if SLUG.match(f.name) and (tag := installed_tag(f))}
 
 
 def install(files, slug, root=USER_PLUGINS, tag=None):

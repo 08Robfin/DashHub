@@ -1,9 +1,11 @@
 import { json } from "../../../server/api";
 import { listCards } from "../../../server/catalog";
+import { limited, tooMany } from "../../../server/cache";
 import { env } from "../../../server/env";
 import type { Route } from "./+types/list";
 
 export async function loader({ request }: Route.LoaderArgs) {
+	if (limited(request, "list", 60)) return tooMany();
 	const q = new URL(request.url).searchParams.get("q")?.slice(0, 80) || undefined;
 	const { items } = await listCards({ q, size: 500 });
 	return json({

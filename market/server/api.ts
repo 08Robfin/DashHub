@@ -1,3 +1,4 @@
+import { cached } from "./cache";
 import { advise } from "./compat";
 import { getExtension, listReleases } from "./catalog";
 import { dashhub } from "./dashhub";
@@ -12,7 +13,9 @@ export const json = (data: unknown, init: ResponseInit = {}) =>
 	});
 
 /** What the DashHub app needs to install an extension: its releases and which one fits the given DashHub version. */
-export async function installInfo(slug: string, app: string | null) {
+export const installInfo = (slug: string, app: string | null) => cached(`info:${slug}:${app}`, 60_000, () => loadInstallInfo(slug, app));
+
+async function loadInstallInfo(slug: string, app: string | null) {
 	const row = await getExtension(slug);
 	if (!row || row.ext.status !== "published") return null;
 	const { ext } = row;

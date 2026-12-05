@@ -484,9 +484,8 @@ async def restart_route(req):
 @routes.get("/api/admin/market")
 async def market_list(req):
     try:
-        async with _host(req).http.get(URL(f"{market.MARKET}/api/v1/extensions")) as res:
-            res.raise_for_status()
-            found = (await res.json()).get("extensions")
+        found = await _market_get(req.app, URL(f"{market.MARKET}/api/v1/extensions"), 300)
+        found = found.get("extensions")
     except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, AttributeError):
         raise web.HTTPBadGateway() from None
     plugins = _host(req).plugins
@@ -502,13 +501,14 @@ async def market_info(req):
     version = market.app_version(req.app["updates"].snapshot())
     url = URL(f"{market.MARKET}/api/v1/extensions/{slug}").with_query({"dashhub": version} if version else {})
     try:
-        async with _host(req).http.get(url) as res:
-            if res.status == 404:
-                raise web.HTTPNotFound()
-            res.raise_for_status()
-            info = await res.json()
+        info = await _market_get(req.app, url, 60)
+    except aiohttp.ClientResponseError as e:
+        raise (web.HTTPNotFound() if e.status == 404 else web.HTTPBadGateway()) from None
     except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
         raise web.HTTPBadGateway() from None
+    if not isinstance(info, dict):
+        raise web.HTTPBadGateway()
+    info = copy.deepcopy(info)
     builtin = (PLUGINS / slug).exists()
     plugins = _host(req).plugins
     for dep in info.get("dependencies") or []:
@@ -519,24 +519,68 @@ async def market_info(req):
                               "installed_tag": installed_tag}, headers={"Cache-Control": "no-store"})
 
 
-async def _extension_updates(app):
+async def _market_get(app, url, ttl):
+    cache, now = app.setdefault("market_cache", {}), time.monotonic()
+    hit = cache.get(str(url))
+    if hit and now - hit[0] < ttl:
+        return hit[1]
+    async with app["host"].http.get(url) as res:
+        res.raise_for_status()
+        data = await res.json()
+    if len(cache) > 200:
+        cache.clear()
+    cache[str(url)] = (now, data)
+    return data
+
+
+async def _check_extension_updates(app, only=None):
     host = app["host"]
+    have = await asyncio.to_thread(market.installed_tags)
+    asked = {only: have[only]} if only in have else {} if only else have
+    if asked:
+        version = market.app_version(app["updates"].snapshot())
+        query = {"have": ",".join(f"{slug}@{tag}" for slug, tag in asked.items()), **({"dashhub": version} if version else {})}
+        async with host.http.get(URL(f"{market.MARKET}/api/v1/updates").with_query(query)) as res:
+            res.raise_for_status()
+            found = (await res.json()).get("updates")
+        if not isinstance(found, list):
+            raise ValueError("updates")
+        fresh = [u for u in found if isinstance(u, dict) and u.get("slug") in asked
+                 and isinstance(u.get("to"), dict) and isinstance(u["to"].get("tag"), str)]
+        kept = [u for u in host.state.get("extension_updates") or [] if u["slug"] in have and u["slug"] not in asked]
+        host.set_state("extension_updates", kept + fresh)
+    return [u for u in host.state.get("extension_updates") or [] if not only or u["slug"] == only]
+
+
+async def _extension_updates(app):
     await asyncio.sleep(10)
     while True:
-        have = await asyncio.to_thread(market.installed_tags)
-        version = market.app_version(app["updates"].snapshot())
-        query = {"have": ",".join(f"{slug}@{tag}" for slug, tag in have.items()), **({"dashhub": version} if version else {})}
         try:
-            if have:
-                async with host.http.get(URL(f"{market.MARKET}/api/v1/updates").with_query(query)) as res:
-                    res.raise_for_status()
-                    found = (await res.json()).get("updates")
-                if isinstance(found, list):
-                    host.set_state("extension_updates", [u for u in found if isinstance(u, dict) and u.get("slug") in have
-                                                         and isinstance(u.get("to"), dict) and isinstance(u["to"].get("tag"), str)])
+            await _check_extension_updates(app)
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, AttributeError):
             pass
-        await asyncio.sleep(6 * 3600)
+        await asyncio.sleep(15 * 60)
+
+
+@routes.post("/api/admin/market/updates")
+async def market_updates(req):
+    try:
+        body = await req.json() if req.can_read_body else {}
+    except ValueError:
+        raise web.HTTPBadRequest() from None
+    only = body.get("slug") if isinstance(body, dict) else None
+    if only is not None and not (isinstance(only, str) and market.SLUG.match(only)):
+        raise web.HTTPBadRequest()
+    checked, now = req.app.setdefault("updates_checked", {}), time.monotonic()
+    if now - checked.get(only, 0) < 30 or now - checked.get(None, 0) < 30:
+        return web.json_response({"updates": [u for u in _host(req).state.get("extension_updates") or [] if not only or u["slug"] == only]})
+    checked[only] = now
+    try:
+        found = await _check_extension_updates(req.app, only)
+    except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, AttributeError):
+        checked.pop(only, None)
+        return web.json_response({"error": "check_failed"}, status=502)
+    return web.json_response({"updates": found})
 
 
 async def _download(url, anywhere=False):

@@ -1,13 +1,57 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { api, plugins, say, type PluginInfo } from "../core/store";
+import { restartAndOpen } from "../core/server";
+import { api, plugins, say, state, type PluginInfo } from "../core/store";
 import { AgentHooks } from "./AgentHooks";
+import type { ExtensionUpdate } from "./ExtensionUpdates";
 import { Fields } from "./Fields";
 import { Market } from "./Market";
 import { Modal, Switch } from "./ui";
 
 const put = (id: string, body: unknown) => api("PUT", `/api/admin/plugin/${id}`, body).catch((e) => say(e.message));
+
+function UpdateCheck({ p }: { p: PluginInfo }) {
+  const [busy, setBusy] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [installed, setInstalled] = useState(false);
+  const found = ((state.value.extension_updates ?? []) as ExtensionUpdate[]).find((u) => u.slug === p.id);
+  const run = async (job: () => Promise<unknown>, failed: string) => {
+    setBusy(true);
+    try {
+      await job();
+    } catch {
+      say(t(failed));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (installed) return (
+    <div class="ext-update">
+      <p role="status">{t("editor.ext_updates_done")}</p>
+      <button type="button" class="btn primary" onClick={() => restartAndOpen("/edit").catch((e) => say(e.message))}>{t("editor.market_restart")}</button>
+    </div>
+  );
+  if (found) return (
+    <div class="ext-update">
+      <p>{t("editor.ext_update_available", { version: found.to.version })}</p>
+      <button type="button" class="btn primary" disabled={busy}
+        onClick={() => run(async () => { await api("POST", "/api/admin/market/install", { slug: p.id, tag: found.to.tag }); setInstalled(true); }, "editor.ext_updates_failed_one")}>
+        {t(busy ? "editor.ext_updates_updating" : "editor.ext_update_install")}
+      </button>
+      <p class="hint warn" role="note">{t("editor.ext_updates_disclaimer")}</p>
+    </div>
+  );
+  return (
+    <div class="ext-update">
+      {checked && <p class="hint" role="status">{t("editor.ext_up_to_date")}</p>}
+      <button type="button" class="btn" disabled={busy}
+        onClick={() => run(async () => { await api("POST", "/api/admin/market/updates", { slug: p.id }); setChecked(true); }, "editor.ext_check_failed")}>
+        {t(busy ? "editor.ext_checking" : "editor.ext_check_updates")}
+      </button>
+    </div>
+  );
+}
 
 function Detail({ p }: { p: PluginInfo }) {
   const [draft, setDraft] = useState<Record<string, any>>(p.config ?? {});
@@ -24,11 +68,12 @@ function Detail({ p }: { p: PluginInfo }) {
       <header class="ext-head">
         <span class="lib-key"><Icon name={p.icon} size={24} /></span>
         <div class="ext-title">
-          <h3>{p.name}</h3>
+          <h3>{p.name}{p.version && <span class="ext-version">v{p.version.replace(/^v/, "")}</span>}</h3>
           <p>{p.description}</p>
         </div>
         {p.builtin ? <span class="tag">{t("editor.always_on")}</span> : <Switch checked={p.enabled} label={t("editor.turn_on_name", { name: p.name })} onChange={(on) => put(p.id, { enabled: on })} />}
       </header>
+      {p.version && <UpdateCheck key={p.id} p={p} />}
       {p.enabled ? p.status && <p class="plugin-status">{p.status}</p> : (
         <div class="plugin-off">
           <p>{provides.length ? t("editor.off_its_items_stay_hidden") : t("editor.off_it_does_nothing")}</p>

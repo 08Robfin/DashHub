@@ -9,7 +9,7 @@ from contextvars import ContextVar
 
 import aiohttp
 
-from . import deck, i18n
+from . import deck, i18n, market
 from .api import Plugin
 from .logic import OPS
 from .paths import DATA, PLUGINS, USER_PLUGINS, raw_settings, read_json, save_disabled, write_json
@@ -205,6 +205,7 @@ class Host:
             entry = {
                 "id": p.id, "name": i18n.t(p.name, loc), "icon": p.icon, "description": i18n.t(p.description, loc),
                 "category": p.category or p.id, "builtin": p.builtin, "enabled": on, "status": p.status() if on else None,
+                "version": None if p.builtin or not p.folder else market.installed_tag(p.folder),
                 "actions": [{**self._meta(m, loc), "id": f"{p.id}.{k}"} for k, (m, _) in p.declared("action").items()] if on else [],
                 "controls": [{**self._meta(m, loc), "id": f"{p.id}.{k}"} for k, (m, _) in p.declared("control").items()] if on else [],
                 "widgets": [i18n.translate_widget(w, loc) for w in p.widgets] if on else [],
