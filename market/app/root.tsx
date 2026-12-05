@@ -136,6 +136,9 @@ function Footer() {
             <Icon name="download" size={18} />
             Download
           </Link>
+          <a href="https://www.producthunt.com/products/dashhub?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-dashhub" target="_blank" rel="noopener noreferrer">
+            <img alt="DashHub - Turn your Nest Hub into a Stream Deck for your PC | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1343274&theme=dark&t=1796427382598" />
+          </a>
         </div>
         <nav aria-label="Store">
           <h2>Store</h2>

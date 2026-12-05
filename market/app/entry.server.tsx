@@ -17,7 +17,7 @@ init().catch((e) => {
   process.exit(1);
 });
 
-const IMG = ["'self'", "data:", "https://i.imgur.com", "https://raw.githubusercontent.com", "https://user-images.githubusercontent.com", "https://github.com", "https://gitlab.com", "https://cdn.discordapp.com", "https://media.discordapp.net", "https://avatars.githubusercontent.com", "https://i.ytimg.com", "https://*.githubusercontent.com"];
+const IMG = ["'self'", "data:", "https://i.imgur.com", "https://raw.githubusercontent.com", "https://user-images.githubusercontent.com", "https://github.com", "https://gitlab.com", "https://cdn.discordapp.com", "https://media.discordapp.net", "https://avatars.githubusercontent.com", "https://i.ytimg.com", "https://*.githubusercontent.com", "https://api.producthunt.com"];
 
 export function securityHeaders(headers: Headers, nonce: string) {
   const rybbit = env.rybbitHost ? ` ${env.rybbitHost}` : "";
