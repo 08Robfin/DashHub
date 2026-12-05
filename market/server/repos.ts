@@ -97,7 +97,7 @@ export async function readManifest(repo: Repo, tag: string, slug: string): Promi
     return `${tag}: dashhub.json is not valid JSON.`;
   }
   if (data.id !== slug) return `${tag}: the id in dashhub.json is "${data.id ?? ""}", it must be "${slug}".`;
-  if (typeof data.dashhub !== "string" || !VERSION.test(data.dashhub)) return `${tag}: "dashhub" in dashhub.json must be a DashHub version such as "0.2.5".`;
+  if (typeof data.dashhub !== "string" || !VERSION.test(data.dashhub)) return `${tag}: "dashhub" in dashhub.json must be a DashHub version such as "0.2.6".`;
   return { id: data.id, dashhub: data.dashhub.replace(/^v/, "") };
 }
 
