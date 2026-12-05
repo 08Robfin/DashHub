@@ -20,6 +20,7 @@ export async function loader() {
     deb: find(/_amd64\.deb$/),
     rpm: find(/\.x86_64\.rpm$/),
     releases: `https://github.com/${env.dashhubRepo}/releases/latest`,
+    issues: `https://github.com/${env.dashhubRepo}/issues`,
     rules: `https://raw.githubusercontent.com/${env.dashhubRepo}/main/packaging/linux/70-dashhub.rules`,
     origin: env.publicUrl,
   };
@@ -106,6 +107,11 @@ export default function Download({ loaderData: d }: Route.ComponentProps) {
               {t.os === "windows" && d.windows32 && (
                 <p className="os-alt">
                   Older 32-bit PC? <a href={d.windows32.url} onClick={() => setPicked("windows")}>Get the x86 version</a>
+                </p>
+              )}
+              {t.os === "mac" && (
+                <p className="os-alt">
+                  Nobody has tested this build on a real Mac yet. If you try it, <a href={d.issues}>tell us what works and what doesn't</a>.
                 </p>
               )}
             </div>
