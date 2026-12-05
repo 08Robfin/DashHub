@@ -3,11 +3,11 @@ import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { KeyboardLayer } from "../core/keyboard";
 import { Boot } from "../core/logo";
-import { resolve, test } from "../core/logic";
+import { resolve, test, testAll } from "../core/logic";
 import { openNotification, TEXT_SIZES, widgetFor } from "../core/registry";
 import { Approval } from "../widgets/Approval";
 import { LinkLayer } from "./Link";
-import { activeProfile, follow, hidesNav, pick } from "../core/profiles";
+import { activeProfile, eligible, follow, hidesNav, pick } from "../core/profiles";
 import {
   access, ambient, banner, pinnedPages, closeSheet, effectiveProfile, enabledPlugins, openProfile, openSheet, profileChoice, say, shownPages, deck, editing, goToPage, online, pageIndex, sheet, state, toast,
   type Deck as DeckConfig, type Page, type Widget,
@@ -270,7 +270,7 @@ function useFollow() {
       const steady = sample === seen;
       seen = sample;
       if (!steady) return;
-      const next = follow(d.profiles, { ...front, started: [...pending] }, choice, busy);
+      const next = follow(eligible(d.profiles, (only) => testAll(state.value, only.conds, only.join)), { ...front, started: [...pending] }, choice, busy);
       if (!busy) pending.clear();
       if (next !== choice) {
         const switched = activeProfile(d.profiles, next, d.defaultProfile) !== effectiveProfile.value;

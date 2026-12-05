@@ -165,7 +165,8 @@ source = deck.clean({"pages": [{"id": "p1", "name": "Ops", "widgets": [
 ]}], "sequences": [{"id": "s1", "name": "Wrap", "actions": [{"do": "windows.command", "cmd": "shutdown /s"}]},
                    {"id": "s2", "name": "Unused", "actions": []}],
     "profiles": [{"id": "pr", "name": "Ops", "pages": ["p1"], "apps": ["code.exe"], "trigger": "fullscreen",
-                  "anyFullscreen": True, "exclude": ["Chrome.exe"], "defaultPage": "p1", "immersive": True}]})
+                  "anyFullscreen": True, "exclude": ["Chrome.exe"], "defaultPage": "p1", "immersive": True,
+                  "only": {"conds": [{"path": "flightsim.kind", "op": "==", "value": "helicopter"}], "join": "and"}}]})
 
 out = profiles.export(source, host, "pr")
 text = str(out)
@@ -191,6 +192,7 @@ assert pid == target["profiles"][-1]["id"] and target["profiles"][-1]["pages"] =
 assert target["profiles"][-1]["trigger"] == "fullscreen"
 assert target["profiles"][-1]["anyFullscreen"] is True and target["profiles"][-1]["exclude"] == ["chrome.exe"]
 assert target["profiles"][-1]["defaultPage"] == new_page["id"] and target["profiles"][-1]["immersive"] is True
+assert target["profiles"][-1]["only"]["conds"][0]["path"] == "flightsim.kind", "the profile condition travels with it"
 assert button["actions"][0]["off"] and button["actions"][0]["review"]
 call = button["actions"][1]
 assert not call.get("off") and call["sequence"] == target["sequences"][-1]["id"] != "s1"

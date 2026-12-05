@@ -4,6 +4,7 @@ import { Icon } from "../core/icons";
 import { appName, type Profile, type Trigger } from "../core/profiles";
 import { api, deck, plugins, say, type Deck } from "../core/store";
 import { Fields } from "./Fields";
+import { CondList } from "./Logic";
 import { mutate, uid } from "./model";
 import { Modal, Switch } from "./ui";
 
@@ -124,6 +125,15 @@ function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) 
           <AppList apps={p.exclude ?? []} onChange={(exclude) => onChange({ ...p, exclude })} />
           <span class="hint">{t("profiles.apps_left_out_hint")}</span>
         </>}
+      </section>}
+      {trigger !== "manual" && <section>
+        <h4>{t("profiles.only_if")}</h4>
+        {p.only?.conds.length
+          ? <CondList conds={p.only.conds} join={p.only.join} onChange={(conds, join) => onChange({ ...p, only: conds.length ? { conds, join } : undefined })} />
+          : <button type="button" class="btn dashed small" onClick={() => onChange({ ...p, only: { conds: [{ path: "", op: "true" }], join: "and" } })}>
+            <Icon name="plus" size={14} />{t("editor.condition")}
+          </button>}
+        <span class="hint">{t("profiles.only_if_hint")}</span>
       </section>}
       <section>
         <div class="field inline">

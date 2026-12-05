@@ -47,5 +47,7 @@
   "profiles.imported_check_the_switched_off": "Importé. Vérifie les actions désactivées avant de les activer.",
   "profiles.no_profile_yet": "Aucun profil",
   "profiles.a_profile_groups_pages": "Chaque écran affiche toutes les pages. Un profil regroupe certaines pages, pour que chaque écran affiche les siennes, à la main ou selon l'appli au premier plan.",
-  "profiles.create_a_profile": "Créer un profil"
+  "profiles.create_a_profile": "Créer un profil",
+  "profiles.only_if": "Seulement si",
+  "profiles.only_if_hint": "Facultatif. Le profil ne s'active que tant que ces conditions sont vraies, par exemple le véhicule qu'une extension signale. Deux profils pour la même application peuvent alors se relayer."
 }

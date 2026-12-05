@@ -1,5 +1,7 @@
+import type { Cond } from "./logic";
+
 export type Trigger = "foreground" | "fullscreen" | "launch" | "manual";
-export type Profile = { id: string; name: string; icon: string; pages: string[]; defaultPage?: string; apps: string[]; trigger?: Trigger; anyFullscreen?: boolean; exclude?: string[]; immersive?: boolean };
+export type Profile = { id: string; name: string; icon: string; pages: string[]; defaultPage?: string; apps: string[]; trigger?: Trigger; anyFullscreen?: boolean; exclude?: string[]; immersive?: boolean; only?: { conds: Cond[]; join?: "and" | "or" } };
 export type Foreground = { app: string; fullscreen?: boolean };
 type Activity = Foreground & { started: string[] };
 
@@ -58,6 +60,9 @@ export function activeProfile(profiles: Profile[], choice: Choice, fallback?: st
   if (choice.active === null && choice.manual) return null;
   return profiles.some((p) => p.id === choice.active) ? choice.active : fallback ?? null;
 }
+
+/** Profiles whose Only if conditions hold right now, so a value such as the vehicle in a game can choose between profiles of the same app. */
+export const eligible = (profiles: Profile[], holds: (only: NonNullable<Profile["only"]>) => boolean) => profiles.filter((p) => !p.only?.conds?.length || holds(p.only));
 
 export const hidesNav = (profile: Profile | undefined, shownFor: string | null) => !!profile?.immersive && shownFor !== profile.id;
 

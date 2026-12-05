@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { activeProfile, follow, hidesNav, landingPage, pagesOf, pick, restoreChoice, START } from "../src/core/profiles.ts";
+import { testAll } from "../src/core/logic.ts";
+import { activeProfile, eligible, follow, hidesNav, landingPage, pagesOf, pick, restoreChoice, START } from "../src/core/profiles.ts";
 
 const profiles = [
   { id: "stream", name: "Stream", icon: "video", pages: ["p2"], apps: ["obs64.exe"] },
@@ -76,3 +77,11 @@ assert.equal(hidesNav(cockpit, "cockpit"), false, "the screen asked for the navi
 assert.equal(hidesNav(cockpit, "other"), true);
 assert.equal(hidesNav(profiles[0], null), false);
 assert.equal(hidesNav(undefined, null), false);
+
+const plane = { id: "plane", name: "Cockpit", icon: "plane", pages: [], apps: ["flightsimulator2024.exe"], trigger: "fullscreen", only: { conds: [{ path: "flightsim.kind", op: "==", value: "airplane" }] } };
+const heli = { ...plane, id: "heli", only: { conds: [{ path: "flightsim.kind", op: "==", value: "helicopter" }] } };
+const sim = (kind, now = START) => follow(eligible([plane, heli], (only) => testAll({ flightsim: { kind } }, only.conds, only.join)), { app: "FlightSimulator2024.exe", fullscreen: true, started: [] }, now, false);
+assert.equal(sim("airplane").automatic, "plane");
+assert.equal(sim("helicopter", sim("airplane")).automatic, "heli", "the vehicle picks between two profiles of the same app");
+assert.equal(sim(null, sim("airplane")).automatic, undefined, "no profile while the condition fails, so the screen goes back");
+assert.deepEqual(eligible(profiles, () => false), profiles, "profiles without a condition always qualify");

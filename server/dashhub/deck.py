@@ -82,6 +82,12 @@ def _profiles(cfg):
             profile[key] = [str(a).strip().lower()[:120] for a in apps if str(a).strip()][:20] if isinstance(apps, list) else []
         profile["anyFullscreen"] = profile.get("anyFullscreen") is True
         profile["immersive"] = profile.get("immersive") is True
+        only = profile.get("only") if isinstance(profile.get("only"), dict) else {}
+        conds = [c for c in only.get("conds", []) if isinstance(c, dict) and isinstance(c.get("path"), str) and c["path"]] if isinstance(only.get("conds"), list) else []
+        if conds:
+            profile["only"] = {"conds": conds[:8], "join": "or" if only.get("join") == "or" else "and"}
+        else:
+            profile.pop("only", None)
         profile["trigger"] = profile_trigger(profile)
 
 

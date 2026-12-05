@@ -47,5 +47,7 @@
   "profiles.imported_check_the_switched_off": "Imported. Check the switched-off actions before turning them on.",
   "profiles.no_profile_yet": "No profile yet",
   "profiles.a_profile_groups_pages": "Every screen shows every page. A profile groups some pages, so each screen can show its own set, by hand or with the app in front.",
-  "profiles.create_a_profile": "Create a profile"
+  "profiles.create_a_profile": "Create a profile",
+  "profiles.only_if": "Only if",
+  "profiles.only_if_hint": "Optional. The profile switches on only while these conditions are true, for example the vehicle an extension reports. Two profiles for the same app can then take turns."
 }
