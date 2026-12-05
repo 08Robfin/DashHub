@@ -300,6 +300,7 @@ assert fake.visible(state, "view") == {"agents_approvals": {"hidden": True}, "me
 assert fake.visible(state, "control") is state
 
 from dashhub.host import Host as RealHost  # noqa: E402
+from dashhub.paths import raw_settings  # noqa: E402
 
 real = RealHost({"disabled": ["weather"], "opted": []})
 real.discover()
@@ -312,6 +313,34 @@ for p in real.plugins.values():
     assert not shadowed, (p.id, shadowed)
 real.opted.add("hue")
 assert real.enabled(real.plugins["hue"]) and not real.enabled(real.plugins["elgato"])
+later = RealHost({"disabled": ["weather"], "opted": []})
+later.enable_on_start("elgato")
+later.enable_on_start("weather")
+assert later.enabled(real.plugins["elgato"]) and later.enabled(real.plugins["weather"])
+assert "elgato" in raw_settings()["opted"] and "weather" not in raw_settings()["disabled"]
+
+
+async def store_install():
+    import io
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as z:
+        z.writestr("ticker-v1/plugin.py", "x = 1")
+        z.writestr("ticker-v1/dashhub.json", json.dumps({"id": "ticker"}))
+    app = web.Application()
+    app["host"] = RealHost({"disabled": ["ticker"], "opted": []})
+    body = mock.AsyncMock(return_value={"slug": "ticker", "tag": "v1.0.0"})
+    download = mock.AsyncMock(return_value=buffer.getvalue())
+    with mock.patch.object(hub_web, "_download", download), mock.patch("aiohttp.web_request.BaseRequest.json", body):
+        await hub_web.market_install(make_mocked_request("POST", "/api/admin/market/install", app=app))
+        assert "ticker" in raw_settings()["opted"] and "ticker" not in raw_settings()["disabled"]
+        app["host"].opted.discard("ticker")
+        app["host"].disabled.add("ticker")
+        await hub_web.market_install(make_mocked_request("POST", "/api/admin/market/install", app=app))
+        assert "ticker" in app["host"].disabled, "an update keeps an extension the owner turned off"
+
+asyncio.run(store_install())
 
 
 async def sounds():

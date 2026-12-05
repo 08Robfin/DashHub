@@ -147,6 +147,11 @@ class Host:
             if plugin_id in (None, pid):
                 event.set()
 
+    def enable_on_start(self, plugin_id):
+        self.opted.add(plugin_id)
+        self.disabled.discard(plugin_id)
+        save_disabled(self.disabled, self.opted)
+
     async def set_enabled(self, plugin_id, on):
         plugin = self.plugins[plugin_id]
         if plugin.builtin or on == self.enabled(plugin):

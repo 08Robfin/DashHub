@@ -22,7 +22,7 @@ from .builtin.sound import SOUNDS, wav
 from .cast import CastKeeper, cast_url, discover, reachable
 from .host import Host
 from .updates import ACTIONS, Updates
-from .paths import ICONS, KEYBOARDS, LOG, PLUGINS, WEB, free_port, load_settings, local_ip, port_free, raw_settings, save_settings
+from .paths import ICONS, KEYBOARDS, LOG, PLUGINS, USER_PLUGINS, WEB, free_port, load_settings, local_ip, port_free, raw_settings, save_settings
 
 if sys.platform == "win32":
     from .builtin.windows import app_icon, browse_program, installed_apps, process_list, running_apps
@@ -563,8 +563,11 @@ async def market_install(req):
             raise market.Refused("bad_release")
         url = URL(f"{market.MARKET}/api/v1/extensions/{slug}/download/{quote(tag, safe='')}", encoded=True)
         files = market.unpack(await _download(url), slug)
+        fresh = not (USER_PLUGINS / slug).exists()
         await asyncio.to_thread(market.install, files, slug, tag=tag)
         host = _host(req)
+        if fresh:
+            host.enable_on_start(slug)
         host.set_state("extension_updates", [u for u in host.state.get("extension_updates") or [] if u["slug"] != slug])
     except market.Refused as e:
         return web.json_response({"error": str(e)}, status=400)
@@ -590,7 +593,10 @@ async def market_manual(req):
             data = bytes(data)
         files = market.unpack(data)
         manifest = json.loads(files["dashhub.json"])
+        fresh = not (USER_PLUGINS / manifest["id"]).exists()
         await asyncio.to_thread(market.install, files, manifest["id"])
+        if fresh:
+            _host(req).enable_on_start(manifest["id"])
     except market.Refused as e:
         return web.json_response({"error": str(e)}, status=400)
     except (ValueError, AttributeError, TypeError):
