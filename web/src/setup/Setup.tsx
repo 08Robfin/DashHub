@@ -8,12 +8,12 @@ import {
   type CastDevice, type Network, type SettingsView,
 } from "../core/server";
 import { allWidgets } from "../core/registry";
-import { api, loadPlugins, plugins, type Deck, type Page, type PluginInfo } from "../core/store";
+import { api, deck, loadPlugins, plugins, type Deck, type Page, type PluginInfo } from "../core/store";
 import { AccessList, useAccess, WebAddress } from "../edit/Access";
 import { PageCode, useCast } from "../edit/Cast";
 import { AgentHooks } from "../edit/AgentHooks";
 import { Fields } from "../edit/Fields";
-import { Switch } from "../edit/ui";
+import { AccentPicker, ACCENTS, Switch } from "../edit/ui";
 import { ember } from "../widgets/core";
 
 const STEPS = ["welcome", "pc", "hub", "apps", "configure", "done"] as const;
@@ -494,8 +494,9 @@ function PagePlan({ page }: { page: Page }) {
   );
 }
 
-function DeckStep({ ctx, pick, setPick, landing, setLanding }: {
+function DeckStep({ ctx, pick, setPick, landing, setLanding, accent, setAccent }: {
   ctx: Ctx; pick: Starter; setPick: (mode: Starter) => void; landing: Landing; setLanding: (landing: Landing) => void;
+  accent: string; setAccent: (c: string) => void;
 }) {
   const [preview, setPreview] = useState<Deck | null>(null);
   useEffect(() => { void api<Deck>("GET", "/api/admin/starters").then(setPreview).catch(() => {}); }, []);
@@ -527,6 +528,8 @@ function DeckStep({ ctx, pick, setPick, landing, setLanding }: {
           )}
         </>
       )}
+      <h2>{t("editor.accent_color")}</h2>
+      <AccentPicker value={accent} onChange={setAccent} />
       {ctx.view.settings.onboarded && pick !== "keep" && <p class="su-hint">{t("setup.your_current_pages_are_kept_in")}</p>}
       {ctx.view.managed && (
         <label class="su-switch">
@@ -578,6 +581,9 @@ export function Setup() {
   const apps = useRef<string[]>([]);
   const [starter, setStarter] = useState<Starter>("default");
   const [landing, setLanding] = useState<Landing>("general");
+  const [picked, setAccent] = useState<string | null>(null);
+  const accent = picked ?? deck.value?.theme.accent ?? ACCENTS[0];
+  useEffect(() => document.documentElement.style.setProperty("--accent-raw", accent), [accent]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pending = useRef<(() => Promise<void>) | null>(null);
@@ -618,8 +624,13 @@ export function Setup() {
     try {
       const choice = `${starter}:${landing}`;
       if (starter !== "keep" && applied.current !== choice) {
-        await api("POST", "/api/admin/starter", { kind: starter, landing });
+        deck.value = (await api<{ deck: Deck }>("POST", "/api/admin/starter", { kind: starter, landing })).deck;
         applied.current = choice;
+      }
+      const d = deck.value;
+      if (picked && d && d.theme.accent !== picked) {
+        await api("PUT", "/api/admin/deck", { ...d, theme: { ...d.theme, accent: picked } });
+        deck.value = { ...d, theme: { ...d.theme, accent: picked } };
       }
       const v = await saveSettings({ onboarded: true });
       if (v.restart || view.restart) await restartAndOpen("/edit");
@@ -675,7 +686,7 @@ export function Setup() {
             selections={selections} setSelection={(id, on) => setSelections((choices) => ({ ...choices, [id]: on }))}
             onApply={(selected) => { apps.current = selected; }} />}
           {step === "configure" && <ConfigureApps apps={configurable} onReady={onReady} />}
-          {step === "done" && <DeckStep ctx={ctx} pick={starter} setPick={setStarter} landing={landing} setLanding={setLanding} />}
+          {step === "done" && <DeckStep ctx={ctx} pick={starter} setPick={setStarter} landing={landing} setLanding={setLanding} accent={accent} setAccent={setAccent} />}
         </div>
         <footer class="su-foot">
           <span class="su-count">{t("setup.step_n_of_total", { n: visibleSteps.indexOf(step) + 1, total: visibleSteps.length })}</span>

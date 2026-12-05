@@ -169,7 +169,22 @@ export function Track({ value, min, max, step = (max - min) / 20, onChange, labe
   );
 }
 
-type ColorProps = { value: string; onChange: (v: string) => void; lightness: [number, number]; chroma: number; active: boolean; label: string };
+export const ACCENTS = ["#6b1a22", "#6b3413", "#5c4a12", "#1c5133", "#145055", "#1c3f6e", "#2f2f7a", "#4c2470", "#6b1d4d"];
+
+export function AccentPicker({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+  return (
+    <span class="swatches">
+      {ACCENTS.map((c) => (
+        <button type="button" key={c} class={`swatch${value === c ? " on" : ""}`} style={{ background: c }} aria-label={t("editor.color_c", { c })}
+          aria-pressed={value === c} onClick={() => onChange(c)} />
+      ))}
+      <ColorPop value={ACCENTS.includes(value) ? "" : value} active={!ACCENTS.includes(value)} label={t("editor.other_accent_color")}
+        lightness={[0.3, 0.42]} chroma={0.12} onChange={(c) => c && onChange(c)} />
+    </span>
+  );
+}
+
+type ColorProps ={ value: string; onChange: (v: string) => void; lightness: [number, number]; chroma: number; active: boolean; label: string };
 
 export function ColorPop({ value, onChange, lightness, chroma, active, label }: ColorProps) {
   const uid = useId().replace(/[^a-z0-9]/gi, "");

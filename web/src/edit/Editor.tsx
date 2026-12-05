@@ -16,7 +16,7 @@ import {
   addPage, carried, currentPage, dialog, duplicateWidget, findWidget, fits, movePage, mutate, patchWidget,
   removePage, removeWidget, saving, selected, spotUnder,
 } from "./model";
-import { ColorPop, Modal, Switch, Track } from "./ui";
+import { AccentPicker, Modal, Switch, Track } from "./ui";
 import { Updates } from "./Updates";
 import { ExtensionUpdates } from "./ExtensionUpdates";
 
@@ -303,19 +303,11 @@ function Appearance() {
       setRestoring(false);
     }
   }
-  const presets = ["#6b1a22", "#6b3413", "#5c4a12", "#1c5133", "#145055", "#1c3f6e", "#2f2f7a", "#4c2470", "#6b1d4d"];
   return (
     <div class="fields">
       <div class="field">
         <span class="label">{t("editor.accent_color")}</span>
-        <span class="swatches">
-          {presets.map((c) => (
-            <button type="button" key={c} class={`swatch${d.theme.accent === c ? " on" : ""}`} style={{ background: c }} aria-label={t("editor.color_c", { c })}
-              aria-pressed={d.theme.accent === c} onClick={() => mutate((x) => (x.theme.accent = c))} />
-          ))}
-          <ColorPop value={presets.includes(d.theme.accent) ? "" : d.theme.accent} active={!presets.includes(d.theme.accent)} label={t("editor.other_accent_color")}
-            lightness={[0.3, 0.42]} chroma={0.12} onChange={(c) => c && mutate((x) => (x.theme.accent = c))} />
-        </span>
+        <AccentPicker value={d.theme.accent} onChange={(c) => mutate((x) => (x.theme.accent = c))} />
       </div>
       <div class="field">
         <label class="label" for="idle-s">{t("editor.dim_after_this_many_seconds_0")}</label>
