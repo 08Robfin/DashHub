@@ -123,6 +123,8 @@
   "agents.in_n_hours": "dans {n} h",
   "agents.in_n_days": "dans {n} jours",
   "agents.read_account_usage_with_sign_in": "Lire les quotas depuis tes comptes d'agents",
+  "agents.offer_a_free_answer": "Proposer une réponse libre aux questions",
+  "agents.free_answer_hint": "Ajoute un champ pour écrire ta propre réponse, avec un clavier à l'écran sur le Nest Hub. Désactive-le pour ne garder que les réponses proposées.",
   "agents.account_usage_hint": "Affiche les quotas Claude, Codex et Gemini même sans session ouverte. DashHub utilise la connexion que chaque agent a enregistrée sur ce PC et appelle des adresses que ces services ne documentent pas, donc ça peut cesser de marcher à tout moment.",
   "agents.question": "Question",
   "agents.plan_ready": "Plan prêt",

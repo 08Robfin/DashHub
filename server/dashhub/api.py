@@ -150,8 +150,8 @@ class Plugin:
     def refresh(self):
         self.host.kick(self.id)
 
-    def notify(self, title, body="", app=None, sticky=False, *, approval_id=None):
-        self.host.notify(app or self.t(self.name), title, body, sticky, approval_id=approval_id)
+    def notify(self, title, body="", app=None, sticky=False, *, approval_id=None, until=None):
+        self.host.notify(app or self.t(self.name), title, body, sticky, approval_id=approval_id, until=until)
 
     def record(self, icon, title, body="", banner=True):
         now = time.time()

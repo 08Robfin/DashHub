@@ -20,7 +20,7 @@ from .automations import Automations
 from .cast import CastKeeper, discover, reachable
 from .host import Host
 from .updates import ACTIONS, Updates
-from .paths import ICONS, LOG, PLUGINS, WEB, free_port, load_settings, local_ip, port_free, raw_settings, save_settings
+from .paths import ICONS, KEYBOARDS, LOG, PLUGINS, WEB, free_port, load_settings, local_ip, port_free, raw_settings, save_settings
 
 if sys.platform == "win32":
     from .builtin.windows import app_icon, browse_program, installed_apps, process_list, running_apps
@@ -379,7 +379,7 @@ async def put_settings(req):
     host = _host(req)
     if "language" in patch:
         i18n.set_language(saved["language"])
-    if "language" in patch:
+    if "language" in patch or "keyboard" in patch:
         host.publish("manifest", {})
     running["clients"], running["others"] = saved["clients"], saved["others"]
     if "hub_ip" in patch and patch["hub_ip"] != running["hub_ip"]:
@@ -413,6 +413,10 @@ async def market_info(req):
     slug = req.match_info["slug"]
     if not market.SLUG.match(slug):
         raise web.HTTPNotFound()
+    if "keyboard" in body:
+        if body["keyboard"] not in KEYBOARDS:
+            errors.append(i18n.t("core.unknown_keyboard_layout"))
+        patch["keyboard"] = body["keyboard"]
     version = market.app_version(req.app["updates"].snapshot())
     url = URL(f"{market.MARKET}/api/v1/extensions/{slug}").with_query({"dashhub": version} if version else {})
     try:

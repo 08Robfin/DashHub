@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
+import { KeyboardLayer } from "../core/keyboard";
 import { Boot } from "../core/logo";
-import { test } from "../core/logic";
+import { resolve, test } from "../core/logic";
 import { TEXT_SIZES, widgetFor } from "../core/registry";
 import { Approval } from "../widgets/Approval";
 import { LinkLayer } from "./Link";
@@ -141,6 +142,13 @@ function Banner() {
   const last = useRef(current);
   if (current) last.current = current;
   const seconds = current?.sticky ? 45 : Number(state.value.notifications?.seconds) || 6;
+  // The state may only catch up after the banner arrives: close once it was true and no longer is.
+  const holds = Boolean(current?.until && resolve(state.value, current.until));
+  const held = useRef<typeof current>(null);
+  useEffect(() => {
+    if (holds) held.current = current;
+    else if (current && held.current === current) banner.value = null;
+  }, [current, holds]);
   useEffect(() => {
     if (!current) return;
     const id = setTimeout(() => (banner.value = null), seconds * 1000);
@@ -406,3 +414,4 @@ export function Deck() {
     </div>
   );
 }
+      <KeyboardLayer />

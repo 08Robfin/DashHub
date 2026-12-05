@@ -80,6 +80,7 @@ class Agents(Plugin):
     settings = [
         field("notify_approval", "agents.alert_me_when_a_session_needs", kind="bool", default=True, quick=True),
         field("notify_done", "agents.alert_me_when_a_session_finishes", kind="bool", default=True, quick=True),
+        field("free_answer", "agents.offer_a_free_answer", kind="bool", default=True, help="agents.free_answer_hint"),
         field("codex", "agents.read_codex_sessions", kind="bool", default=True),
         field("account_usage", "agents.read_account_usage_with_sign_in", kind="bool", default=False,
               help="agents.account_usage_hint"),
@@ -183,9 +184,10 @@ class Agents(Plugin):
             return
         who, where = NAMES[session["agent"]], session["project"]
         if status == "approval" and self.config.get("notify_approval", True):
-            self.notify(self.t("agents.who_is_waiting_for_permission", who=who), f"{where}: {detail}" if detail else where, who, sticky=True)
+            self.notify(self.t("agents.who_is_waiting_for_permission", who=who), f"{where}: {detail}" if detail else where, who, sticky=True,
+                        until="agents.attention")
         elif status == "waiting" and self.config.get("notify_approval", True):
-            self.notify(self.t("agents.who_is_waiting_for_your_answer", who=who), where, who, sticky=True)
+            self.notify(self.t("agents.who_is_waiting_for_your_answer", who=who), where, who, sticky=True, until="agents.attention")
         elif status == "error":
             self.notify(self.t("agents.who_stopped_on_an_error", who=who), where, who)
         elif status == "done" and previous == "working" and self.config.get("notify_done", True):
@@ -518,6 +520,7 @@ class Agents(Plugin):
         extra = {}
         if kind == "question":
             extra["questions"] = approvals.questions(event)
+            extra["other"] = bool(self.config.get("free_answer", True))
             tool, detail = self.t("agents.question"), extra["questions"][0]["question"]
             options, decisions = approvals.question_choices()
         elif kind == "plan":
@@ -667,6 +670,10 @@ class Agents(Plugin):
         if name == "PermissionRequest":
             detail = what(e)
         elif name in ("PreToolUse", "PostToolUse", "PostToolUseFailure"):
+            if name == "PostToolUse" and str(e.get("tool_name") or "").endswith("ccd_turn__wrap_up") and not sub:
+                # The app shows this question after the turn stops, so Stop turns it into a wait.
+                ask = (e.get("tool_input") or {}).get("ask") if isinstance(e.get("tool_input"), dict) else None
+                s["ask"] = ask.strip()[:200] if isinstance(ask, str) else ""
             if sub:
                 detail = f"{sub['name'] or sub['type']}: {sub['detail']}"[:90]
             else:
@@ -681,6 +688,10 @@ class Agents(Plugin):
                 status = "waiting"
             elif kind == "idle_prompt" and s["status"] == "working":
                 status = "waiting"
+        elif name == "UserPromptSubmit":
+            s.pop("ask", None)
+        elif name == "Stop" and s.get("ask"):
+            status, detail = "waiting", s.pop("ask")
         changes = edits.from_tool(e.get("tool_input"), e.get("tool_response")) if name == "PostToolUse" else []
         if status and not changes:
             self._set(s, status, detail)

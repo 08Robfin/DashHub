@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { checkPort, discoverDevices, getNetwork, getSettings, restartAndOpen, saveSettings, type CastDevice, type Network, type SettingsView } from "../core/server";
+import { checkPort, discoverDevices, getNetwork, getSettings, restartAndOpen, saveSettings, type CastDevice, type Network, type Settings, type SettingsView } from "../core/server";
 import { say } from "../core/store";
 import { AccessList, useAccess, WebAddress } from "./Access";
 import { CastStatus } from "./Cast";
@@ -60,6 +60,18 @@ export function Connection({ part }: { part: "general" | "connection" | "access"
   const changed = hub.trim() !== s.hub_ip || Number(port) !== s.port || view.restart;
   const auto = t("setup.automatic_ip", { ip: net?.detected ?? view.running.pc_ip });
 
+      <div class="field">
+        <span class="label">{t("setup.screen_keyboard")}</span>
+        <Select label={t("setup.screen_keyboard")} value={s.keyboard}
+          options={[
+            { value: "auto", label: t("setup.keyboard_auto") },
+            { value: "azerty", label: "AZERTY", hint: t("setup.keyboard_french") },
+            { value: "qwerty", label: "QWERTY", hint: t("setup.keyboard_english") },
+            { value: "qwertz", label: "QWERTZ", hint: t("setup.keyboard_german") },
+          ]}
+          onChange={(keyboard) => void save({ keyboard: keyboard as Settings["keyboard"] })} />
+        <span class="hint">{t("setup.screen_keyboard_hint")}</span>
+      </div>
   if (part === "general") return (
     <div class="fields conn">
       <div class="field">

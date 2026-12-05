@@ -26,7 +26,7 @@ class Host:
         self.state[key] = value
 
     def notify(self, *args, **kwargs):
-        self.notes.append(args)
+        self.notes.append((*args, kwargs))
 
     def kick(self, *_):
         pass
@@ -120,6 +120,26 @@ async def main():
     await decide(plugin, rid, "deny")
     await task
     await answered_elsewhere(plugin, host)
+
+    wrap = {"tool_name": "mcp__ccd_turn__wrap_up", "tool_input": {"recap": "r", "ask": "Ship it?"}}
+    hook(plugin, "claude", "UserPromptSubmit")
+    hook(plugin, "claude", "PostToolUse", **wrap)
+    hook(plugin, "claude", "Stop")
+    s = plugin.sessions[("claude", "s1")]
+    assert (s["status"], s["detail"]) == ("waiting", "Ship it?") and host.state["agents"]["attention"] >= 1
+    assert host.notes[-1][-1].get("until") == "agents.attention"
+    hook(plugin, "claude", "UserPromptSubmit")
+    assert s["status"] == "working" and host.state["agents"]["attention"] == 0 and "ask" not in s
+    hook(plugin, "claude", "PostToolUse", tool_name="mcp__ccd_turn__wrap_up", tool_input={"recap": "r"})
+    hook(plugin, "claude", "Stop")
+    assert plugin.sessions[("claude", "s1")]["status"] == "done"
+
+    plugin.config["free_answer"] = False
+    question = {**EVENT, "tool_name": "AskUserQuestion", "tool_input": {"questions": [{"question": "Which?", "options": [{"label": "A"}]}]}}
+    task, rid = await ask(plugin, event=question)
+    assert host.state["agents_approvals"][rid]["other"] is False
+    await decide(plugin, rid, "dismiss")
+    await task
     await plugin.stop()
 
 

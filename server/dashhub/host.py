@@ -11,7 +11,7 @@ import aiohttp
 from . import deck, i18n
 from .api import Plugin
 from .logic import OPS
-from .paths import DATA, PLUGINS, USER_PLUGINS, read_json, save_disabled, write_json
+from .paths import DATA, PLUGINS, USER_PLUGINS, raw_settings, read_json, save_disabled, write_json
 
 _depth = ContextVar("depth", default=0)
 _budget = ContextVar("budget", default=None)
@@ -218,7 +218,7 @@ class Host:
                 entry["secrets_set"] = [f["key"] for f in p.settings if f["kind"] == "secret" and p.config.get(f["key"])]
             out.append(entry)
         shared = sorted(f"/ext/_shared/{f.name}" for f in i18n.SHARED.parent.glob("*") if f.suffix in (".js", ".css"))
-        return {"plugins": out, "ops": OPS, "lang": i18n.current(), "languages": i18n.LANGUAGES,
+        return {"plugins": out, "ops": OPS, "lang": i18n.current(), "languages": i18n.LANGUAGES, "keyboard": raw_settings()["keyboard"],
                 "strings": i18n.catalog(i18n.SHARED), "shared": shared}
 
 
@@ -251,11 +251,13 @@ class Host:
         self.set_state("states", states)
         write_json(STATES, states)
 
-    def notify(self, app, title, body="", sticky=False, *, approval_id=None):
+    def notify(self, app, title, body="", sticky=False, *, approval_id=None, until=None):
         now = time.time()
         item = {"id": f"x{now}", "app": app, "title": title, "body": body, "time": now, "sticky": sticky}
         if approval_id:
             item["approval_id"] = approval_id
+        if until:
+            item["until"] = until
         if self.notify_sink:
             self.notify_sink(item)
         else:

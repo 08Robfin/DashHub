@@ -1,6 +1,7 @@
 import { computed, effect, signal } from "@preact/signals";
 import type { ComponentType } from "preact";
 import { setLanguage, t } from "./i18n";
+import { keyboardLayout, type Layout } from "./keyboard";
 import type { Cond, State } from "./logic";
 import { activeProfile, landingPage, pagesOf, restoreChoice, START, type Choice, type Profile } from "./profiles";
 
@@ -28,7 +29,7 @@ export type PluginInfo = {
   credits?: { name: string; url: string }[];
   adds: { widgets: number; presets: number; actions: number; controls: number };
 };
-export type Notif = { id: string | number; app: string; title: string; body: string; time: number; sticky?: boolean; approval_id?: string };
+export type Notif = { id: string | number; app: string; title: string; body: string; time: number; sticky?: boolean; approval_id?: string; until?: string };
 export type Sheet = { component: ComponentType<any>; props: Record<string, any> };
 
 export const deck = signal<Deck | null>(null);
@@ -126,7 +127,7 @@ export function goToPage(target: string | number) {
 const loaded = new Set<string>();
 
 export async function loadPlugins() {
-  const data = await api<{ plugins: PluginInfo[]; lang: string; access?: string; strings?: Record<string, string>; shared?: string[] }>("GET", "/api/manifest");
+  const data = await api<{ plugins: PluginInfo[]; lang: string; keyboard?: Layout; access?: string; strings?: Record<string, string>; shared?: string[] }>("GET", "/api/manifest");
   viewOnly = data.access === "view";
   access.value = (data.access as typeof access.value) ?? "control";
   document.documentElement.toggleAttribute("data-view-only", viewOnly);
@@ -138,6 +139,7 @@ export async function loadPlugins() {
     try {
       await import(/* @vite-ignore */ url);
     } catch (e) {
+  keyboardLayout.value = data.keyboard ?? "auto";
       console.error(`${from}: ${url} failed to load`, e);
     }
   };

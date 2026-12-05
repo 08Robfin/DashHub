@@ -27,6 +27,7 @@ const NAMES = {
   cart: "shopping-cart-line", key: "key-line", window: "window-line", sparkle: "sparkling-line", search: "search-line", webcam: "webcam-line",
   screenshot: "screenshot-2-line", bookmark: "bookmark-line", windy: "windy-line", snowflake: "snowflake-line", garage: "home-gear-line", sofa: "sofa-line",
   water: "water-flash-line", siren: "alarm-warning-line", walk: "walk-line",
+  backspace: "delete-back-2-line", shift: "arrow-up-line",
   steam: "steam-line", spotify: "spotify-line", twitch: "twitch-line", youtube: "youtube-line",
 };
 

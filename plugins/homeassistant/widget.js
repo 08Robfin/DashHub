@@ -1,4 +1,4 @@
-const { html, hooks, state, editing, now, registerWidget, Icon, Key, Feed, Empty, run, openSheet, t, locale } = window.DashHub;
+const { html, hooks, state, editing, now, registerWidget, Icon, Key, Feed, Empty, run, openSheet, t, locale, TextField } = window.DashHub;
 const { useState, useEffect, useRef } = hooks;
 
 const STATES = {
@@ -408,8 +408,8 @@ function Todo({ w }) {
       </ul>
       ${w.add !== false && html`
         <form class="ha-todo-add" onSubmit=${add}>
-          <input value=${text} placeholder=${t("homeassistant.add_an_item")} aria-label=${t("homeassistant.add_an_item")}
-            disabled=${editing.value} onInput=${(ev) => setText(ev.currentTarget.value)} />
+          <${TextField} value=${text} placeholder=${t("homeassistant.add_an_item")} label=${t("homeassistant.add_an_item")}
+            disabled=${editing.value} onInput=${setText} />
           <button class="ha-round" aria-label=${t("homeassistant.add_an_item")}><${Icon} name="plus" size=${22} /></button>
         </form>`}
     </div>`;

@@ -1,13 +1,14 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { t } from "../core/i18n";
+import { TextField } from "../core/keyboard";
 import { access, api, banner, editing, now, online, openSheet, say, state } from "../core/store";
 
 type Choice = { id: string; label: string; scope?: string };
 type Question = { question: string; header: string; options: { label: string; description: string }[]; multiSelect: boolean };
 type Request = {
   id: string; app: string; project: string; cwd: string; tool: string; detail: string; options: Choice[];
-  kind?: "permission" | "question" | "plan"; questions?: Question[]; plan?: string;
+  kind?: "permission" | "question" | "plan"; questions?: Question[]; plan?: string; other?: boolean;
   since?: number; expires?: number; redacted?: boolean;
 };
 type Resolved = { state: "answered" | "expired" | "disconnected" | "deferred" | "elsewhere"; app: string };
@@ -119,14 +120,11 @@ function QuestionForm({ request, disabled, send }: { request: Request; disabled:
               <span><b>{o.label}</b>{o.description && <small>{o.description}</small>}</span>
             </label>
           ))}
-          <label class="ask-other">
+          {request.other !== false && <label class="ask-other">
             <span>{t("hub.other_answer")}</span>
-            <input type="text" disabled={disabled} value={get(q).other} placeholder={t("hub.type_your_own_answer")}
-              onInput={(e) => {
-                const other = (e.target as HTMLInputElement).value;
-                set(q, { labels: q.multiSelect || !other.trim() ? get(q).labels : [], other });
-              }} />
-          </label>
+            <TextField disabled={disabled} value={get(q).other} placeholder={t("hub.type_your_own_answer")} label={q.question}
+              onInput={(other) => set(q, { labels: q.multiSelect || !other.trim() ? get(q).labels : [], other })} />
+          </label>}
         </fieldset>
       ))}
       <div class="approval-buttons">
@@ -147,7 +145,7 @@ function PlanReview({ request, disabled, send }: { request: Request; disabled: b
         <form class="ask-form" onSubmit={(e) => { e.preventDefault(); if (message.trim()) send("changes", { message }); }}>
           <label class="ask-other">
             <span>{t("hub.what_should_change")}</span>
-            <textarea rows={3} disabled={disabled} value={message} onInput={(e) => setMessage((e.target as HTMLTextAreaElement).value)} />
+            <TextField multiline disabled={disabled} value={message} label={t("hub.what_should_change")} onInput={setMessage} />
           </label>
           <div class="approval-buttons">
             <button type="submit" class="approve" disabled={disabled || !message.trim()}>{t("hub.send_changes")}</button>

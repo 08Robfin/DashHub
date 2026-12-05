@@ -55,7 +55,7 @@ All are optional.
 | `self.storage` | The plugin's own database, kept across restarts and updates of the plugin. See [Storage](#storage). |
 | `self.publish(state, part=None)` | Sets the plugin's state, published as `<id>`, or as `<id>_<part>` with `part`. Sent to screens only when it changed. |
 | `self.refresh()` | Wakes `poll()` now instead of at the next interval. |
-| `self.notify(title, body="", app=None, sticky=False)` | Shows a banner on the screens. `app` defaults to the plugin's name. `sticky` keeps it up longer. |
+| `self.notify(title, body="", app=None, sticky=False, until=None)` | Shows a banner on the screens. `app` defaults to the plugin's name. `sticky` keeps it up longer. `until` is a state path such as `"agents.attention"`: the banner closes as soon as that value turns false or zero. |
 | `self.record(icon, title, body="", banner=True)` | Adds an entry to the plugin's feed, published as `<id>_feed` (the last 30, each `{id, icon, title, body, time}`). With `banner`, also shows it as a banner on the screens. Draw the feed with the `Feed` component. |
 | `self.t(key, **values)` | Translates a key from the plugin's `locales/`, replacing each `{name}` with the matching value. |
 
@@ -255,6 +255,7 @@ const { html, hooks, state, registerWidget, run, Key, t } = window.DashHub;
 | `now()` | Current time in seconds, corrected to the PC's clock. |
 | `openSheet(Component, props)` | Opens a full-screen sheet over the pages. The component gets `props` and `close`. |
 | `closeSheet()` | Closes it. |
+| `keyboard({ value, label, multiline })` | Opens the on-screen keyboard over everything, in the layout chosen in DashHub's general settings. Returns a promise with the text, or `null` if the person closed it without validating. |
 | `lookup(state, path, params)` | Reads a state path after replacing each `{key}` with `params[key]` (`{key\|lower}` lowercases it). Pass the widget as `params`. |
 | `resolve(state, path)` | Reads a state path. |
 | `render(text, state)` | Replaces each `{path}` in a text with its value. |
@@ -269,6 +270,7 @@ const { html, hooks, state, registerWidget, run, Key, t } = window.DashHub;
 | `Bar` | A labelled meter: `label`, `text`, `short` (shorter text for narrow tiles), `ratio` (0 to 1), `alert` (ratio that turns it red, 0.85 by default). |
 | `Empty` | Placeholder for a widget with nothing to show: `icon`, `title`, `hint`. |
 | `Approval` | The core approval card used by the AI agents plugin. |
+| `TextField` | A text field that opens the on-screen keyboard on screens with no keyboard, such as the Nest Hub, and works as a normal field elsewhere. `value`, `onInput(text)` (gets the text, not an event), `label`, `placeholder`, `multiline`, `rows`, `disabled`, `class`, `id`. |
 | `Feed` | A list of timed entries, newest first: `items` (the `<id>_feed` state) and `empty` (`{icon, title, hint}` shown when there is none). |
 
 ### Style

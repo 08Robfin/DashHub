@@ -5,6 +5,7 @@ import { h, type ComponentType } from "preact";
 import * as hooks from "preact/hooks";
 import { Icon } from "./icons";
 import { Approval } from "../widgets/Approval";
+import { keyboard, TextField } from "./keyboard";
 import { lookup, render, resolve, test } from "./logic";
 import { choices, DEFAULT_METRICS } from "../widgets/measures";
 import { ambient, closeSheet, deck, editing, now, openSheet, plugins, send, state, type Field, type Widget, type WidgetMeta } from "./store";
@@ -161,4 +162,5 @@ export const html = htm.bind(h);
   now,
   run: (w: Widget, action: string, params: Record<string, unknown> = {}) => send(`/api/do/${w.id}`, { do: action, ...params }),
   openSheet, closeSheet,
+  keyboard, TextField,
 };
