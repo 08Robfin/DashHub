@@ -4,7 +4,7 @@ import shlex
 
 import psutil
 
-from .. import i18n, linput, pulse, xdg
+from .. import elevate, i18n, linput, pulse, xdg
 from .. import dbus
 from .apps import AppWatch
 from ..api import Plugin, action, button, control, field, slider
@@ -163,8 +163,10 @@ class Linux(Plugin):
 
     async def start(self):
         self.apps = AppWatch(process_of, running_processes)
+        elevate.watch(self.host.deck)
 
     async def poll(self):
+        elevate.watch(self.host.deck)
         out = {"running": await self.apps.state(self.host.deck)}
         try:
             out["volume"], out["muted"] = await master_volume()
@@ -319,8 +321,13 @@ class Linux(Plugin):
     def open(self, target=""):
         _launch("xdg-open", os.path.expanduser(os.path.expandvars(target)))
 
-    @action("command", "core.run_a_command", icon="terminal", fields=[field("cmd", "core.command", kind="textarea")])
-    def command(self, cmd=""):
+    @action("command", "core.run_a_command", icon="terminal", fields=[
+        field("cmd", "core.command", kind="textarea"),
+        field("admin", "core.run_as_administrator", kind="bool", default=False, help="core.linux_asks_for_the_password_once"),
+    ])
+    async def command(self, cmd="", admin=False):
+        if admin and not elevate.is_admin():
+            return await elevate.run(cmd)
         xdg.spawn(cmd, shell=True, cwd=str(xdg.HOME))
 
     @action("lock", "core.lock_the_pc", icon="lock", short="core.lock")

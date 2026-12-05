@@ -84,10 +84,13 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
   const id = `f-${useId().replace(/[^a-z0-9]/gi, "")}`;
   if (f.kind === "bool") {
     return (
-      <div class="field inline">
-        <span class="label">{f.label}</span>
-        <Switch checked={Boolean(value)} onChange={set} label={f.label} />
-      </div>
+      <>
+        <div class="field inline">
+          <span class="label">{f.label}</span>
+          <Switch checked={Boolean(value)} onChange={set} label={f.label} />
+        </div>
+        {f.help && <span class="hint">{linked(f.help)}</span>}
+      </>
     );
   }
   if (f.kind === "actions") {

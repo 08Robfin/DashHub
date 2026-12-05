@@ -7,7 +7,7 @@ import subprocess
 import psutil
 
 from .. import i18n
-from .. import winput
+from .. import elevate, winput
 from .apps import AppWatch
 from ..api import Plugin, action, button, control, field, slider
 
@@ -182,8 +182,10 @@ class Windows(Plugin):
 
     async def start(self):
         self.apps = AppWatch(process_of, running_processes)
+        elevate.watch(self.host.deck)
 
     async def poll(self):
+        elevate.watch(self.host.deck)
         out = {"running": await self.apps.state(self.host.deck)}
         try:
             out["volume"], out["muted"] = await asyncio.to_thread(master_volume)
@@ -297,8 +299,13 @@ class Windows(Plugin):
     def open(self, target=""):
         os.startfile(os.path.expandvars(target))
 
-    @action("command", "core.run_a_command", icon="terminal", fields=[field("cmd", "core.command", kind="textarea")])
-    def command(self, cmd=""):
+    @action("command", "core.run_a_command", icon="terminal", fields=[
+        field("cmd", "core.command", kind="textarea"),
+        field("admin", "core.run_as_administrator", kind="bool", default=False, help="core.windows_asks_for_administrator_rights_once"),
+    ])
+    async def command(self, cmd="", admin=False):
+        if admin and not elevate.is_admin():
+            return await elevate.run(cmd)
         subprocess.Popen(cmd, shell=True, creationflags=subprocess.CREATE_NO_WINDOW)
 
     @action("lock", "core.lock_the_pc", icon="lock", short="core.lock")
