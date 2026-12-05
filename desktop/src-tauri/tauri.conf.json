@@ -27,6 +27,7 @@
     "active": true,
     "targets": "all",
     "category": "Utility",
+    "copyright": "Copyright (c) 2026 Alexis Thierry-Bellefond",
     "shortDescription": "A touch control deck for your PC, on a Nest Hub or in a browser",
     "icon": [
       "icons/32x32.png",

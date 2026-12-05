@@ -1,4 +1,5 @@
 import ast
+import json
 import sys
 from pathlib import Path
 
@@ -59,6 +60,20 @@ a = Analysis(
     excludes=["tkinter", "numpy", "cryptography"],
     noarchive=False,
 )
+version = None
+if sys.platform == "win32":
+    from PyInstaller.utils.win32 import versioninfo as vi
+
+    conf = json.loads((ROOT / "desktop" / "src-tauri" / "tauri.conf.json").read_text("utf-8"))
+    numbers = (*map(int, conf["version"].split("-")[0].split(".")), 0)
+    strings = {"CompanyName": "dashhub", "FileDescription": "DashHub server", "ProductName": conf["productName"],
+               "FileVersion": conf["version"], "ProductVersion": conf["version"], "LegalCopyright": conf["bundle"]["copyright"],
+               "InternalName": "dashhub-server", "OriginalFilename": "dashhub-server.exe"}
+    version = vi.VSVersionInfo(
+        ffi=vi.FixedFileInfo(filevers=numbers, prodvers=numbers),
+        kids=[vi.StringFileInfo([vi.StringTable("040904B0", [vi.StringStruct(k, v) for k, v in strings.items()])]),
+              vi.VarFileInfo([vi.VarStruct("Translation", [0x0409, 1200])])])
+
 pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
@@ -68,6 +83,7 @@ exe = EXE(
     name="dashhub-server",
     console=True,
     upx=False,
+    version=version,
     icon=str(ICON) if ICON.exists() and sys.platform == "win32" else None,
 )
 coll = COLLECT(exe, a.binaries, a.datas, name="dashhub-server", upx=False)
