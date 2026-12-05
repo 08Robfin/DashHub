@@ -7,18 +7,20 @@ const ready = (w) => w.temp !== undefined;
 const CARDINALS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 const cardinal = (deg) => t(`weather.dir_${CARDINALS[Math.round(((deg ?? 0) % 360) / 45) % 8]}`);
 
+// A callback ref, because the element only appears once the forecast has arrived.
 function useSize() {
-  const ref = hooks.useRef(null);
+  const [el, setEl] = hooks.useState(null);
   const [size, setSize] = hooks.useState({ width: 0, height: 0 });
   hooks.useLayoutEffect(() => {
+    if (!el) return;
     const watch = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
       setSize((old) => (old.width === width && old.height === height ? old : { width, height }));
     });
-    watch.observe(ref.current);
+    watch.observe(el);
     return () => watch.disconnect();
-  }, []);
-  return [ref, size];
+  }, [el]);
+  return [setEl, size];
 }
 
 function useTick(ms) {

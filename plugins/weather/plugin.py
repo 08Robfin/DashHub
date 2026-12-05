@@ -35,7 +35,7 @@ class Weather(Plugin):
     icon = "cloud-sun"
     description = "weather.temperature_and_conditions_for_your_city"
     interval = 900
-    settings = [field("city", "weather.city", quick=True, help="weather.example_lyon_the_name_is_sent"),
+    settings = [field("city", "weather.city", default="Paris", quick=True, help="weather.example_lyon_the_name_is_sent"),
                 field("unit", "weather.unit", kind="select", default="celsius", quick=True,
                       choices=[["celsius", "weather.celsius"], ["fahrenheit", "weather.fahrenheit"]])]
     widgets = [
