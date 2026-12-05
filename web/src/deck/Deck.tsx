@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { KeyboardLayer } from "../core/keyboard";
+import { NumpadLayer } from "../core/numpad";
 import { Boot } from "../core/logo";
 import { resolve, test, testAll } from "../core/logic";
 import { openNotification, TEXT_SIZES, widgetFor } from "../core/registry";
@@ -431,6 +432,7 @@ export function Deck() {
       </main>
       <SheetLayer />
       <KeyboardLayer />
+      <NumpadLayer />
       <Banner />
       <div class={`toast${toast.value ? " show" : ""}`} role="status">{toast.value}</div>
       <div class={`dim${dim && d.idle.wake_only ? " on" : ""}`} style={{ opacity: dim ? 1 - (d.idle.level ?? 0.2) : 0 }} />
