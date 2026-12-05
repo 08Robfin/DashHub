@@ -15,7 +15,7 @@ export type Page = { id: string; name: string; icon: string; cols: number; rows:
 export type Sequence = { id: string; name: string; actions: Action[] };
 export type Deck = {
   theme: { accent: string }; idle: { seconds: number; level: number; wake_only?: boolean }; checks?: "light" | "balanced" | "fast"; pages: Page[];
-  profiles?: Profile[]; defaultProfile?: string; sequences?: Sequence[]; automations?: any[];
+  profiles?: Profile[]; defaultProfile?: string; sequences?: Sequence[]; automations?: any[]; sounds?: Record<string, string>;
 };
 export type Field = { key: string; label: string; kind: string; default?: any; choices?: [any, string][]; help?: string; source?: string; url?: string; advanced?: boolean; quick?: boolean; multi?: boolean;
   choicesFrom?: (state: any, current: any[]) => [any, string][] };
@@ -198,8 +198,9 @@ export function goToSleep() {
   schedule();
 }
 
-export function connect() {
+export function connect(sounds = false) {
   const source = new EventSource("/api/events");
+  if (sounds) source.addEventListener("sound", (e) => void new Audio(JSON.parse((e as MessageEvent).data).url).play().catch(() => {}));
   source.addEventListener("time", (e) => (clockOffset = Number((e as MessageEvent).data) - performance.now() / 1000));
   source.onopen = () => {
     online.value = true;

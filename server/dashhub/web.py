@@ -16,7 +16,9 @@ from aiohttp import web
 from yarl import URL
 
 from . import deck, focus, i18n, market, power, profiles, starters
+from .api import Plugin
 from .automations import Automations
+from .builtin.sound import SOUNDS, wav
 from .cast import CastKeeper, cast_url, discover, reachable
 from .host import Host
 from .updates import ACTIONS, Updates
@@ -106,7 +108,8 @@ def guard(settings):
     @web.middleware
     async def middleware(req, handler):
         role = access(settings, req.remote)
-        if role == "none":
+        # Speakers on the network fetch the built-in sounds without being allowed as screens.
+        if role == "none" and not (req.method == "GET" and req.path.startswith("/sounds/") and _private(req.remote)):
             _refused(req.app, req.remote)
             if req.method == "GET" and req.path == "/":
                 raise web.HTTPForbidden(text=i18n.t("core.this_device_ip_doesnt_have_access", ip=req.remote))
@@ -155,6 +158,7 @@ async def events(req):
     resp = web.StreamResponse(headers={"Content-Type": "text/event-stream", **NO_CACHE})
     await resp.prepare(req)
     queue = asyncio.Queue()
+    queue.ip = req.remote
     host.clients.add(queue)
     viewers[req.remote] = viewers.get(req.remote, 0) + 1
     host.kick()
@@ -856,6 +860,32 @@ async def put_deck(req):
 @routes.get("/api/admin/sequences")
 async def sequences(req):
     return web.json_response([{"value": s["id"], "label": s["name"], "icon": "play"} for s in _host(req).deck.get("sequences", [])])
+
+
+@routes.get("/api/admin/speakers")
+async def speakers(req):
+    host, names = _host(req), {cast["ip"]: cast["name"] for cast in req.app["settings"]["casts"]}
+    out = [{"value": "screens", "label": i18n.t("core.every_screen"), "icon": "monitor"}]
+    out += [{"value": f"screen:{ip}", "label": names.get(ip) or ip, "group": i18n.t("core.one_screen"), "icon": "tv"}
+            for ip in sorted((set(names) | set(req.app["viewers"])) - LOCAL)]
+    for plugin in host.plugins.values():
+        if not host.enabled(plugin) or type(plugin).speakers is Plugin.speakers:
+            continue
+        group = i18n.t(plugin.name, plugin.folder / "locales" if plugin.folder else None)
+        try:
+            out += [{"icon": "speaker", **s, "value": f"{plugin.id}:{s['value']}", "group": group} for s in plugin.speakers()]
+        except Exception as e:
+            print(f"{plugin.id}.speakers() failed: {e!r}", flush=True)
+    return web.json_response(out)
+
+
+@routes.get("/sounds/{name}.wav")
+async def builtin_sound(req):
+    name = req.match_info["name"]
+    if name not in SOUNDS:
+        raise web.HTTPNotFound()
+    return web.Response(body=await asyncio.to_thread(wav, name), content_type="audio/wav",
+                        headers={"Cache-Control": "max-age=86400"})
 
 
 @routes.get("/api/admin/export")

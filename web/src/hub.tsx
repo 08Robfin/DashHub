@@ -5,6 +5,6 @@ import { Deck } from "./deck/Deck";
 import { connect, loadPlugins, watchLink } from "./core/store";
 
 await loadPlugins().catch(console.error);
-connect();
+connect(true);
 watchLink();
 render(<Deck />, document.getElementById("app")!);

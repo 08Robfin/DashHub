@@ -1,9 +1,10 @@
 import sys
 
 from .flow import Flow
+from .sound import Sound
 from .system import System
 
-BUILTIN = [Flow, System]
+BUILTIN = [Flow, Sound, System]
 if sys.platform == "win32":
     from .inputs import Keyboard, Mouse
     from .windows import Windows

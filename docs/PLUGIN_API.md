@@ -41,6 +41,8 @@ All are optional.
 | `status()` | `str` or `None` | When the editor lists the plugin. The default returns `self.error`. |
 | `routes()` | list of `(method, name, handler)` | Once per request to `/p/<id>/<name>`. `handler` is `async def handler(request) -> aiohttp.web.Response`. |
 | `redact(key, value)` | the value to send | Before a state change goes to a view-only screen. `key` is `<id>` or `<id>_<part>`. Return a copy without what such a screen shouldn't see (a command, a path, a log). The default returns `value` unchanged. |
+| `speakers()` | list of `{"value", "label"}`, optional `"icon"` | When the editor lists the places a sound can play. See [Sound](#sound). |
+| `async play_sound(speaker, url)` | – | When a **Play a sound** action picks one of this plugin's speakers. See [Sound](#sound). |
 
 ### Attributes and helpers
 
@@ -55,9 +57,33 @@ All are optional.
 | `self.storage` | The plugin's own database, kept across restarts and updates of the plugin. See [Storage](#storage). |
 | `self.publish(state, part=None)` | Sets the plugin's state, published as `<id>`, or as `<id>_<part>` with `part`. Sent to screens only when it changed. |
 | `self.refresh()` | Wakes `poll()` now instead of at the next interval. |
-| `self.notify(title, body="", app=None, sticky=False, until=None, open=None, page=None, actions=None)` | Shows a banner on the screens. `app` defaults to the plugin's name. `sticky` keeps it up longer. `until` is a state path such as `"agents.attention"`: the banner closes as soon as that value turns false or zero. The last three say what a tap does, on the banner or in the Notifications widget: `page` shows that deck page, `actions` runs these actions on the PC (a list like a button's), and `open` is any JSON value passed to the function the plugin gave `registerOpener`. |
+| `self.notify(title, body="", app=None, sticky=False, until=None, open=None, page=None, actions=None, kind=None)` | Shows a banner on the screens. `app` defaults to the plugin's name. `sticky` keeps it up longer. `until` is a state path such as `"agents.attention"`: the banner closes as soon as that value turns false or zero. The last three say what a tap does, on the banner or in the Notifications widget: `page` shows that deck page, `actions` runs these actions on the PC (a list like a button's), and `open` is any JSON value passed to the function the plugin gave `registerOpener`. `kind` says what the banner is about, so the hub can play the sound the user picked for it: `"attention"` (someone waits for the user, like a permission request), `"done"` (a task finished) or `"error"`. Leave it out for any other news. |
 | `self.record(icon, title, body="", banner=True)` | Adds an entry to the plugin's feed, published as `<id>_feed` (the last 30, each `{id, icon, title, body, time}`). With `banner`, also shows it as a banner on the screens. Draw the feed with the `Feed` component. |
 | `self.t(key, **values)` | Translates a key from the plugin's `locales/`, replacing each `{name}` with the matching value. |
+
+## Sound
+
+The core action `sound.play` (**Play a sound**) plays a built-in sound or the sound at an address. It works in buttons, sequences and automations. Where it plays is one of these:
+
+- `screens`: every hub screen that's open,
+- `screen:<ip>`: the hub screen open on that device, such as a Nest Hub showing DashHub,
+- `<plugin id>:<value>`: a speaker that a plugin lists.
+
+A plugin that can drive speakers (a Cast speaker, a Sonos, a Bluetooth box) lists them with `speakers()` and plays on them with `play_sound()`:
+
+```python
+def speakers(self):
+    return [{"value": uuid, "label": cast.name} for uuid, cast in self.casts.items()]
+
+async def play_sound(self, speaker, url):
+    await self.play_on(speaker, url)
+```
+
+`speaker` is the `value` you gave in `speakers()`. `url` is always `http` or `https`: built-in sounds are WAV files served by DashHub at `http://<PC address>:<port>/sounds/<name>.wav`, which any device on the local network can fetch. Raise an exception with a short message when the sound can't play: it shows on the screen that ran the action, or in the automation's history.
+
+Built-in sounds: `chime`, `ding`, `pop`, `bubbles`, `glass`, `message`, `kalimba`, `marimba`, `soft`, `tap`, `knock`, `doorbell`, `question`, `nudge`, `success`, `complete`, `levelup`, `error`, `beep`, `alert`, `timer`, `alarm`, `whoosh`.
+
+In **Settings > Sounds**, the user picks a sound for notifications and, if they want, other sounds by `kind` (see `notify()`). The hub plays it each time a banner shows up.
 
 ## Storage
 

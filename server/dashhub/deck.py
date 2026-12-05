@@ -32,6 +32,9 @@ def save(cfg):
     write_json(FILE, cfg)
 
 
+SOUND_EVENTS = ("notify", "attention", "done", "error")
+
+
 def backup(cfg):
     """Keep the deck that is about to be replaced, so a ready-made deck never loses the owner's own."""
     write_json(FILE.with_name("deck.backup.json"), cfg)
@@ -46,6 +49,9 @@ def clean(cfg):
         idle.setdefault(key, value)
     if cfg.get("checks") not in CHECKS:
         cfg.pop("checks", None)
+    sounds = cfg.get("sounds")
+    cfg["sounds"] = {k: v for k, v in (sounds if isinstance(sounds, dict) else {}).items()
+                     if k in ("where", *SOUND_EVENTS) and isinstance(v, str) and len(v) <= 200}
     for page in cfg["pages"]:
         page.setdefault("id", new_id())
         page.setdefault("name", i18n.t("core.page"))

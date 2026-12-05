@@ -38,6 +38,7 @@ class Host:
         self.notify_sink = None
         self.http = None
         self.taps = OrderedDict()
+        self.chimes = set()
 
 
     def discover(self):
@@ -234,9 +235,10 @@ class Host:
             out[key] = plugin.redact(key, value) if plugin and value is not None else value
         return out
 
-    def publish(self, event, data):
+    def publish(self, event, data, ips=None):
         for queue in self.clients:
-            queue.put_nowait((event, data))
+            if ips is None or getattr(queue, "ip", None) in ips:
+                queue.put_nowait((event, data))
 
     def set_state(self, key, value):
         if self.state.get(key) != value:
@@ -260,7 +262,7 @@ class Host:
             self.taps.popitem(last=False)
         item["tap"] = True
 
-    def notify(self, app, title, body="", sticky=False, *, approval_id=None, until=None, open=None, page=None, actions=None):
+    def notify(self, app, title, body="", sticky=False, *, approval_id=None, until=None, open=None, page=None, actions=None, kind=None):
         now = time.time()
         item = {"id": f"x{now}", "app": app, "title": title, "body": body, "time": now, "sticky": sticky}
         if approval_id:
@@ -277,6 +279,26 @@ class Host:
             self.notify_sink(item)
         else:
             self.publish("notify", item)
+        self._chime(kind)
+
+    def _chime(self, kind):
+        sounds = self.deck.get("sounds") or {}
+        sound = sounds.get(kind if kind in deck.SOUND_EVENTS else "notify") or sounds.get("notify")
+        if not sound or sound == "none":
+            return
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+
+        async def play():
+            out = await self.run([{"do": "sound.play", "speaker": sounds.get("where") or "screens", "sound": sound}])
+            for error in out["errors"]:
+                print(f"Notification sound: {error}", flush=True)
+
+        task = loop.create_task(play())
+        self.chimes.add(task)
+        task.add_done_callback(self.chimes.discard)
 
     def set_deck(self, cfg):
         cfg = deck.clean(cfg)

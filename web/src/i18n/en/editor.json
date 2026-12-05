@@ -277,5 +277,15 @@
   "editor.market_version": "Version",
   "editor.market_built_for": "Built for",
   "editor.market_yours": "You have",
-  "editor.market_later": "Later"
+  "editor.market_later": "Later",
+  "editor.sounds": "Sounds",
+  "editor.sounds_hint": "Play a sound when a notification shows up on the hub. Pick one for each case and press play to hear it here.",
+  "editor.where_sounds_play": "Where sounds play",
+  "editor.sound_for_notifications": "Notifications",
+  "editor.sound_when_an_agent_needs_you": "An agent asks for permission or an answer",
+  "editor.sound_when_an_agent_is_done": "An agent is done",
+  "editor.sound_when_an_agent_hits_an_error": "An agent stops on an error",
+  "editor.same_as_notifications": "Same as notifications",
+  "editor.no_sound": "No sound",
+  "editor.listen": "Listen"
 }

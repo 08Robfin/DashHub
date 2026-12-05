@@ -16,7 +16,7 @@ import {
   addPage, carried, currentPage, dialog, duplicateWidget, findWidget, fits, movePage, mutate, patchWidget,
   removePage, removeWidget, saving, selected, spotUnder,
 } from "./model";
-import { AccentPicker, Modal, Switch, Track } from "./ui";
+import { AccentPicker, Modal, Select, Switch, Track } from "./ui";
 import { Updates } from "./Updates";
 import { ExtensionUpdates } from "./ExtensionUpdates";
 
@@ -278,6 +278,7 @@ function PagePanel({ page }: { page: Page }) {
 const SETTINGS = [
   { id: "general", icon: "settings", label: "editor.general" },
   { id: "appearance", icon: "monitor", label: "editor.appearance" },
+  { id: "sounds", icon: "volume", label: "editor.sounds" },
   { id: "connection", icon: "wifi", label: "setup.connection" },
   { id: "access", icon: "lock", label: "access.access" },
   { id: "updates", icon: "download", label: "updates.title" },
@@ -350,6 +351,44 @@ function Appearance() {
   );
 }
 
+const SOUND_EVENTS = [
+  ["notify", "editor.sound_for_notifications"], ["attention", "editor.sound_when_an_agent_needs_you"],
+  ["done", "editor.sound_when_an_agent_is_done"], ["error", "editor.sound_when_an_agent_hits_an_error"],
+] as const;
+
+function Sounds() {
+  const sounds = deck.value!.sounds ?? {};
+  const choices = (actionMeta.value.get("sound.play")?.fields.find((f) => f.key === "sound")?.choices ?? [])
+    .filter(([v]) => v !== "url").map(([value, label]) => ({ value, label }));
+  const set = (key: string, value: string) => mutate((x) => (x.sounds = { ...x.sounds, [key]: value }));
+  return (
+    <div class="fields">
+      <p class="hint">{t("editor.sounds_hint")}</p>
+      <Fields fields={[{ key: "where", label: t("editor.where_sounds_play"), kind: "remote", url: "/api/admin/speakers" }]}
+        values={{ where: sounds.where || "screens" }} onChange={(patch) => set("where", patch.where)} />
+      {SOUND_EVENTS.map(([key, label]) => {
+        const heard = sounds[key] || (key === "notify" ? "" : sounds.notify);
+        return (
+          <div class="field" key={key}>
+            <label class="label" for={`sound-${key}`}>{t(label)}</label>
+            <div class="row">
+              <Select id={`sound-${key}`} value={sounds[key] ?? ""} onChange={(v) => set(key, v)} options={[
+                ...(key === "notify" ? [] : [{ value: "", label: t("editor.same_as_notifications") }]),
+                { value: key === "notify" ? "" : "none", label: t("editor.no_sound") },
+                ...choices,
+              ]} />
+              <button type="button" class="mini" title={t("editor.listen")} aria-label={t("editor.listen")}
+                disabled={!heard || heard === "none"} onClick={() => void new Audio(`/sounds/${heard}.wav`).play().catch(() => {})}>
+                <Icon name="play" size={16} />
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function SettingsBody() {
   const [tab, setTab] = useState<(typeof SETTINGS)[number]["id"]>("general");
   return (
@@ -373,7 +412,7 @@ function SettingsBody() {
       </div>
       <div class="ext-detail" role="tabpanel">
         <h3 class="settings-title">{t(SETTINGS.find((s) => s.id === tab)!.label)}</h3>
-        {tab === "appearance" ? <Appearance /> : tab === "updates" ? <Updates /> : <Connection key={tab} part={tab} />}
+        {tab === "appearance" ? <Appearance /> : tab === "sounds" ? <Sounds /> : tab === "updates" ? <Updates /> : <Connection key={tab} part={tab} />}
       </div>
     </div>
   );
