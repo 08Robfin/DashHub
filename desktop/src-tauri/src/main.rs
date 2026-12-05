@@ -173,6 +173,7 @@ fn show(app: &AppHandle) {
         .background_color(Color(8, 7, 13, 255))
         .center()
         .focused(true)
+        .disable_drag_drop_handler()
         .on_navigation(move |url| local(url) || external(&nav, url))
         .on_new_window(move |url, _| {
             external(&popup, &url);

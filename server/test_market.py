@@ -62,3 +62,8 @@ with tempfile.TemporaryDirectory() as root:
     assert market.installed_tags(root) == {"counter": "v1.2.0"}
 
 print("market ok")
+
+files = market.unpack(archive(good))
+assert "plugin.py" in files
+assert refused(archive({"x/plugin.py": "x", "x/dashhub.json": json.dumps({"id": "Bad-Name"})}), None) == "bad_name"
+assert refused(archive({"x/plugin.py": "x", "x/dashhub.json": "[]"}), None) == "not_an_extension"

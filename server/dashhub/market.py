@@ -39,8 +39,8 @@ def check_slug(slug):
     return slug
 
 
-def unpack(data, slug):
-    """Validates the archive and returns {relative path: bytes} of the plugin folder."""
+def unpack(data, slug=None):
+    """Validates the archive and returns {relative path: bytes} of the plugin folder. Without a slug, the manifest's id is used."""
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile:
@@ -61,7 +61,11 @@ def unpack(data, slug):
         manifest = json.loads(files["dashhub.json"])
     except ValueError:
         raise Refused("not_an_extension") from None
-    if not isinstance(manifest, dict) or manifest.get("id") != slug:
+    if not isinstance(manifest, dict):
+        raise Refused("not_an_extension")
+    if slug is None:
+        check_slug(manifest.get("id"))
+    elif manifest.get("id") != slug:
         raise Refused("wrong_id")
     return files
 

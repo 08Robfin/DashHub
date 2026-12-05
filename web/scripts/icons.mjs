@@ -30,6 +30,7 @@ const NAMES = {
   menu: "menu-line", plane: "plane-line",
   backspace: "delete-back-2-line", shift: "arrow-up-line",
   steam: "steam-line", spotify: "spotify-line", twitch: "twitch-line", youtube: "youtube-line",
+  external: "external-link-line", store: "store-2-line", "wifi-off": "wifi-off-line", "file-zip": "file-zip-line",
 };
 
 const root = join(import.meta.dirname, "..", "node_modules", "remixicon", "icons");

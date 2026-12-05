@@ -1,13 +1,17 @@
-import { useEffect, useState } from "preact/hooks";
+import type { ComponentChildren } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { restartAndOpen } from "../core/server";
 import { say } from "../core/store";
+import { Modal } from "./ui";
 
 type Dependency = { kind: "extension"; slug: string; title: string; url: string; available: boolean; installed?: boolean } | { kind: "app"; name: string; url: string };
 type Release = { tag: string; version: string; dashhub: string; published_at: string; notes: string; download: string };
+type Listing = { slug: string; title: string; summary: string; logo?: string | null; author?: string; tags?: string[]; builtin: boolean; downloads: number; likes?: number; url: string; installed: boolean };
+type Manual = { label: string; body: File | string };
 type Info = {
-  slug: string; title: string; summary: string; author: { name: string }; url: string; repo: string;
+  slug: string; title: string; summary: string; author: { name: string }; url: string; repo: string; logo?: string | null;
   latest: Release | null; recommended: Release | null; compatible: boolean; releases: Release[];
   app_version: string; builtin: boolean; installed: boolean; installed_tag?: string | null;
   blocked?: { reason: string } | null; notice?: { level: "info" | "warning" | "danger"; text: string } | null;
@@ -26,39 +30,104 @@ export function slugFrom(text: string) {
   return fromLink ? fromLink[1] : value.toLowerCase();
 }
 
+const count = (n = 0) => n.toLocaleString(undefined, { notation: n >= 10000 ? "compact" : "standard" });
+
+function Logo({ src, name, icon }: { src?: string | null; name: string; icon?: string }) {
+  const [broken, setBroken] = useState(false);
+  return (
+    <span class="mk-logo" aria-hidden="true">
+      {src?.startsWith("https://") && !broken
+        ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+        : icon ? <Icon name={icon} size={22} /> : <span>{name.trim()[0]?.toUpperCase()}</span>}
+    </span>
+  );
+}
+
+function Empty({ icon, title, hint, children }: { icon: string; title: string; hint?: string; children?: ComponentChildren }) {
+  return (
+    <div class="mk-empty" role="status">
+      <span class="mk-empty-disc"><Icon name={icon} size={26} /></span>
+      <p class="mk-empty-title">{title}</p>
+      {hint && <p class="mk-empty-hint">{hint}</p>}
+      {children}
+    </div>
+  );
+}
+
+function SiteLink({ url }: { url: string }) {
+  return (
+    <a class="btn ghost small mk-site" href={url} target="_blank" rel="noopener noreferrer">
+      <Icon name="external" size={15} />{t("editor.market_see_site")}
+    </a>
+  );
+}
+
 export function Market({ initial }: { initial?: string }) {
-  const [query, setQuery] = useState(initial ?? "");
+  const [query, setQuery] = useState("");
   const [info, setInfo] = useState<Info | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "installing" | "done">("idle");
   const [error, setError] = useState("");
   const [tag, setTag] = useState("");
+  const [list, setList] = useState<Listing[] | null>(null);
+  const [listFailed, setListFailed] = useState(false);
+  const [opening, setOpening] = useState("");
+  const [zipUrl, setZipUrl] = useState("");
+  const [manual, setManual] = useState<Manual | null>(null);
+  const [doneName, setDoneName] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
 
+  const load = () => {
+    setListFailed(false);
+    setList(null);
+    fetch("/api/admin/market").then((r) => r.ok ? r.json() : Promise.reject()).then((b) => setList(b.extensions)).catch(() => setListFailed(true));
+  };
   const look = async (text: string) => {
     const slug = slugFrom(text);
     if (!slug) return;
     setState("loading");
+    setOpening(slug);
     setError("");
     setInfo(null);
     const res = await fetch(`/api/admin/market/${encodeURIComponent(slug)}`).catch(() => null);
     setState("idle");
+    setOpening("");
     if (!res?.ok) return setError(t(res?.status === 404 ? "editor.market_not_found" : "editor.market_offline"));
     const found: Info = await res.json();
-    setInfo(found);
+    setInfo({ ...found, logo: found.logo ?? list?.find((e) => e.slug === found.slug)?.logo });
     setTag((found.compatible ? found.latest : found.recommended ?? found.latest)?.tag ?? "");
   };
-  useEffect(() => { if (initial) look(initial); }, []);
+  useEffect(() => {
+    if (initial) look(initial);
+    load();
+  }, []);
+  const close = () => { setInfo(null); setManual(null); setError(""); setState("idle"); };
 
-  const install = async () => {
+  const send = async (url: string, init: RequestInit, errors: Record<string, string> = ERRORS) => {
     setState("installing");
     setError("");
-    const res = await fetch("/api/admin/market/install", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: info!.slug, tag }),
-    }).catch(() => null);
+    const res = await fetch(url, { method: "POST", ...init }).catch(() => null);
     const body = await res?.json().catch(() => ({})) ?? {};
-    if (res?.ok) return setState("done");
+    if (res?.ok) {
+      setDoneName(body.name ?? "");
+      return setState("done");
+    }
     setState("idle");
-    setError(t(ERRORS[body.error] ?? "editor.market_error_download_failed"));
+    setError(t(errors[body.error] ?? "editor.market_error_download_failed"));
   };
+  const install = () => send("/api/admin/market/install", {
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: info!.slug, tag }),
+  });
+  const installManual = () => send("/api/admin/market/manual", manual!.body instanceof File
+    ? { headers: { "Content-Type": "application/zip" }, body: manual!.body }
+    : { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: manual!.body }) },
+  { ...ERRORS, bad_source: "editor.market_error_https" });
+  const pick = (file?: File | null) => { if (file) setManual({ label: file.name, body: file }); };
+
+  const needle = query.trim().toLowerCase();
+  const community = (list ?? []).filter((e) => !e.builtin);
+  const shown = community.filter((e) => !needle || `${e.title} ${e.slug} ${e.summary} ${e.author ?? ""} ${e.tags ?? ""}`.toLowerCase().includes(needle));
+  const busy = state === "loading" || state === "installing";
 
   const chosen = info?.releases.find((r) => r.tag === tag);
   const have = info?.installed_tag;
@@ -69,93 +138,216 @@ export function Market({ initial }: { initial?: string }) {
     : have === tag ? "editor.market_installed_same" : haveAt !== -1 && haveAt < chosenAt ? "editor.market_installed_newer" : "editor.market_installed_older";
   const choices = info && !info.compatible && info.latest
     ? [info.recommended, info.latest].filter((r, i, all): r is Release => !!r && all.findIndex((x) => x?.tag === r.tag) === i) : [];
+  const canInstall = !!info && !info.builtin && !!info.latest && !info.blocked;
+
+  const restart = <button type="button" class="btn primary" onClick={() => restartAndOpen("/edit").catch((e) => say(e.message))}>{t("editor.market_restart")}</button>;
+  const later = <button type="button" class="btn ghost" onClick={close}>{t("editor.market_later")}</button>;
 
   return (
-    <div class="ext-detail">
+    <div class="ext-detail mk">
       <header class="ext-head">
-        <span class="lib-key"><Icon name="download" size={24} /></span>
+        <span class="lib-key"><Icon name="store" size={24} /></span>
         <div class="ext-title">
           <h3>{t("editor.market_get")}</h3>
           <p>{t("editor.market_trust")}</p>
         </div>
       </header>
-      <form class="row market-find" onSubmit={(e) => { e.preventDefault(); look(query); }}>
-        <label class="field">
-          <span class="label">{t("editor.market_find_label")}</span>
-          <input type="text" value={query} spellcheck={false} autoComplete="off" onInput={(e) => setQuery(e.currentTarget.value)} />
-        </label>
-        <button type="submit" class="btn" disabled={!query.trim() || state === "loading"}>
-          {state === "loading" ? t("editor.market_loading") : t("editor.market_find")}
-        </button>
+
+      <form class="mk-search" role="search" onSubmit={(e) => { e.preventDefault(); if (needle && !shown.length) look(query); }}>
+        <Icon name="search" size={18} />
+        <input type="search" value={query} spellcheck={false} autoComplete="off" aria-label={t("editor.market_find_label")}
+          placeholder={t("editor.market_find_label")} onInput={(e) => setQuery(e.currentTarget.value)} />
       </form>
-      {error && <p class="hint warn" role="alert">{error}</p>}
-      {info && (
-        <section>
-          <div class="ext-title">
-            <h3>{info.title}</h3>
-            <p>{t("editor.market_by", { name: info.author.name })}</p>
-          </div>
-          <p>{info.summary}</p>
-          <a class="hint" href={info.url} target="_blank" rel="noopener noreferrer">{t("editor.market_view")}</a>
-          {info.notice && <p class={info.notice.level === "info" ? "hint" : "hint warn"} role="note">{t("editor.market_notice", { text: info.notice.text })}</p>}
-          {!!info.dependencies?.length && (
-            <div class="market-needs">
-              <p class="label">{t("editor.market_needs")}</p>
-              <ul>
-                {info.dependencies.map((d) => d.kind === "extension" ? (
-                  <li key={d.slug}>
-                    <span>{d.title}</span>
-                    {d.installed ? <span class="hint">{t("editor.market_needs_installed")}</span>
-                      : d.available ? <button type="button" class="btn" onClick={() => { setQuery(d.slug); look(d.slug); }}>{t("editor.market_needs_get")}</button>
-                      : <span class="hint warn">{t("editor.market_needs_gone")}</span>}
-                  </li>
-                ) : (
-                  <li key={d.url}>
-                    <span>{d.name}</span>
-                    <a class="btn" href={d.url} target="_blank" rel="noopener noreferrer">{t("editor.market_needs_app")}</a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {info.builtin ? <p class="plugin-status">{t("editor.market_builtin")}</p>
-            : !info.latest ? <p class="plugin-status">{t("editor.market_no_release")}</p>
-            : info.blocked ? <p class="hint warn" role="alert">{t("editor.market_blocked")}{info.blocked.reason ? ` ${info.blocked.reason}` : ""}</p>
-            : state === "done" ? (
-              <div class="plugin-off">
-                <p role="status">{t("editor.market_done", { name: info.title })}</p>
-                <button type="button" class="btn primary" onClick={() => restartAndOpen("/edit").catch((e) => say(e.message))}>{t("editor.market_restart")}</button>
-              </div>
-            ) : (
-              <>
-                {!info.compatible && (
-                  <p class="hint warn">
-                    {info.recommended
-                      ? t("editor.market_warning", { version: info.latest.version, dashhub: info.latest.dashhub, app: info.app_version })
-                      : t("editor.market_none_fits", { app: info.app_version })}
+      {error && !info && !manual && <p class="hint warn" role="alert">{error}</p>}
+
+      <section class="mk-section" aria-busy={!list && !listFailed}>
+        <div class="mk-section-head">
+          <h4>{needle ? t("editor.market_results") : t("editor.market_popular")}</h4>
+          {!!shown.length && <span class="count">{shown.length}</span>}
+        </div>
+        {listFailed ? (
+          <Empty icon="wifi-off" title={t("editor.market_offline_title")} hint={t("editor.market_offline_hint")}>
+            <button type="button" class="btn" onClick={load}><Icon name="refresh" size={16} />{t("editor.market_retry")}</button>
+          </Empty>
+        ) : !list ? (
+          <ul class="mk-list" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <li key={i} class="mk-row mk-ghost">
+                <span class="mk-logo" />
+                <div class="mk-main"><span class="mk-bar" /><span class="mk-bar short" /></div>
+              </li>
+            ))}
+          </ul>
+        ) : !shown.length ? (
+          needle ? (
+            <Empty icon="search" title={t("editor.market_no_match_title", { q: query.trim() })} hint={t("editor.market_no_match_hint")}>
+              <button type="button" class="btn" disabled={busy} onClick={() => look(query)}>
+                {state === "loading" ? t("editor.market_loading") : t("editor.market_look_up", { q: slugFrom(query) })}
+              </button>
+            </Empty>
+          ) : <Empty icon="puzzle" title={t("editor.market_empty_title")} hint={t("editor.market_empty_hint")} />
+        ) : (
+          <ul class="mk-list">
+            {shown.map((e) => (
+              <li key={e.slug} class="mk-row">
+                <Logo src={e.logo} name={e.title} />
+                <div class="mk-main">
+                  <p class="mk-name">
+                    <strong>{e.title}</strong>
+                    {e.author && <span class="mk-by">{t("editor.market_by", { name: e.author })}</span>}
                   </p>
-                )}
-                {choices.length > 1 ? (
-                  <div class="segmented" role="radiogroup" aria-label={t("editor.market_which_version")}>
-                    {choices.map((r) => (
-                      <button type="button" key={r.tag} role="radio" aria-checked={tag === r.tag} class={tag === r.tag ? "on" : ""} onClick={() => setTag(r.tag)}>
-                        {t(r.tag === info.recommended?.tag ? "editor.market_pick_fits" : "editor.market_pick_latest", { version: r.version })}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-                {chosen && <p class="hint">{t("editor.market_release", { version: chosen.version, dashhub: chosen.dashhub })}</p>}
-                {already && <p class="hint">{t(already, { version: haveVersion ?? "" })}</p>}
-                <div class="row end">
-                  <button type="button" class="btn" onClick={() => { setInfo(null); setQuery(""); setError(""); }}>{t("editor.market_cancel")}</button>
-                  <button type="button" class="btn primary" disabled={!tag || state === "installing"} onClick={install}>
-                    {t(state === "installing" ? "editor.market_installing" : already === "editor.market_installed_older" ? "editor.market_update"
-                      : already === "editor.market_installed_same" ? "editor.market_reinstall" : "editor.market_install")}
+                  {e.summary && <p class="mk-sum">{e.summary}</p>}
+                  <p class="mk-meta">
+                    <span title={t(e.downloads === 1 ? "editor.market_download_one" : "editor.market_downloads", { n: count(e.downloads) })}>
+                      <Icon name="download" size={14} />{count(e.downloads)}
+                    </span>
+                    {!!e.likes && <span><Icon name="heart" size={14} />{count(e.likes)}</span>}
+                    {e.installed && <span class="mk-have"><Icon name="check" size={14} />{t("editor.market_needs_installed")}</span>}
+                  </p>
+                </div>
+                <div class="mk-acts">
+                  <SiteLink url={e.url} />
+                  <button type="button" class="btn small" disabled={busy} onClick={() => look(e.slug)} aria-label={`${t("editor.market_install")} ${e.title}`}>
+                    {opening === e.slug ? t("editor.market_loading") : t(e.installed ? "editor.market_reinstall" : "editor.market_install")}
                   </button>
                 </div>
-              </>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section class="mk-section mk-manual">
+        <div class="mk-section-head"><h4>{t("editor.market_manual")}</h4></div>
+        <button type="button" class={`mk-drop${dragging ? " on" : ""}`} onClick={() => picker.current?.click()}
+          onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)}
+          onDrop={(e) => { e.preventDefault(); setDragging(false); pick(e.dataTransfer?.files[0]); }}>
+          <Icon name="file-zip" size={22} />
+          <span class="mk-drop-text">
+            <strong>{t(dragging ? "editor.market_drop_release" : "editor.market_drop")}</strong>
+            <span>{t("editor.market_manual_hint")}</span>
+          </span>
+        </button>
+        <input ref={picker} type="file" accept=".zip,application/zip" hidden onChange={(e) => {
+          const file = e.currentTarget.files?.[0];
+          e.currentTarget.value = "";
+          pick(file);
+        }} />
+        <form class="mk-link" onSubmit={(e) => { e.preventDefault(); if (zipUrl.trim()) setManual({ label: zipUrl.trim(), body: zipUrl.trim() }); }}>
+          <label class="field">
+            <span class="label">{t("editor.market_manual_link")}</span>
+            <input type="url" value={zipUrl} spellcheck={false} autoComplete="off" placeholder="https://example.com/extension.zip" onInput={(e) => setZipUrl(e.currentTarget.value)} />
+          </label>
+          <button type="submit" class="btn" disabled={!zipUrl.trim()}>{t("editor.market_install")}</button>
+        </form>
+      </section>
+
+      {manual && (
+        <Modal title={t("editor.market_manual_confirm")} onClose={close}
+          footer={state === "done" ? <>{later}{restart}</> : (
+            <>
+              <button type="button" class="btn ghost" onClick={close}>{t("editor.market_cancel")}</button>
+              <button type="button" class="btn primary" disabled={state === "installing"} onClick={installManual}>
+                {t(state === "installing" ? "editor.market_installing" : "editor.market_install")}
+              </button>
+            </>
+          )}>
+          <div class="mk-confirm">
+            <div class="mk-confirm-head">
+              <Logo name={manual.label} icon={manual.body instanceof File ? "file-zip" : "globe"} />
+              <div class="mk-confirm-title">
+                <strong>{manual.label}</strong>
+                <span>{manual.body instanceof File ? t("editor.market_size", { n: (manual.body.size / 1024).toLocaleString(undefined, { maximumFractionDigits: 0 }) }) : t("editor.market_from_link")}</span>
+              </div>
+            </div>
+            {state === "done"
+              ? <p class="mk-done" role="status"><Icon name="check" size={18} />{t("editor.market_done", { name: doneName })}</p>
+              : <p class="mk-warn"><Icon name="alert" size={16} />{t("editor.market_manual_trust")}</p>}
+            {error && <p class="hint warn" role="alert">{error}</p>}
+          </div>
+        </Modal>
+      )}
+
+      {info && (
+        <Modal title={t("editor.market_confirm", { name: info.title })} onClose={close}
+          footer={state === "done" ? <>{later}{restart}</> : (
+            <>
+              <SiteLink url={info.url} />
+              <span class="mk-foot-gap" />
+              <button type="button" class="btn ghost" onClick={close}>{t(canInstall ? "editor.market_cancel" : "editor.close")}</button>
+              {canInstall && (
+                <button type="button" class="btn primary" disabled={!tag || state === "installing"} onClick={install}>
+                  {t(state === "installing" ? "editor.market_installing" : already === "editor.market_installed_older" ? "editor.market_update"
+                    : already === "editor.market_installed_same" ? "editor.market_reinstall" : "editor.market_install")}
+                </button>
+              )}
+            </>
+          )}>
+          <div class="mk-confirm">
+            <div class="mk-confirm-head">
+              <Logo src={info.logo} name={info.title} />
+              <div class="mk-confirm-title">
+                <strong>{info.title}</strong>
+                <span>{t("editor.market_by", { name: info.author.name })}</span>
+              </div>
+            </div>
+            {info.summary && <p class="mk-confirm-sum">{info.summary}</p>}
+            {info.notice && <p class={info.notice.level === "info" ? "mk-note" : "mk-warn"} role="note"><Icon name="alert" size={16} />{t("editor.market_notice", { text: info.notice.text })}</p>}
+
+            {state === "done" ? <p class="mk-done" role="status"><Icon name="check" size={18} />{t("editor.market_done", { name: info.title })}</p>
+              : info.builtin ? <p class="mk-note"><Icon name="check" size={16} />{t("editor.market_builtin")}</p>
+              : !info.latest ? <p class="mk-note">{t("editor.market_no_release")}</p>
+              : info.blocked ? <p class="mk-warn" role="alert"><Icon name="alert" size={16} />{t("editor.market_blocked")}{info.blocked.reason ? ` ${info.blocked.reason}` : ""}</p>
+              : (
+                <>
+                  {!info.compatible && (
+                    <p class="mk-warn"><Icon name="alert" size={16} />
+                      {info.recommended
+                        ? t("editor.market_warning", { version: info.latest.version, dashhub: info.latest.dashhub, app: info.app_version })
+                        : t("editor.market_none_fits", { app: info.app_version })}
+                    </p>
+                  )}
+                  {choices.length > 1 && (
+                    <div class="segmented" role="radiogroup" aria-label={t("editor.market_which_version")}>
+                      {choices.map((r) => (
+                        <button type="button" key={r.tag} role="radio" aria-checked={tag === r.tag} class={tag === r.tag ? "on" : ""} onClick={() => setTag(r.tag)}>
+                          {t(r.tag === info.recommended?.tag ? "editor.market_pick_fits" : "editor.market_pick_latest", { version: r.version })}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <dl class="mk-facts">
+                    {chosen && <div><dt>{t("editor.market_version")}</dt><dd>{chosen.version}</dd></div>}
+                    {chosen && <div><dt>{t("editor.market_built_for")}</dt><dd>DashHub {chosen.dashhub}</dd></div>}
+                    {info.app_version && <div><dt>{t("editor.market_yours")}</dt><dd>DashHub {info.app_version}</dd></div>}
+                  </dl>
+                  {already && <p class="hint">{t(already, { version: haveVersion ?? "" })}</p>}
+                </>
+              )}
+
+            {!!info.dependencies?.length && state !== "done" && (
+              <div class="mk-needs">
+                <h4>{t("editor.market_needs")}</h4>
+                <ul>
+                  {info.dependencies.map((d) => d.kind === "extension" ? (
+                    <li key={d.slug}>
+                      <span>{d.title}</span>
+                      {d.installed ? <span class="mk-have"><Icon name="check" size={14} />{t("editor.market_needs_installed")}</span>
+                        : d.available ? <button type="button" class="btn small" onClick={() => look(d.slug)}>{t("editor.market_needs_get")}</button>
+                        : <span class="hint warn">{t("editor.market_needs_gone")}</span>}
+                    </li>
+                  ) : (
+                    <li key={d.url}>
+                      <span>{d.name}</span>
+                      <a class="btn ghost small mk-site" href={d.url} target="_blank" rel="noopener noreferrer"><Icon name="external" size={15} />{t("editor.market_needs_app")}</a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
-        </section>
+            {error && <p class="hint warn" role="alert">{error}</p>}
+          </div>
+        </Modal>
       )}
     </div>
   );

@@ -11,6 +11,8 @@ export async function loader({ request }: Route.LoaderArgs) {
       slug: e.slug,
       title: e.title,
       summary: e.summary,
+      logo: e.logo,
+      author: e.author ?? "DashHub",
       category: e.category,
       tags: e.tags,
       builtin: e.builtin,
