@@ -362,7 +362,7 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
             <li>
               <strong>Add dashhub.json</strong> next to it:
               <br />
-              <code>{'{"id": "my_extension", "dashhub": "0.2.6"}'}</code>
+              <code>{'{"id": "my_extension", "dashhub": "0.2.7"}'}</code>
               <br />
               <code>dashhub</code> is the DashHub version you tested with.
             </li>

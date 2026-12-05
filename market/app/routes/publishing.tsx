@@ -72,7 +72,7 @@ export default function Publishing() {
           <pre>
             <code>{`{
   "id": "my_extension",
-  "dashhub": "0.2.6"
+  "dashhub": "0.2.7"
 }`}</code>
           </pre>
           <p>
