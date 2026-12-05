@@ -1,0 +1,50 @@
+# Type checks the interface, runs the server and extension tests, then opens the Hub and the editor in Chromium
+# with every built-in extension on (web/test_ui.py). Runs on every push to main and on pull requests.
+# release.yml calls it first, so a version tag never builds installers from code that fails here.
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Python dependencies
+        run: |
+          python -m pip install -r server/requirements.txt playwright
+          python -m playwright install --with-deps chromium
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Interface (type check and build)
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Server tests
+        working-directory: server
+        shell: bash
+        run: for f in test_*.py; do echo "::group::$f"; python "$f" || exit 1; echo "::endgroup::"; done
+
+      - name: Extension tests
+        shell: bash
+        run: for f in plugins/*/test_*.py; do echo "::group::$f"; (cd "$(dirname "$f")" && python "$(basename "$f")") || exit 1; echo "::endgroup::"; done
+
+      - name: Hub and editor in a browser
+        run: python web/test_ui.py

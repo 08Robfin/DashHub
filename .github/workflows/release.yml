@@ -1,6 +1,6 @@
 # Builds the DashHub installers for Windows, macOS and Linux and attaches them to a draft GitHub release,
 # along with the latest.json the app reads to update itself (see docs/BUILD.md, Updates).
-# Runs on a version tag (v0.1.0 for example) or by hand from the Actions tab.
+# Runs on a version tag (v0.1.0 for example) or by hand from the Actions tab, and only builds once test.yml passes.
 #
 # macOS: builds are signed ad hoc only (signingIdentity "-" in tauri.conf.json), not notarized. Gatekeeper
 # blocks the first launch until the user clicks Open Anyway, or until you add the APPLE_CERTIFICATE,
@@ -25,8 +25,13 @@ permissions:
   contents: write
 
 jobs:
+  test:
+    if: github.event_name != 'release' && !inputs.replace_macos
+    uses: ./.github/workflows/test.yml
+
   build:
-    if: github.event_name != 'release'
+    needs: test
+    if: ${{ !cancelled() && github.event_name != 'release' && (needs.test.result == 'success' || inputs.replace_macos) }}
     strategy:
       fail-fast: false
       matrix:
