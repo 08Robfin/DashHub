@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { changelogMessage, extensionMessage, fits, packMessage, releaseNotes, withButtons, withTextLinks } from "./discord-message.ts";
+import { changelogMessages, NOTIFY_ROLE, extensionMessage, fits, packMessage, releaseNotes, withButtons, withTextLinks } from "./discord-message.ts";
 
 const SITE = "https://dashhub.example";
 const ext = {
@@ -65,13 +65,33 @@ test("without buttons, the links are written out as text", () => {
 	assert.match(JSON.stringify(box), /1 profile \(Stream\) · 3 pages · 20 widgets/);
 });
 
-test("long release notes are cut at a line and still fit Discord's limits", () => {
-	const body = "Intro.\n\n## New\n\n" + Array.from({ length: 400 }, (_, i) => `- Item ${i} with some words`).join("\n") + "\n\n## Download\n\n| a | b |";
-	const notes = releaseNotes(body);
-	assert.ok(!notes.includes("Download"));
-	const msg = changelogMessage(SITE, { version: "0.2.8", notes, url: "https://github.com/x/releases/tag/v0.2.8", date: "Dec 5, 2026" });
-	const out = withButtons(msg);
-	assert.ok(fits(out));
-	assert.match(JSON.stringify(out), /Read the full notes/);
-	assert.ok(!/- Item \d+ with some wo"/.test(JSON.stringify(out)));
+const release = (notes: string) => changelogMessages(SITE, { version: "0.2.8", notes, url: "https://github.com/x/releases/tag/v0.2.8", date: "Dec 5, 2026" });
+const item = (n: number) => `- **Feature ${n}.** ${"Some words about it. ".repeat(12)}`;
+
+test("a release becomes several messages, one coloured card per section, the role pinged once", () => {
+	const notes = releaseNotes(
+		"Intro line. DashHub installs this update by itself: click **Restart to update**.\r\n\r\n## New\n\n" +
+			Array.from({ length: 20 }, (_, i) => item(i)).join("\n") +
+			"\n\n## Fixed\n\n- **A bug.** Gone.\n\n## For extension authors\n\n- Nothing breaks.\n\n## Download\n\n| a | b |"
+	);
+	const out = release(notes).map((m) => withButtons(m));
+	assert.ok(out.length > 1);
+	for (const o of out) assert.ok(fits(o));
+	const all = JSON.stringify(out);
+	assert.equal(all.split(`<@&${NOTIFY_ROLE}>`).length, 2);
+	assert.ok(JSON.stringify(out[0]).includes(`<@&${NOTIFY_ROLE}>`));
+	assert.ok(!all.includes("| a |") && !all.includes("installs this update"));
+	assert.ok(all.includes("**Feature 0**\\nSome words"));
+	assert.ok(all.includes("## ✨ New (continued)"));
+	assert.ok(all.includes('"accent_color":15567665,"components":[{"type":10,"content":"## 🐛 Fixed"'));
+	assert.ok(all.includes("- Nothing breaks."));
+	assert.ok(!out.slice(0, -1).some((o) => JSON.stringify(o).includes('"type":2,')));
+	assert.match(JSON.stringify(out.at(-1)), /Restart to update.*"label":"Download"/);
+});
+
+test("notes too long for five messages end with a link to the full notes", () => {
+	const msgs = release("## New\n\n" + Array.from({ length: 200 }, (_, i) => item(i)).join("\n"));
+	assert.equal(msgs.length, 5);
+	for (const m of msgs) assert.ok(fits(withButtons(m)));
+	assert.match(JSON.stringify(msgs.at(-1)), /read the full notes on GitHub/);
 });

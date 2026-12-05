@@ -2,7 +2,7 @@ import { eq, inArray } from "drizzle-orm";
 import { categoryName } from "../app/categories";
 import { listReleases } from "./catalog";
 import { db, extensions, packs, settings, users, type User } from "./db";
-import { COMPONENTS_V2, type Message, changelogMessage, extensionMessage, packMessage, releaseNotes, withButtons, withTextLinks } from "./discord-message";
+import { COMPONENTS_V2, NOTIFY_ROLE, type Message, changelogMessages, extensionMessage, packMessage, releaseNotes, withButtons, withTextLinks } from "./discord-message";
 import { env } from "./env";
 
 import { HOOKS, type Hook } from "../app/webhooks";
@@ -36,20 +36,20 @@ export async function setHook(hook: Hook, url: string) {
 		.onConflictDoUpdate({ target: settings.key, set: { value: url, updatedAt: new Date() } });
 }
 
-async function send(url: string, components: unknown[]) {
+async function send(url: string, components: unknown[], roles: string[]) {
 	const res = await fetch(`${url}?with_components=true&wait=true`, {
 		method: "POST",
 		headers: { "content-type": "application/json" },
-		body: JSON.stringify({ username: "DashHub", avatar_url: `${env.publicUrl}/logo.png`, flags: COMPONENTS_V2, components, allowed_mentions: { parse: [] } }),
+		body: JSON.stringify({ username: "DashHub", avatar_url: `${env.publicUrl}/logo.png`, flags: COMPONENTS_V2, components, allowed_mentions: { parse: [], roles } }),
 		signal: AbortSignal.timeout(15_000),
 	});
 	return res.ok ? null : { status: res.status, text: (await res.text().catch(() => "")).slice(0, 300) };
 }
 
 /** Posts a message to a webhook. Discord doesn't say whether webhooks it didn't create may show link buttons, so a refusal sends the links as text instead. */
-export async function post(url: string, message: Message) {
-	let failed = await send(url, withButtons(message));
-	if (failed?.status === 400) failed = await send(url, withTextLinks(message));
+export async function post(url: string, message: Message, roles: string[] = []) {
+	let failed = await send(url, withButtons(message), roles);
+	if (failed?.status === 400) failed = await send(url, withTextLinks(message), roles);
 	if (failed) throw new Error(`Discord answered ${failed.status}. ${failed.text}`);
 }
 
@@ -122,5 +122,7 @@ export async function sendChangelog(release: GithubRelease, notes: string) {
 	const url = (await getHooks()).changelogs;
 	if (!url) throw new Error("Add the Changelogs webhook first.");
 	const date = new Date(release.publishedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-	await post(url, changelogMessage(env.publicUrl, { version: release.tag.replace(/^v/, ""), notes, url: release.url, date }));
+	const messages = changelogMessages(env.publicUrl, { version: release.tag.replace(/^v/, ""), notes, url: release.url, date });
+	// One after the other, so they show up in order. Only the first one pings the role.
+	for (const [i, m] of messages.entries()) await post(url, m, i ? [] : [NOTIFY_ROLE]);
 }

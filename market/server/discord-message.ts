@@ -6,6 +6,7 @@ const MAX_COMPONENTS = 40;
 const ACCENT = 0x6b1a22;
 
 type Component = Record<string, unknown> & { type: number };
+type Box = Component & { components: Component[] };
 export type Link = { label: string; url: string };
 export type Message = { components: Component[]; links: Link[] };
 
@@ -41,15 +42,15 @@ const chips = (list: string[]) => (list.length ? list.map((t) => `\`${t.replace(
 /** The message, with link buttons in an action row. */
 export function withButtons({ components, links }: Message) {
 	const row: Component = { type: 1, components: links.slice(0, 5).map((l) => ({ type: 2, style: 5, label: l.label.slice(0, 80), url: l.url })) };
-	const [box] = components;
-	return [{ ...box, components: [...(box.components as Component[]), ...(links.length ? [separator(false), row] : [])] }];
+	const box = components.at(-1) as Box;
+	return [...(components.slice(0, -1) as Box[]), { ...box, components: [...box.components, ...(links.length ? [separator(false), row] : [])] }];
 }
 
 /** The same message with its links written out, for webhooks that refuse buttons. */
 export function withTextLinks({ components, links }: Message) {
-	const [box] = components;
+	const box = components.at(-1) as Box;
 	const line = links.map((l) => `[${l.label}](${l.url})`).join(" · ");
-	return [{ ...box, components: [...(box.components as Component[]), ...(links.length ? [separator(false), text(line)] : [])] }];
+	return [...(components.slice(0, -1) as Box[]), { ...box, components: [...box.components, ...(links.length ? [separator(false), text(line)] : [])] }];
 }
 
 const box = (children: Component[], accent = ACCENT): Component[] => [{ type: 17, accent_color: accent, components: children }];
@@ -144,20 +145,88 @@ export const releaseNotes = (body: string) =>
 		.split(/^## Download/m)[0]
 		.trim();
 
-export function changelogMessage(site: string, r: { version: string; notes: string; url: string; date: string }): Message {
-	const head = `-# New DashHub version · ${r.date}\n# DashHub ${r.version}`;
-	const foot = "-# DashHub installs it by itself: click **Restart to update** in Settings or in the tray menu.";
-	const more = `\n\n… [Read the full notes](${r.url})`;
-	const room = MAX_TEXT - head.length - foot.length - 200;
-	let notes = r.notes.trim();
-	if (notes.length > room) notes = notes.slice(0, room - more.length).replace(/\n[^\n]*$/, "") + more;
-	return {
-		components: box([text(head), separator(), text(notes), separator(false, 2), text(foot)]),
-		links: [
-			{ label: "Download", url: `${site}/download` },
-			{ label: "Release on GitHub", url: r.url },
-		],
-	};
+/** The Discord role pinged by each changelog. */
+export const NOTIFY_ROLE = "1578777258871623726";
+const MAX_MESSAGES = 5;
+const BUDGET = MAX_TEXT - 300;
+const SECTIONS: [RegExp, string, number][] = [
+	[/new|added/i, "✨", 0x3ba55d],
+	[/fix/i, "🐛", 0xed8b31],
+	[/extension|plugin|author|developer/i, "🧩", 0x9b59b6],
+	[/website|site|store/i, "🌐", 0x1abc9c],
+	[/change|improve/i, "🔧", 0x5865f2],
+];
+
+/** Splits markdown into paragraphs and list items. A "- **Title.** text" item becomes a bold title over its text. */
+function blocks(body: string) {
+	const out: string[] = [];
+	for (const line of body.split("\n")) {
+		if (!line.trim()) out.push("");
+		else if (/^([-*+]|\d+\.)\s/.test(line)) out.push(line);
+		else if (out.at(-1)) out[out.length - 1] += "\n" + line;
+		else out.push(line);
+	}
+	return out.filter(Boolean).map((b) => {
+		const m = b.match(/^[-*+]\s+\*\*(.+?)\*\*[ \t]*([\s\S]*)$/);
+		return m ? `**${m[1].replace(/[.:]$/, "")}**\n${m[2].replace(/^\s+/gm, "")}`.trim() : b;
+	});
+}
+
+/** Fills chunks of at most `size` characters with whole blocks, cutting only a block too long on its own. */
+function pack(list: string[], size: number) {
+	const chunks: string[] = [];
+	for (let b of list) {
+		while (b.length > size) {
+			chunks.push(b.slice(0, size));
+			b = b.slice(size);
+		}
+		const last = chunks.at(-1);
+		if (last !== undefined && last.length + b.length + 2 <= size) chunks[chunks.length - 1] = `${last}\n\n${b}`;
+		else chunks.push(b);
+	}
+	return chunks;
+}
+
+type Card = { accent: number; size: number; children: Component[] };
+
+/** A release as a run of messages: a header card with the intro, one coloured card per section, then the update card with the buttons. */
+export function changelogMessages(site: string, r: { version: string; notes: string; url: string; date: string }): Message[] {
+	const [intro, ...parts] = ("\n" + r.notes.trim()).split(/\n## /);
+	const lead = pack(blocks(intro.replace(/DashHub installs (this|the) update by itself[^\n]*/i, "")), BUDGET - 300);
+	const head = header(`<@&${NOTIFY_ROLE}> · New DashHub version · ${r.date}`, `DashHub ${r.version}`, r.url, "", `${site}/logo.png`);
+	const cards: Card[] = [{ accent: ACCENT, size: 300 + (lead[0]?.length ?? 0), children: lead.length ? [head, separator(), text(lead[0])] : [head] }];
+	for (const chunk of lead.slice(1)) cards.push({ accent: ACCENT, size: chunk.length, children: [text(chunk)] });
+	for (const part of parts) {
+		const [title, ...rest] = part.split("\n");
+		const name = title.replace(/^#+\s*/, "").trim();
+		const [, icon, accent] = SECTIONS.find(([re]) => re.test(name)) ?? [null, "📌", ACCENT];
+		pack(blocks(rest.join("\n")), BUDGET - 100).forEach((chunk, i) =>
+			cards.push({ accent, size: chunk.length + 100, children: [text(`## ${icon} ${name}${i ? " (continued)" : ""}`), separator(), text(chunk)] })
+		);
+	}
+	const foot = (more: boolean) => ({
+		accent: ACCENT,
+		size: 300,
+		children: [text(`${more ? `Too long for Discord: [read the full notes on GitHub](${r.url}).\n` : ""}-# DashHub installs it by itself: click **Restart to update** in Settings or in the tray menu.`)],
+	});
+	let messages: Card[][] = [];
+	let used = Infinity;
+	for (const c of [...cards, foot(false)]) {
+		if (used + c.size > BUDGET || messages.at(-1)!.length >= 8) messages.push([]), (used = 0);
+		messages.at(-1)!.push(c);
+		used += c.size;
+	}
+	if (messages.length > MAX_MESSAGES) messages = [...messages.slice(0, MAX_MESSAGES - 1), [foot(true)]];
+	return messages.map((list, i) => ({
+		components: list.flatMap((c) => box(c.children, c.accent)),
+		links:
+			i === messages.length - 1
+				? [
+						{ label: "Download", url: `${site}/download` },
+						{ label: "Release on GitHub", url: r.url },
+					]
+				: [],
+	}));
 }
 
 /** Counts every component, nested ones included, and every character of text, against Discord's limits. */

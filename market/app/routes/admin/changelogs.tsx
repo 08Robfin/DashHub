@@ -88,8 +88,8 @@ function Release({ r, hook, open }: { r: Row; hook: boolean; open: boolean }) {
 							<label htmlFor={`notes-${r.tag}`}>Message</label>
 						</h3>
 						<p>
-							The release notes from GitHub, without the download table. Change them here if you want, it doesn't touch GitHub. Long notes are cut with a link to the
-							rest.
+							The release notes from GitHub, without the download table. Change them here if you want, it doesn't touch GitHub. Each ## section gets its own colored
+							card, and long notes go out as several messages in a row. The first message pings the Notifications role.
 						</p>
 						<textarea id={`notes-${r.tag}`} name="notes" defaultValue={r.body} rows={12} maxLength={MAX_TEXT * 4} />
 						{r.sentAt && (
