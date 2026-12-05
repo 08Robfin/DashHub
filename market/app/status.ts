@@ -39,4 +39,5 @@ export const ACTIONS: Record<string, string> = {
 	"sign-out": "signed out",
 	rename: "renamed",
 	"delete-comment": "deleted a comment by",
+	error: "hit a server error while saving",
 };

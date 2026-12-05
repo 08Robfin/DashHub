@@ -42,10 +42,27 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 
 type Errors = Partial<Record<"slug" | "title" | "summary" | "description" | "repo" | "youtube" | "images" | "logo" | "tags" | "dependencies" | "form", string>>;
 
-export async function action({ params, request }: Route.ActionArgs) {
+export async function action(args: Route.ActionArgs) {
+	try {
+		return await save(args);
+	} catch (e) {
+		if (e instanceof Response) throw e;
+		console.error(`Saving extension ${args.params.slug ?? "(new)"} failed:`, e);
+		// Drizzle wraps the database error and puts the whole query in its own message.
+		const root = e instanceof Error && e.cause instanceof Error ? e.cause : e;
+		const message = (root instanceof Error ? root.message : String(root)).replace(/\0/g, "");
+		const user = await requireUser(args.request);
+		const detail = root instanceof Error ? (root.stack ?? message) : message;
+		await log(user.id, "error", { type: "extension", id: null, label: args.params.slug ?? "a new extension" }, detail.replace(/\0/g, "")).catch(() => {});
+		const form = `Saving failed on our side: ${message.replace(/\.$/, "")}. What you typed is kept, try again in a moment.`;
+		return data({ errors: { form } as Errors }, { status: 500 });
+	}
+}
+
+async function save({ params, request }: Route.ActionArgs) {
 	const { user, ext } = await load(params, request);
 	const f = await request.formData();
-	const s = (k: string) => String(f.get(k) ?? "").trim();
+	const s = (k: string) => String(f.get(k) ?? "").replace(/\0/g, "").trim();
 	const mod = canModerate(user);
 	const target = ext && { type: "extension" as const, id: ext.id, label: ext.slug };
 

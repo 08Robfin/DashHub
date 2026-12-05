@@ -4,7 +4,7 @@ import { createReadableStreamFromReadable } from "@react-router/node";
 import { isbot } from "isbot";
 import type { RenderToPipeableStreamOptions } from "react-dom/server";
 import { renderToPipeableStream } from "react-dom/server";
-import type { EntryContext } from "react-router";
+import type { EntryContext, HandleErrorFunction } from "react-router";
 import { ServerRouter } from "react-router";
 import { env } from "../server/env";
 import { init } from "../server/init";
@@ -58,6 +58,10 @@ export function securityHeaders(headers: Headers, nonce: string) {
 	headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
 	if (env.production) headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
 }
+
+export const handleError: HandleErrorFunction = (error, { request }) => {
+	if (!request.signal.aborted) console.error(`${request.method} ${new URL(request.url).pathname} failed:`, error);
+};
 
 export default async function handleRequest(request: Request, status: number, headers: Headers, routerContext: EntryContext) {
 	await init();
