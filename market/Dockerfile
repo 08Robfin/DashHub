@@ -1,5 +1,17 @@
 # Build from the repository root: docker build -f market/Dockerfile .
-# The landing page embeds the real Hub and editor, built from web/ and market/demo in the first stage.
+# The landing page embeds the real Hub and editor, built from web/ and market/demo in the demo stage.
+# The manifest stage reads every extension from plugins/ through the real server, so the demo editor lists
+# the same widgets, actions and settings as the app. If it fails, the demo keeps the committed copy.
+
+FROM python:3.12-slim AS manifest
+WORKDIR /src
+COPY server/requirements.txt server/
+RUN pip install --no-cache-dir -r server/requirements.txt
+COPY server server
+COPY plugins plugins
+COPY promo/capture promo/capture
+COPY desktop/src-tauri/tauri.conf.json desktop/src-tauri/
+RUN mkdir /out && (python promo/capture/gen-manifest.py /out/manifest.en.json || cp promo/capture/manifest.en.json /out/)
 
 FROM node:24-slim AS base
 RUN npm install -g pnpm@10.11.0
@@ -12,6 +24,7 @@ COPY web web
 COPY market/demo market/demo
 COPY plugins plugins
 COPY promo/capture promo/capture
+COPY --from=manifest /out/manifest.en.json promo/capture/manifest.en.json
 RUN cd web && pnpm site
 
 FROM base AS deps

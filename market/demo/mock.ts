@@ -23,6 +23,7 @@ const manifest = {
   strings: sharedStrings,
   plugins: manifestFile.plugins.map((p: any) => ({
     ...p, script: ext(p.script), style: ext(p.style), enabled: !!shot || p.enabled || ["obs", "twitch"].includes(p.id),
+    config: p.id === "weather" ? { ...p.config, city: initialState().weather.city } : p.config,
     adds: p.adds ?? { widgets: p.widgets.length, presets: p.presets.length, actions: p.actions.filter((a: any) => !a.hidden).length, controls: p.controls.length },
   })),
 };
@@ -238,9 +239,11 @@ function decide(choice: string) {
 const HOOK_AGENTS = ["claude", "codex", "copilot", "gemini", "cursor", "muse", "antigravity", "opencode", "amp", "hermes"];
 const hooks = Object.fromEntries(HOOK_AGENTS.map((id) => [id, { state: id === "claude" ? "installed" : "absent", statusline: id === "claude" ? "dashhub" : "none", path: `~/.${id}/settings.json` }]));
 
+// The server's own defaults, from the manifest build, so a new setting shows up here without touching the demo.
 let settings = {
-  hub_ip: "192.168.1.42", pc_ip: "", port: 47615, language: "en", onboarded: true, autostart: true, disabled: [] as string[],
-  clients: [{ ip: "192.168.1.61", can: "view" }], others: "none",
+  ...manifestFile.settings,
+  hub_ip: "192.168.1.42", pc_ip: "", port: 47615, onboarded: true, disabled: [] as string[],
+  clients: [{ ip: "192.168.1.61", can: "view" }], casts: [{ ip: "192.168.1.42", name: "Desk display", show: "" }],
 };
 const settingsView = () => ({
   settings, running: { port: settings.port, pc_ip: "192.168.1.20", hub_ip: settings.hub_ip },
@@ -253,6 +256,38 @@ const APPS = [
 ].map(([name, process]) => ({ name, process, path: `C:\\Program Files\\${name}\\${process}` }));
 
 const NO_PC = "The demo has no PC behind it: download DashHub to do this for real.";
+
+// The made-up forecast is in Celsius, like Open-Meteo answers by default.
+function weatherIn(unit: string) {
+  const w = initialState().weather;
+  if (unit !== "fahrenheit") return w;
+  const f = (c: number) => Math.round((c * 9) / 5 + 32);
+  return {
+    ...w, temp: f(w.temp), feels: f(w.feels), high: f(w.high), low: f(w.low),
+    hours: w.hours.map((h: any) => ({ ...h, temp: f(h.temp) })),
+    days: w.days.map((d: any) => ({ ...d, high: f(d.high), low: f(d.low) })),
+  };
+}
+
+// Every list an extension's fields ask the PC for answers here: made-up entries for the extensions the demo shows,
+// an empty list for the rest, so a field added to any extension works in the demo without touching it.
+const LISTS_FROM_PC = new Set([...JSON.stringify(manifestFile).matchAll(/"url":\s*"(\/p\/[^"?]+)/g)].map((m) => m[1]));
+const options = (icon: string, names: string[]) => names.map((x) => ({ value: x, label: x, icon }));
+const OBS_SOURCES = ["Camera", "Game capture", "Overlay", "Alerts"];
+const DEMO_LISTS: Record<string, () => unknown[]> = {
+  "/p/obs/sources": () => options("image", OBS_SOURCES),
+  "/p/obs/all": () => [...options("video", SCENES), ...options("image", OBS_SOURCES), ...options("mic", state.obs.inputs)],
+  "/p/obs/filtered": () => options("image", ["Camera", "Mic"]),
+  "/p/obs/filters": () => options("sliders", ["Color correction", "Noise suppression"]),
+  "/p/obs/transitions": () => options("repeat", ["Fade", "Cut", "Stinger"]),
+  "/p/obs/collections": () => options("folder", ["Main"]),
+  "/p/obs/profiles": () => options("user", ["Main"]),
+  "/p/obs/media": () => options("play", ["Intro video"]),
+  "/p/obs/browsers": () => options("globe", ["Alerts"]),
+  "/p/obs/texts": () => options("type", ["Now playing", "Sub goal"]),
+  "/p/habits/list": () => [{ value: "water", label: "Drink water" }, { value: "stretch", label: "Stretch" }, { value: "read", label: "Read 20 pages" }],
+  "/p/twitch/categories": () => options("gamepad", ["Just Chatting", "Music", "Software and Game Development"]),
+};
 
 async function route(method: string, url: URL, body: any): Promise<unknown> {
   const p = url.pathname;
@@ -318,7 +353,20 @@ async function route(method: string, url: URL, body: any): Promise<unknown> {
   if (p === "/api/admin/port") return { port: Number(url.searchParams.get("port")) || 47615, free: true };
   if (p === "/api/admin/cast") return { ok: true };
   if (p === "/api/admin/restart" || p === "/api/admin/icon" || p === "/api/admin/browse") throw new Error(NO_PC);
-  if (p === "/api/admin/updates") return { supported: true, reason: "", status: "up_to_date", automatic: true, current: "0.1.0", latest: null, checked: now() };
+  if (p === "/api/admin/updates") return { supported: true, reason: "", status: "up_to_date", automatic: true, current: manifestFile.version, latest: null, checked: now() };
+  // The demo runs on the market site itself, so the store tab reads the real catalog.
+  if (p === "/api/admin/market") {
+    const { extensions } = await (await realFetch("/api/v1/extensions")).json();
+    return { extensions: extensions.map((e: any) => ({ ...e, installed: manifest.plugins.some((x: any) => x.id === e.slug) })) };
+  }
+  if (p === "/api/admin/market/install") throw new Error(NO_PC);
+  if (p.startsWith("/api/admin/market/")) {
+    const res = await realFetch(`/api/v1/extensions/${encodeURIComponent(id)}?dashhub=${manifestFile.version}`);
+    if (!res.ok) throw new Error(NO_PC);
+    const info = await res.json();
+    const installed = manifest.plugins.some((x: any) => x.id === id);
+    return { ...info, app_version: manifestFile.version, builtin: installed, installed, installed_tag: null };
+  }
   if (p === "/api/admin/agents/hooks") return hooks;
   if (p === "/api/admin/agents/install") {
     for (const agent of body.agents) hooks[agent] = { ...hooks[agent], state: body.remove ? "absent" : "installed" };
@@ -327,6 +375,7 @@ async function route(method: string, url: URL, body: any): Promise<unknown> {
   if (p.startsWith("/api/admin/plugin/")) {
     const plugin = manifest.plugins.find((x: any) => x.id === id);
     if (plugin) Object.assign(plugin, "enabled" in body ? { enabled: body.enabled } : {}, body.config ? { config: { ...plugin.config, ...body.config } } : {});
+    if (id === "weather" && body.config?.unit) setState({ weather: weatherIn(body.config.unit) });
     publish("manifest", "");
     return {};
   }
@@ -338,6 +387,8 @@ async function route(method: string, url: URL, body: any): Promise<unknown> {
   if (p === "/p/sonar/settings") return [];
   if (p === "/p/media/lyrics") return { lines: LYRICS, synced: true, key: "Neon Harbor|Glass Coast" };
   if (p === "/p/agents/decide") return (decide(body.choice), {});
+  if (LISTS_FROM_PC.has(p)) return DEMO_LISTS[p]?.() ?? [];
+  if (import.meta.env.DEV) console.warn("Demo: no answer for", method, p);
   return {};
 }
 

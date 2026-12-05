@@ -4,6 +4,12 @@ import { cpSync, rmSync } from "node:fs";
 
 const site = new URL("../demo/dist/", import.meta.url);
 const out = new URL("../public/demo/", import.meta.url);
+// The extension list comes from the real server, like in the Docker build. Without Python, the committed copy stays.
+try {
+  execSync("python promo/capture/gen-manifest.py", { cwd: new URL("../../", import.meta.url), stdio: "inherit" });
+} catch {
+  console.warn("Could not refresh promo/capture/manifest.en.json, the demo uses the committed copy.");
+}
 execSync("pnpm site", { cwd: new URL("../../web/", import.meta.url), stdio: "inherit" });
 rmSync(out, { recursive: true, force: true });
 for (const item of ["assets", "media", "hub.html", "editor.html"]) cpSync(new URL(item, site), new URL(item, out), { recursive: true });

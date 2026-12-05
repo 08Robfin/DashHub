@@ -1,9 +1,12 @@
 *
 !web
+!server
+!desktop/src-tauri/tauri.conf.json
 !plugins
 !promo/capture
 !market
 **/node_modules
+**/__pycache__
 **/.env
 web/dist
 market/demo/dist
