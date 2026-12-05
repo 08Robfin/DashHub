@@ -75,6 +75,8 @@ def _profiles(cfg):
         profile.setdefault("icon", "layers")
         shown = profile.get("pages")
         profile["pages"] = [pid for pid in shown if pid in pages] if isinstance(shown, list) else []
+        if profile.get("defaultPage") not in profile["pages"]:
+            profile.pop("defaultPage", None)
         for key in ("apps", "exclude"):
             apps = profile.get(key)
             profile[key] = [str(a).strip().lower()[:120] for a in apps if str(a).strip()][:20] if isinstance(apps, list) else []

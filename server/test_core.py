@@ -36,6 +36,10 @@ deck.clean(cfg)
 assert cfg["profiles"][0]["pages"] == ["p1"] and cfg["profiles"][0]["apps"] == ["obs64.exe"] and cfg["profiles"][0]["id"]
 assert cfg["profiles"][0]["trigger"] == "foreground"
 assert cfg["profiles"][0]["anyFullscreen"] is False and cfg["profiles"][0]["exclude"] == []
+cfg["profiles"][0]["defaultPage"] = "p1"
+assert deck.clean(cfg)["profiles"][0]["defaultPage"] == "p1"
+cfg["profiles"][0]["defaultPage"] = "gone"
+assert "defaultPage" not in deck.clean(cfg)["profiles"][0]
 
 looped = copy.deepcopy(cfg)
 looped["sequences"] = [{"id": "a", "name": "A", "actions": [{"do": "flow.call", "sequence": "b"}]},
@@ -160,7 +164,7 @@ source = deck.clean({"pages": [{"id": "p1", "name": "Ops", "widgets": [
 ]}], "sequences": [{"id": "s1", "name": "Wrap", "actions": [{"do": "windows.command", "cmd": "shutdown /s"}]},
                    {"id": "s2", "name": "Unused", "actions": []}],
     "profiles": [{"id": "pr", "name": "Ops", "pages": ["p1"], "apps": ["code.exe"], "trigger": "fullscreen",
-                  "anyFullscreen": True, "exclude": ["Chrome.exe"]}]})
+                  "anyFullscreen": True, "exclude": ["Chrome.exe"], "defaultPage": "p1"}]})
 
 out = profiles.export(source, host, "pr")
 text = str(out)
@@ -185,6 +189,7 @@ button = new_page["widgets"][0]
 assert pid == target["profiles"][-1]["id"] and target["profiles"][-1]["pages"] == [new_page["id"]] and new_page["id"] != "p1"
 assert target["profiles"][-1]["trigger"] == "fullscreen"
 assert target["profiles"][-1]["anyFullscreen"] is True and target["profiles"][-1]["exclude"] == ["chrome.exe"]
+assert target["profiles"][-1]["defaultPage"] == new_page["id"]
 assert button["actions"][0]["off"] and button["actions"][0]["review"]
 call = button["actions"][1]
 assert not call.get("off") and call["sequence"] == target["sequences"][-1]["id"] != "s1"

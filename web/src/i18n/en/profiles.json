@@ -13,6 +13,8 @@
   "profiles.add_an_app": "Add an app",
   "profiles.apps_hint": "Use a process or app name, such as Code.exe, code or Visual Studio Code.app.",
   "profiles.switch_mode": "Switch to this profile",
+  "profiles.default_page": "Opens on",
+  "profiles.default_page_hint": "The page screens show when they switch to this profile.",
   "profiles.trigger_foreground": "When an app is in front",
   "profiles.trigger_fullscreen": "When an app is fullscreen",
   "profiles.trigger_launch": "When an app launches",

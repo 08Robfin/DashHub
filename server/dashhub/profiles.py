@@ -88,7 +88,8 @@ def export(cfg, host, profile_id=None):
     builtin = {p.id for p in host.plugins.values() if p.builtin}
     return {
         "format": FORMAT, "version": VERSION, "exported": time.strftime("%Y-%m-%dT%H:%M:%S"),
-        "profile": {**{k: profile[k] for k in ("name", "icon", "apps", "exclude", "anyFullscreen")}, "trigger": profile_trigger(profile)}
+        "profile": {**{k: profile[k] for k in ("name", "icon", "apps", "exclude", "anyFullscreen")}, "trigger": profile_trigger(profile),
+           "defaultPage": profile.get("defaultPage")}
         if profile else {"name": i18n.t("core.all_pages"), "icon": "layers", "apps": [], "trigger": "manual"},
         "pages": pages, "sequences": chosen, "requires": sorted(needs - builtin - {""}),
     }
@@ -172,6 +173,7 @@ def apply(cfg, data, host):
                 a["off"] = True
                 a["review"] = True
 
+    old_ids = [page.get("id") for page in pages]
     page_ids = []
     for page in pages:
         page["id"] = new_id()
@@ -193,6 +195,9 @@ def apply(cfg, data, host):
            **{k: [str(a).lower()[:120] for a in profile.get(k) or [] if isinstance(a, str)][:20] for k in ("apps", "exclude")},
            "anyFullscreen": profile.get("anyFullscreen") is True,
            "trigger": profile_trigger(profile)}
+    default = profile.get("defaultPage")
+    if default and default in old_ids:
+        new["defaultPage"] = page_ids[old_ids.index(default)]
     cfg["pages"] += pages
     cfg.setdefault("sequences", []).extend(sequences)
     cfg.setdefault("automations", []).extend(automations)

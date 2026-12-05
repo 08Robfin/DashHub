@@ -62,6 +62,8 @@ function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) 
   const [confirm, setConfirm] = useState(false);
   const trigger = p.trigger ?? "foreground";
   const triggerId = useId();
+  const defaultId = useId();
+  const own = pages.filter((x) => p.pages.includes(x.id));
   const togglePage = (id: string) => onChange({ ...p, pages: p.pages.includes(id) ? p.pages.filter((x) => x !== id) : pages.filter((x) => x.id === id || p.pages.includes(x.id)).map((x) => x.id) });
   return (
     <div class="ext-detail auto-detail">
@@ -90,6 +92,14 @@ function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) 
         </span>
         <span class="hint">{p.pages.length ? t("profiles.screens_on_this_profile_show_n", { n: p.pages.length }) : t("profiles.no_page_yet_screens_show_all")}</span>
       </section>
+      {own.length > 1 && <section class="field">
+        <label class="label" for={defaultId}>{t("profiles.default_page")}</label>
+        <select id={defaultId} class="select-btn" name="defaultPage" value={own.some((x) => x.id === p.defaultPage) ? p.defaultPage : own[0].id} aria-describedby={`${defaultId}-hint`}
+          onChange={(e) => onChange({ ...p, defaultPage: e.currentTarget.value })}>
+          {own.map((page) => <option key={page.id} value={page.id}>{page.name}</option>)}
+        </select>
+        <span class="hint" id={`${defaultId}-hint`}>{t("profiles.default_page_hint")}</span>
+      </section>}
       <section class="field">
         <label class="label" for={triggerId}>{t("profiles.switch_mode")}</label>
         <select id={triggerId} class="select-btn" name="trigger" value={trigger} aria-describedby={`${triggerId}-hint`}
