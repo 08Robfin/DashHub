@@ -34,6 +34,7 @@ export default [
   route("api/v1/updates", "routes/api.updates.ts"),
   route("api/v1/extensions/:slug", "routes/api.extension.ts"),
   route("api/v1/extensions/:slug/download/:tag", "routes/api.download.ts"),
+  route("api/v1/badge/downloads", "routes/api.badge.ts"),
   route("sitemap.xml", "routes/sitemap.ts"),
   route("robots.txt", "routes/robots.ts"),
   route("llms.txt", "routes/llms.ts"),
