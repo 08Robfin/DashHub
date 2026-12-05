@@ -384,6 +384,7 @@ function BrowserPick({ ctx }: { ctx: Ctx }) {
     <>
       <h2>{t("access.address_to_open")}</h2>
       <WebAddress view={ctx.view} detected={net?.detected} bare />
+      <p class="su-hint">{t("setup.echo_show_hint")}</p>
       <h2>{t("access.who_can_use_it")}</h2>
       <p class="su-hint su-hint-top">{t("access.only_devices_you_allow")}</p>
       <AccessList settings={s} live={live} onSave={(patch) => save(patch, ctx)} />

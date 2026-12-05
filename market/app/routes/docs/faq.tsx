@@ -35,7 +35,7 @@ const GROUPS: Group[] = [
 				id: "need",
 				q: "What do I need?",
 				a: [
-					"A PC running Windows 10 or 11, Linux, or macOS on Apple silicon. Then a second screen on the same local network: a Google Nest Hub or another Google Cast display, or anything with a web browser.",
+					"A PC running Windows 10 or 11, Linux, or macOS on Apple silicon. Then a second screen on the same local network: a Google Nest Hub or another Google Cast display, or anything with a web browser, such as a tablet or an Amazon Echo Show.",
 				],
 			},
 			{
@@ -77,6 +77,7 @@ const GROUPS: Group[] = [
 				a: [
 					"Anything that can open a web page. DashHub was designed on a first-generation Google Nest Hub (a 1024 × 600 touch screen) and is tested on one every day. The second-generation Nest Hub has been tested too and works the same. The grid stretches to fill other screens, and landscape works best.",
 					"The Nest Hub Max and the Lenovo Smart Display 7 and 10 should work with touch, going by what other people report, but they aren't tested here. A Chromecast, a Google TV Streamer or a TV with Chromecast built in shows the page without touch, so it's a screen to look at. Speakers like the Nest Mini have no screen, and the Lenovo Smart Clock can't show cast pages.",
+						"An Amazon Echo Show opens the page in its Silk browser, with one catch: Silk can drop back to the home screen, so you may have to open the page again ([more below](#echo-show)).",
 				],
 			},
 			{
@@ -84,6 +85,15 @@ const GROUPS: Group[] = [
 				q: "Does it work on an iPad, an iPhone or an Android tablet?",
 				a: [
 					"Yes, in the browser. Open the address DashHub shows you (http://your PC's address:port/) in Safari, Chrome, Firefox or Edge. There's nothing to install on the device. Allow it in DashHub first, since only the screens you pick may connect.",
+				],
+			},
+			{
+				id: "echo-show",
+				q: "Can I use DashHub on an Amazon Echo Show?",
+				a: [
+					"Yes, in its Silk browser. Start DashHub on your PC and connect the Echo Show to the same local network. Then open Silk on the Echo Show and go to the page address DashHub shows you (http://your PC's address:port/). Allow the Echo Show in DashHub first, like any other device.",
+					"You don't need Google Cast, an Alexa skill or Home Assistant, and nothing changes on the Echo. Silk opens the same web page as any other browser. There's no native Echo integration, and DashHub hasn't been tested on every Echo Show model.",
+					"Silk can go back to the Echo's home screen after a while without use, or after a restart. When that happens, open the page again in Silk.",
 				],
 			},
 			{

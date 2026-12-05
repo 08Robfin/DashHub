@@ -352,6 +352,10 @@ export function LandingBody() {
 							<span>As a display to watch</span>
 						</li>
 						<li>
+							<span>Amazon Echo Show</span>
+							<span>In Silk, may need reopening</span>
+						</li>
+						<li>
 							<span>Any browser</span>
 							<span>Tablet, phone, laptop, Raspberry Pi</span>
 						</li>

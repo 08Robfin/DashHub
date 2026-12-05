@@ -182,7 +182,7 @@ export default function Download({ loaderData: d }: Route.ComponentProps) {
 					</li>
 					<li>
 						<span>2</span>
-						<strong>Pick your screen</strong>A Nest Hub, a tablet, an old phone. Anything with a browser on your network.
+						<strong>Pick your screen</strong>A Nest Hub, a tablet, an Echo Show, an old phone. Anything with a browser on your network.
 					</li>
 					<li>
 						<span>3</span>
