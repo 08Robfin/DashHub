@@ -1,4 +1,4 @@
-const { html, hooks, state, editing, registerWidget, Icon, openSheet, closeSheet, Approval, t, locale, Empty } = window.DashHub;
+const { html, hooks, state, editing, registerWidget, registerOpener, Icon, openSheet, closeSheet, Approval, t, locale, Empty } = window.DashHub;
 
 const STATUS = {
   approval: "agents.who_is_waiting_for_permission",
@@ -569,4 +569,5 @@ function UsageSheet() {
 }
 
 registerWidget("agents.sessions", Sessions);
+registerOpener("agents", ({ agent, id }) => openSheet(SessionSheet, { agent, id }));
 registerWidget("agents.usage", Usage);

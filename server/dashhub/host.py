@@ -1,4 +1,5 @@
 import asyncio
+from collections import OrderedDict
 import importlib.util
 import inspect
 import sys
@@ -36,6 +37,7 @@ class Host:
         self.opted = set(settings.get("opted", []))  # opt-in extensions the owner turned on
         self.notify_sink = None
         self.http = None
+        self.taps = OrderedDict()
 
 
     def discover(self):
@@ -251,13 +253,26 @@ class Host:
         self.set_state("states", states)
         write_json(STATES, states)
 
-    def notify(self, app, title, body="", sticky=False, *, approval_id=None, until=None):
+    def tap(self, item, actions):
+        # Screens send only the id, so a tap runs nothing but what the plugin attached.
+        self.taps[str(item["id"])] = actions
+        while len(self.taps) > 100:
+            self.taps.popitem(last=False)
+        item["tap"] = True
+
+    def notify(self, app, title, body="", sticky=False, *, approval_id=None, until=None, open=None, page=None, actions=None):
         now = time.time()
         item = {"id": f"x{now}", "app": app, "title": title, "body": body, "time": now, "sticky": sticky}
         if approval_id:
             item["approval_id"] = approval_id
         if until:
             item["until"] = until
+        if open:
+            item["open"] = open
+        if page:
+            item["page"] = page
+        if actions:
+            self.tap(item, actions)
         if self.notify_sink:
             self.notify_sink(item)
         else:

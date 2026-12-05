@@ -29,7 +29,9 @@ export type PluginInfo = {
   credits?: { name: string; url: string }[];
   adds: { widgets: number; presets: number; actions: number; controls: number };
 };
-export type Notif = { id: string | number; app: string; title: string; body: string; time: number; sticky?: boolean; approval_id?: string; until?: string };
+export type Notif = { id: string | number; app: string; title: string; body: string; time: number; sticky?: boolean; approval_id?: string; until?: string;
+  open?: { plugin: string; params: unknown }; page?: string; tap?: boolean;
+};
 export type Sheet = { component: ComponentType<any>; props: Record<string, any> };
 
 export const deck = signal<Deck | null>(null);

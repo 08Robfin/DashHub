@@ -8,7 +8,7 @@ import { Approval } from "../widgets/Approval";
 import { keyboard, TextField } from "./keyboard";
 import { lookup, render, resolve, test } from "./logic";
 import { choices, DEFAULT_METRICS } from "../widgets/measures";
-import { ambient, closeSheet, deck, editing, now, openSheet, plugins, send, state, type Field, type Widget, type WidgetMeta } from "./store";
+import { ambient, closeSheet, deck, editing, goToPage, now, openSheet, plugins, send, state, type Field, type Notif, type Widget, type WidgetMeta } from "./store";
 
 export type WidgetProps = { w: Widget };
 
@@ -18,6 +18,23 @@ export const registered = signal(0);
 export function registerWidget(type: string, component: ComponentType<WidgetProps>) {
   registry.set(type, component);
   registered.value++;
+}
+
+const openers = new Map<string, (params: any) => void>();
+
+export function registerOpener(plugin: string, open: (params: any) => void) {
+  openers.set(plugin, open);
+}
+
+export function openNotification(n: Notif) {
+  const open = n.open && openers.get(n.open.plugin);
+  if (n.page) {
+    closeSheet();
+    goToPage(n.page);
+  }
+  if (open) open(n.open!.params);
+  if (n.tap) void send(`/api/tap/${encodeURIComponent(String(n.id))}`);
+  return Boolean(open || n.page || n.tap);
 }
 
 export function widgetFor(type: string) {
@@ -163,4 +180,5 @@ export const html = htm.bind(h);
   run: (w: Widget, action: string, params: Record<string, unknown> = {}) => send(`/api/do/${w.id}`, { do: action, ...params }),
   openSheet, closeSheet,
   keyboard, TextField,
+  registerOpener, openNotification,
 };

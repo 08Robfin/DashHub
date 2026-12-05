@@ -55,7 +55,7 @@ All are optional.
 | `self.storage` | The plugin's own database, kept across restarts and updates of the plugin. See [Storage](#storage). |
 | `self.publish(state, part=None)` | Sets the plugin's state, published as `<id>`, or as `<id>_<part>` with `part`. Sent to screens only when it changed. |
 | `self.refresh()` | Wakes `poll()` now instead of at the next interval. |
-| `self.notify(title, body="", app=None, sticky=False, until=None)` | Shows a banner on the screens. `app` defaults to the plugin's name. `sticky` keeps it up longer. `until` is a state path such as `"agents.attention"`: the banner closes as soon as that value turns false or zero. |
+| `self.notify(title, body="", app=None, sticky=False, until=None, open=None, page=None, actions=None)` | Shows a banner on the screens. `app` defaults to the plugin's name. `sticky` keeps it up longer. `until` is a state path such as `"agents.attention"`: the banner closes as soon as that value turns false or zero. The last three say what a tap does, on the banner or in the Notifications widget: `page` shows that deck page, `actions` runs these actions on the PC (a list like a button's), and `open` is any JSON value passed to the function the plugin gave `registerOpener`. |
 | `self.record(icon, title, body="", banner=True)` | Adds an entry to the plugin's feed, published as `<id>_feed` (the last 30, each `{id, icon, title, body, time}`). With `banner`, also shows it as a banner on the screens. Draw the feed with the `Feed` component. |
 | `self.t(key, **values)` | Translates a key from the plugin's `locales/`, replacing each `{name}` with the matching value. |
 
@@ -255,6 +255,8 @@ const { html, hooks, state, registerWidget, run, Key, t } = window.DashHub;
 | `now()` | Current time in seconds, corrected to the PC's clock. |
 | `openSheet(Component, props)` | Opens a full-screen sheet over the pages. The component gets `props` and `close`. |
 | `closeSheet()` | Closes it. |
+| `registerOpener(pluginId, fn)` | What a tap on one of this plugin's notifications does. `fn` gets the `open` value given to `self.notify`, for example to call `openSheet`. |
+| `openNotification(n)` | Runs the opener of a notification from the `notifications` state. Returns `false` when it has none. |
 | `keyboard({ value, label, multiline })` | Opens the on-screen keyboard over everything, in the layout chosen in DashHub's general settings. Returns a promise with the text, or `null` if the person closed it without validating. |
 | `lookup(state, path, params)` | Reads a state path after replacing each `{key}` with `params[key]` (`{key\|lower}` lowercases it). Pass the widget as `params`. |
 | `resolve(state, path)` | Reads a state path. |

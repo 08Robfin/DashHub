@@ -237,6 +237,15 @@ async def widget_do(req):
     return web.json_response(await host.run([body]))
 
 
+@routes.post("/api/tap/{nid}")
+async def notification_tap(req):
+    host = _host(req)
+    actions = host.taps.get(req.match_info["nid"])
+    if not actions:
+        raise web.HTTPNotFound()
+    return web.json_response(await host.run(actions))
+
+
 @routes.get("/ext/{pid}/{file}")
 async def extension_file(req):
     host = _host(req)

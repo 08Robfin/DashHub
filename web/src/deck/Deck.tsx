@@ -4,7 +4,7 @@ import { Icon } from "../core/icons";
 import { KeyboardLayer } from "../core/keyboard";
 import { Boot } from "../core/logo";
 import { resolve, test } from "../core/logic";
-import { TEXT_SIZES, widgetFor } from "../core/registry";
+import { openNotification, TEXT_SIZES, widgetFor } from "../core/registry";
 import { Approval } from "../widgets/Approval";
 import { LinkLayer } from "./Link";
 import { activeProfile, follow, hidesNav, pick } from "../core/profiles";
@@ -161,6 +161,10 @@ function Banner() {
     el.style.transform = dx || dy ? `translate(${dx}px, ${Math.min(0, dy)}px)` : "";
     el.style.opacity = dx || dy ? String(Math.max(0.2, 1 - Math.hypot(dx, Math.min(0, dy)) / 220)) : "";
   };
+  const tap = () => {
+    banner.value = null;
+    if (current) openNotification(current);
+  };
   if (approvalId && current) return approval ? (
     <section class="banner banner-approval show" data-noswipe aria-label={t("hub.permission_request")}>
       <span class="banner-app">{current.app} · {approval.project}</span>
@@ -179,10 +183,11 @@ function Banner() {
         const d = drag.current;
         drag.current = null;
         slide(e.currentTarget, 0, 0);
-        if (d && (Math.abs(e.clientX - d.x) > 60 || d.y - e.clientY > 30 || Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8)) banner.value = null;
+        if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) tap();
+        else if (d && (Math.abs(e.clientX - d.x) > 60 || d.y - e.clientY > 30)) banner.value = null;
       }}
       onPointerCancel={(e) => { drag.current = null; slide(e.currentTarget, 0, 0); }}
-      onClick={(e) => e.detail === 0 && (banner.value = null) }>
+      onClick={(e) => e.detail === 0 && tap()}>
       {n && (
         <>
           <span class="banner-app">{n.app}</span>

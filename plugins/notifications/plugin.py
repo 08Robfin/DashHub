@@ -1,7 +1,9 @@
 import html
 import re
+import subprocess
 import sys
 import time
+from collections import OrderedDict
 
 from dashhub.api import Plugin, action, field
 
@@ -15,6 +17,9 @@ else:
     TAGS = re.compile(r"<[^>]+>")
 
 
+APP_ID = re.compile(r"[\w.!{}\\ :-]{1,300}")
+
+
 class Notifications(Plugin):
     id = "notifications"
     name = "notifications.notifications"
@@ -25,6 +30,8 @@ class Notifications(Plugin):
     settings = [
         field("banner", "notifications.show_a_banner_when_one_arrives", kind="bool", default=True, quick=True),
         field("seconds", "notifications.banner_duration_in_seconds", kind="number", default=6, quick=True),
+        field("open_app", "notifications.tap_opens_the_app_on_the_pc", kind="bool", default=False,
+              help="notifications.tap_opens_the_app_hint"),
         field("mode", "notifications.apps_text", kind="select", default="all", quick=True,
               choices=[["all", "notifications.all"], ["only", "notifications.only_those_in_the_list"], ["except", "notifications.all_except_those_in_the_list"]]),
         field("apps", "notifications.app_list", kind="list", default=[], source="notifications.apps", quick=True),
@@ -37,6 +44,7 @@ class Notifications(Plugin):
         self.apps = set()
         self.monitor = None
         self.count = 0
+        self.app_ids = OrderedDict()
         self.host.notify_sink = self.push
 
     async def stop(self):
@@ -57,6 +65,8 @@ class Notifications(Plugin):
                 "seconds": self.config.get("seconds", 6)}
 
     def _arrive(self, item):
+        if self.config.get("open_app") and self.app_ids.get(str(item["id"])):
+            self.host.tap(item, [{"do": "notifications.open_app", "id": str(item["id"])}])
         self.apps.add(item["app"])
         self.history = (self.history + [item])[-40:]
         if self._allowed(item) and self.config.get("banner", True):
@@ -70,6 +80,12 @@ class Notifications(Plugin):
     def dismiss(self, id=""):
         self.history = [n for n in self.history if str(n["id"]) != str(id)]
         self.publish(self._state())
+
+    @action("open_app", "notifications.open_its_app_on_the_pc", hidden=True, fields=[field("id", "notifications.notification")])
+    def open_app(self, id=""):
+        app_id = self.app_ids.get(str(id))
+        if sys.platform == "win32" and self.config.get("open_app") and app_id and APP_ID.fullmatch(app_id):
+            subprocess.Popen(["explorer.exe", f"shell:AppsFolder\\{app_id}"])
 
     async def poll(self):
         if sys.platform != "win32":
@@ -85,6 +101,10 @@ class Notifications(Plugin):
                 app = "Windows"
             binding = n.notification.visual.get_binding(KnownNotificationBindings.toast_generic)
             texts = [t.text.strip() for t in binding.get_text_elements() if t.text and t.text.strip()] if binding else []
+            try:
+                self.app_ids[str(n.id)] = n.app_info.app_user_model_id
+            except Exception:
+                pass
             items.append({"id": n.id, "app": app, "title": texts[0] if texts else app,
                           "body": " ".join(texts[1:]), "time": n.creation_time.timestamp()})
         items.sort(key=lambda i: i["time"])
@@ -96,6 +116,8 @@ class Notifications(Plugin):
                 if item["id"] not in self.seen:
                     self._arrive(item)
         self.seen = {i["id"] for i in items}
+        while len(self.app_ids) > 200:
+            self.app_ids.popitem(last=False)
         return self._state()
 
     async def _poll_dbus(self):

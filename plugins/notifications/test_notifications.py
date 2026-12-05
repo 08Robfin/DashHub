@@ -1,0 +1,61 @@
+import asyncio
+import importlib.util
+import os
+import sys
+import tempfile
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[1] / "server"))
+os.environ.setdefault("DASHHUB_DATA", tempfile.mkdtemp())
+
+spec = importlib.util.spec_from_file_location("notifications_plugin", HERE / "plugin.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+for app_id in ("Microsoft.WindowsTerminal_8wekyb3d8bbwe!App", "com.squirrel.Discord.Discord", r"{6D809377-6AF0-444B}\app\x.exe"):
+    assert mod.APP_ID.fullmatch(app_id), app_id
+for app_id in ("a,/select", 'a"b', "", "x" * 301):
+    assert not mod.APP_ID.fullmatch(app_id), app_id
+
+
+class FakeHost:
+    def __init__(self):
+        self.data = Path(os.environ["DASHHUB_DATA"])
+        self.state, self.taps, self.sent = {}, {}, []
+        self.notify_sink = None
+
+    def publish(self, key, value):
+        self.sent.append((key, value))
+
+    def set_state(self, key, value):
+        self.state[key] = value
+
+    def tap(self, item, actions):
+        self.taps[str(item["id"])] = actions
+        item["tap"] = True
+
+
+async def main():
+    host = FakeHost()
+    p = mod.Notifications(host, HERE)
+    await p.start()
+    p.app_ids["7"] = "com.squirrel.Discord.Discord"
+    p._arrive({"id": 7, "app": "Discord", "title": "Hi", "body": "", "time": 1})
+    assert "7" not in host.taps
+    p.config["open_app"] = True
+    p._arrive({"id": 7, "app": "Discord", "title": "Hi", "body": "", "time": 2})
+    p._arrive({"id": 8, "app": "Other", "title": "No id", "body": "", "time": 3})
+    assert host.taps == {"7": [{"do": "notifications.open_app", "id": "7"}]} and p.history[-2]["tap"]
+    with mock.patch.object(mod.subprocess, "Popen") as popen, mock.patch.object(mod.sys, "platform", "win32"):
+        p.open_app("7")
+        p.open_app("8")
+        p.app_ids["9"] = "a,/select"
+        p.open_app("9")
+        assert popen.call_args_list == [mock.call(["explorer.exe", "shell:AppsFolder\com.squirrel.Discord.Discord"])]
+    await p.stop()
+
+
+asyncio.run(main())
+print("notifications: ok")

@@ -185,15 +185,16 @@ class Agents(Plugin):
         if quiet or previous == status:
             return
         who, where = NAMES[session["agent"]], session["project"]
+        target = {"agent": session["agent"], "id": session["id"]}
         if status == "approval" and self.config.get("notify_approval", True):
             self.notify(self.t("agents.who_is_waiting_for_permission", who=who), f"{where}: {detail}" if detail else where, who, sticky=True,
-                        until="agents.attention")
+                        until="agents.attention", open=target)
         elif status == "waiting" and self.config.get("notify_approval", True):
-            self.notify(self.t("agents.who_is_waiting_for_your_answer", who=who), where, who, sticky=True, until="agents.attention")
+            self.notify(self.t("agents.who_is_waiting_for_your_answer", who=who), where, who, sticky=True, until="agents.attention", open=target)
         elif status == "error":
-            self.notify(self.t("agents.who_stopped_on_an_error", who=who), where, who)
+            self.notify(self.t("agents.who_stopped_on_an_error", who=who), where, who, open=target)
         elif status == "done" and previous == "working" and self.config.get("notify_done", True):
-            self.notify(self.t("agents.who_is_done", who=who), where, who)
+            self.notify(self.t("agents.who_is_done", who=who), where, who, open=target)
 
     @staticmethod
     def _log(session, entry):
@@ -548,7 +549,7 @@ class Agents(Plugin):
             if self.config.get("notify_approval", True):
                 title = "agents.who_is_waiting_for_your_answer" if kind else "agents.who_is_waiting_for_permission"
                 self.notify(self.t(title, who=NAMES[agent]), f"{session['project']} · {tool}",
-                            NAMES[agent], sticky=True, approval_id=request_id)
+                            NAMES[agent], sticky=True, approval_id=request_id, open={"agent": agent, "id": sid})
             while not answer.done():
                 remaining = pending["expires"] - time.monotonic()
                 if remaining <= 0 or not req.transport or req.transport.is_closing():

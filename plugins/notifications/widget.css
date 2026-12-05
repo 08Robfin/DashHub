@@ -28,6 +28,14 @@
   border-bottom: 1px solid var(--line);
 }
 
+.nl-open {
+  cursor: pointer;
+}
+
+.nl-open:active {
+  background: var(--raise);
+}
+
 .nl-item:last-child {
   border-bottom: 0;
 }

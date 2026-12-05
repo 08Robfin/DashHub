@@ -1,4 +1,4 @@
-const { html, hooks, state, editing, registerWidget, Icon, run, Approval, t, locale, Empty } = window.DashHub;
+const { html, hooks, state, editing, registerWidget, Icon, run, Approval, t, locale, Empty, openNotification } = window.DashHub;
 
 const hour = (t) => new Date(t * 1000).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 
@@ -10,7 +10,7 @@ function Item({ w, n }) {
     el.style.opacity = dx ? String(Math.max(0.15, 1 - Math.abs(dx) / 240)) : "";
   };
   return html`
-    <li class="nl-item" data-noswipe
+    <li class=${`nl-item${n.open || n.page || n.tap ? " nl-open" : ""}`} data-noswipe
       onPointerDown=${(e) => { if (!editing.value) drag.current = { x: e.clientX, y: e.clientY, on: false }; }}
       onPointerMove=${(e) => {
         const d = drag.current;
@@ -25,7 +25,8 @@ function Item({ w, n }) {
       onPointerUp=${(e) => {
         const d = drag.current;
         drag.current = null;
-        if (!d?.on) return;
+        if (d && !d.on) return openNotification(n);
+        if (!d) return;
         if (Math.abs(e.clientX - d.x) > 90) run(w, "notifications.dismiss", { id: n.id });
         else slide(e.currentTarget, 0);
       }}

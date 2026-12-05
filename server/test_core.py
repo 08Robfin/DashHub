@@ -329,6 +329,9 @@ for n in range(32):
 feed = real.state["media_feed"]
 assert len(feed) == 30 and feed[-1]["title"] == "Event 31" and feed[0]["title"] == "Event 2" and feed[-1]["icon"] == "star"
 assert [item["title"] for item in seen] == ["Event 31"]
+media.notify("Tap", page="p2", actions=[{"do": "media.toggle"}])
+tapped = seen[-1]
+assert tapped["page"] == "p2" and tapped["tap"] and real.taps[tapped["id"]] == [{"do": "media.toggle"}] and "open" not in tapped
 
 from dashhub import i18n  # noqa: E402
 

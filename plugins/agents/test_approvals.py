@@ -129,6 +129,7 @@ async def main():
     s = plugin.sessions[("claude", "s1")]
     assert (s["status"], s["detail"]) == ("waiting", "Ship it?") and host.state["agents"]["attention"] >= 1
     assert host.notes[-1][-1].get("until") == "agents.attention"
+    assert host.notes[-1][-1]["open"] == {"plugin": "agents", "params": {"agent": "claude", "id": "s1"}}
     assert s["choices"] == [agents.approvals.i18n.t("agents.app_action_commit", agents.approvals.LOCALES), "Not yet"]
     hook(plugin, "claude", "UserPromptSubmit")
     assert s["status"] == "working" and host.state["agents"]["attention"] == 0 and "ask" not in s and "choices" not in s
