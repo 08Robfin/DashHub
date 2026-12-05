@@ -321,9 +321,36 @@ fn autostart(app: &AppHandle, wanted: bool) {
         return;
     }
     let launcher = app.autolaunch();
+    // Explorer starts Run entries one at a time and waits up to 30 s on each, a logon task skips that queue.
+    #[cfg(windows)]
+    let wanted = {
+        logon_task(wanted);
+        false
+    };
     if launcher.is_enabled().unwrap_or(!wanted) != wanted {
         let _ = if wanted { launcher.enable() } else { launcher.disable() };
     }
+}
+#[cfg(windows)]
+fn logon_task(wanted: bool) {
+    use std::os::windows::process::CommandExt;
+    let schtasks = |args: &[&str]| {
+        let _ = Command::new("schtasks").args(args).creation_flags(0x0800_0000)
+            .stdout(Stdio::null()).stderr(Stdio::null()).status();
+    };
+    if !wanted {
+        return schtasks(&["/Delete", "/TN", "DashHub", "/F"]);
+    }
+    let Ok(exe) = std::env::current_exe() else { return };
+    let escape = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    let user = [std::env::var("USERDOMAIN"), std::env::var("USERNAME")].into_iter().flatten().collect::<Vec<_>>().join("\\");
+    let xml = format!(include_str!("../windows/logon-task.xml"), user = escape(&user), exe = escape(&exe.to_string_lossy()));
+    let bytes: Vec<u8> = [0xFF, 0xFE].into_iter().chain(xml.encode_utf16().flat_map(u16::to_le_bytes)).collect();
+    let path = std::env::temp_dir().join("dashhub-logon-task.xml");
+    if std::fs::write(&path, bytes).is_ok() {
+        schtasks(&["/Create", "/TN", "DashHub", "/XML", &path.to_string_lossy(), "/F"]);
+    }
+    let _ = std::fs::remove_file(&path);
 }
 
 fn server_command(app: &AppHandle) -> Command {
