@@ -15,6 +15,7 @@ import { DependencyField } from "../../components/DependencyField";
 import { ImageField } from "../../components/ImageField";
 import type { Dependency } from "../../dependencies";
 import { useRequired } from "../../components/required";
+import { useDraft } from "../../components/draft";
 import { Thread } from "../../components/Thread";
 import { STATUS } from "../../status";
 import type { Route } from "./+types/edit";
@@ -166,12 +167,20 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
 	return [{ title: data?.ext ? `Edit ${data.ext.title}` : "Submit an extension" }, { name: "robots", content: "noindex" }];
 }
 
+const lines = (v?: string) => v?.split("\n").filter(Boolean);
+const json = (v?: string): Dependency[] | undefined => {
+	try {
+		return v ? JSON.parse(v) : undefined;
+	} catch {}
+};
+
 export default function Edit({ loaderData: d, actionData }: Route.ComponentProps) {
 	const { ext } = d;
 	const a = actionData as { errors?: Errors; remove?: string } | undefined;
 	const e: Errors = a?.errors ?? {};
 	const busy = useNavigation().state === "submitting";
 	const { missing, onSubmit } = useRequired();
+	const { draft, ref, discard } = useDraft(`draft:extension:${ext?.slug ?? "new"}`);
 	const locked = !!ext?.locked && !d.mod;
 	const back = !!ext && d.owner && (ext.status === "rejected" || ext.status === "changes");
 	const field = (name: keyof Errors) => ({ name, "aria-invalid": !!e[name], "aria-describedby": e[name] ? `${name}-error` : `${name}-hint` });
@@ -205,8 +214,20 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
 				</div>
 			)}
 
+			{draft && !locked && (
+				<div className="banner" role="status" style={{ marginTop: 24 }}>
+					<Icon name="info" />
+					<div>
+						<strong>We kept what you typed here last time.</strong> It hasn't been sent yet.{" "}
+						<button type="button" className="btn quiet" onClick={discard}>
+							Start over
+						</button>
+					</div>
+				</div>
+			)}
+
 			<div className="split">
-				<Form method="post" className="form" noValidate onSubmit={onSubmit}>
+				<Form method="post" className="form" noValidate onSubmit={onSubmit} ref={ref} key={draft ? "draft" : "saved"}>
 					<fieldset disabled={locked} className="plain">
 						<fieldset>
 							<legend>The basics</legend>
@@ -217,6 +238,7 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
 										type="text"
 										{...field("slug")}
 										required
+										defaultValue={draft?.slug}
 										pattern="[a-z][a-z0-9_]{1,39}"
 										placeholder="my_extension"
 										autoComplete="off"
@@ -228,7 +250,14 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
 							)}
 							<label className="field">
 								<span>Title</span>
-								<input type="text" {...field("title")} required maxLength={60} defaultValue={ext?.title} placeholder="Stream Deck for Philips Hue" />
+								<input
+									type="text"
+									{...field("title")}
+									required
+									maxLength={60}
+									defaultValue={draft?.title ?? ext?.title}
+									placeholder="Stream Deck for Philips Hue"
+								/>
 								<small id="title-hint">What people see in the catalog.</small>
 								<Err name="title" />
 							</label>
@@ -239,7 +268,7 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
 									{...field("summary")}
 									required
 									maxLength={200}
-									defaultValue={ext?.summary}
+									defaultValue={draft?.summary ?? ext?.summary}
 									placeholder="Lights, rooms and scenes on your deck, through the Hue Bridge."
 								/>
 								<small id="summary-hint">Say what it does in one sentence. It shows on the card and in search engines.</small>
@@ -248,7 +277,7 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
 							<div className="row2">
 								<label className="field">
 									<span>Category</span>
-									<select name="category" defaultValue={ext?.category ?? "other"}>
+									<select name="category" defaultValue={draft?.category ?? ext?.category ?? "other"}>
 										{CATEGORIES.map((c) => (
 											<option key={c.id} value={c.id}>
 												{c.name}
@@ -258,7 +287,7 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
 								</label>
 								<label className="field">
 									<span>Tags</span>
-									<input type="text" {...field("tags")} defaultValue={ext?.tags.join(", ")} placeholder="obs, scenes, streaming" />
+									<input type="text" {...field("tags")} defaultValue={draft?.tags ?? ext?.tags.join(", ")} placeholder="obs, scenes, streaming" />
 									<small id="tags-hint">Comma separated. They help search.</small>
 									<Err name="tags" />
 								</label>
@@ -270,7 +299,7 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
 							<div className="field">
 								<ImageField
 									name="logo"
-									initial={ext?.logo ? [ext.logo] : []}
+									initial={lines(draft?.logo) ?? (ext?.logo ? [ext.logo] : [])}
 									max={1}
 									square
 									uploads={d.uploads}
@@ -293,7 +322,7 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
 									type="url"
 									{...field("repo")}
 									required
-									defaultValue={ext?.repoUrl}
+									defaultValue={draft?.repo ?? ext?.repoUrl}
 									placeholder="https://github.com/you/dashhub-my-extension"
 									spellCheck={false}
 								/>
@@ -306,7 +335,7 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
 							<legend>Dependencies</legend>
 							<div className="field">
 								<DependencyField
-									initial={ext?.dependencies ?? []}
+									initial={json(draft?.dependencies) ?? ext?.dependencies ?? []}
 									options={d.options}
 									describedBy={e.dependencies ? "dependencies-error" : "dependencies-hint"}
 									invalid={!!e.dependencies}
@@ -327,7 +356,7 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
 									{...field("description")}
 									rows={14}
 									maxLength={20000}
-									defaultValue={ext?.description}
+									defaultValue={draft?.description ?? ext?.description}
 									placeholder={"## What it does\n\n- A key that…\n- A widget that…\n\n## Setup\n\n1. …"}
 								/>
 								<small id="description-hint">
@@ -344,7 +373,7 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
 								<span>Pictures</span>
 								<ImageField
 									name="images"
-									initial={ext?.images ?? []}
+									initial={lines(draft?.images) ?? ext?.images ?? []}
 									max={8}
 									uploads={d.uploads}
 									describedBy={e.images ? "images-error" : "images-hint"}
@@ -361,7 +390,7 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
 								<input
 									type="url"
 									{...field("youtube")}
-									defaultValue={ext?.youtubeId ? `https://www.youtube.com/watch?v=${ext.youtubeId}` : ""}
+									defaultValue={draft?.youtube ?? (ext?.youtubeId ? `https://www.youtube.com/watch?v=${ext.youtubeId}` : "")}
 									placeholder="https://www.youtube.com/watch?v=…"
 								/>
 								<small id="youtube-hint">Optional. It plays muted when someone points at the card, and on the extension page.</small>
@@ -376,6 +405,7 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
 									<span>Note</span>
 									<textarea
 										name="note"
+										defaultValue={draft?.note}
 										rows={3}
 										maxLength={4000}
 										placeholder={
