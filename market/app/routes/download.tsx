@@ -177,6 +177,17 @@ export default function Download({ loaderData: d }: Route.ComponentProps) {
         </ol>
       </section>
 
+      <section className="dl-faq reveal" aria-labelledby="faq-title">
+        <div>
+          <h2 id="faq-title">Want to know more, or have a question?</h2>
+          <p>Which screens work, why an antivirus might flag the installer, what leaves your PC, and what each version can do. The FAQ covers it.</p>
+        </div>
+        <Link className="button" to="/faq">
+          Read the FAQ
+          <Icon name="arrow" size={18} />
+        </Link>
+      </section>
+
       <p className="dl-foot">
         Looking for an older version or the source? Everything is on <a href={d.releases}>GitHub</a>.
       </p>

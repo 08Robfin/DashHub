@@ -4,7 +4,7 @@ import { env } from "./env";
 const text = (body: string, type = "text/plain") =>
   new Response(body, { headers: { "content-type": `${type}; charset=utf-8`, "cache-control": "public, max-age=3600" } });
 
-const STATIC = ["/", "/extensions", "/download", "/publishing", "/terms", "/privacy"];
+const STATIC = ["/", "/extensions", "/download", "/faq", "/publishing", "/terms", "/privacy"];
 
 export async function sitemap() {
   const { items } = await listCards({ size: 5000, sort: "updated" });
@@ -56,6 +56,7 @@ export async function llms(full: boolean) {
     "",
     `- [Overview](${o}/): what DashHub is, the screens it runs on, how to install it`,
     `- [Extensions](${o}/extensions): every extension, searchable by app or feature`,
+    `- [FAQ](${o}/faq): screens that work, antivirus warnings, privacy, and what each version (Windows, Linux, macOS) can do`,
     `- [Publishing guide](${o}/publishing): how to write and publish an extension (dashhub.json, git tags, review)`,
     `- [Source code](https://github.com/alexistb2904/DashHub): the app, the plugin API and its documentation`,
     `- [Extensions API](${o}/api/v1/extensions): JSON list of published extensions`,

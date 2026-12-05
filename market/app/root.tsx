@@ -86,6 +86,10 @@ function Header() {
             <Icon name="play" size={18} />
             Try it
           </a>
+          <NavLink to="/faq">
+            <Icon name="question" size={18} />
+            FAQ
+          </NavLink>
         </nav>
         <Form method="get" action="/extensions" role="search" className="top-search" key={q}>
           <Icon name="search" size={18} />
