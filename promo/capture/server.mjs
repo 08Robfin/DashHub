@@ -22,7 +22,7 @@ function merge(into, patch) {
   }
 }
 
-export function start({ manifest: extra } = {}) {
+export function start({ manifest: extra, song } = {}) {
   let state = initialState();
   let deck = JSON.parse(fs.readFileSync(path.join(HERE, 'deck.json'), 'utf8'));
   const manifest = extra ? JSON.stringify(extra) : fs.readFileSync(path.join(HERE, 'manifest.en.json'));
@@ -48,8 +48,8 @@ export function start({ manifest: extra } = {}) {
     }
     if (p === '/api/ping') return res.end('ok');
     if (p === '/api/manifest') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(manifest); }
-    if (p === '/p/media/art') { res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); return res.end(cover); }
-    if (p === '/p/media/lyrics') return json(res, { lines: LYRICS, synced: true, key: 'Neon Harbor|Glass Coast' });
+    if (p === '/p/media/art') { res.writeHead(200, { 'Content-Type': song ? 'image/jpeg' : 'image/svg+xml' }); return res.end(song ? song.art : cover); }
+    if (p === '/p/media/lyrics') return json(res, song ? song.lyrics : { lines: LYRICS, synced: true, key: 'Neon Harbor|Glass Coast' });
     if (p.startsWith('/__avatar/')) { res.writeHead(200, { 'Content-Type': 'image/svg+xml' }); return res.end(avatar(Number(p.match(/\d/)[0]))); }
     if (p === '/__state') { const patch = await body(req); merge(state, patch); publish('state', Object.fromEntries(Object.keys(patch).map((k) => [k, state[k]]))); return json(res, {}); }
     if (p === '/__notify') { publish('notify', await body(req)); return json(res, {}); }

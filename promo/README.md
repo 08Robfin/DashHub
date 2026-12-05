@@ -163,3 +163,45 @@ The terminal is drawn in the film. The Hub is the real one: `node capture/captur
 node capture/capture.mjs approvals
 npx remotion render src/index.ts Approve16x9 out/dashhub-approvals-16x9.mp4 --crf=17
 ```
+
+## The "You Rock My World" film
+
+A 46 s feature film in 16:9 (`src/Rock.tsx`, composition `Rock16x9`) on Michael Jackson's "You Rock My World" (radio edit):
+one unbroken stretch of the song, from the "Oh, oh, oh" pickup into the pre-chorus to the end of the first chorus.
+95 BPM, one beat is 19 frames, one bar 2.53 s. `analysis/rock_beats.py` maps every beat of `public/audio/rock.wav` and
+writes the frame of each kick to `src/rockBeats.json`. Every cut and every accent sits on one of those frames.
+
+Each feature gets one bar: its name on the left, the real page on the right. The page comes in on the
+downbeat, a tile lights up on beats 2 and 3, and beat 4, the hardest kick, cuts in close. Only three moments move the
+whole frame: the chorus, the store and the logo.
+
+| Bars | Shot |
+|---|---|
+| 1 | DashHub turns the screen on your desk into a control deck for your PC, a phrase a beat |
+| 2 to 7 | Dashboard, AI agents (Claude Code asks, a tap on Allow, the session goes back to work), Discord, Home Assistant, OBS, Automations (an action added on each beat) |
+| 8 | Music, the page with the song playing |
+| 9 to 12 | The chorus on the lyrics widget in Glow style, as big as the screen |
+| 13 to 14 | Extensions: the store scrolls one row a beat |
+| 15 to 16 | Profiles: one listing lit a beat |
+| 17 to 18 | Logo, name, where to get it |
+
+The song is not in the repository, nor is its cut `public/audio/rock.wav`. Put the MP3 somewhere and rebuild:
+
+```sh
+ffmpeg -i "You Rock My World - Radio Edit.mp3" -ar 48000 -ac 2 capture/.tmp/song.wav
+ffmpeg -i "You Rock My World - Radio Edit.mp3" -an -c:v copy capture/.tmp/cover.jpg
+python capture/lyrics.py "You Rock My World" "Michael Jackson" 266   # the Media extension's own lookup, into capture/.tmp/lyrics.json
+python analysis/rock_cut.py capture/.tmp/song.wav public/audio/rock.wav
+python analysis/rock_beats.py   # the beat map and src/rockBeats.json
+# the web demo on 5199 (pnpm --dir web site:dev --port 5199) and the store film's throwaway store on 5190 (see above)
+MARKET_DB=postgres://postgres:promo@localhost:55433/market node capture/rock.mjs
+npx remotion render src/index.ts Rock16x9 out/dashhub-rock-16x9.mp4 --crf=17
+```
+
+The lyrics come from lrc.red through the Media extension and are only kept in `capture/.tmp` and in the take's frames,
+neither of which is in git. They were measured 0.1 s late against the singing, so the take plays them with 0.08 s of lead.
+The Home Assistant, OBS and Discord pages are the web demo's shot files. The profiles on the store (Streamer Deck, Cozy Smart Home,
+Squad Night, Dev Desk, Music Corner, Sim Pit) and their authors are made up, and live only in the throwaway database.
+
+The song and its cover belong to their rights holders: posting the film publicly needs a licence for the music, or a platform
+that clears it.
