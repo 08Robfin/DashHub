@@ -31,6 +31,7 @@ cfg = deck.clean(copy.deepcopy(OLD))
 assert cfg["profiles"] == [] and cfg["sequences"] == [] and cfg["automations"] == []
 assert cfg["pages"][0]["widgets"][0]["id"] and cfg["pages"][0]["widgets"][0]["actions"][0]["then"] == [{"do": "discord.mute"}]
 assert cfg["idle"] == {"seconds": 90, "level": 0.6, "wake_only": False}
+assert cfg["sounds"] == {} and deck.clean(deck.empty())["sounds"] == {}, "sounds stay off until the owner picks one"
 
 cfg["profiles"] = [{"name": "Stream", "pages": ["p1", "gone"], "apps": ["OBS64.exe", " "]}]
 deck.clean(cfg)
