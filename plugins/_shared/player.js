@@ -119,13 +119,24 @@ function Credit({ c }) {
     </div>`;
 }
 
-function Lines({ m, source, pos, style }) {
+function Lines({ m, source, style }) {
   const data = useLyrics(m, source.lyrics?.(m));
   const box = hooks.useRef(null);
   const inner = hooks.useRef(null);
+  const [, tick] = hooks.useState(0);
   let current = -1;
   const lead = (m.offset ?? 0) + (data.words ? 0 : 0.3);
-  if (data.synced) for (let i = 0; i < data.lines.length; i++) if (data.lines[i][0] <= pos + lead) current = i;
+  const pos = positionNow(m) + lead;
+  if (data.synced) for (let i = 0; i < data.lines.length; i++) if (data.lines[i][0] <= pos) current = i;
+  const next = data.synced ? data.lines[current + 1]?.[0] : undefined;
+  // The next line comes on the same frame clock as the words: a timer lags, and browsers slow timers down to 1 s.
+  hooks.useEffect(() => {
+    if (!m.playing || next === undefined) return;
+    let frame = 0;
+    const check = () => (positionNow(m) + lead >= next ? tick((n) => n + 1) : (frame = requestAnimationFrame(check)));
+    check();
+    return () => cancelAnimationFrame(frame);
+  }, [next, lead, m.at, m.playing, m.title]);
   hooks.useEffect(() => {
     const line = inner.current?.children[Math.max(0, current)];
     if (!data.synced || !line || !box.current) return;
@@ -250,7 +261,7 @@ function PlayerSheet({ w, source }) {
         <${Buttons} w=${w} m=${m} source=${source} />
         <${Seek} w=${w} m=${m} source=${source} pos=${pos} jump=${jump} />
       </div>
-      <${Lines} m=${m} source=${source} pos=${pos} style=${w.style} />
+      <${Lines} m=${m} source=${source} style=${w.style} />
     </div>`;
 }
 
@@ -276,9 +287,8 @@ function Player({ w, source }) {
 
 function Lyrics({ w, source }) {
   const m = source.read(w) ?? {};
-  const [pos] = usePosition(m, 250);
   if (!m.has) return html`<${Empty} icon="music" title=${t("shared.lyrics_soon")} hint=${t("shared.lyrics_soon_hint")} />`;
-  return html`<${Lines} m=${m} source=${source} pos=${pos} style=${w?.style} />`;
+  return html`<${Lines} m=${m} source=${source} style=${w?.style} />`;
 }
 
 window.DashHub.player = {
