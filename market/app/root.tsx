@@ -38,6 +38,8 @@ export function useRoot() {
 export function Layout({ children }: { children: React.ReactNode }) {
 	const nonce = useNonce();
 	const root = useRoot();
+	// React wipes <html> attributes when an error page remounts the document, which drops the class the inline script set.
+	useEffect(() => document.documentElement.classList.add("js"), []);
 	return (
 		<html lang="en" suppressHydrationWarning>
 			<head>
