@@ -389,6 +389,12 @@ export function Deck() {
             <Icon name="alert" size={20} />
           </span>
         )}
+        {!editing.value && profile?.immersive && navFor === profile.id && (
+          <button type="button" class="rail-btn rail-immersive" aria-label={t("hub.hide_navigation")} title={t("hub.hide_navigation")}
+            onClick={() => setNavFor(null)}>
+            <Icon name="fullscreen" size={22} />
+          </button>
+        )}
       </nav>
       <main
         class="pages"

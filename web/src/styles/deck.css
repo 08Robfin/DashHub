@@ -182,6 +182,14 @@ button {
   grid-template-columns: minmax(0, 1fr);
 }
 
+.rail-immersive {
+  margin-top: auto;
+}
+
+:is(.rail-editor, .rail-view, .rail-off) ~ .rail-immersive {
+  margin-top: 0;
+}
+
 .deck.immersive .rail {
   display: none;
 }
