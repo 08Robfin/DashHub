@@ -189,10 +189,8 @@ function Footer() {
 					<Link to="/privacy">Privacy</Link>
 				</nav>
 			</div>
-			<p className="fine">Everything in the demo is made up: the people, the songs, the projects.</p>
 			<p className="fine">
-				Not affiliated with Google, Discord, SteelSeries, Spotify, OBS, Streamlabs, Twitch, YouTube, Home Assistant, Philips Hue, Elgato or Anthropic. Product names and
-				logos belong to their owners.
+				Unless stated otherwise, DashHub isn't affiliated with any brand shown on this site or in its extensions. Brand names and logos belong to their owners.
 			</p>
 		</footer>
 	);
