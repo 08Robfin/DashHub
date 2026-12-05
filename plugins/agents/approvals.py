@@ -46,7 +46,17 @@ def choices(agent, event):
     return options, results
 
 
-APP_ACTIONS = ("commit", "create_pr", "merge", "fix_ci", "address_comments", "resolve_conflicts", "verify", "archive", "new_session")
+APP_ACTIONS = {
+    "commit": "agents.app_action_commit",
+    "create_pr": "agents.app_action_create_pr",
+    "merge": "agents.app_action_merge",
+    "fix_ci": "agents.app_action_fix_ci",
+    "address_comments": "agents.app_action_address_comments",
+    "resolve_conflicts": "agents.app_action_resolve_conflicts",
+    "verify": "agents.app_action_verify",
+    "archive": "agents.app_action_archive",
+    "new_session": "agents.app_action_new_session",
+}
 
 
 def end_of_turn(args):
@@ -58,7 +68,7 @@ def end_of_turn(args):
         if not isinstance(item, dict):
             continue
         if item.get("action") in APP_ACTIONS:
-            choices.append(i18n.t(f"agents.app_action_{item['action']}", LOCALES))
+            choices.append(i18n.t(APP_ACTIONS[item['action']], LOCALES))
         elif isinstance(item.get("label"), str) and item["label"].strip():
             choices.append(item["label"].strip()[:60])
     return {"text": ask.strip()[:200], "choices": choices}
