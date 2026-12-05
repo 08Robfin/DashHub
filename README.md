@@ -112,7 +112,7 @@ DashHub was designed on a first-generation Nest Hub: a 1024 × 600 touch screen.
 | Device                                                       | Status                                                                                |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
 | Google Nest Hub (1st gen)                                    | Tested every day with DashHub                                                         |
-| Google Nest Hub (2nd gen)                                    | Same Cast software as the first one. Should behave the same, not tested here          |
+| Google Nest Hub (2nd gen)                                    | Tested with DashHub, works the same as the first one                                  |
 | Google Nest Hub Max                                          | Shows web pages with touch, reported by others. Not tested here                       |
 | Lenovo Smart Display 7 and 10                                | Touch works on cast pages, reported by Home Assistant users. Not tested here          |
 | Lenovo Smart Display 8, JBL Link View, LG XBOOM AI ThinQ WK9 | Google Assistant displays built on the same platform. Nobody has reported a test yet. |
@@ -139,12 +139,17 @@ The server uses about 50 MB of memory and less than 0.2% of the CPU. The compile
 
 ## Link Discord
 
-1. Open https://discord.com/developers/applications and create an application.
-2. In OAuth2, add the redirect `http://localhost`.
-3. Paste the Client ID and Client Secret in the assistant, or later in the editor under **Extensions**.
-4. Discord shows an authorization window on your PC. Accept it.
+Discord only talks to apps you create yourself, so you make a small one for DashHub. It's free, takes about two minutes and needs no code. Open Discord on your PC and sign in first. The developer portal is only in English, so the button names below are in English.
 
-The ID, secret and token stay on your PC.
+1. Open https://discord.com/developers/applications and sign in with your usual Discord account.
+2. Click **New Application** in the top right. Name it DashHub, tick the box to accept the terms and click **Create**.
+3. In the menu on the left, click **OAuth2**.
+4. Under **Redirects**, click **Add Redirect**, type `http://localhost` and click **Save Changes** in the bar at the bottom.
+5. Under **Client ID**, click **Copy** and paste it in DashHub: in the setup assistant, or later in the editor under **Extensions → Discord**.
+6. Under **Client Secret**, click **Reset Secret**, confirm, then copy the code and paste it in DashHub too. Discord shows it only once. If you lose it, reset it again.
+7. Save in DashHub. Discord opens a window on your PC asking whether DashHub can connect. Click **Authorize**.
+
+The ID, secret and token stay on your PC. If something goes wrong, the [Discord guide on the website](https://dashhub.alexistb.com/docs/discord) covers the usual problems.
 
 ## Link your AI agents
 

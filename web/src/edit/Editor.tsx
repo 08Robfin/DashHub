@@ -354,16 +354,23 @@ function SettingsBody() {
   const [tab, setTab] = useState<(typeof SETTINGS)[number]["id"]>("general");
   return (
     <div class="ext">
-      <ul class="ext-list" role="tablist" aria-label={t("editor.settings")}>
-        {SETTINGS.map((s) => (
-          <li key={s.id}>
-            <button type="button" role="tab" aria-selected={tab === s.id} class={`ext-row${tab === s.id ? " on" : ""}`} onClick={() => setTab(s.id)}>
-              <Icon name={s.icon} size={18} />
-              <span class="ext-name">{t(s.label)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div class="settings-side">
+        <ul class="ext-list" role="tablist" aria-label={t("editor.settings")}>
+          {SETTINGS.map((s) => (
+            <li key={s.id}>
+              <button type="button" role="tab" aria-selected={tab === s.id} class={`ext-row${tab === s.id ? " on" : ""}`} onClick={() => setTab(s.id)}>
+                <Icon name={s.icon} size={18} />
+                <span class="ext-name">{t(s.label)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <a class="ext-row settings-help" href="https://discord.gg/M5Wr5Np6JK" target="_blank" rel="noreferrer">
+          <Icon name="discord" size={18} />
+          <span class="ext-name">{t("setup.help_on_discord")}</span>
+          <Icon name="external" size={14} />
+        </a>
+      </div>
       <div class="ext-detail" role="tabpanel">
         <h3 class="settings-title">{t(SETTINGS.find((s) => s.id === tab)!.label)}</h3>
         {tab === "appearance" ? <Appearance /> : tab === "updates" ? <Updates /> : <Connection key={tab} part={tab} />}

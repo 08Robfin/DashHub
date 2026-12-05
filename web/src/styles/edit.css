@@ -1464,6 +1464,23 @@ kbd {
   white-space: nowrap;
 }
 
+.settings-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.settings-side .ext-list {
+  flex: 1;
+}
+
+.settings-help {
+  width: auto;
+  margin-right: 12px;
+  text-decoration: none;
+}
+
 .ext-detail {
   display: flex;
   flex-direction: column;

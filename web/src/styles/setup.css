@@ -80,9 +80,13 @@
   background: color-mix(in oklab, var(--on-accent) 18%, transparent);
 }
 
-.su-skipall {
+.su-help {
   justify-content: flex-start;
   margin-top: auto;
+}
+
+.su-skipall {
+  justify-content: flex-start;
 }
 
 .su-main {
@@ -713,7 +717,7 @@ button.su-key:active:not(:disabled) {
 
   .su-rail {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     gap: 8px;
     padding: 10px;
   }
@@ -726,6 +730,14 @@ button.su-key:active:not(:disabled) {
 
   .su-rail li {
     flex: none;
+  }
+
+  .su-help {
+    margin-top: 0;
+  }
+
+  .su-help span {
+    display: none;
   }
 
   .su-step {

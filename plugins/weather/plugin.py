@@ -17,7 +17,9 @@ class Weather(Plugin):
     icon = "cloud-sun"
     description = "weather.temperature_and_conditions_for_your_city"
     interval = 900
-    settings = [field("city", "weather.city", quick=True, help="weather.example_lyon_the_name_is_sent")]
+    settings = [field("city", "weather.city", quick=True, help="weather.example_lyon_the_name_is_sent"),
+                field("unit", "weather.unit", kind="select", default="celsius", quick=True,
+                      choices=[["celsius", "weather.celsius"], ["fahrenheit", "weather.fahrenheit"]])]
     widgets = [dict(type="weather.now", label="weather.weather", icon="cloud-sun", w=4, h=2, fields=[
         field("expand", "weather.open_the_forecast_on_tap", kind="bool", default=True),
     ])]
@@ -47,7 +49,8 @@ class Weather(Plugin):
         params = {"latitude": self.place["latitude"], "longitude": self.place["longitude"], "timezone": "auto",
                   "current": "temperature_2m,apparent_temperature,weather_code,is_day",
                   "hourly": "temperature_2m,weather_code,is_day,precipitation_probability", "forecast_hours": 12,
-                  "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max", "forecast_days": 7}
+                  "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max", "forecast_days": 7,
+                  "temperature_unit": "fahrenheit" if self.config.get("unit") == "fahrenheit" else "celsius"}
         async with self.http.get(FORECAST, params=params) as r:
             data = await r.json()
         now, day = data["current"], data["daily"]

@@ -79,7 +79,7 @@
   "homeassistant.controls_of": "Commandes de {name}",
   "homeassistant.cooler": "Baisser la température",
   "homeassistant.degrees": "Degrés",
-  "homeassistant.degrees_help": "Avec Changer de, un nombre négatif baisse la température, par exemple -0.5.",
+  "homeassistant.degrees_help": "Dans l'unité réglée dans Home Assistant (°C ou °F). Avec Changer de, un nombre négatif baisse la température, par exemple -0.5.",
   "homeassistant.device_command": "Commande d'un appareil Home Assistant",
   "homeassistant.device_tile": "Appareil ou capteur",
   "homeassistant.devices_shown": "Appareils affichés",
