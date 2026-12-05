@@ -29,11 +29,11 @@ async function download(profile?: string) {
 
 const pluginName = (id: string) => plugins.value.find((p) => p.id === id)?.name ?? id;
 
-const TRIGGERS: [Trigger, string][] = [
-  ["foreground", "profiles.trigger_foreground"],
-  ["fullscreen", "profiles.trigger_fullscreen"],
-  ["launch", "profiles.trigger_launch"],
-  ["manual", "profiles.trigger_manual"],
+const TRIGGERS: [Trigger, string, string][] = [
+  ["manual", "profiles.trigger_manual", "user"],
+  ["foreground", "profiles.trigger_foreground", "window"],
+  ["fullscreen", "profiles.trigger_fullscreen", "monitor"],
+  ["launch", "profiles.trigger_launch", "rocket"],
 ];
 const TRIGGER_HINTS = {
   foreground: "profiles.trigger_foreground_hint", fullscreen: "profiles.trigger_fullscreen_hint",
@@ -62,28 +62,25 @@ function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) 
   const pages = deck.value!.pages;
   const [confirm, setConfirm] = useState(false);
   const trigger = p.trigger ?? "foreground";
-  const triggerId = useId();
   const defaultId = useId();
   const own = pages.filter((x) => p.pages.includes(x.id));
   const togglePage = (id: string) => onChange({ ...p, pages: p.pages.includes(id) ? p.pages.filter((x) => x !== id) : pages.filter((x) => x.id === id || p.pages.includes(x.id)).map((x) => x.id) });
   return (
-    <div class="ext-detail auto-detail">
-      <header class="auto-head">
+    <div class="ext-detail prof-detail">
+      <header class="prof-head">
         <input class="auto-name" value={p.name} aria-label={t("profiles.profile_name")} onInput={(e) => onChange({ ...p, name: e.currentTarget.value })} />
-      </header>
-      <div class="row">
-        <button type="button" class="btn" onClick={() => void download(p.id).catch((e) => say(e.message))}><Icon name="download" size={14} />{t("profiles.export")}</button>
-        <button type="button" class="btn danger" onClick={() => (confirm ? onRemove() : setConfirm(true))}>
+        <button type="button" class="btn small" onClick={() => void download(p.id).catch((e) => say(e.message))}><Icon name="download" size={14} />{t("profiles.export")}</button>
+        <button type="button" class="btn small danger" onClick={() => (confirm ? onRemove() : setConfirm(true))}>
           <Icon name="trash" size={14} />{confirm ? t("editor.confirm") : t("profiles.delete_profile")}
         </button>
-      </div>
-      {confirm && <span class="hint">{t("profiles.its_pages_stay_in_the_deck")}</span>}
-      <section>
-        <h4>{t("editor.icon")}</h4>
-        <Fields fields={[{ key: "icon", label: t("editor.icon_in_the_side_rail"), kind: "icon" }]} values={p} onChange={(patch) => onChange({ ...p, ...patch })} />
-      </section>
-      <section>
-        <h4>{t("editor.pages")}</h4>
+      </header>
+      {confirm && <span class="hint prof-confirm">{t("profiles.its_pages_stay_in_the_deck")}</span>}
+
+      <section class="prof-card">
+        <div class="prof-card-head">
+          <h3>{t("editor.pages")}</h3>
+          <span class="hint">{p.pages.length ? t("profiles.screens_on_this_profile_show_n", { n: p.pages.length }) : t("profiles.no_page_yet_screens_show_all")}</span>
+        </div>
         <span class="chips">
           {pages.map((page) => (
             <button type="button" key={page.id} class={`chip${p.pages.includes(page.id) ? " on" : ""}`} aria-pressed={p.pages.includes(page.id)} onClick={() => togglePage(page.id)}>
@@ -91,56 +88,67 @@ function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) 
             </button>
           ))}
         </span>
-        <span class="hint">{p.pages.length ? t("profiles.screens_on_this_profile_show_n", { n: p.pages.length }) : t("profiles.no_page_yet_screens_show_all")}</span>
+        {own.length > 1 && <div class="prof-sub">
+          <div class="field inline">
+            <label class="label" for={defaultId}>{t("profiles.default_page")}</label>
+            <select id={defaultId} class="select-btn" name="defaultPage" value={own.some((x) => x.id === p.defaultPage) ? p.defaultPage : own[0].id} aria-describedby={`${defaultId}-hint`}
+              onChange={(e) => onChange({ ...p, defaultPage: e.currentTarget.value })}>
+              {own.map((page) => <option key={page.id} value={page.id}>{page.name}</option>)}
+            </select>
+          </div>
+          <span class="hint" id={`${defaultId}-hint`}>{t("profiles.default_page_hint")}</span>
+        </div>}
       </section>
-      {own.length > 1 && <section class="field">
-        <label class="label" for={defaultId}>{t("profiles.default_page")}</label>
-        <select id={defaultId} class="select-btn" name="defaultPage" value={own.some((x) => x.id === p.defaultPage) ? p.defaultPage : own[0].id} aria-describedby={`${defaultId}-hint`}
-          onChange={(e) => onChange({ ...p, defaultPage: e.currentTarget.value })}>
-          {own.map((page) => <option key={page.id} value={page.id}>{page.name}</option>)}
-        </select>
-        <span class="hint" id={`${defaultId}-hint`}>{t("profiles.default_page_hint")}</span>
-      </section>}
-      <section class="field">
-        <label class="label" for={triggerId}>{t("profiles.switch_mode")}</label>
-        <select id={triggerId} class="select-btn" name="trigger" value={trigger} aria-describedby={`${triggerId}-hint`}
-          onChange={(e) => onChange({ ...p, trigger: e.currentTarget.value as Trigger })}>
-          {TRIGGERS.map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
-        </select>
-        <span class="hint" id={`${triggerId}-hint`}>{t(TRIGGER_HINTS[trigger])}</span>
-      </section>
-      {trigger !== "manual" && <section>
-        <h4>{t("profiles.apps_that_switch_to_it")}</h4>
-        <AppList apps={p.apps} onChange={(apps) => onChange({ ...p, apps })} />
-        <span class="hint">{t("profiles.apps_hint")}</span>
-      </section>}
-      {trigger !== "manual" && <section>
-        <div class="field inline">
-          <span class="label">{t("profiles.any_fullscreen")}</span>
-          <Switch checked={!!p.anyFullscreen} label={t("profiles.any_fullscreen")} onChange={(anyFullscreen) => onChange({ ...p, anyFullscreen })} />
+
+      <section class="prof-card">
+        <div class="prof-card-head"><h3>{t("profiles.switch_mode")}</h3></div>
+        <div class="prof-triggers" role="radiogroup" aria-label={t("profiles.switch_mode")}>
+          {TRIGGERS.map(([value, label, icon]) => (
+            <button type="button" key={value} role="radio" aria-checked={trigger === value} class={`prof-trigger${trigger === value ? " on" : ""}`}
+              onClick={() => onChange({ ...p, trigger: value })}>
+              <Icon name={icon} size={18} />
+              <span><strong>{t(label)}</strong><span class="hint">{t(TRIGGER_HINTS[value])}</span></span>
+            </button>
+          ))}
         </div>
-        <span class="hint">{t("profiles.any_fullscreen_hint")}</span>
-        {p.anyFullscreen && <>
-          <h4>{t("profiles.apps_left_out")}</h4>
-          <AppList apps={p.exclude ?? []} onChange={(exclude) => onChange({ ...p, exclude })} />
-          <span class="hint">{t("profiles.apps_left_out_hint")}</span>
+        {trigger !== "manual" && <>
+          <div class="prof-sub">
+            <h4>{t("profiles.apps_that_switch_to_it")}</h4>
+            <AppList apps={p.apps} onChange={(apps) => onChange({ ...p, apps })} />
+            <span class="hint">{t("profiles.apps_hint")}</span>
+            <div class="field inline">
+              <span class="label">{t("profiles.any_fullscreen")}</span>
+              <Switch checked={!!p.anyFullscreen} label={t("profiles.any_fullscreen")} onChange={(anyFullscreen) => onChange({ ...p, anyFullscreen })} />
+            </div>
+            <span class="hint">{t("profiles.any_fullscreen_hint")}</span>
+            {p.anyFullscreen && <>
+              <h4>{t("profiles.apps_left_out")}</h4>
+              <AppList apps={p.exclude ?? []} onChange={(exclude) => onChange({ ...p, exclude })} />
+              <span class="hint">{t("profiles.apps_left_out_hint")}</span>
+            </>}
+          </div>
+          <div class="prof-sub">
+            <h4>{t("profiles.only_if")}</h4>
+            <span class="hint">{t("profiles.only_if_hint")}</span>
+            {p.only?.conds.length
+              ? <CondList conds={p.only.conds} join={p.only.join} onChange={(conds, join) => onChange({ ...p, only: conds.length ? { conds, join } : undefined })} />
+              : <button type="button" class="btn dashed small prof-add" onClick={() => onChange({ ...p, only: { conds: [{ path: "", op: "true" }], join: "and" } })}>
+                <Icon name="plus" size={14} />{t("editor.condition")}
+              </button>}
+          </div>
         </>}
-      </section>}
-      {trigger !== "manual" && <section>
-        <h4>{t("profiles.only_if")}</h4>
-        {p.only?.conds.length
-          ? <CondList conds={p.only.conds} join={p.only.join} onChange={(conds, join) => onChange({ ...p, only: conds.length ? { conds, join } : undefined })} />
-          : <button type="button" class="btn dashed small" onClick={() => onChange({ ...p, only: { conds: [{ path: "", op: "true" }], join: "and" } })}>
-            <Icon name="plus" size={14} />{t("editor.condition")}
-          </button>}
-        <span class="hint">{t("profiles.only_if_hint")}</span>
-      </section>}
-      <section>
-        <div class="field inline">
-          <span class="label">{t("profiles.hide_navigation")}</span>
-          <Switch checked={!!p.immersive} label={t("profiles.hide_navigation")} onChange={(immersive) => onChange({ ...p, immersive })} />
+      </section>
+
+      <section class="prof-card">
+        <div class="prof-card-head"><h3>{t("profiles.display")}</h3></div>
+        <Fields fields={[{ key: "icon", label: t("editor.icon_in_the_side_rail"), kind: "icon" }]} values={p} onChange={(patch) => onChange({ ...p, ...patch })} />
+        <div class="prof-sub">
+          <div class="field inline">
+            <span class="label">{t("profiles.hide_navigation")}</span>
+            <Switch checked={!!p.immersive} label={t("profiles.hide_navigation")} onChange={(immersive) => onChange({ ...p, immersive })} />
+          </div>
+          <span class="hint">{t("profiles.hide_navigation_hint")}</span>
         </div>
-        <span class="hint">{t("profiles.hide_navigation_hint")}</span>
       </section>
     </div>
   );
@@ -224,7 +232,7 @@ export function Profiles({ onClose }: { onClose: () => void }) {
   };
   return (
     <Modal title={t("profiles.profiles")} wide onClose={onClose}>
-      <div class="ext">
+      <div class="ext prof">
         <div class="auto-side">
           <ul class="ext-list" role="tablist" aria-label={t("profiles.profiles")}>
             {items.map((p) => (

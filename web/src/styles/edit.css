@@ -3445,3 +3445,119 @@ a.btn {
 .modal-foot .mk-site {
   margin-left: -8px;
 }
+
+/* Profiles */
+
+.modal:has(.prof) {
+  width: min(1120px, calc(100vw - 48px));
+  max-height: min(880px, calc(100vh - 48px));
+}
+
+.ext.prof {
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 24px;
+  height: min(760px, calc(100vh - 140px));
+}
+
+.prof-detail {
+  gap: 16px;
+  padding: 2px 12px 16px 2px;
+}
+
+.prof-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.prof-confirm {
+  margin-top: -8px;
+  text-align: right;
+}
+
+.ext-detail .prof-card {
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.prof-card-head {
+  display: grid;
+  gap: 4px;
+}
+
+.prof-card-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.prof-triggers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 8px;
+}
+
+.prof-trigger {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text-2);
+  text-align: left;
+  transition: background 140ms var(--ease), border-color 140ms var(--ease);
+}
+
+.prof-trigger:hover {
+  background: var(--field);
+}
+
+.prof-trigger.on {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 14%, transparent);
+}
+
+.prof-trigger .icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+.prof-trigger.on .icon {
+  color: var(--accent-hi);
+}
+
+.prof-trigger strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.prof-sub {
+  display: grid;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.ext-detail .prof-sub h4 {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.prof-sub .field.inline + .hint,
+.prof-sub .hint + .field.inline {
+  margin-top: 4px;
+}
+
+.prof-sub .field.inline select {
+  width: min(280px, 50%);
+}
+
+.prof-add {
+  justify-self: start;
+}
