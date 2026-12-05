@@ -5,7 +5,7 @@ import { Icon } from "../core/icons";
 import { lookup, render, resolve, test, testAll } from "../core/logic";
 import { registerWidget, type WidgetProps } from "../core/registry";
 import { numpad } from "../core/numpad";
-import { actionMeta, api, controlMeta, editing, playSound, say, send, state, type Rule } from "../core/store";
+import { actionMeta, api, controlMeta, editing, now as clockNow, playSound, say, send, state, type Rule } from "../core/store";
 import { keyLabels, LABEL_SIZES } from "./labels";
 import { chosen, DEFAULT_METRICS } from "./measures";
 import { inWords, wallTime, ZONES, zoneOk } from "./clocks";
@@ -414,8 +414,8 @@ function WorldClock({ w }: WidgetProps) {
 const two = (n: number) => String(Math.floor(n)).padStart(2, "0");
 const span = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${two((s % 3600) / 60)}:${two(s % 60)}` : `${two(s / 60)}:${two(s % 60)}`);
 
-type Run = { before: number; since: number | null; set?: number[]; was?: string };
-const timers = new Map<string, Run>();
+type Run = { before: number; since: number | null; ends?: number; set?: number[]; was?: string };
+const ms = () => clockNow() * 1000;
 const rings = new Map<string, number>();
 const elapsedOf = (c: Run, at: number) => c.before + (c.since === null ? 0 : Math.max(0, at - c.since) / 1000);
 
@@ -427,12 +427,15 @@ function ring(id: string, ms: number | null, then: () => void = () => {}) {
 }
 
 function useRun(w: WidgetProps["w"], was: string) {
-  const [clock, setClock] = useState<Run>(() => timers.get(w.id) ?? { since: null, before: 0 });
-  const [now, setNow] = useState(Date.now);
+  const saved: Run | undefined = state.value.timer?.[w.id];
+  const [mine, setMine] = useState<Run | null>(null);
+  useEffect(() => setMine(null), [saved]);
+  const clock = mine ?? saved ?? { since: null, before: 0 };
+  const [now, setNow] = useState(ms);
   const keep = (next: Run) => {
-    timers.set(w.id, next);
-    setClock(next);
-    setNow(Date.now());
+    setMine(next);
+    setNow(ms());
+    void send(`/api/do/${w.id}`, { do: "timer.set", widget: w.id, run: next });
     return next;
   };
   return { clock, now, setNow, keep, set: clock.was === was ? clock.set : undefined };
@@ -449,7 +452,7 @@ function Timer({ w }: WidgetProps) {
   const over = down && elapsed >= total;
   useEffect(() => {
     if (!run || over) return;
-    const id = setInterval(() => setNow(Date.now()), 250);
+    const id = setInterval(() => setNow(ms()), 250);
     return () => clearInterval(id);
   }, [run, over]);
   const shown = down ? Math.max(0, total - elapsed) : elapsed;
@@ -458,26 +461,20 @@ function Timer({ w }: WidgetProps) {
   const ref = useFit(true, over ? time : String(time.length), 1);
   const start = (next: Run, seconds = total) => {
     if (next.before === 0) playSound(w.startSound);
-    ring(w.id, down && w.sound ? (seconds - next.before) * 1000 : null, () => playSound(w.sound));
-    keep(next);
+    keep({ ...next, ends: down && next.since !== null ? next.since + (seconds - next.before) * 1000 : undefined });
   };
-  const reset = () => {
-    ring(w.id, null);
-    keep({ before: 0, since: null, set: clock.set, was: clock.was });
-  };
+  const reset = () => keep({ before: 0, since: null, set: clock.set, was: clock.was });
   const toggle = () => {
     if (over) return reset();
-    const at = Date.now();
+    const at = ms();
     const next = { ...clock, before: elapsedOf(clock, at), since: run ? null : at };
-    if (run) {
-      ring(w.id, null);
-      keep(next);
-    } else start(next);
+    if (run) keep({ ...next, ends: undefined });
+    else start(next);
   };
   const hold = async () => {
     if (!down) return reset();
     const minutes = await askMinutes(name, total / 60);
-    if (minutes !== null) start({ before: 0, since: Date.now(), set: [minutes], was: String(w.minutes) }, minutes * 60);
+    if (minutes !== null) start({ before: 0, since: ms(), set: [minutes], was: String(w.minutes) }, minutes * 60);
   };
   return (
     <Key active={over} label={`${t(run && !over ? "hub.name_running" : "hub.name_stopped", { name })} · ${time}`} class="timer"
@@ -525,22 +522,23 @@ function Pomodoro({ w }: WidgetProps) {
   const { phase, left } = pomodoroAt(plan, elapsedOf(clock, now));
   useEffect(() => {
     if (!run) return;
-    const id = setInterval(() => setNow(Date.now()), 250);
+    const id = setInterval(() => setNow(ms()), 250);
     return () => clearInterval(id);
   }, [run]);
-  const chime = (c: Run) => ring(w.id, c.since === null ? null : pomodoroAt(planOf(c), elapsedOf(c, Date.now())).left * 1000 + 30, () => {
+  const chime = (c: Run) => ring(w.id, c.since === null ? null : pomodoroAt(planOf(c), elapsedOf(c, ms())).left * 1000 + 30, () => {
     playSound(w.sound);
     chime(c);
   });
+  useEffect(() => chime(clock), [clock.since, clock.before, String(clock.set), w.sound]);
   const toggle = () => {
-    const at = Date.now();
-    chime(keep({ ...clock, before: elapsedOf(clock, at), since: run ? null : at }));
+    const at = ms();
+    keep({ ...clock, before: elapsedOf(clock, at), since: run ? null : at });
   };
   const hold = async () => {
     const work = await askMinutes(t("hub.focus_time"), plan.find((p) => p.kind === "work")!.seconds / 60);
     if (work === null) return;
     const rest = await numpad({ value: set?.[1] ?? minutes(w.rest, 5, 0), label: t("hub.break_time"), unit: "min", min: 0, max: 999 });
-    if (rest !== null) chime(keep({ before: 0, since: Date.now(), set: [work, rest], was }));
+    if (rest !== null) keep({ before: 0, since: ms(), set: [work, rest], was });
   };
   const what = phase.kind === "work" ? t("hub.focus_round", { n: phase.round, of: plan.filter((p) => p.kind === "work").length })
     : t(phase.kind === "long" ? "hub.long_break" : "hub.short_break");

@@ -162,6 +162,7 @@ Triggers (`trigger.kind`):
 - `interval`: every `every` minutes (1 to 1440), counted from when DashHub starts or the automation is turned on.
 - `when`: when its conditions (`conds`, `join`) become true. They have to have been false before: staying true doesn't run it again. With `hold` (seconds), they must stay true that long first.
 - `change`: each time the value at `path` changes, for example `media.title` or `system.focus`. The first value seen after startup doesn't count.
+- `timer`: when a countdown timer reaches zero. `timer` is the widget id, empty for any timer. The PC keeps each timer's end time, so it fires even when no screen shows it. A timer that ended while DashHub was off does not fire later.
 - `start`: when DashHub starts, once the plugins are ready.
 
 Optional fields, for every trigger:

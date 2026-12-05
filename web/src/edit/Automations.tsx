@@ -10,8 +10,8 @@ import { Sequences } from "./Sequences";
 import { missing, TEMPLATES, type Template } from "./templates";
 import { Select, Switch } from "./ui";
 
-type Kind = "time" | "interval" | "when" | "change" | "start";
-type Trigger = { kind: Kind; at?: string; days?: number[]; every?: number; conds?: Cond[]; join?: "and" | "or"; hold?: number; path?: string };
+type Kind = "time" | "interval" | "when" | "change" | "timer" | "start";
+type Trigger = { kind: Kind; at?: string; days?: number[]; every?: number; conds?: Cond[]; join?: "and" | "or"; hold?: number; path?: string; timer?: string };
 export type Automation = {
   id: string; name: string; enabled: boolean; trigger: Trigger; actions: Action[];
   only?: { conds: Cond[]; join?: "and" | "or" }; cooldown?: number; review?: boolean;
@@ -25,11 +25,14 @@ const KINDS: { kind: Kind; icon: string; name: string; hint: string }[] = [
   { kind: "interval", icon: "timer", name: "automate.kind_interval", hint: "automate.kind_interval_hint" },
   { kind: "when", icon: "branch", name: "automate.kind_when", hint: "automate.kind_when_hint" },
   { kind: "change", icon: "pulse", name: "automate.kind_change", hint: "automate.kind_change_hint" },
+  { kind: "timer", icon: "bell", name: "automate.kind_timer", hint: "automate.kind_timer_hint" },
   { kind: "start", icon: "power", name: "automate.kind_start", hint: "automate.kind_start_hint" },
 ];
 const kindIcon = (k: Kind) => KINDS.find((x) => x.kind === k)?.icon ?? "bolt";
 
 const dayName = (d: number, style: "long" | "narrow") => new Date(2026, 0, 4 + d).toLocaleDateString(locale(), { weekday: style });
+const timerWidgets = () => (deck.value?.pages ?? []).flatMap((p) => p.widgets.filter((w) => w.type === "timer" && w.mode !== "up")
+  .map((w) => ({ value: w.id, label: `${w.label || t("hub.timer")} · ${p.name}` })));
 const list = (): Automation[] => (deck.value?.automations as Automation[]) ?? [];
 const save = (next: Automation[]) => mutate((d) => (d.automations = next));
 
@@ -58,6 +61,7 @@ function describe(a: Automation): string {
   const tr = a.trigger;
   if (tr.kind === "start") return t("logic.when_dashhub_starts");
   if (tr.kind === "interval") return t("automate.every_n_minutes", { n: tr.every ?? 15 });
+  if (tr.kind === "timer") return tr.timer ? t("automate.when_name_ends", { name: timerWidgets().find((o) => o.value === tr.timer)?.label ?? tr.timer }) : t("automate.when_any_timer_ends");
   if (tr.kind === "change") return tr.path ? t("automate.when_path_changes", { path: tr.path }) : t("automate.pick_a_value");
   if (tr.kind === "when") {
     const conds = (tr.conds ?? []).filter((c) => c.path);
@@ -158,6 +162,12 @@ function TriggerStep({ tr, onChange }: { tr: Trigger; onChange: (p: Partial<Trig
           <Select value={tr.path ?? ""} custom search options={tr.path && !vars.some((v) => v.value === tr.path) ? [{ value: tr.path, label: tr.path }, ...vars] : vars}
             placeholder={t("editor.choose_a_variable")} onChange={(path) => onChange({ path })} />
           <span class="hint">{t("automate.change_hint")}</span>
+        </>
+      )}
+      {tr.kind === "timer" && (
+        <>
+          <Select value={tr.timer ?? ""} options={[{ value: "", label: t("automate.any_timer") }, ...timerWidgets()]} onChange={(timer) => onChange({ timer })} />
+          <span class="hint">{t("automate.timer_hint")}</span>
         </>
       )}
       {tr.kind === "start" && <span class="hint">{t("logic.once_the_extensions_are_ready_a")}</span>}

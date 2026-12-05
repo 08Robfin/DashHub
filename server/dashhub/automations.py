@@ -30,7 +30,7 @@ class Automations:
         self.running = {}
         self.history = deque(maxlen=HISTORY)
         self.last = {}
-        self.armed, self.since, self.seen, self.due = {}, {}, {}, {}
+        self.armed, self.since, self.seen, self.due, self.rang = {}, {}, {}, {}, {}
 
     def start(self):
         self.task = asyncio.create_task(self._loop())
@@ -120,6 +120,15 @@ class Automations:
                 self.due[aid] = (every, mono + every)
             elif mono >= plan[1]:
                 self.due[aid] = (every, mono + every)
+                self.launch(auto)
+        elif kind == "timer":
+            wanted, at = trigger.get("timer"), time.time() * 1000
+            done = {(wid, run["ends"]) for wid, run in (self.host.state.get("timer") or {}).items()
+                    if run.get("ends") and run.get("since") is not None and run["ends"] <= at and (not wanted or wid == wanted)}
+            before = self.rang.get(aid)
+            self.rang[aid] = done
+            # The first look only remembers: a timer that ended while DashHub was off does not fire late.
+            if on and before is not None and done - before:
                 self.launch(auto)
         elif kind == "time" and on and new_minute and _at(trigger.get("at")) == (now.hour, now.minute):
             days = {str(d) for d in trigger.get("days") or []}

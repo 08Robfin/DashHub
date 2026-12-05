@@ -252,5 +252,8 @@
   "core.sound_error": "Error",
   "core.sound_timer": "Timer",
   "core.sound_alarm": "Alarm",
-  "core.sound_whoosh": "Whoosh"
+  "core.sound_whoosh": "Whoosh",
+  "core.timers": "Timers",
+  "core.timers_description": "Keeps timers and pomodoros running on the PC, so a reload or another screen picks them up.",
+  "core.timer_not_found": "This timer is no longer on the deck."
 }

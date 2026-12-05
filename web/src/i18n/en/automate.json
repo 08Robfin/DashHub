@@ -92,5 +92,11 @@
   "automate.tpl_meeting_note": "Meeting mode on",
   "automate.tpl_counter": "Counter",
   "automate.tpl_counter_desc": "Adds 1 to a variable and shows the new total on the hub.",
-  "automate.tpl_counter_note": "Counter"
+  "automate.tpl_counter_note": "Counter",
+  "automate.kind_timer": "A timer ends",
+  "automate.kind_timer_hint": "Ring another screen, start a sequence",
+  "automate.any_timer": "Any timer",
+  "automate.when_any_timer_ends": "When a timer ends",
+  "automate.when_name_ends": "When {name} ends",
+  "automate.timer_hint": "It runs on the PC, even if no screen shows the timer."
 }

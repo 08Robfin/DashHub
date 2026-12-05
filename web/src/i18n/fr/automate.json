@@ -92,5 +92,11 @@
   "automate.tpl_meeting_note": "Mode réunion activé",
   "automate.tpl_counter": "Compteur",
   "automate.tpl_counter_desc": "Ajoute 1 à une variable et affiche le nouveau total sur le hub.",
-  "automate.tpl_counter_note": "Compteur"
+  "automate.tpl_counter_note": "Compteur",
+  "automate.kind_timer": "Un minuteur se termine",
+  "automate.kind_timer_hint": "Sonner sur un autre écran, lancer une séquence",
+  "automate.any_timer": "N'importe quel minuteur",
+  "automate.when_any_timer_ends": "Quand un minuteur se termine",
+  "automate.when_name_ends": "Quand {name} se termine",
+  "automate.timer_hint": "Ça se déclenche sur le PC, même si aucun écran n'affiche le minuteur."
 }

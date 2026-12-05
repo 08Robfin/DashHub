@@ -201,6 +201,7 @@
   "hub.timer_hold_help": "Long press the timer on the Hub to pick another duration.",
   "hub.sound_at_the_start": "Sound at the start",
   "hub.sound_at_the_end": "Sound at the end",
+  "hub.sound_plays_on": "Plays on",
   "hub.pomodoro": "Pomodoro",
   "hub.focus_length": "Focus time in minutes",
   "hub.break_length": "Break in minutes",

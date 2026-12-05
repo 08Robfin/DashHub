@@ -201,6 +201,7 @@
   "hub.timer_hold_help": "Restez appuyé sur le minuteur du Hub pour choisir une autre durée.",
   "hub.sound_at_the_start": "Son au départ",
   "hub.sound_at_the_end": "Son à la fin",
+  "hub.sound_plays_on": "Sonne sur",
   "hub.pomodoro": "Pomodoro",
   "hub.focus_length": "Temps de focus en minutes",
   "hub.break_length": "Pause en minutes",

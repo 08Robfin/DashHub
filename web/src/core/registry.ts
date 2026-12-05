@@ -117,6 +117,7 @@ export const CORE_WIDGETS: WidgetMeta[] = [
       { key: "minutes", label: "hub.duration_in_minutes", kind: "number", default: 5, help: "hub.timer_hold_help" },
       { key: "startSound", label: "hub.sound_at_the_start", kind: "sound", default: "" },
       { key: "sound", label: "hub.sound_at_the_end", kind: "sound", default: "" },
+      { key: "soundWhere", label: "hub.sound_plays_on", kind: "remote", url: "/api/admin/speakers", default: "screens" },
     ],
   },
   {

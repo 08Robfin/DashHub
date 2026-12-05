@@ -555,6 +555,33 @@ async def engine():
 
 asyncio.run(engine())
 
+
+async def timer_trigger():
+    import time as clock
+    fake = FakeHost()
+    autos = Automations(fake)
+    ring = {"id": "ring", "enabled": True, "trigger": {"kind": "timer", "timer": "t1"}, "actions": [{"do": "ring"}]}
+    past = clock.time() * 1000 - 5000
+    fake.state["timer"] = {"t1": {"before": 0, "since": past - 60000, "ends": past}}
+    autos._check(ring, None, False, 0)
+    await asyncio.sleep(0)
+    assert fake.ran == [], "a timer that ended before the first look must not fire"
+    fake.state["timer"] = {"t1": {"before": 0, "since": past, "ends": clock.time() * 1000 + 60000}, "t2": {"before": 0, "since": past, "ends": past}}
+    autos._check(ring, None, False, 1)
+    fake.state["timer"]["t1"]["ends"] = past + 1
+    autos._check(ring, None, False, 2)
+    autos._check(ring, None, False, 3)
+    await asyncio.sleep(0)
+    assert fake.ran == ["ring"], fake.ran
+
+
+asyncio.run(timer_trigger())
+
+from dashhub.builtin.timers import clean  # noqa: E402
+
+assert clean({"before": "-3", "since": None, "ends": 5, "set": [10, "x", 2, 9], "was": 4}) == {"before": 0.0, "since": None, "set": [10.0]}
+assert clean("junk") == {"before": 0.0, "since": None}
+
 assert [deck.poll_every({"checks": "light"}, s) for s in (1, 5, 45, 900)] == [2, 10, 60, 900]
 assert deck.poll_every({}, 1) == 1 and deck.poll_every({"checks": "fast"}, 5) == 5
 

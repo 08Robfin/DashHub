@@ -252,5 +252,8 @@
   "core.sound_error": "Erreur",
   "core.sound_timer": "Minuteur",
   "core.sound_alarm": "Alarme",
-  "core.sound_whoosh": "Souffle"
+  "core.sound_whoosh": "Souffle",
+  "core.timers": "Minuteurs",
+  "core.timers_description": "Garde les minuteurs et les pomodoros sur le PC, pour qu'un rechargement ou un autre écran les reprenne.",
+  "core.timer_not_found": "Ce minuteur n'est plus sur le deck."
 }
