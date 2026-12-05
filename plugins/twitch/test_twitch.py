@@ -160,7 +160,7 @@ class Host:
             self.state[key] = value
             self.sets[key] = self.sets.get(key, 0) + 1
 
-    def notify(self, app, title, body="", sticky=False, *, approval_id=None):
+    def notify(self, app, title, body="", sticky=False, *, approval_id=None, **_):
         self.notes.append((app, title, body))
 
     def kick(self, *_):

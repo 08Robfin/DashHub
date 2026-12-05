@@ -29,7 +29,7 @@ class Host:
     def kick(self, *_):
         pass
 
-    def notify(self, app, title, body="", sticky=False, *, approval_id=None):
+    def notify(self, app, title, body="", sticky=False, *, approval_id=None, **_):
         self.banners.append(title)
 
 

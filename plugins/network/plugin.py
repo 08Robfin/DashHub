@@ -11,6 +11,7 @@ import aiohttp
 from aiohttp import web
 
 from dashhub.api import Plugin, action, field
+from dashhub.xdg import clean_env
 
 FLAGS = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
 PING_TIMEOUT = 1
@@ -40,7 +41,7 @@ async def ping(host, timeout=PING_TIMEOUT):
     else:
         cmd = ["ping", "-c", "1", "-W", str(timeout), host]
     proc = await asyncio.create_subprocess_exec(*cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
-                                                creationflags=FLAGS)
+                                                env=clean_env(), creationflags=FLAGS)
     try:
         out, _ = await asyncio.wait_for(proc.communicate(), timeout + 5)
     except asyncio.TimeoutError:

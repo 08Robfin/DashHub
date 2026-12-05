@@ -53,12 +53,14 @@
     "linux": {
       "deb": {
         "depends": ["pulseaudio-utils"],
+        "recommends": ["wl-clipboard", "xclip"],
         "files": {
           "/usr/lib/udev/rules.d/70-dashhub.rules": "../../packaging/linux/70-dashhub.rules"
         }
       },
       "rpm": {
         "depends": ["pulseaudio-utils"],
+        "recommends": ["wl-clipboard", "xclip"],
         "files": {
           "/usr/lib/udev/rules.d/70-dashhub.rules": "../../packaging/linux/70-dashhub.rules"
         }

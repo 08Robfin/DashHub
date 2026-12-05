@@ -30,8 +30,8 @@ class Notifications(Plugin):
     settings = [
         field("banner", "notifications.show_a_banner_when_one_arrives", kind="bool", default=True, quick=True),
         field("seconds", "notifications.banner_duration_in_seconds", kind="number", default=6, quick=True),
-        field("open_app", "notifications.tap_opens_the_app_on_the_pc", kind="bool", default=False,
-              help="notifications.tap_opens_the_app_hint"),
+        *([field("open_app", "notifications.tap_opens_the_app_on_the_pc", kind="bool", default=False,
+                 help="notifications.tap_opens_the_app_hint")] if sys.platform == "win32" else []),
         field("mode", "notifications.apps_text", kind="select", default="all", quick=True,
               choices=[["all", "notifications.all"], ["only", "notifications.only_those_in_the_list"], ["except", "notifications.all_except_those_in_the_list"]]),
         field("apps", "notifications.app_list", kind="list", default=[], source="notifications.apps", quick=True),
