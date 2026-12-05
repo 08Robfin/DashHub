@@ -4,19 +4,20 @@ import { Icon } from "../core/icons";
 import { discoverDevices, type CastDevice, type CastScreen, type Settings } from "../core/server";
 import type { Profile } from "../core/profiles";
 import { api, deck, say } from "../core/store";
-import { Modal } from "./ui";
+import { Modal, Switch } from "./ui";
 
-type Phase = "off" | "idle" | "connecting" | "showing" | "failed";
+type Phase = "off" | "idle" | "connecting" | "showing" | "waiting" | "failed";
+type Reason = "loading" | "missing" | "wrong" | "busy" | "unreachable" | "refused" | null;
 export type Screen = CastScreen & {
-  url: string; phase: Phase; error: string | null; failures: number; last_ok: number | null;
-  page: boolean; can: "none" | "view" | "control"; reachable?: boolean;
+  url: string; phase: Phase; error: string | null; failures: number; last_ok: number | null; reason: Reason; busy: string | null;
+  page: boolean; confirmed: boolean; can: "none" | "view" | "control"; reachable?: boolean;
 };
 export type CastState = { url: string; casts: Screen[] };
 
 const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
 const PHASES: Record<Phase, string> = {
   off: "setup.cast_phase_idle", idle: "setup.cast_phase_idle", connecting: "setup.cast_phase_connecting",
-  showing: "setup.cast_phase_showing", failed: "setup.cast_phase_failed",
+  showing: "setup.cast_phase_showing", waiting: "setup.cast_phase_waiting", failed: "setup.cast_phase_failed",
 };
 
 export const getCast = (check = false) => api<CastState>("GET", `/api/admin/cast${check ? "?check=1" : ""}`);
@@ -61,10 +62,13 @@ function Check({ on, label, pending }: { on: boolean; label: string; pending?: b
 }
 
 function diagnose(c: Screen): string | null {
-  if (c.reachable === false) return t("setup.the_device_doesnt_answer_at_ip", { ip: c.ip });
+  if (c.reachable === false || c.reason === "unreachable") return t("setup.the_device_doesnt_answer_at_ip", { ip: c.ip });
   if (c.phase === "failed") return t("setup.the_device_answers_but_refused_the_cast");
-  if (c.phase === "showing" && !c.page) return t("setup.the_page_shows_but_hasnt_connected");
-  return null;
+  if (c.phase === "waiting") return t("setup.cast_waits_for", { app: c.busy ?? "" });
+  if (c.phase !== "showing" || c.confirmed) return null;
+  if (c.reason === "loading") return t("setup.cast_loading");
+  if (c.page) return t("setup.cast_wrong_pages");
+  return c.reason === "missing" ? t("setup.cast_reloaded") : t("setup.the_page_shows_but_hasnt_connected");
 }
 
 function CastStatus({ screen, url, check }: { screen: Screen; url: string; check: () => Promise<void> }) {
@@ -74,7 +78,7 @@ function CastStatus({ screen, url, check }: { screen: Screen; url: string; check
     setBusy(true);
     try {
       const out = await api<{ ok: boolean; error?: string }>("POST", "/api/admin/cast", { ip: screen.ip });
-      if (!out.ok) say(t("setup.the_device_didnt_answer_check_that"));
+      if (!out.ok) say(out.error ? t("setup.cast_failed_because", { error: out.error }) : t("setup.the_device_didnt_answer_check_that"));
       await check();
     } finally {
       setBusy(false);
@@ -86,6 +90,7 @@ function CastStatus({ screen, url, check }: { screen: Screen; url: string; check
         <Check on={screen.reachable !== false && screen.phase !== "off"} pending={screen.reachable === undefined} label={t("setup.device_answers_on_the_network", { ip: screen.ip })} />
         <Check on={screen.phase === "showing"} pending={screen.phase === "connecting" && screen.reachable !== false} label={t("setup.dashhub_page_showing")} />
         <Check on={screen.page} label={t("setup.page_connected_to_this_pc")} />
+        <Check on={screen.confirmed} pending={screen.page && !screen.confirmed} label={t("setup.right_pages_loaded")} />
         <Check on={screen.can === "control"} label={screen.can === "control" ? t("setup.this_screen_can_act") : t("setup.this_screen_can_only_view")} />
       </ul>
       {problem && <p class="hint warn" role="status">{problem}</p>}
@@ -122,13 +127,14 @@ function summary(show: string) {
 
 function ScreenDialog({ cast, screen, url, check, onSave, onRemove, onClose }: {
   cast: CastScreen; screen?: Screen; url?: string; check: () => Promise<void>;
-  onSave: (show: string) => void; onRemove: () => void; onClose: () => void;
+  onSave: (patch: Partial<CastScreen>) => void; onRemove: () => void; onClose: () => void;
 }) {
   const profiles = deck.value?.profiles ?? [];
   const pages = deck.value?.pages ?? [];
   const [kind, setKind] = useState<Show>(showOf(cast.show));
   const [profile, setProfile] = useState(kind === "profile" ? idsOf(cast.show)[0] : profiles[0]?.id ?? "");
   const [picked, setPicked] = useState<string[]>(kind === "pages" ? idsOf(cast.show) : []);
+  const [patient, setPatient] = useState(!!cast.patient);
   const chosen = pages.filter((p) => picked.includes(p.id));
   const show = kind === "profile" && profiles.some((p) => p.id === profile) ? `profile:${profile}`
     : kind === "pages" && chosen.length ? `pages:${chosen.map((p) => p.id).join(",")}` : "";
@@ -141,7 +147,7 @@ function ScreenDialog({ cast, screen, url, check, onSave, onRemove, onClose }: {
     <Modal title={name} onClose={onClose} footer={<>
       <button type="button" class="btn ghost danger cast-remove" onClick={onRemove}><Icon name="x" size={16} />{t("setup.remove_this_screen")}</button>
       <button type="button" class="btn" onClick={onClose}>{t("setup.cancel")}</button>
-      <button type="button" class="btn primary" disabled={!ready} onClick={() => onSave(show)}>{t("editor.save")}</button>
+      <button type="button" class="btn primary" disabled={!ready} onClick={() => onSave({ show, patient })}>{t("editor.save")}</button>
     </>}>
       <p class="hint">{cast.name ? `${cast.ip} · ` : ""}{screen ? t(PHASES[screen.phase]) : ""}</p>
       <span class="label">{t("setup.what_this_screen_shows")}</span>
@@ -174,8 +180,13 @@ function ScreenDialog({ cast, screen, url, check, onSave, onRemove, onClose }: {
         </span>
         <p class={`hint${chosen.length ? "" : " warn"}`}>{chosen.length ? t("setup.this_screen_shows_n_pages", { n: chosen.length }) : t("setup.pick_at_least_one_page")}</p>
       </>}
+      <div class="field inline">
+        <span class="label">{t("setup.dont_interrupt")}</span>
+        <Switch checked={patient} label={t("setup.dont_interrupt")} onChange={setPatient} />
+      </div>
+      <p class="hint">{t("setup.dont_interrupt_hint")}</p>
       {screen && url && (
-        <details class="cast-details">
+        <details class="cast-details" open={!!diagnose(screen)}>
           <summary>{t("setup.cast_diagnosis")}</summary>
           <CastStatus screen={screen} url={url} check={check} />
         </details>
@@ -223,7 +234,7 @@ export function CastScreens({ settings, onSave }: { settings: Settings; onSave: 
               <button type="button" class="access-row cast-row" aria-haspopup="dialog" title={c.ip} onClick={() => setOpen(c.ip)}>
                 <span class={`access-dot${screen?.phase === "showing" ? " on" : ""}`} />
                 <span class="access-ip">{c.name || c.ip}</span>
-                {screen && <span class="access-note">{t(PHASES[screen.phase])}</span>}
+                {screen && <span class="access-note">{screen.phase === "showing" && screen.page && !screen.confirmed ? t("setup.cast_wrong_pages_short") : t(PHASES[screen.phase])}</span>}
                 <span class="cast-row-show">{summary(c.show)}</span>
                 <Icon name="chevron-right" size={16} />
               </button>
@@ -256,7 +267,7 @@ export function CastScreens({ settings, onSave }: { settings: Settings; onSave: 
       {editing && (
         <ScreenDialog key={editing.ip} cast={editing} screen={live.get(editing.ip)} url={cast?.url} check={check} onClose={() => setOpen(null)}
           onRemove={() => void put(saved.filter((x) => x.ip !== editing.ip)).then(() => setOpen(null))}
-          onSave={(show) => void put(saved.map((x) => (x.ip === editing.ip ? { ...x, show } : x))).then((ok) => ok && setOpen(null))} />
+          onSave={(patch) => void put(saved.map((x) => (x.ip === editing.ip ? { ...x, ...patch } : x))).then((ok) => ok && setOpen(null))} />
       )}
     </div>
   );

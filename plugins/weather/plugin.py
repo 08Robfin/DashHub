@@ -20,7 +20,7 @@ class Weather(Plugin):
     settings = [field("city", "weather.city", quick=True, help="weather.example_lyon_the_name_is_sent"),
                 field("unit", "weather.unit", kind="select", default="celsius", quick=True,
                       choices=[["celsius", "weather.celsius"], ["fahrenheit", "weather.fahrenheit"]])]
-    widgets = [dict(type="weather.now", label="weather.weather", icon="cloud-sun", w=4, h=2, fields=[
+    widgets = [dict(type="weather.now", may=[], label="weather.weather", icon="cloud-sun", w=4, h=2, fields=[
         field("expand", "weather.open_the_forecast_on_tap", kind="bool", default=True),
     ])]
 

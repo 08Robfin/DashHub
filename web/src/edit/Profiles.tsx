@@ -2,7 +2,8 @@ import { useId, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { appName, type Profile, type Trigger } from "../core/profiles";
-import { api, deck, plugins, say, type Deck } from "../core/store";
+import { allWidgets } from "../core/registry";
+import { actionMeta, api, deck, plugins, say, type Action, type Deck, type Widget } from "../core/store";
 import { Fields } from "./Fields";
 import { CondList } from "./Logic";
 import { mutate, uid } from "./model";
@@ -25,6 +26,55 @@ async function download(profile?: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   await navigator.clipboard?.writeText(text).catch(() => {});
   say(t("profiles.exported_name", { name }));
+}
+
+function* walk(list?: Action[]): Generator<Action> {
+  for (const a of list ?? []) {
+    if (!a || typeof a !== "object") continue;
+    yield a;
+    for (const key of ["then", "else", "actions"]) yield* walk(a[key]);
+    for (const branch of a.branches ?? []) yield* walk(branch?.then);
+  }
+}
+
+/** What an imported profile keeps turned off until the owner approves it: its sensitive widgets, and the actions they and their sequences run. */
+function pending(d: Deck, p: Profile) {
+  const widgets = d.pages.filter((x) => p.pages.includes(x.id)).flatMap((x) => x.widgets);
+  const actions = widgets.flatMap((w) => [...walk(w.actions), ...walk(w.holdActions), ...walk(w.doubleActions)]);
+  const called = new Set<string>();
+  for (let i = 0; i < actions.length; i++) {
+    const a = actions[i];
+    const seq = a.do === "flow.call" && !called.has(a.sequence) && d.sequences?.find((s) => s.id === a.sequence);
+    if (seq) { called.add(seq.id); actions.push(...walk(seq.actions)); }
+  }
+  return { widgets: widgets.filter((w) => w.review), actions: actions.filter((a) => a.review) };
+}
+
+function Review({ p }: { p: Profile }) {
+  const { widgets, actions } = pending(deck.value!, p);
+  const label = (w: Widget) => w.label || allWidgets().find((m) => m.type === w.type)?.label || w.type;
+  const names = [...new Set([...widgets.map(label), ...actions.map((a) => actionMeta.value.get(a.do)?.label ?? a.do)])];
+  const approve = () => mutate((d) => {
+    const own = d.profiles?.find((x) => x.id === p.id);
+    if (!own) return;
+    const left = pending(d, own);
+    for (const w of left.widgets) delete w.review;
+    for (const a of left.actions) { delete a.off; delete a.review; }
+    delete own.review;
+  });
+  if (!names.length) return null;
+  return (
+    <section class="prof-card prof-review" role="region" aria-label={t("profiles.to_approve")}>
+      <div class="prof-card-head">
+        <h3><Icon name="shield" size={16} />{t("profiles.to_approve")}</h3>
+        <span class="hint">{t("profiles.to_approve_hint")}</span>
+      </div>
+      <span class="chips">{names.map((n) => <span key={n} class="chip">{n}</span>)}</span>
+      <div class="row">
+        <button type="button" class="btn primary small" onClick={approve}><Icon name="check" size={14} />{t("profiles.turn_them_on")}</button>
+      </div>
+    </section>
+  );
 }
 
 const pluginName = (id: string) => plugins.value.find((p) => p.id === id)?.name ?? id;
@@ -78,6 +128,7 @@ function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) 
         </button>
       </header>
       {confirm && <span class="hint prof-confirm">{t("profiles.its_pages_stay_in_the_deck")}</span>}
+      <Review p={p} />
 
       <section class="prof-card">
         <div class="prof-card-head">

@@ -14,7 +14,7 @@ from dashhub import web as hub
 async def _check_clock_under_continuous_updates():
     app = web.Application()
     host = SimpleNamespace(clients=set(), kick=lambda: None, state={}, deck={}, visible=lambda data, role: data)
-    app.update(host=host, settings={}, viewers={})
+    app.update(host=host, settings={}, viewers={}, shown={})
 
     async def events(request):
         request["role"] = "admin"

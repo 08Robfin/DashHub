@@ -96,8 +96,8 @@ class Twitch(Plugin):
               help="twitch.banners_help", quick=True),
     ]
     widgets = [
-        dict(type="twitch.events", label="twitch.events", icon="bell", w=6, h=4, fields=[]),
-        dict(type="twitch.chat", label="twitch.live_chat", icon="chat", w=6, h=6, fields=[]),
+        dict(type="twitch.events", may=[], label="twitch.events", icon="bell", w=6, h=4, fields=[]),
+        dict(type="twitch.chat", may=[], label="twitch.live_chat", icon="chat", w=6, h=6, fields=[]),
     ]
     presets = [
         preset("twitch.viewers", "eye", "value", w=4, h=2, label="twitch.viewers", icon="eye", text="{twitch.viewers}"),

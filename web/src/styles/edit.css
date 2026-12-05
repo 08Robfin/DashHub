@@ -3511,6 +3511,16 @@ a.btn {
   font-weight: 600;
 }
 
+.ext-detail .prof-review {
+  border-color: var(--warn);
+}
+
+.prof-review h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .prof-detail {
   container-type: inline-size;
 }

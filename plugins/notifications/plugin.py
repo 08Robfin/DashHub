@@ -36,7 +36,7 @@ class Notifications(Plugin):
               choices=[["all", "notifications.all"], ["only", "notifications.only_those_in_the_list"], ["except", "notifications.all_except_those_in_the_list"]]),
         field("apps", "notifications.app_list", kind="list", default=[], source="notifications.apps", quick=True),
     ]
-    widgets = [dict(type="notifications.list", label="notifications.notifications", icon="bell", w=6, h=4, fields=[])]
+    widgets = [dict(type="notifications.list", may=["notifications.dismiss"], label="notifications.notifications", icon="bell", w=6, h=4, fields=[])]
 
     async def start(self):
         self.seen = None

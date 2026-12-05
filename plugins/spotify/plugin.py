@@ -53,7 +53,7 @@ class Spotify(Plugin):
     interval = 5
     settings = [field("client_id", "spotify.client_id", help="spotify.client_id_help")]
     presets = [slider("spotify.spotify_volume", "volume", "spotify.volume")]
-    widgets = [player("spotify.player", "spotify.player")]
+    widgets = [player("spotify.player", "spotify.player", may=["spotify.toggle", "spotify.next", "spotify.prev", "spotify.seek", "spotify.like"])]
     extends = ["media.player"]
 
     async def start(self):

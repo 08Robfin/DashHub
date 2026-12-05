@@ -10,7 +10,7 @@ function Counter({ w }) {
 
   // Call t() inside the component, never at load time: the language arrives after this file runs.
   // Key is the core touch key: tap, long press (onHold) and double tap (onDouble).
-  // run() can only call actions of this plugin, here template.add and template.reset.
+  // run() can only call the actions listed in the widget's may=[...] in plugin.py, here template.add and template.reset.
   return html`
     <${Key}
       class="template-counter${w.big === false ? "" : " big"}"

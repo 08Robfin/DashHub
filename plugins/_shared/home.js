@@ -148,6 +148,15 @@ function tapOf(p, w, key, th, mode = w.tap ?? "auto") {
 
 const levelWord = (name) => t(LEVELS[name] ?? LEVELS.level);
 
+// A device that doesn't report its state gets On and Off, never a toggle that flips a guess
+function OnOff({ go, on = "shared.home_turn_on", off = "shared.home_turn_off" }) {
+  return html`
+    <div class="hm-row hm-onoff">
+      <${Button} text=${t(on)} onClick=${() => go("on")} />
+      <${Button} text=${t(off)} onClick=${() => go("off")} />
+    </div>`;
+}
+
 function Controls({ p, w, k, th }) {
   const go = live(p, w);
   const run = (intent, value) => go(intent, k, value);
@@ -170,7 +179,8 @@ function Controls({ p, w, k, th }) {
       </div>
       ${m.tv && html`<div class="hm-row"><${Button} icon="chevron-down" text=${t("shared.home_channel_down")} onClick=${() => run("channel_down")} />
         <${Button} icon="chevron-up" text=${t("shared.home_channel_up")} onClick=${() => run("channel_up")} /></div>`}`}
-    ${th.power && html`<${Button} wide icon="power" text=${t(th.on ? "shared.home_turn_off" : "shared.home_turn_on")} on=${th.on} onClick=${() => run("toggle")} />`}
+    ${th.power && (th.assumed ? html`<${OnOff} go=${run} />`
+      : html`<${Button} wide icon="power" text=${t(th.on ? "shared.home_turn_off" : "shared.home_turn_on")} on=${th.on} onClick=${() => run("toggle")} />`)}
     ${lv && html`<${Range} label=${levelWord(lv.name)} value=${lv.value} min=${lv.min ?? 0} max=${lv.max ?? 100} step=${lv.step ?? 1}
       show=${lv.show ?? pct} onSet=${(v) => run("level", v)} />`}
     ${th.white && html`<${Range} label=${t("shared.home_white")} value=${th.white.value} min=${th.white.min} max=${th.white.max} step=${100}
@@ -184,7 +194,7 @@ function Controls({ p, w, k, th }) {
       onPick=${(v) => run(ch.intent, v)} />`)}
     ${p.extra?.(w, k, th)}
     ${th.said && html`<p class="hm-said"><${Icon} name="chat" size=${16} /><span>${th.said}</span></p>`}
-    ${th.assumed && html`<p class="hm-note">${t("shared.home_assumed")}</p>`}`;
+    ${(th.via || th.assumed) && html`<p class="hm-note">${th.via ?? t("shared.home_assumed")}</p>`}`;
 }
 
 function Sheet({ p, w, key }) {
@@ -262,10 +272,11 @@ function RoomLights({ p, w, rk, room, slider = true }) {
   const go = (intent, value) => !editing.value && p.roomDo(w, rk, intent, value);
   return html`
     <div class="hm-room-lights">
-      <button class="hm-power${room.lit ? " on" : ""}" aria-pressed=${room.lit > 0}
-        aria-label=${t(room.lit ? "shared.home_lights_off" : "shared.home_lights_on")} onClick=${() => go("toggle")}>
-        <${Icon} name="lightbulb" size=${22} />
-      </button>
+      ${room.assumed ? html`<${OnOff} go=${go} on="shared.home_lights_on" off="shared.home_lights_off" />` : html`
+        <button class="hm-power${room.lit ? " on" : ""}" aria-pressed=${room.lit > 0}
+          aria-label=${t(room.lit ? "shared.home_lights_off" : "shared.home_lights_on")} onClick=${() => go("toggle")}>
+          <${Icon} name="lightbulb" size=${22} />
+        </button>`}
       ${slider && room.dim !== false
         ? html`<${Range} label=${litWord(room)} value=${room.level ?? (room.lit ? 100 : 0)} show=${pct} onSet=${(v) => go("level", v)} />`
         : html`<span class="hm-room-lit">${litWord(room)}</span>`}
@@ -360,7 +371,7 @@ function Home({ p, w }) {
           const hold = () => openSheet(RoomSheet, { p, w, rk });
           return html`
             <${Key} key=${rk} class="hm-room-tile${warn ? " alert" : ""}" active=${room.lit > 0} label=${room.name}
-              onPress=${hold} onHold=${() => room.lights?.length && !editing.value && p.roomDo(w, rk, "toggle")}>
+              onPress=${hold} onHold=${() => (room.assumed ? hold() : room.lights?.length && !editing.value && p.roomDo(w, rk, "toggle"))}>
               <span class="hm-room-tile-top"><${Icon} name=${roomIcon(room.name)} size=${22} />${warn && html`<${Icon} name="alert" size=${16} />`}</span>
               <span class="hm-room-tile-name">${room.name}</span>
               <span class="hm-room-tile-sub">
@@ -422,11 +433,15 @@ function Lights({ p, w }) {
   if (!keys.length) return html`<${Empty} icon="lightbulb" title=${t("shared.home_no_lights")} hint=${t("shared.home_in_the_editor")} />`;
   const go = live(p, w);
   const lit = keys.filter((k) => p.thing(k)?.on);
+  const all = (intent) => keys.forEach((k) => go(intent, k));
   return html`
     <div class="hm-list">
       <${ListHead} icon="lightbulb" title=${w.name || t("shared.home_g_light")} sub=${lit.length ? t("shared.home_n_lit", { n: lit.length }) : t("shared.home_lights_are_off")}>
-        <${Button} round icon="power" text=${t(lit.length ? "shared.home_lights_off" : "shared.home_lights_on")} on=${lit.length > 0}
-          onClick=${() => (lit.length ? lit : keys).forEach((k) => go(lit.length ? "off" : "on", k))} />
+        ${keys.some((k) => p.thing(k)?.assumed) ? html`
+          <${Button} round icon="lightbulb" text=${t("shared.home_lights_on")} onClick=${() => all("on")} />
+          <${Button} round icon="moon" text=${t("shared.home_lights_off")} onClick=${() => all("off")} />`
+        : html`<${Button} round icon="power" text=${t(lit.length ? "shared.home_lights_off" : "shared.home_lights_on")} on=${lit.length > 0}
+          onClick=${() => (lit.length ? lit : keys).forEach((k) => go(lit.length ? "off" : "on", k))} />`}
       <//>
       <div class="hm-list-rows" data-noswipe>${keys.map((k) => html`<${LightRow} key=${k} p=${p} w=${w} k=${k} />`)}</div>
     </div>`;
@@ -435,7 +450,8 @@ function Lights({ p, w }) {
 function LightRow({ p, w, k }) {
   const th = useThing(p, k);
   const go = live(p, w);
-  const hold = useHold(() => go("toggle", k), () => openSheet(Sheet, { p, w, key: k }));
+  const sheet = () => openSheet(Sheet, { p, w, key: k });
+  const hold = useHold(() => (th?.assumed ? sheet() : go("toggle", k)), sheet);
   if (!th) return null;
   return html`
     <div class="hm-line${th.on ? " on" : ""}">
@@ -536,8 +552,8 @@ function Remote({ p, w }) {
   return html`
     <div class="hm-remote" data-noswipe>
       <div class="hm-remote-head">
-        ${th.power && html`<button class="hm-power${th.on ? " on" : ""}" aria-pressed=${Boolean(th.on)} aria-label=${t(th.on ? "shared.home_turn_off" : "shared.home_turn_on")}
-          onClick=${() => go("toggle")}><${Icon} name="power" size=${22} /></button>`}
+        ${th.power && (th.assumed ? html`<${OnOff} go=${go} />` : html`<button class="hm-power${th.on ? " on" : ""}" aria-pressed=${Boolean(th.on)} aria-label=${t(th.on ? "shared.home_turn_off" : "shared.home_turn_on")}
+          onClick=${() => go("toggle")}><${Icon} name="power" size=${22} /></button>`)}
         <span class="hm-remote-name"><span>${w.name || th.name}</span><span class="hm-state">${th.text}</span></span>
         <button class="hm-round" aria-label=${t("shared.home_all_controls")} onClick=${() => openSheet(Sheet, { p, w, key })}><${Icon} name="grid" size=${20} /></button>
       </div>

@@ -4,6 +4,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 from unittest import mock
 
@@ -156,6 +157,9 @@ class FakeHost:
     def enabled(self, plugin):
         return True
 
+    def widget_meta(self, wtype):
+        return None
+
 
 host = FakeHost()
 source = deck.clean({"pages": [{"id": "p1", "name": "Ops", "widgets": [
@@ -197,6 +201,15 @@ assert button["actions"][0]["off"] and button["actions"][0]["review"]
 call = button["actions"][1]
 assert not call.get("off") and call["sequence"] == target["sequences"][-1]["id"] != "s1"
 assert target["sequences"][-1]["actions"][0]["off"]
+assert target["profiles"][-1]["review"], "an imported profile with switched-off actions waits for approval"
+
+home = copy.deepcopy(out)
+home["pages"][0]["widgets"] = [{"type": "googlehome.assistant", "x": 0, "y": 0, "w": 4, "h": 4, "review": False}, {"type": "clock", "x": 4, "y": 0, "w": 2, "h": 2}]
+assert "googlehome.assistant" in [r["action"] for r in profiles.preview(home, host)["review"]]
+target = deck.clean(copy.deepcopy(OLD))
+profiles.apply(target, home, host)
+assistant, clock = target["pages"][-1]["widgets"]
+assert assistant["review"] is True and "review" not in clock and target["profiles"][-1]["review"]
 
 legacy = copy.deepcopy(OLD)
 legacy["automations"] = [{"id": "a", "name": "Night", "enabled": True, "trigger": {"kind": "start"}, "actions": [{"do": "windows.power"}]}]
@@ -249,7 +262,38 @@ async def screens():
 
 asyncio.run(screens())
 
-from dashhub.cast import cast_url  # noqa: E402
+from dashhub.cast import APP_BACKDROP, DASHCAST_ID, CastKeeper, Unreachable, cast_url, shown  # noqa: E402
+
+assert shown({"profile": "p1"}) == "profile:p1" and shown({"pages": "a,b"}) == "pages:a,b" and shown({}) == ""
+
+
+def keeper_on(app, page=None, show="", patient=False):
+    dev = mock.Mock()
+    dev.status = mock.Mock(app_id=app, display_name="Spotify")
+    k = CastKeeper("192.168.1.20", "http://pc/", show, patient, lambda ip: page)
+    k.loaded_at = 0
+    k._device = lambda: dev
+    k._load = mock.Mock()
+    return k
+
+
+k = keeper_on("SPOTIFY")
+assert k.cast() and k._load.called and k.phase == "showing", "by default DashHub takes the screen back"
+k = keeper_on("SPOTIFY", patient=True)
+assert k.cast() and not k._load.called and k.phase == "waiting" and k.busy == "Spotify" and k.reason == "busy"
+assert k.cast(force=True) and k._load.call_args.kwargs == {"quit_first": False}, "Cast again always switches"
+k = keeper_on(APP_BACKDROP, patient=True)
+assert k.cast() and k._load.called, "a free Hub gets the page even when patient"
+k = keeper_on(DASHCAST_ID, page="profile:p1", show="profile:p1")
+assert k.cast(force=True) and not k._load.called and k.reason is None, "a working DashHub page is left alone"
+k = keeper_on(DASHCAST_ID, page="profile:old", show="profile:p1")
+assert k.cast() and k._load.call_args.kwargs == {"quit_first": False} and k.reason == "wrong"
+k = keeper_on(DASHCAST_ID, page=None)
+k.loaded_at = time.time()
+assert k.cast() and not k._load.called and k.reason == "loading", "a page just loaded gets time to connect"
+k = keeper_on(DASHCAST_ID)
+k._device = mock.Mock(side_effect=Unreachable("x"))
+assert not k.cast() and k.reason == "unreachable" and k.phase == "failed"
 
 assert cast_url("http://pc:4000/", "") == "http://pc:4000/"
 assert cast_url("http://pc:4000/", "pages:ab12,cd34") == "http://pc:4000/?pages=ab12,cd34"
@@ -258,7 +302,7 @@ assert cast_url("http://pc:4000/", "other:x") == "http://pc:4000/"
 errors = []
 casts = hub_web._casts([{"ip": "192.168.1.20", "show": "profile:p1"}, {"ip": "192.168.1.20", "name": "Hub", "show": "<script>"},
                         {"ip": "192.168.1.21", "show": "pages:a,b"}, {"ip": "nope"}], errors)
-assert casts == [{"ip": "192.168.1.20", "name": "Hub", "show": ""}, {"ip": "192.168.1.21", "name": "", "show": "pages:a,b"}]
+assert casts == [{"ip": "192.168.1.20", "name": "Hub", "show": "", "patient": False}, {"ip": "192.168.1.21", "name": "", "show": "pages:a,b", "patient": False}]
 assert len(errors) == 1
 
 
@@ -406,10 +450,17 @@ if system_audio := real.plugins.get("windows"):
         asyncio.run(mute_mic())
         assert level.call_args_list == [mock.call(microphone=True), mock.call(mute=True, microphone=True)]
 
-real.actions.update({"spotify.like": None, "media.toggle": None})
+real.actions.update({"spotify.like": None, "media.toggle": None, "googlehome.ask": None, "googlehome.device": None, "template.toggle": None,
+                     "template.add": None})
 media_player, spotify_player = {"type": "media.player"}, {"type": "spotify.player"}
 assert real.widget_may(media_player, "media.toggle") and real.widget_may(media_player, "spotify.like")
 assert real.widget_may(spotify_player, "spotify.like") and not real.widget_may(spotify_player, "media.toggle")
+assert real.widget_may({"type": "googlehome.device"}, "googlehome.device") and not real.widget_may({"type": "googlehome.device"}, "googlehome.ask")
+assert real.widget_may({"type": "googlehome.assistant"}, "googlehome.ask")
+assert not real.widget_may({"type": "googlehome.assistant", "review": True}, "googlehome.ask"), "an imported widget waits for approval"
+for p in real.plugins.values():
+    for w in p.widgets:
+        assert all(do.startswith(f"{p.id}.") for do in w.get("may", [])), (w["type"], w.get("may"))
 
 seen = []
 real.notify_sink = seen.append

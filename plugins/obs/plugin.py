@@ -96,19 +96,19 @@ class Obs(Plugin):
         field("meters", "obs.level_meters", kind="bool", default=False, help="obs.level_meters_help"),
     ]
     widgets = [
-        dict(type="obs.scenes", label="obs.scenes", icon="video", w=8, h=4, fields=[]),
-        dict(type="obs.status", label="obs.status_card", icon="pulse", w=6, h=4, fields=[]),
-        dict(type="obs.mixer", label="obs.mixer", icon="sliders", w=8, h=6, fields=[
+        dict(type="obs.scenes", may=["obs.scene"], label="obs.scenes", icon="video", w=8, h=4, fields=[]),
+        dict(type="obs.status", may=[], label="obs.status_card", icon="pulse", w=6, h=4, fields=[]),
+        dict(type="obs.mixer", may=["obs.set_volume", "obs.mute"], label="obs.mixer", icon="sliders", w=8, h=6, fields=[
             field("inputs", "obs.sources_to_show", kind="remote", url="/p/obs/inputs", multi=True, help="obs.sources_to_show_help"),
         ]),
-        dict(type="obs.monitor", label="obs.monitor", icon="monitor", w=8, h=6, fields=[
+        dict(type="obs.monitor", may=[], label="obs.monitor", icon="monitor", w=8, h=6, fields=[
             field("view", "obs.what_to_show", kind="select", default="program",
                   choices=[["program", "obs.program"], ["preview", "obs.preview"], ["source", "obs.one_source"]]),
             field("source", "obs.source", kind="remote", url="/p/obs/views", help="obs.one_source_help"),
             field("every", "obs.refresh_every", kind="select", default="1",
                   choices=[["0.5", "obs.half_a_second"], ["1", "obs.one_second"], ["2", "obs.two_seconds"], ["5", "obs.five_seconds"]]),
         ]),
-        dict(type="obs.events", label="obs.history", icon="list", w=6, h=6, fields=[]),
+        dict(type="obs.events", may=[], label="obs.history", icon="list", w=6, h=6, fields=[]),
     ]
     presets = [
         preset("obs.current_scene", "video", "value", w=4, h=2, label="obs.scene", icon="video", text="{obs.scene}"),

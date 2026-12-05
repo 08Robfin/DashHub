@@ -243,8 +243,8 @@ class Media(Plugin):
         ),
     ]
     widgets = [
-        player("media.player", "media.player_text"),
-        dict(type="media.lyrics", label="media.lyrics_text", icon="type", w=6, h=4, fields=[LYRICS_STYLE]),
+        player("media.player", "media.player_text", may=["media.toggle", "media.next", "media.prev", "media.seek"]),
+        dict(type="media.lyrics", may=[], label="media.lyrics_text", icon="type", w=6, h=4, fields=[LYRICS_STYLE]),
     ]
 
     async def start(self):

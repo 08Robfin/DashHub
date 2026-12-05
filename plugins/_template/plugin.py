@@ -40,8 +40,9 @@ class Template(Plugin):
 
     # Widgets drawn by widget.js. w and h count half buttons: w=2, h=2 is one button.
     # Their fields appear in the editor when the widget is selected, and arrive in the widget as w.<key>.
+    # may lists the actions widget.js calls with run(). The server refuses any other.
     widgets = [
-        dict(type="template.counter", label="template.counter", icon="puzzle", w=4, h=2, fields=[
+        dict(type="template.counter", may=["template.add", "template.reset"], label="template.counter", icon="puzzle", w=4, h=2, fields=[
             field("big", "template.big_number", kind="bool", default=True),
         ]),
     ]

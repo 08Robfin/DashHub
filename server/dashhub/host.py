@@ -362,9 +362,19 @@ class Host:
         params = {f["key"]: widget[f["key"]] for f in meta["fields"] if f["key"] in widget}
         await fn(value=min(max(float(value), 0.0), 1.0), **params)
 
+    def widget_meta(self, wtype):
+        plugin = self.plugins.get(str(wtype).split(".")[0])
+        return next((w for w in plugin.widgets if w["type"] == wtype), None) if plugin else None
+
     def widget_may(self, widget, do):
+        """A widget calls only the actions its declaration lists in `may`, or any action of its plugin when it lists none (older extensions)."""
         owner = do.split(".")[0]
-        return do in self.actions and (owner == widget["type"].split(".")[0] or widget["type"] in self.plugins[owner].extends)
+        if do not in self.actions or widget.get("review"):
+            return False
+        if widget["type"] in self.plugins[owner].extends:
+            return True
+        meta = self.widget_meta(widget["type"])
+        return do in meta["may"] if meta and "may" in meta else owner == widget["type"].split(".")[0]
 
 
 def _dict(value):

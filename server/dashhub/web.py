@@ -19,7 +19,7 @@ from . import deck, focus, i18n, linuxdeps, market, power, profiles, starters
 from .api import Plugin
 from .automations import Automations
 from .builtin.sound import SOUNDS, wav
-from .cast import CastKeeper, cast_url, discover, reachable
+from .cast import CastKeeper, cast_url, discover, reachable, shown
 from .host import Host
 from .updates import ACTIONS, Updates
 from .paths import ICONS, KEYBOARDS, LOG, PLUGINS, USER_PLUGINS, WEB, free_port, load_settings, local_ip, port_free, raw_settings, save_settings
@@ -161,6 +161,7 @@ async def events(req):
     queue.ip = req.remote
     host.clients.add(queue)
     viewers[req.remote] = viewers.get(req.remote, 0) + 1
+    req.app["shown"][req.remote] = shown(req.query)
     host.kick()
     try:
         await resp.write(_sse("time", time.time()))
@@ -190,6 +191,7 @@ async def events(req):
         viewers[req.remote] -= 1
         if not viewers[req.remote]:
             del viewers[req.remote]
+            req.app["shown"].pop(req.remote, None)
     return resp
 
 
@@ -219,6 +221,8 @@ async def control(req):
     host, widget = _host(req), _widget(req)
     if widget.get("control") not in host.controls:
         raise web.HTTPNotFound()
+    if widget.get("review"):
+        raise web.HTTPForbidden()
     await host.set_control(widget, (await req.json())["value"])
     return web.json_response({"ok": True})
 
@@ -229,6 +233,8 @@ async def tap(req):
     entry = host.controls.get(widget.get("control"))
     if not entry or not entry[0].get("tap"):
         raise web.HTTPNotFound()
+    if widget.get("review"):
+        raise web.HTTPForbidden()
     return web.json_response(await host.run([{**widget, "do": entry[0]["tap"]}]))
 
 
@@ -324,14 +330,16 @@ def _casts(value, errors):
             continue
         show = cast.get("show")
         out[ip] = {"ip": ip, "name": str(cast.get("name") or "")[:80],
-                   "show": show if isinstance(show, str) and SHOW.fullmatch(show) else ""}
+                   "show": show if isinstance(show, str) and SHOW.fullmatch(show) else "", "patient": cast.get("patient") is True}
     if len(out) > 16:
         errors.append(i18n.t("core.too_many_devices"))
     return list(out.values())
 
 
-def _keepers(settings):
-    return {cast["ip"]: CastKeeper(cast["ip"], cast_url(settings["hub_url"], cast["show"])) for cast in settings["casts"]}
+def _keepers(app):
+    settings, page = app["settings"], app["shown"].get
+    return {cast["ip"]: CastKeeper(cast["ip"], cast_url(settings["hub_url"], cast["show"]), cast["show"], cast.get("patient", False), page)
+            for cast in settings["casts"]}
 
 
 def _retire(keeper):
@@ -341,10 +349,11 @@ def _retire(keeper):
 
 def _sync_casts(app):
     """Keep a screen's keeper while its page stays the same, recast the screens whose page changed, take the page off removed screens."""
-    old, app["casts"] = app["casts"], _keepers(app["settings"])
+    old, app["casts"] = app["casts"], _keepers(app)
     for ip, keeper in app["casts"].items():
         previous = old.pop(ip, None)
         if previous and previous.hub_url == keeper.hub_url:
+            previous.patient = keeper.patient
             app["casts"][ip] = previous
             continue
         if previous:
@@ -638,7 +647,7 @@ async def cast_route(req):
     if ip and ip not in app["casts"]:
         if not _ipv4(ip):
             raise web.HTTPBadRequest(text=i18n.t("core.invalid_cast_device_address"))
-        trial = CastKeeper(ip, app["settings"]["hub_url"])
+        trial = CastKeeper(ip, app["settings"]["hub_url"], page=app["shown"].get)
         ok = await asyncio.to_thread(trial.recast)
         trial.stop()
         return web.json_response({"ok": ok, "error": trial.last_error})
@@ -656,7 +665,7 @@ async def cast_status(req):
     async def screen(cast):
         keeper = app["casts"][cast["ip"]]
         out = {**keeper.snapshot(), **cast, "url": keeper.hub_url, "page": cast["ip"] in app["viewers"],
-               "can": access(app["settings"], cast["ip"])}
+               "confirmed": app["shown"].get(cast["ip"]) == cast["show"], "can": access(app["settings"], cast["ip"])}
         if check:
             out["reachable"] = await asyncio.to_thread(reachable, cast["ip"])
         return out
@@ -1136,13 +1145,14 @@ def make_app(settings, managed=False):
     app["settings"] = settings
     app["refused"] = {}
     app["viewers"] = {}
+    app["shown"] = {}
     app["managed"] = managed
     app["host"] = Host(settings)
 
     app["updates"] = Updates(managed, lambda version: app["host"].notify(
         "DashHub", i18n.t("core.dashhub_version_is_ready", version=version), i18n.t("core.restart_dashhub_to_install_it")))
     app["automations"] = Automations(app["host"])
-    app["casts"] = _keepers(settings)
+    app["casts"] = _keepers(app)
     app["stop"] = asyncio.Event()
     app["exit"] = None
     app.add_routes(routes)

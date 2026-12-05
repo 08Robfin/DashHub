@@ -190,7 +190,7 @@ class Battery(Plugin):
         field("shown", "battery.devices_to_show", kind="list", default=[], source="battery.names", quick=True,
               help="battery.leave_empty_to_show_connected_devices"),
     ]
-    widgets = [dict(type="battery.list", label="battery.batteries", icon="battery", w=4, h=4, fields=[])]
+    widgets = [dict(type="battery.list", may=[], label="battery.batteries", icon="battery", w=4, h=4, fields=[])]
 
     async def start(self):
         self.warned = set()

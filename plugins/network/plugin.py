@@ -124,7 +124,7 @@ class Network(Plugin):
         field("up_after", "network.up_after", kind="number", default=2, advanced=True),
         field("devices", "network.devices", kind="list", default=[], help="network.devices_help"),
     ]
-    widgets = [dict(type="network.monitor", label="network.monitor", icon="pulse", w=4, h=4)]
+    widgets = [dict(type="network.monitor", may=[], label="network.monitor", icon="pulse", w=4, h=4)]
 
     async def start(self):
         self.targets, self.devices, self.wol, self.waits = {}, {}, {}, {}

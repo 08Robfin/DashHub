@@ -36,7 +36,7 @@
   "profiles.missing_extensions": "Missing extensions",
   "profiles.missing_hint": "Items from these extensions show as unavailable until you add or turn on the extension.",
   "profiles.switched_off_until_you_check": "Switched off until you check them",
-  "profiles.review_hint": "These actions run commands, open apps, type text, reach the network or need an extension you don't have. Turn each one on in the editor once you've read it.",
+  "profiles.review_hint": "These items run commands, open apps, type text, control your home, reach the network or need an extension you don't have. They stay off until you approve them in the profile settings.",
   "profiles.nothing_runs_during_the_import": "Nothing runs during the import. The pages are added as a new profile, your own pages stay as they are.",
   "profiles.cancel": "Cancel",
   "profiles.import_as_a_new_profile": "Import as a new profile",
@@ -50,5 +50,8 @@
   "profiles.create_a_profile": "Create a profile",
   "profiles.only_if": "Only if",
   "profiles.only_if_hint": "Optional. The profile switches on only while these conditions are true, for example the vehicle an extension reports. Two profiles for the same app can then take turns.",
-  "profiles.display": "Display"
+  "profiles.display": "Display",
+  "profiles.to_approve": "Turned off until you approve them",
+  "profiles.to_approve_hint": "This profile was imported. These items can control your PC, your home or your accounts, so they stay off until you turn them on.",
+  "profiles.turn_them_on": "Turn them on"
 }

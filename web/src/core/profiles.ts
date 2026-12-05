@@ -1,7 +1,7 @@
 import type { Cond } from "./logic";
 
 export type Trigger = "foreground" | "fullscreen" | "launch" | "manual";
-export type Profile = { id: string; name: string; icon: string; pages: string[]; defaultPage?: string; apps: string[]; trigger?: Trigger; anyFullscreen?: boolean; exclude?: string[]; immersive?: boolean; only?: { conds: Cond[]; join?: "and" | "or" } };
+export type Profile = { id: string; name: string; icon: string; pages: string[]; defaultPage?: string; apps: string[]; trigger?: Trigger; anyFullscreen?: boolean; exclude?: string[]; immersive?: boolean; review?: boolean; only?: { conds: Cond[]; join?: "and" | "or" } };
 export type Foreground = { app: string; fullscreen?: boolean };
 type Activity = Foreground & { started: string[] };
 

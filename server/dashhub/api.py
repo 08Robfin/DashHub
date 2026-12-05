@@ -25,8 +25,8 @@ LYRICS_STYLE = field("style", "shared.lyrics_animation", kind="variant", default
     ["fill", "shared.lyrics_fill"], ["glow", "shared.lyrics_glow"], ["karaoke", "shared.lyrics_karaoke"], ["pop", "shared.lyrics_pop"]])
 
 
-def player(type, label, icon="music", fields=()):
-    return dict(type=type, label=label, icon=icon, w=8, h=4, fields=[
+def player(type, label, icon="music", fields=(), may=()):
+    return dict(type=type, label=label, icon=icon, w=8, h=4, may=list(may), fields=[
         *fields,
         field("design", "shared.player_layout", kind="variant", default="ambient", choices=[
             ["ambient", "shared.player_ambient"], ["vinyl", "shared.player_vinyl"], ["classic", "shared.player_classic"],

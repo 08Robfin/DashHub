@@ -86,12 +86,12 @@ class Agents(Plugin):
               help="agents.account_usage_hint"),
     ]
     widgets = [
-        dict(type="agents.sessions", label="agents.ai_agent_sessions", icon="bot", w=6, h=4, fields=[
+        dict(type="agents.sessions", may=[], label="agents.ai_agent_sessions", icon="bot", w=6, h=4, fields=[
             field("only", "agents.sessions_shown", kind="select", default="all",
                   choices=[["all", "agents.all_agents"], *[[agent, name] for agent, name in NAMES.items()]]),
             field("expand", "agents.open_details_on_tap", kind="bool", default=True),
         ]),
-        dict(type="agents.usage", label="agents.ai_agent_usage", icon="battery", w=4, h=4, fields=[]),
+        dict(type="agents.usage", may=[], label="agents.ai_agent_usage", icon="battery", w=4, h=4, fields=[]),
     ]
 
     async def start(self):

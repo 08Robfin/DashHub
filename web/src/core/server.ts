@@ -5,7 +5,7 @@ export type Can = "view" | "control";
 export type Others = "none" | Can;
 export type Client = { ip: string; can: Can };
 /** show: "" follows the PC, "profile:<id>" or "pages:<id>,<id>" pins the screen. */
-export type CastScreen = { ip: string; name: string; show: string };
+export type CastScreen = { ip: string; name: string; show: string; patient?: boolean };
 export type Settings = {
   hub_ip: string; casts: CastScreen[]; pc_ip: string; port: number; language: string; keyboard: "auto" | "azerty" | "qwerty" | "qwertz"; onboarded: boolean; autostart: boolean; disabled: string[];
   clients: Client[]; others: Others;

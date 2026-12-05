@@ -44,10 +44,10 @@ class Discord(Plugin):
         slider("discord.discord_output", "headphones", "discord.output"),
     ]
     widgets = [
-        dict(type="discord.voice", label="discord.voice_channel", icon="discord", w=6, h=6, fields=[
+        dict(type="discord.voice", may=["discord.mute", "discord.deafen", "discord.set_volume", "discord.user_volume", "discord.user_mute", "discord.open_call"], label="discord.voice_channel", icon="discord", w=6, h=6, fields=[
             field("compact", "discord.compact_view_avatars_only", kind="bool", default=False),
         ]),
-        dict(type="discord.channel", label="discord.channel_messages", icon="chat", w=6, h=6, fields=[
+        dict(type="discord.channel", may=[], label="discord.channel_messages", icon="chat", w=6, h=6, fields=[
             GUILD, TEXTS, ROTATE, EVERY,
             field("media", "discord.show_images_videos_and_link_previews", kind="bool", default=True),
         ]),

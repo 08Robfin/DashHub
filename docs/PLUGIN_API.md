@@ -245,7 +245,7 @@ preset(label, icon, type, /, w=2, h=2, **props)
 ## Widget declarations
 
 ```python
-widgets = [dict(type="counter.big", label="counter.big_counter", icon="plus", w=2, h=2, fields=[...])]
+widgets = [dict(type="counter.big", may=["counter.add"], label="counter.big_counter", icon="plus", w=2, h=2, fields=[...])]
 ```
 
 | Key | Meaning |
@@ -255,6 +255,7 @@ widgets = [dict(type="counter.big", label="counter.big_counter", icon="plus", w=
 | `icon` | Icon in the library. |
 | `w`, `h` | Default size, in half buttons. `w=2, h=2` is one button. |
 | `fields` | Settings of the widget, shown when it's selected. Values arrive as `w.<key>`. |
+| `may` | The actions `run()` may call from this widget, as full ids. The server refuses any other. Without `may`, the widget can call every action of its plugin. Declare it. |
 
 ## The widget API
 
@@ -275,7 +276,7 @@ const { html, hooks, state, registerWidget, run, Key, t } = window.DashHub;
 | `editing` | Signal, `true` while the page is shown in the editor. Skip side effects then. |
 | `ambient` | Signal of the color that tints the whole Hub (the media plugin sets it from the cover art), or `null`. A widget may set it. |
 | `effect(fn)` | Runs `fn` now and again whenever a signal it reads changes, outside any component. Returns a function that stops it. |
-| `run(w, action, params)` | Runs an action of the widget's own plugin. Errors show on the screen. |
+| `run(w, action, params)` | Runs one of the actions listed in the widget's `may`. Errors show on the screen. |
 | `t(key, values)` | Translates a key. Call it inside the component. |
 | `locale()` | Locale code for `Intl` and `toLocale…String`, such as `"en-US"`. |
 | `now()` | Current time in seconds, corrected to the PC's clock. |
@@ -331,7 +332,7 @@ from dashhub.api import LYRICS_STYLE, player
 widgets = [player("radio.player", "radio.player")]
 ```
 
-`player(type, label, icon="music", fields=())` declares the widget with the player's settings (layout, progress bar, full screen, lyrics style).
+`player(type, label, icon="music", fields=(), may=())` declares the widget with the player's settings (layout, progress bar, full screen, lyrics style).
 
 ```js
 const { player, state, t } = window.DashHub;

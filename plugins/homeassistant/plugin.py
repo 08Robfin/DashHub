@@ -84,6 +84,9 @@ CANDIDATE = re.compile(r"(?=(?<![a-z0-9_])([a-z_]+\.[a-z0-9_]+))")
 GAP = 0.5
 
 
+HOME_ACTIONS = ["homeassistant.entity", "homeassistant.set_level", "homeassistant.color", "homeassistant.temperature", "homeassistant.option", "homeassistant.service", "homeassistant.command", "homeassistant.area"]
+
+
 class AuthFailed(Exception):
     pass
 
@@ -195,8 +198,8 @@ class HomeAssistant(Plugin):
     ]
     widgets = [
         player("homeassistant.player", "homeassistant.player", icon="speaker",
-               fields=[entities_field("entity", "homeassistant.speaker", ("media_player",))]),
-        dict(type="homeassistant.entity", label="homeassistant.device_tile", icon="home", w=2, h=2, fields=[
+               fields=[entities_field("entity", "homeassistant.speaker", ("media_player",))], may=["homeassistant.command", "homeassistant.seek"]),
+        dict(type="homeassistant.entity", may=HOME_ACTIONS, label="homeassistant.device_tile", icon="home", w=2, h=2, fields=[
             entities_field("entity", "homeassistant.device", help="homeassistant.sensitive_hint"),
             field("name", "homeassistant.name_shown"),
             field("icon", "homeassistant.icon", kind="icon"),
@@ -204,65 +207,65 @@ class HomeAssistant(Plugin):
                 ["auto", "homeassistant.the_usual"], ["toggle", "homeassistant.toggle"], ["sheet", "homeassistant.open_the_controls"],
                 ["none", "homeassistant.nothing"]]),
         ]),
-        dict(type="homeassistant.thermostat", label="homeassistant.thermostat", icon="thermometer", w=4, h=2, fields=[
+        dict(type="homeassistant.thermostat", may=HOME_ACTIONS, label="homeassistant.thermostat", icon="thermometer", w=4, h=2, fields=[
             entities_field("entity", "homeassistant.thermostat", ("climate",)),
             field("name", "homeassistant.name_shown"),
         ]),
-        dict(type="homeassistant.camera", label="homeassistant.camera", icon="video", w=4, h=4, fields=[
+        dict(type="homeassistant.camera", may=[], label="homeassistant.camera", icon="video", w=4, h=4, fields=[
             entities_field("entity", "homeassistant.camera", ("camera",)),
             field("every", "homeassistant.new_picture_every", kind="range", default=5, min=2, max=60, step=1, plus="homeassistant.seconds"),
         ]),
-        dict(type="homeassistant.room", label="homeassistant.room", icon="sofa", w=4, h=4, fields=[
+        dict(type="homeassistant.room", may=HOME_ACTIONS, label="homeassistant.room", icon="sofa", w=4, h=4, fields=[
             field("area", "homeassistant.area", kind="remote", url="/p/homeassistant/areas", help="homeassistant.area_help"),
             field("name", "homeassistant.name_shown"),
             entities_field("devices", "homeassistant.devices_shown", DEVICES, multi=True, help="homeassistant.devices_shown_help"),
             field("slider", "homeassistant.brightness_slider", kind="bool", default=True),
             field("color", "homeassistant.color_swatches", kind="bool", default=False),
         ]),
-        dict(type="homeassistant.home", label="homeassistant.whole_home", icon="home", w=8, h=4, fields=[
+        dict(type="homeassistant.home", may=HOME_ACTIONS, label="homeassistant.whole_home", icon="home", w=8, h=4, fields=[
             field("rooms", "homeassistant.rooms_shown", kind="remote", url="/p/homeassistant/areas", multi=True, help="homeassistant.rooms_shown_help"),
             field("summary", "homeassistant.show_alerts", kind="bool", default=True),
             field("motion", "homeassistant.count_motion", kind="bool", default=False),
         ]),
-        dict(type="homeassistant.lights", label="homeassistant.lights_card", icon="lightbulb", w=4, h=4, fields=[
+        dict(type="homeassistant.lights", may=HOME_ACTIONS, label="homeassistant.lights_card", icon="lightbulb", w=4, h=4, fields=[
             field("area", "homeassistant.area", kind="remote", url="/p/homeassistant/areas", help="homeassistant.card_area_help"),
             entities_field("entities", "homeassistant.lights_shown", ("light",), multi=True, help="homeassistant.shown_help"),
             field("name", "homeassistant.name_shown"),
         ]),
-        dict(type="homeassistant.covers", label="homeassistant.covers_card", icon="window", w=4, h=4, fields=[
+        dict(type="homeassistant.covers", may=HOME_ACTIONS, label="homeassistant.covers_card", icon="window", w=4, h=4, fields=[
             field("area", "homeassistant.area", kind="remote", url="/p/homeassistant/areas", help="homeassistant.card_area_help"),
             entities_field("entities", "homeassistant.covers_shown", ("cover", "valve"), multi=True, help="homeassistant.shown_help"),
             field("name", "homeassistant.name_shown"),
             field("slider", "homeassistant.position_slider", kind="bool", default=True),
         ]),
-        dict(type="homeassistant.sensors", label="homeassistant.sensors_card", icon="chart", w=4, h=3, fields=[
+        dict(type="homeassistant.sensors", may=HOME_ACTIONS, label="homeassistant.sensors_card", icon="chart", w=4, h=3, fields=[
             field("area", "homeassistant.area", kind="remote", url="/p/homeassistant/areas", help="homeassistant.card_area_help"),
             entities_field("entities", "homeassistant.sensors_shown", ("sensor", "binary_sensor"), multi=True, help="homeassistant.shown_help"),
             field("name", "homeassistant.name_shown"),
         ]),
-        dict(type="homeassistant.scenes", label="homeassistant.scenes_card", icon="star", w=4, h=2, fields=[
+        dict(type="homeassistant.scenes", may=HOME_ACTIONS, label="homeassistant.scenes_card", icon="star", w=4, h=2, fields=[
             field("area", "homeassistant.area", kind="remote", url="/p/homeassistant/areas", help="homeassistant.card_area_help"),
             entities_field("entities", "homeassistant.scenes_shown", ("scene", "script"), multi=True, help="homeassistant.shown_help"),
         ]),
-        dict(type="homeassistant.remote", label="homeassistant.remote_card", icon="tv", w=4, h=4, fields=[
+        dict(type="homeassistant.remote", may=HOME_ACTIONS, label="homeassistant.remote_card", icon="tv", w=4, h=4, fields=[
             entities_field("entity", "homeassistant.speaker", ("media_player",)),
             field("name", "homeassistant.name_shown"),
         ]),
-        dict(type="homeassistant.alarm", label="homeassistant.alarm_card", icon="shield", w=4, h=3, fields=[
+        dict(type="homeassistant.alarm", may=HOME_ACTIONS, label="homeassistant.alarm_card", icon="shield", w=4, h=3, fields=[
             entities_field("entity", "homeassistant.alarm", ("alarm_control_panel",), help="homeassistant.sensitive_hint"),
             field("name", "homeassistant.name_shown"),
         ]),
-        dict(type="homeassistant.energy", label="homeassistant.energy_card", icon="bolt", w=4, h=4, fields=[
+        dict(type="homeassistant.energy", may=HOME_ACTIONS, label="homeassistant.energy_card", icon="bolt", w=4, h=4, fields=[
             entities_field("entities", "homeassistant.meters_shown", ("sensor",), multi=True, help="homeassistant.meters_shown_help"),
             field("name", "homeassistant.name_shown"),
         ]),
-        dict(type="homeassistant.todo", label="homeassistant.to_do_list", icon="list", w=4, h=4, fields=[
+        dict(type="homeassistant.todo", may=["homeassistant.todo_add", "homeassistant.todo_check"], label="homeassistant.to_do_list", icon="list", w=4, h=4, fields=[
             entities_field("entity", "homeassistant.list", ("todo",)),
             field("name", "homeassistant.name_shown"),
             field("add", "homeassistant.allow_adding", kind="bool", default=True),
             field("done", "homeassistant.show_ticked_items", kind="bool", default=False),
         ]),
-        dict(type="homeassistant.activity", label="homeassistant.activity", icon="bell", w=4, h=4, fields=[]),
+        dict(type="homeassistant.activity", may=[], label="homeassistant.activity", icon="bell", w=4, h=4, fields=[]),
     ]
     presets = [
         button("homeassistant.light", "lightbulb", "homeassistant.light", mode="toggle"),

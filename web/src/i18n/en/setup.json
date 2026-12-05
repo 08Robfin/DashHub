@@ -199,5 +199,15 @@
   "setup.linux_ping_hint": "The Network monitor",
   "setup.linux_uinput": "Keyboard and mouse",
   "setup.linux_uinput_hint": "Permission to press keys and move the mouse",
-  "setup.linux_partial": "The install finished, but some tools are still missing. If the keyboard and mouse still don't work, sign out and back in."
+  "setup.linux_partial": "The install finished, but some tools are still missing. If the keyboard and mouse still don't work, sign out and back in.",
+  "setup.cast_phase_waiting": "Waiting",
+  "setup.cast_waits_for": "{app} is playing on this screen. DashHub will come back when it's done. \"Cast again\" switches now.",
+  "setup.cast_loading": "The page is loading on the screen.",
+  "setup.cast_wrong_pages": "The screen shows DashHub, but not the pages picked here. DashHub reloads it on its next check.",
+  "setup.cast_wrong_pages_short": "Wrong pages",
+  "setup.cast_reloaded": "The page didn't reach this PC, so DashHub reloaded it. If it happens again, check that the firewall lets DashHub's port through.",
+  "setup.right_pages_loaded": "The right pages are loaded",
+  "setup.cast_failed_because": "The cast failed: {error}",
+  "setup.dont_interrupt": "Don't interrupt what's playing",
+  "setup.dont_interrupt_hint": "Off: DashHub takes the screen back even when Spotify, YouTube or something else is playing. On: it waits until the screen is free. \"Cast again\" always switches right away."
 }

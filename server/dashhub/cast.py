@@ -9,11 +9,13 @@ from urllib.parse import quote
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import pychromecast  # noqa: E402
+from pychromecast.config import APP_BACKDROP  # noqa: E402
 from pychromecast.controllers.dashcast import DashCastController  # noqa: E402
 from pychromecast.discovery import discover_chromecasts  # noqa: E402
 
 DASHCAST_ID = "84912283"
 CHECK_EVERY = 30
+PAGE_GRACE = 45
 
 
 TOUCH = re.compile(r"hub|smart display|link view|wk9", re.I)
@@ -23,6 +25,14 @@ def cast_url(hub_url, show):
     """The page a screen opens: the hub itself, or pinned to one profile or some pages ("profile:<id>", "pages:<id>,<id>")."""
     kind, _, target = (show or "").partition(":")
     return f"{hub_url}?{kind}={quote(target, safe=',')}" if kind in ("profile", "pages") and target else hub_url
+
+
+def shown(query):
+    """What a page shows, from its address: the inverse of cast_url."""
+    for kind in ("profile", "pages"):
+        if query.get(kind):
+            return f"{kind}:{query[kind]}"
+    return ""
 
 
 def discover(timeout=5):
@@ -43,6 +53,10 @@ def reachable(ip, port=8009, timeout=2):
         return False
 
 
+class Unreachable(OSError):
+    pass
+
+
 def _drop(dev):
     try:
         dev.disconnect(timeout=0)
@@ -52,9 +66,15 @@ def _drop(dev):
 
 class CastKeeper:
 
-    def __init__(self, hub_ip, hub_url):
+    def __init__(self, hub_ip, hub_url, show="", patient=False, page=lambda ip: None):
         self.hub_ip = hub_ip
         self.hub_url = hub_url
+        self.show = show
+        self.patient = patient
+        self.page = page
+        self.reason = None
+        self.busy = None
+        self.loaded_at = time.time()
         self.auto = True
         self.dev = None
         self.last_error = None
@@ -73,7 +93,7 @@ class CastKeeper:
     def snapshot(self):
         """Cast state for the editor: phase, last error, failures in a row, last success (epoch seconds)."""
         return {"phase": self.phase, "error": self.last_error, "failures": self.failures, "last_ok": self.last_ok,
-                "since": self.since, "auto": self.auto}
+                "since": self.since, "auto": self.auto, "reason": self.reason, "busy": self.busy}
 
     def start(self, force=False):
         self.force_first = force
@@ -93,26 +113,44 @@ class CastKeeper:
                 _drop(dev)
             # An address that doesn't answer would hold the lock through pychromecast's timeouts (half a minute).
             if not reachable(self.hub_ip):
-                raise OSError(f"Nothing answers at {self.hub_ip}")
+                raise Unreachable(f"Nothing answers at {self.hub_ip}")
             dev = pychromecast.get_chromecast_from_host((self.hub_ip, 8009, None, None, None), tries=1, timeout=8)
             dev.wait(timeout=8)
             self.dev = dev
         return dev
 
+    def _load(self, dev, quit_first):
+        if quit_first:
+            dev.quit_app()
+            time.sleep(3)
+        dash = DashCastController()
+        dev.register_handler(dash)
+        dash.load_url(self.hub_url, force=True)
+        self.loaded_at = time.time()
+
     def cast(self, force=False):
+        """Show the page. A forced cast takes the screen from anything else, a patient one waits until the Hub is free.
+        Either way a DashHub page that shows the right pages and is connected is left alone."""
         with self.lock:
-            if self.phase != "showing":
+            if self.phase not in ("showing", "waiting"):
                 self._phase("connecting")
             try:
                 dev = self._device()
-                showing = dev.status is not None and dev.status.app_id == DASHCAST_ID
-                if force and showing:
-                    dev.quit_app()
-                    time.sleep(3)
-                if force or not showing:
-                    dash = DashCastController()
-                    dev.register_handler(dash)
-                    dash.load_url(self.hub_url, force=True)
+                app = dev.status.app_id if dev.status else None
+                seen = self.page(self.hub_ip)
+                self.busy = None
+                if app == DASHCAST_ID and seen == self.show:
+                    self.reason = None
+                elif app == DASHCAST_ID and not force and time.time() - self.loaded_at < PAGE_GRACE:
+                    self.reason = "loading"
+                elif app not in (None, APP_BACKDROP, DASHCAST_ID) and self.patient and not force:
+                    self.busy = dev.status.display_name or app
+                    self.reason = "busy"
+                    self._phase("waiting")
+                    return True
+                else:
+                    self.reason = "loading" if app != DASHCAST_ID else "missing" if seen is None else "wrong"
+                    self._load(dev, quit_first=app == DASHCAST_ID and force)
                 self.last_error = None
                 self.failures = 0
                 self.last_ok = time.time()
@@ -121,6 +159,7 @@ class CastKeeper:
             except Exception as e:
                 self.dev = None
                 self.failures += 1
+                self.reason = "unreachable" if isinstance(e, Unreachable) else "refused"
                 self._phase("failed")
                 if self.last_error != str(e):
                     print(f"cast: {traceback.format_exc()}", flush=True)

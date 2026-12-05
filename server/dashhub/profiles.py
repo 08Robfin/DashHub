@@ -10,9 +10,10 @@ FORMAT = "dashhub.profile"
 VERSION = 1
 MAX_PAGES = 30
 MAX_WIDGETS = 400
-SENSITIVE = {"windows.command", "windows.open", "windows.app", "windows.power", "keyboard.text", "http.request",
-             "homeassistant.entity", "homeassistant.service", "homeassistant.command", "homeassistant.set_level", "homeassistant.area",
-             "homeassistant.option", "homeassistant.event", "homeassistant.assist"}
+SENSITIVE = {"windows.command", "windows.open", "windows.app", "windows.power", "windows.lock", "windows.sleep", "windows.close_window",
+             "windows.recycle", "keyboard.text", "keyboard.hotkey", "http.request", "http.get_json", "network.wake", "youtube.chat",
+             "twitch.chat", "twitch.announce", "twitch.raid", "twitch.ad", "twitch.shoutout", "twitch.title", "twitch.category"}
+SENSITIVE_PLUGINS = {"homeassistant", "googlehome"}
 SECRET_KEY = re.compile(r"token|secret|pass|auth|key|sig|session|cookie", re.I)
 GESTURES = ("actions", "holdActions", "doubleActions")
 
@@ -120,9 +121,27 @@ def _available(host):
     return {p.id for p in host.plugins.values() if host.enabled(p)}
 
 
+def _sensitive(do):
+    return do in SENSITIVE or _plugin_of(do) in SENSITIVE_PLUGINS
+
+
 def _review(action, have):
     do = action.get("do")
-    return do in SENSITIVE or (_plugin_of(do) not in have and do != "flow.call")
+    return _sensitive(do) or (_plugin_of(do) not in have and do != "flow.call")
+
+
+def _review_widget(widget, host):
+    """True when a widget calls sensitive actions by itself (not through its own action lists), or comes from a missing extension."""
+    wtype = str(widget.get("type", ""))
+    if widget.get("control") and _sensitive(widget["control"]):
+        return True
+    if "." not in wtype:
+        return False
+    meta = host.widget_meta(wtype)
+    if meta is None:
+        return True
+    may = meta["may"] if "may" in meta else [f"{_plugin_of(wtype)}.{k}" for k in host.plugins[_plugin_of(wtype)].declared("action")]
+    return any(_sensitive(do) for do in may)
 
 
 def preview(data, host):
@@ -143,6 +162,8 @@ def preview(data, host):
             needs.add(_plugin_of(a.get("do")))
             if _review(a, have):
                 review.append({"page": where, "item": what, "action": str(a.get("do") or "")})
+    review += [{"page": page.get("name") or "", "item": w.get("label") or w.get("type", ""), "action": str(w.get("type", ""))}
+               for page in pages for w in page.get("widgets") or [] if isinstance(w, dict) and _review_widget(w, host)]
     builtin = {p.id for p in host.plugins.values() if p.builtin}
     needs -= builtin | {""}
     return {
@@ -165,6 +186,8 @@ def apply(cfg, data, host):
         seq["id"] = seq_ids[seq.get("id")]
         seq["actions"] = seq.get("actions") if isinstance(seq.get("actions"), list) else []
 
+    marked = []
+
     def mark(actions):
         for a in walk(actions):
             if a.get("do") == "flow.call":
@@ -172,6 +195,7 @@ def apply(cfg, data, host):
             if _review(a, have):
                 a["off"] = True
                 a["review"] = True
+                marked.append(a)
 
     old_ids = [page.get("id") for page in pages]
     page_ids = []
@@ -181,6 +205,10 @@ def apply(cfg, data, host):
         page["widgets"] = [w for w in page.get("widgets") or [] if isinstance(w, dict)]
         for w in page["widgets"]:
             w["id"] = new_id()
+            w.pop("review", None)
+            if _review_widget(w, host):
+                w["review"] = True
+                marked.append(w)
             for key in GESTURES:
                 mark(w.get(key))
     for seq in sequences:
@@ -194,7 +222,8 @@ def apply(cfg, data, host):
            "icon": str(profile.get("icon") or "layers")[:40], "pages": page_ids,
            **{k: [str(a).lower()[:120] for a in profile.get(k) or [] if isinstance(a, str)][:20] for k in ("apps", "exclude")},
            "anyFullscreen": profile.get("anyFullscreen") is True, "immersive": profile.get("immersive") is True,
-           "trigger": profile_trigger(profile), **({"only": profile["only"]} if isinstance(profile.get("only"), dict) else {})}
+           "trigger": profile_trigger(profile), **({"only": profile["only"]} if isinstance(profile.get("only"), dict) else {}),
+           **({"review": True} if marked else {})}
     default = profile.get("defaultPage")
     if default and default in old_ids:
         new["defaultPage"] = page_ids[old_ids.index(default)]

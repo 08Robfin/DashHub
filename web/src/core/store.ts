@@ -199,7 +199,7 @@ export function goToSleep() {
 }
 
 export function connect(sounds = false) {
-  const source = new EventSource("/api/events");
+  const source = new EventSource(`/api/events${location.search}`);
   if (sounds) source.addEventListener("sound", (e) => void new Audio(JSON.parse((e as MessageEvent).data).url).play().catch(() => {}));
   source.addEventListener("time", (e) => (clockOffset = Number((e as MessageEvent).data) - performance.now() / 1000));
   source.onopen = () => {

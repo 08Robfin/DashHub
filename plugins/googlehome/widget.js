@@ -6,7 +6,6 @@ const ICONS = { light: "lightbulb", plug: "plug", fan: "windy", blind: "window",
   vacuum: "bot", lock: "lock", garage: "garage", scene: "star" };
 const KINDS = { light: "light", plug: "switch", fan: "fan", blind: "cover", garage: "cover", thermostat: "climate", tv: "media", speaker: "media",
   vacuum: "vacuum", lock: "lock", scene: "scene" };
-const TAPS = ["light", "plug", "fan", "tv", "speaker", "lock", "garage", "vacuum"];
 const SAYS = ["on", "off", "open", "close", "stop", "lock", "unlock", "start", "pause", "dock", "mute", "volume_up", "volume_down", "channel_up",
   "channel_down"];
 const CASTS = { play_pause: "toggle", toggle: "toggle", next: "next", previous: "previous", mute: "mute", volume_up: "volume_up", volume_down: "volume_down" };
@@ -97,7 +96,7 @@ function castMedia(c) {
 function castThing(id, c) {
   return {
     name: c.name, icon: c.kind === "group" ? "group" : c.kind === "screen" ? "tv" : "speaker", kind: "media", text: castLine(c), on: c.playing,
-    online: c.online !== false, tap: c.has ? "play_pause" : "sheet", media: castMedia(c),
+    online: c.online !== false, tap: c.has ? "play_pause" : "sheet", media: castMedia(c), via: t("googlehome.via_cast"),
     level: c.volume === undefined ? undefined : { value: Math.round(c.volume * 100), name: "volume" },
   };
 }
@@ -108,7 +107,7 @@ function nestThing(id, r) {
   const doing = r.hvac && r.hvac !== "OFF" && HVAC[r.hvac] ? t(HVAC[r.hvac]) : nestMode(r.mode ?? "OFF");
   return {
     name: r.name, icon: "thermometer", kind: "climate", room: r.room ? slug(r.room) : undefined, online: r.online !== false,
-    alert: r.online === false ? "offline" : undefined, tap: "sheet", on: r.hvac === "HEATING" || r.hvac === "COOLING",
+    alert: r.online === false ? "offline" : undefined, tap: "sheet", on: r.hvac === "HEATING" || r.hvac === "COOLING", via: t("googlehome.via_nest"),
     text: [doing, !off && (ranged ? span(r) : r.target !== undefined && degrees(r.target, r.scale))].filter(Boolean).join(", "),
     climate: { current: r.temp, target: off || ranged ? undefined : r.target, low: ranged ? r.low : undefined, high: ranged ? r.high : undefined,
       step: r.scale === "F" ? 1 : 0.5, mode: doing, doing: { HEATING: "heating", COOLING: "cooling" }[r.hvac] },
@@ -124,9 +123,11 @@ function deviceThing(k, spec) {
   const found = kind === "tv" || kind === "speaker" ? castNamed(spec.name) : undefined;
   const say = (intent, icon, on) => [intent, icon, t(SAID[intent]), on];
   const level = (name) => (spec.dim === false ? undefined : { value: d.level ?? (d.on ? 100 : 50), name });
+  const sent = describe(kind, d);
   const th = {
-    name: spec.name, icon: spec.icon || ICONS[kind], kind: KINDS[kind] ?? "other", gkind: kind, text: describe(kind, d), on: lit(d), room: spec.room,
-    tap: TAPS.includes(kind) ? "toggle" : kind === "scene" ? "run" : "sheet", assumed: true, said: d.said,
+    name: spec.name, icon: spec.icon || ICONS[kind], kind: KINDS[kind] ?? "other", gkind: kind, on: lit(d), room: spec.room,
+    text: kind === "scene" ? "" : sent ? t("googlehome.sent_x", { what: sent }) : t("googlehome.state_unknown"),
+    tap: kind === "scene" ? "run" : "sheet", assumed: true, said: d.said, via: t("googlehome.via_assistant"),
     facts: d.at ? [["clock", ago(d.at)]] : undefined, power: ["light", "plug", "fan", "tv", "speaker"].includes(kind),
   };
   switch (kind) {
@@ -229,6 +230,7 @@ function rooms() {
     const r = known(`room_${rk}`);
     room.lights = lights.map(([k]) => k);
     room.lit = lights.length ? on.length : r.on ? 1 : 0;
+    room.assumed = true;
     room.level = on.length ? Math.round(on.reduce((sum, [, th]) => sum + (th.level?.value ?? 100), 0) / on.length) : r.on ? r.level ?? 100 : 0;
   }
   return out;

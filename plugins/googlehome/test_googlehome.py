@@ -322,7 +322,7 @@ async def main():
     plugin._publish()
     assert host.state["googlehome_home"]["rooms"]["salon"]["things"] == ["d:plafonnier", "d:télé"]
     things = json.loads((await routes["things"](SimpleNamespace(query={"kinds": "tv,cast"}))).text)
-    assert [x["value"] for x in things] == ["d:télé", "c:u1", "c:u2"] and things[0]["group"] == "Salon"
+    assert [x["value"] for x in things] == ["d:télé", "c:u1", "c:u2"] and things[0]["group"] == "Assistant (experimental) · Salon" and things[1]["group"].startswith("Local Cast")
     rooms = json.loads((await routes["rooms"](LOCAL)).text)
     assert {"value": "salon", "label": "Salon", "icon": "sofa"} in rooms
 

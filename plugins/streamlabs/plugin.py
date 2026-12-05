@@ -79,12 +79,12 @@ class Streamlabs(Plugin):
         field("drop_alert", "streamlabs.warn_above_dropped_frames", kind="number", default=2, help="streamlabs.warn_above_dropped_frames_help"),
     ]
     widgets = [
-        dict(type="streamlabs.scenes", label="streamlabs.scenes", icon="video", w=8, h=4, fields=[]),
-        dict(type="streamlabs.status", label="streamlabs.status_card", icon="pulse", w=6, h=4, fields=[]),
-        dict(type="streamlabs.mixer", label="streamlabs.mixer", icon="sliders", w=8, h=6, fields=[
+        dict(type="streamlabs.scenes", may=["streamlabs.scene"], label="streamlabs.scenes", icon="video", w=8, h=4, fields=[]),
+        dict(type="streamlabs.status", may=[], label="streamlabs.status_card", icon="pulse", w=6, h=4, fields=[]),
+        dict(type="streamlabs.mixer", may=["streamlabs.set_volume", "streamlabs.mute"], label="streamlabs.mixer", icon="sliders", w=8, h=6, fields=[
             field("inputs", "streamlabs.sources_to_show", kind="remote", url="/p/streamlabs/inputs", multi=True, help="streamlabs.sources_to_show_help"),
         ]),
-        dict(type="streamlabs.events", label="streamlabs.stream_events", icon="bell", w=6, h=6, fields=[]),
+        dict(type="streamlabs.events", may=[], label="streamlabs.stream_events", icon="bell", w=6, h=6, fields=[]),
     ]
     presets = [
         preset("streamlabs.current_scene", "video", "value", w=4, h=2, label="streamlabs.scene", icon="video", text="{streamlabs.scene}"),

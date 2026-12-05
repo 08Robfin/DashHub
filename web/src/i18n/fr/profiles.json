@@ -36,7 +36,7 @@
   "profiles.missing_extensions": "Extensions manquantes",
   "profiles.missing_hint": "Les éléments de ces extensions restent indisponibles tant que l'extension n'est pas ajoutée ou activée.",
   "profiles.switched_off_until_you_check": "Désactivées jusqu'à ta vérification",
-  "profiles.review_hint": "Ces actions lancent des commandes, ouvrent des applis, tapent du texte, contactent le réseau ou demandent une extension absente. Active-les une par une dans l'éditeur après les avoir lues.",
+  "profiles.review_hint": "Ces éléments lancent des commandes, ouvrent des applis, tapent du texte, pilotent ta maison, contactent le réseau ou demandent une extension absente. Ils restent éteints jusqu'à ta validation dans les réglages du profil.",
   "profiles.nothing_runs_during_the_import": "Rien ne s'exécute pendant l'import. Les pages arrivent dans un nouveau profil, tes pages restent telles quelles.",
   "profiles.cancel": "Annuler",
   "profiles.import_as_a_new_profile": "Importer comme nouveau profil",
@@ -50,5 +50,8 @@
   "profiles.create_a_profile": "Créer un profil",
   "profiles.only_if": "Seulement si",
   "profiles.only_if_hint": "Facultatif. Le profil ne s'active que tant que ces conditions sont vraies, par exemple le véhicule qu'une extension signale. Deux profils pour la même application peuvent alors se relayer.",
-  "profiles.display": "Affichage"
+  "profiles.display": "Affichage",
+  "profiles.to_approve": "Désactivés jusqu'à ta validation",
+  "profiles.to_approve_hint": "Ce profil a été importé. Ces éléments peuvent piloter ton PC, ta maison ou tes comptes, ils restent éteints tant que tu ne les actives pas.",
+  "profiles.turn_them_on": "Les activer"
 }

@@ -199,5 +199,15 @@
   "setup.linux_ping_hint": "Le moniteur réseau",
   "setup.linux_uinput": "Clavier et souris",
   "setup.linux_uinput_hint": "L'autorisation d'appuyer sur des touches et de bouger la souris",
-  "setup.linux_partial": "L'installation est terminée, mais il manque encore des outils. Si le clavier et la souris ne marchent toujours pas, déconnecte-toi puis reconnecte-toi."
+  "setup.linux_partial": "L'installation est terminée, mais il manque encore des outils. Si le clavier et la souris ne marchent toujours pas, déconnecte-toi puis reconnecte-toi.",
+  "setup.cast_phase_waiting": "En attente",
+  "setup.cast_waits_for": "{app} est en cours sur cet écran. DashHub reviendra quand ce sera fini. « Relancer la diffusion » bascule tout de suite.",
+  "setup.cast_loading": "La page se charge sur l'écran.",
+  "setup.cast_wrong_pages": "L'écran affiche DashHub, mais pas les pages choisies ici. DashHub la recharge à sa prochaine vérification.",
+  "setup.cast_wrong_pages_short": "Mauvaises pages",
+  "setup.cast_reloaded": "La page n'a pas joint ce PC, DashHub l'a rechargée. Si ça recommence, vérifie que le pare-feu laisse passer le port de DashHub.",
+  "setup.right_pages_loaded": "Les bonnes pages sont chargées",
+  "setup.cast_failed_because": "La diffusion a échoué : {error}",
+  "setup.dont_interrupt": "Ne pas interrompre une activité en cours",
+  "setup.dont_interrupt_hint": "Désactivé : DashHub reprend l'écran même si Spotify, YouTube ou autre chose est en cours. Activé : il attend que l'écran soit libre. « Relancer la diffusion » bascule toujours tout de suite."
 }
