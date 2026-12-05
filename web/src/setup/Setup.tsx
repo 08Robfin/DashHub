@@ -16,10 +16,10 @@ import { Fields } from "../edit/Fields";
 import { AccentPicker, ACCENTS, Switch } from "../edit/ui";
 import { ember } from "../widgets/core";
 
-const STEPS = ["welcome", "pc", "hub", "apps", "configure", "done"] as const;
+const STEPS = ["welcome", "linux", "pc", "hub", "apps", "configure", "done"] as const;
 type Step = (typeof STEPS)[number];
 const LABELS: Record<Step, string> = {
-  welcome: "setup.welcome", pc: "setup.this_pc", hub: "setup.screen", apps: "setup.apps", configure: "setup.configure_apps", done: "setup.your_deck",
+  welcome: "setup.welcome", linux: "setup.linux", pc: "setup.this_pc", hub: "setup.screen", apps: "setup.apps", configure: "setup.configure_apps", done: "setup.your_deck",
 };
 
 type Mode = "cast" | "web";
@@ -77,6 +77,88 @@ function Welcome({ ctx }: { ctx: Ctx }) {
           <Choice key={code} on={s.language === code} mark={code.toUpperCase()} title={name} onClick={() => void pick(code)} />
         ))}
       </div>
+    </>
+  );
+}
+
+type LinuxDeps = {
+  linux: boolean; distro?: string; family?: string | null; command?: string; can_install?: boolean;
+  missing: { id: string; tool: string; package: string | null }[];
+  ok?: boolean; error?: string;
+};
+
+const LINUX_ITEMS: Record<string, [icon: string, title: string, hint: string]> = {
+  audio: ["volume", "setup.linux_audio", "setup.linux_audio_hint"],
+  clipboard: ["copy", "setup.linux_clipboard", "setup.linux_clipboard_hint"],
+  focus: ["monitor", "setup.linux_focus", "setup.linux_focus_hint"],
+  screen: ["mouse", "setup.linux_screen", "setup.linux_screen_hint"],
+  links: ["external", "setup.linux_links", "setup.linux_links_hint"],
+  dialog: ["folder", "setup.linux_dialog", "setup.linux_dialog_hint"],
+  ping: ["wifi", "setup.linux_ping", "setup.linux_ping_hint"],
+  uinput: ["keyboard", "setup.linux_uinput", "setup.linux_uinput_hint"],
+};
+
+function LinuxStep({ deps, setDeps }: { deps: LinuxDeps; setDeps: (d: LinuxDeps) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const install = async () => {
+    setBusy(true);
+    try {
+      setDeps(await api<LinuxDeps>("POST", "/api/admin/linux/install"));
+    } catch (e) {
+      setDeps({ ...deps, ok: false, error: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const copy = async () => {
+    await navigator.clipboard.writeText(deps.command ?? "");
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
+  const tools = deps.missing.filter((m) => !m.package && m.id !== "uinput").map((m) => m.tool);
+  return (
+    <>
+      <h1>{t("setup.linux_title")}</h1>
+      {deps.missing.length ? <>
+        <p class="su-lead">{t("setup.linux_lead", { distro: deps.distro ?? "Linux" })}</p>
+        <ul class="su-deps">
+          {deps.missing.map((m) => {
+            const [icon, title, hint] = LINUX_ITEMS[m.id] ?? ["settings", m.tool, ""];
+            return (
+              <li key={m.id}>
+                <Icon name={icon} size={20} />
+                <span><strong>{t(title)}</strong>{hint && t(hint)}</span>
+                <code dir="ltr">{m.package ?? m.tool}</code>
+              </li>
+            );
+          })}
+        </ul>
+        {deps.can_install && (
+          <div class="su-row">
+            <button type="button" class="btn primary" disabled={busy} onClick={() => void install()}>
+              <Icon name="download" size={16} />{busy ? t("setup.linux_installing") : t("setup.linux_install")}
+            </button>
+          </div>
+        )}
+        {busy && <p class="su-hint" role="status">{t("setup.linux_password")}</p>}
+        {deps.ok === false && <p class="su-hint warn" role="alert">
+          {deps.error === "cancelled" ? t("setup.linux_cancelled") : t("setup.linux_failed")}
+        </p>}
+        {deps.ok && <p class="su-hint" role="status">{t("setup.linux_partial")}</p>}
+        {deps.ok === false && deps.error && deps.error !== "cancelled" && <pre class="su-cmd su-cmd-log" dir="ltr">{deps.error}</pre>}
+        {deps.command && <>
+          <h2>{t("setup.linux_or_run")}</h2>
+          <div class="su-cmd-box">
+            <pre class="su-cmd" dir="ltr">{deps.command}</pre>
+            <button type="button" class="btn ghost" onClick={() => void copy()}>
+              <Icon name={copied ? "check" : "copy"} size={16} />{copied ? t("setup.linux_copied") : t("setup.linux_copy")}
+            </button>
+          </div>
+        </>}
+        {tools.length > 0 && !deps.family && <p class="su-hint">{t("setup.linux_unknown", { tools: tools.join(", ") })}</p>}
+        <p class="su-note"><Icon name="alert" size={16} /><span>{t("setup.linux_skip_note")}</span></p>
+      </> : <p class="su-ok"><Icon name="check" size={16} />{t("setup.linux_all_set")}</p>}
     </>
   );
 }
@@ -593,12 +675,14 @@ export function Setup() {
   useEffect(() => document.documentElement.style.setProperty("--accent-raw", accent), [accent]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [linux, setLinux] = useState<LinuxDeps | null>(null);
   const pending = useRef<(() => Promise<void>) | null>(null);
   const applied = useRef("");
   const rail = useRef<HTMLOListElement>(null);
   const onReady = (fn: () => Promise<void>) => (pending.current = fn);
 
   useEffect(() => {
+    void api<LinuxDeps>("GET", "/api/admin/linux").then(setLinux, () => {});
     void getSettings().then((v) => {
       setView(v);
       if (v.settings.onboarded) {
@@ -622,7 +706,9 @@ export function Setup() {
 
   const step = STEPS[index];
   const configurable = configurableApps(apps.current);
-  const visibleSteps = STEPS.filter((s) => s !== "configure" || configurable.length > 0);
+  // Shown on Linux when a tool was missing at launch, and kept after an install so the result stays visible.
+  const showLinux = !!linux?.linux && (linux.missing.length > 0 || linux.ok !== undefined);
+  const visibleSteps = STEPS.filter((s) => (s !== "configure" || configurable.length > 0) && (s !== "linux" || showLinux));
   const go = (s: Step) => { setError(null); pending.current = null; setIndex(STEPS.indexOf(s)); };
   const ctx: Ctx = { view, setView, hubLit, setHubLit, seen, setSeen, mode, setMode };
   const finish = async () => {
@@ -654,7 +740,8 @@ export function Setup() {
       if (keep && pending.current) await pending.current();
       if (!keep && step === "apps") apps.current = [];
       pending.current = null;
-      const nextIndex = step === "apps" && configurableApps(apps.current).length === 0 ? STEPS.indexOf("done") : index + 1;
+      let nextIndex = step === "apps" && configurableApps(apps.current).length === 0 ? STEPS.indexOf("done") : index + 1;
+      if (STEPS[nextIndex] === "linux" && !showLinux) nextIndex++;
       setIndex(nextIndex);
       setReached(Math.max(reached, nextIndex));
     } catch (e) {
@@ -690,6 +777,7 @@ export function Setup() {
       <main class="su-main">
         <div class="su-step" key={`${step}-${lang.value}`} inert={busy}>
           {step === "welcome" && <Welcome ctx={ctx} />}
+          {step === "linux" && linux && <LinuxStep deps={linux} setDeps={setLinux} />}
           {step === "pc" && <ThisPc ctx={ctx} onReady={onReady} />}
           {step === "hub" && <Hub ctx={ctx} onReady={onReady} />}
           {step === "apps" && <AppSelection ctx={ctx} onReady={onReady}

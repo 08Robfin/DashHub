@@ -15,7 +15,7 @@ import psutil
 from aiohttp import web
 from yarl import URL
 
-from . import deck, focus, i18n, market, power, profiles, starters
+from . import deck, focus, i18n, linuxdeps, market, power, profiles, starters
 from .api import Plugin
 from .automations import Automations
 from .builtin.sound import SOUNDS, wav
@@ -734,6 +734,25 @@ def _sonar_detected(host, physical):
         "steelseries" in item.get("source", "").lower() or "arctis" in item.get("name", "").lower()
         for item in batteries.values()
     ))
+
+
+def _linux_status():
+    if not sys.platform.startswith("linux"):
+        return {"linux": False, "missing": []}
+    out = linuxdeps.status()
+    del out["script"]
+    return out
+
+
+@routes.get("/api/admin/linux")
+async def linux_status(_):
+    return web.json_response(await asyncio.to_thread(_linux_status), headers={"Cache-Control": "no-store"})
+
+
+@routes.post("/api/admin/linux/install")
+async def linux_install(_):
+    result = await linuxdeps.install()
+    return web.json_response({**await asyncio.to_thread(_linux_status), **result})
 
 
 @routes.get("/api/admin/setup/apps")

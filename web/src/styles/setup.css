@@ -761,3 +761,82 @@ button.su-key:active:not(:disabled) {
     width: min(136px, 100%);
   }
 }
+
+.su-deps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 64ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.su-deps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--tile);
+}
+
+.su-deps li .icon {
+  flex: none;
+  color: var(--accent-hi);
+}
+
+.su-deps li span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.su-deps li strong {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.su-deps code,
+.su-cmd {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+}
+
+.su-deps code {
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.su-cmd-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 72ch;
+}
+
+.su-cmd {
+  flex: 1;
+  min-width: 0;
+  max-width: 72ch;
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: var(--tile);
+  color: var(--text);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.su-cmd-log {
+  max-height: 160px;
+  margin-top: 8px;
+  color: var(--text-2);
+}

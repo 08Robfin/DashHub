@@ -10,6 +10,8 @@ Download a package from the Releases page:
 - **Fedora, openSUSE:** `DashHub-x.y.z-1.x86_64.rpm`, then `sudo dnf install ./DashHub-x.y.z-1.x86_64.rpm`
 - **Anything else, Arch and Manjaro included:** `DashHub_x.y.z_amd64.AppImage`. Make it executable (`chmod +x`) and run it. Then do the one-time step below.
 
+On first launch, the setup checks for the tools DashHub uses (`pactl`, `wl-clipboard` or `xclip`, `xdg-utils` and a few others) and for the keyboard and mouse permission. It can install what's missing on Debian, Ubuntu, Fedora and Arch and their derivatives, asking for your password through pkexec, or show you the command to run. You can skip it.
+
 The `.deb` and `.rpm` packages install the udev rule for you. Unplug and replug a SteelSeries headset once after installing, or restart.
 
 ### Updates

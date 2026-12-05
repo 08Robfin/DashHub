@@ -49,6 +49,8 @@ hidden = sorted(hidden)
 
 datas = [d for folder in PLUGINS.iterdir() if folder.is_dir() and shipped(folder)
          for d in tree(folder, f"plugins/{folder.name}")] + tree(WEB, "web/dist")
+if sys.platform.startswith("linux"):
+    datas.append((str(ROOT / "packaging" / "linux" / "70-dashhub.rules"), "linux"))
 if (SERVER / "dashhub" / "locales").exists():
     datas += tree(SERVER / "dashhub" / "locales", "dashhub/locales")
 
