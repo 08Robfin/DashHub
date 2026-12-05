@@ -1,0 +1,32 @@
+import { eq } from "drizzle-orm";
+import { requireUser } from "../../../server/auth";
+import { comments, db, extensions, likes, reviewMessages, uploads } from "../../../server/db";
+import type { Route } from "./+types/export";
+
+/** Everything stored about the signed-in person, as one JSON file (GDPR right of access). */
+export async function loader({ request }: Route.LoaderArgs) {
+	const user = await requireUser(request);
+	const [exts, liked, said, review, pictures] = await Promise.all([
+		db.select().from(extensions).where(eq(extensions.authorId, user.id)),
+		db.select({ extension: extensions.slug, at: likes.createdAt }).from(likes).innerJoin(extensions, eq(extensions.id, likes.extensionId)).where(eq(likes.userId, user.id)),
+		db
+			.select({ extension: extensions.slug, body: comments.body, at: comments.createdAt })
+			.from(comments)
+			.innerJoin(extensions, eq(extensions.id, comments.extensionId))
+			.where(eq(comments.userId, user.id)),
+		db
+			.select({ extension: extensions.slug, kind: reviewMessages.kind, body: reviewMessages.body, at: reviewMessages.createdAt })
+			.from(reviewMessages)
+			.innerJoin(extensions, eq(extensions.id, reviewMessages.extensionId))
+			.where(eq(reviewMessages.userId, user.id)),
+		db.select({ url: uploads.url, at: uploads.createdAt }).from(uploads).where(eq(uploads.userId, user.id)),
+	]);
+	const body = JSON.stringify({ exported_at: new Date(), account: user, extensions: exts, likes: liked, comments: said, review_messages: review, uploads: pictures }, null, 2);
+	return new Response(body, {
+		headers: {
+			"content-type": "application/json; charset=utf-8",
+			"content-disposition": `attachment; filename="dashhub-${user.username}.json"`,
+			"cache-control": "no-store",
+		},
+	});
+}

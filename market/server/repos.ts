@@ -8,136 +8,145 @@ export type Manifest = { id: string; dashhub: string };
 export const SLUG = /^[a-z][a-z0-9_]{1,39}$/;
 
 export function parseRepo(input: string): Repo | null {
-  let url: URL;
-  try {
-    url = new URL(input.trim());
-  } catch {
-    return null;
-  }
-  if (url.protocol !== "https:") return null;
-  const parts = url.pathname.replace(/\.git$/, "").split("/").filter(Boolean);
-  if (url.hostname === "github.com" && parts.length >= 2) {
-    const path = parts.slice(0, 2).join("/");
-    return { host: "github", path, url: `https://github.com/${path}` };
-  }
-  if (url.hostname === "gitlab.com" && parts.length >= 2 && !parts.includes("-")) {
-    const path = parts.join("/");
-    return { host: "gitlab", path, url: `https://gitlab.com/${path}` };
-  }
-  return null;
+	let url: URL;
+	try {
+		url = new URL(input.trim());
+	} catch {
+		return null;
+	}
+	if (url.protocol !== "https:") return null;
+	const parts = url.pathname
+		.replace(/\.git$/, "")
+		.split("/")
+		.filter(Boolean);
+	if (url.hostname === "github.com" && parts.length >= 2) {
+		const path = parts.slice(0, 2).join("/");
+		return { host: "github", path, url: `https://github.com/${path}` };
+	}
+	if (url.hostname === "gitlab.com" && parts.length >= 2 && !parts.includes("-")) {
+		const path = parts.join("/");
+		return { host: "gitlab", path, url: `https://gitlab.com/${path}` };
+	}
+	return null;
 }
 
 async function get(url: string, token?: string) {
-  const headers: Record<string, string> = { "user-agent": "dashhub-market" };
-  if (token && url.startsWith("https://api.github.com")) headers.authorization = `Bearer ${token}`;
-  if (token && url.startsWith("https://gitlab.com/api")) headers["private-token"] = token;
-  const res = await fetch(url, { headers, signal: AbortSignal.timeout(15_000) });
-  return res;
+	const headers: Record<string, string> = { "user-agent": "dashhub-market" };
+	if (token && url.startsWith("https://api.github.com")) headers.authorization = `Bearer ${token}`;
+	if (token && url.startsWith("https://gitlab.com/api")) headers["private-token"] = token;
+	const res = await fetch(url, { headers, signal: AbortSignal.timeout(15_000) });
+	return res;
 }
 
 async function json<T>(url: string, token?: string): Promise<T> {
-  const res = await get(url, token);
-  if (res.status === 404) throw new Error("The repository was not found or is private.");
-  if (res.status === 403 || res.status === 429) throw new Error("The Git host is rate limiting us. Try again in a few minutes.");
-  if (!res.ok) throw new Error(`The Git host answered ${res.status}.`);
-  return res.json() as Promise<T>;
+	const res = await get(url, token);
+	if (res.status === 404) throw new Error("The repository was not found or is private.");
+	if (res.status === 403 || res.status === 429) throw new Error("The Git host is rate limiting us. Try again in a few minutes.");
+	if (!res.ok) throw new Error(`The Git host answered ${res.status}.`);
+	return res.json() as Promise<T>;
 }
 
 /** Tags that look like versions, newest first by version. */
 export async function listTags(repo: Repo): Promise<Tag[]> {
-  let tags: Tag[];
-  if (repo.host === "github") {
-    const [raw, rels] = await Promise.all([
-      json<{ name: string; commit: { sha: string } }[]>(`https://api.github.com/repos/${repo.path}/tags?per_page=100`, env.githubToken),
-      json<{ tag_name: string; body: string | null; published_at: string | null; draft: boolean }[]>(
-        `https://api.github.com/repos/${repo.path}/releases?per_page=100`,
-        env.githubToken,
-      ).catch(() => []),
-    ]);
-    const notes = new Map(rels.filter((r) => !r.draft).map((r) => [r.tag_name, r]));
-    tags = raw.map((t) => ({ name: t.name, sha: t.commit.sha, date: notes.get(t.name)?.published_at ?? undefined, notes: notes.get(t.name)?.body ?? "" }));
-  } else {
-    const raw = await json<{ name: string; commit: { committed_date: string }; release: { description: string } | null }[]>(
-      `https://gitlab.com/api/v4/projects/${encodeURIComponent(repo.path)}/repository/tags?per_page=100`,
-      env.gitlabToken,
-    );
-    tags = raw.map((t) => ({ name: t.name, date: t.commit.committed_date, notes: t.release?.description ?? "" }));
-  }
-  return tags.filter((t) => VERSION.test(t.name));
+	let tags: Tag[];
+	if (repo.host === "github") {
+		const [raw, rels] = await Promise.all([
+			json<{ name: string; commit: { sha: string } }[]>(`https://api.github.com/repos/${repo.path}/tags?per_page=100`, env.githubToken),
+			json<{ tag_name: string; body: string | null; published_at: string | null; draft: boolean }[]>(
+				`https://api.github.com/repos/${repo.path}/releases?per_page=100`,
+				env.githubToken
+			).catch(() => []),
+		]);
+		const notes = new Map(rels.filter((r) => !r.draft).map((r) => [r.tag_name, r]));
+		tags = raw.map((t) => ({ name: t.name, sha: t.commit.sha, date: notes.get(t.name)?.published_at ?? undefined, notes: notes.get(t.name)?.body ?? "" }));
+	} else {
+		const raw = await json<{ name: string; commit: { committed_date: string }; release: { description: string } | null }[]>(
+			`https://gitlab.com/api/v4/projects/${encodeURIComponent(repo.path)}/repository/tags?per_page=100`,
+			env.gitlabToken
+		);
+		tags = raw.map((t) => ({ name: t.name, date: t.commit.committed_date, notes: t.release?.description ?? "" }));
+	}
+	return tags.filter((t) => VERSION.test(t.name));
 }
 
 /** Date of a GitHub tag without a release, from its commit. */
 export async function tagDate(repo: Repo, tag: Tag): Promise<Date> {
-  if (tag.date) return new Date(tag.date);
-  if (repo.host === "github" && tag.sha) {
-    const c = await json<{ commit: { committer: { date: string } } }>(`https://api.github.com/repos/${repo.path}/commits/${tag.sha}`, env.githubToken).catch(() => null);
-    if (c) return new Date(c.commit.committer.date);
-  }
-  return new Date();
+	if (tag.date) return new Date(tag.date);
+	if (repo.host === "github" && tag.sha) {
+		const c = await json<{ commit: { committer: { date: string } } }>(`https://api.github.com/repos/${repo.path}/commits/${tag.sha}`, env.githubToken).catch(() => null);
+		if (c) return new Date(c.commit.committer.date);
+	}
+	return new Date();
 }
 
 const raw = (repo: Repo, tag: string, file: string) =>
-  repo.host === "github"
-    ? `https://raw.githubusercontent.com/${repo.path}/refs/tags/${encodeURIComponent(tag)}/${file}`
-    : `https://gitlab.com/${repo.path}/-/raw/${encodeURIComponent(tag)}/${file}`;
+	repo.host === "github"
+		? `https://raw.githubusercontent.com/${repo.path}/refs/tags/${encodeURIComponent(tag)}/${file}`
+		: `https://gitlab.com/${repo.path}/-/raw/${encodeURIComponent(tag)}/${file}`;
 
 export async function hasFile(repo: Repo, tag: string, file: string) {
-  const res = await get(raw(repo, tag, file));
-  return res.ok;
+	const res = await get(raw(repo, tag, file));
+	return res.ok;
 }
 
 /** Reads dashhub.json at a tag. Returns the problem as a sentence when it is missing or wrong. */
 export async function readManifest(repo: Repo, tag: string, slug: string): Promise<Manifest | string> {
-  const res = await get(raw(repo, tag, "dashhub.json"));
-  if (!res.ok) return `${tag}: no dashhub.json at the root of the repository.`;
-  let data: Partial<Manifest>;
-  try {
-    data = await res.json();
-  } catch {
-    return `${tag}: dashhub.json is not valid JSON.`;
-  }
-  if (data.id !== slug) return `${tag}: the id in dashhub.json is "${data.id ?? ""}", it must be "${slug}".`;
-  if (typeof data.dashhub !== "string" || !VERSION.test(data.dashhub)) return `${tag}: "dashhub" in dashhub.json must be a DashHub version such as "0.2.7".`;
-  return { id: data.id, dashhub: data.dashhub.replace(/^v/, "") };
+	const res = await get(raw(repo, tag, "dashhub.json"));
+	if (!res.ok) return `${tag}: no dashhub.json at the root of the repository.`;
+	let data: Partial<Manifest>;
+	try {
+		data = await res.json();
+	} catch {
+		return `${tag}: dashhub.json is not valid JSON.`;
+	}
+	if (data.id !== slug) return `${tag}: the id in dashhub.json is "${data.id ?? ""}", it must be "${slug}".`;
+	if (typeof data.dashhub !== "string" || !VERSION.test(data.dashhub)) return `${tag}: "dashhub" in dashhub.json must be a DashHub version such as "0.2.8".`;
+	return { id: data.id, dashhub: data.dashhub.replace(/^v/, "") };
 }
 
 /** Throws a sentence when the repository is missing or not public. Returns its default branch. */
 export async function checkPublic(repo: Repo): Promise<string> {
-  if (repo.host === "github") {
-    const r = await json<{ private: boolean; default_branch: string }>(`https://api.github.com/repos/${repo.path}`, env.githubToken);
-    if (r.private) throw new Error("This repository is private. Make it public so DashHub can download from it.");
-    return r.default_branch;
-  }
-  const r = await json<{ visibility?: string; default_branch: string }>(`https://gitlab.com/api/v4/projects/${encodeURIComponent(repo.path)}`, env.gitlabToken);
-  if (r.visibility && r.visibility !== "public") throw new Error("This repository is private. Make it public so DashHub can download from it.");
-  return r.default_branch;
+	if (repo.host === "github") {
+		const r = await json<{ private: boolean; default_branch: string }>(`https://api.github.com/repos/${repo.path}`, env.githubToken);
+		if (r.private) throw new Error("This repository is private. Make it public so DashHub can download from it.");
+		return r.default_branch;
+	}
+	const r = await json<{ visibility?: string; default_branch: string }>(`https://gitlab.com/api/v4/projects/${encodeURIComponent(repo.path)}`, env.gitlabToken);
+	if (r.visibility && r.visibility !== "public") throw new Error("This repository is private. Make it public so DashHub can download from it.");
+	return r.default_branch;
 }
 
 /** Every file path in the repository at a tag or branch. */
 export async function listFiles(repo: Repo, ref: string): Promise<string[]> {
-  if (repo.host === "github") {
-    const r = await json<{ tree: { path: string; type: string }[] }>(`https://api.github.com/repos/${repo.path}/git/trees/${encodeURIComponent(ref)}?recursive=1`, env.githubToken);
-    return r.tree.filter((t) => t.type === "blob").map((t) => t.path);
-  }
-  const r = await json<{ path: string; type: string }[]>(
-    `https://gitlab.com/api/v4/projects/${encodeURIComponent(repo.path)}/repository/tree?ref=${encodeURIComponent(ref)}&recursive=true&per_page=100`,
-    env.gitlabToken,
-  );
-  return r.filter((t) => t.type === "blob").map((t) => t.path);
+	if (repo.host === "github") {
+		const r = await json<{ tree: { path: string; type: string }[] }>(
+			`https://api.github.com/repos/${repo.path}/git/trees/${encodeURIComponent(ref)}?recursive=1`,
+			env.githubToken
+		);
+		return r.tree.filter((t) => t.type === "blob").map((t) => t.path);
+	}
+	const r = await json<{ path: string; type: string }[]>(
+		`https://gitlab.com/api/v4/projects/${encodeURIComponent(repo.path)}/repository/tree?ref=${encodeURIComponent(ref)}&recursive=true&per_page=100`,
+		env.gitlabToken
+	);
+	return r.filter((t) => t.type === "blob").map((t) => t.path);
 }
 
 /** A file's text at a tag or branch, or null when it is missing or larger than the limit. */
 export async function readText(repo: Repo, ref: string, file: string, limit: number) {
-  const path = file.split("/").map(encodeURIComponent).join("/");
-  const url = repo.host === "github" ? `https://raw.githubusercontent.com/${repo.path}/${encodeURIComponent(ref)}/${path}` : `https://gitlab.com/${repo.path}/-/raw/${encodeURIComponent(ref)}/${path}`;
-  const res = await get(url);
-  if (!res.ok || Number(res.headers.get("content-length") ?? 0) > limit) return null;
-  const text = await res.text();
-  return text.length > limit ? null : text;
+	const path = file.split("/").map(encodeURIComponent).join("/");
+	const url =
+		repo.host === "github"
+			? `https://raw.githubusercontent.com/${repo.path}/${encodeURIComponent(ref)}/${path}`
+			: `https://gitlab.com/${repo.path}/-/raw/${encodeURIComponent(ref)}/${path}`;
+	const res = await get(url);
+	if (!res.ok || Number(res.headers.get("content-length") ?? 0) > limit) return null;
+	const text = await res.text();
+	return text.length > limit ? null : text;
 }
 
 export function archiveUrl(repo: Repo, tag: string) {
-  if (repo.host === "github") return `https://codeload.github.com/${repo.path}/zip/refs/tags/${encodeURIComponent(tag)}`;
-  const name = repo.path.split("/").pop()!;
-  return `https://gitlab.com/${repo.path}/-/archive/${encodeURIComponent(tag)}/${name}-${encodeURIComponent(tag)}.zip`;
+	if (repo.host === "github") return `https://codeload.github.com/${repo.path}/zip/refs/tags/${encodeURIComponent(tag)}`;
+	const name = repo.path.split("/").pop()!;
+	return `https://gitlab.com/${repo.path}/-/archive/${encodeURIComponent(tag)}/${name}-${encodeURIComponent(tag)}.zip`;
 }

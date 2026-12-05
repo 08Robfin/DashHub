@@ -1,49 +1,72 @@
 import { type RouteConfig, index, route } from "@react-router/dev/routes";
 
 export default [
-  index("routes/home.tsx"),
-  route("extensions", "routes/catalog.tsx"),
-  route("download", "routes/download.tsx"),
-  route("faq", "routes/faq.tsx"),
-  route("extensions/:slug", "routes/extension.tsx"),
-  route("extensions/:slug/edit", "routes/edit.tsx"),
-  route("extensions/:slug/readme.md", "routes/extension-md.ts"),
-  route("submit", "routes/edit.tsx", { id: "submit" }),
-  route("profiles", "routes/packs.tsx"),
-  route("profiles/submit", "routes/pack-edit.tsx", { id: "pack-submit" }),
-  route("profiles/:slug", "routes/pack.tsx"),
-  route("profiles/:slug/edit", "routes/pack-edit.tsx"),
-  route("profiles/:slug/download", "routes/pack-download.ts"),
-  route("u/:username", "routes/profile.tsx"),
-  route("login", "routes/login.tsx"),
-  route("account", "routes/account.tsx"),
-  route("account/export", "routes/account-export.ts"),
-  route("auth/:provider", "routes/auth.ts"),
-  route("auth/:provider/callback", "routes/auth-callback.ts"),
-  route("logout", "routes/logout.ts"),
-  route("publishing", "routes/publishing.tsx"),
-  route("terms", "routes/terms.tsx"),
-  route("privacy", "routes/privacy.tsx"),
-  route("admin", "routes/admin.tsx", [
-    index("routes/admin.dashboard.tsx"),
-    route("analytics", "routes/admin.analytics.tsx"),
-    route("review", "routes/admin.queue.tsx"),
-    route("extensions", "routes/admin.extensions.tsx"),
-    route("extensions/:slug", "routes/admin.extension.tsx"),
-    route("users", "routes/admin.users.tsx"),
-    route("users/:id", "routes/admin.user.tsx"),
-    route("profiles", "routes/admin.packs.tsx"),
-    route("comments", "routes/admin.comments.tsx"),
-    route("activity", "routes/admin.activity.tsx"),
-  ]),
-  route("api/uploads", "routes/api.upload.ts"),
-  route("api/v1/extensions", "routes/api.list.ts"),
-  route("api/v1/updates", "routes/api.updates.ts"),
-  route("api/v1/extensions/:slug", "routes/api.extension.ts"),
-  route("api/v1/extensions/:slug/download/:tag", "routes/api.download.ts"),
-  route("api/v1/badge/downloads", "routes/api.badge.ts"),
-  route("sitemap.xml", "routes/sitemap.ts"),
-  route("robots.txt", "routes/robots.ts"),
-  route("llms.txt", "routes/llms.ts"),
-  route("llms-full.txt", "routes/llms-full.ts"),
+	// Site
+	index("routes/site/home.tsx"),
+	route("download", "routes/site/download.tsx"),
+
+	// Extensions
+	route("extensions", "routes/extensions/catalog.tsx"),
+	route("extensions/:slug", "routes/extensions/extension.tsx"),
+	route("extensions/:slug/edit", "routes/extensions/edit.tsx"),
+	route("extensions/:slug/readme.md", "routes/extensions/readme.ts"),
+	route("submit", "routes/extensions/edit.tsx", { id: "submit" }),
+
+	// Shared profiles
+	route("profiles", "routes/profiles/catalog.tsx"),
+	route("profiles/submit", "routes/profiles/edit.tsx", { id: "pack-submit" }),
+	route("profiles/:slug", "routes/profiles/profile.tsx"),
+	route("profiles/:slug/edit", "routes/profiles/edit.tsx"),
+	route("profiles/:slug/download", "routes/profiles/download.ts"),
+
+	// Docs
+	route("docs", "routes/docs/index.tsx"),
+	route("docs/faq", "routes/docs/faq.tsx"),
+	route("docs/discord", "routes/docs/discord.tsx"),
+	route("faq", "routes/docs/faq-moved.ts"),
+	route("publishing", "routes/docs/publishing.tsx"),
+
+	// Account
+	route("u/:username", "routes/account/user.tsx"),
+	route("login", "routes/account/login.tsx"),
+	route("account", "routes/account/index.tsx"),
+	route("account/export", "routes/account/export.ts"),
+	route("auth/:provider", "routes/account/auth.ts"),
+	route("auth/:provider/callback", "routes/account/auth-callback.ts"),
+	route("logout", "routes/account/logout.ts"),
+
+	// Legal
+	route("terms", "routes/legal/terms.tsx"),
+	route("privacy", "routes/legal/privacy.tsx"),
+
+	// Admin
+	route("admin", "routes/admin/layout.tsx", [
+		index("routes/admin/dashboard.tsx"),
+		route("analytics", "routes/admin/analytics.tsx"),
+		route("review", "routes/admin/queue.tsx"),
+		route("extensions", "routes/admin/extensions.tsx"),
+		route("extensions/:slug", "routes/admin/extension.tsx"),
+		route("users", "routes/admin/users.tsx"),
+		route("users/:id", "routes/admin/user.tsx"),
+		route("profiles", "routes/admin/profiles.tsx"),
+		route("comments", "routes/admin/comments.tsx"),
+		route("activity", "routes/admin/activity.tsx"),
+		route("changelogs", "routes/admin/changelogs.tsx"),
+		route("webhooks", "routes/admin/webhooks.tsx"),
+	]),
+
+	// API and files
+	route("api/uploads", "routes/api/upload.ts"),
+	route("api/v1/extensions", "routes/api/list.ts"),
+	route("api/v1/updates", "routes/api/updates.ts"),
+	route("api/v1/extensions/:slug", "routes/api/extension.ts"),
+	route("api/v1/extensions/:slug/download/:tag", "routes/api/download.ts"),
+	route("api/v1/badge/downloads", "routes/api/badge.ts"),
+	route("svg/:file", "routes/api/svg.ts"),
+
+	// For search engines and AI crawlers
+	route("sitemap.xml", "routes/seo/sitemap.ts"),
+	route("robots.txt", "routes/seo/robots.ts"),
+	route("llms.txt", "routes/seo/llms.ts"),
+	route("llms-full.txt", "routes/seo/llms-full.ts"),
 ] satisfies RouteConfig;

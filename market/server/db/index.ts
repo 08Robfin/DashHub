@@ -12,5 +12,5 @@ export const db = drizzle(client, { schema });
 export * from "./schema";
 
 export async function migrateDb() {
-  await migrate(db, { migrationsFolder: join(process.cwd(), "drizzle") });
+	await migrate(db, { migrationsFolder: join(process.cwd(), "drizzle") });
 }

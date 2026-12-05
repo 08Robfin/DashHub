@@ -1,0 +1,126 @@
+import { eq, inArray } from "drizzle-orm";
+import { categoryName } from "../app/categories";
+import { listReleases } from "./catalog";
+import { db, extensions, packs, settings, users, type User } from "./db";
+import { COMPONENTS_V2, type Message, changelogMessage, extensionMessage, packMessage, releaseNotes, withButtons, withTextLinks } from "./discord-message";
+import { env } from "./env";
+
+import { HOOKS, type Hook } from "../app/webhooks";
+
+export { HOOKS, type Hook };
+
+const WEBHOOK = /^https:\/\/(?:(?:ptb|canary)\.)?(?:discord|discordapp)\.com\/api\/(?:v\d+\/)?webhooks\/\d+\/[\w-]+$/;
+export const validWebhook = (url: string) => WEBHOOK.test(url);
+
+/** Only the accounts listed in ADMINS change webhooks or post changelogs, not admins promoted on the site. */
+export const isOwner = (u: Pick<User, "provider" | "providerId">) => env.admins.includes(`${u.provider}:${u.providerId}`);
+
+export async function getHooks() {
+	const rows = await db
+		.select()
+		.from(settings)
+		.where(
+			inArray(
+				settings.key,
+				Object.keys(HOOKS).map((k) => `webhook.${k}`)
+			)
+		);
+	return Object.fromEntries((Object.keys(HOOKS) as Hook[]).map((k) => [k, rows.find((r) => r.key === `webhook.${k}`)?.value ?? ""])) as Record<Hook, string>;
+}
+
+export async function setHook(hook: Hook, url: string) {
+	if (!url) return db.delete(settings).where(eq(settings.key, `webhook.${hook}`));
+	await db
+		.insert(settings)
+		.values({ key: `webhook.${hook}`, value: url })
+		.onConflictDoUpdate({ target: settings.key, set: { value: url, updatedAt: new Date() } });
+}
+
+async function send(url: string, components: unknown[]) {
+	const res = await fetch(`${url}?with_components=true&wait=true`, {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({ username: "DashHub", avatar_url: `${env.publicUrl}/logo.png`, flags: COMPONENTS_V2, components, allowed_mentions: { parse: [] } }),
+		signal: AbortSignal.timeout(15_000),
+	});
+	return res.ok ? null : { status: res.status, text: (await res.text().catch(() => "")).slice(0, 300) };
+}
+
+/** Posts a message to a webhook. Discord doesn't say whether webhooks it didn't create may show link buttons, so a refusal sends the links as text instead. */
+export async function post(url: string, message: Message) {
+	let failed = await send(url, withButtons(message));
+	if (failed?.status === 400) failed = await send(url, withTextLinks(message));
+	if (failed) throw new Error(`Discord answered ${failed.status}. ${failed.text}`);
+}
+
+async function postTo(hook: Hook, message: () => Promise<Message | null>) {
+	const url = (await getHooks())[hook];
+	if (!url) return;
+	const m = await message();
+	if (m) await post(url, m);
+}
+
+async function author(id: number | null) {
+	return id ? ((await db.query.users.findFirst({ where: eq(users.id, id), columns: { username: true } })) ?? null) : null;
+}
+
+async function requires(deps: { kind: string; slug?: string; name?: string }[]) {
+	const slugs = deps.flatMap((d) => (d.kind === "extension" && d.slug ? [d.slug] : []));
+	const titles = slugs.length ? await db.select({ slug: extensions.slug, title: extensions.title }).from(extensions).where(inArray(extensions.slug, slugs)) : [];
+	return deps.map((d) => (d.kind === "extension" ? (titles.find((t) => t.slug === d.slug)?.title ?? d.slug ?? "") : (d.name ?? ""))).filter(Boolean);
+}
+
+export const announceExtension = (id: number) =>
+	postTo("extensions", async () => {
+		const e = await db.query.extensions.findFirst({ where: eq(extensions.id, id) });
+		if (!e) return null;
+		const [latest] = await listReleases(e.id);
+		return extensionMessage(env.publicUrl, {
+			...e,
+			category: categoryName(e.category),
+			version: latest?.version ?? null,
+			dashhub: latest?.dashhub ?? null,
+			author: await author(e.authorId),
+			requires: await requires(e.dependencies),
+		});
+	});
+
+export const announcePack = (id: number) =>
+	postTo("profiles", async () => {
+		const p = await db.query.packs.findFirst({ where: eq(packs.id, id) });
+		if (!p) return null;
+		return packMessage(env.publicUrl, { ...p, author: await author(p.authorId), requires: await requires(p.dependencies) });
+	});
+
+/** Runs after the response so a slow or broken webhook never holds up a moderator or an author. */
+export const later = (task: Promise<unknown>) => void task.catch((e) => console.error("Webhook failed:", (e as Error).message));
+
+export type GithubRelease = { tag: string; name: string; body: string; url: string; publishedAt: string };
+
+/** The published DashHub releases, newest first, with their notes. */
+export async function dashhubReleases(): Promise<GithubRelease[]> {
+	const res = await fetch(`https://api.github.com/repos/${env.dashhubRepo}/releases?per_page=30`, {
+		headers: { "user-agent": "dashhub-market", ...(env.githubToken ? { authorization: `Bearer ${env.githubToken}` } : {}) },
+		signal: AbortSignal.timeout(10_000),
+	});
+	if (!res.ok) throw new Error(`GitHub answered ${res.status}.`);
+	const list = (await res.json()) as {
+		tag_name: string;
+		name: string | null;
+		body: string | null;
+		html_url: string;
+		draft: boolean;
+		prerelease: boolean;
+		published_at: string | null;
+	}[];
+	return list
+		.filter((r) => !r.draft && !r.prerelease && r.published_at)
+		.map((r) => ({ tag: r.tag_name, name: r.name || r.tag_name, body: releaseNotes(r.body ?? ""), url: r.html_url, publishedAt: r.published_at! }));
+}
+
+export async function sendChangelog(release: GithubRelease, notes: string) {
+	const url = (await getHooks()).changelogs;
+	if (!url) throw new Error("Add the Changelogs webhook first.");
+	const date = new Date(release.publishedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+	await post(url, changelogMessage(env.publicUrl, { version: release.tag.replace(/^v/, ""), notes, url: release.url, date }));
+}

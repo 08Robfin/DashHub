@@ -8,166 +8,197 @@ export const level = pgEnum("level", ["info", "warning", "danger"]);
 const stamp = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
 export const users = pgTable(
-  "users",
-  {
-    id: serial("id").primaryKey(),
-    provider: text("provider").notNull(),
-    providerId: text("provider_id").notNull(),
-    username: text("username").notNull().unique(),
-    avatarUrl: text("avatar_url"),
-    profileUrl: text("profile_url"),
-    role: role("role").notNull().default("user"),
-    banned: boolean("banned").notNull().default(false),
-    banReason: text("ban_reason"),
-    verified: boolean("verified").notNull().default(false),
-    createdAt: stamp("created_at").notNull().defaultNow(),
-    lastSeenAt: stamp("last_seen_at"),
-  },
-  (t) => [unique().on(t.provider, t.providerId)],
+	"users",
+	{
+		id: serial("id").primaryKey(),
+		provider: text("provider").notNull(),
+		providerId: text("provider_id").notNull(),
+		username: text("username").notNull().unique(),
+		avatarUrl: text("avatar_url"),
+		profileUrl: text("profile_url"),
+		role: role("role").notNull().default("user"),
+		banned: boolean("banned").notNull().default(false),
+		banReason: text("ban_reason"),
+		verified: boolean("verified").notNull().default(false),
+		createdAt: stamp("created_at").notNull().defaultNow(),
+		lastSeenAt: stamp("last_seen_at"),
+	},
+	(t) => [unique().on(t.provider, t.providerId)]
 );
 
 export const sessions = pgTable("sessions", {
-  id: text("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  expiresAt: stamp("expires_at").notNull(),
+	id: text("id").primaryKey(),
+	userId: integer("user_id")
+		.notNull()
+		.references(() => users.id, { onDelete: "cascade" }),
+	expiresAt: stamp("expires_at").notNull(),
 });
 
 export const extensions = pgTable("extensions", {
-  id: serial("id").primaryKey(),
-  slug: text("slug").notNull().unique(),
-  title: text("title").notNull(),
-  summary: text("summary").notNull(),
-  description: text("description").notNull().default(""),
-  category: text("category").notNull().default("other"),
-  tags: text("tags").array().notNull().default([]),
-  images: text("images").array().notNull().default([]),
-  logo: text("logo"),
-  youtubeId: text("youtube_id"),
-  dependencies: jsonb("dependencies").$type<Dependency[]>().notNull().default([]),
-  repoUrl: text("repo_url").notNull(),
-  builtin: boolean("builtin").notNull().default(false),
-  authorId: integer("author_id").references(() => users.id, { onDelete: "cascade" }),
-  status: status("status").notNull().default("pending"),
-  reviewNote: text("review_note"),
-  downloads: integer("downloads").notNull().default(0),
-  locked: boolean("locked").notNull().default(false),
-  blocked: boolean("blocked").notNull().default(false),
-  blockReason: text("block_reason"),
-  notice: text("notice"),
-  noticeLevel: level("notice_level").notNull().default("info"),
-  updatedAt: stamp("updated_at"),
-  createdAt: stamp("created_at").notNull().defaultNow(),
-  publishedAt: stamp("published_at"),
-  releasedAt: stamp("released_at"),
-  syncedAt: stamp("synced_at"),
-  syncError: text("sync_error"),
+	id: serial("id").primaryKey(),
+	slug: text("slug").notNull().unique(),
+	title: text("title").notNull(),
+	summary: text("summary").notNull(),
+	description: text("description").notNull().default(""),
+	category: text("category").notNull().default("other"),
+	tags: text("tags").array().notNull().default([]),
+	images: text("images").array().notNull().default([]),
+	logo: text("logo"),
+	youtubeId: text("youtube_id"),
+	dependencies: jsonb("dependencies").$type<Dependency[]>().notNull().default([]),
+	repoUrl: text("repo_url").notNull(),
+	builtin: boolean("builtin").notNull().default(false),
+	authorId: integer("author_id").references(() => users.id, { onDelete: "cascade" }),
+	status: status("status").notNull().default("pending"),
+	reviewNote: text("review_note"),
+	downloads: integer("downloads").notNull().default(0),
+	locked: boolean("locked").notNull().default(false),
+	blocked: boolean("blocked").notNull().default(false),
+	blockReason: text("block_reason"),
+	notice: text("notice"),
+	noticeLevel: level("notice_level").notNull().default("info"),
+	updatedAt: stamp("updated_at"),
+	createdAt: stamp("created_at").notNull().defaultNow(),
+	publishedAt: stamp("published_at"),
+	releasedAt: stamp("released_at"),
+	syncedAt: stamp("synced_at"),
+	syncError: text("sync_error"),
 });
 
 export const releases = pgTable(
-  "releases",
-  {
-    id: serial("id").primaryKey(),
-    extensionId: integer("extension_id").notNull().references(() => extensions.id, { onDelete: "cascade" }),
-    tag: text("tag").notNull(),
-    version: text("version").notNull(),
-    dashhub: text("dashhub").notNull(),
-    notes: text("notes").notNull().default(""),
-    publishedAt: stamp("published_at").notNull(),
-  },
-  (t) => [unique().on(t.extensionId, t.tag)],
+	"releases",
+	{
+		id: serial("id").primaryKey(),
+		extensionId: integer("extension_id")
+			.notNull()
+			.references(() => extensions.id, { onDelete: "cascade" }),
+		tag: text("tag").notNull(),
+		version: text("version").notNull(),
+		dashhub: text("dashhub").notNull(),
+		notes: text("notes").notNull().default(""),
+		publishedAt: stamp("published_at").notNull(),
+	},
+	(t) => [unique().on(t.extensionId, t.tag)]
 );
 
 export const likes = pgTable(
-  "likes",
-  {
-    userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-    extensionId: integer("extension_id").notNull().references(() => extensions.id, { onDelete: "cascade" }),
-    createdAt: stamp("created_at").notNull().defaultNow(),
-  },
-  (t) => [primaryKey({ columns: [t.userId, t.extensionId] })],
+	"likes",
+	{
+		userId: integer("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		extensionId: integer("extension_id")
+			.notNull()
+			.references(() => extensions.id, { onDelete: "cascade" }),
+		createdAt: stamp("created_at").notNull().defaultNow(),
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.extensionId] })]
 );
 
 export const comments = pgTable("comments", {
-  id: serial("id").primaryKey(),
-  extensionId: integer("extension_id").notNull().references(() => extensions.id, { onDelete: "cascade" }),
-  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  body: text("body").notNull(),
-  createdAt: stamp("created_at").notNull().defaultNow(),
+	id: serial("id").primaryKey(),
+	extensionId: integer("extension_id")
+		.notNull()
+		.references(() => extensions.id, { onDelete: "cascade" }),
+	userId: integer("user_id")
+		.notNull()
+		.references(() => users.id, { onDelete: "cascade" }),
+	body: text("body").notNull(),
+	createdAt: stamp("created_at").notNull().defaultNow(),
 });
 
 /** The conversation between the moderators and the author about one extension. Internal notes stay with the moderators. */
 export const reviewMessages = pgTable("review_messages", {
-  id: serial("id").primaryKey(),
-  extensionId: integer("extension_id").notNull().references(() => extensions.id, { onDelete: "cascade" }),
-  userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
-  kind: text("kind").notNull().default("message"),
-  body: text("body").notNull().default(""),
-  internal: boolean("internal").notNull().default(false),
-  createdAt: stamp("created_at").notNull().defaultNow(),
+	id: serial("id").primaryKey(),
+	extensionId: integer("extension_id")
+		.notNull()
+		.references(() => extensions.id, { onDelete: "cascade" }),
+	userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+	kind: text("kind").notNull().default("message"),
+	body: text("body").notNull().default(""),
+	internal: boolean("internal").notNull().default(false),
+	createdAt: stamp("created_at").notNull().defaultNow(),
 });
 
 export const audit = pgTable(
-  "audit",
-  {
-    id: serial("id").primaryKey(),
-    actorId: integer("actor_id").references(() => users.id, { onDelete: "set null" }),
-    action: text("action").notNull(),
-    targetType: text("target_type").notNull(),
-    targetId: integer("target_id"),
-    targetLabel: text("target_label").notNull(),
-    detail: text("detail"),
-    createdAt: stamp("created_at").notNull().defaultNow(),
-  },
-  (t) => [index().on(t.createdAt), index().on(t.targetType, t.targetId)],
+	"audit",
+	{
+		id: serial("id").primaryKey(),
+		actorId: integer("actor_id").references(() => users.id, { onDelete: "set null" }),
+		action: text("action").notNull(),
+		targetType: text("target_type").notNull(),
+		targetId: integer("target_id"),
+		targetLabel: text("target_label").notNull(),
+		detail: text("detail"),
+		createdAt: stamp("created_at").notNull().defaultNow(),
+	},
+	(t) => [index().on(t.createdAt), index().on(t.targetType, t.targetId)]
 );
 
 export const downloadsDaily = pgTable(
-  "downloads_daily",
-  {
-    extensionId: integer("extension_id").notNull().references(() => extensions.id, { onDelete: "cascade" }),
-    day: date("day", { mode: "string" }).notNull(),
-    count: integer("count").notNull().default(0),
-  },
-  (t) => [primaryKey({ columns: [t.extensionId, t.day] })],
+	"downloads_daily",
+	{
+		extensionId: integer("extension_id")
+			.notNull()
+			.references(() => extensions.id, { onDelete: "cascade" }),
+		day: date("day", { mode: "string" }).notNull(),
+		count: integer("count").notNull().default(0),
+	},
+	(t) => [primaryKey({ columns: [t.extensionId, t.day] })]
 );
 
 export type PackFile = { path: string; name: string; icon: string; pages: number; widgets: number; requires: string[]; data: unknown };
 
 /** Shared DashHub profiles read from a public repository. They go live without a review, moderators can pause them or add a notice. */
 export const packs = pgTable("packs", {
-  id: serial("id").primaryKey(),
-  slug: text("slug").notNull().unique(),
-  title: text("title").notNull(),
-  summary: text("summary").notNull(),
-  description: text("description").notNull().default(""),
-  tags: text("tags").array().notNull().default([]),
-  images: text("images").array().notNull().default([]),
-  dependencies: jsonb("dependencies").$type<Dependency[]>().notNull().default([]),
-  repoUrl: text("repo_url").notNull(),
-  authorId: integer("author_id").references(() => users.id, { onDelete: "cascade" }),
-  version: text("version"),
-  ref: text("ref"),
-  files: jsonb("files").$type<PackFile[]>().notNull().default([]),
-  downloads: integer("downloads").notNull().default(0),
-  blocked: boolean("blocked").notNull().default(false),
-  blockReason: text("block_reason"),
-  notice: text("notice"),
-  noticeLevel: level("notice_level").notNull().default("info"),
-  createdAt: stamp("created_at").notNull().defaultNow(),
-  updatedAt: stamp("updated_at"),
-  syncedAt: stamp("synced_at"),
-  syncError: text("sync_error"),
+	id: serial("id").primaryKey(),
+	slug: text("slug").notNull().unique(),
+	title: text("title").notNull(),
+	summary: text("summary").notNull(),
+	description: text("description").notNull().default(""),
+	tags: text("tags").array().notNull().default([]),
+	images: text("images").array().notNull().default([]),
+	dependencies: jsonb("dependencies").$type<Dependency[]>().notNull().default([]),
+	repoUrl: text("repo_url").notNull(),
+	authorId: integer("author_id").references(() => users.id, { onDelete: "cascade" }),
+	version: text("version"),
+	ref: text("ref"),
+	files: jsonb("files").$type<PackFile[]>().notNull().default([]),
+	downloads: integer("downloads").notNull().default(0),
+	blocked: boolean("blocked").notNull().default(false),
+	blockReason: text("block_reason"),
+	notice: text("notice"),
+	noticeLevel: level("notice_level").notNull().default("info"),
+	createdAt: stamp("created_at").notNull().defaultNow(),
+	updatedAt: stamp("updated_at"),
+	syncedAt: stamp("synced_at"),
+	syncError: text("sync_error"),
 });
 
 /** Pictures uploaded to Imgur. The delete hash is the only way to take one down again. */
 export const uploads = pgTable("uploads", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
-  extensionId: integer("extension_id").references(() => extensions.id, { onDelete: "set null" }),
-  packId: integer("pack_id").references(() => packs.id, { onDelete: "set null" }),
-  url: text("url").notNull().unique(),
-  deleteHash: text("delete_hash").notNull(),
-  createdAt: stamp("created_at").notNull().defaultNow(),
+	id: serial("id").primaryKey(),
+	userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+	extensionId: integer("extension_id").references(() => extensions.id, { onDelete: "set null" }),
+	packId: integer("pack_id").references(() => packs.id, { onDelete: "set null" }),
+	url: text("url").notNull().unique(),
+	deleteHash: text("delete_hash").notNull(),
+	body: text("body"),
+	createdAt: stamp("created_at").notNull().defaultNow(),
+});
+
+/** Site settings the admins change from the admin pages, such as the Discord webhooks. */
+export const settings = pgTable("settings", {
+	key: text("key").primaryKey(),
+	value: text("value").notNull(),
+	updatedAt: stamp("updated_at").notNull().defaultNow(),
+});
+
+/** DashHub releases whose notes were posted to Discord. */
+export const changelogs = pgTable("changelogs", {
+	tag: text("tag").primaryKey(),
+	sentAt: stamp("sent_at").notNull().defaultNow(),
+	sentBy: integer("sent_by").references(() => users.id, { onDelete: "set null" }),
 });
 
 export type User = typeof users.$inferSelect;

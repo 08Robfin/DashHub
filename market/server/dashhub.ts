@@ -8,29 +8,32 @@ let cache: Info | null = null;
 const HOUR = 60 * 60 * 1000;
 
 async function load(): Promise<Info> {
-  const [breaks, releases] = await Promise.all([
-    fetch(env.breaksUrl, { signal: AbortSignal.timeout(10_000) })
-      .then((r) => (r.ok ? r.json() : { breaks: [] }))
-      .then((j: { breaks?: Break[] }) => (j.breaks ?? []).filter((b) => VERSION.test(b.version)))
-      .catch(() => cache?.breaks ?? []),
-    fetch(`https://api.github.com/repos/${env.dashhubRepo}/releases?per_page=100`, {
-      headers: { "user-agent": "dashhub-market", ...(env.githubToken ? { authorization: `Bearer ${env.githubToken}` } : {}) },
-      signal: AbortSignal.timeout(10_000),
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((list: Release[] | null) => list?.filter((r) => !r.draft && !r.prerelease && VERSION.test(r.tag_name)) ?? null)
-      .catch(() => null),
-  ]);
-  if (!releases) return { breaks, versions: cache?.versions ?? [], assets: cache?.assets ?? [], downloads: cache?.downloads ?? 0, at: Date.now() };
-  releases.sort((a, b) => compare(b.tag_name.replace(/^v/, ""), a.tag_name.replace(/^v/, "")));
-  const assets = (releases[0]?.assets ?? []).map((a) => ({ name: a.name, url: a.browser_download_url, size: a.size }));
-  // The updater fetches latest.json at every check, so only the packages count.
-  const downloads = releases.flatMap((r) => r.assets ?? []).filter((a) => !/\.(json|sig)$/.test(a.name)).reduce((n, a) => n + a.download_count, 0);
-  return { breaks: breaks.sort((a, b) => compare(a.version, b.version)), versions: releases.map((r) => r.tag_name.replace(/^v/, "")), assets, downloads, at: Date.now() };
+	const [breaks, releases] = await Promise.all([
+		fetch(env.breaksUrl, { signal: AbortSignal.timeout(10_000) })
+			.then((r) => (r.ok ? r.json() : { breaks: [] }))
+			.then((j: { breaks?: Break[] }) => (j.breaks ?? []).filter((b) => VERSION.test(b.version)))
+			.catch(() => cache?.breaks ?? []),
+		fetch(`https://api.github.com/repos/${env.dashhubRepo}/releases?per_page=100`, {
+			headers: { "user-agent": "dashhub-market", ...(env.githubToken ? { authorization: `Bearer ${env.githubToken}` } : {}) },
+			signal: AbortSignal.timeout(10_000),
+		})
+			.then((r) => (r.ok ? r.json() : null))
+			.then((list: Release[] | null) => list?.filter((r) => !r.draft && !r.prerelease && VERSION.test(r.tag_name)) ?? null)
+			.catch(() => null),
+	]);
+	if (!releases) return { breaks, versions: cache?.versions ?? [], assets: cache?.assets ?? [], downloads: cache?.downloads ?? 0, at: Date.now() };
+	releases.sort((a, b) => compare(b.tag_name.replace(/^v/, ""), a.tag_name.replace(/^v/, "")));
+	const assets = (releases[0]?.assets ?? []).map((a) => ({ name: a.name, url: a.browser_download_url, size: a.size }));
+	// The updater fetches latest.json at every check, so only the packages count.
+	const downloads = releases
+		.flatMap((r) => r.assets ?? [])
+		.filter((a) => !/\.(json|sig)$/.test(a.name))
+		.reduce((n, a) => n + a.download_count, 0);
+	return { breaks: breaks.sort((a, b) => compare(a.version, b.version)), versions: releases.map((r) => r.tag_name.replace(/^v/, "")), assets, downloads, at: Date.now() };
 }
 
 /** The plugin API breaks, the published DashHub versions newest first, and the installers of the newest one. Refreshed every hour. */
 export async function dashhub() {
-  if (!cache || Date.now() - cache.at > HOUR) cache = await load();
-  return cache;
+	if (!cache || Date.now() - cache.at > HOUR) cache = await load();
+	return cache;
 }

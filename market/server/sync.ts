@@ -6,70 +6,74 @@ import { env } from "./env";
 import { listTags, parseRepo, readManifest, tagDate } from "./repos";
 
 async function setError(ext: Extension, message: string) {
-  await db.update(extensions).set({ syncedAt: new Date(), syncError: message }).where(eq(extensions.id, ext.id));
+	await db.update(extensions).set({ syncedAt: new Date(), syncError: message }).where(eq(extensions.id, ext.id));
 }
 
 /** Reads the repository's tags and records every new one that carries a valid dashhub.json as a release. */
 export async function syncExtension(ext: Extension) {
-  if (ext.builtin) return;
-  const repo = parseRepo(ext.repoUrl);
-  if (!repo) return setError(ext, "The repository link is not a GitHub or GitLab link.");
-  const problems: string[] = [];
-  try {
-    const tags = await listTags(repo);
-    const known = await db.select({ tag: releases.tag }).from(releases).where(eq(releases.extensionId, ext.id));
-    const have = new Set(known.map((k) => k.tag));
-    for (const tag of tags) {
-      if (have.has(tag.name)) continue;
-      const manifest = await readManifest(repo, tag.name, ext.slug);
-      if (typeof manifest === "string") {
-        problems.push(manifest);
-        continue;
-      }
-      await db
-        .insert(releases)
-        .values({
-          extensionId: ext.id,
-          tag: tag.name,
-          version: tag.name.replace(/^v/, ""),
-          dashhub: manifest.dashhub,
-          notes: (tag.notes ?? "").slice(0, 20_000),
-          publishedAt: await tagDate(repo, tag),
-        })
-        .onConflictDoNothing();
-    }
-    const live = tags.map((t) => t.name);
-    await db
-      .delete(releases)
-      .where(and(eq(releases.extensionId, ext.id), live.length ? notInArray(releases.tag, live) : undefined));
-    const [{ last }] = await db.select({ last: max(releases.publishedAt) }).from(releases).where(eq(releases.extensionId, ext.id));
-    await db
-      .update(extensions)
-      .set({ releasedAt: last, syncedAt: new Date(), syncError: problems.length ? problems.slice(0, 10).join("\n") : null })
-      .where(eq(extensions.id, ext.id));
-  } catch (e) {
-    await setError(ext, (e as Error).message);
-  }
+	if (ext.builtin) return;
+	const repo = parseRepo(ext.repoUrl);
+	if (!repo) return setError(ext, "The repository link is not a GitHub or GitLab link.");
+	const problems: string[] = [];
+	try {
+		const tags = await listTags(repo);
+		const known = await db.select({ tag: releases.tag }).from(releases).where(eq(releases.extensionId, ext.id));
+		const have = new Set(known.map((k) => k.tag));
+		for (const tag of tags) {
+			if (have.has(tag.name)) continue;
+			const manifest = await readManifest(repo, tag.name, ext.slug);
+			if (typeof manifest === "string") {
+				problems.push(manifest);
+				continue;
+			}
+			await db
+				.insert(releases)
+				.values({
+					extensionId: ext.id,
+					tag: tag.name,
+					version: tag.name.replace(/^v/, ""),
+					dashhub: manifest.dashhub,
+					notes: (tag.notes ?? "").slice(0, 20_000),
+					publishedAt: await tagDate(repo, tag),
+				})
+				.onConflictDoNothing();
+		}
+		const live = tags.map((t) => t.name);
+		await db.delete(releases).where(and(eq(releases.extensionId, ext.id), live.length ? notInArray(releases.tag, live) : undefined));
+		const [{ last }] = await db
+			.select({ last: max(releases.publishedAt) })
+			.from(releases)
+			.where(eq(releases.extensionId, ext.id));
+		await db
+			.update(extensions)
+			.set({ releasedAt: last, syncedAt: new Date(), syncError: problems.length ? problems.slice(0, 10).join("\n") : null })
+			.where(eq(extensions.id, ext.id));
+	} catch (e) {
+		await setError(ext, (e as Error).message);
+	}
 }
 
 let running = false;
 
 /** Syncs every community extension that is waiting for review or published, then every shared profile, one after the other. */
 export async function syncAll() {
-  if (running) return;
-  running = true;
-  try {
-    const list = await db.select().from(extensions).where(and(eq(extensions.builtin, false), inArray(extensions.status, ["pending", "changes", "published"])));
-    for (const ext of list) await syncExtension(ext);
-    for (const pack of await db.select().from(packs)) await syncPack(pack);
-    await cleanUploads();
-  } finally {
-    running = false;
-  }
+	if (running) return;
+	running = true;
+	try {
+		const list = await db
+			.select()
+			.from(extensions)
+			.where(and(eq(extensions.builtin, false), inArray(extensions.status, ["pending", "changes", "published"])));
+		for (const ext of list) await syncExtension(ext);
+		for (const pack of await db.select().from(packs)) await syncPack(pack);
+		await cleanUploads();
+	} finally {
+		running = false;
+	}
 }
 
 export function startSync() {
-  const every = env.syncMinutes * 60_000;
-  setTimeout(() => void syncAll().catch(console.error), 15_000);
-  setInterval(() => void syncAll().catch(console.error), every).unref();
+	const every = env.syncMinutes * 60_000;
+	setTimeout(() => void syncAll().catch(console.error), 15_000);
+	setInterval(() => void syncAll().catch(console.error), every).unref();
 }
