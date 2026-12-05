@@ -81,6 +81,7 @@ def _profiles(cfg):
             apps = profile.get(key)
             profile[key] = [str(a).strip().lower()[:120] for a in apps if str(a).strip()][:20] if isinstance(apps, list) else []
         profile["anyFullscreen"] = profile.get("anyFullscreen") is True
+        profile["immersive"] = profile.get("immersive") is True
         profile["trigger"] = profile_trigger(profile)
 
 

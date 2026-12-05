@@ -27,6 +27,8 @@
   "profiles.any_fullscreen_hint": "Pratique pour les jeux. Revient au profil précédent quand l’application quitte le plein écran ou se ferme.",
   "profiles.apps_left_out": "Applis exclues",
   "profiles.apps_left_out_hint": "Le plein écran de ces applis ne bascule pas sur ce profil. Ajoutez-y un navigateur ou un lecteur vidéo, par exemple.",
+  "profiles.hide_navigation": "Masquer la navigation",
+  "profiles.hide_navigation_hint": "Les pages occupent tout l’écran. Un petit bouton en haut à droite fait revenir la navigation.",
   "profiles.import_name": "Importer {name}",
   "profiles.n_pages_n_items": "{pages} pages, {items} éléments",
   "profiles.older_deck_file": "ancien fichier de deck",

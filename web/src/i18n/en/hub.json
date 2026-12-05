@@ -138,6 +138,7 @@
   "hub.following_switches_when_you_bring": "This screen follows the switch mode set for each profile. It waits while you're using the screen or an agent needs your attention.",
   "hub.each_screen_keeps_its_own": "Choose the profile to show on this screen.",
   "hub.profile_name": "Profile: {name}",
+  "hub.show_navigation": "Show navigation",
   "hub.text_n": "Text {n}",
   "hub.remove_text_n": "Remove text {n}",
   "hub.add_a_text": "Add a text (up to 4)",

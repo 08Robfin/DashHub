@@ -178,6 +178,44 @@ button {
   color: var(--accent-hi);
 }
 
+.deck.immersive {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.deck.immersive .rail {
+  display: none;
+}
+
+.nav-show {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 14;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--shell) 82%, transparent);
+  color: var(--text-2);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+  transition: transform 120ms var(--ease);
+}
+
+.nav-show:active {
+  transform: scale(0.94);
+}
+
+.nav-show-off {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-hi);
+}
+
 .pages {
   position: relative;
   overflow: hidden;

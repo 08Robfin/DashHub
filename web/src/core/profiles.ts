@@ -1,5 +1,5 @@
 export type Trigger = "foreground" | "fullscreen" | "launch" | "manual";
-export type Profile = { id: string; name: string; icon: string; pages: string[]; defaultPage?: string; apps: string[]; trigger?: Trigger; anyFullscreen?: boolean; exclude?: string[] };
+export type Profile = { id: string; name: string; icon: string; pages: string[]; defaultPage?: string; apps: string[]; trigger?: Trigger; anyFullscreen?: boolean; exclude?: string[]; immersive?: boolean };
 export type Foreground = { app: string; fullscreen?: boolean };
 type Activity = Foreground & { started: string[] };
 
@@ -58,6 +58,8 @@ export function activeProfile(profiles: Profile[], choice: Choice, fallback?: st
   if (choice.active === null && choice.manual) return null;
   return profiles.some((p) => p.id === choice.active) ? choice.active : fallback ?? null;
 }
+
+export const hidesNav = (profile: Profile | undefined, shownFor: string | null) => !!profile?.immersive && shownFor !== profile.id;
 
 export function pagesOf<T extends { id: string }>(pages: T[], profiles: Profile[], active: string | null): T[] {
   const profile = active ? profiles.find((p) => p.id === active) : undefined;

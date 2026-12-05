@@ -125,6 +125,13 @@ function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) 
           <span class="hint">{t("profiles.apps_left_out_hint")}</span>
         </>}
       </section>}
+      <section>
+        <div class="field inline">
+          <span class="label">{t("profiles.hide_navigation")}</span>
+          <Switch checked={!!p.immersive} label={t("profiles.hide_navigation")} onChange={(immersive) => onChange({ ...p, immersive })} />
+        </div>
+        <span class="hint">{t("profiles.hide_navigation_hint")}</span>
+      </section>
     </div>
   );
 }

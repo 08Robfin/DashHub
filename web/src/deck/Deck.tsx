@@ -7,7 +7,7 @@ import { resolve, test } from "../core/logic";
 import { TEXT_SIZES, widgetFor } from "../core/registry";
 import { Approval } from "../widgets/Approval";
 import { LinkLayer } from "./Link";
-import { activeProfile, follow, pick } from "../core/profiles";
+import { activeProfile, follow, hidesNav, pick } from "../core/profiles";
 import {
   access, ambient, banner, pinnedPages, closeSheet, effectiveProfile, enabledPlugins, openProfile, openSheet, profileChoice, say, shownPages, deck, editing, goToPage, online, pageIndex, sheet, state, toast,
   type Deck as DeckConfig, type Page, type Widget,
@@ -323,15 +323,19 @@ export function Deck() {
   useFollow();
   useUpdatesBanner();
   const [intro, setIntro] = useState(true);
+  const [navFor, setNavFor] = useState<string | null>(null);
+  const profileId = effectiveProfile.value;
   useEffect(() => {
     const id = setTimeout(() => setIntro(false), INTRO_MS);
     return () => clearTimeout(id);
   }, []);
+  useEffect(() => setNavFor((shown) => (shown === profileId ? shown : null)), [profileId]);
   if (!d || intro) return <Boot text={t("hub.connecting_to_pc")} />;
 
   const pages = shownPages.value;
   const count = pages.length;
-  const profile = d.profiles?.find((p) => p.id === effectiveProfile.value);
+  const profile = d.profiles?.find((p) => p.id === profileId);
+  const immersive = !editing.value && hidesNav(profile, navFor);
   const index = Math.min(pageIndex.value, count - 1);
   const shift = (dx: number, animate: boolean) => {
     const el = track.current;
@@ -341,8 +345,15 @@ export function Deck() {
   };
 
   return (
-    <div class="deck deck-enter">
-      <nav class="rail" aria-label={t("editor.pages")}>
+    <div class={`deck deck-enter${immersive ? " immersive" : ""}`}>
+      {immersive && (
+        <button type="button" class="nav-show" data-noswipe aria-label={t("hub.show_navigation")} title={t("hub.show_navigation")}
+          onClick={() => setNavFor(profile!.id)}>
+          <Icon name="menu" size={20} />
+          {!online.value && <span class="nav-show-off" />}
+        </button>
+      )}
+      <nav class="rail" aria-label={t("editor.pages")} hidden={immersive}>
         {(d.profiles?.length ?? 0) > 0 && !pinnedPages.length && (
           <button type="button" class={`rail-btn rail-profile${profileChoice.value.locked ? " locked" : ""}`}
             aria-label={t("hub.profile_name", { name: profile?.name ?? t("hub.all_pages") })} title={profile?.name ?? t("hub.all_pages")}
@@ -407,6 +418,7 @@ export function Deck() {
         </div>
       </main>
       <SheetLayer />
+      <KeyboardLayer />
       <Banner />
       <div class={`toast${toast.value ? " show" : ""}`} role="status">{toast.value}</div>
       <div class={`dim${dim && d.idle.wake_only ? " on" : ""}`} style={{ opacity: dim ? 1 - (d.idle.level ?? 0.2) : 0 }} />
@@ -414,4 +426,3 @@ export function Deck() {
     </div>
   );
 }
-      <KeyboardLayer />

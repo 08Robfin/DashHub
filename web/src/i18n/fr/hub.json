@@ -138,6 +138,7 @@
   "hub.following_switches_when_you_bring": "Cet écran suit le mode de bascule de chaque profil. Il attend si tu utilises l’écran ou si un agent a besoin de ton attention.",
   "hub.each_screen_keeps_its_own": "Choisis le profil à afficher sur cet écran.",
   "hub.profile_name": "Profil : {name}",
+  "hub.show_navigation": "Afficher la navigation",
   "hub.text_n": "Texte {n}",
   "hub.remove_text_n": "Retirer le texte {n}",
   "hub.add_a_text": "Ajouter un texte (4 au maximum)",

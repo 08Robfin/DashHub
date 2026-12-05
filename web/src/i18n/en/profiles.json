@@ -27,6 +27,8 @@
   "profiles.any_fullscreen_hint": "Handy for games. Return to the previous profile when the app exits fullscreen or closes.",
   "profiles.apps_left_out": "Apps left out",
   "profiles.apps_left_out_hint": "Going fullscreen in these apps doesn't switch to this profile. Add your browser or video player here.",
+  "profiles.hide_navigation": "Hide the navigation",
+  "profiles.hide_navigation_hint": "Pages use the whole screen. A small button in the top right corner brings the navigation back.",
   "profiles.import_name": "Import {name}",
   "profiles.n_pages_n_items": "{pages} pages, {items} items",
   "profiles.older_deck_file": "older deck file",

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { activeProfile, follow, landingPage, pagesOf, pick, restoreChoice, START } from "../src/core/profiles.ts";
+import { activeProfile, follow, hidesNav, landingPage, pagesOf, pick, restoreChoice, START } from "../src/core/profiles.ts";
 
 const profiles = [
   { id: "stream", name: "Stream", icon: "video", pages: ["p2"], apps: ["obs64.exe"] },
@@ -69,3 +69,10 @@ assert.equal(landingPage(home.filter((p) => p.id !== "obs"), shared, "code"), 0)
 assert.equal(landingPage(home.slice(0, 2), [{ ...profiles[0], pages: ["gone", "obs"] }], "stream"), 1);
 assert.equal(landingPage(home, shared, null), 0);
 console.log("profiles: ok");
+
+const cockpit = { ...fullscreen, id: "cockpit", immersive: true };
+assert.equal(hidesNav(cockpit, null), true);
+assert.equal(hidesNav(cockpit, "cockpit"), false, "the screen asked for the navigation back while this profile is on");
+assert.equal(hidesNav(cockpit, "other"), true);
+assert.equal(hidesNav(profiles[0], null), false);
+assert.equal(hidesNav(undefined, null), false);
