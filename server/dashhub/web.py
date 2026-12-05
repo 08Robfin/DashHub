@@ -1009,6 +1009,11 @@ async def admin_run(req):
     return web.json_response(await _host(req).run((await req.json()).get("actions", [])))
 
 
+@routes.get("/api/admin/automation-choices")
+async def automation_choices(req):
+    return web.json_response([{"value": a["id"], "label": a.get("name") or a["id"], "icon": "bolt"} for a in _host(req).deck.get("automations", [])])
+
+
 @routes.post("/api/admin/automation/{aid}/run")
 async def automation_run(req):
     auto = req.app["automations"].find(req.match_info["aid"])
@@ -1195,7 +1200,7 @@ def make_app(settings, managed=False):
 
     app["updates"] = Updates(managed, lambda version: app["host"].notify(
         "DashHub", i18n.t("core.dashhub_version_is_ready", version=version), i18n.t("core.restart_dashhub_to_install_it")))
-    app["automations"] = Automations(app["host"])
+    app["automations"] = app["host"].automations = Automations(app["host"])
     app["casts"] = _keepers(app)
     app["stop"] = asyncio.Event()
     app["exit"] = None

@@ -1,9 +1,12 @@
 import json
+import time
 
-from dashhub.api import Plugin, action, field
+from dashhub.api import Plugin, action, button, field
 from dashhub.logic import render, resolve
 
 METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
+SHOWN = [("GET", "download", "http.get_request"), ("POST", "send", "http.post_request"), ("PUT", "upload", "http.put_request"),
+         ("DELETE", "trash", "http.delete_request")]
 KEEP_TEXT = 10_000
 KEEP_JSON = 200_000
 
@@ -15,6 +18,8 @@ class Http(Plugin):
     name = "http.http"
     icon = "globe"
     description = "http.sends_http_requests_keeps_the_response"
+    # Plain buttons with one request each, so the requests show up in the library instead of hiding in a button's action list.
+    presets = [button(label, icon, "http.request", method=method, url="", name="response") for method, icon, label in SHOWN]
 
     async def start(self):
         self.values = {}
@@ -48,7 +53,8 @@ class Http(Plugin):
                           "json": data if len(text) <= KEEP_JSON else None, "value": value})
 
     def _keep(self, name, response):
-        self.values[name] = response
+        # at changes on every answer, so an automation watching http.<name>.at runs even when the answer is the same as last time.
+        self.values[name] = {**response, "at": time.time()}
         self.publish(dict(self.values))
 
     @action("request", "http.send_a_request", icon="globe", fields=[

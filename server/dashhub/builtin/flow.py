@@ -93,3 +93,14 @@ class Flow(Plugin):
         if not found:
             raise ValueError(i18n.t("core.this_sequence_no_longer_exists"))
         return await self.host.run(found["actions"])
+
+    # Starts it as its own trigger would, without waiting: its Only if and cooldown apply, and an automation that is already running is left alone, so two automations starting each other can't loop.
+    @action("automation", "core.run_an_automation", icon="bolt", fields=[
+        field("automation", "core.automation", kind="remote", url="/api/admin/automation-choices"),
+    ])
+    def automation(self, automation=""):
+        autos = getattr(self.host, "automations", None)
+        found = autos and autos.find(automation)
+        if not found:
+            raise ValueError(i18n.t("core.this_automation_no_longer_exists"))
+        autos.launch(found)

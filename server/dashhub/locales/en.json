@@ -207,6 +207,8 @@
   "core.imported_profile": "Imported profile",
   "core.run_a_sequence": "Run a sequence",
   "core.this_sequence_no_longer_exists": "This sequence no longer exists.",
+  "core.run_an_automation": "Run an automation",
+  "core.this_automation_no_longer_exists": "This automation no longer exists.",
   "core.computer": "Computer",
   "core.show_a_notification_on_the_hub": "Show a notification on the hub",
   "core.title": "Title",
