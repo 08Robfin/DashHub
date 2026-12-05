@@ -8,7 +8,7 @@ import { renderMarkdown } from "../../../server/markdown";
 import { syncPack } from "../../../server/packs";
 import { Gallery } from "../../components/Gallery";
 import { Icon } from "../../components/Icon";
-import { count, date, seo } from "../../seo";
+import { count, crumbs, date, seo } from "../../seo";
 import type { Route } from "./+types/profile";
 
 async function find(slug: string) {
@@ -55,14 +55,57 @@ export async function action({ params, request }: Route.ActionArgs) {
 
 export function meta({ loaderData: d }: Route.MetaArgs) {
 	if (!d) return [{ title: "Profile not found" }];
-	return seo({
-		title: `${d.pack.title}, a DashHub profile`,
-		description: d.pack.summary,
-		origin: d.origin,
-		path: `/profiles/${d.pack.slug}`,
-		image: d.pack.images[0],
-		noindex: d.pack.blocked,
-	});
+	const path = `/profiles/${d.pack.slug}`;
+	return [
+		...seo({
+			title: `${d.pack.title}, a DashHub profile`,
+			description: d.pack.summary,
+			origin: d.origin,
+			path,
+			image: d.pack.images[0],
+			noindex: d.pack.blocked,
+			jsonLd: [
+				{
+					"@context": "https://schema.org",
+					"@type": "CreativeWork",
+					name: d.pack.title,
+					description: d.pack.summary,
+					url: d.origin + path,
+					encodingFormat: "application/json",
+					isAccessibleForFree: true,
+					keywords: d.pack.tags.join(", "),
+					...(d.pack.images[0] ? { image: d.pack.images[0] } : {}),
+					...(d.pack.version ? { version: d.pack.version } : {}),
+					dateCreated: new Date(d.pack.createdAt).toISOString(),
+					author: d.author?.username ? { "@type": "Person", name: d.author.username, url: `${d.origin}/u/${d.author.username}` } : undefined,
+					isBasedOn: d.pack.repoUrl,
+					isPartOf: { "@type": "SoftwareApplication", name: "DashHub", url: d.origin },
+					associatedMedia: d.files.map((f) => ({
+						"@type": "MediaObject",
+						name: f.name,
+						encodingFormat: "application/json",
+						contentUrl: `${d.origin}${path}/download?file=${encodeURIComponent(f.path)}`,
+					})),
+				},
+				{
+					"@context": "https://schema.org",
+					"@type": "HowTo",
+					name: `Import ${d.pack.title} in DashHub`,
+					step: [
+						{ "@type": "HowToStep", name: "Download the profile", text: "On this page, press Download next to the profile you want. You get a .json file." },
+						{ "@type": "HowToStep", name: "Import it", text: "In the DashHub editor, open the Profiles panel, choose Import and pick the file." },
+						{ "@type": "HowToStep", name: "Check what it runs", text: "DashHub shows what the profile runs before it adds anything. Install the extensions it needs." },
+					],
+				},
+				crumbs(d.origin, [
+					["DashHub", "/"],
+					["Profiles", "/profiles"],
+					[d.pack.title, path],
+				]),
+			],
+		}),
+		{ tagName: "link", rel: "alternate", type: "text/markdown", href: `${d.origin}${path}/readme.md` },
+	];
 }
 
 export default function PackPage({ loaderData: d }: Route.ComponentProps) {

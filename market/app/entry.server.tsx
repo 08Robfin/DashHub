@@ -8,6 +8,7 @@ import type { EntryContext, HandleErrorFunction } from "react-router";
 import { ServerRouter } from "react-router";
 import { env } from "../server/env";
 import { init } from "../server/init";
+import { markdownFor } from "../server/seo";
 import { NonceContext } from "./nonce";
 
 export const streamTimeout = 5_000;
@@ -68,6 +69,9 @@ export default async function handleRequest(request: Request, status: number, he
 	const nonce = randomBytes(16).toString("base64");
 	securityHeaders(headers, nonce);
 	if (request.method.toUpperCase() === "HEAD") return new Response(null, { status, headers });
+	headers.append("Vary", "Accept");
+	const md = status === 200 && (await markdownFor(request));
+	if (md) return md;
 
 	return new Promise((resolve, reject) => {
 		let shellRendered = false;

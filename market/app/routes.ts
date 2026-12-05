@@ -18,11 +18,13 @@ export default [
 	route("profiles/:slug", "routes/profiles/profile.tsx"),
 	route("profiles/:slug/edit", "routes/profiles/edit.tsx"),
 	route("profiles/:slug/download", "routes/profiles/download.ts"),
+	route("profiles/:slug/readme.md", "routes/profiles/readme.ts"),
 
 	// Docs
 	route("docs", "routes/docs/index.tsx"),
 	route("docs/faq", "routes/docs/faq.tsx"),
 	route("docs/discord", "routes/docs/discord.tsx"),
+	route("docs/guide.md", "routes/docs/guide.ts"),
 	route("faq", "routes/docs/faq-moved.ts"),
 	route("publishing", "routes/docs/publishing.tsx"),
 

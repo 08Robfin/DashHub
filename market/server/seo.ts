@@ -1,17 +1,35 @@
+import { and, desc, eq } from "drizzle-orm";
 import { CATEGORIES, categoryName, getExtension, listCards, listReleases } from "./catalog";
+import type { Dependency } from "../app/dependencies";
+import { db, packs, users } from "./db";
 import { env } from "./env";
+import guideText from "./guide.md?raw";
+
+export const guide = () => guideText.replaceAll("ORIGIN", env.publicUrl);
+
+const needs = (deps: Dependency[]) =>
+	deps.map((x) => (x.kind === "extension" ? `the ${x.slug} extension (${env.publicUrl}/extensions/${x.slug})` : `${x.name} (${x.url})`)).join(", ");
+
+const listPacks = () =>
+	db
+		.select({ slug: packs.slug, title: packs.title, summary: packs.summary, tags: packs.tags, downloads: packs.downloads, updatedAt: packs.updatedAt, createdAt: packs.createdAt })
+		.from(packs)
+		.where(eq(packs.blocked, false))
+		.orderBy(desc(packs.downloads))
+		.limit(5000);
 
 const text = (body: string, type = "text/plain") => new Response(body, { headers: { "content-type": `${type}; charset=utf-8`, "cache-control": "public, max-age=3600" } });
 
-const STATIC = ["/", "/extensions", "/download", "/docs", "/docs/faq", "/docs/discord", "/publishing", "/terms", "/privacy"];
+const STATIC = ["/", "/extensions", "/profiles", "/download", "/docs", "/docs/faq", "/docs/discord", "/publishing", "/terms", "/privacy"];
 
 export async function sitemap() {
-	const { items } = await listCards({ size: 5000, sort: "updated" });
+	const [{ items }, shared] = await Promise.all([listCards({ size: 5000, sort: "updated" }), listPacks()]);
 	const url = (loc: string, lastmod?: Date | null) => `<url><loc>${env.publicUrl}${loc}</loc>${lastmod ? `<lastmod>${lastmod.toISOString().slice(0, 10)}</lastmod>` : ""}</url>`;
 	const body = [
 		...STATIC.map((p) => url(p)),
 		...CATEGORIES.map((c) => url(`/extensions?category=${c.id}`.replace("&", "&amp;"))),
 		...items.map((e) => url(`/extensions/${e.slug}`, e.releasedAt ?? e.publishedAt)),
+		...shared.map((p) => url(`/profiles/${p.slug}`, p.updatedAt ?? p.createdAt)),
 	].join("");
 	return text(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</urlset>`, "application/xml");
 }
@@ -47,8 +65,8 @@ export const robots = () =>
 
 const ABOUT = `DashHub turns a Google Nest Hub, a tablet or any screen with a browser into a touch control deck for a PC: keys, sliders and widgets for OBS, Twitch, Spotify, Discord, Home Assistant, Philips Hue, SteelSeries Sonar and AI coding agents. It is free and open source, runs on Windows, Linux and macOS, and stays on the local network. Extensions add new keys, widgets and integrations. Each one is a Python plugin, installed from the DashHub editor in one click.`;
 
-export async function llms(full: boolean) {
-	const { items } = await listCards({ size: 5000, sort: "downloads" });
+export async function llms(full: boolean, type = "text/plain") {
+	const [{ items }, shared] = await Promise.all([listCards({ size: 5000, sort: "downloads" }), listPacks()]);
 	const o = env.publicUrl;
 	const lines = [
 		"# DashHub",
@@ -57,11 +75,15 @@ export async function llms(full: boolean) {
 		"",
 		"## Pages",
 		"",
+		`- [How-to guide](${o}/docs/guide.md): install DashHub, install an extension, import a profile, then write, publish and share your own, in Markdown`,
 		`- [Overview](${o}/): what DashHub is, the screens it runs on, how to install it`,
+		`- [Download](${o}/download): installers for Windows, Linux and macOS`,
 		`- [Extensions](${o}/extensions): every extension, searchable by app or feature`,
+		`- [Profiles](${o}/profiles): ready-made layouts people share, to import in DashHub`,
 		`- [FAQ](${o}/docs/faq): screens that work, antivirus warnings, privacy, and what each version (Windows, Linux, macOS) can do`,
 		`- [Link Discord](${o}/docs/discord): create the Discord app DashHub needs, step by step`,
 		`- [Publishing guide](${o}/publishing): how to write and publish an extension (dashhub.json, git tags, review)`,
+		`- [Share a profile](${o}/profiles/submit): list the profiles you exported, from a public repository`,
 		`- [Source code](https://github.com/alexistb2904/DashHub): the app, the plugin API and its documentation`,
 		`- [Extensions API](${o}/api/v1/extensions): JSON list of published extensions`,
 		"",
@@ -77,7 +99,13 @@ export async function llms(full: boolean) {
 			if (e.tags.length) lines.push(`  - Tags: ${e.tags.join(", ")}`);
 		}
 	}
-	return text(lines.join("\n") + "\n");
+	lines.push("", "## Profiles", "");
+	for (const p of shared) {
+		lines.push(`- [${p.title}](${o}/profiles/${p.slug}${full ? "" : "/readme.md"}): ${p.summary}`);
+		if (full) lines.push(`  - ${p.downloads} downloads.${p.tags.length ? ` Tags: ${p.tags.join(", ")}` : ""}`);
+	}
+	if (full) lines.push("", guide());
+	return text(lines.join("\n") + "\n", type);
 }
 
 export async function extensionMarkdown(slug: string) {
@@ -103,8 +131,14 @@ export async function extensionMarkdown(slug: string) {
 			: [
 					`- Install: open ${env.publicUrl}/extensions/${ext.slug} and press Install, or in the DashHub editor open Extensions, Get from the marketplace, and type ${ext.slug}.`,
 				]),
+		...(ext.dependencies.length ? [`- Needs: ${needs(ext.dependencies)}`] : []),
+		`- How to install, write and publish extensions: ${env.publicUrl}/docs/guide.md`,
 		"",
 		ext.description || ext.summary,
+		"",
+		"## Make your own",
+		"",
+		`To write an extension, copy the template at https://github.com/alexistb2904/DashHub/tree/main/plugins/_template and follow https://github.com/alexistb2904/DashHub/blob/main/docs/PLUGINS.md. To publish it, put it in a public GitHub or GitLab repository with a dashhub.json, push a version tag such as v1.0.0, and submit it once at ${env.publicUrl}/submit. Every step: ${env.publicUrl}/docs/guide.md`,
 		"",
 	];
 	if (rels.length) {
@@ -113,4 +147,65 @@ export async function extensionMarkdown(slug: string) {
 			out.push(`### ${r.version} (${r.publishedAt.toISOString().slice(0, 10)}, for DashHub ${r.dashhub})`, "", r.notes || "No release notes.", "");
 	}
 	return text(out.join("\n"), "text/markdown");
+}
+
+export async function packMarkdown(slug: string) {
+	const [row] = await db
+		.select({ pack: packs, author: users.username })
+		.from(packs)
+		.leftJoin(users, eq(users.id, packs.authorId))
+		.where(and(eq(packs.slug, slug), eq(packs.blocked, false)));
+	if (!row) return null;
+	const { pack } = row;
+	const o = env.publicUrl;
+	const out = [
+		`# ${pack.title}`,
+		"",
+		`> ${pack.summary}`,
+		"",
+		`- Page: ${o}/profiles/${pack.slug}`,
+		"- Kind: a DashHub profile, a ready-made layout of pages, keys and widgets",
+		`- Author: ${row.author ?? "unknown"}`,
+		`- Source: ${pack.repoUrl}`,
+		...(pack.version ? [`- Version: ${pack.version}`] : []),
+		`- Downloads: ${pack.downloads}`,
+		...(pack.tags.length ? [`- Tags: ${pack.tags.join(", ")}`] : []),
+		...(pack.dependencies.length ? [`- Needs: ${needs(pack.dependencies)}`] : []),
+		"- Install: download a file below, then in the DashHub editor open the Profiles panel, choose Import and pick the file. DashHub shows what it runs before it adds anything.",
+		`- How to import and share profiles: ${o}/docs/guide.md`,
+		"",
+		"## Files",
+		"",
+		...pack.files.map(
+			(f) =>
+				`- ${f.name}: ${f.pages} ${f.pages === 1 ? "page" : "pages"}, ${f.widgets} keys and widgets. Download: ${o}/profiles/${pack.slug}/download?file=${encodeURIComponent(f.path)}${f.requires.length ? `. Uses the extensions ${f.requires.join(", ")}` : ""}`
+		),
+		"",
+		pack.description || pack.summary,
+		"",
+		"## Share your own",
+		"",
+		`In the DashHub editor, open the Profiles panel and choose Export. Push the .json file to a public GitHub or GitLab repository, then submit the repository at ${o}/profiles/submit. It goes live right away, with no review. Every step: ${o}/docs/guide.md`,
+		"",
+	];
+	return text(out.join("\n"), "text/markdown");
+}
+
+/** The Markdown version of a page, for AI agents that ask for it with Accept: text/markdown. Browsers never do. */
+export async function markdownFor(request: Request) {
+	if (request.method !== "GET" || !request.headers.get("accept")?.includes("text/markdown")) return null;
+	const { pathname } = new URL(request.url);
+	const [, kind, slug] = pathname.match(/^\/(extensions|profiles)\/([^/]+)\/?$/) ?? [];
+	const res =
+		kind === "extensions"
+			? await extensionMarkdown(slug)
+			: kind === "profiles"
+				? await packMarkdown(slug)
+				: ["/", "/extensions", "/profiles"].includes(pathname)
+					? await llms(false, "text/markdown")
+					: ["/docs", "/publishing"].includes(pathname)
+						? text(guide(), "text/markdown")
+						: null;
+	res?.headers.set("vary", "Accept");
+	return res;
 }
