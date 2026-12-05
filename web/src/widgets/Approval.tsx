@@ -60,15 +60,18 @@ function ApprovalSheet({ id }: { id: string }) {
   );
 }
 
-function inline(text: string): ComponentChildren[] {
-  return text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).map((part, i) =>
-    part.startsWith("`") && part.endsWith("`") && part.length > 1 ? <code key={i}>{part.slice(1, -1)}</code>
-      : part.startsWith("**") && part.endsWith("**") && part.length > 3 ? <strong key={i}>{part.slice(2, -2)}</strong>
-      : part);
+function inline(text: string, links = false): ComponentChildren[] {
+  return text.split(/(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g).map((part, i) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 1) return <code key={i}>{part.slice(1, -1)}</code>;
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 3) return <strong key={i}>{inline(part.slice(2, -2), links)}</strong>;
+    const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+    if (link) return links ? <a key={i} href={link[2]} target="_blank" rel="noopener noreferrer">{link[1]}</a> : link[1];
+    return part;
+  });
 }
 
 /** Small markdown subset for plans. Builds elements, never HTML, so nothing in the plan can run. */
-export function Markdown({ text }: { text: string }) {
+export function Markdown({ text, links }: { text: string; links?: boolean }) {
   const out: ComponentChildren[] = [];
   const lines = text.replace(/\r/g, "").split("\n");
   for (let i = 0; i < lines.length; i++) {
@@ -78,17 +81,17 @@ export function Markdown({ text }: { text: string }) {
       while (++i < lines.length && !lines[i].startsWith("```")) code.push(lines[i]);
       out.push(<pre key={i} dir="ltr">{code.join("\n")}</pre>);
     } else if (/^#{1,6}\s/.test(line)) {
-      out.push(<p key={i} class="md-h">{inline(line.replace(/^#+\s*/, ""))}</p>);
+      out.push(<p key={i} class={`md-h md-h${line.match(/^#+/)![0].length}`}>{inline(line.replace(/^#+\s*/, ""), links)}</p>);
     } else if (/^\s*([-*+]|\d+[.)])\s/.test(line)) {
       const ordered = /^\s*\d/.test(line);
       const items: ComponentChildren[] = [];
       for (; i < lines.length && /^\s*([-*+]|\d+[.)])\s/.test(lines[i]); i++) {
-        items.push(<li key={i}>{inline(lines[i].replace(/^\s*([-*+]|\d+[.)])\s+/, ""))}</li>);
+        items.push(<li key={i}>{inline(lines[i].replace(/^\s*([-*+]|\d+[.)])\s+/, ""), links)}</li>);
       }
       i--;
       out.push(ordered ? <ol key={i}>{items}</ol> : <ul key={i}>{items}</ul>);
     } else if (line.trim()) {
-      out.push(<p key={i}>{inline(line)}</p>);
+      out.push(<p key={i}>{inline(line, links)}</p>);
     }
   }
   return <div class="md">{out}</div>;

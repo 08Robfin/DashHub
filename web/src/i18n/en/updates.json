@@ -1,6 +1,6 @@
 {
   "updates.title": "Updates",
-  "updates.installed": "Installed version: {version}",
+  "updates.heading": "DashHub {version}",
   "updates.status_unsupported": "Updates aren't available.",
   "updates.status_idle": "Not checked yet.",
   "updates.status_checking": "Looking for a new version…",
@@ -12,7 +12,7 @@
   "updates.status_error": "The update didn't go through. Check your connection and try again.",
   "updates.progress": "{done} of {total}",
   "updates.last_check": "Last checked: {time}",
-  "updates.notes": "What's new",
+  "updates.notes_for": "What's new in {version}",
   "updates.automatic": "Update automatically",
   "updates.admin_password": "Linux will ask for your password to install the package.",
   "updates.check": "Check now",

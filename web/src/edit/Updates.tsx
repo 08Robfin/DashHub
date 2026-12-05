@@ -1,5 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
+import { Icon } from "../core/icons";
+import { Logo } from "../core/logo";
 import { api, say } from "../core/store";
 import { Markdown } from "../widgets/Approval";
 import { Switch } from "./ui";
@@ -85,49 +87,57 @@ export function Updates() {
   const checked = view.checked ? new Date(view.checked * 1000).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" }) : null;
   const admin = view.bundle === "deb" || view.bundle === "rpm";
 
+  const offer = view.status === "available" || view.status === "ready";
+  const status = view.supported ? t(STATUS[view.status] ?? STATUS.error, { version }) : t(REASON[view.reason] ?? STATUS.unsupported);
+  const tone = offer ? " offer" : view.status === "error" ? " fail" : "";
+
   return (
-    <div class="fields conn">
-      <div class="field">
-        <span>{t("updates.installed", { version: view.current || "—" })}</span>
-        {!view.supported
-          ? <span class="hint">{t(REASON[view.reason] ?? STATUS.unsupported)}</span>
-          : <>
-              <span role="status">{t(STATUS[view.status] ?? STATUS.error, { version })}</span>
-              {view.status === "downloading" && total > 0 && (
-                <>
-                  <progress max={total} value={done} aria-label={t("updates.status_downloading", { version })} />
-                  <span class="hint">{t("updates.progress", { done: size(done), total: size(total) })}</span>
-                </>
-              )}
-              {view.error && <span class="hint warn">{view.error}</span>}
-              {checked && <span class="hint">{t("updates.last_check", { time: checked })}</span>}
-            </>}
-      </div>
-      {view.supported && (
-        <>
-          {view.notes && (view.status === "available" || view.status === "ready") && (
-            <details class="field">
-              <summary>{t("updates.notes")}</summary>
-              <Markdown text={view.notes} />
-            </details>
-          )}
-          <div class="field inline">
-            <span class="label">{t("updates.automatic")}</span>
-            <Switch checked={!!view.automatic} label={t("updates.automatic")} disabled={sending}
-              onChange={(value) => void act({ action: "automatic", value })} />
-          </div>
-          {admin && (view.status === "available" || view.status === "ready") && <span class="hint">{t("updates.admin_password")}</span>}
-          <div class="row end">
+    <div class="upd">
+      <header class="upd-head">
+        <Logo size={48} busy={busy && view.status !== "installing"} />
+        <div class="upd-title">
+          <h4>{t("updates.heading", { version: view.current || "—" })}</h4>
+          <p class={`upd-status${tone}`} role="status">{status}</p>
+          {view.supported && checked && view.status !== "checking" && <p class="hint">{t("updates.last_check", { time: checked })}</p>}
+        </div>
+        {view.supported && (
+          <div class="upd-actions">
             {view.status !== "ready" && (
-              <button type="button" class="btn" disabled={busy} onClick={() => void act({ action: "check" })}>{t("updates.check")}</button>
+              <button type="button" class={offer ? "btn ghost" : "btn"} disabled={busy} onClick={() => void act({ action: "check" })}>
+                <Icon name="refresh" size={16} />{t("updates.check")}
+              </button>
             )}
-            {(view.status === "available" || view.status === "ready") && (
+            {offer && (
               <button type="button" class="btn primary" disabled={busy} onClick={() => void act({ action: "install" })}>
-                {view.status === "ready" ? t("updates.restart") : t("updates.update_now")}
+                <Icon name="download" size={16} />{view.status === "ready" ? t("updates.restart") : t("updates.update_now")}
               </button>
             )}
           </div>
-        </>
+        )}
+      </header>
+      {view.status === "downloading" && total > 0 && (
+        <div class="upd-progress">
+          <div class="upd-bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}
+            aria-label={t("updates.status_downloading", { version })}>
+            <span style={{ width: `${(done / total) * 100}%` }} />
+          </div>
+          <span class="hint">{t("updates.progress", { done: size(done), total: size(total) })}</span>
+        </div>
+      )}
+      {view.error && <p class="hint warn" role="alert">{view.error}</p>}
+      {admin && offer && <p class="hint">{t("updates.admin_password")}</p>}
+      {view.supported && view.notes && (offer || view.status === "downloading") && (
+        <section class="upd-notes" aria-labelledby="upd-notes-title">
+          <h4 id="upd-notes-title">{t("updates.notes_for", { version })}</h4>
+          <Markdown text={view.notes} links />
+        </section>
+      )}
+      {view.supported && (
+        <div class="field inline upd-auto">
+          <span class="label">{t("updates.automatic")}</span>
+          <Switch checked={!!view.automatic} label={t("updates.automatic")} disabled={sending}
+            onChange={(value) => void act({ action: "automatic", value })} />
+        </div>
       )}
     </div>
   );

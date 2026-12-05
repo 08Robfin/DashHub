@@ -1,6 +1,6 @@
 {
   "updates.title": "Mises à jour",
-  "updates.installed": "Version installée: {version}",
+  "updates.heading": "DashHub {version}",
   "updates.status_unsupported": "Les mises à jour ne sont pas disponibles.",
   "updates.status_idle": "Pas encore vérifié.",
   "updates.status_checking": "Recherche d'une nouvelle version…",
@@ -12,7 +12,7 @@
   "updates.status_error": "La mise à jour n'a pas abouti. Vérifie la connexion et réessaie.",
   "updates.progress": "{done} sur {total}",
   "updates.last_check": "Dernière recherche: {time}",
-  "updates.notes": "Nouveautés",
+  "updates.notes_for": "Nouveautés de la version {version}",
   "updates.automatic": "Mettre à jour automatiquement",
   "updates.admin_password": "Linux demandera ton mot de passe pour installer le paquet.",
   "updates.check": "Rechercher",
