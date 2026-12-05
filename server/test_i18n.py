@@ -66,8 +66,9 @@ for files, known in scopes:
                 elif re.search(r"[À-ÿ]|[A-Za-z]\s+[A-Za-z]", s) and not s.startswith(("http", "{")):
                     errors.append(f"{f.relative_to(ROOT)}: text instead of a key in t(): {s!r}")
 
+dynamic = tuple(set(re.findall(r"`([a-z]+\.[a-z0-9_]+_)\$\{", sources)))
 for ref, keys in catalogs.items():
-    for k in sorted(k for k in keys if not re.search(f"[\"'`]{re.escape(k)}[\"'`]", sources)):
+    for k in sorted(k for k in keys if not k.startswith(dynamic) and not re.search(f"[\"'`]{re.escape(k)}[\"'`]", sources)):
         errors.append(f"{ref.relative_to(ROOT)}: {k} is never used")
 
 print("\n".join(errors) or f"ok: {sum(len(k) for k in catalogs.values())} keys")

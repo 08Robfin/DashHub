@@ -43,7 +43,7 @@ async def plugin():
     await p.start()
     s = host.state["habits"]
     assert [h["label"] for h in s["list"]] == ["Water", "walk"]
-    assert len(s["calendar"]) % 7 == dt.date.today().weekday() + 1 and len(s["calendar"]) > 7 * 20
+    assert len(s["calendar"]) % 7 == (dt.date.today().weekday() + 1) % 7 and len(s["calendar"]) > 7 * 20
     await p.tick("WATER")
     s = host.state["habits"]
     assert s["list"][0]["done"] and s["list"][0]["streak"] == 1 and s["calendar"][-1] == 2
