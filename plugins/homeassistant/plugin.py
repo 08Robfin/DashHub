@@ -17,7 +17,12 @@ DEVICES = ("light", "switch", "fan", "input_boolean", "scene", "script", "automa
 SWITCHED = ("light", "switch", "fan", "input_boolean", "automation", "media_player", "climate", "siren", "humidifier", "remote", "water_heater", "group")
 LEVELS = ("light", "cover", "valve", "fan", "media_player", "climate", "input_number", "number", "humidifier")
 NUMERIC = ("sensor", "input_number", "number", "counter", "todo")
-ROOM_DEVICES = ("climate", "cover", "fan", "switch", "media_player", "lock", "vacuum", "humidifier")
+ROOM_DEVICES = ("light", "climate", "cover", "valve", "fan", "switch", "input_boolean", "media_player", "remote", "lock", "vacuum", "lawn_mower",
+                "humidifier", "water_heater", "siren", "alarm_control_panel", "camera", "scene", "script")
+ALERT_CLASSES = ("moisture", "smoke", "gas", "carbon_monoxide", "door", "window", "opening", "garage_door", "motion", "occupancy", "presence",
+                 "safety", "problem")
+SENSOR_CLASSES = ("temperature", "humidity", "illuminance", "carbon_dioxide", "pm25", "power", "pressure")
+CARDS = ("room", "lights", "covers", "sensors", "scenes")
 ACTIVE = {"lock": {"locked"}, "cover": {"open", "opening"}, "valve": {"open", "opening"}, "media_player": {"playing"},
           "vacuum": {"cleaning", "returning"}, "climate": {"heat", "cool", "heat_cool", "auto", "dry", "fan_only"},
           "person": {"home"}, "device_tracker": {"home"}, "timer": {"active"}}
@@ -211,6 +216,45 @@ class HomeAssistant(Plugin):
             field("area", "homeassistant.area", kind="remote", url="/p/homeassistant/areas", help="homeassistant.area_help"),
             field("name", "homeassistant.name_shown"),
             entities_field("devices", "homeassistant.devices_shown", DEVICES, multi=True, help="homeassistant.devices_shown_help"),
+            field("slider", "homeassistant.brightness_slider", kind="bool", default=True),
+            field("color", "homeassistant.color_swatches", kind="bool", default=False),
+        ]),
+        dict(type="homeassistant.home", label="homeassistant.whole_home", icon="home", w=8, h=4, fields=[
+            field("rooms", "homeassistant.rooms_shown", kind="remote", url="/p/homeassistant/areas", multi=True, help="homeassistant.rooms_shown_help"),
+            field("summary", "homeassistant.show_alerts", kind="bool", default=True),
+            field("motion", "homeassistant.count_motion", kind="bool", default=False),
+        ]),
+        dict(type="homeassistant.lights", label="homeassistant.lights_card", icon="lightbulb", w=4, h=4, fields=[
+            field("area", "homeassistant.area", kind="remote", url="/p/homeassistant/areas", help="homeassistant.card_area_help"),
+            entities_field("entities", "homeassistant.lights_shown", ("light",), multi=True, help="homeassistant.shown_help"),
+            field("name", "homeassistant.name_shown"),
+        ]),
+        dict(type="homeassistant.covers", label="homeassistant.covers_card", icon="window", w=4, h=4, fields=[
+            field("area", "homeassistant.area", kind="remote", url="/p/homeassistant/areas", help="homeassistant.card_area_help"),
+            entities_field("entities", "homeassistant.covers_shown", ("cover", "valve"), multi=True, help="homeassistant.shown_help"),
+            field("name", "homeassistant.name_shown"),
+            field("slider", "homeassistant.position_slider", kind="bool", default=True),
+        ]),
+        dict(type="homeassistant.sensors", label="homeassistant.sensors_card", icon="chart", w=4, h=3, fields=[
+            field("area", "homeassistant.area", kind="remote", url="/p/homeassistant/areas", help="homeassistant.card_area_help"),
+            entities_field("entities", "homeassistant.sensors_shown", ("sensor", "binary_sensor"), multi=True, help="homeassistant.shown_help"),
+            field("name", "homeassistant.name_shown"),
+        ]),
+        dict(type="homeassistant.scenes", label="homeassistant.scenes_card", icon="star", w=4, h=2, fields=[
+            field("area", "homeassistant.area", kind="remote", url="/p/homeassistant/areas", help="homeassistant.card_area_help"),
+            entities_field("entities", "homeassistant.scenes_shown", ("scene", "script"), multi=True, help="homeassistant.shown_help"),
+        ]),
+        dict(type="homeassistant.remote", label="homeassistant.remote_card", icon="tv", w=4, h=4, fields=[
+            entities_field("entity", "homeassistant.speaker", ("media_player",)),
+            field("name", "homeassistant.name_shown"),
+        ]),
+        dict(type="homeassistant.alarm", label="homeassistant.alarm_card", icon="shield", w=4, h=3, fields=[
+            entities_field("entity", "homeassistant.alarm", ("alarm_control_panel",), help="homeassistant.sensitive_hint"),
+            field("name", "homeassistant.name_shown"),
+        ]),
+        dict(type="homeassistant.energy", label="homeassistant.energy_card", icon="bolt", w=4, h=4, fields=[
+            entities_field("entities", "homeassistant.meters_shown", ("sensor",), multi=True, help="homeassistant.meters_shown_help"),
+            field("name", "homeassistant.name_shown"),
         ]),
         dict(type="homeassistant.todo", label="homeassistant.to_do_list", icon="list", w=4, h=4, fields=[
             entities_field("entity", "homeassistant.list", ("todo",)),
@@ -245,6 +289,7 @@ class HomeAssistant(Plugin):
         self.watched = set()
         self.asked = {}
         self.rooms = {}
+        self.meters = []
         self.todo = {}
         self.todo_at = {}
         self.jobs = set()
@@ -566,16 +611,29 @@ class HomeAssistant(Plugin):
         self.publish([records], part="entities")
         self.publish({eid: self._media(self.raw[eid]) for eid in records if eid.startswith("media_player.")}, part="media")
         self.publish(self.rooms if ready else {}, part="rooms")
+        self.publish(self.meters if ready else [], part="meters")
         self.publish({eid: self.todo[eid] for eid in records if eid in self.todo}, part="todo")
 
     def _choose(self, deck):
         self.seen_deck, self.stale = getattr(self.host, "deck", None), False
         text = json.dumps([deck.get("pages"), deck.get("automations"), deck.get("sequences")])
         chosen = {eid for eid in CANDIDATE.findall(text) if eid in self.raw}
-        areas = {w.get("area") for page in deck.get("pages") or [] for w in page.get("widgets") or [] if w.get("type") == "homeassistant.room"}
+        widgets = [w for page in deck.get("pages") or [] for w in page.get("widgets") or [] if str(w.get("type")).startswith("homeassistant.")]
+        areas, metered = set(), False
+        for w in widgets:
+            kind = w["type"].split(".", 1)[1]
+            if kind == "home":
+                areas.update([r.get("value") if isinstance(r, dict) else r for r in w.get("rooms") or []] or self.areas)
+            elif kind in CARDS and w.get("area"):
+                areas.add(w["area"])
+            elif kind in CARDS and kind != "room" and not w.get("entities"):
+                areas.update(self.areas)
+            metered = metered or (kind == "energy" and not w.get("entities"))
         self.rooms = {area: self._room(area) for area in sorted(a for a in areas if a in self.areas)}
         for room in self.rooms.values():
-            chosen.update(room["lights"], room["devices"], [e for e in (room["temp"], room["humidity"]) if e])
+            chosen.update(room["things"], room["sensors"], room["alerts"], [e for e in (room["temp"], room["humidity"]) if e])
+        self.meters = self._meters() if metered else []
+        chosen.update(self.meters)
         chosen.update(eid for eid in self.asked if eid in self.raw)
         for entity_id in chosen - self.watched:
             if entity_id.startswith("todo."):
@@ -593,8 +651,19 @@ class HomeAssistant(Plugin):
         def first(cls):
             return next((eid for eid in sensors if (self.raw[eid].get("attributes") or {}).get("device_class") == cls), None)
 
+        binary = [eid for eid in self._in_area(area, ("binary_sensor",)) if self._class(eid) in ALERT_CLASSES]
         return {"name": self.areas[area], "lights": self._in_area(area, ("light",)), "temp": first("temperature"),
-                "humidity": first("humidity"), "devices": self._in_area(area, ROOM_DEVICES)[:8]}
+                "humidity": first("humidity"), "things": self._in_area(area, ROOM_DEVICES)[:40],
+                "sensors": (binary + [eid for eid in sensors if self._class(eid) in SENSOR_CLASSES])[:24],
+                "alerts": [eid for eid in sensors if self._class(eid) == "battery"][:20]}
+
+    def _meters(self):
+        found = [eid for eid, s in self.raw.items() if eid.startswith("sensor.") and self._class(eid) == "power"
+                 and str((s.get("attributes") or {}).get("unit_of_measurement")) in ("W", "kW") and not (self.registry.get(eid) or {}).get("hb")]
+        return sorted(found, key=self._name)[:30]
+
+    def _class(self, entity_id):
+        return ((self.raw.get(entity_id) or {}).get("attributes") or {}).get("device_class")
 
     def _name(self, entity_id):
         return str(((self.raw.get(entity_id) or {}).get("attributes") or {}).get("friendly_name") or entity_id)
@@ -609,7 +678,8 @@ class HomeAssistant(Plugin):
         shown = number(state, (self.registry.get(entity_id) or {}).get("dp", 2)) if domain in NUMERIC else None
         out = {"name": self._name(entity_id), "state": state if shown is None else shown, "on": is_on(entity_id, state),
                "icon": icon_for(domain, a.get("device_class"), state), "unit": a.get("unit_of_measurement"), "cls": a.get("device_class"),
-               "level": level_of(domain, state, a)}
+               "level": level_of(domain, state, a), "area": self.entity_area.get(entity_id)}
+        features = int(a.get("supported_features") or 0)
         if domain == "light":
             modes = set(a.get("supported_color_modes") or [])
             out.update(dim=bool(modes - {"onoff"}), color=bool(modes & {"rgb", "rgbw", "rgbww", "xy", "hs"}), white="color_temp" in modes,
@@ -618,6 +688,7 @@ class HomeAssistant(Plugin):
         elif domain == "climate":
             out.update(current=number(a.get("current_temperature"), 1), target=number(a.get("temperature"), 1), min=a.get("min_temp"),
                        max=a.get("max_temp"), step=a.get("target_temp_step") or 0.5, modes=a.get("hvac_modes") or [], doing=a.get("hvac_action"),
+                       low=number(a.get("target_temp_low"), 1), high=number(a.get("target_temp_high"), 1),
                        preset=a.get("preset_mode"), presets=a.get("preset_modes") or [])
         elif domain == "humidifier":
             out.update(current=number(a.get("current_humidity"), 0), target=number(a.get("humidity"), 0))
@@ -625,7 +696,14 @@ class HomeAssistant(Plugin):
             out.update(turning=a.get("oscillating"), preset=a.get("preset_mode"), presets=a.get("preset_modes") or [])
         elif domain == "media_player":
             out.update(muted=bool(a.get("is_volume_muted")), source=a.get("source"), sources=(a.get("source_list") or [])[:40],
-                       title=a.get("media_title"), artist=a.get("media_artist"))
+                       title=a.get("media_title"), artist=a.get("media_artist"), skip=bool(features & 48) if features else None,
+                       steps=bool(features & 1024) if features else None, mute=bool(features & 8) if features else None)
+        elif domain in ("cover", "valve"):
+            out.update(stop=bool(features & 8) if features else None)
+        elif domain == "alarm_control_panel":
+            out.update(arms=[m for bit, m in ((1, "arm_home"), (2, "arm_away"), (4, "arm_night"), (32, "arm_vacation")) if features & bit] or None)
+        elif domain == "vacuum":
+            out.update(battery=number(a.get("battery_level"), 0))
         elif domain in ("input_select", "select"):
             out.update(options=(a.get("options") or [])[:60])
         elif domain in ("input_number", "number"):

@@ -58,7 +58,7 @@ Tap a session to open its log. Every file the agent touches shows up with a live
 - **Stream alerts:** a follow, a sub, bits, a raid or a tip shows as a banner on every screen, and a widget keeps the list. They come from Twitch or from your Streamlabs account, and you pick which kinds get a banner.
 - **Twitch and YouTube:** viewers, followers or subscribers, the Twitch chat on screen, stream markers, clips, polls, raids, ads, chat messages and chat modes.
 - **Spotify:** like the current song, start a playlist, shuffle, repeat, volume, move playback to another device, and a player that follows your account even when the music plays on a phone or a speaker.
-- **Lights and home:** Home Assistant devices of any kind with their own controls, thermostats, cameras, rooms, speakers, to-do lists and banners sent by your automations. Google Home devices, Google speakers and Nest thermostats. Philips Hue and Elgato lights too.
+- **Lights and home:** Home Assistant devices of any kind with their own controls, a view of the whole home with its rooms and what needs a look, cards for lights, blinds, sensors, scenes, a TV remote, the alarm and power use, thermostats, cameras, speakers, to-do lists and banners sent by your automations. Google Home gets the same cards, with Google speakers and Nest thermostats. Philips Hue and Elgato lights too.
 
 ### An editor that stays out of the way
 
@@ -240,7 +240,12 @@ Enter the address you open Home Assistant at, then create a token in your Home A
 Widgets:
 
 - **Device:** a tile for any device or sensor. It shows the state or the value, a tap does the usual thing (a light turns on or off, a script runs) and a long press opens its controls: brightness, color and effect for a light, target and mode for a thermostat, position for a cover, source and volume for a speaker, and so on.
-- **Thermostat**, **Camera** (a picture refreshed every few seconds) and **Room** (the devices of one Home Assistant area).
+- **Whole home:** every area that has devices, as a grid of rooms with the temperature and how many lights are on. A tap opens the room with its devices sorted by kind, and a long press turns its lights on or off. The top line counts what needs a look: a leak, smoke, an open door or window, an unlocked lock, a low battery, a device that went offline, and motion if you ask for it.
+- **Room:** the lights of one area with a brightness slider and colors, then the area's devices. A tap uses a device and a long press opens its controls. A device you add to the area in Home Assistant shows up on its own, or you can pick the ones you want.
+- **Lights** and **Blinds and doors:** every light or cover of an area, or of the whole home, each with its own slider and buttons, plus a button for all of them at once.
+- **Sensors:** an area's temperature, humidity, doors, windows and leaks at a glance, with alerts in color.
+- **Scenes**, **Remote** (power, volume, playback, channels and inputs of a TV or a speaker), **Alarm** (arm in any mode or disarm in one tap) and **Power use** (what each meter draws right now, biggest first).
+- **Thermostat** and **Camera** (a picture refreshed every few seconds).
 - **Speaker:** the DashHub player for a Home Assistant media player, with cover, controls, seeking and lyrics.
 - **To-do list:** tick items off and add new ones.
 - **Home Assistant activity:** the banners your automations sent and the answers from Assist.
@@ -267,7 +272,7 @@ Actions:
 
 The event name is a setting, and the token has to come from an administrator account for DashHub to hear it. DashHub can also show the notifications Home Assistant adds to its own panel.
 
-DashHub only follows the devices your pages use, so a big installation doesn't slow the screens down.
+DashHub only follows the devices your pages use, so a big installation doesn't slow the screens down. The whole home card, and the lights, blinds, sensors and scenes cards when no area is picked, follow the devices of every area.
 
 Locks, alarms, doors and gates work like the rest: what goes on your screens is your call. Keep in mind that anyone who can touch a screen with control access can press the key. When you import a profile from someone else, keys that act on any device, send a command, set a level or call a service arrive switched off until you check them.
 
@@ -284,10 +289,14 @@ Google doesn't offer a way to read your Google Home devices, so the extension wo
 3. Create an OAuth client of type **Web application** with `http://localhost:<port>/p/googlehome/callback` as the redirect URI. The extension card shows the exact address.
 4. Paste the client ID and secret in DashHub, then open the sign-in address from the card on this PC.
 
-Name devices and rooms in DashHub exactly as they're named in the Google Home app, and pick the Assistant language they're named in. Widgets:
+Name devices and rooms in DashHub exactly as they're named in the Google Home app, and pick the Assistant language they're named in.
+
+**Rooms and devices.** In the extension settings, list your devices one per line: the room, the device, then its kind, like `Living room / Ceiling light / light`. You can leave the kind out when the name already says it (a lamp, a blind, a TV). Your rooms then fill the whole home, lights, blinds and room cards on their own, and Nest thermostats join the room they're in. A TV or a speaker that's also on your network gets its real volume and what's playing.
+
+Widgets:
 
 - **Google Home device:** a tile for a light, plug, fan, blind, lock, garage door, vacuum, TV, speaker, thermostat or scene. A tap does the usual thing and a long press opens its controls: brightness and colors, speed, position, volume and channels, temperature and modes.
-- **Google Home room:** all the lights of a room with a brightness slider and colors, plus the room's devices as chips.
+- **Whole home**, **Room**, **Lights**, **Blinds and doors**, **Scenes** and **Remote:** the same cards as Home Assistant, so both look alike on a page. The room card still takes its own list of devices if you'd rather not fill in the settings.
 - **Google Home thermostat** and **Google Assistant:** type or tap a command, broadcast a message on every speaker, and read Google's answers.
 
 Google doesn't tell DashHub the state of these devices, so the tiles show the last command DashHub sent. A change made by voice or in the Google Home app doesn't show up. Routines don't run from typed commands, which is a Google limit.

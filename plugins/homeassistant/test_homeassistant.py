@@ -178,7 +178,7 @@ class Host:
     def kick(self, *_):
         pass
 
-    def notify(self, app, title, body="", sticky=False, *, approval_id=None):
+    def notify(self, app, title, body="", sticky=False, *, approval_id=None, **_):
         self.banners.append((title, body))
 
 
@@ -308,7 +308,20 @@ async def main():
 
         # Registries and rooms
         assert part("rooms") == {"living_room": {"name": "Living room", "lights": ["light.ceiling", "light.desk"], "temp": "sensor.living_temp",
-                                                 "humidity": "sensor.living_humidity", "devices": ["climate.living", "cover.blind", "media_player.tv"]}}
+                                                 "humidity": "sensor.living_humidity", "sensors": ["sensor.living_humidity", "sensor.living_temp"],
+                                                 "things": ["light.ceiling", "light.desk", "climate.living", "cover.blind", "media_player.tv"],
+                                                 "alerts": []}}
+        assert records()["light.ceiling"]["area"] == "living_room" and part("meters") == []
+        host.deck = deck({"id": "w8", "type": "homeassistant.home"}, {"id": "w9", "type": "homeassistant.energy"})
+        await plugin.poll()
+        assert set(part("rooms")) == {"kitchen", "living_room"} and part("meters") == ["sensor.power"]
+        assert records()["light.kitchen"]["area"] == "kitchen"
+        host.deck = deck({"id": "w8", "type": "homeassistant.lights", "area": "kitchen"})
+        await plugin.poll()
+        assert set(part("rooms")) == {"kitchen", "living_room"} and part("meters") == []
+        host.deck = deck()
+        await plugin.poll()
+        assert set(part("rooms")) == {"living_room"}
         assert await listed(plugin._areas) == [{"value": "kitchen", "label": "Kitchen", "icon": "sofa"},
                                                {"value": "living_room", "label": "Living room", "icon": "sofa"}]
 

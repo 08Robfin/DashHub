@@ -1,5 +1,6 @@
 import asyncio
 import datetime
+import json
 import importlib.util
 import os
 import sys
@@ -151,6 +152,16 @@ def check_protobuf():
     assert gh.answer_of([only_page]) == ("It's 18 degrees", b"")
     assert gh.nearest("#FF8A3D") == ("orange", "orange") and gh.nearest("#fe0101") == ("red", "rouge") and gh.nearest("nope") is None
     assert gh.shown(20.26, "C") == 20.5 and gh.shown(20, "F") == 68 and round(gh.celsius(68, "F"), 1) == 20.0
+    home = gh.parse_home(["Salon / Plafonnier", "Salon / Volet du salon", "Cuisine / Prise café : plug", "Chambre / Lampe / lumière",
+                          "Chambre / Chauffage d'appoint / plug", "Télé du salon", "", " / ", "Salon / Plafonnier / fan", {"value": "Garage / Porte"}])
+    assert home["rooms"] == {"salon": {"name": "Salon", "things": ["d:plafonnier", "d:volet_du_salon"]},
+                             "cuisine": {"name": "Cuisine", "things": ["d:prise_café"]},
+                             "chambre": {"name": "Chambre", "things": ["d:lampe", "d:chauffage_d_appoint"]},
+                             "garage": {"name": "Garage", "things": ["d:porte"]}}
+    assert {k: v["kind"] for k, v in home["things"].items()} == {"d:plafonnier": "light", "d:volet_du_salon": "blind", "d:prise_café": "plug",
+                                                                 "d:lampe": "light", "d:chauffage_d_appoint": "plug", "d:télé_du_salon": "tv",
+                                                                 "d:porte": "light"}
+    assert "room" not in home["things"]["d:télé_du_salon"] and gh.parse_home("A / B\nC / D")["rooms"]["c"]["things"] == ["d:d"]
 
 
 async def main():
@@ -307,6 +318,13 @@ async def main():
     assert host.published == [(("sound", {"url": "https://example.com/a.mp3"}), {"ips": ["192.168.1.20"]})] and not screen.media_controller.calls
     listed = (await routes["casts"](LOCAL)).text
     assert "Kitchen speaker" in listed and '"icon": "tv"' in listed
+    plugin.home = gh.parse_home(["Salon / Plafonnier", "Salon / Télé : tv"])
+    plugin._publish()
+    assert host.state["googlehome_home"]["rooms"]["salon"]["things"] == ["d:plafonnier", "d:télé"]
+    things = json.loads((await routes["things"](SimpleNamespace(query={"kinds": "tv,cast"}))).text)
+    assert [x["value"] for x in things] == ["d:télé", "c:u1", "c:u2"] and things[0]["group"] == "Salon"
+    rooms = json.loads((await routes["rooms"](LOCAL)).text)
+    assert {"value": "salon", "label": "Salon", "icon": "sofa"} in rooms
 
     await plugin._logout(LOCAL)
     assert plugin.oauth is None and await plugin.storage.get("oauth") is None

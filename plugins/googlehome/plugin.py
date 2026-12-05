@@ -55,7 +55,26 @@ REMEMBER = {"on": ("on", True), "off": ("on", False), "open": ("open", True), "c
             "unlock": ("locked", False), "start": ("running", True), "dock": ("running", False)}
 COMMANDS = ["on", "off", "toggle", "level", "color", "temp", "open", "close", "stop", "lock", "unlock", "start", "pause", "dock",
             "volume_up", "volume_down", "mute", "channel_up", "channel_down", "mode", "activate"]
+KIND_WORDS = {
+    "light": ("light", "lamp", "bulb", "lumière", "lumiere", "lampe", "ampoule", "plafonnier", "spot", "led"),
+    "plug": ("plug", "outlet", "switch", "socket", "prise", "interrupteur"),
+    "fan": ("fan", "ventilateur", "ventilo"),
+    "blind": ("blind", "shutter", "curtain", "cover", "volet", "store", "rideau"),
+    "thermostat": ("thermostat", "heater", "heating", "chauffage", "radiateur", "clim"),
+    "tv": ("tv", "television", "télé", "tele", "télévision"),
+    "speaker": ("speaker", "enceinte", "nest mini", "nest audio", "google home"),
+    "vacuum": ("vacuum", "aspirateur", "robot"),
+    "lock": ("lock", "serrure", "verrou"),
+    "garage": ("garage", "gate", "portail"),
+    "scene": ("scene", "scène", "routine"),
+}
 CAST_COMMANDS = ["toggle", "play", "pause", "next", "previous", "stop", "mute", "volume_up", "volume_down"]
+
+KIND_LABELS = {"light": "googlehome.k_light", "plug": "googlehome.k_plug", "fan": "googlehome.k_fan", "blind": "googlehome.k_blind", "thermostat": "googlehome.k_thermostat", "tv": "googlehome.k_tv", "speaker": "googlehome.k_speaker", "vacuum": "googlehome.k_vacuum", "lock": "googlehome.k_lock", "garage": "googlehome.k_garage", "scene": "googlehome.k_scene", "cast": "googlehome.k_cast"}
+COMMAND_LABELS = {"on": "googlehome.c_on", "off": "googlehome.c_off", "toggle": "googlehome.c_toggle", "level": "googlehome.c_level", "color": "googlehome.c_color", "temp": "googlehome.c_temp", "open": "googlehome.c_open", "close": "googlehome.c_close", "stop": "googlehome.c_stop", "lock": "googlehome.c_lock", "unlock": "googlehome.c_unlock", "start": "googlehome.c_start", "pause": "googlehome.c_pause", "dock": "googlehome.c_dock", "volume_up": "googlehome.c_volume_up", "volume_down": "googlehome.c_volume_down", "mute": "googlehome.c_mute", "channel_up": "googlehome.c_channel_up", "channel_down": "googlehome.c_channel_down", "mode": "googlehome.c_mode", "activate": "googlehome.c_activate"}
+CAST_LABELS = {"toggle": "googlehome.m_toggle", "play": "googlehome.m_play", "pause": "googlehome.m_pause", "next": "googlehome.m_next", "previous": "googlehome.m_previous", "stop": "googlehome.m_stop", "mute": "googlehome.m_mute", "volume_up": "googlehome.m_volume_up", "volume_down": "googlehome.m_volume_down"}
+NEST_LABELS = {"HEAT": "googlehome.n_heat", "COOL": "googlehome.n_cool", "HEATCOOL": "googlehome.n_heatcool", "OFF": "googlehome.n_off", "ECO": "googlehome.n_eco"}
+GROUP_LABELS = {"audio": "googlehome.g_audio", "group": "googlehome.g_group", "cast": "googlehome.g_cast"}
 
 
 class GoogleError(Exception):
@@ -207,6 +226,39 @@ def nearest(color):
     return min(COLORS.items(), key=lambda kv: sum((int(kv[0][1 + i * 2:3 + i * 2], 16) - rgb[i]) ** 2 for i in range(3)))[1]
 
 
+def kind_of(word):
+    word = str(word or "").strip().lower()
+    return next((kind for kind, words in KIND_WORDS.items() if word == kind or word in words), None)
+
+
+def guess_kind(name):
+    name = f" {str(name).lower()} "
+    return next((kind for kind, words in KIND_WORDS.items() if any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", name) for w in words)), "light")
+
+
+def parse_home(lines):
+    if isinstance(lines, str):
+        lines = lines.splitlines()
+    rooms, things = {}, {}
+    for line in list(lines or [])[:300]:
+        text = str(line.get("value") if isinstance(line, dict) else line).strip()
+        parts = [part.strip() for part in re.split(r"[/>]", text) if part.strip()]
+        if not parts:
+            continue
+        room = parts[0] if len(parts) > 1 else ""
+        name, kind = (parts[1], parts[2] if len(parts) > 2 else "") if room else (parts[0], "")
+        m = re.fullmatch(r"(.*?)\s*[:=]\s*([^:=]+)", name)
+        if not kind and m and kind_of(m.group(2)):
+            name, kind = m.group(1), m.group(2)
+        key = "d:" + slug(name)
+        if key == "d:" or key in things:
+            continue
+        things[key] = {"name": name, "kind": kind_of(kind) or guess_kind(name), **({"room": slug(room)} if slug(room) else {})}
+        if slug(room):
+            rooms.setdefault(slug(room), {"name": room, "things": []})["things"].append(key)
+    return {"rooms": rooms, "things": things}
+
+
 def celsius(value, scale):
     return (float(value) - 32) * 5 / 9 if scale == "F" else float(value)
 
@@ -250,6 +302,7 @@ class GoogleHome(Plugin):
         field("client_id", "googlehome.client_id", help="googlehome.client_id_help"),
         field("client_secret", "googlehome.client_secret", kind="secret"),
         field("language", "googlehome.language", kind="select", default="auto", choices=LANGUAGES, help="googlehome.language_help"),
+        field("home", "googlehome.home_list", kind="list", help="googlehome.home_list_help"),
         field("project", "googlehome.project", help="googlehome.project_help", advanced=True),
     ]
     widgets = [
@@ -260,7 +313,7 @@ class GoogleHome(Plugin):
         ]),
         dict(type="googlehome.device", label="googlehome.device", icon="lightbulb", w=2, h=2, fields=[
             field("device", "googlehome.device_name", help="googlehome.device_name_help"),
-            field("kind", "googlehome.kind", kind="select", default="light", choices=[[k, f"googlehome.k_{k}"] for k in KINDS]),
+            field("kind", "googlehome.kind", kind="select", default="light", choices=[[k, KIND_LABELS[k]] for k in KINDS]),
             field("name", "googlehome.name_shown"),
             field("icon", "googlehome.icon", kind="icon"),
             field("dim", "googlehome.has_level", kind="bool", default=True),
@@ -279,6 +332,28 @@ class GoogleHome(Plugin):
             field("name", "googlehome.name_shown"),
             field("modes", "googlehome.modes", kind="list", help="googlehome.thermostat_modes_help"),
         ]),
+        dict(type="googlehome.home", label="googlehome.whole_home", icon="home", w=8, h=4, fields=[
+            field("rooms", "googlehome.rooms_shown", kind="remote", url="/p/googlehome/rooms", multi=True, help="googlehome.rooms_shown_help"),
+        ]),
+        dict(type="googlehome.lights", label="googlehome.lights_card", icon="lightbulb", w=4, h=4, fields=[
+            field("area", "googlehome.room", kind="remote", url="/p/googlehome/rooms", help="googlehome.card_room_help"),
+            field("things", "googlehome.lights_shown", kind="remote", url="/p/googlehome/things?kinds=light", multi=True, help="googlehome.shown_help"),
+            field("name", "googlehome.name_shown"),
+        ]),
+        dict(type="googlehome.covers", label="googlehome.covers_card", icon="window", w=4, h=4, fields=[
+            field("area", "googlehome.room", kind="remote", url="/p/googlehome/rooms", help="googlehome.card_room_help"),
+            field("things", "googlehome.covers_shown", kind="remote", url="/p/googlehome/things?kinds=blind,garage", multi=True,
+                  help="googlehome.shown_help"),
+            field("name", "googlehome.name_shown"),
+        ]),
+        dict(type="googlehome.scenes", label="googlehome.scenes_card", icon="star", w=4, h=2, fields=[
+            field("things", "googlehome.scenes_shown", kind="remote", url="/p/googlehome/things?kinds=scene", multi=True,
+                  help="googlehome.scenes_shown_help"),
+        ]),
+        dict(type="googlehome.remote", label="googlehome.remote_card", icon="tv", w=4, h=4, fields=[
+            field("thing", "googlehome.tv_or_speaker", kind="remote", url="/p/googlehome/things?kinds=tv,speaker,cast"),
+            field("name", "googlehome.name_shown"),
+        ]),
         dict(type="googlehome.assistant", label="googlehome.assistant", icon="chat", w=4, h=4, fields=[
             field("quick", "googlehome.quick_commands", kind="list", help="googlehome.quick_commands_help"),
             field("broadcast", "googlehome.show_broadcast", kind="bool", default=True),
@@ -294,6 +369,7 @@ class GoogleHome(Plugin):
         self.loop = asyncio.get_running_loop()
         self.oauth = await self.storage.get("oauth")
         self.remembered = await self.storage.get("devices", {})
+        self.home = parse_home(self.config.get("home"))
         self.pending, self.lock, self.alock = set(), asyncio.Lock(), asyncio.Lock()
         self.casts, self.online, self.zc, self.browser = {}, {}, None, None
         self.timer = None
@@ -311,6 +387,7 @@ class GoogleHome(Plugin):
         await asyncio.to_thread(self._undiscover)
 
     async def configure(self):
+        self.home = parse_home(self.config.get("home"))
         await asyncio.to_thread(self._undiscover)
         if self.config.get("speakers", True):
             await asyncio.to_thread(self._discover)
@@ -471,7 +548,7 @@ class GoogleHome(Plugin):
 
     @action("device", "googlehome.control_a_device", icon="lightbulb", fields=[
         field("device", "googlehome.device_name", help="googlehome.device_name_help"),
-        field("command", "googlehome.what_to_do", kind="select", default="toggle", choices=[[c, f"googlehome.c_{c}"] for c in COMMANDS]),
+        field("command", "googlehome.what_to_do", kind="select", default="toggle", choices=[[c, COMMAND_LABELS[c]] for c in COMMANDS]),
         field("value", "googlehome.value", help="googlehome.value_help"),
     ])
     async def device(self, device="", command="toggle", value=""):
@@ -631,7 +708,7 @@ class GoogleHome(Plugin):
 
     @action("media", "googlehome.control_a_speaker", icon="speaker", fields=[
         field("device", "googlehome.speaker", kind="remote", url="/p/googlehome/casts"),
-        field("command", "googlehome.what_to_do", kind="select", default="toggle", choices=[[c, f"googlehome.m_{c}"] for c in CAST_COMMANDS]),
+        field("command", "googlehome.what_to_do", kind="select", default="toggle", choices=[[c, CAST_LABELS[c]] for c in CAST_COMMANDS]),
     ])
     async def media(self, device="", command="toggle"):
         cc = self._cast(device)
@@ -800,7 +877,7 @@ class GoogleHome(Plugin):
 
     @action("thermostat_mode", "googlehome.change_the_heating_mode", icon="thermometer", fields=[
         field("nest", "googlehome.nest_thermostat", kind="remote", url="/p/googlehome/thermostats"),
-        field("mode", "googlehome.mode", kind="select", default="HEAT", choices=[[m, f"googlehome.n_{m.lower()}"] for m in ("HEAT", "COOL", "HEATCOOL", "OFF", "ECO")]),
+        field("mode", "googlehome.mode", kind="select", default="HEAT", choices=list(NEST_LABELS.items())),
     ])
     async def thermostat_mode(self, nest="", mode="HEAT"):
         path, r = self._thermostat(nest)
@@ -820,12 +897,32 @@ class GoogleHome(Plugin):
 
     def routes(self):
         return [("GET", "login", self._login), ("GET", "callback", self._callback), ("GET", "logout", self._logout),
-                ("GET", "casts", self._casts_route), ("GET", "thermostats", self._thermostats_route)]
+                ("GET", "casts", self._casts_route), ("GET", "thermostats", self._thermostats_route), ("GET", "things", self._things_route),
+                ("GET", "rooms", self._rooms_route)]
+
+    def _rooms(self):
+        rooms = {key: r["name"] for key, r in self.home["rooms"].items()}
+        for r in self.nest.values():
+            if r.get("type") == "thermostat" and r.get("room"):
+                rooms.setdefault(slug(r["room"]), r["room"])
+        return rooms
+
+    async def _rooms_route(self, _):
+        return web.json_response([{"value": key, "label": name, "icon": "sofa"} for key, name in sorted(self._rooms().items(), key=lambda x: x[1].lower())])
+
+    async def _things_route(self, req):
+        kinds = set(filter(None, req.query.get("kinds", "").split(",")))
+        rooms = self._rooms()
+        rows = [(key, t["name"], t["kind"], rooms.get(t.get("room"))) for key, t in self.home["things"].items()]
+        rows += [(f"c:{key}", cc.name or key, "cast", None) for key, cc in self.casts.items()]
+        rows += [(f"n:{key}", r["name"], "thermostat", r.get("room")) for key, r in self.nest.items() if r.get("type") == "thermostat"]
+        return web.json_response([{"value": key, "label": name, "group": room or self.t(KIND_LABELS[kind])}
+                                  for key, name, kind, room in rows if not kinds or kind in kinds])
 
     async def _casts_route(self, _):
         rows = sorted(((cc.cast_type or "", cc.name or key, key) for key, cc in self.casts.items()), key=lambda x: (x[0], x[1].lower()))
         icons = {"audio": "speaker", "group": "group"}
-        return web.json_response([{"value": key, "label": name, "icon": icons.get(kind, "tv"), "group": self.t(f"googlehome.g_{kind or 'cast'}")}
+        return web.json_response([{"value": key, "label": name, "icon": icons.get(kind, "tv"), "group": self.t(GROUP_LABELS.get(kind, GROUP_LABELS["cast"]))}
                                   for kind, name, key in rows])
 
     async def _thermostats_route(self, _):
@@ -849,6 +946,7 @@ class GoogleHome(Plugin):
         self.publish(casts, part="casts")
         self.publish(self.remembered, part="devices")
         self.publish(self.nest, part="nest")
+        self.publish(self.home, part="home")
 
     def _spawn(self, job):
         task = asyncio.create_task(job)
