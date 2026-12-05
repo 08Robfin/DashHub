@@ -154,7 +154,10 @@ export async function requireUser(request: Request) {
 	const user = await getUser(request);
 	if (!user) {
 		const url = new URL(request.url);
-		throw redirect(`/login?next=${encodeURIComponent(url.pathname + url.search)}`);
+		// Client navigations ask for /page.data (or /_root.data for the home page), not the page itself.
+		url.searchParams.delete("_routes");
+		const path = url.pathname.replace(/(\/_root)?\.data$/, "") || "/";
+		throw redirect(`/login?next=${encodeURIComponent(path + url.search)}`);
 	}
 	return user;
 }
