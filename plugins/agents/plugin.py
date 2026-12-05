@@ -177,6 +177,8 @@ class Agents(Plugin):
         if (session["status"], session["detail"]) == (status, detail):
             return
         previous = session["status"]
+        if status != "waiting":
+            session.pop("choices", None)
         session.update(status=status, detail=detail, since=time.time())
         text = self.t(TEXTS[status]) + (f": {detail}" if detail else "")
         self._log(session, {"text": text, "status": status})
@@ -672,8 +674,7 @@ class Agents(Plugin):
         elif name in ("PreToolUse", "PostToolUse", "PostToolUseFailure"):
             if name == "PostToolUse" and str(e.get("tool_name") or "").endswith("ccd_turn__wrap_up") and not sub:
                 # The app shows this question after the turn stops, so Stop turns it into a wait.
-                ask = (e.get("tool_input") or {}).get("ask") if isinstance(e.get("tool_input"), dict) else None
-                s["ask"] = ask.strip()[:200] if isinstance(ask, str) else ""
+                s["ask"] = approvals.end_of_turn(e.get("tool_input"))
             if sub:
                 detail = f"{sub['name'] or sub['type']}: {sub['detail']}"[:90]
             else:
@@ -691,7 +692,8 @@ class Agents(Plugin):
         elif name == "UserPromptSubmit":
             s.pop("ask", None)
         elif name == "Stop" and s.get("ask"):
-            status, detail = "waiting", s.pop("ask")
+            asked = s.pop("ask")
+            status, detail, s["choices"] = "waiting", asked["text"], asked["choices"]
         changes = edits.from_tool(e.get("tool_input"), e.get("tool_response")) if name == "PostToolUse" else []
         if status and not changes:
             self._set(s, status, detail)

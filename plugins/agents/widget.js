@@ -103,8 +103,13 @@ function AskPane({ s }) {
       </header>
       ${first ? html`<${Approval} key=${first} id=${first} expanded />` : html`
         <div class="as-ask-body">
-          ${s.detail && html`<code class="as-ask-detail">${s.detail}</code>`}
-          <span class="as-ask-how">${t("agents.answer_in_who_on_the_pc", { who: NAMES[s.agent] })}</span>
+          ${s.choices ? html`<p class="as-ask-question">${s.detail}</p>` : s.detail && html`<code class="as-ask-detail">${s.detail}</code>`}
+          ${s.choices?.length > 0 && html`
+            <section class="as-ask-choices" aria-label=${t("agents.choices_offered")}>
+              <span class="as-ask-label">${t("agents.choices_offered")}</span>
+              <ul>${s.choices.map((c, i) => html`<li key=${i}>${c}</li>`)}</ul>
+            </section>`}
+          <p class="as-ask-how"><${Icon} name="monitor" size=${18} /><span>${t("agents.answer_in_who_on_the_pc", { who: NAMES[s.agent] })}</span></p>
         </div>`}
     </section>`;
 }

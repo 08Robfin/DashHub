@@ -121,15 +121,17 @@ async def main():
     await task
     await answered_elsewhere(plugin, host)
 
-    wrap = {"tool_name": "mcp__ccd_turn__wrap_up", "tool_input": {"recap": "r", "ask": "Ship it?"}}
+    wrap = {"tool_name": "mcp__ccd_turn__wrap_up", "tool_input": {"recap": "r", "ask": "Ship it?", "actions": [
+        {"action": "commit", "label": "x"}, {"label": "Not yet"}, {"label": " "}, "junk"]}}
     hook(plugin, "claude", "UserPromptSubmit")
     hook(plugin, "claude", "PostToolUse", **wrap)
     hook(plugin, "claude", "Stop")
     s = plugin.sessions[("claude", "s1")]
     assert (s["status"], s["detail"]) == ("waiting", "Ship it?") and host.state["agents"]["attention"] >= 1
     assert host.notes[-1][-1].get("until") == "agents.attention"
+    assert s["choices"] == [agents.approvals.i18n.t("agents.app_action_commit", agents.approvals.LOCALES), "Not yet"]
     hook(plugin, "claude", "UserPromptSubmit")
-    assert s["status"] == "working" and host.state["agents"]["attention"] == 0 and "ask" not in s
+    assert s["status"] == "working" and host.state["agents"]["attention"] == 0 and "ask" not in s and "choices" not in s
     hook(plugin, "claude", "PostToolUse", tool_name="mcp__ccd_turn__wrap_up", tool_input={"recap": "r"})
     hook(plugin, "claude", "Stop")
     assert plugin.sessions[("claude", "s1")]["status"] == "done"
