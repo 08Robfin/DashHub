@@ -24,7 +24,10 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export const links: Route.LinksFunction = () => [
 	{ rel: "preload", href: "/fonts/GoogleSansFlex.woff2", as: "font", type: "font/woff2", crossOrigin: "anonymous" },
+	{ rel: "icon", href: "/favicon.ico", sizes: "48x48" },
 	{ rel: "icon", href: "/logo.svg", type: "image/svg+xml" },
+	{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+	{ rel: "manifest", href: "/site.webmanifest" },
 	{ rel: "alternate", type: "text/plain", href: "/llms.txt", title: "LLM summary" },
 ];
 

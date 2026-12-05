@@ -8,7 +8,10 @@ type Seo = { title: string; description: string; origin: string; path: string; i
 /** Title, description, canonical, Open Graph and JSON-LD for one page, all from the same facts. */
 export function seo({ title, description, origin, path, image, noindex, type = "website", jsonLd }: Seo): MetaDescriptor[] {
 	const url = origin + path;
-	const img = image ?? `${origin}/demo/media/dashhub-film.webp`;
+	// Discord, X and Facebook don't show SVG previews.
+	const own = image && !/\.svg(\?|$)/i.test(image) ? image : null;
+	const img = own ?? `${origin}/og.png`;
+	const alt = own ? title : "DashHub on a touch screen: a clock, a music player with lyrics, Discord and audio controls";
 	const tags: MetaDescriptor[] = [
 		{ title },
 		{ name: "description", content: description },
@@ -19,10 +22,20 @@ export function seo({ title, description, origin, path, image, noindex, type = "
 		{ property: "og:description", content: description },
 		{ property: "og:url", content: url },
 		{ property: "og:image", content: img },
+		{ property: "og:image:alt", content: alt },
+		...(own
+			? []
+			: [
+					{ property: "og:image:width", content: "1200" },
+					{ property: "og:image:height", content: "630" },
+					{ property: "og:image:type", content: "image/png" },
+				]),
+		{ property: "og:locale", content: "en_US" },
 		{ name: "twitter:card", content: "summary_large_image" },
 		{ name: "twitter:title", content: title },
 		{ name: "twitter:description", content: description },
 		{ name: "twitter:image", content: img },
+		{ name: "twitter:image:alt", content: alt },
 	];
 	if (noindex) tags.push({ name: "robots", content: "noindex, follow" });
 	for (const ld of [jsonLd ?? []].flat()) tags.push({ "script:ld+json": ld });
