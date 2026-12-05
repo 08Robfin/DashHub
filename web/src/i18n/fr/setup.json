@@ -159,7 +159,7 @@
   "setup.check_light": "Économe",
   "setup.check_balanced": "Équilibrée",
   "setup.check_fast": "Rapide",
-  "setup.check_light_hint": "Vérifie les automatisations toutes les 3 secondes, l’appli au premier plan et les stats du PC toutes les 5. Le plus léger pour le PC, mais un profil peut mettre une dizaine de secondes à basculer.",
+  "setup.check_light_hint": "Vérifie les automatisations toutes les 3 secondes, l’appli au premier plan et les stats du PC toutes les 5, et les extensions se mettent à jour deux fois moins souvent. Le plus léger pour le PC, mais un profil peut mettre une dizaine de secondes à basculer et les valeurs à l’écran bougent moins vite.",
   "setup.check_balanced_hint": "Vérifie les automatisations chaque seconde, l’appli au premier plan et les stats du PC toutes les 2. Le réglage par défaut, largement suffisant la plupart du temps.",
   "setup.check_fast_hint": "Vérifie les automatisations deux fois par seconde, l’appli au premier plan et les stats du PC chaque seconde. Automatisations et profils réagissent plus vite, et DashHub utilise un peu plus de processeur."
 }

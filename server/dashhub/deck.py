@@ -12,6 +12,10 @@ def checks(cfg):
     return CHECKS.get(cfg.get("checks"), CHECKS["balanced"])
 
 
+def poll_every(cfg, interval):
+    return max(interval, min(interval * 2, 60)) if cfg.get("checks") == "light" else interval
+
+
 def new_id():
     return uuid.uuid4().hex[:8]
 

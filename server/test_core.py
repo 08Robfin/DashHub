@@ -392,4 +392,7 @@ async def engine():
 
 asyncio.run(engine())
 
+assert [deck.poll_every({"checks": "light"}, s) for s in (1, 5, 45, 900)] == [2, 10, 60, 900]
+assert deck.poll_every({}, 1) == 1 and deck.poll_every({"checks": "fast"}, 5) == 5
+
 print("core: ok")

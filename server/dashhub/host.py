@@ -136,7 +136,7 @@ class Host:
                         print(f"{plugin.id}: {e!r}", flush=True)
                     plugin.error = str(e) or type(e).__name__
             try:
-                await asyncio.wait_for(kick.wait(), plugin.interval)
+                await asyncio.wait_for(kick.wait(), plugin.interval if plugin.id == "system" else deck.poll_every(self.deck, plugin.interval))
             except asyncio.TimeoutError:
                 pass
             kick.clear()
