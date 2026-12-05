@@ -209,6 +209,8 @@
   "editor.market_builtin": "Celle-ci est déjà fournie avec DashHub.",
   "editor.market_no_release": "Cette extension n'a encore aucune version publiée.",
   "editor.market_warning": "La version {version} a été faite pour DashHub {dashhub}, et l'API des plugins a changé depuis: elle risque de ne pas marcher sur DashHub {app}. La version choisie ci-dessous convient à la tienne.",
+  "editor.market_needs_update": "La version {version} demande DashHub {dashhub} ou plus récent. La version choisie ci-dessous convient à la tienne, ou mets DashHub à jour pour avoir la dernière.",
+  "editor.market_needs_update_only": "La version {version} demande DashHub {dashhub} ou plus récent. Mets DashHub à jour avant de l'installer.",
   "editor.market_none_fits": "Aucune version de cette extension ne convient encore à DashHub {app}. Tu peux quand même installer la dernière, mais elle risque de ne pas marcher.",
   "editor.market_which_version": "Version à installer",
   "editor.market_pick_fits": "{version}, compatible",

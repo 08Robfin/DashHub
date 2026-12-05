@@ -24,7 +24,7 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
 						name: "Put the plugin in a public repository",
 						text: "The root of a public GitHub or GitLab repository is the plugin folder, with plugin.py at the top.",
 					},
-					{ "@type": "HowToStep", name: "Add dashhub.json", text: 'Next to plugin.py, add {"id": "<plugin id>", "dashhub": "<DashHub version you tested with>"}.' },
+					{ "@type": "HowToStep", name: "Add dashhub.json", text: 'Next to plugin.py, add {"id": "<plugin id>", "dashhub": "<oldest DashHub version it runs on>"}.' },
 					{ "@type": "HowToStep", name: "Push a version tag", text: "Push a tag such as v1.0.0. Every tag that holds a valid dashhub.json becomes a version." },
 					{ "@type": "HowToStep", name: "Submit it", text: "Sign in with GitHub or Discord, fill in the submission form, and wait for a moderator to publish it." },
 				],
@@ -81,9 +81,10 @@ export default function Publishing() {
 }`}</code>
 					</pre>
 					<p>
-						<code>dashhub</code> is the DashHub version you built and tested the extension with. When a later DashHub version changes the extension API, the site uses
-						this field to warn people who are about to install a version that won't run on their DashHub, and points them at the version that will. Update it whenever
-						you test with a new DashHub.
+						<code>dashhub</code> is the oldest DashHub version this release runs on, usually the one you built and tested it with. People on an older DashHub are
+						offered your previous release instead, both on install and as an update. So if version 1.1 uses something new in DashHub 0.2.9, set it to{" "}
+						<code>0.2.9</code> and people on 0.2.8 keep version 1.0. When a later DashHub version changes the extension API, the site also uses this field to warn
+						people who are about to install a version that won't run on their DashHub, and points them at the version that will.
 					</p>
 
 					<h2 id="tags">4. Push a tag for each version</h2>

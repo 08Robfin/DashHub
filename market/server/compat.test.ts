@@ -33,3 +33,13 @@ test("advise picks the newest fitting release", () => {
 	assert.equal(now.between.length, 0);
 	assert.equal(advise([], "0.4.0", breaks).latest, null);
 });
+
+test("a release needs at least the DashHub it was built for", () => {
+	const releases = [at("0.2.9"), at("0.2.8")];
+	const older = advise(releases, "0.2.8", breaks);
+	assert.equal(older.compatible, false);
+	assert.equal(older.needsUpdate, true);
+	assert.equal(older.recommended, releases[1]);
+	assert.equal(advise(releases, "0.2.9", breaks).recommended, releases[0]);
+	assert.equal(advise([at("0.2.9")], "0.2.8", breaks).recommended, null);
+});

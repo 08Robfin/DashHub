@@ -12,7 +12,7 @@ type Listing = { slug: string; title: string; summary: string; logo?: string | n
 type Manual = { label: string; body: File | string };
 type Info = {
   slug: string; title: string; summary: string; author: { name: string }; url: string; repo: string; logo?: string | null;
-  latest: Release | null; recommended: Release | null; compatible: boolean; releases: Release[];
+  latest: Release | null; recommended: Release | null; compatible: boolean; needs_update?: boolean; releases: Release[];
   app_version: string; builtin: boolean; installed: boolean; installed_tag?: string | null;
   blocked?: { reason: string } | null; notice?: { level: "info" | "warning" | "danger"; text: string } | null;
   dependencies?: Dependency[];
@@ -302,7 +302,9 @@ export function Market({ initial }: { initial?: string }) {
                 <>
                   {!info.compatible && (
                     <p class="mk-warn"><Icon name="alert" size={16} />
-                      {info.recommended
+                      {info.needs_update
+                        ? t(info.recommended ? "editor.market_needs_update" : "editor.market_needs_update_only", { version: info.latest.version, dashhub: info.latest.dashhub })
+                        : info.recommended
                         ? t("editor.market_warning", { version: info.latest.version, dashhub: info.latest.dashhub, app: info.app_version })
                         : t("editor.market_none_fits", { app: info.app_version })}
                     </p>

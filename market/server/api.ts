@@ -41,7 +41,9 @@ export async function installInfo(slug: string, app: string | null) {
 	let warning: string | null = null;
 	if (advice.latest && !advice.compatible) {
 		const changes = advice.between.map((b) => `${b.version}: ${b.summary}`).join(" ");
-		warning = advice.recommended
+		warning = advice.needsUpdate
+			? `The latest release (${advice.latest.version}) needs DashHub ${advice.latest.dashhub} or later. ${advice.recommended ? `Release ${advice.recommended.version} works with DashHub ${version}.` : "Update DashHub to install it."} ${changes}`.trim()
+			: advice.recommended
 			? `The latest release (${advice.latest.version}) was built for DashHub ${advice.latest.dashhub}, and the extension API changed since then. Release ${advice.recommended.version} works with DashHub ${version}. ${changes}`.trim()
 			: `No release of this extension was built for an API that matches DashHub ${version}. ${changes}`.trim();
 	}
@@ -71,6 +73,7 @@ export async function installInfo(slug: string, app: string | null) {
 		latest: out(advice.latest),
 		recommended: out(advice.recommended),
 		compatible: advice.compatible,
+		needs_update: advice.needsUpdate,
 		warning,
 		releases: rels.map(out),
 	};

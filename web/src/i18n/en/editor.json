@@ -209,6 +209,8 @@
   "editor.market_builtin": "This one already comes with DashHub.",
   "editor.market_no_release": "This extension has no release yet.",
   "editor.market_warning": "Version {version} was built for DashHub {dashhub}, and the plugin API has changed since, so it may not work on DashHub {app}. The version picked below fits yours.",
+  "editor.market_needs_update": "Version {version} needs DashHub {dashhub} or later. The version picked below fits yours, or update DashHub to get the latest one.",
+  "editor.market_needs_update_only": "Version {version} needs DashHub {dashhub} or later. Update DashHub before you install it.",
   "editor.market_none_fits": "No version of this extension fits DashHub {app} yet. You can still install the latest one, but it may not work.",
   "editor.market_which_version": "Version to install",
   "editor.market_pick_fits": "{version}, fits your DashHub",

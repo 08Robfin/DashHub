@@ -23,7 +23,7 @@ export function useDashhubVersion(versions: string[]) {
 export function useAdvice(releases: Rel[], version: string, breaks: Break[]) {
 	return useMemo(() => {
 		const list = releases.map((r) => ({ ...r, publishedAt: new Date(r.publishedAt) }));
-		return version ? advise(list, version, breaks) : { latest: list[0] ?? null, recommended: list[0] ?? null, compatible: true, between: [] };
+		return version ? advise(list, version, breaks) : { latest: list[0] ?? null, recommended: list[0] ?? null, compatible: true, needsUpdate: false, between: [] };
 	}, [releases, version, breaks]);
 }
 
@@ -78,11 +78,18 @@ function Warning({ advice: a, version }: { advice: ReturnType<typeof useAdvice>;
 	return (
 		<div className="banner warn" role="status">
 			<Icon name="alert" />
-			<div>
-				The latest version ({a.latest!.version}) was built for DashHub {a.latest!.dashhub}, and the extension API changed between that and {version}
-				{a.between.length ? ` (${a.between.map((b) => `${b.version}: ${b.summary}`).join(" ")})` : ""}.{" "}
-				{a.recommended ? `Install version ${a.recommended.version} instead, it fits your DashHub.` : "No version of this extension fits your DashHub yet."}
-			</div>
+			{a.needsUpdate ? (
+				<div>
+					The latest version ({a.latest!.version}) needs DashHub {a.latest!.dashhub} or later.{" "}
+					{a.recommended ? `Install version ${a.recommended.version} instead, or update DashHub first.` : "Update DashHub to install it."}
+				</div>
+			) : (
+				<div>
+					The latest version ({a.latest!.version}) was built for DashHub {a.latest!.dashhub}, and the extension API changed between that and {version}
+					{a.between.length ? ` (${a.between.map((b) => `${b.version}: ${b.summary}`).join(" ")})` : ""}.{" "}
+					{a.recommended ? `Install version ${a.recommended.version} instead, it fits your DashHub.` : "No version of this extension fits your DashHub yet."}
+				</div>
+			)}
 		</div>
 	);
 }
