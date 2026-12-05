@@ -475,6 +475,15 @@ async def main():
         for bad in (plugin.send_notification("", "", "x"), plugin.send_notification("notify.mobile_app_phone", "x", " "), plugin.speak("media_player.tv", ""),
                     plugin.speak("media_player.tv", "x", engine="tts.none"), plugin.speak("light.desk", "x"), plugin.area(""), plugin.area("garden")):
             await refused(ValueError, bad)
+        fake.calls.clear()
+        await plugin.area_lights("living_room", percent=140)
+        await plugin.area_lights("living_room", color="#ff0000")
+        await plugin.oscillate("fan.bedroom", on=True)
+        assert fake.calls == [("light", "turn_on", ["light.ceiling", "light.desk"], {"brightness_pct": 100}),
+                              ("light", "turn_on", ["light.ceiling"], {"rgb_color": [255, 0, 0]}),
+                              ("fan", "oscillate", "fan.bedroom", {"oscillating": True})], "a room color skips the lights that take none"
+        for bad in (plugin.area_lights(""), plugin.area_lights("living_room", color="nope"), plugin.oscillate("light.desk")):
+            await refused(ValueError, bad)
         host.banners.clear()
         await plugin.assist("turn off the lights")
         assert act() == ("conversation", "process", None, {"text": "turn off the lights"}) and host.banners == [("turn off the lights", "Turned off the lights")]

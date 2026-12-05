@@ -457,6 +457,9 @@ assert real.widget_may(media_player, "media.toggle") and real.widget_may(media_p
 assert real.widget_may(spotify_player, "spotify.like") and not real.widget_may(spotify_player, "media.toggle")
 assert real.widget_may({"type": "googlehome.device"}, "googlehome.device") and not real.widget_may({"type": "googlehome.device"}, "googlehome.ask")
 assert real.widget_may({"type": "googlehome.assistant"}, "googlehome.ask")
+real.actions.update({"homeassistant.service": None, "homeassistant.area_lights": None})
+assert real.widget_may({"type": "homeassistant.room"}, "homeassistant.area_lights")
+assert not real.widget_may({"type": "homeassistant.room"}, "homeassistant.service"), "a card never calls an arbitrary Home Assistant service"
 assert not real.widget_may({"type": "googlehome.assistant", "review": True}, "googlehome.ask"), "an imported widget waits for approval"
 for p in real.plugins.values():
     for w in p.widgets:

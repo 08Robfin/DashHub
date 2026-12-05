@@ -84,7 +84,7 @@ CANDIDATE = re.compile(r"(?=(?<![a-z0-9_])([a-z_]+\.[a-z0-9_]+))")
 GAP = 0.5
 
 
-HOME_ACTIONS = ["homeassistant.entity", "homeassistant.set_level", "homeassistant.color", "homeassistant.temperature", "homeassistant.option", "homeassistant.service", "homeassistant.command", "homeassistant.area"]
+HOME_ACTIONS = ["homeassistant.entity", "homeassistant.set_level", "homeassistant.color", "homeassistant.temperature", "homeassistant.option", "homeassistant.oscillate", "homeassistant.command", "homeassistant.area", "homeassistant.area_lights"]
 
 
 class AuthFailed(Exception):
@@ -977,6 +977,35 @@ class HomeAssistant(Plugin):
             raise ValueError(self.t("homeassistant.nothing_to_switch_there"))
         on = mode == "on" or (mode == "toggle" and not any(is_on(eid, self.raw[eid].get("state")) for eid in found))
         await self._service("light" if what == "lights" else "homeassistant", "turn_on" if on else "turn_off", found)
+
+    @action("oscillate", "homeassistant.oscillate", hidden=True, fields=[
+        field("entity", "homeassistant.device"), field("on", "homeassistant.oscillate", kind="bool", default=True),
+    ])
+    async def oscillate(self, entity="", on=True):
+        self._need(entity, ("fan",))
+        await self._service("fan", "oscillate", entity, oscillating=bool(on))
+
+    @action("area_lights", "homeassistant.area_lights", hidden=True, fields=[
+        field("area", "homeassistant.area"), field("percent", "homeassistant.level", kind="number"), field("color", "homeassistant.color"),
+    ])
+    async def area_lights(self, area="", percent=None, color=""):
+        """The room card's slider and swatches: brightness, or a color for the lights that take one."""
+        if not area:
+            raise ValueError(self.t("homeassistant.pick_an_area"))
+        if self.ws is None:
+            raise RuntimeError(self.t("homeassistant.isnt_connected"))
+        lights = self._in_area(area, ("light",))
+        if percent is not None:
+            data = {"brightness_pct": max(0, min(100, round(float(percent))))}
+        elif (value := rgb(color)) is not None:
+            lights = [eid for eid in lights if set((self.raw[eid].get("attributes") or {}).get("supported_color_modes") or [])
+                      & {"rgb", "rgbw", "rgbww", "xy", "hs"}]
+            data = {"rgb_color": value}
+        else:
+            raise ValueError(self.t("homeassistant.pick_a_color"))
+        if not lights:
+            raise ValueError(self.t("homeassistant.nothing_to_switch_there"))
+        await self._service("light", "turn_on", lights, **data)
 
     @action("notify", "homeassistant.send_a_notification", icon="send", fields=[
         field("target", "homeassistant.send_to", kind="remote", url="/p/homeassistant/notifiers", help="homeassistant.send_to_help"),

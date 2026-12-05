@@ -255,5 +255,7 @@
   "homeassistant.energy_card": "Consommation",
   "homeassistant.meters_shown": "Compteurs affichés",
   "homeassistant.meters_shown_help": "Laisse vide pour lister tous les capteurs qui mesurent une puissance en watts. Le total n'apparaît que si tu choisis les compteurs, pour ne pas compter deux fois un compteur général.",
-  "homeassistant.no_areas_hint": "Range tes appareils dans des pièces dans Home Assistant, dans Paramètres, Pièces."
+  "homeassistant.no_areas_hint": "Range tes appareils dans des pièces dans Home Assistant, dans Paramètres, Pièces.",
+  "homeassistant.oscillate": "Oscillation",
+  "homeassistant.area_lights": "Lumières d'une pièce"
 }

@@ -47,7 +47,6 @@ const degrees = (n) => (n === undefined || n === null ? "…" : t("homeassistant
 const label = (value) => (STATES[value] ? t(STATES[value]) : String(value));
 const act = (w, name, params) => run(w, `homeassistant.${name}`, params);
 const span = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-const hex = (c) => [1, 3, 5].map((i) => parseInt(String(c).slice(i, i + 2), 16));
 
 function describe(id, e) {
   const domain = domainOf(id);
@@ -226,7 +225,7 @@ function send(w, id, intent, value) {
   if (intent === "color") return act(w, "color", { light: id, kind: "color", color: value });
   if (intent === "temp_step") return act(w, "temperature", { entity: id, kind: "step", value });
   if (PICKS.includes(intent)) return act(w, "option", { entity: id, option: `${intent}:${value}` });
-  if (intent === "oscillate") return act(w, "service", { service: "fan.oscillate", entity: id, data: JSON.stringify({ oscillating: !e.turning }) });
+  if (intent === "oscillate") return act(w, "oscillate", { entity: id, on: !e.turning });
   const name = { channel_up: "next", channel_down: "previous" }[intent] ?? intent;
   return act(w, "command", { entity: id, command: name });
 }
@@ -234,12 +233,8 @@ function send(w, id, intent, value) {
 function roomSend(w, area, intent, value) {
   if (intent === "toggle") return act(w, "area", { area, what: "lights", mode: "toggle" });
   if (intent === "level" && !value) return act(w, "area", { area, what: "lights", mode: "off" });
-  if (intent === "level") return act(w, "service", { service: "light.turn_on", area, data: JSON.stringify({ brightness_pct: value }) });
-  if (intent === "color") {
-    const lights = (rooms()[area]?.lights ?? []).filter((id) => record(id)?.color);
-    return lights.length && act(w, "service", { service: "light.turn_on", entity: lights[0], entities: lights.slice(1),
-      data: JSON.stringify({ rgb_color: hex(value) }) });
-  }
+  if (intent === "level") return act(w, "area_lights", { area, percent: value });
+  if (intent === "color") return act(w, "area_lights", { area, color: value });
 }
 
 const provider = {

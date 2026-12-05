@@ -255,5 +255,7 @@
   "homeassistant.energy_card": "Power use",
   "homeassistant.meters_shown": "Power meters shown",
   "homeassistant.meters_shown_help": "Leave empty to list every sensor that measures power in watts. The total only shows when you pick the meters, so a whole-home meter isn't counted twice.",
-  "homeassistant.no_areas_hint": "Put your devices in areas in Home Assistant, under Settings, Areas."
+  "homeassistant.no_areas_hint": "Put your devices in areas in Home Assistant, under Settings, Areas.",
+  "homeassistant.oscillate": "Oscillate",
+  "homeassistant.area_lights": "Room lights"
 }
