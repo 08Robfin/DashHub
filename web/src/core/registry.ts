@@ -8,7 +8,7 @@ import { Approval } from "../widgets/Approval";
 import { keyboard, TextField } from "./keyboard";
 import { numpad } from "./numpad";
 import { lookup, render, resolve, test } from "./logic";
-import { choices, DEFAULT_METRICS } from "../widgets/measures";
+import { choices, DEFAULT_METRICS, statChoices } from "../widgets/measures";
 import { ZONES } from "../widgets/clocks";
 import { ambient, closeSheet, deck, editing, goToPage, guess, now, openSheet, playSound, plugins, send, state, type Field, type Notif, type Widget, type WidgetMeta } from "./store";
 
@@ -202,9 +202,14 @@ const translateField = (f: Field): Field => ({
   ...(f.choices && { choices: f.choices.map(([value, label]): [any, string] => [value, t(label)]) }),
 });
 
+// The server only knows the fixed list, the hub lists each disk, graphics card and network card it sees.
+const liveStats = (m: WidgetMeta): WidgetMeta => m.type !== "system.stats" ? m : {
+  ...m, fields: m.fields.map((f) => f.key === "metrics" ? { ...f, choicesFrom: statChoices, help: t("hub.each_disk_graphics_card_and_network") } : f),
+};
+
 export function allWidgets(): WidgetMeta[] {
   const core = CORE_WIDGETS.map((m) => ({ ...m, label: t(m.label), fields: m.fields.map(translateField) }));
-  return [...core, ...plugins.value.flatMap((p) => p.widgets)];
+  return [...core, ...plugins.value.flatMap((p) => p.widgets).map(liveStats)];
 }
 
 export const html = htm.bind(h);

@@ -22,6 +22,8 @@
   "hub.disk": "Disque",
   "hub.network": "Réseau",
   "hub.down_down_up_up_mb_s": "{down} reçus, {up} envoyés (Mb/s)",
+  "hub.page_file": "Fichier d'échange",
+  "hub.each_disk_graphics_card_and_network": "Chaque disque, carte graphique et carte réseau a sa propre barre.",
   "hub.permission": "Permission",
   "hub.app_is_asking_for_permission": "{app} demande une permission",
   "hub.this_request_is_no_longer_waiting": "Cette demande n’est plus en attente dans DashHub.",

@@ -585,4 +585,9 @@ assert clean("junk") == {"before": 0.0, "since": None}
 assert [deck.poll_every({"checks": "light"}, s) for s in (1, 5, 45, 900)] == [2, 10, 60, 900]
 assert deck.poll_every({}, 1) == 1 and deck.poll_every({"checks": "fast"}, 5) == 5
 
+from dashhub.builtin.system import slug  # noqa: E402
+
+assert [slug(n) for n in ("C:", "/", "/mnt/data", "Wi-Fi", "Connexion réseau 2", "vEthernet (WSL)")] == \
+    ["c", "root", "mnt_data", "wi_fi", "connexion_r_seau_2", "vethernet_wsl"]
+
 print("core: ok")

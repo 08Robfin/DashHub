@@ -22,6 +22,8 @@
   "hub.disk": "Disk",
   "hub.network": "Network",
   "hub.down_down_up_up_mb_s": "{down} down, {up} up (Mb/s)",
+  "hub.page_file": "Page file",
+  "hub.each_disk_graphics_card_and_network": "Each disk, graphics card and network card gets its own bar.",
   "hub.permission": "Permission",
   "hub.app_is_asking_for_permission": "{app} is asking for permission",
   "hub.this_request_is_no_longer_waiting": "This request is no longer waiting in DashHub.",

@@ -7,7 +7,7 @@ import { registerWidget, type WidgetProps } from "../core/registry";
 import { numpad } from "../core/numpad";
 import { actionMeta, api, controlMeta, editing, guess, now as clockNow, playSound, say, send, state, type Rule } from "../core/store";
 import { keyLabels, LABEL_SIZES } from "./labels";
-import { chosen, DEFAULT_METRICS } from "./measures";
+import { chosen, DEFAULT_METRICS, stats } from "./measures";
 import { inWords, wallTime, ZONES, zoneOk } from "./clocks";
 import { ringPlan } from "./ringPlan";
 
@@ -674,18 +674,12 @@ function Web({ w }: WidgetProps) {
 }
 
 function SystemStats({ w }: WidgetProps) {
-  const sys = state.value.system ?? {};
-  const go = (used?: number, total?: number) => (used === undefined ? "…" : total ? t("hub.used_total_gb", { used, total }) : t("hub.n_gb", { n: used }));
-  const rows: Record<string, { label: string; text: string; short?: string; ratio: number } | undefined> = {
-    cpu: { label: "CPU", text: t("hub.n", { n: sys.cpu ?? "…" }), ratio: (sys.cpu ?? 0) / 100 },
-    ram: { label: "RAM", text: go(sys.ram_used, sys.ram_total), short: t("hub.n", { n: sys.ram ?? "…" }), ratio: (sys.ram ?? 0) / 100 },
-    gpu: { label: "GPU", text: t("hub.n", { n: sys.gpu ?? "…" }), ratio: (sys.gpu ?? 0) / 100 },
-    vram: { label: "VRAM", text: go(sys.vram_used, sys.vram_total), short: t("hub.n", { n: sys.vram ?? "…" }), ratio: (sys.vram ?? 0) / 100 },
-    disk: { label: t("hub.disk"), text: t("hub.n", { n: sys.disk ?? "…" }), ratio: (sys.disk ?? 0) / 100 },
-    net: { label: t("hub.network"), text: t("hub.down_down_up_up_mb_s", { down: sys.net_down ?? 0, up: sys.net_up ?? 0 }), short: `${sys.net_down ?? 0} Mb/s`, ratio: Math.min(0.84, (sys.net_down ?? 0) / 500) },
-  };
-  const metrics: string[] = w.metrics?.length ? w.metrics : ["cpu", "ram", "vram"];
-  return <div class="bars">{metrics.map((m) => rows[m] && <Bar key={m} {...rows[m]!} />)}</div>;
+  const all = stats(state.value);
+  const keys: string[] = w.metrics?.length ? w.metrics : ["cpu", "ram", "vram"];
+  return <div class="bars">{keys.map((k) => {
+    const m = all.find((x) => x.key === k);
+    return m && <Bar key={k} label={m.name} text={m.text} short={m.short} ratio={m.ratio} />;
+  })}</div>;
 }
 
 const RING = "M29 86.37 A42 42 0 1 1 71 86.37";

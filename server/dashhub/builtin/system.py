@@ -60,6 +60,16 @@ HIDDEN_FS = {"squashfs", "overlay", "tmpfs", "devtmpfs", "efivarfs", "vfat", "is
 HIDDEN_MOUNTS = ("/boot", "/efi", "/snap/", "/var/lib/snapd", "/var/lib/docker")
 
 
+def slug(name):
+    # ASCII only, because templates read {system.drive.d.percent} with a [\w.] pattern.
+    return re.sub(r"\W+", "_", name, flags=re.ASCII).strip("_").lower() or "root"
+
+
+def nics():
+    up = {name for name, stat in psutil.net_if_stats().items() if stat.isup and "loopback" not in name.lower() and name != "lo"}
+    return {name: c for name, c in psutil.net_io_counters(pernic=True).items() if name in up and (c.bytes_recv or c.bytes_sent)}
+
+
 def disks():
     system = SYSTEM_DISK.rstrip("\\/").upper() or "/"
     out, seen = [], set()
@@ -160,8 +170,9 @@ class System(Plugin):
         self.gpu = None
         self.cards = {}
         self.sizes = vram_sizes()
-        self.net = (time.time(), psutil.net_io_counters())
+        self.net = (time.time(), psutil.net_io_counters(), nics())
         self.speed = (0.0, 0.0)
+        self.nic_speed = {}
         psutil.cpu_percent(None)
         try:
             import win32pdh
@@ -184,13 +195,19 @@ class System(Plugin):
 
     async def poll(self):
         mem = psutil.virtual_memory()
-        now, counters = time.time(), psutil.net_io_counters()
-        then, old = self.net
+        now, counters, cards = time.time(), psutil.net_io_counters(), nics()
+        then, old, old_cards = self.net
         if now - then >= 0.5:
             span = now - then
-            self.speed = tuple(round(max(0, new - before) * 8 / span / 1e6, 1) for new, before in
-                               ((counters.bytes_recv, old.bytes_recv), (counters.bytes_sent, old.bytes_sent)))
-            self.net = (now, counters)
+
+            def rate(new, before):
+                return tuple(round(max(0, a - b) * 8 / span / 1e6, 1) for a, b in
+                             ((new.bytes_recv, before.bytes_recv), (new.bytes_sent, before.bytes_sent)))
+
+            self.speed = rate(counters, old)
+            self.nic_speed = {name: rate(c, old_cards[name]) for name, c in cards.items() if name in old_cards}
+            self.net = (now, counters, cards)
+        drives = disks()
         out = {
             "cpu": round(psutil.cpu_percent(None)),
             "ram": round(mem.percent),
@@ -199,7 +216,9 @@ class System(Plugin):
             "disk": round(psutil.disk_usage(SYSTEM_DISK).percent),
             "net_down": self.speed[0],
             "net_up": self.speed[1],
-            "disks": disks(),
+            "disks": drives,
+            "drive": {slug(d["name"]): {k: d[k] for k in ("percent", "used", "total")} for d in drives},
+            "nic": {slug(name): {"name": name, "down": down, "up": up} for name, (down, up) in self.nic_speed.items()},
             "swap": round(psutil.swap_memory().percent),
             "processes": len(psutil.pids()),
             "cores": psutil.cpu_count(),
@@ -242,6 +261,8 @@ class System(Plugin):
                     out.update({k: v for k, v in gpus[0].items() if k != "name"})
             except Exception:
                 pass
+        if "gpus" in out:
+            out["card"] = {str(i + 1): card for i, card in enumerate(out["gpus"])}
         profiles = self.host.deck.get("profiles") or []
         modes = {deck.profile_trigger(p) for p in profiles if p.get("apps")}
         modes |= {"fullscreen" for p in profiles if p.get("anyFullscreen")}
