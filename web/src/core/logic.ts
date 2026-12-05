@@ -9,16 +9,19 @@ export function resolve(state: any, path: string): any {
   return node;
 }
 
+/** The state path a template like "obs.muted.{input}" points to for these params. */
+export function pathOf(template: string, params: Record<string, any>): string[] {
+  return template.split(".").map((seg) => seg.replace(/\{(\w+)(?:\|(\w+))?\}/g, (_, key, filter) => {
+    const value = String(params[key] ?? "");
+    return filter === "lower" ? value.toLowerCase() : value;
+  }));
+}
+
 export function lookup(state: any, template: string, params: Record<string, any>): any {
   let node = state;
-  for (const seg of template.split(".")) {
+  for (const seg of pathOf(template, params)) {
     if (node == null) return undefined;
-    node = node[
-      seg.replace(/\{(\w+)(?:\|(\w+))?\}/g, (_, key, filter) => {
-        const value = String(params[key] ?? "");
-        return filter === "lower" ? value.toLowerCase() : value;
-      })
-    ];
+    node = node[seg];
   }
   return node;
 }

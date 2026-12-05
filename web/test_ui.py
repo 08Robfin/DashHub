@@ -55,6 +55,15 @@ def main():
                     page.wait_for_timeout(300)
                 print(f"hub: {pages.count()} pages")
 
+                guessed = page.evaluate("""async () => {
+                  const { guess, state } = window.DashHub;
+                  guess(["_guess", "on"], true, new Promise((r) => setTimeout(() => r(false), 50)));
+                  const atOnce = state.value._guess?.on;
+                  await new Promise((r) => setTimeout(r, 150));
+                  return [atOnce, state.value._guess?.on ?? "gone"];
+                }""")
+                assert guessed == [True, "gone"], f"an optimistic guess shows at once and goes when the action fails: {guessed}"
+
                 page.goto(f"{base}/edit")
                 page.wait_for_selector(".ed-grid")
                 peeks = 0

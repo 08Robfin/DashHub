@@ -10,7 +10,7 @@ import { numpad } from "./numpad";
 import { lookup, render, resolve, test } from "./logic";
 import { choices, DEFAULT_METRICS } from "../widgets/measures";
 import { ZONES } from "../widgets/clocks";
-import { ambient, closeSheet, deck, editing, goToPage, now, openSheet, playSound, plugins, send, state, type Field, type Notif, type Widget, type WidgetMeta } from "./store";
+import { ambient, closeSheet, deck, editing, goToPage, guess, now, openSheet, playSound, plugins, send, state, type Field, type Notif, type Widget, type WidgetMeta } from "./store";
 
 export type WidgetProps = { w: Widget };
 
@@ -216,5 +216,5 @@ export const html = htm.bind(h);
   run: (w: Widget, action: string, params: Record<string, unknown> = {}) => send(`/api/do/${w.id}`, { do: action, ...params }),
   openSheet, closeSheet,
   keyboard, TextField, numpad, sound: playSound,
-  registerOpener, openNotification,
+  registerOpener, openNotification, guess,
 };

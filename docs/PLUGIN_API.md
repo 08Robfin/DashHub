@@ -188,7 +188,7 @@ Describes one form field, for settings, actions, controls and widgets. The edito
 ## `@action`
 
 ```python
-@action(id, label, fields=(), active=None, icon=None, short=None, icon_on=None, hidden=False)
+@action(id, label, fields=(), active=None, icon=None, short=None, icon_on=None, hidden=False, select=False)
 ```
 
 Turns a method into an action, run as `<plugin id>.<id>`.
@@ -198,7 +198,8 @@ Turns a method into an action, run as `<plugin id>.<id>`.
 | `id` | Action name, unique within the plugin. |
 | `label` | Label in the action list. Also prefixes the error message when the action raises. |
 | `fields` | The form. Each value is passed as the keyword argument of the same key. Other keys are ignored. |
-| `active` | State path that lights the button while true. `{field}` in the path is replaced by that field's value. |
+| `active` | State path that lights the button while true. `{field}` in the path is replaced by that field's value. A press flips the button at once, before the PC confirms it. |
+| `select` | The action picks one thing among several (a scene, a profile): a press lights the button at once and never turns it off. |
 | `icon`, `icon_on` | Icon of the ready-made button, and the one shown while it's on. |
 | `short` | Adds a ready-made button with this label to the library, using the fields' defaults. |
 | `hidden` | Keeps the action out of the editor. The plugin's own widgets can still run it. |

@@ -2,10 +2,10 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { lookup, render, resolve, test, testAll } from "../core/logic";
+import { lookup, pathOf, render, resolve, test, testAll } from "../core/logic";
 import { registerWidget, type WidgetProps } from "../core/registry";
 import { numpad } from "../core/numpad";
-import { actionMeta, api, controlMeta, editing, now as clockNow, playSound, say, send, state, type Rule } from "../core/store";
+import { actionMeta, api, controlMeta, editing, guess, now as clockNow, playSound, say, send, state, type Rule } from "../core/store";
 import { keyLabels, LABEL_SIZES } from "./labels";
 import { chosen, DEFAULT_METRICS } from "./measures";
 import { inWords, wallTime, ZONES, zoneOk } from "./clocks";
@@ -140,6 +140,7 @@ function Button({ w }: WidgetProps) {
   const first = (w.actions ?? [])[0];
   const meta = first && actionMeta.value.get(first.do);
   let active = meta?.active ? Boolean(lookup(s, meta.active, first)) : false;
+  const on = active;
   let { icon } = w;
   let background: string | undefined;
   if (active && w.iconOn) icon = w.iconOn;
@@ -162,7 +163,11 @@ function Button({ w }: WidgetProps) {
       background={background}
       label={texts.map((l) => l.text).filter(Boolean).join(", ") || w.type}
       holdMs={(Number(w.holdTime) || HOLD_MS / 1000) * 1000}
-      onPress={() => send(`/api/press/${w.id}?gesture=tap`)}
+      onPress={() => {
+        const done = send(`/api/press/${w.id}?gesture=tap`);
+        // A selection (a scene, a profile) stays on when pressed again, anything else flips.
+        if (meta?.active && !w.cycle) guess(pathOf(meta.active, first), meta.select || !on, done);
+      }}
       onHold={w.holdActions?.length ? () => send(`/api/press/${w.id}?gesture=hold`) : undefined}
       onDouble={w.doubleActions?.length ? () => send(`/api/press/${w.id}?gesture=double`) : undefined}
     >
@@ -284,7 +289,11 @@ function Slider({ w }: WidgetProps) {
         aria-label={t(muted ? "hub.unmute_name" : "hub.mute_name", { name: w.label ?? "" })}
         aria-pressed={muted}
         disabled={!meta?.tap}
-        onClick={() => !editing.value && send(`/api/tap/${w.id}`)}
+        onClick={() => {
+          if (editing.value) return;
+          const done = send(`/api/tap/${w.id}`);
+          if (meta?.muted) guess(pathOf(meta.muted, w), !muted, done);
+        }}
       >
         <Icon name={muted ? "volume-off" : w.icon || "volume"} size={24} />
       </button>

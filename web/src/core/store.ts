@@ -19,7 +19,7 @@ export type Deck = {
 };
 export type Field = { key: string; label: string; kind: string; default?: any; choices?: [any, string][]; help?: string; source?: string; url?: string; advanced?: boolean; quick?: boolean; multi?: boolean;
   choicesFrom?: (state: any, current: any[]) => [any, string][] };
-export type Meta = { id: string; label: string; fields: Field[]; icon?: string; active?: string; value?: string; muted?: string; tap?: string; short?: string; hidden?: boolean };
+export type Meta = { id: string; label: string; fields: Field[]; icon?: string; active?: string; select?: boolean; value?: string; muted?: string; tap?: string; short?: string; hidden?: boolean };
 export type Preset = { label: string; icon: string; kind: "button" | "slider" | "widget"; widget: Record<string, any> };
 export type WidgetMeta = { type: string; label: string; icon: string; w: number; h: number; fields: Field[] };
 export type PluginInfo = {
@@ -114,14 +114,52 @@ export function say(message: string) {
   toastTimer = window.setTimeout(() => (toast.value = null), 4000);
 }
 
-export async function send(url: string, body?: unknown) {
+/** Runs an action and says whether it went through, so an optimistic guess can be taken back. */
+export async function send(url: string, body?: unknown): Promise<boolean> {
   try {
     const out = await api("POST", url, body ?? {});
     for (const a of out.client ?? []) if (a.do === "flow.page") goToPage(a.page);
     if (out.errors?.length) say(out.errors[0]);
+    return !out.errors?.length;
   } catch (e) {
     say(String((e as Error).message || e));
+    return false;
   }
+}
+
+// Optimistic UI: a guess shows at once on top of what the PC reported, until the PC reports that value
+// changing (it agrees or it differs, either way the real value wins), the action fails, or GUESS_MS pass.
+const GUESS_MS = 5000;
+let real: State = {};
+const guesses = new Map<string, { path: string[]; value: unknown; was: unknown }>();
+
+const at = (node: any, path: string[]) => path.reduce((n, seg) => n?.[seg], node);
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+function setIn(node: any, [key, ...rest]: string[], value: unknown): any {
+  const copy = Array.isArray(node) ? [...node] : { ...node };
+  copy[key] = rest.length ? setIn(node?.[key] ?? {}, rest, value) : value;
+  return copy;
+}
+
+function show() {
+  let next = real;
+  for (const g of guesses.values()) next = setIn(next, g.path, g.value);
+  state.value = next;
+}
+
+export function guess(path: string[], value: unknown, done?: Promise<unknown>) {
+  const key = JSON.stringify(path);
+  const mine = { path, value, was: at(real, path) };
+  guesses.set(key, mine);
+  show();
+  const drop = () => {
+    if (guesses.get(key) !== mine) return;
+    guesses.delete(key);
+    show();
+  };
+  setTimeout(drop, GUESS_MS);
+  void done?.then((ok) => ok === false && drop());
 }
 
 export function goToPage(target: string | number) {
@@ -223,12 +261,14 @@ export function connect(sounds = false) {
     if (!editing.value || !deck.value) deck.value = JSON.parse((e as MessageEvent).data);
   });
   source.addEventListener("state", (e) => {
-    const next = { ...state.value };
+    const next = { ...real };
     for (const [key, value] of Object.entries(JSON.parse((e as MessageEvent).data))) {
       if (value === null) delete next[key];
       else next[key] = value;
     }
-    state.value = next;
+    real = next;
+    for (const [key, g] of guesses) if (!same(at(real, g.path), g.was)) guesses.delete(key);
+    show();
   });
   source.addEventListener("notify", (e) => (banner.value = JSON.parse((e as MessageEvent).data)));
   source.addEventListener("power", (e) => {

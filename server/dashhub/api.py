@@ -39,10 +39,10 @@ def player(type, label, icon="music", fields=(), may=()):
     ])
 
 
-def action(id, label, fields=(), active=None, icon=None, short=None, icon_on=None, hidden=False):
+def action(id, label, fields=(), active=None, icon=None, short=None, icon_on=None, hidden=False, select=False):
     def wrap(fn):
         fn._dh = {"kind": "action", "id": id, "label": label, "fields": list(fields), "active": active, "icon": icon,
-                  "short": short, "iconOn": icon_on, "hidden": hidden}
+                  "short": short, "iconOn": icon_on, "hidden": hidden, "select": select}
         return fn
     return wrap
 

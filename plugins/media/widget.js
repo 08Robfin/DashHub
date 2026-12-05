@@ -4,6 +4,7 @@ const art = (m) => `/p/media/art?t=${encodeURIComponent(`${m.title}|${m.artist}`
 
 const source = {
   read: () => state.value.media,
+  path: () => ["media"],
   art,
   actions: { toggle: "media.toggle", next: "media.next", prev: "media.prev", seek: "media.seek" },
   lyrics: () => "/p/media/lyrics",

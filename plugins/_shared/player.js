@@ -1,4 +1,4 @@
-const { html, hooks, state, editing, now, registerWidget, Icon, run, openSheet, t, Empty } = window.DashHub;
+const { html, hooks, state, editing, now, registerWidget, Icon, run, guess, openSheet, t, Empty } = window.DashHub;
 
 const clock = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, "0")}`;
 
@@ -9,6 +9,17 @@ function positionNow(m) {
   const base = override && override.key === `${m.title}|${m.at}` ? override : { pos: m.pos ?? 0, at: m.at ?? now() };
   const pos = m.playing ? base.pos + (now() - base.at) : base.pos;
   return Math.max(0, m.dur ? Math.min(m.dur, pos) : pos);
+}
+
+const pin = (m, pos) => (override = { key: `${m.title}|${m.at}`, pos, at: now() });
+
+// Optimistic: the button and the clock flip at once, the PC's next report confirms or corrects them.
+function toggle(w, m, source) {
+  if (editing.value) return;
+  const done = run(w, source.actions.toggle, source.params?.(w, "toggle"));
+  pin(m, positionNow(m));
+  const path = source.path?.(w);
+  if (path) guess([...path, "playing"], !m.playing, done);
 }
 
 function usePosition(m, every = 1000) {
@@ -23,7 +34,7 @@ function usePosition(m, every = 1000) {
     return () => clearTimeout(id);
   }, [m.playing, m.at, m.title, every]);
   const jump = (target) => {
-    override = { key: `${m.title}|${m.at}`, pos: target, at: now() };
+    pin(m, target);
     tick((n) => n + 1);
   };
   return [positionNow(m), jump];
@@ -34,7 +45,8 @@ function usePosition(m, every = 1000) {
 function Buttons({ w, m, source }) {
   const go = (action, params) => !editing.value && run(w, action, params);
   const button = (name, action, label, cls = "") => html`
-    <button class="mp-btn ${cls}" aria-label=${label} onClick=${() => go(source.actions[action], source.params?.(w, action))}>
+    <button class="mp-btn ${cls}" aria-label=${label}
+      onClick=${() => (action === "toggle" ? toggle(w, m, source) : go(source.actions[action], source.params?.(w, action)))}>
       <${Icon} name=${name} size=${cls ? 28 : 24} />
     </button>`;
   const more = extras.flatMap((buttons) => buttons(m, w) ?? []);
@@ -47,7 +59,10 @@ function Buttons({ w, m, source }) {
         <span class="mp-more">
           ${more.map((b) => html`
             <button class=${`mp-btn mp-extra${b.active ? " on" : ""}`} aria-label=${b.label} aria-pressed=${!!b.active}
-              data-badge=${b.badge} onClick=${() => go(b.action, b.params)}>
+              data-badge=${b.badge} onClick=${() => {
+                const done = go(b.action, b.params);
+                if (done && b.path) guess(b.path, !b.active, done);
+              }}>
               <${Icon} name=${b.icon} size=${20} />
             </button>`)}
         </span>`}
@@ -271,7 +286,7 @@ function Player({ w, source }) {
   if (!m.has) return html`<${Nothing} source=${source} />`;
   const design = w.design || "ambient";
   const tap = w.expand === false
-    ? () => !editing.value && run(w, source.actions.toggle, source.params?.(w, "toggle"))
+    ? () => toggle(w, m, source)
     : () => openSheet(PlayerSheet, { w, source });
   const seek = w.seek !== false && design !== "minimal" && design !== "art";
   return html`
