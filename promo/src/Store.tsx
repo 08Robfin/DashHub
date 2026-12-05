@@ -302,8 +302,11 @@ const Wall: React.FC<{ frame: number; portrait: boolean }> = ({ frame, portrait 
 
 // ---------------------------------------------------------------- the name
 
-const Lockup: React.FC<{ frame: number; portrait: boolean }> = ({ frame, portrait }) => {
-  const g = frame - S.lockup.from;
+type LockupText = { from: number; line: string; tall: string; accent: string; sub: string; subTall: string };
+const STORE_LOCKUP: LockupText = { from: S.lockup.from, line: 'New widgets, one tap away.', tall: 'New widgets,|one tap away.', accent: 'one tap away.', sub: 'Free to install · publish your own', subTall: 'Free · publish your own' };
+
+export const Lockup: React.FC<{ frame: number; portrait: boolean; text?: LockupText }> = ({ frame, portrait, text = STORE_LOCKUP }) => {
+  const g = frame - text.from;
   const ms = ((g + 8) / 30) * 1000; // the plate is already coming up as the wall leaves
   const logo = portrait ? 230 : 210;
   return (
@@ -320,11 +323,11 @@ const Lockup: React.FC<{ frame: number; portrait: boolean }> = ({ frame, portrai
             })}
           </div>
         </div>
-        <Words text={portrait ? 'New widgets,|one tap away.' : 'New widgets, one tap away.'} accent="one tap away." frame={g} from={beatF(3)} size={portrait ? 70 : 66} maxWidth={portrait ? 900 : 1600} />
+        <Words text={portrait ? text.tall : text.line} accent={text.accent} frame={g} from={beatF(3)} size={portrait ? 70 : 66} maxWidth={portrait ? 900 : 1600} />
         <div style={{ height: 3, width: 240, borderRadius: 2, background: C.accentHi, transform: `scaleX(${ramp(g, beatF(4.5), 14, OUT)})` }} />
         <div style={{ display: 'grid', justifyItems: 'center', rowGap: 14, opacity: ramp(g, beatF(5), 16, OUT), transform: `translateY(${(1 - ramp(g, beatF(5), 16, OUT)) * 16}px)` }}>
           <div style={{ fontSize: portrait ? 50 : 48, fontWeight: 500, color: C.text, letterSpacing: '-0.01em' }}>dashhub.alexistb.com</div>
-          <div style={{ fontSize: portrait ? 38 : 36, color: C.text2, textAlign: 'center', lineHeight: 1.3 }}>{portrait ? <>Free · publish your own</> : 'Free to install · publish your own'}</div>
+          <div style={{ fontSize: portrait ? 38 : 36, color: C.text2, textAlign: 'center', lineHeight: 1.3 }}>{portrait ? text.subTall : text.sub}</div>
         </div>
       </div>
     </AbsoluteFill>

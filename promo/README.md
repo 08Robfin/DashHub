@@ -109,6 +109,34 @@ capture/nobgm.sh Store16x9 out/dashhub-store-16x9.mp4
 Set `CHROME` to a `chrome-headless-shell` binary if Playwright asks for a browser version you don't have.
 `node capture/stills.mjs Store16x9 222 249` renders single frames to `out/qa/` for checking.
 
+## The automations film
+
+A 24 s film in 9:16 only, for social media (`src/Automate.tsx`, composition `Automate9x16`). Same room, Hub, type and colours, but its own,
+calmer soundtrack, and most of it happens in the editor. Bars are 3 s here (80 BPM), and the full band comes in at bar 2, on the click
+that picks the trigger.
+
+| Bars | Shot | Caption |
+|---|---|---|
+| 0–1 | The editor window comes up on the automation list | Ever wanted your PC to do things on its own? |
+| 1–2 | The pointer clicks New automation | Build an automation in a few clicks. |
+| 2–3 | It picks "A condition is met", then Steam running | Pick what starts it: an app, a time, a value. |
+| 3–4 | Three actions are added one per beat: open Discord, join a voice channel, a Hue scene | Then chain what it does. |
+| 4–5 | Steam opens, the Hub goes to Discord & games | Steam opens. Your setup follows. |
+| 5–6 | The automation list, each row lights up as it fires | It all runs on its own, right on your PC. |
+| 6–8 | Logo, name, where to get it | Your PC, on autopilot. |
+
+Each click cuts to the editor's next real state. `node capture/automations.mjs` shoots those states (`public/textures/auto/`) from the
+mock server, each one the film's deck with the automation built that far, and writes where the pointer clicks to `auto.json`.
+The Hub pages are the launch film's stills. Only the Steam pill is drawn in the film.
+
+Music: "Curiosity" by Diego Nava, Mixkit Stock Music Free License, cut from 6.02 s of the track (`public/audio/curiosity.wav`).
+
+```sh
+node capture/automations.mjs           # or name the steps to reshoot: list new kind cond act1 act2 act3
+npx remotion render src/index.ts Automate9x16 out/dashhub-automations-9x16.mp4 --crf=17
+capture/nobgm.sh Automate9x16 out/dashhub-automations-9x16.mp4
+```
+
 ## Licences to check before a commercial release
 
 Remotion is free for individuals and small teams, and needs a company licence above that:

@@ -1,0 +1,167 @@
+{
+ "width": 1280,
+ "height": 1300,
+ "steps": {
+  "list": {
+   "newBtn": {
+    "x": 382,
+    "y": 1222
+   },
+   "condKind": {
+    "x": 1020,
+    "y": 266
+   },
+   "variable": null,
+   "addAction": {
+    "x": 814,
+    "y": 927
+   },
+   "rows": [
+    null,
+    null,
+    null
+   ]
+  },
+  "new": {
+   "newBtn": {
+    "x": 382,
+    "y": 1222
+   },
+   "condKind": {
+    "x": 1020,
+    "y": 266
+   },
+   "variable": null,
+   "addAction": {
+    "x": 942,
+    "y": 821
+   },
+   "rows": [
+    null,
+    null,
+    null
+   ]
+  },
+  "kind": {
+   "newBtn": {
+    "x": 382,
+    "y": 1222
+   },
+   "condKind": {
+    "x": 1020,
+    "y": 266
+   },
+   "variable": {
+    "x": 919,
+    "y": 462
+   },
+   "addAction": {
+    "x": 942,
+    "y": 867
+   },
+   "rows": [
+    null,
+    null,
+    null
+   ]
+  },
+  "cond": {
+   "newBtn": {
+    "x": 382,
+    "y": 1222
+   },
+   "condKind": {
+    "x": 1020,
+    "y": 266
+   },
+   "variable": null,
+   "addAction": {
+    "x": 942,
+    "y": 889
+   },
+   "rows": [
+    null,
+    null,
+    null
+   ]
+  },
+  "act1": {
+   "newBtn": {
+    "x": 382,
+    "y": 1222
+   },
+   "condKind": {
+    "x": 1020,
+    "y": 266
+   },
+   "variable": null,
+   "addAction": {
+    "x": 814,
+    "y": 939
+   },
+   "rows": [
+    {
+     "x": 801,
+     "y": 893
+    },
+    null,
+    null
+   ]
+  },
+  "act2": {
+   "newBtn": {
+    "x": 382,
+    "y": 1222
+   },
+   "condKind": {
+    "x": 1020,
+    "y": 266
+   },
+   "variable": null,
+   "addAction": {
+    "x": 814,
+    "y": 995
+   },
+   "rows": [
+    {
+     "x": 801,
+     "y": 893
+    },
+    {
+     "x": 797,
+     "y": 943
+    },
+    null
+   ]
+  },
+  "act3": {
+   "newBtn": {
+    "x": 382,
+    "y": 1222
+   },
+   "condKind": {
+    "x": 1020,
+    "y": 266
+   },
+   "variable": null,
+   "addAction": {
+    "x": 814,
+    "y": 1045
+   },
+   "rows": [
+    {
+     "x": 801,
+     "y": 893
+    },
+    {
+     "x": 797,
+     "y": 943
+    },
+    {
+     "x": 766,
+     "y": 993
+    }
+   ]
+  }
+ }
+}
