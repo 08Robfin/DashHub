@@ -159,10 +159,23 @@ Chains that run without a button, in `deck.json`:
 Triggers (`trigger.kind`):
 
 - `time`: every day at `at` (the PC's time, 24-hour clock), only on the days in `days` (1 is Monday, 7 is Sunday, empty for every day).
-- `when`: when its conditions (`conds`, `join`) become true. They have to have been false before: staying true doesn't run it again.
+- `interval`: every `every` minutes (1 to 1440), counted from when DashHub starts or the automation is turned on.
+- `when`: when its conditions (`conds`, `join`) become true. They have to have been false before: staying true doesn't run it again. With `hold` (seconds), they must stay true that long first.
+- `change`: each time the value at `path` changes, for example `media.title` or `system.focus`. The first value seen after startup doesn't count.
 - `start`: when DashHub starts, once the plugins are ready.
 
-`POST /api/admin/automation/<id>/run` runs an automation right away (the editor's Run button).
+Optional fields, for every trigger:
+
+- `only`: conditions (`conds`, `join`) checked when the trigger fires. The run is skipped unless they are true.
+- `cooldown`: seconds that must pass between two automatic runs.
+
+An automation that is still running is never started a second time. Triggers are checked once a second, so a `change` that flips back within that second is missed.
+
+`POST /api/admin/automation/<id>/run` runs an automation right away (the editor's Run button). It skips `only` and `cooldown`. `GET /api/admin/automations/activity` returns the last 60 runs since startup (`id`, `name`, `at`, `ms`, `source` as `trigger` or `manual`, `errors`) and the ids of the ones running now.
+
+`flow.notify` shows a banner on the hub. Its `title` and `body` accept values in braces, like `{system.cpu}`.
+
+The editor opens automations as a page of their own (`/edit#automations`), with sequences, a template gallery and the activity log. Templates live in `web/src/edit/templates.ts`. An automation made from one starts paused with `"review": true`.
 
 ## Sequences
 
@@ -176,7 +189,7 @@ A sequence is a named action list that any button, gesture or automation can cal
 
 `flow.call` runs one: `{ "do": "flow.call", "sequence": "s1" }`. It goes through the same engine as any action, so Wait, If and Repeat work inside, and the usual depth limit applies. A sequence can call another one, but not itself, directly or through others: DashHub refuses to save a deck with such a loop. A call to a sequence that was deleted does nothing and reports that the sequence no longer exists.
 
-In the editor, **Save as sequence** under an action list turns it into a sequence and replaces it with a call. **Automations → Sequences** lists them, with how many places call each one.
+In the editor, **Save as sequence** under an action list turns it into a sequence and replaces it with a call. The **Sequences** tab of the automations page lists them, with how many places call each one.
 
 ## Profiles
 

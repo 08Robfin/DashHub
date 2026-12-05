@@ -73,6 +73,14 @@ class Flow(Plugin):
     async def delay(self, ms=500):
         await asyncio.sleep(min(max(float(ms), 0), 10000) / 1000)
 
+    @action("notify", "core.show_a_notification_on_the_hub", icon="bell", fields=[
+        field("title", "core.title", default=""),
+        field("body", "core.message", kind="textarea", help="core.use_a_value_in_braces"),
+    ])
+    def notify(self, title="", body=""):
+        state = self.host.state
+        self.host.notify("DashHub", render(title, state) or "DashHub", render(body, state))
+
     @action("page", "core.go_to_page", icon="layers", fields=[field("page", "core.page", kind="page")])
     def page(self, page=None):
         return {"client": [{"do": "flow.page", "page": page}]}

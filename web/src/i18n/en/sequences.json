@@ -1,5 +1,4 @@
 {
-  "sequences.sequences": "Sequences",
   "sequences.new_sequence": "New sequence",
   "sequences.n_action": "{n} action",
   "sequences.n_actions": "{n} actions",
@@ -16,6 +15,5 @@
   "sequences.saved_reuse_it": "Saved. Other keys can run it with the action Run a sequence.",
   "sequences.save": "Save",
   "sequences.imported_review_hint": "Imported and switched off. Read its settings, then turn it on.",
-  "sequences.imported_check_it": "Imported, check it",
-  "sequences.imported_automation_paused": "Imported and paused. Check its actions, then turn it on."
+  "sequences.imported_check_it": "Imported, check it"
 }

@@ -25,7 +25,7 @@ function show(v: unknown): string {
   return String(v);
 }
 
-function condText(c: Cond) {
+export function condText(c: Cond) {
   const op = ops().find(([k]) => k === c.op)?.[1] ?? c.op;
   return c.path ? `${c.path} ${op}${needsValue(c.op) ? ` ${c.value ?? ""}` : ""}` : t("logic.condition_to_pick");
 }

@@ -206,5 +206,9 @@
   "core.imported_profile": "Profil importé",
   "core.run_a_sequence": "Lancer une séquence",
   "core.this_sequence_no_longer_exists": "Cette séquence n'existe plus.",
-  "core.computer": "Ordinateur"
+  "core.computer": "Ordinateur",
+  "core.show_a_notification_on_the_hub": "Afficher une notification sur le hub",
+  "core.title": "Titre",
+  "core.message": "Message",
+  "core.use_a_value_in_braces": "Mets une valeur entre accolades pour l'afficher, comme {system.cpu} ou {vars.count}."
 }

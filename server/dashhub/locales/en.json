@@ -206,5 +206,9 @@
   "core.imported_profile": "Imported profile",
   "core.run_a_sequence": "Run a sequence",
   "core.this_sequence_no_longer_exists": "This sequence no longer exists.",
-  "core.computer": "Computer"
+  "core.computer": "Computer",
+  "core.show_a_notification_on_the_hub": "Show a notification on the hub",
+  "core.title": "Title",
+  "core.message": "Message",
+  "core.use_a_value_in_braces": "Put a value in braces to show it, like {system.cpu} or {vars.count}."
 }

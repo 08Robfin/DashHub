@@ -5,7 +5,7 @@ import { Boot, Logo } from "../core/logo";
 import { allWidgets, BACKGROUND, SHOW_WHEN, TEXT_SIZE, widgetFor } from "../core/registry";
 import { actionMeta, api, deck, pageIndex, plugins, say, toast, type Deck as DeckConfig, type Field, type Page, type Widget } from "../core/store";
 import { isShown, place, tileStyle, useTheme } from "../deck/Deck";
-import { Automations } from "./Automations";
+import { AutomationStudio } from "./Automations";
 import { Connection } from "./Connection";
 import { Gestures, States } from "./Logic";
 import { Extensions, QuickSettings } from "./Extensions";
@@ -384,6 +384,7 @@ export function Editor() {
   useTheme(d);
   const [install, setInstall] = useState(() => new URLSearchParams(location.search).get("install") ?? undefined);
   useEffect(() => {
+    if (location.hash === "#automations") dialog.value = "automations";
     if (!install) return;
     history.replaceState(null, "", location.pathname);
     openDialog("plugins");
@@ -391,7 +392,7 @@ export function Editor() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
-      if (el.closest("input, textarea, select, dialog, [popover]") || !selected.value) return;
+      if (el.closest("input, textarea, select, dialog, [popover]") || !selected.value || dialog.value === "automations") return;
       const page = currentPage();
       const w = page?.widgets.find((x) => x.id === selected.value);
       if (!page || !w) return;
@@ -413,6 +414,7 @@ export function Editor() {
 
   document.title = t("editor.dashhub_editor");
   if (!d) return <Boot text={t("editor.loading_your_setup")} />;
+  if (dialog.value === "automations") return <AutomationStudio onClose={() => (dialog.value = null)} />;
   const page = currentPage()!;
   const widget = findWidget(d, selected.value);
   const status = { saved: t("editor.saved"), saving: t("editor.saving"), error: t("editor.not_saved") }[saving.value];
@@ -451,7 +453,6 @@ export function Editor() {
       {dialog.value === "plugins" && (
         <Extensions install={install} onClose={() => { dialog.value = null; setInstall(undefined); }} />
       )}
-      {dialog.value === "automations" && <Automations onClose={() => (dialog.value = null)} />}
       {dialog.value === "profiles" && <Profiles onClose={() => (dialog.value = null)} />}
       {dialog.value === "settings" && (
         <Modal title={t("editor.settings")} wide onClose={() => (dialog.value = null)}><SettingsBody /></Modal>

@@ -317,4 +317,56 @@ from dashhub import i18n  # noqa: E402
 assert i18n.t("shared.player_pause", media.folder / "locales") == "Pause" and i18n.t("shared.player_pause") == "shared.player_pause"
 assert "shared.player_pause" in i18n.catalog(i18n.SHARED)
 
+from dashhub.automations import Automations  # noqa: E402
+
+
+class FakeHost:
+    def __init__(self):
+        self.state, self.deck, self.ran = {"system": {"cpu": 10}, "media": {"title": "A"}}, {"automations": []}, []
+
+    async def run(self, actions):
+        self.ran.append(actions[0]["do"])
+        return {"client": [], "errors": []}
+
+
+async def engine():
+    fake = FakeHost()
+    autos = Automations(fake)
+    now = __import__("datetime").datetime(2026, 12, 5, 12, 0)
+    hot = {"id": "hot", "enabled": True, "trigger": {"kind": "when", "conds": [{"path": "system.cpu", "op": ">", "value": "90"}], "hold": 5},
+           "actions": [{"do": "hot"}]}
+    song = {"id": "song", "enabled": True, "trigger": {"kind": "change", "path": "media.title"}, "cooldown": 60, "actions": [{"do": "song"}],
+            "only": {"conds": [{"path": "system.cpu", "op": "<", "value": "50"}]}}
+    tick = {"id": "tick", "enabled": True, "trigger": {"kind": "interval", "every": 1}, "actions": [{"do": "tick"}]}
+
+    async def step(mono):
+        for a in (hot, song, tick):
+            autos._check(a, now, False, mono)
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+
+    await step(0)
+    fake.state["system"]["cpu"] = 95
+    await step(1)
+    await step(5)
+    assert fake.ran == [], fake.ran
+    await step(6.5)
+    await step(30)
+    assert fake.ran == ["hot"], fake.ran
+    fake.state["media"]["title"] = "B"
+    await step(31)
+    assert fake.ran == ["hot"], "only-if must block while the CPU is busy"
+    fake.state["system"]["cpu"] = 10
+    fake.state["media"]["title"] = "C"
+    await step(32)
+    fake.state["media"]["title"] = "D"
+    await step(33)
+    assert fake.ran == ["hot", "song"], "cooldown must hold back the second change"
+    await step(61)
+    assert fake.ran == ["hot", "song", "tick"], fake.ran
+    assert [r["source"] for r in autos.activity()["runs"]] == ["trigger"] * 3 and autos.activity()["running"] == []
+
+
+asyncio.run(engine())
+
 print("core: ok")

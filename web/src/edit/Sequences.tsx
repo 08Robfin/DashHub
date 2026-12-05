@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { deck, type Action, type Sequence } from "../core/store";
+import { Empty, Step } from "./Automations";
 import { ActionList } from "./Logic";
 import { mutate, uid } from "./model";
 
@@ -32,26 +33,33 @@ export function saveAsSequence(name: string, actions: Action[]): Action[] {
   return [{ do: "flow.call", sequence: seq.id }];
 }
 
-export function Sequences() {
+export function Sequences({ pick, setPick, onTemplates }: { pick?: string; setPick: (id?: string) => void; onTemplates: () => void }) {
   const items = list();
-  const [current, setCurrent] = useState<string | undefined>(items[0]?.id);
   const [confirm, setConfirm] = useState(false);
-  const selected = items.find((s) => s.id === current) ?? items[0];
+  const selected = items.find((s) => s.id === pick) ?? items[0];
   const replace = (s: Sequence) => save(items.map((x) => (x.id === s.id ? s : x)));
   const add = () => {
     const s: Sequence = { id: uid(), name: t("sequences.new_sequence"), actions: [] };
     save([...items, s]);
-    setCurrent(s.id);
+    setPick(s.id);
   };
-  const used = selected ? usesOf(selected.id) : 0;
+  if (!selected) {
+    return (
+      <Empty icon="play" title={t("sequences.no_sequence_yet")} text={t("sequences.a_sequence_is_a_list")}>
+        <button type="button" class="btn primary" onClick={add}><Icon name="plus" size={14} />{t("sequences.create_a_sequence")}</button>
+        <button type="button" class="btn" onClick={onTemplates}><Icon name="sparkle" size={14} />{t("automate.start_from_a_template")}</button>
+      </Empty>
+    );
+  }
+  const used = usesOf(selected.id);
   return (
-    <div class="ext">
-      <div class="auto-side">
-        <ul class="ext-list" role="tablist" aria-label={t("sequences.sequences")}>
+    <div class="studio-split">
+      <div class="studio-list">
+        <ul role="list">
           {items.map((s) => (
             <li key={s.id}>
-              <button type="button" role="tab" aria-selected={s.id === selected?.id} class={`ext-row auto-row${s.id === selected?.id ? " on" : ""}`}
-                onClick={() => { setCurrent(s.id); setConfirm(false); }}>
+              <button type="button" aria-current={s.id === selected.id} class={`ext-row auto-row${s.id === selected.id ? " on" : ""}`}
+                onClick={() => { setPick(s.id); setConfirm(false); }}>
                 <Icon name="play" size={18} />
                 <span class="auto-row-text">
                   <span class="ext-name">{s.name || t("logic.untitled")}</span>
@@ -62,35 +70,28 @@ export function Sequences() {
           ))}
         </ul>
         <button type="button" class="btn dashed" onClick={add}><Icon name="plus" size={14} />{t("sequences.new_sequence")}</button>
+        <button type="button" class="btn ghost" onClick={onTemplates}><Icon name="sparkle" size={14} />{t("automate.start_from_a_template")}</button>
       </div>
-      {selected ? (
-        <div class="ext-detail auto-detail" key={selected.id}>
-          <header class="auto-head">
-            <input class="auto-name" value={selected.name} aria-label={t("sequences.sequence_name")} onInput={(e) => replace({ ...selected, name: e.currentTarget.value })} />
-          </header>
-          <p class="auto-when">{used ? t(used === 1 ? "sequences.used_once" : "sequences.used_n_times", { n: used }) : t("sequences.not_used_yet")}</p>
-          <div class="row">
-            <button type="button" class="btn danger" onClick={() => {
-              if (!confirm) return setConfirm(true);
-              save(items.filter((x) => x.id !== selected.id));
-              setCurrent(undefined);
-              setConfirm(false);
-            }}><Icon name="trash" size={14} />{confirm ? t("editor.confirm") : t("editor.delete")}</button>
-          </div>
-          {confirm && used > 0 && <span class="hint warn">{t("sequences.keys_that_call_it_will_show")}</span>}
-          <section>
-            <h4>{t("logic.actions")}</h4>
+      <div class="flow" key={selected.id}>
+        <header class="flow-head">
+          <input class="auto-name" value={selected.name} aria-label={t("sequences.sequence_name")} onInput={(e) => replace({ ...selected, name: e.currentTarget.value })} />
+        </header>
+        <div class="flow-bar">
+          <p class="flow-status">{used ? t(used === 1 ? "sequences.used_once" : "sequences.used_n_times", { n: used }) : t("sequences.not_used_yet")}</p>
+          <button type="button" class={`btn${confirm ? " danger" : " ghost"}`} aria-label={t("editor.delete")} title={t("editor.delete")} onClick={() => {
+            if (!confirm) return setConfirm(true);
+            save(items.filter((x) => x.id !== selected.id));
+            setPick(undefined);
+            setConfirm(false);
+          }}><Icon name="trash" size={14} />{confirm && t("editor.confirm")}</button>
+        </div>
+        {confirm && used > 0 && <span class="hint warn">{t("sequences.keys_that_call_it_will_show")}</span>}
+        <div class="flow-steps">
+          <Step icon="play" title={t("logic.actions")} hint={t("automate.sequence_hint")}>
             <ActionList actions={selected.actions} onChange={(actions) => replace({ ...selected, actions })} inSequence={selected.id} />
-          </section>
+          </Step>
         </div>
-      ) : (
-        <div class="ext-detail auto-empty">
-          <span class="es-icon"><Icon name="play" size={26} /></span>
-          <h3>{t("sequences.no_sequence_yet")}</h3>
-          <p>{t("sequences.a_sequence_is_a_list")}</p>
-          <button type="button" class="btn primary" onClick={add}><Icon name="plus" size={14} />{t("sequences.create_a_sequence")}</button>
-        </div>
-      )}
+      </div>
     </div>
   );
 }
