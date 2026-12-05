@@ -4,7 +4,8 @@ import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { lookup, render, resolve, test, testAll } from "../core/logic";
 import { registerWidget, type WidgetProps } from "../core/registry";
-import { actionMeta, api, controlMeta, editing, say, send, state, type Rule } from "../core/store";
+import { numpad } from "../core/numpad";
+import { actionMeta, api, controlMeta, editing, playSound, say, send, state, type Rule } from "../core/store";
 import { keyLabels, LABEL_SIZES } from "./labels";
 import { chosen, DEFAULT_METRICS } from "./measures";
 import { ringPlan } from "./ringPlan";
@@ -318,16 +319,38 @@ function Clock({ w }: WidgetProps) {
 const two = (n: number) => String(Math.floor(n)).padStart(2, "0");
 const span = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${two((s % 3600) / 60)}:${two(s % 60)}` : `${two(s / 60)}:${two(s % 60)}`);
 
-const timers = new Map<string, { before: number; since: number | null }>();
+type Run = { before: number; since: number | null; set?: number[]; was?: string };
+const timers = new Map<string, Run>();
+const rings = new Map<string, number>();
+const elapsedOf = (c: Run, at: number) => c.before + (c.since === null ? 0 : Math.max(0, at - c.since) / 1000);
+
+// Kept outside the component so a sound still rings while the widget's page is not shown.
+function ring(id: string, ms: number | null, then: () => void = () => {}) {
+  clearTimeout(rings.get(id));
+  rings.delete(id);
+  if (ms !== null) rings.set(id, window.setTimeout(() => { rings.delete(id); then(); }, ms));
+}
+
+function useRun(w: WidgetProps["w"], was: string) {
+  const [clock, setClock] = useState<Run>(() => timers.get(w.id) ?? { since: null, before: 0 });
+  const [now, setNow] = useState(Date.now);
+  const keep = (next: Run) => {
+    timers.set(w.id, next);
+    setClock(next);
+    setNow(Date.now());
+    return next;
+  };
+  return { clock, now, setNow, keep, set: clock.was === was ? clock.set : undefined };
+}
+
+const askMinutes = (label: string, value: number) => numpad({ value, label, unit: "min", min: 1, max: 999 });
 
 function Timer({ w }: WidgetProps) {
-  const total = Math.max(1, Number(w.minutes) || 5) * 60;
   const down = w.mode !== "up";
-  const [clock, setClock] = useState(() => timers.get(w.id) ?? { since: null, before: 0 });
-  const [now, setNow] = useState(Date.now);
+  const { clock, now, setNow, keep, set } = useRun(w, String(w.minutes));
+  const total = Math.max(1, Number(set?.[0] ?? w.minutes) || 5) * 60;
   const run = clock.since !== null;
-  const elapsedAt = (at: number) => clock.before + (clock.since === null ? 0 : Math.max(0, at - clock.since) / 1000);
-  const elapsed = elapsedAt(now);
+  const elapsed = elapsedOf(clock, now);
   const over = down && elapsed >= total;
   useEffect(() => {
     if (!run || over) return;
@@ -338,23 +361,101 @@ function Timer({ w }: WidgetProps) {
   const name = w.label || (down ? t("hub.timer") : t("hub.stopwatch"));
   const time = over ? t("hub.done") : span(shown);
   const ref = useFit(true, over ? time : String(time.length), 1);
+  const start = (next: Run, seconds = total) => {
+    if (next.before === 0) playSound(w.startSound);
+    ring(w.id, down && w.sound ? (seconds - next.before) * 1000 : null, () => playSound(w.sound));
+    keep(next);
+  };
   const reset = () => {
-    timers.delete(w.id);
-    setClock({ before: 0, since: null });
+    ring(w.id, null);
+    keep({ before: 0, since: null, set: clock.set, was: clock.was });
   };
   const toggle = () => {
     if (over) return reset();
     const at = Date.now();
-    const next = { before: elapsedAt(at), since: run ? null : at };
-    timers.set(w.id, next);
-    setClock(next);
-    setNow(at);
+    const next = { ...clock, before: elapsedOf(clock, at), since: run ? null : at };
+    if (run) {
+      ring(w.id, null);
+      keep(next);
+    } else start(next);
+  };
+  const hold = async () => {
+    if (!down) return reset();
+    const minutes = await askMinutes(name, total / 60);
+    if (minutes !== null) start({ before: 0, since: Date.now(), set: [minutes], was: String(w.minutes) }, minutes * 60);
   };
   return (
     <Key active={over} label={`${t(run && !over ? "hub.name_running" : "hub.name_stopped", { name })} · ${time}`} class="timer"
-      onPress={toggle} onHold={reset}>
+      onPress={toggle} onHold={hold}>
       <span class="value-head"><Icon name={over ? "check" : run ? "pause" : "play"} size={16} /><span>{name}</span></span>
       <span class="timer-time" ref={ref}>{over ? time : time.split(":").map((part, i) => (
+        <span key={i}>{i > 0 && <span class="timer-colon">:</span>}{part}</span>
+      ))}</span>
+    </Key>
+  );
+}
+
+type Phase = { kind: "work" | "break" | "long"; seconds: number; round: number };
+
+export function pomodoroPlan(work: number, rest: number, long: number, rounds: number): Phase[] {
+  const plan: Phase[] = [];
+  for (let round = 1; round <= rounds; round++) {
+    plan.push({ kind: "work", seconds: work * 60, round });
+    plan.push({ kind: round < rounds ? "break" : "long", seconds: (round < rounds ? rest : long) * 60, round });
+  }
+  return plan.filter((p) => p.seconds > 0);
+}
+
+export function pomodoroAt(plan: Phase[], elapsed: number) {
+  let t = elapsed % plan.reduce((sum, p) => sum + p.seconds, 0);
+  for (const phase of plan) {
+    if (t < phase.seconds) return { phase, left: phase.seconds - t };
+    t -= phase.seconds;
+  }
+  return { phase: plan[0], left: plan[0].seconds };
+}
+
+const minutes = (v: unknown, fallback: number, least = 1) => Math.max(least, Number(v ?? fallback) || (least ? fallback : 0));
+
+function Pomodoro({ w }: WidgetProps) {
+  const was = `${w.work}/${w.rest}`;
+  const { clock, now, setNow, keep, set } = useRun(w, was);
+  const planOf = (c: Run) => {
+    const own = c.was === was ? c.set : undefined;
+    return pomodoroPlan(own?.[0] ?? minutes(w.work, 25), own?.[1] ?? minutes(w.rest, 5, 0), minutes(w.long, 15, 0),
+      Math.min(12, Math.round(minutes(w.rounds, 4))));
+  };
+  const plan = planOf(clock);
+  const run = clock.since !== null;
+  const { phase, left } = pomodoroAt(plan, elapsedOf(clock, now));
+  useEffect(() => {
+    if (!run) return;
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [run]);
+  const chime = (c: Run) => ring(w.id, c.since === null ? null : pomodoroAt(planOf(c), elapsedOf(c, Date.now())).left * 1000 + 30, () => {
+    playSound(w.sound);
+    chime(c);
+  });
+  const toggle = () => {
+    const at = Date.now();
+    chime(keep({ ...clock, before: elapsedOf(clock, at), since: run ? null : at }));
+  };
+  const hold = async () => {
+    const work = await askMinutes(t("hub.focus_time"), plan.find((p) => p.kind === "work")!.seconds / 60);
+    if (work === null) return;
+    const rest = await numpad({ value: set?.[1] ?? minutes(w.rest, 5, 0), label: t("hub.break_time"), unit: "min", min: 0, max: 999 });
+    if (rest !== null) chime(keep({ before: 0, since: Date.now(), set: [work, rest], was }));
+  };
+  const what = phase.kind === "work" ? t("hub.focus_round", { n: phase.round, of: plan.filter((p) => p.kind === "work").length })
+    : t(phase.kind === "long" ? "hub.long_break" : "hub.short_break");
+  const time = span(left);
+  const ref = useFit(true, String(time.length), 1);
+  return (
+    <Key active={run && phase.kind !== "work"} label={`${t(run ? "hub.name_running" : "hub.name_stopped", { name: t("hub.pomodoro") })} · ${what} · ${time}`}
+      class="timer" onPress={toggle} onHold={hold}>
+      <span class="value-head"><Icon name={run ? "pause" : "play"} size={16} /><span>{what}</span></span>
+      <span class="timer-time" ref={ref}>{time.split(":").map((part, i) => (
         <span key={i}>{i > 0 && <span class="timer-colon">:</span>}{part}</span>
       ))}</span>
     </Key>
@@ -558,6 +659,7 @@ registerWidget("button", Button);
 registerWidget("slider", Slider);
 registerWidget("clock", Clock);
 registerWidget("timer", Timer);
+registerWidget("pomodoro", Pomodoro);
 registerWidget("value", Value);
 registerWidget("gauge", Gauge);
 registerWidget("graph", Graph);

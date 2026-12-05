@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon, ICONS } from "../core/icons";
 import { paths, resolve } from "../core/logic";
-import { api, controlMeta, deck, plugins, say, state, type Field } from "../core/store";
+import { actionMeta, api, controlMeta, deck, playSound, plugins, say, state, type Field } from "../core/store";
 import { LABEL_SPOTS, MAX_LABELS, keyLabels, storeLabels, type KeyLabel } from "../widgets/labels";
 import { ActionList, States } from "./Logic";
 import { ColorPop, Modal, Select, Switch, Track, type Option } from "./ui";
@@ -197,6 +197,17 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
       break;
     case "icon":
       control = <IconField value={value ?? ""} set={set} />;
+      break;
+    case "sound":
+      control = (
+        <div class="row">
+          <Select id={id} value={value ?? ""} onChange={set} options={[{ value: "", label: t("editor.no_sound") },
+            ...(actionMeta.value.get("sound.play")?.fields.find((s) => s.key === "sound")?.choices ?? [])
+              .filter(([v]) => v !== "url").map(([v, label]) => ({ value: v, label }))]} />
+          <button type="button" class="mini" title={t("editor.listen")} aria-label={t("editor.listen")}
+            disabled={!value} onClick={() => playSound(value)}><Icon name="play" size={16} /></button>
+        </div>
+      );
       break;
     default:
       control = <input id={id} type="text" value={value ?? ""} onInput={(e) => set(e.currentTarget.value)} />;

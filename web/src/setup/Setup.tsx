@@ -562,7 +562,7 @@ function ConfigureApps({ apps, onReady }: { apps: string[]; onReady: Ready }) {
 }
 
 const WIDGET_ICONS: Record<string, string> = {
-  "media.player": "music", "media.lyrics": "note", clock: "clock", timer: "clock", slider: "sliders",
+  "media.player": "music", "media.lyrics": "note", clock: "clock", timer: "clock", pomodoro: "timer", slider: "sliders",
   rings: "cpu", graph: "pulse", "agents.sessions": "bot", "agents.usage": "battery", "notifications.list": "bell",
 };
 

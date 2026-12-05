@@ -198,6 +198,8 @@ export function goToSleep() {
   schedule();
 }
 
+export const playSound = (name?: string) => void (name && name !== "none" && new Audio(`/sounds/${name}.wav`).play().catch(() => {}));
+
 export function connect(sounds = false) {
   const source = new EventSource(`/api/events${location.search}`);
   if (sounds) source.addEventListener("sound", (e) => void new Audio(JSON.parse((e as MessageEvent).data).url).play().catch(() => {}));

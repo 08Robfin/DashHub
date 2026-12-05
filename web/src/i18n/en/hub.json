@@ -168,5 +168,20 @@
   "hub.no_web_page": "No page yet",
   "hub.add_an_address_in_the_editor": "Add an address in the editor.",
   "hub.ext_updates_title": "Extension updates",
-  "hub.ext_updates_body": "{names}. Open the editor on your PC to update them."
+  "hub.ext_updates_body": "{names}. Open the editor on your PC to update them.",
+  "hub.timer_hold_help": "Long press the timer on the Hub to pick another duration.",
+  "hub.sound_at_the_start": "Sound at the start",
+  "hub.sound_at_the_end": "Sound at the end",
+  "hub.pomodoro": "Pomodoro",
+  "hub.focus_length": "Focus time in minutes",
+  "hub.break_length": "Break in minutes",
+  "hub.long_break_length": "Long break in minutes",
+  "hub.rounds_before_a_long_break": "Focus rounds before a long break",
+  "hub.sound_at_each_switch": "Sound when switching between focus and break",
+  "hub.pomodoro_hold_help": "Tap the key on the Hub to start or pause. Long press it to change the focus and break times.",
+  "hub.focus_round": "Focus {n}/{of}",
+  "hub.short_break": "Break",
+  "hub.long_break": "Long break",
+  "hub.focus_time": "Focus time",
+  "hub.break_time": "Break time"
 }

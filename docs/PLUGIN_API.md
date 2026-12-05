@@ -177,6 +177,7 @@ Describes one form field, for settings, actions, controls and widgets. The edito
 | `path` | A state path, with suggestions and its current value | `str` |
 | `page` | One of the user's pages, or next / previous | page id, `"next"` or `"prev"` |
 | `icon` | An icon from the core set | `str` |
+| `sound` | One of the built-in sounds, or none, with a button to hear it. Play it on the screen with `window.DashHub.sound(name)`. New in 0.2.10. | the sound name, or `""` for none |
 | `bgcolor` | Background color swatches, with a free color | CSS color |
 | `range` | Slider with its value spelled out. `min`, `max` and `step` bound it; `plus`, `minus` and `zero` are the text shown for a positive, negative and zero value (`plus="s early"`). | `float` |
 | `remote` | Dropdown filled by a URL, usually one of the plugin's routes. `url` may contain `{other_field}`, replaced by that field's value. The route returns `[{"value": …, "label": …}]`, with optional `group` and `icon`. `multi=True` allows several. | the value, or with `multi` a list of `{"value", "label"}` |
@@ -286,6 +287,7 @@ const { html, hooks, state, registerWidget, run, Key, t } = window.DashHub;
 | `openNotification(n)` | Runs the opener of a notification from the `notifications` state. Returns `false` when it has none. |
 | `keyboard({ value, label, multiline })` | Opens the on-screen keyboard over everything, in the layout chosen in DashHub's general settings. Returns a promise with the text, or `null` if the person closed it without validating. |
 | `numpad({ value, label, unit, min, max, decimals })` | Opens a large number pad over everything, for a target such as an altitude or a temperature. The first key replaces the shown value. OK stays off while the number is outside `min` and `max`. `decimals` (0 by default) allows a decimal point, and a negative `min` adds a ± key. Returns a promise with the number, or `null` if the person closed it. New in 0.2.9: check `window.DashHub.numpad` before using it. |
+| `sound(name)` | Plays a built-in sound on this screen, such as the value of a `sound` field. Does nothing for an empty name. New in 0.2.10: check `window.DashHub.sound` before using it. |
 | `lookup(state, path, params)` | Reads a state path after replacing each `{key}` with `params[key]` (`{key\|lower}` lowercases it). Pass the widget as `params`. |
 | `resolve(state, path)` | Reads a state path. |
 | `render(text, state)` | Replaces each `{path}` in a text with its value. |

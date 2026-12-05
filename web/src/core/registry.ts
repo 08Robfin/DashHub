@@ -9,7 +9,7 @@ import { keyboard, TextField } from "./keyboard";
 import { numpad } from "./numpad";
 import { lookup, render, resolve, test } from "./logic";
 import { choices, DEFAULT_METRICS } from "../widgets/measures";
-import { ambient, closeSheet, deck, editing, goToPage, now, openSheet, plugins, send, state, type Field, type Notif, type Widget, type WidgetMeta } from "./store";
+import { ambient, closeSheet, deck, editing, goToPage, now, openSheet, playSound, plugins, send, state, type Field, type Notif, type Widget, type WidgetMeta } from "./store";
 
 export type WidgetProps = { w: Widget };
 
@@ -102,7 +102,19 @@ export const CORE_WIDGETS: WidgetMeta[] = [
     fields: [
       text("label", "hub.title"),
       choice("mode", "hub.mode", [["down", "hub.countdown"], ["up", "hub.stopwatch"]], "down"),
-      { key: "minutes", label: "hub.duration_in_minutes", kind: "number", default: 5 },
+      { key: "minutes", label: "hub.duration_in_minutes", kind: "number", default: 5, help: "hub.timer_hold_help" },
+      { key: "startSound", label: "hub.sound_at_the_start", kind: "sound", default: "" },
+      { key: "sound", label: "hub.sound_at_the_end", kind: "sound", default: "" },
+    ],
+  },
+  {
+    type: "pomodoro", label: "hub.pomodoro", icon: "timer", w: 4, h: 2,
+    fields: [
+      { key: "work", label: "hub.focus_length", kind: "number", default: 25, help: "hub.pomodoro_hold_help" },
+      { key: "rest", label: "hub.break_length", kind: "number", default: 5 },
+      { key: "long", label: "hub.long_break_length", kind: "number", default: 15 },
+      { key: "rounds", label: "hub.rounds_before_a_long_break", kind: "number", default: 4 },
+      { key: "sound", label: "hub.sound_at_each_switch", kind: "sound", default: "chime" },
     ],
   },
   {
@@ -180,6 +192,6 @@ export const html = htm.bind(h);
   now,
   run: (w: Widget, action: string, params: Record<string, unknown> = {}) => send(`/api/do/${w.id}`, { do: action, ...params }),
   openSheet, closeSheet,
-  keyboard, TextField, numpad,
+  keyboard, TextField, numpad, sound: playSound,
   registerOpener, openNotification,
 };
