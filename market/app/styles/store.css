@@ -1414,15 +1414,26 @@
   font-weight: 500;
 }
 
-.linux-note {
+.linux-note,
+.dl-av {
   display: flex;
   gap: 12px;
   color: var(--text-2);
   font-size: 15px;
 }
 
-.linux-note a {
+.linux-note a,
+.dl-av a,
+.dl-av strong {
   color: var(--text);
+}
+
+.dl-av {
+  margin-top: 24px;
+}
+
+.dl-av strong {
+  font-weight: 500;
 }
 
 .cmd {

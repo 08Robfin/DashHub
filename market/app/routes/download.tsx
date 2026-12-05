@@ -20,6 +20,7 @@ export async function loader() {
     deb: find(/_amd64\.deb$/),
     rpm: find(/\.x86_64\.rpm$/),
     releases: `https://github.com/${env.dashhubRepo}/releases/latest`,
+    source: `https://github.com/${env.dashhubRepo}`,
     issues: `https://github.com/${env.dashhubRepo}/issues`,
     rules: `https://raw.githubusercontent.com/${env.dashhubRepo}/main/packaging/linux/70-dashhub.rules`,
     origin: env.publicUrl,
@@ -117,6 +118,13 @@ export default function Download({ loaderData: d }: Route.ComponentProps) {
             </div>
           );
         })}
+      </div>
+
+      <div className="dl-av">
+        <Icon name="info" />
+        <p>
+          <strong>About antivirus warnings.</strong> A few antivirus engines on VirusTotal may flag the installers. These are false positives. DashHub presses keys, opens and closes apps and runs commands on your computer, and automated scanners can read that as suspicious. The installers also aren't signed with a certificate Windows recognizes, which makes them more likely to be flagged. All the code is on <a href={d.source}>GitHub</a> if you want to check what it does.
+        </p>
       </div>
 
       {picked === "windows" && (
