@@ -1,6 +1,7 @@
 import { cleanUploads } from "./imgur";
 import { and, eq, inArray, max, notInArray } from "drizzle-orm";
-import { type Extension, db, extensions, releases } from "./db";
+import { type Extension, db, extensions, packs, releases } from "./db";
+import { syncPack } from "./packs";
 import { env } from "./env";
 import { listTags, parseRepo, readManifest, tagDate } from "./repos";
 
@@ -53,13 +54,14 @@ export async function syncExtension(ext: Extension) {
 
 let running = false;
 
-/** Syncs every community extension that is waiting for review or published, one after the other. */
+/** Syncs every community extension that is waiting for review or published, then every shared profile, one after the other. */
 export async function syncAll() {
   if (running) return;
   running = true;
   try {
     const list = await db.select().from(extensions).where(and(eq(extensions.builtin, false), inArray(extensions.status, ["pending", "changes", "published"])));
     for (const ext of list) await syncExtension(ext);
+    for (const pack of await db.select().from(packs)) await syncPack(pack);
     await cleanUploads();
   } finally {
     running = false;

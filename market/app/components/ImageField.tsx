@@ -9,12 +9,13 @@ type Props = {
   square?: boolean;
   describedBy?: string;
   invalid?: boolean;
+  required?: string;
 };
 
 const TYPES = "image/png,image/jpeg,image/webp,image/gif";
 
 /** Pictures as tiles: upload to Imgur or paste a link, reorder, remove. The order is kept in a hidden field. */
-export function ImageField({ name, initial, max, uploads, square, describedBy, invalid }: Props) {
+export function ImageField({ name, initial, max, uploads, square, describedBy, invalid, required }: Props) {
   const [urls, setUrls] = useState(initial);
   const [busy, setBusy] = useState(0);
   const [errors, setErrors] = useState<string[]>([]);
@@ -66,7 +67,7 @@ export function ImageField({ name, initial, max, uploads, square, describedBy, i
 
   return (
     <div className={`imagefield${square ? " square" : ""}`} aria-invalid={invalid || undefined}>
-      <input type="hidden" name={name} value={urls.join("\n")} />
+      <input type="hidden" name={name} value={urls.join("\n")} data-required={required ? "" : undefined} data-label={required} />
       <ul className="tiles" aria-describedby={describedBy}>
         {urls.map((url, i) => (
           <li key={url} className="tile">

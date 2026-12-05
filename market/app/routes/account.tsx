@@ -1,7 +1,7 @@
 import { and, desc, eq, ne } from "drizzle-orm";
 import { Form, Link, data, redirect, useNavigation } from "react-router";
 import { USERNAME, cookie, requireUser } from "../../server/auth";
-import { db, extensions, users } from "../../server/db";
+import { db, extensions, packs, users } from "../../server/db";
 import { purgeUploads } from "../../server/imgur";
 import { log } from "../../server/audit";
 import { Icon } from "../components/Icon";
@@ -24,7 +24,12 @@ export async function loader({ request }: Route.LoaderArgs) {
     .from(extensions)
     .where(eq(extensions.authorId, user.id))
     .orderBy(desc(extensions.createdAt));
-  return { user: { username: user.username, avatarUrl: user.avatarUrl, provider: user.provider, createdAt: user.createdAt }, mine };
+  const shared = await db
+    .select({ slug: packs.slug, title: packs.title, downloads: packs.downloads, blocked: packs.blocked, syncError: packs.syncError, createdAt: packs.createdAt })
+    .from(packs)
+    .where(eq(packs.authorId, user.id))
+    .orderBy(desc(packs.createdAt));
+  return { user: { username: user.username, avatarUrl: user.avatarUrl, provider: user.provider, createdAt: user.createdAt }, mine, shared };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -127,6 +132,40 @@ export default function Account({ loaderData: d, actionData }: Route.ComponentPr
           <div className="empty">
             <strong>You haven't published anything yet.</strong>
             The <Link to="/publishing">publishing guide</Link> walks you through it.
+          </div>
+        )}
+      </section>
+
+      <section className="section-gap" aria-labelledby="shared-title">
+        <div className="shelf-head">
+          <h2 id="shared-title">Your profiles</h2>
+          <Link className="btn primary" to="/profiles/submit">
+            <Icon name="add" size={18} />
+            Share a profile
+          </Link>
+        </div>
+        {d.shared.length ? (
+          <ul className="rows">
+            {d.shared.map((p) => (
+              <li key={p.slug}>
+                <div className="grow">
+                  <Link to={`/profiles/${p.slug}`}>{p.title}</Link>
+                  <span className="sub">
+                    {p.downloads} downloads, shared {date(p.createdAt)}
+                    {p.blocked ? "\nTurned off by the moderators." : ""}
+                    {p.syncError ? `\nLast read: ${p.syncError}` : ""}
+                  </span>
+                </div>
+                <Link className="btn" to={`/profiles/${p.slug}/edit`}>
+                  Edit
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="empty">
+            <strong>You haven't shared a profile yet.</strong>
+            Export one from DashHub and <Link to="/profiles/submit">share it here</Link>.
           </div>
         )}
       </section>

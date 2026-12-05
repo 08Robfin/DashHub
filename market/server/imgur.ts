@@ -35,19 +35,21 @@ async function destroy(rows: { id: number; deleteHash: string }[]) {
 }
 
 /** After a listing is saved: claims the pictures it uses and takes down the ones it dropped. */
-export async function keepUploads(extensionId: number, kept: string[]) {
-  if (kept.length) await db.update(uploads).set({ extensionId }).where(and(inArray(uploads.url, kept), isNull(uploads.extensionId)));
+export async function keepUploads(owner: { extensionId: number } | { packId: number }, kept: string[]) {
+  const column = "packId" in owner ? uploads.packId : uploads.extensionId;
+  const id = "packId" in owner ? owner.packId : owner.extensionId;
+  if (kept.length) await db.update(uploads).set(owner).where(and(inArray(uploads.url, kept), isNull(uploads.extensionId), isNull(uploads.packId)));
   const dropped = await db
     .select({ id: uploads.id, deleteHash: uploads.deleteHash })
     .from(uploads)
-    .where(and(eq(uploads.extensionId, extensionId), kept.length ? notInArray(uploads.url, kept) : undefined));
+    .where(and(eq(column, id), kept.length ? notInArray(uploads.url, kept) : undefined));
   await destroy(dropped);
 }
 
 /** Before extensions or an account are deleted: takes their pictures down from Imgur. */
-export async function purgeUploads(opts: { extensionIds?: number[]; userId?: number }) {
+export async function purgeUploads(opts: { extensionIds?: number[]; packIds?: number[]; userId?: number }) {
   const ids = opts.extensionIds ?? (opts.userId ? (await db.select({ id: extensions.id }).from(extensions).where(eq(extensions.authorId, opts.userId))).map((e) => e.id) : []);
-  const filters = [ids.length ? inArray(uploads.extensionId, ids) : undefined, opts.userId ? eq(uploads.userId, opts.userId) : undefined].filter(Boolean);
+  const filters = [ids.length ? inArray(uploads.extensionId, ids) : undefined, opts.packIds?.length ? inArray(uploads.packId, opts.packIds) : undefined, opts.userId ? eq(uploads.userId, opts.userId) : undefined].filter(Boolean);
   if (!filters.length) return;
   await destroy(await db.select({ id: uploads.id, deleteHash: uploads.deleteHash }).from(uploads).where(or(...filters)));
 }
@@ -56,5 +58,5 @@ export async function purgeUploads(opts: { extensionIds?: number[]; userId?: num
 export async function cleanUploads() {
   if (!uploadsEnabled()) return;
   const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  await destroy(await db.select({ id: uploads.id, deleteHash: uploads.deleteHash }).from(uploads).where(and(isNull(uploads.extensionId), lt(uploads.createdAt, dayAgo))).limit(50));
+  await destroy(await db.select({ id: uploads.id, deleteHash: uploads.deleteHash }).from(uploads).where(and(isNull(uploads.extensionId), isNull(uploads.packId), lt(uploads.createdAt, dayAgo))).limit(50));
 }

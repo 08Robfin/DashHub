@@ -17,6 +17,7 @@ export type Entry = {
 
 const target = (e: Entry) => {
   if (e.targetType === "extension") return <Link to={`/admin/extensions/${e.targetLabel}`}>{e.targetLabel}</Link>;
+  if (e.targetType === "pack") return <Link to={`/profiles/${e.targetLabel}`}>{e.targetLabel}</Link>;
   if (e.targetType === "user" && e.targetId) return <Link to={`/admin/users/${e.targetId}`}>{e.targetLabel}</Link>;
   return <span>{e.targetLabel}</span>;
 };

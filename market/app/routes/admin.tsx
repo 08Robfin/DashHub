@@ -40,6 +40,7 @@ export default function Admin({ loaderData: d }: Route.ComponentProps) {
           <span className="group">Moderation</span>
           {item("/admin/review", "flag", "Review queue", d.review)}
           {item("/admin/extensions", "puzzle", "Extensions")}
+          {item("/admin/profiles", "dashboard", "Profiles")}
           {item("/admin/comments", "chat", "Comments")}
           {admin && (
             <>

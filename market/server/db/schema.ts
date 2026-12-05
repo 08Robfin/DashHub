@@ -131,11 +131,40 @@ export const downloadsDaily = pgTable(
   (t) => [primaryKey({ columns: [t.extensionId, t.day] })],
 );
 
+export type PackFile = { path: string; name: string; icon: string; pages: number; widgets: number; requires: string[]; data: unknown };
+
+/** Shared DashHub profiles read from a public repository. They go live without a review, moderators can pause them or add a notice. */
+export const packs = pgTable("packs", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  summary: text("summary").notNull(),
+  description: text("description").notNull().default(""),
+  tags: text("tags").array().notNull().default([]),
+  images: text("images").array().notNull().default([]),
+  dependencies: jsonb("dependencies").$type<Dependency[]>().notNull().default([]),
+  repoUrl: text("repo_url").notNull(),
+  authorId: integer("author_id").references(() => users.id, { onDelete: "cascade" }),
+  version: text("version"),
+  ref: text("ref"),
+  files: jsonb("files").$type<PackFile[]>().notNull().default([]),
+  downloads: integer("downloads").notNull().default(0),
+  blocked: boolean("blocked").notNull().default(false),
+  blockReason: text("block_reason"),
+  notice: text("notice"),
+  noticeLevel: level("notice_level").notNull().default("info"),
+  createdAt: stamp("created_at").notNull().defaultNow(),
+  updatedAt: stamp("updated_at"),
+  syncedAt: stamp("synced_at"),
+  syncError: text("sync_error"),
+});
+
 /** Pictures uploaded to Imgur. The delete hash is the only way to take one down again. */
 export const uploads = pgTable("uploads", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
   extensionId: integer("extension_id").references(() => extensions.id, { onDelete: "set null" }),
+  packId: integer("pack_id").references(() => packs.id, { onDelete: "set null" }),
   url: text("url").notNull().unique(),
   deleteHash: text("delete_hash").notNull(),
   createdAt: stamp("created_at").notNull().defaultNow(),
@@ -144,3 +173,4 @@ export const uploads = pgTable("uploads", {
 export type User = typeof users.$inferSelect;
 export type Extension = typeof extensions.$inferSelect;
 export type Release = typeof releases.$inferSelect;
+export type Pack = typeof packs.$inferSelect;

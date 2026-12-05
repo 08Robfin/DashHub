@@ -78,6 +78,10 @@ function Header() {
             <Icon name="apps" size={18} />
             Store
           </NavLink>
+          <NavLink to="/profiles">
+            <Icon name="dashboard" size={18} />
+            Profiles
+          </NavLink>
           <NavLink to="/publishing">
             <Icon name="rocket" size={18} />
             Publish

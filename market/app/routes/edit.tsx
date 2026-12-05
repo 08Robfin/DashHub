@@ -1,4 +1,4 @@
-import { and, asc, eq, ne } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Form, Link, data, redirect, useFetcher, useNavigation } from "react-router";
 import { log } from "../../server/audit";
 import { canModerate, requireUser } from "../../server/auth";
@@ -7,12 +7,14 @@ import { db, extensions } from "../../server/db";
 import { keepUploads, purgeUploads, uploadsEnabled } from "../../server/imgur";
 import { say, thread } from "../../server/review";
 import { imageAllowed, rawImage, youtubeId } from "../../server/markdown";
-import { SLUG, hasFile, listTags, parseRepo, readManifest } from "../../server/repos";
+import { dependencyOptions, readDependencies } from "../../server/dependencies";
+import { SLUG, checkPublic, hasFile, listTags, parseRepo, readManifest } from "../../server/repos";
 import { syncExtension } from "../../server/sync";
 import { Icon } from "../components/Icon";
 import { DependencyField } from "../components/DependencyField";
 import { ImageField } from "../components/ImageField";
-import { MAX_DEPENDENCIES, type Dependency } from "../dependencies";
+import type { Dependency } from "../dependencies";
+import { useRequired } from "../components/required";
 import { Thread } from "../components/Thread";
 import { STATUS } from "../status";
 import type { Route } from "./+types/edit";
@@ -35,43 +37,6 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     options: await dependencyOptions(ext?.slug),
     thread: ext ? await thread(ext.id, false) : [],
   };
-}
-
-const dependencyOptions = (self?: string) =>
-  db
-    .select({ slug: extensions.slug, title: extensions.title })
-    .from(extensions)
-    .where(and(eq(extensions.status, "published"), self ? ne(extensions.slug, self) : undefined))
-    .orderBy(asc(extensions.title));
-
-/** Keeps only well-formed entries: published extensions other than this one, and apps with an https link. */
-async function readDependencies(raw: string, self: string): Promise<Dependency[] | string> {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw || "[]");
-  } catch {
-    return "The list of dependencies didn't come through. Reload the page and try again.";
-  }
-  if (!Array.isArray(parsed)) return "The list of dependencies didn't come through. Reload the page and try again.";
-  if (parsed.length > MAX_DEPENDENCIES) return `Up to ${MAX_DEPENDENCIES} dependencies.`;
-  const known = new Set((await dependencyOptions(self)).map((o) => o.slug));
-  const out: Dependency[] = [];
-  for (const d of parsed as Record<string, unknown>[]) {
-    if (d?.kind === "extension" && typeof d.slug === "string") {
-      if (!known.has(d.slug)) return `${d.slug} isn't a published extension.`;
-      if (!out.some((x) => x.kind === "extension" && x.slug === d.slug)) out.push({ kind: "extension", slug: d.slug });
-    } else if (d?.kind === "app" && typeof d.name === "string" && typeof d.url === "string") {
-      const name = d.name.trim().replace(/\s+/g, " ");
-      let url: URL | null = null;
-      try {
-        url = new URL(d.url.trim());
-      } catch {}
-      if (name.length < 2 || name.length > 60) return "Each app needs a name of 2 to 60 characters.";
-      if (!url || url.protocol !== "https:" || url.href.length > 300) return `The link for ${name} must be an https address.`;
-      out.push({ kind: "app", name, url: url.href });
-    } else return "The list of dependencies didn't come through. Reload the page and try again.";
-  }
-  return out;
 }
 
 type Errors = Partial<Record<"slug" | "title" | "summary" | "description" | "repo" | "youtube" | "images" | "logo" | "tags" | "dependencies" | "form", string>>;
@@ -133,6 +98,7 @@ export async function action({ params, request }: Route.ActionArgs) {
   // The first submission has to show one valid release, so the review looks at something installable.
   if (!Object.keys(errors).length && repo && (!ext || ext.repoUrl !== repo.url)) {
     try {
+      await checkPublic(repo);
       const tags = await listTags(repo);
       if (!tags.length) errors.repo = "This repository has no version tag yet. Push a tag like v1.0.0 first.";
       else {
@@ -164,7 +130,7 @@ export async function action({ params, request }: Route.ActionArgs) {
     await say(saved.id, user.id, "submit", s("note"));
     await log(user.id, "submit", { type: "extension", id: saved.id, label: saved.slug });
   }
-  await keepUploads(saved.id, logo ? [...images, logo] : images);
+  await keepUploads({ extensionId: saved.id }, logo ? [...images, logo] : images);
   if (!ext || ext.repoUrl !== saved.repoUrl) await syncExtension(saved);
   if (!ext) return redirect(`/extensions/${saved.slug}?submitted`);
   return redirect(mod && ext.authorId !== user.id ? `/admin/extensions/${saved.slug}` : `/extensions/${saved.slug}`);
@@ -179,6 +145,7 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
   const a = actionData as { errors?: Errors; remove?: string } | undefined;
   const e: Errors = a?.errors ?? {};
   const busy = useNavigation().state === "submitting";
+  const { missing, onSubmit } = useRequired();
   const locked = !!ext?.locked && !d.mod;
   const back = !!ext && d.owner && (ext.status === "rejected" || ext.status === "changes");
   const field = (name: keyof Errors) => ({ name, "aria-invalid": !!e[name], "aria-describedby": e[name] ? `${name}-error` : `${name}-hint` });
@@ -212,7 +179,7 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
       )}
 
       <div className="split">
-        <Form method="post" className="form" noValidate>
+        <Form method="post" className="form" noValidate onSubmit={onSubmit}>
           <fieldset disabled={locked} className="plain">
             <fieldset>
               <legend>The basics</legend>
@@ -344,9 +311,9 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
                   Cancel
                 </Link>
               )}
-              {Object.keys(e).length > 0 && (
+              {(missing || Object.keys(e).length > 0) && (
                 <span className="error-text" role="alert">
-                  {e.form ?? "Some fields need a look."}
+                  {missing || e.form || "Some fields need a look."}
                 </span>
               )}
             </div>
