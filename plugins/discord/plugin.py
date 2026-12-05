@@ -155,7 +155,7 @@ class Discord(Plugin):
         else:
             xdg.spawn(["open" if sys.platform == "darwin" else "xdg-open", url])
 
-    @action("join","discord.join_a_voice_channel", icon="volume", short="discord.join_a_channel", fields=[GUILD, VOICE])
+    @action("join", "discord.join_a_voice_channel", icon="volume", short="discord.join_a_channel", fields=[GUILD, VOICE])
     async def join(self, guild="", channel=""):
         if not channel:
             raise ValueError(self.t("discord.pick_a_voice_channel_in_the"))
