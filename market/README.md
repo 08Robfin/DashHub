@@ -38,7 +38,7 @@ docker run -p 3000:3000 --env-file market/.env dashhub-market
 | Name | Required | What it's for |
 | --- | --- | --- |
 | `DATABASE_URL` | yes | PostgreSQL connection string |
-| `PUBLIC_URL` | yes | The site's public address, without a trailing slash. Used for canonical links, the sitemap, OAuth callbacks and the API |
+| `PUBLIC_URL` | yes | The site's public address, without a trailing slash. Used for canonical links, the sitemap, OAuth callbacks and the API. The Docker build needs it too (as a build variable), or forms are refused behind an HTTPS proxy |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | one of the two providers | GitHub sign-in |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | one of the two providers | Discord sign-in |
 | `ADMINS` | yes | Accounts that become admin when they sign in, as `provider:id`, comma separated. GitHub uses the numeric user id (`https://api.github.com/users/<name>` shows it), Discord the user id (Developer Mode, Copy User ID) |
