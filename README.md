@@ -99,7 +99,7 @@ To uninstall DashHub on macOS, first turn off **Start DashHub when you sign in**
 
 |                                                                        | Windows                       | Linux                                                     | macOS |
 | ---------------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------- | ----- |
-| Hub, pages, editor, weather, HTTP, Discord, AI agents                  | yes                           | yes                                                       | yes   |
+| Hub, pages, editor, weather, API requests, Discord, AI agents          | yes                           | yes                                                       | yes   |
 | Apps, keyboard, mouse, PC sound, now playing, notifications, batteries | yes                           | yes                                                       | no    |
 | SteelSeries                                                            | Sonar, through SteelSeries GG | Arctis headsets, through Arctis Sound Manager or directly | no    |
 

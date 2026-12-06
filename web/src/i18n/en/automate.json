@@ -119,11 +119,11 @@
   "automate.api_path_help": "data.users reads a field, items.0 the first item, items.*.price every price, items[status=open] the open items. End with | sum, avg, min, max, count, first, last or reverse.",
   "automate.api_map": "Fields to keep",
   "automate.api_map_help": "One per line, like downloads = assets.*.download_count | sum. Applied to each item of a list.",
-  "automate.api_when": "When to refresh",
+  "automate.api_when": "When to run",
   "automate.api_every": "Every (seconds)",
-  "automate.api_every_help": "0 runs it only when DashHub starts, when a page opens or from a key. The shortest is 5 seconds.",
+  "automate.api_every_help": "0 runs it only when DashHub starts, when a page opens or from a key. The shortest is 5 seconds unless you change it in Settings, API requests.",
   "automate.api_on_open": "When a page that shows it opens",
-  "automate.api_on_open_help": "At most once every 10 seconds. A key can also refresh it with the action Refresh API data.",
+  "automate.api_on_open_help": "At most once every 10 seconds by default. A key can also refresh it with the action Refresh API data.",
   "automate.api_enabled": "Turned on",
   "automate.api_value_kept": "Value your widgets get",
   "automate.api_not_run_yet": "Not run yet",
@@ -142,7 +142,7 @@
   "automate.api_examples": "Examples",
   "automate.api_mode_path": "Path",
   "automate.api_mode_js": "JavaScript",
-  "automate.api_js_hint": "data holds the answer. Return what your widgets should show. The script runs on this PC with no network or file access, for one second at most.",
+  "automate.api_js_hint": "data holds the answer. Return what your widgets should show. The script runs on this PC with no network or file access, for one second at most by default (Settings, API requests).",
   "automate.api_response": "Answer",
   "automate.api_response_headers": "Headers",
   "automate.api_press_send": "Press Send to see what the API returns.",
@@ -161,5 +161,8 @@
   "automate.api_used_by": "Shown on {pages}",
   "automate.api_not_used": "No widget shows it yet. Type {name} in the Variable or List field of a widget.",
   "automate.api_failed_status": "The API answered with status {status}, so your widgets keep their last value.",
-  "automate.api_imported_check": "This request came with an imported profile and stays off until you turn it on. Check the address and add your own key first."
+  "automate.api_imported_check": "This request came with an imported profile and stays off until you turn it on. Check the address and add your own key first.",
+  "automate.api_run_auto": "On its own",
+  "automate.api_run_manual": "From a key or an automation",
+  "automate.api_run_manual_help": "It never runs by itself. Add the action Send an API request to a key or an automation, for a webhook or a command. Its answer is still kept as api.{name}."
 }

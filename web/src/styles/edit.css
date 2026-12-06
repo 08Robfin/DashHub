@@ -4784,3 +4784,21 @@ a.btn {
   margin-top: 1px;
   color: var(--accent-hi);
 }
+
+.api-limits .row {
+  align-items: center;
+}
+
+.api-limits .api-every {
+  flex: none;
+  width: 112px;
+}
+
+.api-unit {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.api-limits > .btn {
+  align-self: flex-start;
+}

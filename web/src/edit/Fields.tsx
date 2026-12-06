@@ -147,6 +147,16 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
         ]} />
       );
       break;
+    case "api":
+      control = (
+        <>
+          <Select id={id} value={value ?? ""} onChange={set} custom placeholder={t("editor.choose_a_request")} options={(deck.value?.apis ?? []).map((a) => ({
+            value: a.name, label: a.name, icon: a.manual ? "send" : "refresh", hint: a.enabled === false ? t("editor.request_off") : a.method ?? "GET",
+          }))} />
+          <span class="hint">{t("editor.requests_live_in_the_api_tab")}</span>
+        </>
+      );
+      break;
     case "path":
       control = (
         <>

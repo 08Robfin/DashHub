@@ -238,7 +238,7 @@ export function LandingBody() {
 					</li>
 				</ul>
 				<p className="also reveal">
-					Also Codex, Copilot CLI and OpenCode, Windows notifications, the batteries of your mouse and controller, the weather and HTTP requests.
+					Also Codex, Copilot CLI and OpenCode, Windows notifications, the batteries of your mouse and controller, the weather and any web API.
 				</p>
 				<div className="market reveal">
 					<div>

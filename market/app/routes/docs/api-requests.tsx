@@ -112,7 +112,7 @@ export default function ApiGuide() {
 							<code>current.temperature_2m</code>, and <strong>Value your widgets get</strong>, at the bottom right, shows the number.
 						</li>
 						<li>
-							Under <strong>When to refresh</strong>, set <strong>Every (seconds)</strong> to <code>900</code>. Open-Meteo updates every 15 minutes, so asking more often
+							Under <strong>When to run</strong>, set <strong>Every (seconds)</strong> to <code>900</code>. Open-Meteo updates every 15 minutes, so asking more often
 							gets you nothing new.
 						</li>
 						<li>
@@ -232,7 +232,7 @@ export default function ApiGuide() {
 						In JavaScript mode, clicking a field in the tree writes the line that returns it, such as <code>return data.hourly.time;</code>, as a starting point.
 					</p>
 					<p>
-						The script runs on your PC in a sandbox, with no network or file access, and DashHub stops it after one second. When it fails, the error shows under{" "}
+						The script runs on your PC in a sandbox, with no network or file access, and DashHub stops it after one second (a <a href="#limits">limit</a> you can raise). When it fails, the error shows under{" "}
 						<strong>Value your widgets get</strong> and your widgets keep their last value.
 					</p>
 
@@ -296,11 +296,11 @@ export default function ApiGuide() {
 					<h2 id="refresh">When it refreshes</h2>
 					<ul>
 						<li>
-							<strong>Every (seconds)</strong> runs the request again after that many seconds. The shortest is 5. With <code>0</code>, it runs only when DashHub starts,
+							<strong>Every (seconds)</strong> runs the request again after that many seconds. The shortest is 5 by default. With <code>0</code>, it runs only when DashHub starts,
 							when a page opens (below) or from a key.
 						</li>
 						<li>
-							<strong>When a page that shows it opens</strong> runs it each time a screen shows a page with a widget that reads it, at most once every 10 seconds.
+							<strong>When a page that shows it opens</strong> runs it each time a screen shows a page with a widget that reads it, at most once every 10 seconds by default.
 						</li>
 						<li>
 							Any key can run it with the action <strong>Refresh API data</strong>. Type the name of a request to refresh that one, or leave it empty to refresh them
@@ -311,6 +311,35 @@ export default function ApiGuide() {
 					<p>
 						Most APIs limit how often you can call them. GitHub, for instance, allows 60 calls an hour without a key, shared by everything on your network. Every five
 						minutes (<code>300</code>) suits most APIs.
+					</p>
+
+					<h2 id="send">Send a request from a key</h2>
+					<p>
+						A request can also do something instead of fetching data: post a message to a Discord webhook, turn on a scene, start a build. For those, under{" "}
+						<strong>When to run</strong>, choose <strong>From a key or an automation</strong>. The request then never runs by itself, not even when DashHub starts
+						or when you edit it.
+					</p>
+					<ol>
+						<li>
+							Set it up like any other request. For a Discord webhook: method <strong>POST</strong>, the webhook address, the header <code>Content-Type</code> with{" "}
+							<code>application/json</code>, and the body <code>{'{"content": "The stream is live"}'}</code>.
+						</li>
+						<li>
+							On a key, add the action <strong>Send an API request</strong> and pick the request. The library has a ready-made key for it under{" "}
+							<strong>API requests</strong>.
+						</li>
+						<li>
+							Press the key. If the API answers with an error, the key shows it. Click <strong>Send</strong> in the editor to test the request without a key.
+						</li>
+					</ol>
+					<p>
+						The answer is kept as <code>api.</code> followed by the name, like any request, and <code>api_status.</code> followed by the name tells how it went:{" "}
+						<code>ok</code>, <code>status</code> (the response code), <code>error</code> and <code>at</code> (when the answer came). An automation can send one
+						request, check <code>api_status.login.ok</code> in an <strong>If</strong>, then send a second request that uses <code>{"{api.login.token}"}</code> in its
+						address or its body.
+					</p>
+					<p>
+						Before DashHub 0.3.1, the HTTP extension did this. DashHub turns its actions into requests like these on its own, and your keys keep working.
 					</p>
 
 					<h2 id="address">Keys, dates and variables</h2>
@@ -397,6 +426,50 @@ export default function ApiGuide() {
 						example of the answer.
 					</p>
 
+					<h2 id="limits">Limits</h2>
+					<p>
+						Limits keep an API that sends too much, or a script that never ends, from slowing down your PC. These are the defaults. Change them in DashHub's 
+						<strong>Settings</strong>, on the <strong>API requests</strong> tab.
+					</p>
+					<table>
+						<thead>
+							<tr>
+								<th>Limit</th>
+								<th>Default</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Largest answer</td>
+								<td>4 MB</td>
+							</tr>
+							<tr>
+								<td>Largest value kept</td>
+								<td>150 KB</td>
+							</tr>
+							<tr>
+								<td>Wait for an answer</td>
+								<td>15 seconds</td>
+							</tr>
+							<tr>
+								<td>Script run time</td>
+								<td>1 second</td>
+							</tr>
+							<tr>
+								<td>Script memory</td>
+								<td>64 MB</td>
+							</tr>
+							<tr>
+								<td>Shortest interval</td>
+								<td>5 seconds</td>
+							</tr>
+							<tr>
+								<td>Pause when a page opens</td>
+								<td>10 seconds</td>
+							</tr>
+						</tbody>
+					</table>
+
 					<h2 id="privacy">Keys and privacy</h2>
 					<ul>
 						<li>Requests leave from your PC. The screens that show your pages never receive the address, headers or body of a request, only the values you keep.</li>
@@ -428,14 +501,21 @@ export default function ApiGuide() {
 						It has no value yet, or its variable doesn't match. Check that the name after <code>api.</code> is the name of the request, and that the field you typed
 						exists under <strong>Value your widgets get</strong>.
 					</p>
-					<h3>The value to keep is larger than 150 KB</h3>
-					<p>Keep less of the answer with a path, fields or a script. Widgets only need the few values they show.</p>
-					<h3>The answer is larger than 4 MB</h3>
+					<h3>The value to keep is too large</h3>
 					<p>
-						Ask the API for less. Most accept a parameter such as <code>limit</code> or <code>per_page</code>, or a narrower date range.
+						Keep less of the answer with a path, fields or a script, since widgets only need the few values they show. You can also raise{" "}
+						<strong>Largest value kept</strong> in the <a href="#limits">settings</a>.
 					</p>
-					<h3>Your script took longer than one second</h3>
-					<p>A loop in the script runs too long, or never ends. Check its exit condition.</p>
+					<h3>The answer is too large</h3>
+					<p>
+						Ask the API for less. Most accept a parameter such as <code>limit</code> or <code>per_page</code>, or a narrower date range. Otherwise, raise{" "}
+						<strong>Largest answer</strong> in the <a href="#limits">settings</a>.
+					</p>
+					<h3>Your script took too long</h3>
+					<p>
+						A loop in the script runs too long, or never ends: check its exit condition. A script that has a lot to go through may just need more{" "}
+						<strong>Script run time</strong>.
+					</p>
 					<h3>Nothing happens</h3>
 					<p>
 						The request may be turned off: its name looks dimmed in the list and the switch next to its title is off. Turn it on, or check that it has an address.
@@ -455,8 +535,10 @@ export default function ApiGuide() {
 						<a href="#keep">Choose what to keep</a>
 						<a href="#widgets">Show it on a page</a>
 						<a href="#refresh">When it refreshes</a>
+						<a href="#send">Send a request from a key</a>
 						<a href="#address">Keys, dates and variables</a>
 						<a href="#examples">Examples</a>
+						<a href="#limits">Limits</a>
 						<a href="#privacy">Keys and privacy</a>
 						<a href="#trouble">If something goes wrong</a>
 					</nav>

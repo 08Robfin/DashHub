@@ -5,6 +5,7 @@ import { Boot, Logo } from "../core/logo";
 import { allWidgets, BACKGROUND, SHOW_WHEN, TEXT_SIZE, widgetFor } from "../core/registry";
 import { actionMeta, api, deck, pageIndex, plugins, say, toast, type Deck as DeckConfig, type Field, type Page, type Widget } from "../core/store";
 import { isShown, place, tileStyle, useTheme } from "../deck/Deck";
+import { ApiLimits } from "./Apis";
 import { AutomationStudio } from "./Automations";
 import { Connection } from "./Connection";
 import { Gestures, States } from "./Logic";
@@ -282,6 +283,7 @@ const SETTINGS = [
   { id: "sounds", icon: "volume", label: "editor.sounds" },
   { id: "connection", icon: "wifi", label: "setup.connection" },
   { id: "access", icon: "lock", label: "access.access" },
+  { id: "api", icon: "api", label: "automate.tab_apis" },
   { id: "updates", icon: "download", label: "updates.title" },
 ] as const;
 
@@ -413,7 +415,7 @@ function SettingsBody() {
       </div>
       <div class="ext-detail" role="tabpanel">
         <h3 class="settings-title">{t(SETTINGS.find((s) => s.id === tab)!.label)}</h3>
-        {tab === "appearance" ? <Appearance /> : tab === "sounds" ? <Sounds /> : tab === "updates" ? <Updates /> : <Connection key={tab} part={tab} />}
+        {tab === "appearance" ? <Appearance /> : tab === "sounds" ? <Sounds /> : tab === "updates" ? <Updates /> : tab === "api" ? <ApiLimits /> : <Connection key={tab} part={tab} />}
       </div>
     </div>
   );

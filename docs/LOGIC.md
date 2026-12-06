@@ -68,38 +68,53 @@ The first branch whose conditions are true runs (If, then each Else if). Otherwi
 
 Variables are published in the state under `vars` (`vars.stream_live`) and kept in `vars.json` in the data folder. `"true"` and `"false"` become booleans, and a number becomes a number. A label can show them: `{vars.deaths} deaths`.
 
-## Chained HTTP requests
+## API requests
 
-`http.request` can keep its response. Give it a name:
+API requests live in `deck.json` under `apis`, and the editor builds them under **Automations and APIs**, on the **API requests** tab. The [guide on the site](https://dashhub.alexistb.com/docs/api-requests) covers paths, fields, JavaScript and widgets. A request runs on its own (`every` seconds, `open` when a page that reads it opens) or, with `"manual": true`, only when an action sends it:
 
 ```json
-{ "do": "http.request", "method": "GET", "url": "https://api.example.com/user", "name": "user", "path": "data.id" }
+{ "do": "api.run", "source": "user" }
 ```
 
-The response is then published under `http.user`:
+After each answer, the value it keeps is published as `api.user` and the outcome as `api_status.user`:
 
-- `status`: the response code (0 if the request couldn't be sent), `ok`: true below 400, `error`: the message when it couldn't be sent.
-- `text`: the raw text (cut at 10,000 characters), `json`: the response read as JSON (empty if it isn't JSON), `value`: what `path` points to in the JSON.
+- `ok`: true when the API answered with a status below 400, `status`: the response code (0 when the request couldn't be sent), `error`: the message when it failed.
+- `at`: when the last answer came, in seconds since 1970, so a "value changes" trigger on `api_status.user.at` runs on every answer. `ms`: how long the API took.
 
-A name makes the response "yours to handle": a 404 or 500 no longer stops the chain, and a `flow.if` decides what to do (`http.user.ok` is false, `http.user.status` `==` `404`…). Without a name, a failed response comes back as an action error, as before.
+When a request fails, `api.run` reports an action error and the next actions still run, so a `flow.if` can check `api_status.user.ok`. The address, the headers and the body accept variables in braces, which lets a second request use the first one's answer:
 
-The URL, the headers, the body and `path` accept variables in braces. A later request can therefore use the first one:
+```json
+"apis": [
+	{ "name": "user", "url": "https://api.example.com/user", "manual": true },
+	{ "name": "ping", "method": "POST", "url": "https://api.example.com/users/{api.user.id}/ping", "manual": true }
+]
+```
 
 ```json
 [
-	{ "do": "http.request", "url": "https://api.example.com/user", "name": "user" },
+	{ "do": "api.run", "source": "user" },
 	{
 		"do": "flow.if",
-		"branches": [
-			{
-				"conds": [{ "path": "http.user.ok", "op": "true" }],
-				"then": [{ "do": "http.request", "method": "POST", "url": "https://api.example.com/users/{http.user.json.id}/ping", "name": "ping" }]
-			}
-		],
+		"branches": [{ "conds": [{ "path": "api_status.user.ok", "op": "true" }], "then": [{ "do": "api.run", "source": "ping" }] }],
 		"else": [{ "do": "flow.set", "name": "error", "op": "set", "value": "unavailable" }]
 	}
 ]
 ```
+
+`api.refresh` runs one request by name, or every request that isn't manual when `source` is empty.
+
+### Decks from before 0.3.1
+
+DashHub 0.3.1 removed the HTTP extension. When DashHub loads a deck or imports a profile, each `http.request` and `http.get_json` action becomes a manual API request sent by `api.run`, and the variables follow:
+
+| Before | After |
+|---|---|
+| `http.<name>.value` | `api.<name>` followed by the old `path` |
+| `http.<name>.json`, `http.<name>.text` | `api.<name>` |
+| `http.<name>.status`, `.ok`, `.error`, `.at` | `api_status.<name>.status`, `.ok`, `.error`, `.at` |
+| `http.<name>` from "Read a JSON value" | `api.<name>` |
+
+A request without a name gets one, such as `request_2`. `.text` no longer holds the raw text when the answer is JSON.
 
 ## A button's states
 
@@ -243,8 +258,8 @@ An exported profile is a JSON file:
 
 `POST /api/admin/import/preview` reads a file without changing anything, and `POST /api/admin/import` adds it. Both accept this format and a whole `deck.json` from an older version, and refuse a newer `version`. Import never runs anything. It gives every page, widget and sequence a new id, so nothing in your deck gets replaced, and it marks with `"off": true, "review": true`:
 
-- actions that run commands, open apps, change the power state, type text or send HTTP requests (`windows.command`, `windows.open`, `windows.app`, `windows.power`, `keyboard.text`, `http.request`)
+- actions that run commands, open apps, change the power state or type text (`windows.command`, `windows.open`, `windows.app`, `windows.power`, `keyboard.text`)
 - Home Assistant actions that can reach any device or service (`homeassistant.entity`, `homeassistant.service`, `homeassistant.command`, `homeassistant.set_level`, `homeassistant.area`, `homeassistant.option`, `homeassistant.event`, `homeassistant.assist`), since a lock or an alarm can hide behind them
 - actions from extensions this PC doesn't have
 
-Imported automations arrive with `"enabled": false, "review": true`. Turning one on in the editor clears `review`.
+Imported automations and API requests arrive with `"enabled": false, "review": true`. Turning one on in the editor clears `review`.

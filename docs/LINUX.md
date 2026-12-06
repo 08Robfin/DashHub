@@ -58,7 +58,7 @@ On Arch and Manjaro, the build needs `webkit2gtk-4.1 libayatana-appindicator lib
 | Hardware                                           | CPU, RAM, disks, network, and NVIDIA (NVML) or AMD GPUs                                                                          |
 | Profile that follows the app in front              | X11 (`xdotool` or `xprop`), Hyprland, Sway and KDE on Wayland. GNOME on Wayland needs the Focused Window D-Bus extension. Only the X11 parsers were tested, no desktop was tried yet |
 | SteelSeries                                        | see below                                                                                                                        |
-| Discord, weather, AI agents, HTTP                  | the same as on Windows                                                                                                           |
+| Discord, weather, AI agents, API requests          | the same as on Windows                                                                                                           |
 
 ## SteelSeries headsets
 

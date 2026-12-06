@@ -1,3 +1,4 @@
+import json
 import re
 import uuid
 
@@ -89,8 +90,73 @@ def clean(cfg):
             auto["trigger"] = {}
         auto["trigger"].setdefault("kind", "time")
         auto.setdefault("actions", [])
+    migrate_http(cfg)
     _apis(cfg)
     return cfg
+
+
+# ---- HTTP actions, before 0.3.1 ----
+
+HTTP_ACTIONS = ("http.request", "http.get_json")
+HTTP_REF = re.compile(r"\bhttp\.(\w+)(?:\.(value|json|text|status|ok|at|error)\b)?")
+
+
+def migrate_http(cfg):
+    apis = cfg["apis"] = cfg.get("apis") if isinstance(cfg.get("apis"), list) else []
+    found, renamed = [], {}
+
+    def visit(node):
+        if isinstance(node, list):
+            for item in node:
+                visit(item)
+        elif isinstance(node, dict):
+            if node.get("do") in HTTP_ACTIONS:
+                found.append(node)
+            for value in node.values():
+                visit(value)
+
+    visit([cfg.get(k) for k in ("pages", "sequences", "automations")])
+    if not found:
+        return
+    taken = {a.get("name"): a for a in apis if isinstance(a, dict)}
+    for n, a in enumerate(found, 1):
+        old = str(a.get("name") or "").strip()
+        reads = a["do"] == "http.get_json"
+        src = {"method": "GET" if reads else str(a.get("method") or "GET").upper(), "url": str(a.get("url") or ""),
+               "headers": str(a.get("headers") or ""), "body": "" if reads else str(a.get("body") or ""),
+               "path": str(a.get("path") or "") if reads else ""}
+        base = re.sub(r"\W", "_", old or ("value" if reads else f"request_{n}"))
+        name = base
+        for i in range(2, 1000):
+            same = taken.get(name)
+            if same is None or all(same.get(k, "") == v for k, v in src.items()):
+                break
+            name = f"{base}_{i}"
+        if name not in taken:
+            taken[name] = {"id": new_id(), "name": name, **src, "every": 0, "manual": True, "enabled": True}
+            apis.append(taken[name])
+        if old:
+            renamed.setdefault(old, (name, reads, str(a.get("path") or "")))
+        flags = {k: a[k] for k in ("off", "review") if k in a}
+        a.clear()
+        a.update(do="api.run", source=name, **flags)
+
+    def swap(m):
+        hit = renamed.get(m.group(1))
+        if not hit:
+            return m.group(0)
+        name, reads, path = hit
+        part = m.group(2)
+        if reads:
+            return f"api.{name}" + (f".{part}" if part else "")
+        if part in ("status", "ok", "at", "error"):
+            return f"api_status.{name}.{part}"
+        return f"api.{name}.{path}" if part == "value" and path else f"api.{name}"
+
+    if renamed:
+        for key in ("pages", "sequences", "automations", "apis"):
+            if key in cfg:
+                cfg[key] = json.loads(HTTP_REF.sub(swap, json.dumps(cfg[key], ensure_ascii=False)))
 
 
 def _apis(cfg):
@@ -109,7 +175,7 @@ def _apis(cfg):
             every = max(float(src.get("every") or 0), 0)
         except (TypeError, ValueError):
             every = 0
-        src["every"] = max(every, 5) if every else 0
+        src["every"] = max(every, 1) if every else 0
         cfg["apis"].append(src)
 
 

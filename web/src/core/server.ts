@@ -8,7 +8,7 @@ export type Client = { ip: string; can: Can };
 export type CastScreen = { ip: string; name: string; show: string; patient?: boolean };
 export type Settings = {
   hub_ip: string; casts: CastScreen[]; pc_ip: string; port: number; language: string; keyboard: "auto" | "azerty" | "qwerty" | "qwertz"; onboarded: boolean; autostart: boolean; disabled: string[];
-  clients: Client[]; others: Others;
+  clients: Client[]; others: Others; api_limits?: Record<string, number>;
 };
 export type AccessState = { refused: string[]; connected: string[] };
 export type SettingsView = {

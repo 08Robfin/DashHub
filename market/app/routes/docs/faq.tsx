@@ -237,7 +237,7 @@ const GROUPS: Group[] = [
 				id: "apps",
 				q: "Which apps does it work with?",
 				a: [
-					"Out of the box: OBS Studio, Streamlabs Desktop, Twitch, YouTube Live, Spotify, Discord, SteelSeries Sonar, Home Assistant, Philips Hue, Elgato lights and AI agents such as Claude Code, Codex, Copilot CLI, Gemini CLI, Cursor and OpenCode. There's also the weather, desktop notifications, batteries, network checks with Wake-on-LAN, the clipboard, habit streaks and HTTP requests.",
+					"Out of the box: OBS Studio, Streamlabs Desktop, Twitch, YouTube Live, Spotify, Discord, SteelSeries Sonar, Home Assistant, Philips Hue, Elgato lights and AI agents such as Claude Code, Codex, Copilot CLI, Gemini CLI, Cursor and OpenCode. There's also the weather, desktop notifications, batteries, network checks with Wake-on-LAN, the clipboard, habit streaks, and API requests that put any web API on a tile or send a webhook from a key.",
 					"The [catalog](/extensions) lists those plus the ones other people write, and the app installs them in one click.",
 				],
 			},

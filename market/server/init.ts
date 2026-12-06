@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { and, eq, notInArray, sql } from "drizzle-orm";
 import builtin from "./builtin.json";
 import { db, extensions, migrateDb } from "./db";
 import { startSync } from "./sync";
@@ -24,10 +24,14 @@ async function seedBuiltin() {
 			})
 			.onConflictDoUpdate({
 				target: extensions.slug,
-				set: { title: b.title, summary: b.summary, tags: b.tags, images: b.images, logo, repoUrl: b.repoUrl },
+				set: { title: b.title, summary: b.summary, tags: b.tags, images: b.images, logo, repoUrl: b.repoUrl, status: "published" },
 				setWhere: sql`${extensions.builtin} = true`,
 			});
 	}
+	await db
+		.update(extensions)
+		.set({ status: "hidden" })
+		.where(and(eq(extensions.builtin, true), notInArray(extensions.slug, builtin.map((b) => b.slug))));
 }
 
 let ready: Promise<void> | null = null;

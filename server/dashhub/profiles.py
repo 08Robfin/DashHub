@@ -5,20 +5,21 @@ import time
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from . import i18n
-from .deck import new_id, profile_trigger, walk
+from .deck import migrate_http, new_id, profile_trigger, walk
 
 FORMAT = "dashhub.profile"
 VERSION = 1
 MAX_PAGES = 30
 MAX_WIDGETS = 400
 SENSITIVE = {"windows.command", "windows.open", "windows.app", "windows.power", "windows.lock", "windows.sleep", "windows.close_window",
-             "windows.recycle", "keyboard.text", "keyboard.hotkey", "http.request", "http.get_json", "network.wake", "youtube.chat",
+             "windows.recycle", "keyboard.text", "keyboard.hotkey", "network.wake", "youtube.chat",
              "twitch.chat", "twitch.announce", "twitch.raid", "twitch.ad", "twitch.shoutout", "twitch.title", "twitch.category"}
 SENSITIVE_PLUGINS = {"homeassistant", "googlehome"}
 SECRET_KEY = re.compile(r"token|secret|pass|auth|key|sig|session|cookie", re.I)
 GESTURES = ("actions", "holdActions", "doubleActions")
 API_REF = re.compile(r"\bapi\.(\w+)")
-API_KEYS = ("name", "method", "url", "headers", "body", "path", "map", "whole", "mode", "script", "every", "open")
+API_KEYS = ("name", "method", "url", "headers", "body", "path", "map", "whole", "mode", "script", "every", "open", "manual")
+API_RUNS = ("api.run", "api.refresh")
 
 
 def _plugin_of(do):
@@ -41,9 +42,6 @@ def _scrub_url(url):
 def _scrub(action, secret_fields):
     for key in secret_fields.get(action.get("do"), ()):
         action.pop(key, None)
-    if action.get("do") == "http.request":
-        action.pop("headers", None)
-        action["url"] = _scrub_url(action.get("url"))
 
 
 def _scrub_headers(text):
@@ -56,8 +54,14 @@ def _scrub_headers(text):
     return json.dumps({k: "" if SECRET_KEY.search(k) else v for k, v in headers.items()}, ensure_ascii=False)
 
 
+def _runs(pages, sequences, automations=()):
+    lists = [w.get(k) for p in pages for w in p.get("widgets") or [] if isinstance(w, dict) for k in GESTURES]
+    lists += [s.get("actions") for s in [*sequences, *automations]]
+    return [a for actions in lists for a in walk(actions) if a.get("do") in API_RUNS and isinstance(a.get("source"), str)]
+
+
 def _apis_used(cfg, things):
-    names = set(API_REF.findall(json.dumps(things, ensure_ascii=False)))
+    names = set(API_REF.findall(json.dumps(things, ensure_ascii=False))) | {a["source"] for a in _runs(*things)}
     out = []
     for src in cfg.get("apis", []):
         if src.get("name") in names:
@@ -139,7 +143,9 @@ def _read(data):
         raise ValueError(i18n.t("core.this_file_is_too_large"))
     sequences = [s for s in data.get("sequences") or [] if isinstance(s, dict)]
     apis = [a for a in data.get("apis") or [] if isinstance(a, dict) and isinstance(a.get("name"), str) and a.get("url")][:50]
-    return profile, copy.deepcopy(pages), copy.deepcopy(sequences), copy.deepcopy(automations), copy.deepcopy(apis)
+    parts = copy.deepcopy({"pages": pages, "sequences": sequences, "automations": automations, "apis": apis})
+    migrate_http(parts)
+    return profile, parts["pages"], parts["sequences"], parts["automations"], [a for a in parts["apis"] if a.get("url")][:50]
 
 
 def _available(host):
@@ -219,6 +225,8 @@ def apply(cfg, data, host):
     if renamed:
         swap = lambda m: f"api.{renamed.get(m.group(1), m.group(1))}"
         pages, sequences, automations = json.loads(API_REF.sub(swap, json.dumps([pages, sequences, automations], ensure_ascii=False)))
+        for a in _runs(pages, sequences, automations):
+            a["source"] = renamed.get(a["source"], a["source"])
     have = _available(host)
     seq_ids = {}
     for seq in sequences:

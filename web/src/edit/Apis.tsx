@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { t } from "../core/i18n";
+import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
+import { getSettings, saveSettings } from "../core/server";
 import { api, deck, say, state, type ApiSource } from "../core/store";
 import { ago, Empty } from "./Automations";
 import { mutate, uid } from "./model";
@@ -37,8 +38,8 @@ function describe(value: unknown) {
 }
 
 function usedBy(name: string) {
-  const needle = `api.${name}`;
-  return (deck.value?.pages ?? []).map((p) => ({ page: p.name, n: p.widgets.filter((w) => JSON.stringify(w).includes(needle)).length })).filter((x) => x.n);
+  const reads = new RegExp(`api\\.${name}\\b|"source":${JSON.stringify(name)}`);
+  return (deck.value?.pages ?? []).map((p) => ({ page: p.name, n: p.widgets.filter((w) => reads.test(JSON.stringify(w))).length })).filter((x) => x.n);
 }
 
 // Ready-made requests for public APIs people often chart. OWNER, REPO, SITE_ID and the key are placeholders to replace.
@@ -215,7 +216,7 @@ export function Apis({ pick, setPick }: { pick?: string; setPick: (id?: string) 
     setAnswer(cached);
     setKept(cached && keptOf(cached));
     setConfirm(false);
-    if (selected?.url && !cached) send();
+    if (selected?.url && !cached && !selected.manual) send();
   }, [selected?.id]);
 
   // The kept value follows the processing as it is typed, on the answer already received.
@@ -374,16 +375,30 @@ export function Apis({ pick, setPick }: { pick?: string; setPick: (id?: string) 
             </div>
             <div class="api-block">
               <h3>{t("automate.api_when")}</h3>
-              <label class="field inline">
-                <span class="label">{t("automate.api_every")}</span>
-                <input type="number" class="api-every" min={0} step={5} value={selected.every ?? 0} onInput={(e) => patch({ every: Number(e.currentTarget.value) || 0 })} />
-              </label>
-              <span class="hint">{t("automate.api_every_help")}</span>
-              <label class="field inline">
-                <span class="label">{t("automate.api_on_open")}</span>
-                <Switch checked={!!selected.open} label={t("automate.api_on_open")} onChange={(v) => patch({ open: v })} />
-              </label>
-              <span class="hint">{t("automate.api_on_open_help")}</span>
+              <div class="segmented small" role="radiogroup" aria-label={t("automate.api_when")}>
+                <button type="button" role="radio" aria-checked={!selected.manual} class={selected.manual ? "" : "on"} onClick={() => patch({ manual: false })}>
+                  <Icon name="refresh" size={14} />{t("automate.api_run_auto")}
+                </button>
+                <button type="button" role="radio" aria-checked={!!selected.manual} class={selected.manual ? "on" : ""} onClick={() => patch({ manual: true })}>
+                  <Icon name="send" size={14} />{t("automate.api_run_manual")}
+                </button>
+              </div>
+              {selected.manual ? (
+                <span class="hint">{t("automate.api_run_manual_help", { name: selected.name })}</span>
+              ) : (
+                <>
+                  <label class="field inline">
+                    <span class="label">{t("automate.api_every")}</span>
+                    <input type="number" class="api-every" min={0} step={5} value={selected.every ?? 0} onInput={(e) => patch({ every: Number(e.currentTarget.value) || 0 })} />
+                  </label>
+                  <span class="hint">{t("automate.api_every_help")}</span>
+                  <label class="field inline">
+                    <span class="label">{t("automate.api_on_open")}</span>
+                    <Switch checked={!!selected.open} label={t("automate.api_on_open")} onChange={(v) => patch({ open: v })} />
+                  </label>
+                  <span class="hint">{t("automate.api_on_open_help")}</span>
+                </>
+              )}
             </div>
           </section>
 
@@ -443,6 +458,49 @@ export function Apis({ pick, setPick }: { pick?: string; setPick: (id?: string) 
           </section>
         </div>
       </div>
+    </div>
+  );
+}
+
+// Mirrors LIMITS in server/dashhub/builtin/feeds.py: default, lowest, highest, unit.
+const LIMITS: [key: string, def: number, lo: number, hi: number, unit: string][] = [
+  ["answer_mb", 4, 1, 200, "mb"], ["value_kb", 150, 10, 10000, "kb"], ["timeout", 15, 1, 300, "s"],
+  ["script_seconds", 1, 0.1, 60, "s"], ["script_mb", 64, 8, 2048, "mb"], ["min_every", 5, 1, 3600, "s"], ["open_gap", 10, 0, 3600, "s"],
+];
+
+export function ApiLimits() {
+  const [saved, setSaved] = useState<Record<string, number> | null>(null);
+  useEffect(() => { void getSettings().then((v) => setSaved(v.settings.api_limits ?? {})).catch((e) => say(String(e.message ?? e))); }, []);
+  if (!saved) return null;
+  async function save(next: Record<string, number>) {
+    setSaved(next);
+    try {
+      setSaved((await saveSettings({ api_limits: next })).settings.api_limits ?? {});
+    } catch (e) {
+      say(String((e as Error).message ?? e));
+    }
+  }
+  const set = (key: string, def: number, value: number | null) => {
+    const { [key]: _, ...rest } = saved;
+    void save(value === null || value === def ? rest : { ...rest, [key]: value });
+  };
+  return (
+    <div class="fields api-limits">
+      <p class="hint">{t("editor.api_limits_hint")}</p>
+      {LIMITS.map(([key, def, lo, hi, u]) => { const unit = t(`editor.api_unit_${u}`); return (
+        <div class="field" key={key}>
+          <label class="label" for={`limit-${key}`}>{t(`editor.api_limit_${key}`)}</label>
+          <div class="row">
+            <input id={`limit-${key}`} type="number" class="api-every" min={lo} max={hi} step="any" value={saved[key] ?? def}
+              onChange={(e) => set(key, def, e.currentTarget.value === "" ? null : Math.min(Math.max(Number(e.currentTarget.value), lo), hi))} />
+            <span class="api-unit">{unit}</span>
+          </div>
+          <span class="hint">{t(`editor.api_limit_${key}_help`, { value: `${def.toLocaleString(locale())} ${unit}` })}</span>
+        </div>
+      ); })}
+      <button type="button" class="btn" disabled={!Object.keys(saved).length} onClick={() => void save({})}>
+        <Icon name="refresh" size={14} />{t("editor.api_limits_reset")}
+      </button>
     </div>
   );
 }

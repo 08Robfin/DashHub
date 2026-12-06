@@ -266,18 +266,19 @@
   ]
  },
  {
-  "slug": "http",
-  "title": "HTTP",
-  "summary": "Sends HTTP requests, keeps the response in variables and chains requests.",
+  "slug": "api-requests",
+  "title": "API requests",
+  "summary": "Calls any web API from your PC and shows the answer in figures and charts, or sends a webhook when you press a key.",
   "category": "system",
   "tags": [
+   "api",
    "http",
    "webhook",
-   "api"
+   "charts"
   ],
-  "repoUrl": "https://github.com/alexistb2904/DashHub/tree/main/plugins/http",
+  "repoUrl": "https://github.com/alexistb2904/DashHub/blob/main/server/dashhub/builtin/feeds.py",
   "images": [
-   "/shots/http.jpg"
+   "/shots/api-requests.jpg"
   ]
  },
  {

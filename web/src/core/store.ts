@@ -15,7 +15,7 @@ export type Page = { id: string; name: string; icon: string; cols: number; rows:
 export type Sequence = { id: string; name: string; actions: Action[] };
 export type ApiSource = {
   id: string; name: string; method?: string; url?: string; headers?: string; body?: string; path?: string; map?: string;
-  every?: number; open?: boolean; enabled?: boolean; whole?: boolean; mode?: "path" | "js"; script?: string; review?: boolean;
+  every?: number; open?: boolean; manual?: boolean; enabled?: boolean; whole?: boolean; mode?: "path" | "js"; script?: string; review?: boolean;
 };
 export type Deck = {
   theme: { accent: string }; idle: { seconds: number; level: number; wake_only?: boolean }; checks?: "minimal" | "light" | "balanced" | "fast" | "custom"; checks_custom?: { automations?: number; system?: number; focus?: number }; pages: Page[];

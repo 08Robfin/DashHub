@@ -140,7 +140,7 @@ assert restored["pages"] != custom["pages"] and len(restored["profiles"]) == 4
 
 
 class Fake(Plugin):
-    id = "http"
+    id = "ops"
     builtin = False
 
     @action("request", "x", fields=[field("url", "x"), field("headers", "x"), field("token", "x", kind="secret")])
@@ -150,7 +150,7 @@ class Fake(Plugin):
 
 class FakeHost:
     def __init__(self):
-        self.plugins = {"http": Fake(self, None)}
+        self.plugins = {"ops": Fake(self, None)}
         flow = Plugin(self, None)
         flow.id, flow.builtin = "flow", True
         self.plugins["flow"] = flow
@@ -165,7 +165,7 @@ class FakeHost:
 host = FakeHost()
 source = deck.clean({"pages": [{"id": "p1", "name": "Ops", "widgets": [
     {"type": "button", "x": 0, "y": 0, "w": 2, "h": 2, "label": "Ping", "actions": [
-        {"do": "http.request", "url": "https://user:pw@api.x/ping?token=abc&city=Paris", "headers": '{"Authorization": "Bearer s3cret"}', "token": "zzz"},
+        {"do": "ops.request", "url": "https://api.x/ping?city=Paris", "token": "zzz"},
         {"do": "flow.call", "sequence": "s1"}]},
 ]}], "sequences": [{"id": "s1", "name": "Wrap", "actions": [{"do": "windows.command", "cmd": "shutdown /s"}]},
                    {"id": "s2", "name": "Unused", "actions": []}],
@@ -177,15 +177,15 @@ out = profiles.export(source, host, "pr")
 text = str(out)
 assert out["format"] == profiles.FORMAT and out["version"] == profiles.VERSION and out["profile"]["apps"] == ["code.exe"]
 assert out["profile"]["trigger"] == "fullscreen"
-assert [s["name"] for s in out["sequences"]] == ["Wrap"] and out["requires"] == ["http", "windows"]
-assert "s3cret" not in text and "zzz" not in text and "abc" not in text and "pw@" not in text and "city=Paris" in text
+assert [s["name"] for s in out["sequences"]] == ["Wrap"] and out["requires"] == ["ops", "windows"]
+assert "zzz" not in text and "city=Paris" in text
 assert source["pages"][0]["widgets"][0]["actions"][0]["token"] == "zzz", "export must not change the deck"
 
-host.plugins.pop("http")
+host.plugins.pop("ops")
 before = copy.deepcopy(source)
 seen = profiles.preview(out, host)
-assert seen["missing"] == ["http", "windows"] and seen["pages"] == [{"name": "Ops", "widgets": 1}]
-assert {r["action"] for r in seen["review"]} == {"http.request", "windows.command"} and not seen["legacy"]
+assert seen["missing"] == ["ops", "windows"] and seen["pages"] == [{"name": "Ops", "widgets": 1}]
+assert {r["action"] for r in seen["review"]} == {"ops.request", "windows.command"} and not seen["legacy"]
 assert source == before
 
 target = deck.clean(copy.deepcopy(OLD))
@@ -228,6 +228,39 @@ deck.clean(target)
 mine, theirs = target["apis"]
 assert mine["url"] == "https://other.io" and theirs["name"] == "stats_2" and theirs["enabled"] is False and theirs["review"]
 assert theirs["script"] == "return data.n" and target["pages"][-1]["widgets"][-1]["path"] == "api.stats_2.total"
+
+old_http = copy.deepcopy(OLD)
+old_http["pages"][0]["widgets"].append({"type": "button", "x": 0, "y": 8, "w": 2, "h": 2, "label": "Who", "actions": [
+    {"do": "http.request", "method": "get", "url": "https://user:pw@api.x/me?token=abc", "headers": '{"Authorization": "Bearer s3cret"}',
+     "name": "user", "path": "data.id"},
+    {"do": "flow.if", "conds": [{"path": "http.user.ok", "op": "==", "value": True}],
+     "then": [{"do": "http.request", "method": "POST", "url": "https://api.x/users/{http.user.json.id}/ping"}]},
+    {"do": "http.get_json", "name": "price", "url": "https://api.x/price", "path": "data.0.price", "off": True}]})
+old_http["pages"][0]["widgets"].append({"type": "stat", "x": 2, "y": 8, "w": 2, "h": 2, "path": "http.user.value", "label": "{http.price} {http.user.status}"})
+moved = deck.clean(copy.deepcopy(old_http))
+who, stat = moved["pages"][0]["widgets"][-2:]
+user, ping, price = moved["apis"]
+assert (user["name"], user["method"], user["path"], user["manual"], user["enabled"], user["every"]) == ("user", "GET", "", True, True, 0)
+assert ping["method"] == "POST" and ping["url"] == "https://api.x/users/{api.user.id}/ping" and ping["name"].startswith("request_")
+assert price["path"] == "data.0.price" and price["method"] == "GET"
+assert who["actions"][0] == {"do": "api.run", "source": "user"} and who["actions"][2] == {"do": "api.run", "source": "price", "off": True}
+assert who["actions"][1]["conds"][0]["path"] == "api_status.user.ok" and who["actions"][1]["then"][0] == {"do": "api.run", "source": ping["name"]}
+assert stat["path"] == "api.user.data.id" and stat["label"] == "{api.price} {api_status.user.status}"
+assert deck.clean(copy.deepcopy(moved)) == moved, "a migrated deck stays as it is"
+again = deck.clean({**copy.deepcopy(old_http), "apis": [{"id": "z", "name": "user", "url": "https://other.io"}]})
+assert [a["name"] for a in again["apis"]][:2] == ["user", "user_2"] and again["pages"][0]["widgets"][-1]["path"] == "api.user_2.data.id"
+shared = profiles.export(moved, host)
+assert "s3cret" not in str(shared) and "abc" not in str(shared) and "pw@" not in str(shared)
+assert {a["name"] for a in shared["apis"]} == {"user", ping["name"], "price"}, "requests run by keys travel with them"
+legacy_http = copy.deepcopy(old_http)
+legacy_http.pop("profiles", None)
+target = deck.clean(copy.deepcopy(OLD))
+target["apis"] = [{"id": "z", "name": "user", "url": "https://other.io"}]
+profiles.apply(target, legacy_http, host)
+deck.clean(target)
+imported = {a["name"]: a for a in target["apis"][1:]}
+assert set(imported) >= {"user_2", "price"} and all(a["enabled"] is False and a["review"] for a in imported.values())
+assert target["pages"][-1]["widgets"][-2]["actions"][0]["source"] == "user_2"
 
 legacy = copy.deepcopy(OLD)
 legacy["automations"] = [{"id": "a", "name": "Night", "enabled": True, "trigger": {"kind": "start"}, "actions": [{"do": "windows.power"}]}]

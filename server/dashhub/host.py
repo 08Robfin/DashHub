@@ -20,6 +20,8 @@ MAX_ACTIONS = 500
 VARS = DATA / "vars.json"
 STATES = DATA / "states.json"
 
+# Bundled extensions DashHub no longer ships. An update can leave their folder behind.
+RETIRED = {"http"}
 
 class Host:
     def __init__(self, settings):
@@ -46,7 +48,7 @@ class Host:
 
         for cls in BUILTIN:
             self._add(cls, None)
-        folders = [f for root in (PLUGINS, USER_PLUGINS) if root.exists() for f in sorted(root.iterdir())]
+        folders = [f for root in (PLUGINS, USER_PLUGINS) if root.exists() for f in sorted(root.iterdir()) if not (root == PLUGINS and f.name in RETIRED)]
         for folder in folders:
             file = folder / "plugin.py"
             if folder.name.startswith(("_", ".")) or not file.exists() or any(p.folder and p.folder.name == folder.name for p in self.plugins.values()):

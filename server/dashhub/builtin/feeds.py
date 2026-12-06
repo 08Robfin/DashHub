@@ -17,13 +17,23 @@ SUFFIX = re.compile(r"^(.*?)\s*\|\s*(" + "|".join(OPS) + r")\s*$", re.S)
 COND = re.compile(r"^\s*([\w.-]+)\s*(!=|!~|>=|<=|=|~|>|<)\s*(.*?)\s*$")
 DAYS = re.compile(r"\{today(?:([+-])(\d{1,4}))?\}")
 METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
-MIN_EVERY = 5
-OPEN_GAP = 10
 SETTLE = 1.5
-MAX_BODY = 4_000_000
-MAX_VALUE = 150_000
-SCRIPT_SECONDS = 1
-SCRIPT_MEMORY = 64 << 20
+# Settings > API: default, lowest and highest value of each limit.
+LIMITS = {"timeout": (15, 1, 300), "answer_mb": (4, 1, 200), "value_kb": (150, 10, 10_000), "script_seconds": (1, 0.1, 60),
+          "script_mb": (64, 8, 2048), "min_every": (5, 1, 3600), "open_gap": (10, 0, 3600)}
+
+
+def limits(raw=None):
+    raw = raw if isinstance(raw, dict) else {}
+    out = {}
+    for key, (default, lo, hi) in LIMITS.items():
+        v = raw.get(key)
+        out[key] = min(max(float(v), lo), hi) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else default
+    return out
+
+
+def _n(v):
+    return f"{v:g}"
 
 
 def _number(v):
@@ -114,8 +124,8 @@ def _compile(body):
                             + body + "\n})(data); return out === undefined ? 'null' : JSON.stringify(out); }")
 
 
-def script(data, code):
-    code = str(code or "").strip()
+def script(data, code, limit=None):
+    code, limit = str(code or "").strip(), limit or limits()
     if not code:
         return data
     try:
@@ -123,17 +133,17 @@ def script(data, code):
             fn = _compile(code if re.search(r"\breturn\b", code) else f"return ({code});")
         except quickjs.JSException:
             fn = _compile(code)
-        fn.set_time_limit(SCRIPT_SECONDS)
-        fn.set_memory_limit(SCRIPT_MEMORY)
+        fn.set_time_limit(limit["script_seconds"])
+        fn.set_memory_limit(int(limit["script_mb"]) << 20)
         return json.loads(fn(json.dumps(data, ensure_ascii=False)))
     except quickjs.JSException as e:
         text = str(e).splitlines()[0]
-        raise ValueError(i18n.t("core.api_script_timeout") if "interrupted" in text else i18n.t("core.api_script_error", error=text))
+        raise ValueError(i18n.t("core.api_script_timeout", seconds=_n(limit["script_seconds"])) if "interrupted" in text else i18n.t("core.api_script_error", error=text))
 
 
-def shape(data, source):
+def shape(data, source, limit=None):
     if source.get("mode") == "js":
-        return script(data, source.get("script"))
+        return script(data, source.get("script"), limit)
     value = extract(data, source.get("path"))
     fields = mapping(source.get("map"))
     if fields:
@@ -160,10 +170,13 @@ class Feeds(Plugin):
     icon = "globe"
     description = "core.api_requests_description"
     interval = 1
-    presets = [button("core.refresh_api_data", "refresh", "api.refresh", source="")]
+    presets = [button("core.run_an_api_request", "send", "api.run", source=""), button("core.refresh_api_data", "refresh", "api.refresh", source="")]
 
     async def start(self):
         self.values, self.health, self.due, self.busy, self.opened, self.seen = {}, {}, {}, set(), {}, {}
+
+    def limits(self):
+        return limits((getattr(self.host, "settings", None) or {}).get("api_limits"))
 
     async def request(self, source):
         state = self.host.state
@@ -175,14 +188,14 @@ class Feeds(Plugin):
             raise ValueError(self.t("core.api_headers_json"))
         method = source.get("method") if source.get("method") in METHODS else "GET"
         body = fill(source.get("body"), state) if method != "GET" else ""
-        started = time.monotonic()
+        started, limit = time.monotonic(), self.limits()
         async with self.http.request(method, fill(source["url"], state), headers={k: str(v) for k, v in headers.items()},
-                                     data=body.encode() if body else None, timeout=aiohttp.ClientTimeout(total=15)) as r:
+                                     data=body.encode() if body else None, timeout=aiohttp.ClientTimeout(total=limit["timeout"])) as r:
             raw, status = b"", r.status
             async for chunk in r.content.iter_chunked(65536):
                 raw += chunk
-                if len(raw) > MAX_BODY:
-                    raise ValueError(self.t("core.api_answer_too_large"))
+                if len(raw) > limit["answer_mb"] * 1_000_000:
+                    raise ValueError(self.t("core.api_answer_too_large", size=_n(limit["answer_mb"])))
         text = raw.decode("utf-8", "replace")
         try:
             data = json.loads(text)
@@ -192,19 +205,21 @@ class Feeds(Plugin):
                 "size": len(raw), "headers": dict(r.headers)}
 
     async def fetch(self, source):
-        name, sid = source.get("name") or source["id"], source["id"]
+        name, sid, status = source.get("name") or source["id"], source["id"], 0
         self.busy.add(sid)
         try:
             answer = await self.request(source)
-            if answer["status"] >= 400:
+            status = answer["status"]
+            if status >= 400:
                 raise RuntimeError(self.t("core.api_status", status=answer["status"]))
-            value = await asyncio.to_thread(shape, answer["data"], source)
-            if len(json.dumps(value, ensure_ascii=False)) > MAX_VALUE:
-                raise ValueError(self.t("core.api_value_too_large"))
+            limit = self.limits()
+            value = await asyncio.to_thread(shape, answer["data"], source, limit)
+            if len(json.dumps(value, ensure_ascii=False)) > limit["value_kb"] * 1000:
+                raise ValueError(self.t("core.api_value_too_large", size=_n(limit["value_kb"])))
             self.values[name] = value
-            self.health[name] = {"ok": True, "at": time.time(), "ms": answer["ms"]}
+            self.health[name] = {"ok": True, "at": time.time(), "ms": answer["ms"], "status": status}
         except Exception as e:
-            self.health[name] = {"ok": False, "at": time.time(), "error": str(e) or type(e).__name__}
+            self.health[name] = {"ok": False, "at": time.time(), "status": status, "error": str(e) or type(e).__name__}
         finally:
             self.busy.discard(sid)
         self.publish(dict(self.values))
@@ -215,7 +230,7 @@ class Feeds(Plugin):
             asyncio.create_task(self.fetch(source))
 
     async def poll(self):
-        now, live = time.monotonic(), sources(self.host.deck)
+        now, live, limit = time.monotonic(), sources(self.host.deck), self.limits()
         names = {s.get("name") or s["id"] for s in live}
         if set(self.values) - names or set(self.health) - names:
             self.values = {k: v for k, v in self.values.items() if k in names}
@@ -223,6 +238,8 @@ class Feeds(Plugin):
             self.publish(dict(self.values))
             self.publish(dict(self.health), part="status")
         for source in live:
+            if source.get("manual"):
+                continue
             every = _number(source.get("every")) or 0
             # A new or edited request runs soon instead of waiting for its next turn, once the owner stops typing.
             seen = json.dumps(source, sort_keys=True)
@@ -231,7 +248,7 @@ class Feeds(Plugin):
                 self.due[source["id"]] = now + SETTLE
                 continue
             if now >= self.due.get(source["id"], float("inf")):
-                self.due[source["id"]] = now + max(every, MIN_EVERY) if every else float("inf")
+                self.due[source["id"]] = now + max(every, limit["min_every"]) if every else float("inf")
                 self.launch(source)
         return None
 
@@ -239,10 +256,10 @@ class Feeds(Plugin):
         page = next((p for p in self.host.deck.get("pages", []) if p.get("id") == page_id), None)
         if not page:
             return
-        text, now = json.dumps(page.get("widgets", [])), time.monotonic()
+        text, now, gap = json.dumps(page.get("widgets", [])), time.monotonic(), self.limits()["open_gap"]
         for source in sources(self.host.deck):
             name = source.get("name") or source["id"]
-            if source.get("open") and f"api.{name}" in text and now - self.opened.get(source["id"], 0) >= OPEN_GAP:
+            if source.get("open") and not source.get("manual") and f"api.{name}" in text and now - self.opened.get(source["id"], 0) >= gap:
                 self.opened[source["id"]] = now
                 self.launch(source)
 
@@ -251,7 +268,21 @@ class Feeds(Plugin):
     ])
     async def refresh(self, source=""):
         wanted = str(source or "").strip()
-        chosen = [s for s in sources(self.host.deck) if not wanted or wanted in (s.get("name"), s["id"])]
+        chosen = [s for s in sources(self.host.deck) if wanted in (s.get("name"), s["id"]) or not (wanted or s.get("manual"))]
         if wanted and not chosen:
             raise ValueError(self.t("core.api_no_source", name=wanted))
         await asyncio.gather(*(self.fetch(s) for s in chosen if s["id"] not in self.busy))
+
+    @action("run", "core.run_an_api_request", icon="send", fields=[field("source", "core.api_source_name", kind="api")])
+    async def run(self, source=""):
+        wanted = str(source or "").strip()
+        found = next((s for s in self.host.deck.get("apis", []) if wanted and wanted in (s.get("name"), s.get("id"))), None)
+        if found is None:
+            raise ValueError(self.t("core.api_no_source", name=wanted))
+        if not found.get("url") or found.get("enabled") is False:
+            raise ValueError(self.t("core.api_request_off", name=found["name"]))
+        if found["id"] not in self.busy:
+            await self.fetch(found)
+        health = self.health.get(found["name"], {})
+        if not health.get("ok", True):
+            raise RuntimeError(health.get("error"))

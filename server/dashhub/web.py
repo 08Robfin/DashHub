@@ -223,7 +223,7 @@ async def feeds_test(req):
     except Exception as e:
         return web.json_response({"ok": False, "error": str(e) or type(e).__name__})
     try:
-        value, error = await asyncio.to_thread(shape, answer["data"], source), None
+        value, error = await asyncio.to_thread(shape, answer["data"], source, feeds.limits()), None
     except Exception as e:
         value, error = None, str(e) or type(e).__name__
     return web.json_response({"ok": answer["status"] < 400 and error is None, "status": answer["status"], "ms": answer["ms"],
@@ -239,7 +239,8 @@ async def feeds_shape(req):
     if not isinstance(body, dict) or not isinstance(body.get("source"), dict):
         raise web.HTTPBadRequest()
     try:
-        return web.json_response({"ok": True, "value": await asyncio.to_thread(shape, body.get("data"), body["source"])})
+        limit = _host(req).plugins["api"].limits()
+        return web.json_response({"ok": True, "value": await asyncio.to_thread(shape, body.get("data"), body["source"], limit)})
     except Exception as e:
         return web.json_response({"ok": False, "error": str(e) or type(e).__name__})
 
@@ -493,6 +494,10 @@ async def put_settings(req):
             patch[key] = bool(body[key])
     if "clients" in body:
         patch["clients"] = _clients(body["clients"], errors)
+    if "api_limits" in body:
+        from .builtin.feeds import LIMITS, limits
+
+        patch["api_limits"] = {k: v for k, v in limits(body["api_limits"]).items() if v != LIMITS[k][0]}
     if "others" in body:
         if body["others"] not in ROLES:
             errors.append(i18n.t("core.unknown_access_level"))
@@ -505,7 +510,7 @@ async def put_settings(req):
         i18n.set_language(saved["language"])
     if "language" in patch or "keyboard" in patch:
         host.publish("manifest", {})
-    running["clients"], running["others"] = saved["clients"], saved["others"]
+    running["clients"], running["others"], running["api_limits"] = saved["clients"], saved["others"], saved["api_limits"]
     if "casts" in patch and patch["casts"] != running["casts"]:
         running["hub_ip"], running["casts"] = saved["hub_ip"], saved["casts"]
         _sync_casts(app)

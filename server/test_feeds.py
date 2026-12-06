@@ -45,7 +45,7 @@ js = {"mode": "js", "path": "ignored", "script": "return data.map(r => ({ tag: r
 assert shape(RELEASES, js) == [{"tag": "v0.3.0", "n": 3}, {"tag": "v0.2.9", "n": 2}]
 assert script({"a": 2}, "data.a * 21") == 42 and script("text", "data.length") == 4 and script([1], "") == [1]
 assert script({}, "let x = 1") is None
-for code, word in (("while (true) {}", "second"), ("throw new Error('nope')", "nope"), ("fetch('http://x')", "fetch")):
+for code, word in (("while (true) {}", "1 s"), ("throw new Error('nope')", "nope"), ("fetch('http://x')", "fetch")):
     try:
         script({}, code)
         raise AssertionError(code)
@@ -61,10 +61,80 @@ except ValueError:
 month_ago = (date.today() - timedelta(days=29)).isoformat()
 assert fill("/x?start={today-29}&end={today}&q={vars.q}", {"vars": {"q": "a"}}) == f"/x?start={month_ago}&end={date.today().isoformat()}&q=a"
 
-cfg = deck.clean({"pages": [{"widgets": []}], "apis": [{"name": "my api", "url": "u", "every": 1}, {"name": "my api"}, "junk", {"every": "x"}]})
-assert [a["name"] for a in cfg["apis"]][:2] == ["my_api", "my_api_2"] and cfg["apis"][0]["every"] == 5
+cfg = deck.clean({"pages": [{"widgets": []}], "apis": [{"name": "my api", "url": "u", "every": 0.5}, {"name": "my api"}, "junk", {"every": "x"}]})
+assert [a["name"] for a in cfg["apis"]][:2] == ["my_api", "my_api_2"] and cfg["apis"][0]["every"] == 1
 assert len(cfg["apis"]) == 3 and cfg["apis"][2]["every"] == 0 and cfg["apis"][2]["name"].startswith("api_")
 feeds = Feeds(None, None)
 asyncio.run(feeds.start())
 assert feeds.status() is None, "the extension list calls status() on every extension"
+
+
+class Host:
+    state, published = {}, {}
+
+    def __init__(self, apis):
+        self.deck = {"pages": [], "apis": apis}
+
+    def set_state(self, key, value):
+        self.published[key] = value
+
+
+async def manual():
+    calls = []
+    host = Host([{"id": "1", "name": "hook", "url": "u", "manual": True, "open": True},
+                 {"id": "2", "name": "off", "url": "u", "manual": True, "enabled": False}, {"id": "3", "name": "data", "url": "u"}])
+    f = Feeds(host, None)
+    await f.start()
+
+    async def answer(source):
+        calls.append(source["name"])
+        return {"status": 500 if source["name"] == "data" else 201, "ms": 3, "data": {"ok": 1}, "text": "", "size": 6, "headers": {}}
+
+    f.request = answer
+    for _ in range(3):
+        await f.poll()
+    f.due = {k: 0 for k in f.due}
+    await f.poll()
+    await asyncio.sleep(0)
+    assert "hook" not in calls, "a manual request never runs by itself"
+    await f.refresh()
+    assert "hook" not in calls and calls.count("data") == 2
+    await f.run("hook")
+    assert calls[-1] == "hook" and host.published["api"]["hook"] == {"ok": 1} and host.published["api_status"]["hook"]["status"] == 201
+    for name, word in (("off", "turned off"), ("nope", "nope"), ("data", "500")):
+        try:
+            await f.run(name)
+            raise AssertionError(name)
+        except (ValueError, RuntimeError) as e:
+            assert word in str(e), e
+
+
+asyncio.run(manual())
+
+from dashhub.builtin.feeds import limits  # noqa: E402
+
+got = limits({"timeout": 999, "value_kb": "x", "script_seconds": 0.01, "open_gap": True})
+assert got["timeout"] == 300 and got["value_kb"] == 150 and got["script_seconds"] == 0.1 and got["open_gap"] == 10 and limits() == limits(None)
+try:
+    script({}, "while (true) {}", {**limits(), "script_seconds": 0.2})
+    raise AssertionError("no timeout")
+except ValueError as e:
+    assert "0.2 s" in str(e), e
+
+
+async def small():
+    host = Host([{"id": "1", "name": "big", "url": "u"}])
+    host.settings = {"api_limits": {"value_kb": 10}}
+    f = Feeds(host, None)
+    await f.start()
+
+    async def answer(source):
+        return {"status": 200, "ms": 1, "data": "x" * 20_000, "text": "", "size": 20_000, "headers": {}}
+
+    f.request = answer
+    await f.fetch(host.deck["apis"][0])
+    assert "10 KB" in f.health["big"]["error"]
+
+
+asyncio.run(small())
 print("feeds: ok")
