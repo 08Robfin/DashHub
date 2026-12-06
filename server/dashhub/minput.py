@@ -47,16 +47,23 @@ def hotkey(combo):
     if len(keys) == 1 and keys[0] in ("volumeup","volumedown","volumemute"):
         from .builtin.macos import volume_key
         return volume_key(keys[0])
-    resolved = []
-    for key in keys:
-        if key in MODS:
-            resolved.append(MODS[key])
-        elif key in KEYS:
-            resolved.append((KEYS[key], 0))
-        else:
-            raise ValueError(f"Unsupported macOS key: {key}")
     require_access()
+    from .maclayout import mapping
     with LOCK:
+        layout = mapping() if any(len(key) == 1 for key in keys) else {}
+        modifiers, ordinary = [], []
+        for key in keys:
+            if key in MODS:
+                modifiers.append(MODS[key])
+            elif len(key) == 1 and key in layout:
+                code, extra = layout[key]
+                modifiers.extend(MODS[name] for name in extra)
+                ordinary.append((code, 0))
+            elif key in KEYS and (len(key) != 1 or not layout):
+                ordinary.append((KEYS[key], 0))
+            else:
+                raise ValueError(f"Unsupported key in the active macOS keyboard layout: {key}")
+        resolved = list(dict.fromkeys(modifiers)) + ordinary
         flags, pressed = 0, []
         try:
             for code, flag in resolved:
@@ -75,7 +82,7 @@ def type_text(text):
     with LOCK:
         for char in text:
             encoded = char.encode("utf-16-le")
-            units = [int.from_bytes(encoded[i:i+2], "little") for i in range(0, len(encoded), 2)]
+            units = [chr(int.from_bytes(encoded[i:i+2], "little")) for i in range(0, len(encoded), 2)]
             for down in (True, False):
                 event = Q.CGEventCreateKeyboardEvent(None, 0, down)
                 Q.CGEventKeyboardSetUnicodeString(event, len(units), units)
