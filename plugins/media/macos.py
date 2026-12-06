@@ -1,6 +1,7 @@
 """Public AppleScript integration for running Music and Spotify apps only."""
 import asyncio
 import math
+import subprocess
 import time
 from urllib.parse import urlparse
 
@@ -80,7 +81,7 @@ class Backend:
                     state = await asyncio.to_thread(read_player, name)
                     if state:
                         candidates.append(state)
-                except (OSError, RuntimeError) as error:
+                except (OSError, RuntimeError, subprocess.SubprocessError) as error:
                     self.blocked[name] = now + 60
                     errors.append(error)
             self.last_at, self.prefer = now, prefer
@@ -101,8 +102,12 @@ class Backend:
                 kind = response.headers.get("Content-Type","").split(";")[0]
                 if response.status != 200 or kind not in ("image/jpeg","image/png","image/webp"):
                     return None
-                data = await response.content.read(2_000_001)
-                return (data, kind) if 0 < len(data) <= 2_000_000 and response.content.at_eof() else None
+                data = bytearray()
+                async for chunk in response.content.iter_chunked(65536):
+                    data.extend(chunk)
+                    if len(data) > 2_000_000:
+                        return None
+                return (bytes(data), kind) if data else None
         except (OSError, asyncio.TimeoutError):
             return None
 
