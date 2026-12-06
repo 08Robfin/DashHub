@@ -6,9 +6,9 @@ This document describes the intended behavior of the macOS backend. The native i
 
 - Editor, hub, profiles, sequences, automations, extensions, HTTP API and network access controls use the same Python server as Windows/Linux.
 - Computer actions retain the existing `windows.*` IDs: app picker and icons, open/quit applications, open files and websites, run user-level commands, volume/mute, input gain toggle, screen sleep, sleep, lock, screenshot shortcut, close window, show desktop, Activity Monitor, Finder, System Settings, shutdown/restart/logout and empty Trash. Power and Trash actions may require Automation authorization or an OS confirmation. Hardware may not expose software volume/input gain. The microphone action lowers/restores gain, not a hardware privacy switch.
-- Quartz keyboard and mouse controls require Accessibility permission. The `cmd`, `command`, `win` and `super` aliases refer to Command on macOS; `ctrl` remains Control. Common physical keycodes use the US ANSI mapping; non-US shortcut layouts and media-key parity need additional testing. Text uses Unicode events.
+- Quartz keyboard and mouse controls require Accessibility permission. The `cmd`, `command`, `win` and `super` aliases refer to Command on macOS; `ctrl` remains Control. Logical shortcuts are resolved using the active native keyboard layout (TIS/UCKeyTranslate), including AZERTY and QWERTZ. If no Unicode layout is available, ANSI keycodes are used as fallback. IMEs, unusual layouts, media keys and physical keyboards need manual testing. Text uses Unicode events.
 - Clipboard supports text, images and file URLs via NSPasteboard. Reading/watching remains opt-in as before; no content is sent to view-only screens.
-- Now Playing is opt-in on macOS. It supports the running Apple Music and Spotify desktop apps through AppleScript. Spotify artwork is fetched from its HTTPS CDN when available; Apple Music artwork and arbitrary browser/system-wide media detection are not implemented. Spotify's separate account API extension remains available.
+- Now Playing is opt-in on macOS. It supports the running Apple Music and Spotify desktop apps through AppleScript. Spotify artwork is fetched from its HTTPS CDN when available; Apple Music artwork is read through the public Music scripting dictionary when available; streaming tracks may not expose artwork. Arbitrary browser/system-wide media detection is not implemented. Spotify's separate account API extension remains available.
 - Battery supports the MacBook battery; Logitech G HUB and DualSense are best-effort and need device testing.
 - CPU, memory, disk, network and swap metrics are available. GPU load/dedicated VRAM are not provided.
 - Internal DashHub notification banners/history continue to work. macOS does not provide a public system-wide notification reading API.
@@ -17,7 +17,7 @@ This document describes the intended behavior of the macOS backend. The native i
 
 ## Permissions
 
-Open System Settings > Privacy & Security. Only grant the permissions needed for features you use:
+On first launch, the macOS onboarding step explains each permission, requests Accessibility explicitly and can request Music/Spotify Automation while the target app is open. It includes a real Accessibility check and links to the relevant System Settings panes. Network access is verified in the screen discovery step rather than inferred from a private TCC database. You can reopen this guide from Editor > Settings > macOS permissions, without replacing your layout. Only grant the permissions needed for features you use:
 
 - Local Network: device discovery and Cast.
 - Accessibility: sending keyboard/mouse events and some window actions.
@@ -42,4 +42,4 @@ Before release, run the following on an actual Mac:
 - [ ] Test internal notifications, agent hooks/approvals/timeouts, Logitech and DualSense batteries.
 - [ ] Test updater, permissions across updates and Gatekeeper with the actual distribution signature.
 
-Intel CI is not the same as Intel distribution: the release workflow currently publishes an Apple Silicon installer. A separate Intel release/update artifact is still needed. Claude account usage when credentials live only in Keychain, system-wide media capture, per-app audio mixing, general Bluetooth batteries, Apple Music artwork and full GPU telemetry are not implemented by this port.
+The release workflow now builds separate native Apple Silicon (aarch64) and Intel (x64) DMGs and matching signed updater archives. Both must pass the native build/smoke tests before publishing a release. Claude account usage when credentials live only in Keychain, system-wide media capture, per-app audio mixing, general Bluetooth batteries and full GPU telemetry are not implemented by this port.
