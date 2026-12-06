@@ -3,7 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { api, deck, say, toast, type Action, type Sequence } from "../core/store";
-import { ActionList, CondList, condText, type Cond } from "./Logic";
+import { ActionList, CondList, condText, ops, type Cond } from "./Logic";
 import { dialog, mutate, saving, uid } from "./model";
 import { variableOptions } from "./Fields";
 import { Apis } from "./Apis";
@@ -11,8 +11,9 @@ import { Sequences } from "./Sequences";
 import { missing, TEMPLATES, type Template } from "./templates";
 import { Select, Switch } from "./ui";
 
-type Kind = "time" | "interval" | "when" | "change" | "timer" | "start";
-type Trigger = { kind: Kind; at?: string; days?: number[]; every?: number; conds?: Cond[]; join?: "and" | "or"; hold?: number; path?: string; timer?: string };
+type Kind = "time" | "interval" | "when" | "change" | "timer" | "start" | "vision";
+type Trigger = { kind: Kind; monitor?: number; aspect?: string; hz?: number; spec?: { kind?: string };
+  comparison?: { op?: string; value?: unknown }; at?: string; days?: number[]; every?: number; conds?: Cond[]; join?: "and" | "or"; hold?: number; path?: string; timer?: string };
 export type Automation = {
   id: string; name: string; enabled: boolean; trigger: Trigger; actions: Action[];
   only?: { conds: Cond[]; join?: "and" | "or" }; cooldown?: number; review?: boolean;
@@ -29,7 +30,7 @@ const KINDS: { kind: Kind; icon: string; name: string; hint: string }[] = [
   { kind: "timer", icon: "bell", name: "automate.kind_timer", hint: "automate.kind_timer_hint" },
   { kind: "start", icon: "power", name: "automate.kind_start", hint: "automate.kind_start_hint" },
 ];
-const kindIcon = (k: Kind) => KINDS.find((x) => x.kind === k)?.icon ?? "bolt";
+const kindIcon = (k: Kind) => k === "vision" ? "monitor" : KINDS.find((x) => x.kind === k)?.icon ?? "bolt";
 
 const dayName = (d: number, style: "long" | "narrow") => new Date(2026, 0, 4 + d).toLocaleDateString(locale(), { weekday: style });
 const timerWidgets = () => (deck.value?.pages ?? []).flatMap((p) => p.widgets.filter((w) => w.type === "timer" && w.mode !== "up")
@@ -61,6 +62,7 @@ function nextTime(tr: Trigger): Date | null {
 function describe(a: Automation): string {
   const tr = a.trigger;
   if (tr.kind === "start") return t("logic.when_dashhub_starts");
+  if (tr.kind === "vision") return t("vision.automation_trigger");
   if (tr.kind === "interval") return t("automate.every_n_minutes", { n: tr.every ?? 15 });
   if (tr.kind === "timer") return tr.timer ? t("automate.when_name_ends", { name: timerWidgets().find((o) => o.value === tr.timer)?.label ?? tr.timer }) : t("automate.when_any_timer_ends");
   if (tr.kind === "change") return tr.path ? t("automate.when_path_changes", { path: tr.path }) : t("automate.pick_a_value");
@@ -101,6 +103,23 @@ export function Step({ icon, title, hint, children, aside }: { icon: string; tit
 
 function TriggerStep({ tr, onChange }: { tr: Trigger; onChange: (p: Partial<Trigger>) => void }) {
   const vars = variableOptions();
+  if (tr.kind === "vision") {
+    const mode = tr.spec?.kind;
+    const modeLabels: Record<string, string> = {
+      color: "vision.mode_color", gauge: "vision.mode_gauge", digits: "vision.mode_digits", ocr: "vision.mode_ocr",
+    };
+    const controls = ops().find(([id]) => id === tr.comparison?.op);
+    return (
+      <Step icon={kindIcon(tr.kind)} title={t("automate.step_when")}>
+        <strong>{t("vision.automation_trigger")}</strong>
+        <p>{t("vision.automation_trigger_info", { monitor: tr.monitor, aspect: tr.aspect, hz: tr.hz })}</p>
+        {mode && modeLabels[mode] && <p class="hint">{mode === "color"
+          ? t(tr.comparison?.value === false ? "vision.automation_when_color_missing" : "vision.automation_when_color")
+          : [t(modeLabels[mode]), controls?.[1], String(tr.comparison?.value ?? "")].filter(Boolean).join(" ")}</p>}
+        <p class="hint">{t("vision.automation_trigger_hint")}</p>
+      </Step>
+    );
+  }
   return (
     <Step icon={kindIcon(tr.kind)} title={t("automate.step_when")}>
       <div class="kinds" role="radiogroup" aria-label={t("logic.trigger")}>
@@ -364,9 +383,19 @@ function ActivityTab({ activity, onOpen }: { activity: Activity; onOpen: (id: st
   );
 }
 
+let visionPick: string | undefined;
+export function openAutomation(id: string) {
+  visionPick = id;
+  dialog.value = "automations";
+}
+
 export function AutomationStudio({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<Tab>("automations");
-  const [pick, setPick] = useState<string>();
+  const [pick, setPick] = useState<string | undefined>(() => {
+    const id = visionPick;
+    visionPick = undefined;
+    return id;
+  });
   const { activity, reload } = useActivity();
   useEffect(() => {
     history.replaceState(null, "", "#automations");

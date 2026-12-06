@@ -8,6 +8,7 @@ import type { ExtensionUpdate } from "./ExtensionUpdates";
 import { Fields } from "./Fields";
 import { Market } from "./Market";
 import { Modal, Switch } from "./ui";
+import { ExtensionVision } from "./Vision";
 
 const put = (id: string, body: unknown) => api("PUT", `/api/admin/plugin/${id}`, body).catch((e) => say(e.message));
 
@@ -100,6 +101,7 @@ function Detail({ p }: { p: PluginInfo }) {
             </>
           )}
       </section>
+      <ExtensionVision key={p.id} plugin={p.id} />
       {p.credits?.length ? (
         <section>
           <h4>{t("editor.credits")}</h4>

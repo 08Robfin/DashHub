@@ -411,7 +411,7 @@ function SettingsBody() {
   const [mac, setMac] = useState(false);
   useEffect(() => { void api<{ macos: boolean }>("GET", "/api/admin/macos/permissions").then((v) => setMac(v.macos), () => {}); }, []);
   return (
-    <div class="ext">
+    <div class={"ext" + (tab === "vision" ? " vision-settings" : "")}>
       <div class="settings-side">
         <ul class="ext-list" role="tablist" aria-label={t("editor.settings")}>
           {SETTINGS.filter((s) => s.id !== "macos" || mac).map((s) => (

@@ -87,6 +87,7 @@ class Plugin:
     credits = ()
     widgets = ()
     extends = ()
+    vision_zones = {}  # Optional named zones; the owner calibrates rectangles separately.
 
     def __init__(self, host, folder):
         self.host = host

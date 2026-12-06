@@ -7,7 +7,8 @@ from functools import lru_cache
 
 from PIL import Image, ImageChops
 
-from .vision import check_capture_backend, pixel_region
+from .vision import pixel_region
+from .vision_display import DisplayCapture, enforce_expected_aspect
 
 CACHE_LIMIT = 48
 TEMPLATE_POSITIONS = 16_384
@@ -108,28 +109,19 @@ def _template_score(image, template):
 
 class VisionWorker:
     def __init__(self):
-        self.capture = None
+        self.display = DisplayCapture()
         self.cache = OrderedDict()
         self.templates = OrderedDict()
 
-    def _capture(self):
-        if self.capture is None:
-            check_capture_backend()
-            if sys.platform == "darwin":
-                import Quartz
-                if not Quartz.CGPreflightScreenCaptureAccess():
-                    raise PermissionError("Grant DashHub Screen Recording in macOS System Settings")
-            import mss
-            self.capture = mss.MSS()
-        return self.capture
-
     def read(self, monitor, specs):
-        capture = self._capture()
-        if monitor >= len(capture.monitors):
-            raise ValueError("Selected display is unavailable")
-        display = capture.monitors[monitor]
+        return self.display.read(monitor, lambda capture, display, generation:
+                                 self._read_regions(capture, display, generation, specs))
+
+    def _read_regions(self, capture, display, generation, specs):
+        enforce_expected_aspect(display, specs)
         frames = {}
         results = {}
+        screen = tuple(display[key] for key in ("left", "top", "width", "height"))
         for name, spec in specs.items():
             box = pixel_region(spec["region"], display["width"], display["height"])
             left, top, right, bottom = box
@@ -140,7 +132,7 @@ class VisionWorker:
                                      "width": right-left, "height": bottom-top})
                 frames[box] = (shot.size, shot.bgra)
             size, bgra = frames[box]
-            key = (monitor, box, repr(spec))
+            key = (generation, screen, box, repr(spec))
             cached = self.cache.get(key)
             if cached is not None and bgra == cached[0]:
                 result = cached[1]
@@ -180,8 +172,7 @@ class VisionWorker:
         raise ValueError("unsupported lightweight Vision kind")
 
     def close(self):
-        if self.capture is not None:
-            self.capture.close()
+        self.display.close()
 
 
 def run(pipe):

@@ -7,6 +7,8 @@ from collections import deque
 from .deck import checks
 from .logic import resolve, test_all
 
+from .vision_studio import VisionAutomationLoop
+
 START_DELAY = 3
 HISTORY = 60
 
@@ -27,6 +29,7 @@ class Automations:
     def __init__(self, host):
         self.host = host
         self.task = None
+        self.vision_task = None
         self.running = {}
         self.history = deque(maxlen=HISTORY)
         self.last = {}
@@ -34,11 +37,14 @@ class Automations:
 
     def start(self):
         self.task = asyncio.create_task(self._loop())
+        self.vision_task = asyncio.create_task(VisionAutomationLoop(self.host, self).run())
 
     async def stop(self):
-        for task in [self.task, *self.running.values()]:
+        for task in [self.task, self.vision_task, *self.running.values()]:
             if task:
                 task.cancel()
+        if self.vision_task:
+            await asyncio.gather(self.vision_task, return_exceptions=True)
 
     def find(self, aid):
         return next((a for a in self.host.deck.get("automations", []) if a.get("id") == aid), None)

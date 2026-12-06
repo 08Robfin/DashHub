@@ -131,6 +131,51 @@ with Screen Recording permission), and Linux X11. Wayland is rejected before
 starting workers or preparing a pack. No screenshot is sent by the Vision API.
 See [OCR pack release and testing](OCR_PACK.md) for artifacts and local checks.
 
+### Named regions for extensions
+
+Declare the rectangles the owner needs to draw. Labels and the recognition
+options come from the extension; the player's settings supply only positions.
+
+~~~python
+vision_zones = {
+    "score": {"label": "Score counter", "kind": "digits", "threshold": .7},
+    "indicator": {"label": "Status light", "kind": "color",
+                  "rgb": [255, 0, 0], "required": False},
+}
+
+async def poll(self):
+    return await self.vision.read_calibrated(hz=2)
+~~~
+
+The extension must still opt in and declare the local capture setting. In its
+settings, the owner can pick a screen, make a single local preview, test a slot
+and save its rectangle. Required slots must be configured before reading starts.
+Call read_calibrated() without an aspect override in production; DashHub picks
+the matching profile for the current display. Catch VisionCalibrationRequired
+(from dashhub.vision_profiles) to show a setup hint. A missing OCR pack is
+reported independently. See the [complete HUD example](../examples/vision-hud).
+
+Coordinates are fractions of the display, not pixel counts. A 16:9 profile is
+reused across 16:9 resolutions, including nominal 16:9 1366×768. If the HUD
+moves when changing its scale, safe area, or window placement, calibrate again.
+Use a separate profile for 4:3 or ultrawide rather than stretching a calibration.
+Display changes are checked in both capture workers.
+
+### Automations from a Vision reading
+
+Open **Settings → Vision**, preview the screen, draw a rectangle, choose a
+recognition mode and test it. Choose a condition and an action; DashHub saves
+the automation paused so you can review it in **Automations** before enabling.
+While enabled it samples at 1–5 Hz. The condition must rise after a baseline and
+be confirmed twice. It does not fire at launch just because the first value
+already matches. A rule for another display aspect waits instead of applying
+the rectangle blindly. Screen-capture grants stay on the PC and are not
+included in exported profiles.
+
+The editor shows a single preview only on request. The loopback-only response
+is marked no-store. DashHub does not save the image; automatic reads publish
+only the extension's derived values, not the pixels.
+
 ## Sound
 
 The core action `sound.play` (**Play a sound**) plays a built-in sound or the sound at an address. It works in buttons, sequences and automations. Where it plays is one of these:

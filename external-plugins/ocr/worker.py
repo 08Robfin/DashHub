@@ -8,6 +8,12 @@ from pathlib import Path
 import re
 import sys
 
+if not getattr(sys, "frozen", False):
+    # Developer entry point, invoked directly from the monorepo. The packaged
+    # worker gets this same module at build time through its PyInstaller spec.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "server"))
+from dashhub.vision_display import DisplayCapture, enforce_expected_aspect
+
 MAX_LINE = 64 * 1024
 MAX_PIXELS = 2_000_000
 CACHE_LIMIT = 48
@@ -44,7 +50,7 @@ class OCR:
         self.engine = rapidocr_onnxruntime.RapidOCR(**paths, intra_op_num_threads=1,
                                                      inter_op_num_threads=1)
         self.cv, self.np = cv2, np
-        self.capture = None
+        self.display = DisplayCapture()
         self.cache = OrderedDict()
 
     def recognize(self, image, kind, threshold, detect):
@@ -64,29 +70,16 @@ class OCR:
             value = int(text) if value is not None and re.fullmatch(r"[0-9]{1,9}", text) else None
         return {"value": value, "confidence": confidence}
 
-    def _capture(self):
-        if self.capture is None:
-            session = os.environ.get("XDG_SESSION_TYPE")
-            if sys.platform.startswith("linux") and (session == "wayland" or
-                    (os.environ.get("WAYLAND_DISPLAY") and session != "x11")):
-                raise RuntimeError("Wayland capture requires a PipeWire portal backend (not yet implemented)")
-            if sys.platform == "darwin":
-                import Quartz
-                if not Quartz.CGPreflightScreenCaptureAccess():
-                    raise PermissionError("Grant DashHub Screen Recording in macOS System Settings")
-            import mss
-            self.capture = mss.MSS()
-        return self.capture
-
     def read(self, monitor, regions):
         if type(monitor) is not int or not 1 <= monitor <= 32:
             raise ValueError("monitor must be a physical monitor index (1..32)")
         if not isinstance(regions, dict) or not 1 <= len(regions) <= 8:
             raise ValueError("provide between 1 and 8 named regions")
-        capture = self._capture()
-        if monitor >= len(capture.monitors):
-            raise ValueError("Selected display is unavailable")
-        display = capture.monitors[monitor]
+        return self.display.read(monitor, lambda capture, display, generation:
+                                 self._read_regions(capture, display, generation, regions))
+
+    def _read_regions(self, capture, display, generation, regions):
+        enforce_expected_aspect(display, regions)
         frames, results = {}, {}
         screen = (display["left"], display["top"], display["width"], display["height"])
         for name, spec in regions.items():
@@ -102,7 +95,7 @@ class OCR:
                                      "width": right-left, "height": bottom-top})
                 frames[box] = self.cv.cvtColor(self.np.asarray(shot), self.cv.COLOR_BGRA2BGR)
             image = frames[box]
-            key = (monitor, screen, box, kind, threshold, detect)
+            key = (generation, screen, box, kind, threshold, detect)
             cached = self.cache.get(key)
             if cached is not None and self.np.array_equal(image, cached[0]):
                 result = cached[1]
@@ -118,8 +111,7 @@ class OCR:
         return results
 
     def close(self):
-        if self.capture is not None:
-            self.capture.close()
+        self.display.close()
 
 
 def serve(stdin, stdout):

@@ -10,6 +10,8 @@ import time
 from collections import OrderedDict
 from contextlib import suppress
 
+from .vision_aspect import aspect_key
+
 MAX_REGIONS = 8
 MAX_HZ = 20
 IDLE_SECONDS = 12
@@ -65,6 +67,9 @@ def validate_regions(regions, folder):
             raise ValueError("threshold must be between zero and one")
         item = {"region": normalize_region(spec["region"]), "kind": kind,
                 "threshold": threshold, "detect": bool(spec.get("detect", False))}
+        expected_aspect = aspect_key(spec.get("expected_aspect"))
+        if expected_aspect is not None:
+            item["expected_aspect"] = expected_aspect
         if kind == "template":
             if folder is None:
                 raise ValueError("template must belong to an extension")
@@ -422,6 +427,14 @@ class PluginVision:
 
     async def read(self, regions, *, monitor=1, hz=5):
         return await self.plugin.host.vision.read(self.plugin, regions, monitor, hz)
+
+    async def read_calibrated(self, *, aspect=None, hz=5):
+        """Read this extension's owner-calibrated zones; never fall back to another aspect."""
+        from .vision_profiles import profiles_for
+
+        VisionService._authorize(self.plugin)
+        monitor, regions = await profiles_for(self.plugin.host).resolve(self.plugin, aspect, automatic=True)
+        return await self.read(regions, monitor=monitor, hz=hz)
 
     async def watch(self, regions, *, monitor=1, hz=5, changes_only=True, value_only=False):
         previous = None
