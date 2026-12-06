@@ -35,6 +35,15 @@ class Keyboard(Plugin):
         field("keys", "core.shortcut", kind="keys", help="core.examples_ctrl_shift_m_alt_f4"),
     ])
     async def hotkey(self, keys=""):
+        if sys.platform == "darwin" and keys.strip().lower() in ("mediaplay", "medianext", "mediaprev", "mediastop"):
+            # Native media controls use the opt-in player integration, not private MediaRemote APIs.
+            media = self.host.plugins.get("media")
+            if not media or not self.host.enabled(media) or not hasattr(media, "backend"):
+                raise RuntimeError("Enable the Apple Music / Spotify media extension first")
+            operation = {"mediaplay": "toggle", "medianext": "next", "mediaprev": "prev", "mediastop": "stop"}[keys.strip().lower()]
+            await getattr(media.backend, operation)(media.prefer)
+            media.refresh()
+            return
         await asyncio.to_thread(winput.hotkey, keys)
 
     @action("text", "core.type_text", icon="type", fields=[field("text", "core.text", kind="textarea")])
