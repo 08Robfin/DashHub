@@ -15,7 +15,7 @@ if sys.platform != "darwin":
 import objc
 from AppKit import NSPasteboard
 from PIL import Image
-from dashhub import minput
+from dashhub import minput, maclayout, macpermissions
 from dashhub.builtin import BUILTIN
 from dashhub.builtin import macos
 
@@ -30,6 +30,8 @@ def load(name, file):
 
 
 def test_input():
+    native = maclayout.mapping()
+    assert native and all(key in native for key in ("a", "c", "z"))
     assert minput.KEYS["a"] == 0 and minput.KEYS["y"] == 16 and minput.KEYS["t"] == 17
     with mock.patch.object(minput, "AXIsProcessTrusted", return_value=False), mock.patch.object(minput, "_post") as post:
         try:
@@ -39,12 +41,35 @@ def test_input():
         else:
             raise AssertionError("Input must fail closed without Accessibility")
         post.assert_not_called()
-    with mock.patch.object(minput, "require_access"), mock.patch.object(minput, "_post") as post:
+    with mock.patch.object(minput, "require_access"), mock.patch.object(maclayout, "mapping", return_value={"c": (8, ())}), mock.patch.object(minput, "_post") as post:
         minput.hotkey("cmd+c")
         assert post.call_count == 4
         post.reset_mock()
         minput.type_text("é😀")
         assert post.call_count == 4
+    with mock.patch.object(minput, "require_access"), mock.patch.object(maclayout, "mapping", return_value={"a": (12, ()), "1": (18, ("shift",))}), mock.patch.object(minput, "_key") as key:
+        minput.hotkey("cmd+a")
+        assert key.call_args_list[1].args[0] == 12
+        key.reset_mock()
+        minput.hotkey("cmd+1")
+        assert key.call_args_list[1].args[0] == minput.MODS["shift"][0]
+        assert key.call_args_list[2].args[0] == 18
+
+
+def test_permissions():
+    status = macpermissions.status()
+    assert status["macos"] and isinstance(status["accessibility"], bool)
+    assert status["network"] is None and status["automation"] is None
+    with mock.patch.object(macpermissions.subprocess, "run") as run:
+        try:
+            macpermissions.open_pane("unknown")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Unexpected permission pane accepted")
+        run.assert_not_called()
+        macpermissions.open_pane("accessibility")
+        assert run.call_args.args[0][0] == "/usr/bin/open"
 
 
 def test_apps():
@@ -103,6 +128,7 @@ def test_media():
 
 
 test_input()
+test_permissions()
 test_apps()
 test_clipboard()
 test_media()
