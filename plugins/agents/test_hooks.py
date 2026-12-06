@@ -161,5 +161,13 @@ found = git_check(str(repo), [str(repo / "a.txt"), str(repo / "b.txt")], [])
 assert found["files"][str(repo / "a.txt")] == {"state": "modified", "add": 1, "del": 0}, found
 assert found["files"][str(repo / "b.txt")]["state"] == "clean" and found["outside"] == ["c.txt"] and not found["shared"], found
 assert git_check(str(repo), [str(repo / "a.txt")], [str(repo)])["outside"] is None
+# Canonical and original caller paths must identify the same file, and a
+# sibling directory with a common prefix is not a shared repository.
+canonical = repo.resolve()
+for alias in (repo, canonical):
+    caller_file = str(alias / "a.txt")
+    result = git_check(str(canonical), [caller_file], [str(repo.parent / "repo-other")])
+    assert result["files"][caller_file] == {"state": "modified", "add": 1, "del": 0}, result
+    assert result["outside"] == ["c.txt"] and not result["shared"], result
 assert not install.config_path("hermes").parent.exists()
 print("ok")
