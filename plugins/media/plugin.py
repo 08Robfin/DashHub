@@ -11,6 +11,8 @@ from dashhub.api import LYRICS_STYLE, Plugin, action, field, player
 
 if sys.platform == "win32":
     from .gsmtc import Backend
+elif sys.platform == "darwin":
+    from .macos import Backend
 else:
     from .mpris import Backend
 
@@ -205,6 +207,7 @@ def _first(items, key):
 
 class Media(Plugin):
     id = "media"
+    opt_in = sys.platform == "darwin"
     name = "media.now_playing"
     icon = "music"
     description = "media.title_cover_art_and_playback_controls"
