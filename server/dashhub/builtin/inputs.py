@@ -3,6 +3,8 @@ import sys
 
 if sys.platform == "win32":
     from .. import winput
+elif sys.platform == "darwin":
+    from .. import minput as winput
 else:
     from .. import linput as winput
 from ..api import Plugin, action, button, field
@@ -18,10 +20,10 @@ class Keyboard(Plugin):
         button("core.text", "type", "keyboard.text", text=""),
         button("core.volume", "volume", "keyboard.hotkey", keys="volumeup"),
         button("core.volume_2", "volume", "keyboard.hotkey", keys="volumedown"),
-        button("core.screenshot", "camera", "keyboard.hotkey", keys="win+shift+s"),
-        button("core.desktop", "monitor", "keyboard.hotkey", keys="win+d"),
-        button("core.copy", "copy", "keyboard.hotkey", keys="ctrl+c"),
-        button("core.paste", "layers", "keyboard.hotkey", keys="ctrl+v"),
+        button("core.screenshot", "camera", "keyboard.hotkey", keys="cmd+shift+4" if sys.platform == "darwin" else "win+shift+s"),
+        button("core.desktop", "monitor", "keyboard.hotkey", keys="f11" if sys.platform == "darwin" else "win+d"),
+        button("core.copy", "copy", "keyboard.hotkey", keys="cmd+c" if sys.platform == "darwin" else "ctrl+c"),
+        button("core.paste", "layers", "keyboard.hotkey", keys="cmd+v" if sys.platform == "darwin" else "ctrl+v"),
     ]
 
     @action("hotkey", "core.send_a_shortcut", icon="keyboard", fields=[
