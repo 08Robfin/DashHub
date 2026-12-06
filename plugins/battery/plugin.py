@@ -228,6 +228,12 @@ class Battery(Plugin):
             import psutil
             from dashhub import machardware
             found = await asyncio.to_thread(machardware.bluetooth)
+            # Prefer the OS controller API. The existing HID path is only a fallback.
+            try:
+                controllers = machardware.controllers()
+                found += controllers
+            except Exception:
+                controllers = []
             battery = await asyncio.to_thread(psutil.sensors_battery)
             if battery is not None:
                 found.append({"name": "MacBook", "level": round(battery.percent),
@@ -237,10 +243,11 @@ class Battery(Plugin):
                     found += await source()
                 except Exception:
                     pass
-            try:
-                found += await asyncio.to_thread(dualsense)
-            except Exception:
-                pass
+            if not any("dualsense" in d["name"].lower() for d in controllers):
+                try:
+                    found += await asyncio.to_thread(dualsense)
+                except Exception:
+                    pass
             return self._publish(found)
         if sys.platform != "win32":
             found = headset(self.host.state.get("sonar"))
