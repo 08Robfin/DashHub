@@ -75,6 +75,7 @@ fn main() {
         .on_window_event(|window, event| {
             // Closing the macOS editor must not terminate the managed server.
             // Keep the window alive so the tray and Dock can reopen it.
+            // Explicit tray Quit and application exit still use the managed shutdown path.
             if cfg!(target_os = "macos") && window.label() == "main" {
                 if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
