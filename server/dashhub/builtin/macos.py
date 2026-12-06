@@ -1,0 +1,272 @@
+"""macOS computer actions. Preserve the existing windows.* action namespace."""
+import asyncio
+import io
+import os
+import plistlib
+import shlex
+import subprocess
+from pathlib import Path
+
+import psutil
+import objc
+from AppKit import NSWorkspace, NSBitmapImageRep, NSBitmapImageFileTypePNG
+from PIL import Image
+
+from .. import minput, xdg
+from ..api import Plugin, action, button, control, field, slider
+from .apps import AppWatch
+
+
+def _run(*args, timeout=5):
+    result = subprocess.run(args, capture_output=True, text=True, timeout=timeout, env=xdg.clean_env())
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip() or f"{args[0]} failed")
+    return result.stdout.strip()
+
+
+def _script(script):
+    return _run("/usr/bin/osascript", "-e", script)
+
+
+def _bundle(path):
+    try:
+        with (Path(path) / "Contents" / "Info.plist").open("rb") as f:
+            return plistlib.load(f)
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        return {}
+
+
+def process_of(path, process=""):
+    if process:
+        return process.lower()
+    info = _bundle(path or "")
+    return str(info.get("CFBundleIdentifier") or info.get("CFBundleExecutable") or Path(path or "").stem).lower()
+
+
+def _entry(path):
+    info = _bundle(path)
+    name = info.get("CFBundleDisplayName") or info.get("CFBundleName") or Path(path).stem
+    return {"name": str(name), "path": str(path), "process": process_of(path), "exe": str(path)}
+
+
+def installed_apps():
+    apps = {}
+    for root in (Path("/Applications"), Path("/System/Applications"), Path.home() / "Applications"):
+        if not root.is_dir():
+            continue
+        for path in sorted(root.glob("*.app")) + sorted(root.glob("*/*.app")):
+            item = _entry(path)
+            if item["process"]:
+                apps.setdefault(item["process"], item)
+    return sorted(apps.values(), key=lambda a: a["name"].casefold())
+
+
+def _running():
+    with objc.autorelease_pool():
+        out = []
+        for app in NSWorkspace.sharedWorkspace().runningApplications():
+            url = app.bundleURL()
+            if url is None:
+                continue
+            path = str(url.path())
+            if not path.endswith(".app"):
+                continue
+            item = _entry(path)
+            item["name"] = str(app.localizedName() or item["name"])
+            item["title"] = item["name"]
+            item["pid"] = int(app.processIdentifier())
+            out.append(item)
+        return out
+
+
+def running_apps():
+    return [{k:v for k,v in app.items() if k != "pid"} for app in _running()]
+
+
+def running_processes():
+    names = {app["process"] for app in _running()}
+    names.update((p.info["name"] or "").lower() for p in psutil.process_iter(["name"]))
+    return names
+
+
+def process_list():
+    found = {}
+    for p in psutil.process_iter(["name", "exe"]):
+        name = p.info["name"]
+        if name:
+            item = found.setdefault(name, {"name":name,"count":0,"exe":""})
+            item["count"] += 1
+            item["exe"] = item["exe"] or p.info["exe"] or ""
+    return sorted(found.values(), key=lambda item:item["name"].casefold())
+
+
+def app_icon(path, process=""):
+    if not path and process:
+        path = next((a["path"] for a in installed_apps() if a["process"] == process.lower()), "")
+    if not path or not Path(path).exists():
+        return None
+    with objc.autorelease_pool():
+        icon = NSWorkspace.sharedWorkspace().iconForFile_(path)
+        rep = NSBitmapImageRep.imageRepWithData_(icon.TIFFRepresentation())
+        if rep is None:
+            return None
+        return bytes(rep.representationUsingType_properties_(NSBitmapImageFileTypePNG, {}))
+
+
+def browse_program():
+    # The OS owns this file chooser; no shell interpolation.
+    try:
+        return _script('POSIX path of (choose application as alias)').rstrip("/")
+    except RuntimeError:
+        return ""
+
+
+def volume_state():
+    level, muted, mic = _script('set v to get volume settings\nreturn (output volume of v as text) & "|" & (output muted of v as text) & "|" & (input volume of v as text)').split("|")
+    return float(level) / 100, muted == "true", float(mic) / 100
+
+
+def set_volume(value):
+    percent = round(min(1, max(0, float(value))) * 100)
+    _script(f"set volume output volume {percent}")
+
+
+def set_mute(muted):
+    _script("set volume output muted " + ("true" if muted else "false"))
+
+
+def volume_key(key):
+    level, muted, _ = volume_state()
+    if key == "volumemute":
+        set_mute(not muted)
+    else:
+        set_volume(level + (0.0625 if key == "volumeup" else -0.0625))
+
+
+def _close(name):
+    if not name or name in ("com.dashhub.desktop", "dashhub"):
+        raise ValueError("Select an application other than DashHub")
+    with objc.autorelease_pool():
+        for app in NSWorkspace.sharedWorkspace().runningApplications():
+            bundle = str(app.bundleIdentifier() or "").lower()
+            executable = app.executableURL()
+            exe = Path(str(executable.path())).name.lower() if executable else ""
+            if name in (bundle, exe) and not app.terminate():
+                raise RuntimeError("The application refused to quit")
+
+
+class MacOS(Plugin):
+    id = "windows"
+    name = "core.computer"
+    icon = "monitor"
+    description = "core.apps_volume_power_system_shortcuts_and"
+    interval = 2
+    presets = [slider("core.pc_volume","volume","windows.volume"),
+               button("core.app","app","windows.app",mode="toggle",path="",process=""),
+               button("core.folder_or_website","folder","windows.open",target=""),
+               button("core.command","terminal","windows.command",cmd="")]
+
+    async def start(self):
+        self.apps = AppWatch(process_of, running_processes)
+        self.mic_previous = 0.5
+
+    async def poll(self):
+        out = {"running": await self.apps.state(self.host.deck)}
+        try:
+            level, muted, mic = await asyncio.to_thread(volume_state)
+            out.update(volume=level, muted=muted, mic_muted=mic == 0)
+            if mic > 0:
+                self.mic_previous = mic
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+            pass
+        return out
+
+    @control("volume","core.windows_master_volume",icon="volume",value="windows.volume",muted="windows.muted",tap="windows.mute")
+    async def volume(self,value):
+        await asyncio.to_thread(set_volume,value)
+
+    @action("mute","core.mute_or_unmute_the_pc",icon="volume",icon_on="volume-off",short="core.pc_sound",active="windows.muted")
+    async def mute(self):
+        _, muted, _ = await asyncio.to_thread(volume_state)
+        await asyncio.to_thread(set_mute,not muted)
+
+    @action("mic_mute","core.mute_or_unmute_the_pc_mic",icon="mic",icon_on="mic-off",short="core.mic",active="windows.mic_muted")
+    async def mic_mute(self):
+        _, _, mic = await asyncio.to_thread(volume_state)
+        if mic > 0:
+            self.mic_previous = mic
+        await asyncio.to_thread(_script, f"set volume input volume {round(self.mic_previous*100) if mic == 0 else 0}")
+
+    @action("volume_step","core.turn_the_pc_volume_up_or",icon="volume",fields=[field("step","core.by_how_much_in_negative_to",kind="number",default=5)])
+    async def volume_step(self,step=5):
+        level, _, _ = await asyncio.to_thread(volume_state)
+        await self.volume(level + float(step)/100)
+
+    @action("app","core.open_or_close_an_app",icon="app",active="windows.running.{process|lower}",fields=[
+        field("path","core.program",kind="app"),field("args","core.arguments",advanced=True),
+        field("process","core.process_name",kind="process",advanced=True),
+        field("mode","core.if_the_app_is_already_open",kind="select",default="toggle",choices=[["toggle","core.close_it"],["open","core.leave_it_as_is_open_only"],["close","core.close_it_never_open_it"]])])
+    async def app(self,path="",args="",process="",mode="toggle"):
+        name = process_of(path,process)
+        running = name in await asyncio.to_thread(running_processes)
+        self.apps.changed()
+        if mode == "close" or (mode == "toggle" and running):
+            await asyncio.to_thread(_close,name)
+        elif mode in ("open","toggle") and path:
+            target = str(Path(path).expanduser().resolve())
+            if not target.endswith(".app") or not Path(target).is_dir():
+                raise ValueError("Choose a macOS .app bundle")
+            extra = shlex.split(args) if args else []
+            await asyncio.to_thread(_run,"/usr/bin/open","-a",target,* (["--args",*extra] if extra else []))
+        else:
+            raise ValueError("Choose an application and valid action")
+
+    @action("open","core.open_a_file_folder_or_website",icon="folder",fields=[field("target","core.path_or_address")])
+    async def open(self,target=""):
+        if not target:
+            raise ValueError("Choose a file or URL")
+        target = target if target.startswith(("http://","https://")) else str(Path(target).expanduser().resolve())
+        await asyncio.to_thread(_run,"/usr/bin/open",target)
+
+    @action("command","core.run_a_command",icon="terminal",fields=[field("cmd","core.command",kind="textarea"),field("admin","core.run_as_administrator",kind="bool",default=False)])
+    async def command(self,cmd="",admin=False):
+        if admin:
+            raise RuntimeError("Elevated commands are not supported on macOS")
+        if cmd:
+            xdg.spawn(cmd,shell=True,cwd=str(Path.home()))
+
+    @action("lock","core.lock_the_pc",icon="lock",short="core.lock")
+    async def lock(self):
+        await asyncio.to_thread(minput.hotkey,"ctrl+cmd+q")
+
+    @action("sleep","core.put_the_pc_to_sleep",icon="moon",short="core.sleep")
+    async def sleep(self):
+        await asyncio.to_thread(_run,"/usr/bin/pmset","sleepnow")
+
+    @action("screen_off","core.turn_off_the_displays",icon="monitor",short="core.screen_off")
+    async def screen_off(self):
+        await asyncio.to_thread(_run,"/usr/bin/pmset","displaysleepnow")
+
+    @action("screenshot","core.capture_part_of_the_screen",icon="camera",short="core.screenshot_2")
+    async def screenshot(self):
+        await asyncio.to_thread(minput.hotkey,"cmd+shift+4")
+
+    @action("desktop","core.show_the_desktop",icon="monitor",short="core.desktop")
+    async def desktop(self):
+        await asyncio.to_thread(minput.hotkey,"f11")
+
+    @action("close_window","core.close_the_active_window",icon="x",short="core.close_window")
+    async def close_window(self):
+        await asyncio.to_thread(minput.hotkey,"cmd+w")
+
+    @action("task_manager","core.open_task_manager",icon="cpu",short="core.task_manager")
+    async def task_manager(self):
+        await asyncio.to_thread(_run,"/usr/bin/open","-a","Activity Monitor")
+
+    @action("explorer","core.open_file_explorer",icon="folder",short="core.file_explorer")
+    async def explorer(self):
+        await asyncio.to_thread(_run,"/usr/bin/open",str(Path.home()))
+
+    @action("settings","core.open_a_windows_settings_page",icon="settings",short="core.settings")
+    async def open_settings(self):
+        await asyncio.to_thread(_run,"/usr/bin/open","-a","System Settings")
