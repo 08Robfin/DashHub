@@ -285,6 +285,7 @@ const SETTINGS = [
   { id: "access", icon: "lock", label: "access.access" },
   { id: "api", icon: "api", label: "automate.tab_apis" },
   { id: "updates", icon: "download", label: "updates.title" },
+  { id: "macos", icon: "lock", label: "setup.mac_title" },
 ] as const;
 
 function Appearance() {
@@ -394,11 +395,13 @@ function Sounds() {
 
 function SettingsBody() {
   const [tab, setTab] = useState<(typeof SETTINGS)[number]["id"]>("general");
+  const [mac, setMac] = useState(false);
+  useEffect(() => { void api<{ macos: boolean }>("GET", "/api/admin/macos/permissions").then((v) => setMac(v.macos), () => {}); }, []);
   return (
     <div class="ext">
       <div class="settings-side">
         <ul class="ext-list" role="tablist" aria-label={t("editor.settings")}>
-          {SETTINGS.map((s) => (
+          {SETTINGS.filter((s) => s.id !== "macos" || mac).map((s) => (
             <li key={s.id}>
               <button type="button" role="tab" aria-selected={tab === s.id} class={`ext-row${tab === s.id ? " on" : ""}`} onClick={() => setTab(s.id)}>
                 <Icon name={s.icon} size={18} />
@@ -415,7 +418,7 @@ function SettingsBody() {
       </div>
       <div class="ext-detail" role="tabpanel">
         <h3 class="settings-title">{t(SETTINGS.find((s) => s.id === tab)!.label)}</h3>
-        {tab === "appearance" ? <Appearance /> : tab === "sounds" ? <Sounds /> : tab === "updates" ? <Updates /> : tab === "api" ? <ApiLimits /> : <Connection key={tab} part={tab} />}
+        {tab === "appearance" ? <Appearance /> : tab === "sounds" ? <Sounds /> : tab === "updates" ? <Updates /> : tab === "api" ? <ApiLimits /> : tab === "macos" ? <div class="fields"><p class="hint">{t("setup.mac_intro")}</p><button class="btn" type="button" onClick={() => { location.href = "/setup?step=macos"; }}>{t("setup.mac_title")}</button></div> : <Connection key={tab} part={tab} />}
       </div>
     </div>
   );
