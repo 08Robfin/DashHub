@@ -1213,7 +1213,7 @@ def _on_power(app, loop, event):
         loop.call_soon_threadsafe(app["host"].publish, "power", {"state": "sleep"})
     else:
         for keeper in app["casts"].values():
-            keeper.wake.set()
+            loop.call_soon_threadsafe(keeper.wake.set)
 
 
 async def _watch_address(app):
