@@ -193,7 +193,7 @@ class System(Plugin):
         self.linux_gpu = LinuxGpus() if sys.platform.startswith("linux") else None
         self.mac_gpu = None
         if sys.platform == "darwin":
-            from ..machardware import MacGpus
+            from ..macos.hardware import MacGpus
             self.mac_gpu = MacGpus()
         loop, wake = asyncio.get_running_loop(), asyncio.Event()
 

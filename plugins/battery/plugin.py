@@ -226,7 +226,7 @@ class Battery(Plugin):
     async def poll(self):
         if sys.platform == "darwin":
             import psutil
-            from dashhub import machardware
+            from dashhub.macos import hardware as machardware
             found = await asyncio.to_thread(machardware.bluetooth)
             # Prefer the OS controller API. The existing HID path is only a fallback.
             try:

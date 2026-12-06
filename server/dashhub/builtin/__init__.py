@@ -9,17 +9,17 @@ from .timers import Timers
 BUILTIN = [Flow, Sound, System, Timers, Feeds]
 if sys.platform == "win32":
     from .inputs import Keyboard, Mouse
-    from .windows import Windows
+    from ..windows.builtin import Windows
 
     BUILTIN[1:1] = [Windows, Keyboard, Mouse]
 elif sys.platform.startswith("linux"):
     from .inputs import Keyboard, Mouse
-    from .linux import Linux
+    from ..linux.builtin import Linux
 
     BUILTIN[1:1] = [Linux, Keyboard, Mouse]
 
 elif sys.platform == "darwin":
     from .inputs import Keyboard, Mouse
-    from .macos import MacOS
+    from ..macos.builtin import MacOS
 
     BUILTIN[1:1] = [MacOS, Keyboard, Mouse]

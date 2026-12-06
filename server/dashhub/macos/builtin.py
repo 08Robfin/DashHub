@@ -10,9 +10,10 @@ import psutil
 import objc
 from AppKit import NSWorkspace, NSBitmapImageRep, NSPNGFileType
 
-from .. import minput, xdg
+from .. import xdg
+from . import input as minput
 from ..api import Plugin, action, button, control, field, slider
-from .apps import AppWatch
+from ..appwatch import AppWatch
 
 
 def _run(*args, timeout=5):

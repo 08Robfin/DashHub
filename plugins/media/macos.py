@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 import objc
 from AppKit import NSWorkspace
 
-from dashhub.builtin.macos import _script
+from dashhub.macos.builtin import _script
 
 PLAYERS = {"Music": "com.apple.Music", "Spotify": "com.spotify.client"}
 SEPARATOR = chr(31)

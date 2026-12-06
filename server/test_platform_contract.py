@@ -9,7 +9,7 @@ from unittest import mock
 with tempfile.TemporaryDirectory(prefix="dashhub-contract-") as data:
     os.environ["DASHHUB_DATA"] = data
     from dashhub.host import Host
-    from dashhub import machardware
+    from dashhub.macos import hardware as machardware
     from dashhub.routes.base import guard
     from dashhub.routes.onboarding import mac_permission_action
     from aiohttp import web

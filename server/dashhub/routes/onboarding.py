@@ -3,7 +3,8 @@ import sys
 
 from aiohttp import web
 
-from .. import deck, focus, linuxdeps, starters
+from .. import deck, focus, starters
+from ..linux import deps as linuxdeps
 from ..apps import app_icon
 from .base import NO_CACHE, _host, _installed
 from .editor import _save_program_icon
@@ -86,7 +87,7 @@ async def linux_install(_):
 
 @routes.get("/api/admin/macos/permissions")
 async def mac_permissions(_):
-    from .. import macpermissions
+    from ..macos import permissions as macpermissions
     return web.json_response(await asyncio.to_thread(macpermissions.status), headers=NO_CACHE)
 
 
@@ -98,7 +99,7 @@ async def mac_permission_action(req):
     # a same-origin browser request as well before triggering OS dialogs.
     if req.headers.get("Origin") != f"http://{req.host}":
         raise web.HTTPForbidden()
-    from .. import macpermissions
+    from ..macos import permissions as macpermissions
     try:
         body = await req.json()
         action = body.get("action")

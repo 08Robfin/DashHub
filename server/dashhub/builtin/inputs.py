@@ -2,11 +2,11 @@ import asyncio
 import sys
 
 if sys.platform == "win32":
-    from .. import winput
+    from ..windows import input as winput
 elif sys.platform == "darwin":
-    from .. import minput as winput
+    from ..macos import input as winput
 else:
-    from .. import linput as winput
+    from ..linux import input as winput
 from ..api import Plugin, action, button, field
 
 

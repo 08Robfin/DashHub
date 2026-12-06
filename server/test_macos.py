@@ -15,9 +15,9 @@ if sys.platform != "darwin":
 import objc
 from AppKit import NSPasteboard
 from PIL import Image
-from dashhub import minput, maclayout, macpermissions, machardware
+from dashhub.macos import input as minput, layout as maclayout, permissions as macpermissions, hardware as machardware
 from dashhub.builtin import BUILTIN
-from dashhub.builtin import macos
+from dashhub.macos import builtin as macos
 
 ROOT = Path(__file__).resolve().parents[1]
 

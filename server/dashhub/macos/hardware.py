@@ -9,7 +9,7 @@ import plistlib
 import subprocess
 import time
 
-from .xdg import clean_env
+from ..xdg import clean_env
 
 
 def registry(service):

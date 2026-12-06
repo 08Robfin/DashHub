@@ -47,10 +47,10 @@ def hotkey(combo):
     if keys in (["printscreen"], ["print"]):
         keys = ["cmd", "shift", "3"]
     if len(keys) == 1 and keys[0] in ("volumeup","volumedown","volumemute"):
-        from .builtin.macos import volume_key
+        from .builtin import volume_key
         return volume_key(keys[0])
     require_access()
-    from .maclayout import mapping
+    from .layout import mapping
     with LOCK:
         layout = mapping() if any(len(key) == 1 for key in keys) else {}
         modifiers, ordinary = [], []
