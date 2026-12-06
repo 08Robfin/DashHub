@@ -113,14 +113,14 @@ def app_icon(path, process=""):
 def browse_program():
     # The OS owns this file chooser; no shell interpolation.
     try:
-        return _script('POSIX path of (choose application as alias)').rstrip("/")
-    except RuntimeError:
+        return _run('/usr/bin/osascript', '-e', 'POSIX path of (choose application as alias)', timeout=120).rstrip("/")
+    except (RuntimeError, OSError, subprocess.SubprocessError):
         return ""
 
 
 def volume_state():
     level, muted, mic = _script('set v to get volume settings\nreturn (output volume of v as text) & "|" & (output muted of v as text) & "|" & (input volume of v as text)').split("|")
-    return float(level) / 100, muted == "true", float(mic) / 100
+    return float(level) / 100, muted == "true", float(mic) / 100 if mic not in ("missing value", "") else None
 
 
 def set_volume(value):
@@ -171,8 +171,10 @@ class MacOS(Plugin):
         out = {"running": await self.apps.state(self.host.deck)}
         try:
             level, muted, mic = await asyncio.to_thread(volume_state)
-            out.update(volume=level, muted=muted, mic_muted=mic == 0)
-            if mic > 0:
+            out.update(volume=level, muted=muted)
+            if mic is not None:
+                out["mic_muted"] = mic == 0
+            if mic is not None and mic > 0:
                 self.mic_previous = mic
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
             pass
@@ -190,6 +192,8 @@ class MacOS(Plugin):
     @action("mic_mute","core.mute_or_unmute_the_pc_mic",icon="mic",icon_on="mic-off",short="core.mic",active="windows.mic_muted")
     async def mic_mute(self):
         _, _, mic = await asyncio.to_thread(volume_state)
+        if mic is None:
+            raise RuntimeError("The default input does not expose a software volume")
         if mic > 0:
             self.mic_previous = mic
         await asyncio.to_thread(_script, f"set volume input volume {round(self.mic_previous*100) if mic == 0 else 0}")
@@ -264,6 +268,27 @@ class MacOS(Plugin):
     async def explorer(self):
         await asyncio.to_thread(_run,"/usr/bin/open",str(Path.home()))
 
-    @action("settings","core.open_a_windows_settings_page",icon="settings",short="core.settings")
-    async def open_settings(self):
-        await asyncio.to_thread(_run,"/usr/bin/open","-a","System Settings")
+    @action("settings","core.open_a_windows_settings_page",icon="settings",short="core.settings",fields=[
+        field("page","core.page",kind="select",default="",choices=[["","core.home"],["accessibility","Accessibility"],["automation","Automation"],["network","core.network"],["sound","core.sound"]])])
+    async def open_settings(self,page=""):
+        urls = {"accessibility":"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
+                "automation":"x-apple.systempreferences:com.apple.preference.security?Privacy_Automation",
+                "network":"x-apple.systempreferences:com.apple.Network-Settings.extension",
+                "sound":"x-apple.systempreferences:com.apple.Sound-Settings.extension"}
+        if page in urls:
+            await asyncio.to_thread(_run,"/usr/bin/open",urls[page])
+        else:
+            await asyncio.to_thread(_run,"/usr/bin/open","-a","System Settings")
+
+    @action("power","core.shut_down_restart_or_sign_out",icon="power",fields=[
+        field("what","core.action",kind="select",default="shutdown",choices=[["shutdown","core.shut_down"],["restart","core.restart"],["signout","core.sign_out"]])])
+    async def power(self,what="shutdown"):
+        commands = {"shutdown":"shut down","restart":"restart","signout":"log out"}
+        if what not in commands:
+            raise ValueError("Unsupported macOS power action")
+        await asyncio.to_thread(_script, 'tell application "System Events" to ' + commands[what])
+
+    @action("recycle","core.empty_recycle_bin",icon="trash",short="core.empty_recycle_bin")
+    async def recycle(self):
+        await asyncio.to_thread(_script, 'tell application "Finder" to empty trash')
+
