@@ -1,0 +1,69 @@
+"""Native bundle smoke test, no real device actions or production settings."""
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.request import urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+exe = ROOT / "desktop/src-tauri/resources/server" / ("dashhub-server.exe" if sys.platform == "win32" else "dashhub-server")
+assert exe.is_file(), exe
+with tempfile.TemporaryDirectory(prefix="dashhub-bundle-") as data:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    folder = Path(data)
+    # No external device is contacted; native media and account usage remain opt-in.
+    (folder / "settings.json").write_text(json.dumps({
+        "port": port, "pc_ip": "127.0.0.1", "hub_ip": "", "casts": [],
+        "onboarded": True, "autostart": False, "language": "en", "opted": []
+    }), encoding="utf-8")
+    base = f"http://127.0.0.1:{port}"
+    with (folder / "stdout.txt").open("w+", encoding="utf-8") as output:
+        server = subprocess.Popen([str(exe), "--managed", "--data", data], stdin=subprocess.PIPE,
+                                  stdout=output, stderr=subprocess.STDOUT, text=True)
+        try:
+            for _ in range(90):
+                if server.poll() is not None:
+                    raise RuntimeError(f"server exited with {server.returncode}")
+                try:
+                    with urlopen(base + "/api/ping", timeout=1) as response:
+                        if response.read() == b"ok":
+                            break
+                except OSError:
+                    pass
+                time.sleep(1)
+            else:
+                raise RuntimeError("Bundled server never became ready")
+            with urlopen(base + "/api/manifest", timeout=10) as response:
+                manifest = json.load(response)
+            plugins = {p["id"]: p for p in manifest["plugins"]}
+            assert {"windows", "keyboard", "mouse", "system", "clipboard", "agents", "media", "notifications", "battery", "discord"} <= plugins.keys()
+            assert manifest["access"] == "admin"
+            assert "windows.app" in {a["id"] for a in plugins["windows"]["actions"]}
+            for route in ("/", "/edit", "/setup"):
+                with urlopen(base + route, timeout=5) as response:
+                    assert response.status == 200 and b"<html" in response.read().lower()
+            with urlopen(base + "/api/admin/macos/permissions", timeout=5) as response:
+                assert json.load(response)["macos"] == (sys.platform == "darwin")
+            server.stdin.write("quit\n")
+            server.stdin.flush()
+            assert server.wait(timeout=20) == 0
+            print("Bundled server: startup, manifest, UI, permissions route and quit ok")
+        finally:
+            if server.poll() is None:
+                server.terminate()
+                try:
+                    server.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    server.kill()
+                    server.wait()
+            output.seek(0)
+            print(output.read())
+            log = folder / "dashhub.log"
+            if log.exists():
+                print(log.read_text(encoding="utf-8", errors="replace")[-12000:])
