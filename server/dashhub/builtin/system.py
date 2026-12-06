@@ -14,7 +14,7 @@ from ..api import Plugin, field, preset
 METRICS = [["cpu", "core.cpu"], ["ram", "core.memory"], ["gpu", "core.gpu"], ["vram", "core.video_memory"],
            ["disk", "core.system_disk"], ["net", "core.network"], ["swap", "core.page_file"]]
 if sys.platform == "darwin":
-    METRICS = [metric for metric in METRICS if metric[0] not in ("gpu", "vram")]
+    METRICS = [metric for metric in METRICS if metric[0] != "vram"]
 GB = 2 ** 30
 
 
@@ -160,7 +160,7 @@ class System(Plugin):
         preset("core.processes", "app", "value", label="core.processes", icon="app", text="{system.processes}"),
     ]
     if sys.platform == "darwin":
-        presets = [p for p in presets if p["widget"].get("path") not in ("system.gpu", "system.vram")]
+        presets = [p for p in presets if p["widget"].get("path") != "system.vram"]
     widgets = [dict(type="system.stats", label="core.pc_load", icon="cpu", w=4, h=2, fields=[
         field("metrics", "core.metrics_shown", kind="multi", choices=METRICS, default=["cpu", "ram", "disk"] if sys.platform == "darwin" else ["cpu", "ram", "vram"]),
     ])]
@@ -191,6 +191,10 @@ class System(Plugin):
         except Exception:
             self.gpu = None
         self.linux_gpu = LinuxGpus() if sys.platform.startswith("linux") else None
+        self.mac_gpu = None
+        if sys.platform == "darwin":
+            from ..machardware import MacGpus
+            self.mac_gpu = MacGpus()
         loop, wake = asyncio.get_running_loop(), asyncio.Event()
 
         def woken():
@@ -269,6 +273,14 @@ class System(Plugin):
         if self.linux_gpu:
             try:
                 gpus = await asyncio.to_thread(self.linux_gpu.read)
+                if gpus:
+                    out["gpus"] = gpus
+                    out.update({k: v for k, v in gpus[0].items() if k != "name"})
+            except Exception:
+                pass
+        if self.mac_gpu:
+            try:
+                gpus = await asyncio.to_thread(self.mac_gpu.read)
                 if gpus:
                     out["gpus"] = gpus
                     out.update({k: v for k, v in gpus[0].items() if k != "name"})
