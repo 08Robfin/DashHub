@@ -6,6 +6,7 @@ const source = {
     return { has: !!s.track, title: s.track, artist: s.artist, playing: !!s.playing, pos: s.pos, dur: s.dur, at: s.at, app: "spotify" };
   },
   path: () => ["spotify"],
+  localAudio: true,
   art: () => state.value.spotify?.art ?? "",
   actions: { toggle: "spotify.toggle", next: "spotify.next", prev: "spotify.prev", seek: "spotify.seek" },
   lyrics: (m) => `/p/media/lyrics?${new URLSearchParams({ title: m.title, artist: m.artist ?? "", dur: m.dur ?? 0 })}`,

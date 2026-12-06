@@ -140,8 +140,9 @@ class FakeSource extends EventTarget {
   readyState = 1;
   onopen: (() => void) | null = null;
   onerror: (() => void) | null = null;
-  constructor() {
+  constructor(url: string) {
     super();
+    if (!url.startsWith("/api/events")) return;
     sources.add(this);
     setTimeout(() => {
       this.onopen?.();

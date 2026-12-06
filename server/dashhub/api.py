@@ -22,7 +22,8 @@ def field(key, label, kind="text", default=None, choices=None, help=None, **extr
 
 
 LYRICS_STYLE = field("style", "shared.lyrics_animation", kind="variant", default="fill", choices=[
-    ["fill", "shared.lyrics_fill"], ["glow", "shared.lyrics_glow"], ["karaoke", "shared.lyrics_karaoke"], ["pop", "shared.lyrics_pop"]])
+    ["fill", "shared.lyrics_fill"], ["glow", "shared.lyrics_glow"], ["karaoke", "shared.lyrics_karaoke"],
+    ["pop", "shared.lyrics_pop"], ["dynamic", "shared.lyrics_dynamic"]])
 
 
 def player(type, label, icon="music", fields=(), may=()):

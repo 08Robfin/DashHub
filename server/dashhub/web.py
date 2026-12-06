@@ -84,6 +84,30 @@ def _screen_deck(cfg, role):
     return {**cfg, "apis": [{k: src[k] for k in ("id", "name", "every", "open", "enabled") if k in src} for src in cfg["apis"]]}
 
 
+@routes.get("/api/audio")
+async def audio_events(req):
+    if "text/event-stream" not in req.headers.get("Accept", "") or req.headers.get("Sec-Fetch-Site") == "cross-site":
+        raise web.HTTPNotAcceptable()
+    host = _host(req)
+    resp = web.StreamResponse(headers={"Content-Type": "text/event-stream", "Cache-Control": "no-store"})
+    await resp.prepare(req)
+    try:
+        async with host.audio.listen() as frames:
+            while access(req.app["settings"], req.remote) != "none":
+                try:
+                    async with asyncio.timeout(2):
+                        frame = await frames.get()
+                except asyncio.TimeoutError:
+                    await resp.write(b": audio\n\n")
+                    continue
+                if frame is None:
+                    break
+                await resp.write(_sse("audio", frame))
+    except (ConnectionResetError, asyncio.CancelledError):
+        pass
+    return resp
+
+
 @routes.post("/api/feeds/open")
 async def feeds_open(req):
     feeds = _host(req).plugins.get("api")
@@ -260,6 +284,7 @@ async def _close_streams(app):
         agents.defer_pending_approvals()
     for queue in list(app["host"].clients):
         queue.put_nowait((None, None))
+    await app["host"].audio.close()
 
 
 def _on_power(app, loop, event):

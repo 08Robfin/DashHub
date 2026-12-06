@@ -245,7 +245,7 @@
   "setup.mac_unknown": "Not verified",
   "setup.mac_not_running": "Open the app first",
   "setup.mac_screen": "Screen recording",
-  "setup.mac_screen_hint": "Optional: only needed if a capture feature requests it. Standard screenshot shortcuts do not need this permission from DashHub.",
+  "setup.mac_screen_hint": "Optional. Allow Screen & System Audio Recording to make Dynamic lyrics react to local playback on macOS 13 or later.",
   "setup.mac_files": "Files and folders",
   "setup.mac_files_hint": "macOS may ask when an action accesses a protected folder. Full Disk Access is not required for normal use.",
   "setup.mac_skip_note": "You can skip and grant permissions later. Permissions may need to be granted again after an unsigned update.",

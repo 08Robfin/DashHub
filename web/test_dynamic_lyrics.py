@@ -1,0 +1,393 @@
+import os
+from pathlib import Path
+import tempfile
+
+from playwright.sync_api import sync_playwright
+
+from test_ui import free_port, start
+
+
+VOICES = [
+    [1, 3.35, "We come alive", [[1, 1.28, "We "], [1.28, 1.58, "come "], [1.58, 1.85, "a"], [1.85, 3.35, "live"]], "lead", "v1"],
+    [1.6, 4.5, "oh, higher", [[1.6, 2.45, "oh, "], [2.45, 4.5, "higher"]], "back", "v1"],
+    [1.8, 3.3, "Take me there", [], "duet", "v2"],
+    [3.35, 5, "Into the night", [], "lead", "v1"],
+    [5.1, 6.45, "Run run run let it go", [], "lead", "v1"],
+    [11, 13.35, "We come alive", [], "lead", "v1"],
+    [13.35, 15, "Into the night", [], "lead", "v1"],
+]
+WORDS = {"synced": True, "words": True, "lines": [v[:1] + v[2:4] for v in VOICES if v[4] != "back"], "voices": VOICES}
+LINE = {"synced": True, "words": False, "lines": [[1, "Rush (go)"], [2, "All the way"], [5, "Breathe out"]]}
+PLAIN = {"synced": False, "lines": [[None, "A plain song"], [None, "A second line"]]}
+SIM_AUDIO = """
+(() => {
+  const Native = window.EventSource;
+  const subscriptions = window.dynamicStreams = new Set();
+  window.EventSource = class extends EventTarget {
+    static CLOSED = Native.CLOSED;
+    constructor(url) {
+      super();
+      if (url !== "/api/audio") {
+        const source = new Native(url);
+        const listen = source.addEventListener.bind(source);
+        source.addEventListener = (name, ...args) => { if (name !== "state") listen(name, ...args); };
+        return source;
+      }
+      subscriptions.add(this);
+    }
+    close() { subscriptions.delete(this); }
+  };
+})();
+"""
+
+
+def media(page, pos, playing=False, title="Voices"):
+    page.evaluate("""([pos, playing, title]) => {
+        const { state, now } = window.DashHub;
+        state.value = { ...state.value, media: { has: true, title, artist: "Fixture", pos,
+            dur: 300, at: now(), playing, offset: 0, app: "fixture" } };
+    }""", [pos, playing, title])
+
+
+def assert_centered(stage):
+    displacement = stage.evaluate("""stage => {
+        const lane = stage.querySelector('.dy-main:not([hidden])');
+        const words = [...lane.querySelectorAll('.dy-word')];
+        const left = Math.min(...words.map(word => word.offsetLeft));
+        const right = Math.max(...words.map(word => word.offsetLeft + word.offsetWidth));
+        const box = lane.getBoundingClientRect(), panel = stage.getBoundingClientRect();
+        return box.left + (left + right) * .5 * box.width / lane.offsetWidth - (panel.left + panel.width / 2);
+    }""")
+    assert abs(displacement) <= 2, f"phrase layout is {displacement:.1f}px from the center"
+
+
+def run():
+    port = free_port()
+    with tempfile.TemporaryDirectory() as tmp:
+        server = start(Path(tmp), port)
+        try:
+            with sync_playwright() as p:
+                browser = p.chromium.launch()
+                page = browser.new_page(viewport={"width": 1024, "height": 600})
+                page.set_default_timeout(6000)
+                errors = []
+                page.on("pageerror", lambda error: errors.append(str(error)))
+                page.add_init_script(SIM_AUDIO)
+                page.route("**/p/media/art*", lambda route: route.fulfill(
+                    content_type="image/svg+xml", body='<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><path fill="#42516b" d="M0 0h20v20H0z"/></svg>'))
+                lyrics = {"data": WORDS}
+                page.route("**/p/media/lyrics*", lambda route: route.fulfill(json=lyrics["data"]))
+                base = f"http://127.0.0.1:{port}"
+                page.goto(base + "/")
+                page.wait_for_function("() => window.DashHub?.dynamicLyrics")
+                widgets = [
+                    {"id": "words", "type": "media.lyrics", "style": "dynamic", "x": 0, "y": 0, "w": 10, "h": 7},
+                    {"id": "player", "type": "media.player", "style": "dynamic", "x": 10, "y": 0, "w": 6, "h": 4},
+                ]
+                for i, style in enumerate(("fill", "glow", "karaoke", "pop")):
+                    widgets.append({"id": style, "type": "media.lyrics", "style": style,
+                                    "x": i * 4, "y": 7, "w": 4, "h": 3})
+                deck = page.evaluate("""(widgets) => ({
+                    ...window.DashHub.deck.value,
+                    pages: [{id:"music", name:"Music", icon:"music", cols:8, rows:5, widgets},
+                            {id:"other", name:"Other", icon:"star", cols:8, rows:5, widgets:[]}],
+                    profiles: [], defaultProfile: "",
+                })""", widgets)
+                response = page.request.put(base + "/api/admin/deck", data=deck)
+                assert response.ok, response.text()
+                page.wait_for_selector('[data-id="words"]')
+                media(page, 2.05)
+                stage = page.locator('[data-id="words"] .dy-stage')
+                stage.wait_for()
+                stage.locator(".dy-main .dy-label", has_text="alive").wait_for()
+                stage.locator(".dy-partner .dy-label", has_text="Take").wait_for()
+                stage.locator(".dy-partner .dy-label", has_text="there").wait_for(state="hidden")
+                stage.locator('.dy-lane[data-voice="back"] .dy-label', has_text="oh,").wait_for()
+                stage.locator('.dy-lane[data-voice="back"] .dy-label', has_text="higher").wait_for(state="hidden")
+                assert stage.locator(".dy-meter").count() == 0
+                lanes = stage.locator(".dy-lane:not([hidden])")
+                positions = lanes.evaluate_all("lanes => lanes.map(lane => getComputedStyle(lane).transform)")
+                initial_stretch = stage.locator(".dy-main .dy-word", has=page.locator(".dy-label", has_text="alive")).evaluate(
+                    "(el) => new DOMMatrix(getComputedStyle(el).transform).a")
+                media(page, 3.10)
+                stretch = stage.locator(".dy-main .dy-word", has=page.locator(".dy-label", has_text="alive")).evaluate(
+                    "(el) => new DOMMatrix(getComputedStyle(el).transform).a")
+                assert stretch > initial_stretch, (initial_stretch, stretch)
+                assert lanes.evaluate_all("lanes => lanes.map(lane => getComputedStyle(lane).transform)") == positions
+                font = stage.locator(".dy-main").evaluate("(el) => el.style.fontSize")
+                media(page, 1.3)
+                stage.locator('.dy-lane[data-voice="back"]:not([hidden])').wait_for(state="hidden")
+                stage.locator(".dy-main .dy-label", has_text="We").wait_for()
+                stage.locator(".dy-main .dy-label", has_text="alive").wait_for(state="hidden")
+                assert stage.locator(".dy-main").evaluate("(el) => el.style.fontSize") == font
+                media(page, 1.3, True)
+                stage.locator(".dy-main .dy-label", has_text="alive").wait_for()
+                media(page, 2.05)
+                for style in ("fill", "glow", "karaoke", "pop"):
+                    page.locator(f'[data-id="{style}"] .ly.s-{style}.synced p.words').wait_for()
+                if path := os.environ.get("DASHHUB_TEST_LYRICS_SHOT"):
+                    page.screenshot(path=path)
+
+                media(page, 3.72)
+                stage.locator(".dy-main .dy-label", has_text="Into").wait_for()
+                stage.locator(".dy-main .dy-label", has_text="night").wait_for(state="hidden")
+                stage.locator('.dy-lane[data-voice="back"] .dy-label', has_text="higher").wait_for()
+                media(page, 5.72)
+                stage.locator(".dy-main .dy-repeat[data-phase='1'][data-effect]").first.wait_for()
+                assert stage.locator(".dy-main .dy-label:visible", has_text="Run").count() == 3
+                assert_centered(stage)
+                media(page, 7.7)
+                page.wait_for_function("() => !document.querySelector('.dy-lane:not([hidden])')")
+                media(page, 2.05)
+                stage.locator(".dy-main .dy-label", has_text="alive").wait_for()
+
+                page.locator('[data-id="player"] .mp-artbtn').click()
+                page.locator(".sheet.show .dy-main .dy-label", has_text="alive").wait_for()
+                page.keyboard.press("Escape")
+                page.locator(".sheet.show").wait_for(state="hidden")
+
+                media(page, 2.05, True)
+                page.wait_for_function("() => window.dynamicStreams.size === 1")
+                page.evaluate("""() => {
+                    for (const stream of window.dynamicStreams) for (let i = 0; i < 12; i++) {
+                        stream.dispatchEvent(new MessageEvent('audio', {data: JSON.stringify(
+                            ['Voices|Fixture', window.DashHub.now() + i * .125, -10, 96, 95, 55, 32, 90, 90, 91, 220, 82, 16, 77])}));
+                    }
+                }""")
+                page.wait_for_function("() => document.querySelector('.dy-stage').dataset.mood === 'burst'")
+                media(page, 4.0)
+                page.wait_for_function("() => window.dynamicStreams.size === 0")
+                media(page, 4.0, True)
+                page.wait_for_function("() => window.dynamicStreams.size === 1")
+                page.get_by_role("button", name="Other", exact=True).click()
+                page.wait_for_function("() => window.dynamicStreams.size === 0")
+                page.get_by_role("button", name="Music", exact=True).click()
+                page.wait_for_function("() => window.dynamicStreams.size === 1")
+                lyrics["data"] = LINE
+                media(page, 1.67, False, "Line")
+                page.locator(".dy-main .dy-label", has_text="Rush").wait_for()
+                page.locator('.dy-lane[data-voice="back"] .dy-label', has_text="go").wait_for()
+                reply_words = [[1, 2.4, "Stay "], [1.7, 2.05, "(oh "], [2.05, 2.6, "(yeah)) "],
+                               [2.5, 2.9, "with "], [2.9, 3.4, "me"]]
+                lyrics["data"] = {"synced": True, "words": True, "lines": [[1, "Stay (oh (yeah)) with me", reply_words]],
+                                  "voices": [[1, 3.4, "Stay (oh (yeah)) with me", reply_words, "lead", "v1"]]}
+                media(page, 1.6, False, "Backing")
+                stage.locator(".dy-main .dy-label", has_text="Stay").wait_for()
+                stage.locator('.dy-lane[data-voice="back"]:not([hidden])').wait_for(state="hidden")
+                media(page, 1.9, False, "Backing")
+                stage.locator('.dy-lane[data-voice="back"] .dy-label', has_text="oh").wait_for()
+                stage.locator('.dy-lane[data-voice="back"] .dy-label', has_text="yeah").wait_for(state="hidden")
+                assert stage.locator(".dy-main .dy-label:visible").all_text_contents() == ["Stay"]
+                media(page, 2.1, False, "Backing")
+                stage.locator('.dy-lane[data-voice="back"] .dy-label', has_text="yeah").wait_for()
+                assert stage.locator(".dy-main .dy-label:visible").all_text_contents() == ["Stay"]
+                media(page, 2.7, False, "Backing")
+                stage.locator(".dy-main .dy-label", has_text="with").wait_for()
+                stage.locator('.dy-lane[data-voice="back"] .dy-label', has_text="yeah").wait_for()
+                media(page, 3.04, False, "Backing")
+                stage.locator('.dy-lane[data-voice="back"]:not([hidden])').wait_for(state="hidden")
+
+                lyrics["data"] = {"synced": True, "words": True, "lines": [
+                    [1, "Stay (Hey)", [[1, 1.6, "Stay "], [1.7, 1.72, "(Hey)"]]],
+                    [2, "Here we are"],
+                ]}
+                media(page, 1.69, False, "Short backing")
+                stage.locator(".dy-main .dy-label", has_text="Stay").wait_for()
+                stage.locator('.dy-lane[data-voice="back"]:not([hidden])').wait_for(state="hidden")
+                media(page, 2.32, False, "Short backing")
+                stage.locator(".dy-main .dy-label", has_text="Here").wait_for()
+                reply = stage.locator('.dy-lane[data-voice="back"]:not([hidden])', has_text="Hey")
+                reply.wait_for()
+                assert float(reply.evaluate("(el) => getComputedStyle(el).opacity")) >= .5
+                media(page, 2.65, False, "Short backing")
+                reply.wait_for(state="hidden")
+                lyrics["data"] = PLAIN
+                media(page, 1.3, False, "Plain")
+                page.locator('[data-id="words"] .s-dynamic p', has_text="A plain song").wait_for()
+                assert stage.count() == 0
+
+                text = "I saw you in the rain and I knew that we would go home as one"
+                lyrics["data"] = {"synced": True, "lines": [[1, text + " (oh yeah)"], [7, "Next line"]]}
+                media(page, 5.35, False, "Long line")
+                line = stage.locator(".dy-main:not([hidden])")
+                line.locator(".dy-label", has_text="one").wait_for()
+                assert " ".join(line.locator(".dy-label").all_text_contents()) == text
+                stage.locator('.dy-lane[data-voice="back"]:not([hidden]) .dy-label', has_text="oh").wait_for()
+
+                dense_line = [("And ", 0, .113), ("I ", .113, .157), ("said, ", .157, .289),
+                              ("'Stay ", .289, .488), ("here'", .488, .673)]
+                lyrics["data"] = {"synced": True, "words": True, "lines": [
+                    [at, "And I said, 'Stay here'", [[at + start, at + end, text] for text, start, end in dense_line]]
+                    for at in (1, 5, 9)
+                ]}
+                media(page, 1.12, False, "Tight chorus")
+                stage.locator('.dy-main[data-layout="anthem"] .dy-label:visible').first.wait_for()
+                smallest_gap = stage.evaluate("""async stage => {
+                    const { state, now } = window.DashHub;
+                    let minimum = Infinity;
+                    for (let i = 6; i <= 76; i += 2) {
+                        state.value = { ...state.value, media: { ...state.value.media, pos: 1 + i / 100, at: now() } };
+                        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                        const words = [...stage.querySelectorAll('.dy-main .dy-word:not([data-phase="0"]) .dy-label')];
+                        for (let j = 1; j < words.length; j++) {
+                            const left = words[j - 1].getBoundingClientRect(), right = words[j].getBoundingClientRect();
+                            if (Math.min(left.bottom, right.bottom) - Math.max(left.top, right.top) > 2)
+                                minimum = Math.min(minimum, right.left - left.right);
+                        }
+                    }
+                    return minimum;
+                }""")
+                assert 4 <= smallest_gap < float("inf"), f"only {smallest_gap:.1f}px between adjacent animated words"
+
+                rapid = "I think we can make it there by morning".split()
+                lyrics["data"] = {"synced": True, "words": True, "lines": [
+                    [1, " ".join(rapid), [[1 + i * .2, 1 + (i + 1) * .2, word] for i, word in enumerate(rapid)]],
+                ]}
+                media(page, 3.08, False, "Flat rhythmic line")
+                line = stage.locator('.dy-main[data-layout="rhythm"]:not([hidden])')
+                line.locator(".dy-label", has_text="morning").wait_for()
+                offsets = line.locator(".dy-word:visible").evaluate_all(
+                    "words => words.map(word => new DOMMatrix(getComputedStyle(word).transform).m42)")
+                assert len(offsets) == len(rapid)
+                assert max(offsets) - min(offsets) < 1, offsets
+
+                lyrics["data"] = {"synced": True, "words": True, "lines": [
+                    [at, f"Tonight {i}", [[at, at + 1.1, "Tonight "], [at + 1.1, at + 1.4, str(i)]]]
+                    for i, at in enumerate(range(1, 190, 3))
+                ]}
+                accents = page.evaluate("""async data => {
+                    const { planLyrics, pickAccent } = await import('/ext/_shared/dynamic-lyrics.js');
+                    const cues = planLyrics(data).cues;
+                    const passes = Object.fromEntries(cues.map(cue => [cue.words[0].effect, [cue.start, cue.end]]));
+                    const audio = cues.find(({words}) => {
+                        const strong = pickAccent(words[0].seed, 'strong');
+                        return strong !== words[0].effect && ['stamp','stack','outline','duotone','hollow'].includes(strong);
+                    });
+                    const last = cues[cues.length - 1];
+                    return { passes, audio: [audio.start, pickAccent(audio.words[0].seed, 'strong')],
+                        ending: [last.end, last.words[0].effect] };
+                }""", lyrics["data"])
+                for effect in ("outline", "stamp", "cut", "stack", "hollow", "fold", "duotone", "cut"):
+                    at, end = accents["passes"][effect]
+                    media(page, at + .08, False, "Accents")
+                    word = stage.locator(f'.dy-main .dy-word[data-effect="{effect}"]', has_text="Tonight")
+                    word.wait_for()
+                    assert stage.locator(".dy-main .dy-label:visible").all_text_contents() == ["Tonight"]
+                    treatment = word.evaluate("""word => {
+                      const label = getComputedStyle(word.querySelector('.dy-label'));
+                      const echo = word.querySelector('.dy-echo');
+                      return {
+                        outline: !echo.hidden && getComputedStyle(echo).webkitTextStrokeWidth !== '0px',
+                        stamp: getComputedStyle(word, '::before').content !== 'none',
+                        cut: !echo.hidden && label.clipPath !== 'none' && getComputedStyle(echo).clipPath !== 'none',
+                        stack: label.textShadow !== 'none',
+                        hollow: label.webkitTextStrokeWidth !== '0px',
+                        fold: label.transform.startsWith('matrix3d'),
+                        duotone: label.backgroundImage.startsWith('linear-gradient'),
+                      };
+                    }""")
+                    assert treatment[effect] and sum(treatment.values()) == 1, treatment
+                    media(page, end - .08, False, "Accents")
+                    word.locator("xpath=self::*[@data-phase='2']").wait_for()
+                    assert len(stage.locator(".dy-main .dy-label:visible").all_text_contents()) == 2
+
+                end, effect = accents["ending"]
+                word = stage.locator(f'.dy-main .dy-word[data-effect="{effect}"]', has_text="Tonight")
+                media(page, end - .08, False, "Accents")
+                word.wait_for()
+                media(page, end + .04, False, "Accents")
+                word.wait_for(state="hidden")
+
+                at, expected = accents["audio"]
+                media(page, at - .75, True, "Audio accents")
+                page.wait_for_function("() => window.dynamicStreams.size === 1")
+                page.evaluate("""() => {
+                    const stamp = window.DashHub.now();
+                    for (const stream of window.dynamicStreams) for (let i = 0; i < 7; i++) {
+                        stream.dispatchEvent(new MessageEvent('audio', {data: JSON.stringify(
+                            ['Audio accents|Fixture', stamp + i * .125, -10, 98, 90, 55, 32, 90, 90, 95, 220, 82, 16, 77])}));
+                    }
+                }""")
+                word = stage.locator(f'.dy-main .dy-word[data-effect="{expected}"]', has_text="Tonight")
+                word.wait_for()
+                page.evaluate("""() => {
+                    const stamp = window.DashHub.now() + .04;
+                    for (const stream of window.dynamicStreams) for (let i = 0; i < 6; i++) {
+                        stream.dispatchEvent(new MessageEvent('audio', {data: JSON.stringify(
+                            ['Audio accents|Fixture', stamp + i * .125, -34, 20, 20, 52, 23, 3, 6, 20, 0, 0, 0, 0])}));
+                    }
+                }""")
+                stage.locator("xpath=self::*[@data-mood='hush']").wait_for()
+                word.wait_for()
+                media(page, at + .12, False, "Audio accents")
+                word.wait_for()
+                media(page, at - .1, False, "Audio accents")
+                word.wait_for(state="hidden")
+                media(page, at + .12, False, "Audio accents")
+                word.wait_for()
+
+                split_lines = []
+                for i in range(60):
+                    start_at = i * 5
+                    line = f"Way {i} through the light"
+                    split_lines.append([start_at, line, [[start_at + j * .4, start_at + (j + 1) * .4, word]
+                                                         for j, word in enumerate(line.split())]])
+                lyrics["data"] = {"synced": True, "words": True, "lines": split_lines}
+                examples = page.evaluate("""async (data) => {
+                    const { planLyrics } = await import('/ext/_shared/dynamic-lyrics.js');
+                    return Object.fromEntries(planLyrics(data).cues.filter(cue => cue.split)
+                        .map(cue => [cue.split, [cue.start, cue.words.map(w => w.text).join(' ')]]));
+                }""", lyrics["data"])
+                start_at, expected = examples["diagonal"]
+                media(page, start_at + .75, False, "Splits")
+                line = stage.locator(".dy-main:not([data-split]):not([hidden])")
+                line.wait_for()
+                assert " ".join(line.locator(".dy-label").all_text_contents()) == expected
+                assert stage.locator(".dy-main .dy-part:nth-child(2) .dy-label").count() == 0
+                assert line.locator(".dy-word:visible").count() < line.locator(".dy-word").count()
+                assert_centered(stage)
+                media(page, start_at + 2.05, False, "Splits")
+                line.locator(".dy-label", has_text="light").wait_for()
+                assert_centered(stage)
+                stage.evaluate("(stage) => stage.style.width = '52%'")
+                for split in ("diagonal", "columns", "answer", "diagonal"):
+                    start_at, expected = examples[split]
+                    media(page, start_at + .75, False, "Splits")
+                    line = stage.locator(f'.dy-main[data-split="{split}"]:not([hidden])')
+                    line.wait_for()
+                    assert " ".join(line.locator(".dy-word:not([hidden]) .dy-label").all_text_contents()) == expected
+                    geometry = line.locator(".dy-part").evaluate_all("""parts => parts.map(p => {
+                        const box = p.getBoundingClientRect();
+                        const style = getComputedStyle(p);
+                        return { x: box.x, y: box.y, transform: style.transform, size: parseFloat(style.fontSize) };
+                    })""")
+                    first, second = geometry
+                    if split == "columns":
+                        assert second["x"] > first["x"] + 30
+                    elif split == "diagonal":
+                        assert first["transform"] != second["transform"] and second["y"] > first["y"]
+                    else:
+                        assert second["size"] > first["size"] and second["y"] > first["y"]
+                stage.evaluate("(stage) => stage.style.width = ''")
+
+                lyrics["data"] = WORDS
+                page.goto(base + "/edit")
+                page.wait_for_selector(".ed-inner")
+                media(page, 2.05)
+                page.locator(".ed-inner .dy-main .dy-label", has_text="alive").wait_for()
+                page.locator(".ed-inner .dy-stage").click()
+                field = page.get_by_role("group", name="Lyrics animation")
+                assert field.get_by_role("button", name="Dynamic", exact=False).get_attribute("aria-pressed") == "true"
+                field.get_by_role("button", name="Pop", exact=False).click()
+                page.locator(".ed-tile.sel .ly.s-pop p.words").wait_for()
+                field.get_by_role("button", name="Dynamic", exact=False).click()
+                page.locator(".ed-inner .dy-stage").wait_for()
+                assert not errors, errors
+                print("Dynamic lyrics: seven word effects, audio-weighted choice and seek, timed reveals, splits, TTML and parenthetical voices, legacy modes, editor")
+        finally:
+            server.terminate()
+            server.communicate(timeout=10)
+
+
+if __name__ == "__main__":
+    run()

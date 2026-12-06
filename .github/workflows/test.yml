@@ -56,7 +56,10 @@ jobs:
         run: python packaging/test_all.py
 
       - name: Hub and editor in a browser
-        run: python web/test_ui.py
+        run: |
+          node --test web/tests/dynamicLyrics.test.mjs
+          python web/test_ui.py
+          python web/test_dynamic_lyrics.py
 
       - name: Bundle server (Windows/Linux)
         if: runner.os != 'macOS'

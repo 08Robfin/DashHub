@@ -22,7 +22,7 @@ On first launch, the macOS onboarding step explains each permission, requests Ac
 - Local Network: device discovery and Cast.
 - Accessibility: sending keyboard/mouse events and some window actions.
 - Automation: Apple Music/Spotify and System Events/Finder commands, when requested by macOS.
-- Screen Recording: if macOS requires it for a chosen capture workflow.
+- Screen & System Audio Recording: allows Dynamic lyrics to react to local playback on macOS 13 or later. Grant access to DashHub if you want audio-reactive effects, then restart it. Timed lyrics still drive the animation when audio capture is unavailable.
 
 Depending on macOS and the bundle signature, DashHub or its bundled server may appear as the requesting process. The application does not modify TCC, grant itself access, or require sudo. Denied permissions should produce a useful error rather than executing the action. Builds are ad-hoc signed until an Apple Developer ID is configured; notarization and stable identities remain release tasks.
 
@@ -44,7 +44,7 @@ Before release, run the following on an actual Mac:
 - [ ] Test internal notifications, agent hooks/approvals/timeouts, Logitech and DualSense batteries.
 - [ ] Test updater, permissions across updates and Gatekeeper with the actual distribution signature.
 
-The release workflow now builds separate native Apple Silicon (aarch64) and Intel (x64) DMGs and matching signed updater archives. Both must pass the native build/smoke tests before publishing a release. Claude account usage when credentials live only in Keychain, system-wide media capture, per-app audio mixing, universal Bluetooth batteries and full GPU telemetry are not implemented by this port.
+The release workflow now builds separate native Apple Silicon (aarch64) and Intel (x64) DMGs and matching signed updater archives. Both must pass the native build/smoke tests before publishing a release. Claude account usage when credentials live only in Keychain, system-wide now-playing metadata, per-app audio mixing, universal Bluetooth batteries and full GPU telemetry are not implemented by this port.
 
 ## Dependency policy and parity references
 
