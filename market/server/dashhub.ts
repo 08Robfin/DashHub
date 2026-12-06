@@ -37,3 +37,9 @@ export async function dashhub() {
 	if (!cache || Date.now() - cache.at > HOUR) cache = await load();
 	return cache;
 }
+
+/** Reloads from GitHub now. If GitHub fails, the previous versions and installers are kept. */
+export async function refreshDashhub() {
+	cache = await load();
+	return cache;
+}

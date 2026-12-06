@@ -1,6 +1,7 @@
-import { Link } from "react-router";
+import { Link, useFetcher } from "react-router";
 import { activity } from "../../../server/audit";
 import { requireModerator } from "../../../server/auth";
+import { dashhub, refreshDashhub } from "../../../server/dashhub";
 import { traffic } from "../../../server/rybbit";
 import { marketStats } from "../../../server/stats";
 import { RANGES, pickRange } from "../../range";
@@ -13,7 +14,40 @@ export async function loader({ request }: Route.LoaderArgs) {
 	await requireModerator(request);
 	const range = pickRange(new URL(request.url).searchParams.get("range"));
 	const [market, site, recent] = await Promise.all([marketStats(range), traffic(range), activity({ limit: 8 })]);
-	return { range, market, site, recent: recent.rows };
+	const hub = await dashhub();
+	return { range, market, site, recent: recent.rows, release: { version: hub.versions[0] ?? null, files: hub.assets.length, at: hub.at } };
+}
+
+export async function action({ request }: Route.ActionArgs) {
+	await requireModerator(request);
+	const hub = await refreshDashhub();
+	return { version: hub.versions[0] ?? null, files: hub.assets.length, at: hub.at };
+}
+
+function Release({ release }: { release: Route.ComponentProps["loaderData"]["release"] }) {
+	const f = useFetcher<typeof action>();
+	const r = f.data ?? release;
+	return (
+		<section className="box" aria-labelledby="rel-title">
+			<div className="box-head">
+				<h2 id="rel-title">Version and download</h2>
+			</div>
+			<p>
+				{r.version ? (
+					<>
+						Latest version <strong>{r.version}</strong>, {r.files} files. Checked {ago(new Date(r.at))}.
+					</>
+				) : (
+					"No version found. GitHub may not have answered."
+				)}
+			</p>
+			<f.Form method="post">
+				<button type="submit" className="button small" disabled={f.state !== "idle"}>
+					{f.state !== "idle" ? "Reloading…" : "Reload from GitHub"}
+				</button>
+			</f.Form>
+		</section>
+	);
 }
 
 export default function Dashboard({ loaderData: d }: Route.ComponentProps) {
@@ -105,6 +139,7 @@ export default function Dashboard({ loaderData: d }: Route.ComponentProps) {
 				</div>
 
 				<div className="a-grid">
+					<Release release={d.release} />
 					<section className="box flush" aria-labelledby="todo-title">
 						<div className="box-head">
 							<h2 id="todo-title">Needs a look</h2>
