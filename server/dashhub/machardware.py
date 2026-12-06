@@ -93,3 +93,33 @@ def bluetooth_batteries(rows):
 
 def bluetooth():
     return bluetooth_batteries(registry("AppleDeviceManagementHIDEventService"))
+
+
+def controller_batteries(controllers, charging_states):
+    """The GameController framework reports -1 for an unknown battery level."""
+    out = []
+    counts = {}
+    for controller in controllers:
+        try:
+            battery = controller.battery()
+            if battery is None:
+                continue
+            raw = battery.batteryLevel()
+            level = percent(raw * 100)
+            if level is None:
+                continue
+            name = text(controller.vendorName()).strip() or "Controller"
+            counts[name] = counts.get(name, 0) + 1
+            label = name if counts[name] == 1 else f"{name} {counts[name]}"
+            out.append({"name": label, "level": level, "charging": battery.batteryState() in charging_states,
+                        "source": "GameController", "kind": "gamepad"})
+        except (AttributeError, TypeError, ValueError):
+            continue
+    return out
+
+
+def controllers():
+    import objc
+    from GameController import GCController, GCDeviceBatteryStateCharging
+    with objc.autorelease_pool():
+        return controller_batteries(GCController.controllers(), {GCDeviceBatteryStateCharging})
