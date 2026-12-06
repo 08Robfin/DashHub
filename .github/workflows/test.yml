@@ -78,7 +78,7 @@ jobs:
       - name: Native Tauri compile check (Windows/Linux)
         if: runner.os != 'macOS'
         working-directory: desktop/src-tauri
-        run: cargo check
+        run: cargo check --locked
 
   regression_gate:
     name: all platforms passed
