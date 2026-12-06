@@ -3,6 +3,7 @@ import asyncio
 import plistlib
 import shlex
 import subprocess
+import threading
 from pathlib import Path
 
 import psutil
@@ -132,6 +133,40 @@ def set_mute(muted):
     _script("set volume output muted " + ("true" if muted else "false"))
 
 
+_mic_previous = 0.5
+_audio_lock = threading.RLock()
+
+
+def _master_volume(volume=None, mute=None, *, microphone=False):
+    global _mic_previous
+    with _audio_lock:
+        level, muted, mic = volume_state()
+        if microphone:
+            if mic is None:
+                raise RuntimeError("The default input does not expose a software volume")
+            if mic > 0:
+                _mic_previous = mic
+            if volume is not None:
+                _script(f"set volume input volume {round(min(1, max(0, float(volume))) * 100)}")
+            if mute is not None:
+                _script(f"set volume input volume {0 if mute else round(_mic_previous * 100)}")
+            _, _, mic = volume_state()
+            if mic is None:
+                raise RuntimeError("The default input does not expose a software volume")
+            return mic, mic == 0
+        if volume is not None:
+            set_volume(volume)
+        if mute is not None:
+            set_mute(mute)
+        if volume is not None or mute is not None:
+            level, muted, _ = volume_state()
+        return level, muted
+
+
+async def master_volume(volume=None, mute=None, *, microphone=False):
+    return await asyncio.to_thread(_master_volume, volume, mute, microphone=microphone)
+
+
 def volume_key(key):
     level, muted, _ = volume_state()
     if key == "volumemute":
@@ -159,13 +194,17 @@ class MacOS(Plugin):
     description = "core.apps_volume_power_system_shortcuts_and"
     interval = 2
     presets = [slider("core.pc_volume","volume","windows.volume"),
+               button("core.shut_down", "power", "windows.power", what="shutdown"),
+               button("core.restart", "power", "windows.power", what="restart"),
+               button("core.sign_out", "user", "windows.power", what="signout"),
+               button("core.volume", "volume", "windows.volume_step", step=5),
+               button("core.volume_2", "volume", "windows.volume_step", step=-5),
                button("core.app","app","windows.app",mode="toggle",path="",process=""),
                button("core.folder_or_website","folder","windows.open",target=""),
                button("core.command","terminal","windows.command",cmd="")]
 
     async def start(self):
         self.apps = AppWatch(process_of, running_processes)
-        self.mic_previous = 0.5
 
     async def poll(self):
         out = {"running": await self.apps.state(self.host.deck)}
@@ -174,33 +213,27 @@ class MacOS(Plugin):
             out.update(volume=level, muted=muted)
             if mic is not None:
                 out["mic_muted"] = mic == 0
-            if mic is not None and mic > 0:
-                self.mic_previous = mic
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
             pass
         return out
 
     @control("volume","core.windows_master_volume",icon="volume",value="windows.volume",muted="windows.muted",tap="windows.mute")
     async def volume(self,value):
-        await asyncio.to_thread(set_volume,value)
+        await master_volume(value)
 
     @action("mute","core.mute_or_unmute_the_pc",icon="volume",icon_on="volume-off",short="core.pc_sound",active="windows.muted")
     async def mute(self):
-        _, muted, _ = await asyncio.to_thread(volume_state)
-        await asyncio.to_thread(set_mute,not muted)
+        _, muted = await master_volume()
+        await master_volume(mute=not muted)
 
     @action("mic_mute","core.mute_or_unmute_the_pc_mic",icon="mic",icon_on="mic-off",short="core.mic",active="windows.mic_muted")
     async def mic_mute(self):
-        _, _, mic = await asyncio.to_thread(volume_state)
-        if mic is None:
-            raise RuntimeError("The default input does not expose a software volume")
-        if mic > 0:
-            self.mic_previous = mic
-        await asyncio.to_thread(_script, f"set volume input volume {round(self.mic_previous*100) if mic == 0 else 0}")
+        _, muted = await master_volume(microphone=True)
+        await master_volume(mute=not muted, microphone=True)
 
     @action("volume_step","core.turn_the_pc_volume_up_or",icon="volume",fields=[field("step","core.by_how_much_in_negative_to",kind="number",default=5)])
     async def volume_step(self,step=5):
-        level, _, _ = await asyncio.to_thread(volume_state)
+        level, _ = await master_volume()
         await self.volume(level + float(step)/100)
 
     @action("app","core.open_or_close_an_app",icon="app",active="windows.running.{process|lower}",fields=[
