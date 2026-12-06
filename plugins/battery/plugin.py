@@ -224,6 +224,23 @@ class Battery(Plugin):
         return out
 
     async def poll(self):
+        if sys.platform == "darwin":
+            import psutil
+            found = []
+            battery = await asyncio.to_thread(psutil.sensors_battery)
+            if battery is not None:
+                found.append({"name": "MacBook", "level": round(battery.percent),
+                              "charging": bool(battery.power_plugged), "source": "macOS"})
+            for source in (self._logitech,):
+                try:
+                    found += await source()
+                except Exception:
+                    pass
+            try:
+                found += await asyncio.to_thread(dualsense)
+            except Exception:
+                pass
+            return self._publish(found)
         if sys.platform != "win32":
             found = headset(self.host.state.get("sonar"))
             try:
