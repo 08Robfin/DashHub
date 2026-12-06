@@ -21,7 +21,7 @@ jobs:
         os: [ubuntu-22.04, windows-latest, macos-15, macos-15-intel]
     name: regression (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -30,7 +30,7 @@ jobs:
           python-version: "3.11"
       - name: Python dependencies
         run: |
-          python -m pip install -r server/requirements.txt playwright
+          python -m pip install -r server/requirements.txt playwright pyinstaller
           python -m pip check
           python -m playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
 
@@ -53,3 +53,21 @@ jobs:
 
       - name: Hub and editor in a browser
         run: python web/test_ui.py
+
+      - name: Bundle server (Windows/Linux)
+        if: runner.os != 'macOS'
+        run: python packaging/build.py --skip-web
+      - name: Packaged server lifecycle (Windows/Linux)
+        if: runner.os != 'macOS'
+        run: python packaging/test_bundle.py
+
+  regression_gate:
+    name: all platforms passed
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every regression job to pass
+        env:
+          MATRIX_RESULT: ${{ needs.test.result }}
+        run: test "$MATRIX_RESULT" = success
