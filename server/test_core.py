@@ -15,10 +15,11 @@ sys.path.insert(0, str(HERE))
 from aiohttp import web  # noqa: E402
 from aiohttp.test_utils import make_mocked_request  # noqa: E402
 
-from dashhub import deck, profiles, starters, web as hub_web  # noqa: E402
+from dashhub import deck, profiles, starters  # noqa: E402
+from dashhub.routes import editor as editor_routes, extensions, preferences  # noqa: E402
 from dashhub.api import Plugin, action, field  # noqa: E402
 from dashhub.host import Host  # noqa: E402
-from dashhub.web import guard  # noqa: E402
+from dashhub.routes.base import guard  # noqa: E402
 
 OLD = {
     "theme": {"accent": "#6b1a22"},
@@ -351,7 +352,7 @@ assert cast_url("http://pc:4000/", "pages:ab12,cd34") == "http://pc:4000/?pages=
 assert cast_url("http://pc:4000/", "profile:p1") == "http://pc:4000/?profile=p1"
 assert cast_url("http://pc:4000/", "other:x") == "http://pc:4000/"
 errors = []
-casts = hub_web._casts([{"ip": "192.168.1.20", "show": "profile:p1"}, {"ip": "192.168.1.20", "name": "Hub", "show": "<script>"},
+casts = preferences._casts([{"ip": "192.168.1.20", "show": "profile:p1"}, {"ip": "192.168.1.20", "name": "Hub", "show": "<script>"},
                         {"ip": "192.168.1.21", "show": "pages:a,b"}, {"ip": "nope"}], errors)
 assert casts == [{"ip": "192.168.1.20", "name": "Hub", "show": "", "patient": False}, {"ip": "192.168.1.21", "name": "", "show": "pages:a,b", "patient": False}]
 assert len(errors) == 1
@@ -359,20 +360,20 @@ assert len(errors) == 1
 
 async def program_icon():
     png = b"\x89PNG\r\n\x1a\n" + b"icon fixture"
-    with tempfile.TemporaryDirectory() as folder, mock.patch.object(hub_web, "ICONS", Path(folder)):
-        with mock.patch.object(hub_web, "app_icon", return_value=png):
-            preview = await hub_web.app_icon_route(make_mocked_request("GET", "/api/admin/app-icon"))
+    with tempfile.TemporaryDirectory() as folder, mock.patch.object(editor_routes, "ICONS", Path(folder)):
+        with mock.patch.object(editor_routes, "app_icon", return_value=png):
+            preview = await editor_routes.app_icon_route(make_mocked_request("GET", "/api/admin/app-icon"))
             assert preview.content_type == "image/png" and preview.body == png
             assert not list(Path(folder).iterdir())
             request = make_mocked_request("POST", "/api/admin/app-icon?name=Visual%20Studio%20Code")
-            saved = json.loads((await hub_web.app_icon_route(request)).body)["name"]
+            saved = json.loads((await editor_routes.app_icon_route(request)).body)["name"]
             assert saved.startswith("Visual_Studio_Code-") and saved.endswith(".png")
             assert (Path(folder) / saved).read_bytes() == png
-            assert json.loads((await hub_web.app_icon_route(request)).body)["name"] == saved
+            assert json.loads((await editor_routes.app_icon_route(request)).body)["name"] == saved
             assert len(list(Path(folder).iterdir())) == 1
-        with mock.patch.object(hub_web, "app_icon", return_value=None):
+        with mock.patch.object(editor_routes, "app_icon", return_value=None):
             try:
-                await hub_web.app_icon_route(request)
+                await editor_routes.app_icon_route(request)
                 raise AssertionError("saved a missing icon")
             except web.HTTPNotFound:
                 pass
@@ -428,12 +429,12 @@ async def store_install():
     app["host"] = RealHost({"disabled": ["ticker"], "opted": []})
     body = mock.AsyncMock(return_value={"slug": "ticker", "tag": "v1.0.0"})
     download = mock.AsyncMock(return_value=buffer.getvalue())
-    with mock.patch.object(hub_web, "_download", download), mock.patch("aiohttp.web_request.BaseRequest.json", body):
-        await hub_web.market_install(make_mocked_request("POST", "/api/admin/market/install", app=app))
+    with mock.patch.object(extensions, "_download", download), mock.patch("aiohttp.web_request.BaseRequest.json", body):
+        await extensions.market_install(make_mocked_request("POST", "/api/admin/market/install", app=app))
         assert "ticker" in raw_settings()["opted"] and "ticker" not in raw_settings()["disabled"]
         app["host"].opted.discard("ticker")
         app["host"].disabled.add("ticker")
-        await hub_web.market_install(make_mocked_request("POST", "/api/admin/market/install", app=app))
+        await extensions.market_install(make_mocked_request("POST", "/api/admin/market/install", app=app))
         assert "ticker" in app["host"].disabled, "an update keeps an extension the owner turned off"
 
 asyncio.run(store_install())
@@ -450,11 +451,11 @@ async def extension_check():
     host.set_state = lambda key, value: host.state.__setitem__(key, value)
     host.http.get = mock.Mock(return_value=Res())
     app = {"host": host, "updates": mock.Mock(snapshot=lambda: {"current": "1.0.0"})}
-    with mock.patch.object(hub_web.market, "installed_tags", lambda: {"ticker": "v1", "clock": "v1"}):
-        assert await hub_web._check_extension_updates(app, "clock") == [{"slug": "clock", "to": {"tag": "v2"}}]
+    with mock.patch.object(extensions.market, "installed_tags", lambda: {"ticker": "v1", "clock": "v1"}):
+        assert await extensions._check_extension_updates(app, "clock") == [{"slug": "clock", "to": {"tag": "v2"}}]
         assert "have=clock@v1" in str(host.http.get.call_args[0][0])
         assert [u["slug"] for u in host.state["extension_updates"]] == ["ticker", "clock"], "one check keeps the others, drops removed ones"
-        assert await hub_web._check_extension_updates(app, "nope") == [] and host.http.get.call_count == 1
+        assert await extensions._check_extension_updates(app, "nope") == [] and host.http.get.call_count == 1
 
 asyncio.run(extension_check())
 

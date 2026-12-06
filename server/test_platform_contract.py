@@ -10,7 +10,8 @@ with tempfile.TemporaryDirectory(prefix="dashhub-contract-") as data:
     os.environ["DASHHUB_DATA"] = data
     from dashhub.host import Host
     from dashhub import machardware
-    from dashhub.web import guard, mac_permission_action
+    from dashhub.routes.base import guard
+    from dashhub.routes.onboarding import mac_permission_action
     from aiohttp import web
     from aiohttp.test_utils import make_mocked_request
 
