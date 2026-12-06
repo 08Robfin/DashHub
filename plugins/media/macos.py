@@ -175,6 +175,14 @@ class Backend:
     async def toggle(self, prefer):
         await self._action(prefer, "playpause")
 
+    async def stop(self, prefer):
+        # Spotify exposes pause, not a stop command. Music has a real stop.
+        state = await self.read(prefer)
+        if not state:
+            raise RuntimeError("No compatible media player is available")
+        await asyncio.to_thread(tell, state["app"], "stop" if state["app"] == "Music" else "pause")
+        self.reset()
+
     async def next(self, prefer):
         await self._action(prefer, "next track")
 
