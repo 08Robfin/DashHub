@@ -44,6 +44,8 @@ def hotkey(combo):
     keys = [k.strip().lower() for k in combo.split("+") if k.strip()]
     if not keys:
         return
+    if keys in (["printscreen"], ["print"]):
+        keys = ["cmd", "shift", "3"]
     if len(keys) == 1 and keys[0] in ("volumeup","volumedown","volumemute"):
         from .builtin.macos import volume_key
         return volume_key(keys[0])
