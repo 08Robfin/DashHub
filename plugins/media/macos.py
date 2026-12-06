@@ -1,6 +1,10 @@
 """Public AppleScript integration for running Music and Spotify apps only."""
 import asyncio
 import math
+import tempfile
+import io
+from pathlib import Path
+from PIL import Image, UnidentifiedImageError
 import subprocess
 import time
 from urllib.parse import urlparse
@@ -54,6 +58,50 @@ return (player state as text) & sep & (name of tr as text) & sep & (artist of tr
 """))
 
 
+def music_artwork():
+    """Read the current track's public artwork property into a private temp file."""
+    if "Music" not in running():
+        return None
+    with tempfile.TemporaryDirectory(prefix="dashhub-art-") as tmp:
+        path = Path(tmp) / "cover"
+        script = """
+on run argv
+    tell application id "com.apple.Music"
+        if player state is stopped then return ""
+        if (count of artworks of current track) is 0 then return ""
+        set imageData to raw data of artwork 1 of current track
+    end tell
+    set f to open for access (POSIX file (item 1 of argv)) with write permission
+    try
+        set eof f to 0
+        write imageData to f
+        close access f
+    on error messageText number errorNumber
+        try
+            close access f
+        end try
+        error messageText number errorNumber
+    end try
+    return "ok"
+end run
+"""
+        try:
+            result = subprocess.run(["/usr/bin/osascript", "-e", script, str(path)],
+                                    capture_output=True, text=True, timeout=10)
+            if result.returncode or not path.is_file() or path.stat().st_size > 20_000_000:
+                return None
+            with Image.open(path) as image:
+                if image.width * image.height > 25_000_000:
+                    return None
+                image.thumbnail((600, 600))
+                out = io.BytesIO()
+                image.convert("RGB").save(out, "JPEG", quality=85)
+                data = out.getvalue()
+                return (data, "image/jpeg") if data else None
+        except (OSError, ValueError, UnidentifiedImageError, subprocess.SubprocessError, Image.DecompressionBombError):
+            return None
+
+
 class Backend:
     def __init__(self, http):
         self.http = http
@@ -62,6 +110,7 @@ class Backend:
         self.prefer = None
         self.lock = asyncio.Lock()
         self.blocked = {}
+        self.art_cache = (None, None)
 
     def reset(self):
         self.last = None
@@ -93,6 +142,11 @@ class Backend:
 
     async def art(self, prefer):
         state = await self.read(prefer)
+        if state and state.get("app") == "Music":
+            key = (state["title"], state["artist"], state["dur"])
+            if self.art_cache[0] != key:
+                self.art_cache = (key, await asyncio.to_thread(music_artwork))
+            return self.art_cache[1]
         url = (state or {}).get("art_url") or ""
         parsed = urlparse(url)
         if parsed.scheme != "https" or parsed.hostname not in ("i.scdn.co", "image-cdn-ak.spotifycdn.com"):
