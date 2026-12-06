@@ -248,7 +248,9 @@ function ProfileSheet() {
 /** Switch profile with the app in front of the PC, never while the screen is touched, a sheet is open or an agent waits. */
 function useFollow() {
   const touched = useRef(0);
-  const every = { light: 3000, balanced: 1500, fast: 750 }[deck.value?.checks ?? "balanced"] ?? 1500;
+  const checks = deck.value?.checks ?? "balanced";
+  const every = checks === "custom" ? Math.min(Math.max((deck.value?.checks_custom?.focus ?? 0.25) * 1500, 250), 3000)
+    : { minimal: 3000, light: 1500, balanced: 400, fast: 250 }[checks] ?? 400;
   useEffect(() => {
     let seen = "";
     let launches: Record<string, number> | undefined;

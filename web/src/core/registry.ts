@@ -67,6 +67,13 @@ export const TEXT_SIZE: Field = {
   get choices(): [string, string][] { return [["s", t("hub.small_2")], ["m", t("hub.normal")], ["l", t("hub.large_2")], ["xl", t("hub.extra_large")]]; },
 };
 
+const LIST: Field = { key: "path", label: "hub.list_variable", kind: "path", help: "hub.list_variable_help" };
+const LABEL_KEY = text("labelKey", "hub.label_field", { help: "hub.label_field_help" });
+const VALUE_KEY = text("valueKey", "hub.value_field", { help: "hub.value_field_help" });
+const FORMAT = choice("format", "hub.number_format", [["compact", "hub.format_compact"], ["full", "hub.format_full"],
+  ["percent", "hub.format_percent"], ["duration", "hub.format_duration"]], "compact");
+const UNIT = text("unit", "hub.unit");
+
 export const SHOW_WHEN: Field = { key: "showWhen", get label() { return t("hub.show_only_if"); }, kind: "condition" };
 
 export const CORE_WIDGETS: WidgetMeta[] = [
@@ -166,6 +173,84 @@ export const CORE_WIDGETS: WidgetMeta[] = [
       { key: "path", label: "hub.tracked_variable", kind: "path", default: "system.cpu" },
       { key: "max", label: "hub.maximum_value", kind: "number", default: 100 },
       text("unit", "hub.unit", { default: "%" }),
+    ],
+  },
+  {
+    type: "stat", label: "hub.stat", icon: "pulse", w: 4, h: 2,
+    fields: [
+      text("label", "hub.title"),
+      { key: "icon", label: "editor.icon", kind: "icon" },
+      { key: "path", label: "hub.variable", kind: "path", help: "hub.stat_path_help" },
+      FORMAT, UNIT,
+      { key: "compare", label: "hub.compare_with", kind: "path", help: "hub.compare_with_help" },
+      bool("invert", "hub.lower_is_better", false),
+      { key: "trend", label: "hub.trend_list", kind: "path", help: "hub.trend_list_help" },
+      text("trendKey", "hub.trend_value_field"),
+    ],
+  },
+  {
+    type: "linechart", label: "hub.line_chart", icon: "line-chart", w: 8, h: 4,
+    fields: [
+      text("label", "hub.title"),
+      { key: "icon", label: "editor.icon", kind: "icon" },
+      { ...LIST, default: "weather.hours" },
+      { ...LABEL_KEY, default: "time" },
+      text("valueKey", "hub.value_fields", { default: "temp", help: "hub.value_fields_help" }),
+      text("names", "hub.series_names", { help: "hub.series_names_help" }),
+      bool("area", "hub.fill_under_the_line", true),
+      FORMAT, UNIT,
+    ],
+  },
+  {
+    type: "barchart", label: "hub.bar_chart", icon: "chart", w: 6, h: 4,
+    fields: [
+      text("label", "hub.title"),
+      { key: "icon", label: "editor.icon", kind: "icon" },
+      { ...LIST, default: "weather.days" },
+      { ...LABEL_KEY, default: "date" },
+      { ...VALUE_KEY, default: "high" },
+      { key: "max", label: "hub.bars_shown", kind: "number", default: 30, help: "hub.bars_shown_help" },
+      FORMAT, UNIT,
+    ],
+  },
+  {
+    type: "piechart", label: "hub.pie_chart", icon: "pie-chart", w: 6, h: 4,
+    fields: [text("label", "hub.title"), LIST, LABEL_KEY, VALUE_KEY,
+      { key: "max", label: "hub.slices_shown", kind: "number", default: 5, help: "hub.slices_shown_help" },
+      bool("donut", "hub.donut", true), FORMAT],
+  },
+  {
+    type: "ranking", label: "hub.ranking", icon: "ranking", w: 4, h: 4,
+    fields: [text("label", "hub.title"), LIST, LABEL_KEY, VALUE_KEY,
+      { key: "max", label: "hub.rows_shown", kind: "number", default: 5 },
+      bool("share", "hub.show_the_share", true), FORMAT, UNIT],
+  },
+  {
+    type: "funnel", label: "hub.funnel", icon: "funnel", w: 4, h: 4,
+    fields: [text("label", "hub.title"), { ...LIST, help: "hub.funnel_help" }, LABEL_KEY, VALUE_KEY,
+      { key: "max", label: "hub.steps_shown", kind: "number", default: 8 },
+      bool("share", "hub.show_the_share", true), FORMAT, UNIT],
+  },
+  {
+    type: "heatmap", label: "hub.calendar_heatmap", icon: "calendar", w: 8, h: 3,
+    fields: [
+      text("label", "hub.title"),
+      { key: "icon", label: "editor.icon", kind: "icon" },
+      { ...LIST, help: "hub.heatmap_help" },
+      { ...LABEL_KEY, label: "hub.date_field", default: "day" },
+      VALUE_KEY,
+      { key: "weeks", label: "hub.weeks_shown", kind: "number", default: 16 },
+      FORMAT, UNIT,
+    ],
+  },
+  {
+    type: "goal", label: "hub.goal", icon: "target", w: 4, h: 2,
+    fields: [
+      text("label", "hub.title"),
+      { key: "icon", label: "editor.icon", kind: "icon" },
+      { key: "path", label: "hub.variable", kind: "path" },
+      { key: "goal", label: "hub.goal_value", kind: "number", default: 1000 },
+      FORMAT, UNIT,
     ],
   },
   {

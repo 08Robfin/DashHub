@@ -39,7 +39,6 @@
   "logic.when_dashhub_starts": "When DashHub starts",
   "logic.no_automations": "No automations",
   "logic.automation_on": "Automation on",
-  "logic.automations": "Automations",
   "logic.condition_to_pick_2": "Condition to pick",
   "logic.create_an_automation": "Create an automation",
   "logic.trigger": "Trigger",

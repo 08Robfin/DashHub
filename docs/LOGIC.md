@@ -209,17 +209,17 @@ A profile groups pages. Screens on a profile show only its pages, and **All page
 - **On launch** (`launch`) selects the profile when a listed app starts and keeps the selection after it closes. Apps already running when DashHub starts watching establish the initial state.
 - **Manual** (`manual`) leaves selection to the screen.
 
-Automatic switching is on by default. Each screen can disable it or lock its current profile from the profile button in the side rail. A switch waits for five seconds after a touch and while a sheet or agent approval is active. Foreground changes must appear in two consecutive checks. When the foreground is temporarily unknown, the screen keeps its current profile.
+Automatic switching is on by default. Each screen can disable it or lock its current profile from the profile button in the side rail. A switch waits for five seconds after a touch and while a sheet or agent approval is active. Foreground changes must appear in two consecutive checks of the screen (every 0.4 seconds at the default reaction speed, from 0.25 to 3 seconds depending on the speed chosen in Settings). When the foreground is temporarily unknown, the screen keeps its current profile.
 
 DashHub uses process or app names. The foreground name is available as `system.focus` and the fullscreen state as `system.fullscreen` when the desktop reports it. App names match with or without `.exe` and `.app`. The timer keeps counting when a profile hides its page during the current dashboard session.
 
 | Desktop | How DashHub finds the app in front |
 |---|---|
-| Windows | The Win32 foreground window and its monitor bounds. |
+| Windows | The Win32 foreground window and its monitor bounds. Windows reports each new window in front as it happens. |
 | macOS | `lsappinfo` identifies the front app. Fullscreen uses the window's Accessibility attribute and requires the applicable System Events and Accessibility permissions. |
-| Linux, X11 | `xprop` reads the active window and its fullscreen state. `xdotool` supports foreground detection as a fallback. |
-| Linux, KDE Plasma on Wayland | A KWin script reports the active window and its fullscreen state. |
-| Linux, Sway and Hyprland | `swaymsg` and `hyprctl`. |
+| Linux, X11 | `xprop` reads the active window and its fullscreen state, and `xprop -spy` reports each new active window as it happens. `xdotool` supports foreground detection as a fallback. |
+| Linux, KDE Plasma on Wayland | A KWin script reports the active window and its fullscreen state as they change. |
+| Linux, Sway and Hyprland | `swaymsg` and `hyprctl`. Sway's window events and Hyprland's event socket report focus and fullscreen changes as they happen. |
 | Linux, GNOME on Wayland | The [Focused Window D-Bus](https://github.com/flexagoon/focused-window-dbus) extension reports the foreground app. Its current response omits fullscreen. |
 | Other Wayland compositors | On-launch and manual profiles are available. |
 

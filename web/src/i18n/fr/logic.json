@@ -39,7 +39,6 @@
   "logic.when_dashhub_starts": "Au démarrage de DashHub",
   "logic.no_automations": "Aucune automatisation",
   "logic.automation_on": "Automatisation active",
-  "logic.automations": "Automatisations",
   "logic.condition_to_pick_2": "Condition à choisir",
   "logic.create_an_automation": "Créer une automatisation",
   "logic.trigger": "Déclencheur",

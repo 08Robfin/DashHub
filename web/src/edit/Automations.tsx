@@ -6,6 +6,7 @@ import { api, deck, say, toast, type Action, type Sequence } from "../core/store
 import { ActionList, CondList, condText, type Cond } from "./Logic";
 import { dialog, mutate, saving, uid } from "./model";
 import { variableOptions } from "./Fields";
+import { Apis } from "./Apis";
 import { Sequences } from "./Sequences";
 import { missing, TEMPLATES, type Template } from "./templates";
 import { Select, Switch } from "./ui";
@@ -18,7 +19,7 @@ export type Automation = {
 };
 type Run = { id: string; name: string; at: number; ms: number; source: "trigger" | "manual"; errors: string[] };
 export type Activity = { runs: Run[]; running: string[] };
-type Tab = "automations" | "sequences" | "templates" | "activity";
+type Tab = "automations" | "sequences" | "apis" | "templates" | "activity";
 
 const KINDS: { kind: Kind; icon: string; name: string; hint: string }[] = [
   { kind: "time", icon: "clock", name: "automate.kind_time", hint: "automate.kind_time_hint" },
@@ -391,6 +392,7 @@ export function AutomationStudio({ onClose }: { onClose: () => void }) {
   const tabs: { id: Tab; icon: string; label: string; count?: number; alert?: boolean }[] = [
     { id: "automations", icon: "bolt", label: "automate.tab_automations", count: list().length },
     { id: "sequences", icon: "play", label: "automate.tab_sequences", count: deck.value?.sequences?.length ?? 0 },
+    { id: "apis", icon: "api", label: "automate.tab_apis", count: deck.value?.apis?.length ?? 0 },
     { id: "templates", icon: "sparkle", label: "automate.tab_templates" },
     { id: "activity", icon: "pulse", label: "automate.tab_activity", alert: failed > 0 },
   ];
@@ -399,10 +401,10 @@ export function AutomationStudio({ onClose }: { onClose: () => void }) {
     <div class="studio">
       <header class="studio-top">
         <button type="button" class="btn ghost" onClick={onClose}><Icon name="chevron-left" size={16} />{t("automate.back_to_the_editor")}</button>
-        <h1 class="studio-title"><Icon name="bolt" size={18} />{t("logic.automations")}</h1>
+        <h1 class="studio-title"><Icon name="bolt" size={18} />{t("automate.studio_title")}</h1>
         <span class={`save ${saving.value}`}><span class="save-dot" />{status}</span>
       </header>
-      <nav class="studio-nav" aria-label={t("logic.automations")}>
+      <nav class="studio-nav" aria-label={t("automate.studio_title")}>
         {tabs.map((x) => (
           <button type="button" key={x.id} class={`studio-tab${tab === x.id ? " on" : ""}`} aria-current={tab === x.id ? "page" : undefined} onClick={() => go(x.id)}>
             <Icon name={x.icon} size={18} />
@@ -416,6 +418,7 @@ export function AutomationStudio({ onClose }: { onClose: () => void }) {
       <main class="studio-main">
         {tab === "automations" && <AutomationsTab activity={activity} reload={reload} pick={pick} setPick={setPick} onTemplates={() => go("templates")} />}
         {tab === "sequences" && <Sequences pick={pick} setPick={setPick} onTemplates={() => go("templates")} />}
+        {tab === "apis" && <Apis pick={pick} setPick={setPick} />}
         {tab === "templates" && <Templates onUse={use} />}
         {tab === "activity" && <ActivityTab activity={activity} onOpen={(id) => go("automations", id)} />}
       </main>

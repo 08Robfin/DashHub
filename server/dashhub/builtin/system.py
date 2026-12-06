@@ -167,6 +167,7 @@ class System(Plugin):
 
     async def start(self):
         self.launches = focus.LaunchWatch()
+        self.front = {}
         self.gpu = None
         self.cards = {}
         self.sizes = vram_sizes()
@@ -186,6 +187,14 @@ class System(Plugin):
         except Exception:
             self.gpu = None
         self.linux_gpu = LinuxGpus() if sys.platform.startswith("linux") else None
+        loop, wake = asyncio.get_running_loop(), asyncio.Event()
+
+        def woken():
+            if not loop.is_closed():
+                loop.call_soon_threadsafe(wake.set)
+
+        self.watcher = asyncio.create_task(focus.watch(woken))
+        self.follower = asyncio.create_task(self._follow(wake))
 
     def _since(self, seconds):
         hours, minutes = int(seconds // 3600), int(seconds % 3600 // 60)
@@ -264,15 +273,30 @@ class System(Plugin):
         if "gpus" in out:
             out["card"] = {str(i + 1): card for i, card in enumerate(out["gpus"])}
         profiles = self.host.deck.get("profiles") or []
-        modes = {deck.profile_trigger(p) for p in profiles if p.get("apps")}
-        modes |= {"fullscreen" for p in profiles if p.get("anyFullscreen")}
-        if modes & {"foreground", "fullscreen"}:
-            front = await focus.foreground(fullscreen="fullscreen" in modes)
-            if front is not None:
-                out["focus"] = front.app
-                if front.fullscreen is not None:
-                    out["fullscreen"] = front.fullscreen
         watched = {focus.app_name(app) for p in profiles if deck.profile_trigger(p) == "launch" for app in p["apps"]} - {""}
         running = await asyncio.to_thread(focus.running_names) if watched else set()
         out["profile_launches"] = self.launches.update(watched, running)
-        return out
+        return {**out, **self.front}
+
+    async def stop(self):
+        for task in (self.follower, self.watcher):
+            task.cancel()
+
+    async def _follow(self, wake):
+        while True:
+            profiles = self.host.deck.get("profiles") or []
+            modes = {deck.profile_trigger(p) for p in profiles if p.get("apps")}
+            modes |= {"fullscreen" for p in profiles if p.get("anyFullscreen")}
+            if self.host.clients:
+                front = await focus.foreground(fullscreen="fullscreen" in modes) if modes & {"foreground", "fullscreen"} else None
+                found = {} if front is None else {"focus": front.app, **({} if front.fullscreen is None else {"fullscreen": front.fullscreen})}
+                if found != self.front:
+                    self.front = found
+                    current = self.host.state.get("system")
+                    if current is not None:
+                        self.host.set_state("system", {**{k: v for k, v in current.items() if k not in ("focus", "fullscreen")}, **found})
+            try:
+                await asyncio.wait_for(wake.wait(), focus.poll_every(deck.checks(self.host.deck)["focus"]))
+            except asyncio.TimeoutError:
+                pass
+            wake.clear()

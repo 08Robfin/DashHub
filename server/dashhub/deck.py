@@ -1,3 +1,4 @@
+import re
 import uuid
 
 from . import i18n
@@ -5,15 +6,25 @@ from .paths import DATA, read_json, write_json
 
 FILE = DATA / "deck.json"
 DEFAULT_IDLE = {"seconds": 90, "level": 0.6, "wake_only": False}
-CHECKS = {"light": {"automations": 3, "system": 5}, "balanced": {"automations": 1, "system": 2}, "fast": {"automations": 0.5, "system": 1}}
+CHECKS = {"minimal": {"automations": 3, "system": 5, "focus": 2}, "light": {"automations": 1, "system": 2, "focus": 1},
+          "balanced": {"automations": 0.5, "system": 1, "focus": 0.25}, "fast": {"automations": 0.25, "system": 0.5, "focus": 0.1}}
+CUSTOM_RANGE = {"automations": (0.1, 60), "system": (0.25, 60), "focus": (0.05, 60)}
 
 
 def checks(cfg):
+    if cfg.get("checks") == "custom":
+        return {**CHECKS["balanced"], **custom_checks(cfg.get("checks_custom"))}
     return CHECKS.get(cfg.get("checks"), CHECKS["balanced"])
 
 
+def custom_checks(raw):
+    raw = raw if isinstance(raw, dict) else {}
+    return {k: min(max(float(raw[k]), lo), hi) for k, (lo, hi) in CUSTOM_RANGE.items()
+            if isinstance(raw.get(k), (int, float)) and not isinstance(raw[k], bool) and raw[k] == raw[k]}
+
+
 def poll_every(cfg, interval):
-    return max(interval, min(interval * 2, 60)) if cfg.get("checks") == "light" else interval
+    return max(interval, min(interval * 2, 60)) if cfg.get("checks") == "minimal" else interval
 
 
 def new_id():
@@ -47,8 +58,12 @@ def clean(cfg):
     idle = cfg.setdefault("idle", {})
     for key, value in DEFAULT_IDLE.items():
         idle.setdefault(key, value)
-    if cfg.get("checks") not in CHECKS:
+    if cfg.get("checks") not in (*CHECKS, "custom"):
         cfg.pop("checks", None)
+    if custom := custom_checks(cfg.get("checks_custom")):
+        cfg["checks_custom"] = custom
+    else:
+        cfg.pop("checks_custom", None)
     sounds = cfg.get("sounds")
     cfg["sounds"] = {k: v for k, v in (sounds if isinstance(sounds, dict) else {}).items()
                      if k in ("where", *SOUND_EVENTS) and isinstance(v, str) and len(v) <= 200}
@@ -74,7 +89,28 @@ def clean(cfg):
             auto["trigger"] = {}
         auto["trigger"].setdefault("kind", "time")
         auto.setdefault("actions", [])
+    _apis(cfg)
     return cfg
+
+
+def _apis(cfg):
+    raw = cfg.get("apis")
+    cfg["apis"], names = [], set()
+    for src in raw if isinstance(raw, list) else []:
+        if not isinstance(src, dict):
+            continue
+        src.setdefault("id", new_id())
+        name = re.sub(r"\W", "_", str(src.get("name") or "").strip()) or f"api_{src['id']}"
+        while name in names:
+            name += "_2"
+        names.add(name)
+        src["name"] = name
+        try:
+            every = max(float(src.get("every") or 0), 0)
+        except (TypeError, ValueError):
+            every = 0
+        src["every"] = max(every, 5) if every else 0
+        cfg["apis"].append(src)
 
 
 def profile_trigger(profile):

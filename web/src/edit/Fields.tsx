@@ -21,6 +21,12 @@ export function variableOptions(): Option[] {
   });
 }
 
+const preview = (v: unknown) => {
+  if (v === null || v === undefined) return t("editor.none");
+  const text = typeof v === "object" ? JSON.stringify(v) : String(v);
+  return text.length > 80 ? `${text.slice(0, 79)}…` : text;
+};
+
 type Values = Record<string, any>;
 type Change = (patch: Values) => void;
 type App = { name: string; path: string; process: string; title?: string; exe?: string };
@@ -146,7 +152,7 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
         <>
           <Select id={id} value={value ?? ""} onChange={set} custom placeholder={t("editor.choose_a_variable")}
             options={variableOptions()} />
-          {value && <span class="hint">{t("editor.current_value_value", { value: String(resolve(state.value, value) ?? t("editor.none")) })}</span>}
+          {value && <span class="hint">{t("editor.current_value_value", { value: preview(resolve(state.value, value)) })}</span>}
         </>
       );
       break;

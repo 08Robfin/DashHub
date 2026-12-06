@@ -81,9 +81,13 @@ def main():
                 page.get_by_role("button", name="Profiles", exact=True).click()
                 page.wait_for_timeout(300)
                 page.keyboard.press("Escape")
-                page.get_by_role("button", name="Automations", exact=True).click()
+                page.get_by_role("button", name="Automations and APIs", exact=True).click()
                 page.wait_for_timeout(500)
                 assert page.locator(".ed-grid").count() == 0, "the editor still shows under the automations"
+                page.locator(".studio-tab", has_text="API requests").click()
+                page.get_by_role("button", name="Create a request").click()
+                page.wait_for_timeout(300)
+                assert page.locator(".api-work .api-url").count() == 1, "a new API request opens its workspace"
                 print("profiles and automations: opened")
         finally:
             if errors:

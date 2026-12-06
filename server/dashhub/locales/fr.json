@@ -255,5 +255,19 @@
   "core.sound_whoosh": "Souffle",
   "core.timers": "Minuteurs",
   "core.timers_description": "Garde les minuteurs et les pomodoros sur le PC, pour qu'un rechargement ou un autre écran les reprenne.",
-  "core.timer_not_found": "Ce minuteur n'est plus sur le deck."
+  "core.timer_not_found": "Ce minuteur n'est plus sur le deck.",
+  "core.api_requests": "Requêtes API",
+  "core.api_requests_description": "Appelle des API web depuis le PC et garde leurs réponses dans des variables que vos widgets peuvent afficher.",
+  "core.refresh_api_data": "Actualiser les données API",
+  "core.api_source_name": "Requête",
+  "core.api_source_name_help": "Son nom, comme dans api.nom. Laissez vide pour actualiser toutes les requêtes.",
+  "core.api_no_source": "Aucune requête API ne s'appelle {name}.",
+  "core.api_bad_filter": "DashHub ne comprend pas le filtre [{filter}]. Écrivez-le comme [nom=valeur] ou [nom~texte].",
+  "core.api_headers_json": "Les en-têtes doivent être un objet JSON, par exemple {\"Authorization\": \"Bearer ...\"}",
+  "core.api_answer_too_large": "La réponse dépasse 4 Mo.",
+  "core.api_value_too_large": "La valeur à garder dépasse 150 Ko. Utilisez le chemin ou les champs pour garder moins de la réponse.",
+  "core.api_status": "L'API a répondu avec le code {status}.",
+  "core.api_script_timeout": "Votre script a pris plus d'une seconde. DashHub l'a arrêté.",
+  "core.api_script_error": "Votre script a échoué : {error}",
+  "core.api_needs_a_url": "Saisissez d'abord une adresse."
 }

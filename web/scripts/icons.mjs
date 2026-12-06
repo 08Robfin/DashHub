@@ -32,6 +32,8 @@ const NAMES = {
   steam: "steam-line", spotify: "spotify-line", twitch: "twitch-line", youtube: "youtube-line",
   external: "external-link-line", store: "store-2-line", "wifi-off": "wifi-off-line", "file-zip": "file-zip-line",
   fullscreen: "fullscreen-line", "panel-left": "layout-left-line", "panel-right": "layout-right-line",
+  "arrow-up": "arrow-up-line", "arrow-down": "arrow-down-line", "line-chart": "line-chart-line", "pie-chart": "pie-chart-line",
+  funnel: "filter-3-line", calendar: "calendar-line", target: "focus-3-line", api: "code-s-slash-line", ranking: "bar-chart-horizontal-line",
 };
 
 const root = join(import.meta.dirname, "..", "node_modules", "remixicon", "icons");

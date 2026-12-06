@@ -7,6 +7,7 @@ import type { Route } from "./+types/index";
 export const GUIDES: { to: string; icon: IconName; title: string; text: string }[] = [
 	{ to: "/docs/faq", icon: "question", title: "Questions and answers", text: "Screens that work, antivirus warnings, privacy, and what each version can do." },
 	{ to: "/docs/discord", icon: "discord", title: "Link Discord", text: "Create the small Discord app DashHub needs, one click at a time. About two minutes." },
+	{ to: "/docs/api-requests", icon: "dashboard", title: "Show any web API", text: "Call an API from your PC and show its answer as a figure, a chart or a key label." },
 ];
 
 export const loader = () => ({ origin: env.publicUrl });
@@ -15,7 +16,7 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
 	const origin = data?.origin ?? "";
 	return seo({
 		title: "DashHub documentation",
-		description: "Guides for DashHub: questions and answers, and step-by-step setup for the apps it works with, starting with Discord.",
+		description: "Guides for DashHub: questions and answers, step-by-step setup for Discord, and how to show any web API on your deck.",
 		origin,
 		path: "/docs",
 		jsonLd: [

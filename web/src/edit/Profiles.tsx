@@ -37,7 +37,7 @@ function* walk(list?: Action[]): Generator<Action> {
   }
 }
 
-/** What an imported profile keeps turned off until the owner approves it: its sensitive widgets, and the actions they and their sequences run. */
+/** What an imported profile keeps turned off until the owner approves it: its sensitive widgets, the actions they and their sequences run, and its API requests. */
 function pending(d: Deck, p: Profile) {
   const widgets = d.pages.filter((x) => p.pages.includes(x.id)).flatMap((x) => x.widgets);
   const actions = widgets.flatMap((w) => [...walk(w.actions), ...walk(w.holdActions), ...walk(w.doubleActions)]);
@@ -47,19 +47,22 @@ function pending(d: Deck, p: Profile) {
     const seq = a.do === "flow.call" && !called.has(a.sequence) && d.sequences?.find((s) => s.id === a.sequence);
     if (seq) { called.add(seq.id); actions.push(...walk(seq.actions)); }
   }
-  return { widgets: widgets.filter((w) => w.review), actions: actions.filter((a) => a.review) };
+  const read = JSON.stringify(widgets);
+  const apis = (d.apis ?? []).filter((x) => x.review && read.includes(`api.${x.name}`));
+  return { widgets: widgets.filter((w) => w.review), actions: actions.filter((a) => a.review), apis };
 }
 
 function Review({ p }: { p: Profile }) {
-  const { widgets, actions } = pending(deck.value!, p);
+  const { widgets, actions, apis } = pending(deck.value!, p);
   const label = (w: Widget) => w.label || allWidgets().find((m) => m.type === w.type)?.label || w.type;
-  const names = [...new Set([...widgets.map(label), ...actions.map((a) => actionMeta.value.get(a.do)?.label ?? a.do)])];
+  const names = [...new Set([...widgets.map(label), ...actions.map((a) => actionMeta.value.get(a.do)?.label ?? a.do), ...apis.map((x) => `api.${x.name}`)])];
   const approve = () => mutate((d) => {
     const own = d.profiles?.find((x) => x.id === p.id);
     if (!own) return;
     const left = pending(d, own);
     for (const w of left.widgets) delete w.review;
     for (const a of left.actions) { delete a.off; delete a.review; }
+    for (const x of left.apis) { x.enabled = true; delete x.review; }
     delete own.review;
   });
   if (!names.length) return null;

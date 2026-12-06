@@ -212,6 +212,23 @@ profiles.apply(target, home, host)
 assistant, clock = target["pages"][-1]["widgets"]
 assert assistant["review"] is True and "review" not in clock and target["profiles"][-1]["review"]
 
+with_api = copy.deepcopy(source)
+with_api["apis"] = [{"id": "a1", "name": "stats", "url": "https://x.io/v1?api_key=K1&site=7", "every": 60, "mode": "js",
+                     "headers": '{"Authorization": "Bearer K2", "Accept": "application/json"}', "script": "return data.n"},
+                    {"id": "a2", "name": "unused", "url": "https://y.io"}]
+with_api["pages"][0]["widgets"].append({"type": "stat", "x": 0, "y": 6, "w": 2, "h": 2, "path": "api.stats.total"})
+shared = profiles.export(with_api, host, "pr")
+assert [a["name"] for a in shared["apis"]] == ["stats"], "only the requests the pages read travel with them"
+assert "K1" not in str(shared) and "K2" not in str(shared) and "application/json" in shared["apis"][0]["headers"] and "site=7" in shared["apis"][0]["url"]
+assert profiles.preview(shared, host)["apis"] == ["stats"] and "api.stats" in [r["item"] for r in profiles.preview(shared, host)["review"]]
+target = deck.clean(copy.deepcopy(OLD))
+target["apis"] = [{"id": "z", "name": "stats", "url": "https://other.io"}]
+profiles.apply(target, shared, host)
+deck.clean(target)
+mine, theirs = target["apis"]
+assert mine["url"] == "https://other.io" and theirs["name"] == "stats_2" and theirs["enabled"] is False and theirs["review"]
+assert theirs["script"] == "return data.n" and target["pages"][-1]["widgets"][-1]["path"] == "api.stats_2.total"
+
 legacy = copy.deepcopy(OLD)
 legacy["automations"] = [{"id": "a", "name": "Night", "enabled": True, "trigger": {"kind": "start"}, "actions": [{"do": "windows.power"}]}]
 assert profiles.preview(legacy, host)["legacy"]
@@ -582,8 +599,15 @@ from dashhub.builtin.timers import clean  # noqa: E402
 assert clean({"before": "-3", "since": None, "ends": 5, "set": [10, "x", 2, 9], "was": 4}) == {"before": 0.0, "since": None, "set": [10.0]}
 assert clean("junk") == {"before": 0.0, "since": None}
 
-assert [deck.poll_every({"checks": "light"}, s) for s in (1, 5, 45, 900)] == [2, 10, 60, 900]
-assert deck.poll_every({}, 1) == 1 and deck.poll_every({"checks": "fast"}, 5) == 5
+assert [deck.poll_every({"checks": "minimal"}, s) for s in (1, 5, 45, 900)] == [2, 10, 60, 900]
+assert deck.poll_every({}, 1) == 1 and deck.poll_every({"checks": "fast"}, 5) == 5 and deck.poll_every({"checks": "light"}, 5) == 5
+assert deck.checks({})["focus"] < deck.checks({"checks": "light"})["focus"] < deck.checks({"checks": "minimal"})["focus"]
+mine = {"checks": "custom", "checks_custom": {"automations": 0.01, "system": 7, "focus": "x", "junk": 1}}
+assert deck.checks(mine) == {"automations": 0.1, "system": 7.0, "focus": 0.25}
+assert deck.custom_checks({"system": True, "focus": float("nan"), "automations": 900}) == {"automations": 60}
+cleaned = deck.clean({"pages": [{"widgets": []}], **mine})
+assert cleaned["checks"] == "custom" and cleaned["checks_custom"] == {"automations": 0.1, "system": 7.0}
+assert "checks_custom" not in deck.clean({"pages": [{"widgets": []}], "checks_custom": "nope"})
 
 from dashhub.builtin.system import slug  # noqa: E402
 

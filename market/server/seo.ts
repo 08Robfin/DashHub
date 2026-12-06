@@ -20,7 +20,7 @@ const listPacks = () =>
 
 const text = (body: string, type = "text/plain") => new Response(body, { headers: { "content-type": `${type}; charset=utf-8`, "cache-control": "public, max-age=3600" } });
 
-const STATIC = ["/", "/extensions", "/profiles", "/download", "/docs", "/docs/faq", "/docs/discord", "/publishing", "/terms", "/privacy"];
+const STATIC = ["/", "/extensions", "/profiles", "/download", "/docs", "/docs/faq", "/docs/discord", "/docs/api-requests", "/publishing", "/terms", "/privacy"];
 
 export async function sitemap() {
 	const [{ items }, shared] = await Promise.all([listCards({ size: 5000, sort: "updated" }), listPacks()]);
@@ -82,6 +82,7 @@ export async function llms(full: boolean, type = "text/plain") {
 		`- [Profiles](${o}/profiles): ready-made layouts people share, to import in DashHub`,
 		`- [FAQ](${o}/docs/faq): screens that work, antivirus warnings, privacy, and what each version (Windows, Linux, macOS) can do`,
 		`- [Link Discord](${o}/docs/discord): create the Discord app DashHub needs, step by step`,
+		`- [API requests](${o}/docs/api-requests): call any web API from the PC and show its answer in widgets, with a path, fields or JavaScript`,
 		`- [Publishing guide](${o}/publishing): how to write and publish an extension (dashhub.json, git tags, review)`,
 		`- [Share a profile](${o}/profiles/submit): list the profiles you exported, from a public repository`,
 		`- [Source code](https://github.com/alexistb2904/DashHub): the app, the plugin API and its documentation`,

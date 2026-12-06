@@ -169,7 +169,7 @@ async def events(req):
         next_sync = loop.time() + CLOCK_SYNC_INTERVAL
         index = WEB / "index.html"
         await resp.write(_sse("build", index.stat().st_mtime if index.exists() else 0))
-        await resp.write(_sse("deck", host.deck) + _sse("state", host.visible(host.state, req["role"])))
+        await resp.write(_sse("deck", _screen_deck(host.deck, req["role"])) + _sse("state", host.visible(host.state, req["role"])))
         while True:
             delay = next_sync - loop.time()
             if delay > 0:
@@ -183,7 +183,7 @@ async def events(req):
             role = access(settings, req.remote)
             if event is None or role == "none":
                 break
-            await resp.write(_sse(event, host.visible(data, role) if event == "state" else data))
+            await resp.write(_sse(event, host.visible(data, role) if event == "state" else _screen_deck(data, role) if event == "deck" else data))
     except (ConnectionResetError, asyncio.CancelledError):
         pass
     finally:
@@ -193,6 +193,55 @@ async def events(req):
             del viewers[req.remote]
             req.app["shown"].pop(req.remote, None)
     return resp
+
+
+def _screen_deck(cfg, role):
+    """A screen only needs the result of an API request: its headers and body may hold a key, so only the PC sees them."""
+    if role == "admin" or not cfg.get("apis"):
+        return cfg
+    return {**cfg, "apis": [{k: src[k] for k in ("id", "name", "every", "open", "enabled") if k in src} for src in cfg["apis"]]}
+
+
+@routes.post("/api/feeds/open")
+async def feeds_open(req):
+    feeds = _host(req).plugins.get("api")
+    body = await req.json()
+    if feeds and isinstance(body, dict):
+        feeds.opened_page(str(body.get("page", "")))
+    return web.json_response({"ok": True})
+
+
+@routes.post("/api/admin/feeds/test")
+async def feeds_test(req):
+    from .builtin.feeds import shape
+
+    feeds, source = _host(req).plugins["api"], await req.json()
+    if not isinstance(source, dict) or not str(source.get("url", "")).strip():
+        raise web.HTTPBadRequest(text=i18n.t("core.api_needs_a_url"))
+    try:
+        answer = await feeds.request(source)
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e) or type(e).__name__})
+    try:
+        value, error = await asyncio.to_thread(shape, answer["data"], source), None
+    except Exception as e:
+        value, error = None, str(e) or type(e).__name__
+    return web.json_response({"ok": answer["status"] < 400 and error is None, "status": answer["status"], "ms": answer["ms"],
+                              "error": error, "value": value, "data": answer["data"] if answer["size"] <= 400_000 else None,
+                              "raw": answer["text"][:20_000], "size": answer["size"], "headers": answer["headers"]})
+
+
+@routes.post("/api/admin/feeds/shape")
+async def feeds_shape(req):
+    from .builtin.feeds import shape
+
+    body = await req.json()
+    if not isinstance(body, dict) or not isinstance(body.get("source"), dict):
+        raise web.HTTPBadRequest()
+    try:
+        return web.json_response({"ok": True, "value": await asyncio.to_thread(shape, body.get("data"), body["source"])})
+    except Exception as e:
+        return web.json_response({"ok": False, "error": str(e) or type(e).__name__})
 
 
 @routes.get("/api/ping")

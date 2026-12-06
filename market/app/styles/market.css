@@ -2008,3 +2008,67 @@ dialog.lightbox form {
 	color: var(--text-2);
 	font-size: 15px;
 }
+
+/* API requests guide: the path from a request to a tile, and the editor shot. */
+.prose .api-flow {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 14px;
+	margin-top: 18px;
+	padding: 0;
+	list-style: none;
+	counter-reset: flow;
+}
+
+.prose .api-flow li {
+	display: grid;
+	align-content: start;
+	gap: 4px;
+	margin: 0;
+	padding-top: 12px;
+	border-top: 2px solid var(--line);
+	counter-increment: flow;
+	font-size: 14px;
+	line-height: 1.45;
+}
+
+.prose .api-flow li:first-child {
+	border-top-color: var(--accent-hi);
+}
+
+.prose .api-flow strong::before {
+	content: counter(flow) "  ";
+	color: var(--accent-hi);
+	font-variant-numeric: tabular-nums;
+	white-space: pre;
+}
+
+.prose .api-flow span {
+	color: var(--text-2);
+}
+
+.prose .api-flow code {
+	font-size: 13px;
+}
+
+.api-shot {
+	margin: 24px 0 0;
+}
+
+.api-shot img {
+	width: 100%;
+	height: auto;
+	border-radius: 12px;
+}
+
+.api-shot figcaption {
+	margin-top: 8px;
+	color: var(--text-2);
+	font-size: 14px;
+}
+
+@media (max-width: 640px) {
+	.prose .api-flow {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}

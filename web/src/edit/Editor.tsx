@@ -480,7 +480,7 @@ export function Editor() {
         </nav>
         <span class={`save ${saving.value}`}><span class="save-dot" />{status}</span>
         <button type="button" class="btn" title={t("profiles.profiles")} onClick={() => openDialog("profiles")}><Icon name="layers" size={16} /><span>{t("profiles.profiles")}</span></button>
-        <button type="button" class="btn" title={t("logic.automations")} onClick={() => openDialog("automations")}><Icon name="bolt" size={16} /><span>{t("logic.automations")}</span></button>
+        <button type="button" class="btn" title={t("automate.studio_title")} onClick={() => openDialog("automations")}><Icon name="bolt" size={16} /><span>{t("automate.studio_title")}</span></button>
         <button type="button" class="btn" title={t("editor.extensions")} onClick={() => openDialog("plugins")}><Icon name="puzzle" size={16} /><span>{t("editor.extensions")}</span></button>
         <button type="button" class="btn" title={t("editor.settings")} onClick={() => openDialog("settings")}><Icon name="settings" size={16} /><span>{t("editor.settings")}</span></button>
         <button type="button" class="btn" disabled={saving.value === "saving"} onClick={() => { location.href = "/"; }}

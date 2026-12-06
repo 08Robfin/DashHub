@@ -45,6 +45,14 @@ with mock.patch.object(focus.shutil, "which", return_value=True), mock.patch.obj
     with mock.patch.object(focus, "_run", side_effect=["window id # 0x10", "_NET_WM_PID(CARDINAL) = 1\n_NET_WM_STATE(ATOM) = _NET_WM_STATE_FULLSCREEN"]):
         assert focus._x11(True) == focus.Window("obs", True)
 
+assert focus.wakes("activewindow>>code,main.py") and focus.wakes("fullscreen>>1") and not focus.wakes("windowtitle>>0x1")
+assert focus.wakes('  "change": "focus",') and focus.wakes('"change":"fullscreen_mode"') and not focus.wakes('  "change": "title",')
+assert focus.wakes("_NET_ACTIVE_WINDOW(WINDOW): window id # 0x3e00007") and not focus.wakes("")
+with mock.patch.object(focus, "backend", return_value="x11"):
+    assert focus.poll_every(0.25) == 1 and focus.poll_every(2) == 2
+with mock.patch.object(focus, "backend", return_value="windows"):
+    assert focus.poll_every(0.25) == 0.25
+
 watch = focus.LaunchWatch()
 assert watch.update({"obs64"}, {"obs64"}) == {"obs64": 0}
 assert watch.update({"obs64"}, set()) == {"obs64": 0}
@@ -74,6 +82,12 @@ if sys.platform == "win32":
         assert focus._windows(True) == focus.Window("code.exe", True)
         cls.return_value = "WorkerW"
         assert focus._windows(True) == focus.Window("code.exe", False)
+
+    import threading
+    import time
+    asyncio.run(focus.watch(lambda: None))
+    time.sleep(0.3)
+    assert any(t.name == "focus-watch" and t.is_alive() for t in threading.enumerate())
 
 assert focus.name_of(os.getpid()) in ("python.exe", "python", "python3", "python3.11") and focus.name_of(0) == "" and focus.name_of("x") == ""
 
