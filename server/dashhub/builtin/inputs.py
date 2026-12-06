@@ -28,7 +28,7 @@ class Keyboard(Plugin):
 
     def status(self):
         if sys.platform == "darwin" and not winput.AXIsProcessTrusted():
-            return "macOS Accessibility permission required"
+            return self.t("core.mac_accessibility_required")
         return self.error
 
     @action("hotkey", "core.send_a_shortcut", icon="keyboard", fields=[
@@ -39,7 +39,7 @@ class Keyboard(Plugin):
             # Native media controls use the opt-in player integration, not private MediaRemote APIs.
             media = self.host.plugins.get("media")
             if not media or not self.host.enabled(media) or not hasattr(media, "backend"):
-                raise RuntimeError("Enable the Apple Music / Spotify media extension first")
+                raise RuntimeError(self.t("core.mac_enable_media_first"))
             operation = {"mediaplay": "toggle", "medianext": "next", "mediaprev": "prev", "mediastop": "stop"}[keys.strip().lower()]
             await getattr(media.backend, operation)(media.prefer)
             media.refresh()
@@ -63,7 +63,7 @@ class Mouse(Plugin):
 
     def status(self):
         if sys.platform == "darwin" and not winput.AXIsProcessTrusted():
-            return "macOS Accessibility permission required"
+            return self.t("core.mac_accessibility_required")
         return self.error
 
     @action("click", "core.click_2", icon="mouse", fields=[

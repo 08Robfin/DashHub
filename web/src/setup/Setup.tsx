@@ -775,9 +775,6 @@ export function Setup() {
         if (new URLSearchParams(location.search).get("step") === "apps") {
           setIndex(STEPS.indexOf("apps"));
           setReached(STEPS.indexOf("apps"));
-        } else if (new URLSearchParams(location.search).get("step") === "macos") {
-          setIndex(STEPS.indexOf("macos"));
-          setReached(STEPS.indexOf("macos"));
         }
       }
       setHubLit(!!v.settings.hub_ip && v.settings.onboarded);

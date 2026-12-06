@@ -79,6 +79,8 @@
   "core.copy": "Copier",
   "core.paste": "Coller",
   "core.send_a_shortcut": "Envoyer un raccourci",
+  "core.mac_accessibility_required": "Autorise DashHub dans les réglages Accessibilité de macOS",
+  "core.mac_enable_media_first": "Active d'abord l'extension Apple Music / Spotify",
   "core.examples_ctrl_shift_m_alt_f4": "Exemples: ctrl+shift+m, alt+f4, f13, mediaplay, volumeup.",
   "core.type_text": "Taper un texte",
   "core.mouse": "Souris",
