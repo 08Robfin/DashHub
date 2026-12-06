@@ -172,11 +172,12 @@ class MacOS:
 
     def __init__(self):
         import objc
-        from AppKit import NSPasteboard
+        from AppKit import NSPasteboard, NSPasteboardURLReadingFileURLsOnlyKey
         from Foundation import NSURL, NSData
 
         self.objc, self.NSURL, self.NSData = objc, NSURL, NSData
         self.board = NSPasteboard
+        self.file_urls_only = NSPasteboardURLReadingFileURLsOnlyKey
 
     def seq(self):
         with self.objc.autorelease_pool():
@@ -201,7 +202,7 @@ class MacOS:
 
     def files(self):
         with self.objc.autorelease_pool():
-            urls = self.board.generalPasteboard().readObjectsForClasses_options_([self.NSURL], {"NSPasteboardURLReadingFileURLsOnlyKey": True}) or []
+            urls = self.board.generalPasteboard().readObjectsForClasses_options_([self.NSURL], {self.file_urls_only: True}) or []
             return [str(url.path()) for url in urls if url.isFileURL()]
 
     def set_text(self, text):
