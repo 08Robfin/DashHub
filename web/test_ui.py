@@ -170,6 +170,16 @@ def main():
                 assert tones[0][0] < 80 and tones[1][0] > 180, f"text turns dark on a white key and light on a dark one: {tones}"
                 assert tones[2][1] > 150 and tones[2][0] < 80, f"in light mode a dark preset tint shows as a pale one under dark text: {tones}"
                 assert tones[3][1] > 0x6b + 30 and tones[3][0] > 180, f"in light mode an on fill is lifted like the accent, under light text: {tones}"
+                page.evaluate("""() => {
+                  const { deck } = window.DashHub;
+                  const next = structuredClone(deck.value);
+                  next.pages[0].widgets = [{ id: "rail-bg", type: "slider", design: "rail", x: 0, y: 0, w: 2, h: 4, bg: "#17a86b" }];
+                  deck.value = next;
+                }""")
+                rail_bg = page.locator('.tile[data-id="rail-bg"] .slider').evaluate("""(slider) => [
+                  getComputedStyle(slider.closest(".tile")).backgroundColor, getComputedStyle(slider).backgroundColor,
+                ]""")
+                assert rail_bg == ["rgb(23, 168, 107)", "rgba(0, 0, 0, 0)"], f"the slider shows the chosen tile background: {rail_bg}"
                 labels = page.evaluate("""async () => {
                   const { deck } = window.DashHub;
                   const label = async (bg) => {

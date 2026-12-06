@@ -14,6 +14,19 @@ import {
   type Deck as DeckConfig, type Page, type Widget,
 } from "../core/store";
 
+const canFullscreen = () =>
+  document.fullscreenEnabled && !/CrKey|Nest ?Hub|Cast/i.test(navigator.userAgent) && !matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+
+function useFullscreen() {
+  const [on, setOn] = useState(!!document.fullscreenElement);
+  useEffect(() => {
+    const sync = () => setOn(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
+  return [on, () => (on ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})] as const;
+}
+
 type Box = { x: number; y: number; w: number; h: number };
 
 const INTRO_MS = 1500;
@@ -345,6 +358,7 @@ export function Deck() {
   // Only the page on screen is drawn. Its neighbours come back for the time of a swipe or a slide.
   const slideMs = SLIDE_MS[d?.transition ?? "normal"] ?? SLIDE_MS.normal;
   const [near, setNear] = useState<[number, number] | null>(null);
+  const [full, toggleFull] = useFullscreen();
   const settling = useRef(0);
   const settle = () => {
     clearTimeout(settling.current);
@@ -397,6 +411,12 @@ export function Deck() {
             <Icon name={p.icon} size={24} />
           </button>
         ))}
+        {canFullscreen() && (
+          <button type="button" class={`rail-btn rail-fs${full ? " on" : ""}`} aria-pressed={full}
+            aria-label={t("hub.fullscreen")} title={t("hub.fullscreen")} onClick={toggleFull}>
+            <Icon name="fullscreen" size={22} />
+          </button>
+        )}
         {access.value === "admin" && (
           <a class="rail-btn rail-editor" href="/edit" aria-label={t("setup.open_the_editor")} title={t("setup.open_the_editor")}>
             <Icon name="settings" size={22} />

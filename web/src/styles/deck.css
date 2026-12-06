@@ -154,7 +154,7 @@ button {
   }
 }
 
-.rail {
+:is(.deck, .hub) > .rail {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -186,6 +186,14 @@ button {
 
 .rail-editor {
   margin-top: auto;
+}
+
+.rail-fs {
+  margin-top: auto;
+}
+
+.rail-fs ~ :is(.rail-editor, .rail-view, .rail-off, .rail-immersive) {
+  margin-top: 0;
 }
 
 .rail-view {
@@ -222,7 +230,7 @@ button {
   margin-top: 0;
 }
 
-.deck.immersive .rail {
+.deck.immersive > .rail {
   display: none;
 }
 
