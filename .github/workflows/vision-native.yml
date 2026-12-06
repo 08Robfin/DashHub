@@ -56,7 +56,9 @@ jobs:
 
       - name: Targeted Vision regressions
         working-directory: server
-        run: python -m unittest -v test_vision test_vision_display test_vision_profiles test_vision_studio test_vision_packs
+        run: |
+          python -m unittest -v test_vision test_vision_display test_vision_profiles test_vision_studio test_vision_packs
+          python ../external-plugins/ocr/test_build.py
 
       - uses: pnpm/action-setup@v5
         with:

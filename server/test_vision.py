@@ -72,6 +72,17 @@ class VisionTests(unittest.TestCase):
                 self.assertEqual(result["value"], 60.0)
                 self.assertGreaterEqual(result["confidence"], .6)
 
+    def test_gauge_accepts_a_thin_border_not_a_disconnected_patch(self):
+        worker = VisionWorker()
+        spec = {"kind": "gauge", "direction": "left-to-right", "rgb": (255,0,0),
+                "tolerance": 0, "coverage": .5}
+        framed = Image.new("RGB", (101, 12), "black")
+        ImageDraw.Draw(framed).rectangle((1, 0, 68, 11), fill="red")
+        self.assertEqual(worker.recognize(framed, spec)["value"], 68.0)
+        disconnected = Image.new("RGB", (101, 12), "black")
+        ImageDraw.Draw(disconnected).rectangle((12, 0, 80, 11), fill="red")
+        self.assertEqual(worker.recognize(disconnected, spec)["value"], 0.0)
+
     def test_color_calibration_samples_dominant_and_center(self):
         image = Image.new("RGB", (10, 10), (30, 40, 50))
         image.putpixel((5,5),(100,110,120))

@@ -9,7 +9,8 @@ import { variableOptions } from "./Fields";
 import { Apis } from "./Apis";
 import { Sequences } from "./Sequences";
 import { missing, TEMPLATES, type Template } from "./templates";
-import { Select, Switch } from "./ui";
+import { Modal, Select, Switch } from "./ui";
+import { VisionAutomationContent } from "./Vision";
 
 type Kind = "time" | "interval" | "when" | "change" | "timer" | "start" | "vision";
 type Trigger = { kind: Kind; monitor?: number; aspect?: string; hz?: number; spec?: { kind?: string };
@@ -257,8 +258,8 @@ function Flow({ a, run, last, onChange, onRemove, onDuplicate, onRan }: {
   );
 }
 
-function AutomationsTab({ activity, reload, pick, setPick, onTemplates }: {
-  activity: Activity; reload: () => void; pick?: string; setPick: (id?: string) => void; onTemplates: () => void;
+function AutomationsTab({ activity, reload, pick, setPick, onTemplates, onVision }: {
+  activity: Activity; reload: () => void; pick?: string; setPick: (id?: string) => void; onTemplates: () => void; onVision: () => void;
 }) {
   const items = list();
   const selected = items.find((a) => a.id === pick) ?? items[0];
@@ -271,10 +272,14 @@ function AutomationsTab({ activity, reload, pick, setPick, onTemplates }: {
     save([...items, a]);
     setPick(a.id);
   };
+  const addVision = (variant: string) => <button type="button" class={variant} onClick={onVision}>
+    <Icon name="eye" size={16} />{t("vision.open_automation_wizard")}
+  </button>;
   if (!selected) {
     return (
       <Empty icon="bolt" title={t("logic.no_automations")} text={t("automate.automations_intro")}>
         <button type="button" class="btn primary" onClick={() => add()}><Icon name="plus" size={14} />{t("logic.create_an_automation")}</button>
+        {addVision("btn")}
         <button type="button" class="btn" onClick={onTemplates}><Icon name="sparkle" size={14} />{t("automate.start_from_a_template")}</button>
       </Empty>
     );
@@ -302,6 +307,7 @@ function AutomationsTab({ activity, reload, pick, setPick, onTemplates }: {
           })}
         </ul>
         <button type="button" class="btn dashed" onClick={() => add()}><Icon name="plus" size={14} />{t("logic.new_automation")}</button>
+        {addVision("btn ghost")}
         <button type="button" class="btn ghost" onClick={onTemplates}><Icon name="sparkle" size={14} />{t("automate.start_from_a_template")}</button>
       </div>
       <Flow key={selected.id} a={selected} run={activity.running.includes(selected.id)} last={lastOf(selected.id)} onChange={replace} onRan={reload}
@@ -383,19 +389,10 @@ function ActivityTab({ activity, onOpen }: { activity: Activity; onOpen: (id: st
   );
 }
 
-let visionPick: string | undefined;
-export function openAutomation(id: string) {
-  visionPick = id;
-  dialog.value = "automations";
-}
-
 export function AutomationStudio({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<Tab>("automations");
-  const [pick, setPick] = useState<string | undefined>(() => {
-    const id = visionPick;
-    visionPick = undefined;
-    return id;
-  });
+  const [pick, setPick] = useState<string>();
+  const [visionOpen, setVisionOpen] = useState(false);
   const { activity, reload } = useActivity();
   useEffect(() => {
     history.replaceState(null, "", "#automations");
@@ -445,12 +442,21 @@ export function AutomationStudio({ onClose }: { onClose: () => void }) {
         <p class="studio-note"><Icon name="cpu" size={14} />{t("automate.runs_in_the_background")}</p>
       </nav>
       <main class="studio-main">
-        {tab === "automations" && <AutomationsTab activity={activity} reload={reload} pick={pick} setPick={setPick} onTemplates={() => go("templates")} />}
+        {tab === "automations" && <AutomationsTab activity={activity} reload={reload} pick={pick} setPick={setPick} onTemplates={() => go("templates")} onVision={() => setVisionOpen(true)} />}
         {tab === "sequences" && <Sequences pick={pick} setPick={setPick} onTemplates={() => go("templates")} />}
         {tab === "apis" && <Apis pick={pick} setPick={setPick} />}
         {tab === "templates" && <Templates onUse={use} />}
         {tab === "activity" && <ActivityTab activity={activity} onOpen={(id) => go("automations", id)} />}
       </main>
+      {visionOpen && <Modal wide title={t("vision.automation_wizard_title")} onClose={() => setVisionOpen(false)}>
+        <div class="vision-automation-modal">
+          <VisionAutomationContent onCreated={(id) => {
+            setVisionOpen(false);
+            go("automations", id);
+            say(t("vision.automation_created"));
+          }} />
+        </div>
+      </Modal>}
       <div class={`toast${toast.value ? " show" : ""}`} role="status">{toast.value}</div>
     </div>
   );

@@ -14,6 +14,15 @@ NO_STORE = {"Cache-Control": "no-store"}
 CALIBRATION = {"sample", "color", "gauge", "ocr", "digits"}
 
 
+class PreviewState:
+    def __init__(self):
+        self.busy = False
+        self.last = float("-inf")
+
+
+PREVIEW_STATE = web.AppKey("vision_preview", PreviewState)
+
+
 @routes.get("/api/admin/vision/ocr")
 async def ocr_status(req):
     install = req.app["ocr_install"]
@@ -70,10 +79,11 @@ async def preview(req):
     except (ValueError, KeyError, TypeError):
         return web.json_response({"error": "invalid_monitor"}, status=400, headers=NO_STORE)
     now = asyncio.get_running_loop().time()
-    if req.app.get("vision_preview_busy") or now - req.app.get("vision_preview_at", -10) < 1:
+    state = req.app[PREVIEW_STATE]
+    if state.busy or now - state.last < 1:
         return web.json_response({"error": "preview_busy"}, status=429, headers=NO_STORE)
-    req.app["vision_preview_busy"] = True
-    req.app["vision_preview_at"] = now
+    state.busy = True
+    state.last = now
     task = asyncio.create_task(asyncio.to_thread(image_preview, monitor))
     try:
         return web.json_response(await asyncio.shield(task), headers=NO_STORE)
@@ -84,7 +94,7 @@ async def preview(req):
         return web.json_response({"error": "capture_unavailable", "message": str(exc)},
                                  status=422, headers=NO_STORE)
     finally:
-        req.app["vision_preview_busy"] = False
+        state.busy = False
 
 
 @routes.post("/api/admin/vision/calibrate")

@@ -50,9 +50,14 @@ def _gauge(mask, spec, fraction):
     if direction in ("right-to-left", "bottom-to-top"):
         axis = axis[::-1]
     cutoff = math.ceil(spec["coverage"] * 255)
-    # Only the contiguous fill starting at the configured origin is counted.
-    amount = next((idx for idx, value in enumerate(axis) if value < cutoff), length)
-    return {"value": round(100 * amount / length, 1), "confidence": fraction}
+    # Permit the thin border left by a hand-drawn crop, not an isolated colored
+    # patch later in the track. The tolerance is bounded at three pixels.
+    padding = min(3, length // 50)
+    start = next((idx for idx in range(padding + 1) if axis[idx] >= cutoff), None)
+    if start is None:
+        return {"value": 0.0, "confidence": fraction}
+    end = next((idx for idx in range(start, length) if axis[idx] < cutoff), length)
+    return {"value": round(100 * (end - start) / (length - start), 1), "confidence": fraction}
 
 
 def _template(path):

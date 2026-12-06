@@ -97,7 +97,9 @@ def build(output, *, tag=None):
     output.mkdir(parents=True, exist_ok=True)
     archive = output / f"{base}.zip"
     with tempfile.TemporaryDirectory(prefix="dashhub-ocr-build-") as temp:
-        tmp = Path(temp)
+        # Compare members and their targets against a canonical root. Native
+        # temp paths may use an alias (Windows 8.3 names or macOS /var).
+        tmp = Path(temp).resolve()
         subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
                         "--distpath", str(tmp / "dist"), "--workpath", str(tmp / "build"),
                         str(HERE / "dashhub-ocr.spec")], cwd=HERE, check=True)

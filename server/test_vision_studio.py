@@ -95,6 +95,7 @@ class StudioTest(unittest.IsolatedAsyncioTestCase):
     async def test_preview_explicit_uncached_and_limited_ocr_pack_error(self):
         app = web.Application()
         app["host"] = self.host
+        app[routes.PREVIEW_STATE] = routes.PreviewState()
         async def read(*args, **kw):
             raise OCRPackRequired()
         self.host.vision = SimpleNamespace(read=read)

@@ -328,6 +328,7 @@ async def _lifecycle(app):
 
 def make_app(settings, managed=False):
     from .vision_packs import OCRInstall
+    from .routes.vision import PREVIEW_STATE, PreviewState
 
     ICONS.mkdir(parents=True, exist_ok=True)
     settings["hub_url"] = f"http://{settings['pc_ip']}:{settings['port']}/"
@@ -339,6 +340,7 @@ def make_app(settings, managed=False):
     app["managed"] = managed
     app["host"] = Host(settings)
     app["ocr_install"] = OCRInstall(app["host"].data)
+    app[PREVIEW_STATE] = PreviewState()
 
     app["updates"] = Updates(managed, lambda version: app["host"].notify(
         "DashHub", i18n.t("core.dashhub_version_is_ready", version=version), i18n.t("core.restart_dashhub_to_install_it")))

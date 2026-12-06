@@ -98,8 +98,8 @@ per extension, up to 20 Hz. Use small regions and a low rate for slow-changing s
 - \`gauge\`: \`rgb\`, \`tolerance\`, \`coverage\` (default 0.5), and \`direction\`:
   \`left-to-right\` (default), \`right-to-left\`, \`top-to-bottom\` or \`bottom-to-top\`.
   Value is the fill percentage from the chosen edge: each successive line must
-  have enough pixels matching the fill color. A disjoint patch after a gap does
-  not count as fill. Confidence is the matching fraction over the whole region.
+  have enough pixels matching the fill color. A thin border at the start (at
+  most three pixels) is tolerated; a distant patch does not count as fill. Confidence is the matching fraction over the whole region.
 - \`sample\`: approximate dominant RGB (a bounded color sampling), its fraction,
   and exact center RGB in \`center\`. The local Settings → Vision probe can build
   a region spec without returning a screenshot.
@@ -163,8 +163,12 @@ Display changes are checked in both capture workers.
 
 ### Automations from a Vision reading
 
-Open **Settings → Vision**, preview the screen, draw a rectangle, choose a
-recognition mode and test it. Choose a condition and an action; DashHub saves
+To collect coordinates for an extension, open **Settings → Vision**. Draw and
+test one or more zones on the same display, then copy or download the JSON.
+
+To turn a reading into an action, open **Automations → New Vision automation**.
+Preview the screen, choose and test a region, then continue to the condition
+and action. DashHub saves
 the automation paused so you can review it in **Automations** before enabling.
 While enabled it samples at 1–5 Hz. The condition must rise after a baseline and
 be confirmed twice. It does not fire at launch just because the first value

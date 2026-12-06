@@ -170,14 +170,8 @@ function OcrPack({ onStatus }: { onStatus: (value: Pack) => void }) {
   const version = pack?.version;
   const target = [pack?.platform, pack?.arch].filter(Boolean).join(" / ");
   return (
-    <section class="vision-section" aria-labelledby="ocr-pack-title">
-      <div class="vision-heading">
-        <Icon name="download" size={20} />
-        <div>
-          <h4 id="ocr-pack-title" tabIndex={-1}>{t("vision.pack")}</h4>
-          <p class="hint">{t("vision.pack_hint")}</p>
-        </div>
-      </div>
+    <div class="vision-pack-content">
+      <p class="hint">{t("vision.pack_hint")}</p>
       <div class="vision-status" role="status">
         <span>{t(STATUS_LABELS[key])}</span>
         {version && <span class="hint">{t("vision.pack_version", { version })}{target ? " · " + target : ""}</span>}
@@ -201,7 +195,7 @@ function OcrPack({ onStatus }: { onStatus: (value: Pack) => void }) {
           <Icon name="download" size={16} />{t(installRetry ? "vision.retry_install" : "vision.install", { size: bytes(pack.size!) })}
         </button>}
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -249,15 +243,25 @@ function sameAspect(actual: string, expected: string) {
   return height > 0 && targetWidth > 0 && Math.abs(width * targetHeight - height * targetWidth) / (height * targetWidth) <= .002;
 }
 
-function Calibration({ pack, plugin }: { pack: Pack | null; plugin?: string }) {
+function Calibration({ pack, plugin, onShowPack, onAutomate }: {
+  pack: Pack | null;
+  plugin?: string;
+  onShowPack?: () => void;
+  onAutomate?: (id: string) => void;
+}) {
   const titleId = useId();
+  const actionTitleId = useId();
   const modeId = useId();
   const directionId = useId();
   const slotId = useId();
   const aspectId = useId();
   const [monitor, setMonitor] = useState(1);
   const [area, setArea] = useState<Area>(DEFAULT_AREA);
-  const [mode, setMode] = useState<Mode>("sample");
+  const [mode, setMode] = useState<Mode>(onAutomate ? "color" : "sample");
+  const [step, setStep] = useState<"region" | "action">("region");
+  const [visitedNextStep, setVisitedNextStep] = useState(false);
+  const regionTitle = useRef<HTMLHeadingElement>(null);
+  const actionTitle = useRef<HTMLHeadingElement>(null);
   const [direction, setDirection] = useState<Direction>("left-to-right");
   const [color, setColor] = useState("#ff0000");
   const [tolerance, setTolerance] = useState(20);
@@ -288,10 +292,15 @@ function Calibration({ pack, plugin }: { pack: Pack | null; plugin?: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [exportName, setExportName] = useState("");
+  const [exportZones, setExportZones] = useState<{ monitor: number; aspect?: string; regions: Record<string, Record<string, unknown>> } | null>(null);
   const anchor = useRef<Point | null>(null);
   useEffect(() => () => {
     if (captureTimer.current !== null) window.clearTimeout(captureTimer.current);
   }, []);
+  useEffect(() => {
+    if (visitedNextStep) (step === "region" ? regionTitle : actionTitle).current?.focus();
+  }, [step, visitedNextStep]);
   const profileUrl = plugin ? PROFILES + "/" + encodeURIComponent(plugin) : "";
   const available = Array.from(new Set([...(profile?.available_aspects ?? []), aspect, displayAspect]
     .filter((value): value is string => !!value)));
@@ -425,20 +434,80 @@ function Calibration({ pack, plugin }: { pack: Pack | null; plugin?: string }) {
 
   const useColor = (value: RGB) => { setColor(hex(value)); setMode("color"); resetResult(); };
   const display = (value: number) => t("vision.percent", { value: percentFormat(value) });
-  const preset = JSON.stringify({ monitor, regions: { region1: config } }, null, 2);
+  const regionName = exportName.trim();
+  const aspectForExport = exportZones ? exportZones.aspect : displayAspect || undefined;
+  const exportSpec = aspectForExport ? { ...config, expected_aspect: aspectForExport } : config;
+  const exportDocument = exportZones ?? {
+    monitor, ...(aspectForExport ? { aspect: aspectForExport } : {}), regions: { region1: exportSpec },
+  };
+  const preset = JSON.stringify(exportDocument, null, 2);
+  const exportNames = Object.keys(exportZones?.regions ?? {});
+  const exportMismatch = !!exportZones && (exportZones.monitor !== monitor ||
+    !!(exportZones.aspect && displayAspect && !sameAspect(exportZones.aspect, displayAspect)));
+  const exportNameOk = !regionName || /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(regionName) && !exportNames.includes(regionName);
   const sampleColors = Array.isArray(reading?.value) ? reading.value : null;
   const valid = stateOk && (plugin ? !!declared && !aspectMismatch : modeOk);
   const locked = busy || previewBusy || profileBusy || queued !== null;
-
-  return (
-    <section class="vision-section" aria-labelledby={titleId}>
-      <div class="vision-heading">
-        <Icon name="settings" size={20} />
+  const canAddExport = valid && !exportMismatch && exportNames.length < 8 && exportNameOk;
+  const addExport = () => {
+    if (!canAddExport) return;
+    let index = 1;
+    while (exportNames.includes("region" + index)) index++;
+    setExportZones({ monitor, aspect: aspectForExport,
+      regions: { ...exportZones?.regions, [regionName || "region" + index]: exportSpec } });
+    setExportName("");
+    setCopied(false);
+  };
+  const removeExport = (name: string) => {
+    if (!exportZones) return;
+    const regions = { ...exportZones.regions };
+    delete regions[name];
+    setExportZones(Object.keys(regions).length ? { ...exportZones, regions } : null);
+    setCopied(false);
+  };
+  const downloadExport = () => {
+    const url = URL.createObjectURL(new Blob([preset + "\n"], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "dashhub-vision-zones.json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const automationReady = valid && !!displayAspect && reading !== null && reading.value !== null && (!wantsOcr || ocrReady);
+  return <>
+    {onAutomate && visitedNextStep && mode !== "sample" && (
+    <section class="vision-section vision-step" aria-labelledby={actionTitleId}
+      style={step === "region" ? { display: "none" } : undefined}>
+      <div class="vision-step-header">
+        <h4 ref={actionTitle} id={actionTitleId} tabIndex={-1}>{t("vision.automation_step_action")}</h4>
+        <span class="hint">{t("vision.automation_step_progress", { current: 2 })}</span>
+      </div>
+      <p class="hint">{t("vision.automation_region_ready", { mode: t(MODE_LABELS[mode]), monitor, aspect: displayAspect })}</p>
+      <div class="vision-actions">
+        <button type="button" class="btn" onClick={() => setStep("region")}>
+          <Icon name="chevron-left" size={16} />{t("vision.automation_back_region")}
+        </button>
+      </div>
+      <VisionAutomation key={mode} mode={mode} monitor={monitor} spec={config} aspect={displayAspect}
+        ready={automationReady} onCreated={onAutomate} />
+    </section>
+    )}
+    <section class={"vision-section" + (onAutomate ? " vision-step" : "")} aria-labelledby={titleId}
+      style={step === "action" ? { display: "none" } : undefined}>
+      {onAutomate ? <>
+        <div class="vision-step-header">
+          <h4 ref={regionTitle} id={titleId} tabIndex={-1}>{t("vision.automation_step_region")}</h4>
+          <span class="hint">{t("vision.automation_step_progress", { current: 1 })}</span>
+        </div>
+        <p class="hint">{t("vision.automation_test_before_next")}</p>
+      </> : <div class="vision-heading">
         <div>
           <h4 id={titleId}>{t(plugin ? "vision.profile_title" : "vision.calibration")}</h4>
           <p class="hint">{t(plugin ? "vision.profile_hint" : "vision.calibration_hint")}</p>
         </div>
-      </div>
+      </div>}
       {plugin && <>
         <div class="vision-grid">
           <div class="field">
@@ -464,14 +533,10 @@ function Calibration({ pack, plugin }: { pack: Pack | null; plugin?: string }) {
         {aspectMismatch && <p class="hint warn" role="status">{t("vision.profile_aspect_mismatch", { aspect, actual: displayAspect })}</p>}
         {profileError && <p class="hint warn" role="alert">{profileError}</p>}
       </>}
-      <div class="vision-actions vision-capture-options">
-        <label><input type="checkbox" checked={captureDelay} disabled={locked}
-          onChange={(e) => setCaptureDelay(e.currentTarget.checked)} />{t("vision.capture_delay")}</label>
-        {queued && <>
-          <span class="hint" role="status">{t(queued === "preview" ? "vision.preview_delayed" : "vision.measure_delayed")}</span>
-          <button type="button" class="btn" onClick={cancelCapture}>{t("access.cancel")}</button>
-        </>}
-      </div>
+      {queued && <div class="vision-actions vision-capture-options">
+        <span class="hint" role="status">{t(queued === "preview" ? "vision.preview_delayed" : "vision.measure_delayed")}</span>
+        <button type="button" class="btn" onClick={cancelCapture}>{t("access.cancel")}</button>
+      </div>}
       <fieldset class="vision-fields" disabled={locked}>
         <div class="vision-grid">
           <label class="field"><span class="label">{t("vision.monitor")}</span>
@@ -480,21 +545,24 @@ function Calibration({ pack, plugin }: { pack: Pack | null; plugin?: string }) {
           </label>
           {!plugin ? <div class="field">
             <label class="label" for={modeId}>{t("vision.mode")}</label>
-            <Select id={modeId} value={mode} options={MODES.map((kind) => ({ value: kind, label: t(MODE_LABELS[kind]) }))}
+            <Select id={modeId} value={mode} options={MODES.filter((kind) => !onAutomate || kind !== "sample").map((kind) => ({ value: kind, label: t(MODE_LABELS[kind]) }))}
               onChange={(value) => { setMode(value as Mode); resetResult(); }} />
           </div> : declared ? <div class="vision-read-mode">
             <span class="label">{t("vision.mode")}</span>
             <span>{t(MODE_LABELS[declared.kind])}</span>
           </div> : null}
         </div>
-        <div class="vision-actions">
-          <button type="button" class="btn" disabled={!(Number.isInteger(monitor) && monitor >= 1 && monitor <= 32) || previewBusy}
+        <div class="vision-actions vision-capture-options">
+          <button type="button" class={onAutomate && !displayAspect ? "btn primary" : "btn"}
+            disabled={!(Number.isInteger(monitor) && monitor >= 1 && monitor <= 32) || previewBusy}
             onClick={() => capture("preview")}>
             <Icon name="monitor" size={16} />{t(previewBusy ? "vision.preview_capturing" : preview ? "vision.preview_refresh" : "vision.preview_take")}
           </button>
           {preview && <button type="button" class="btn" onClick={() => { setPreview(null); setPreviewError(""); }}>
             {t("vision.preview_hide")}
           </button>}
+          <label><input type="checkbox" checked={captureDelay} disabled={locked}
+            onChange={(e) => setCaptureDelay(e.currentTarget.checked)} />{t("vision.capture_delay")}</label>
         </div>
         <p class="hint">{t("vision.preview_privacy")}</p>
         {previewError && <p class="hint warn" role="alert">{previewError}</p>}
@@ -512,7 +580,9 @@ function Calibration({ pack, plugin }: { pack: Pack | null; plugin?: string }) {
           {validArea(area) && <span class="vision-selection" style={{ left: area[0] * 100 + "%", top: area[1] * 100 + "%", width: area[2] * 100 + "%", height: area[3] * 100 + "%" }} />}
         </div>
         <p class="hint">{t(preview ? "vision.preview_selection" : "vision.map_hint")}</p>
-        <div class="vision-grid vision-coordinates">
+        <details class="vision-preset vision-adjust">
+          <summary>{t("vision.adjust_region")}</summary>
+          <div class="vision-grid vision-coordinates">
           {AXES.map((axis, i) => <label class="field" key={axis}><span class="label">{t(AXIS_LABELS[axis])}</span>
             <input type="number" min={0} max={100} step={.1} value={Math.round(area[i] * 1000) / 10}
               onInput={(e) => {
@@ -521,7 +591,8 @@ function Calibration({ pack, plugin }: { pack: Pack | null; plugin?: string }) {
                 setArea(next); resetResult();
               }} />
           </label>)}
-        </div>
+          </div>
+        </details>
         {!stateOk && <p class="hint warn">{t("vision.invalid_region")}</p>}
         {!plugin && wantsColor && <div class="vision-grid">
           <label class="field"><span class="label">{t("vision.target_color")}</span>
@@ -557,15 +628,17 @@ function Calibration({ pack, plugin }: { pack: Pack | null; plugin?: string }) {
             </label>
           </div>}
           <p class="hint">{t(ocrReady ? "vision.ocr_region_tip" : "vision.ocr_need_pack")}</p>
-          {!ocrReady && !plugin && <div class="vision-actions">
-            <button type="button" class="btn" onClick={() => document.getElementById("ocr-pack-title")?.focus()}>
+          {!ocrReady && onShowPack && <div class="vision-actions">
+            <button type="button" class="btn" onClick={onShowPack}>
               {t("vision.open_pack_settings")}
             </button>
           </div>}
         </>}
       </fieldset>
       <div class="vision-actions">
-        <button type="button" class={plugin ? "btn" : "btn primary"} disabled={!valid || locked || wantsOcr && !ocrReady} onClick={() => capture("measure")}>
+        <button type="button" class={plugin || onAutomate && (!displayAspect || automationReady) ? "btn" : "btn primary"}
+          disabled={!valid || locked || wantsOcr && !ocrReady || !!onAutomate && !displayAspect}
+          onClick={() => capture("measure")}>
           <Icon name="play" size={16} />{t(busy ? "vision.measuring" : "vision.measure")}
         </button>
         {plugin && <button type="button" class="btn primary" disabled={!valid || locked} onClick={() => void saveZone()}>
@@ -596,27 +669,75 @@ function Calibration({ pack, plugin }: { pack: Pack | null; plugin?: string }) {
           <span>{t("vision.template_match", { percent: display(reading.confidence * 100) })}</span>
         ) : <span>{t(reading.value ? "vision.match" : "vision.no_match", { percent: display(reading.confidence * 100) })}</span>}
       </div>}
-      {!plugin && mode !== "sample" && <details class="vision-workflow">
-        <summary>{t("vision.automation")}</summary>
-        <VisionAutomation key={mode} mode={mode} monitor={monitor} spec={config} aspect={displayAspect || undefined}
-          ready={valid && (!wantsOcr || ocrReady)} />
-      </details>}
-      {!plugin && valid && <details class="vision-preset">
-        <summary>{t("vision.region_config")}</summary>
-        <textarea readOnly value={preset} rows={6} aria-label={t("vision.region_config")} class="api-code" onFocus={(e) => e.currentTarget.select()} />
-        <button type="button" class="btn" onClick={() => {
-          void navigator.clipboard?.writeText(preset).then(() => setCopied(true), () => setCopied(false));
-        }} disabled={!navigator.clipboard}>
-          <Icon name={copied ? "check" : "copy"} size={16} />{t(copied ? "access.copied" : "access.copy")}
+      {onAutomate && <div class="vision-actions vision-step-actions">
+        <button type="button" class="btn primary" disabled={!automationReady || locked} onClick={() => {
+          setVisitedNextStep(true);
+          setStep("action");
+        }}>
+          {t("vision.automation_next_action")}<Icon name="chevron-right" size={16} />
         </button>
+      </div>}
+      {!onAutomate && !plugin && (valid || !!exportZones) && <details class="vision-preset vision-export">
+        <summary>{t("vision.region_config")}</summary>
+        <div class="vision-export-add">
+          <label class="field"><span class="label">{t("vision.export_name")}</span>
+            <input maxLength={64} value={exportName} disabled={exportMismatch || exportNames.length >= 8}
+              onInput={(e) => setExportName(e.currentTarget.value)}
+              aria-invalid={!exportNameOk} />
+          </label>
+          <button type="button" class="btn" disabled={!canAddExport} onClick={addExport}>
+            <Icon name="plus" size={16} />{t("vision.export_add")}
+          </button>
+          {exportZones && <span class="hint" role="status">{t("vision.export_count", { count: exportNames.length, monitor: exportZones.monitor })}</span>}
+        </div>
+        {exportMismatch && <p class="hint">{t("vision.export_monitor_rule")}</p>}
+        {!exportNameOk && <p class="hint warn" role="status">{t("vision.export_name_invalid")}</p>}
+        {exportNames.length > 0 && <div class="vision-actions">
+          {exportNames.map((name) => <button key={name} type="button" class="btn" onClick={() => removeExport(name)}
+            aria-label={t("vision.export_remove", { name })} title={t("vision.export_remove", { name })}>
+            <span>{name}</span><Icon name="x" size={14} />
+          </button>)}
+        </div>}
+        <textarea readOnly value={preset} rows={6} aria-label={t("vision.region_config")} class="api-code" onFocus={(e) => e.currentTarget.select()} />
+        <div class="vision-actions">
+          <button type="button" class="btn" onClick={() => {
+            void navigator.clipboard?.writeText(preset).then(() => setCopied(true), () => setCopied(false));
+          }} disabled={!navigator.clipboard}>
+            <Icon name={copied ? "check" : "copy"} size={16} />{t(copied ? "access.copied" : "vision.export_copy")}
+          </button>
+          <button type="button" class="btn" onClick={downloadExport}>
+            <Icon name="download" size={16} />{t("vision.export_download")}
+          </button>
+        </div>
       </details>}
     </section>
-  );
+  </>;
+}
+
+function VisionSurface({ onCreated }: { onCreated?: (id: string) => void }) {
+  const [pack, setPack] = useState<Pack | null>(null);
+  const packDetails = useRef<HTMLDetailsElement>(null);
+  const revealPack = () => {
+    const details = packDetails.current;
+    if (!details) return;
+    details.open = true;
+    details.querySelector("summary")?.focus();
+  };
+  return <div class={"vision" + (onCreated ? " vision-automation-wizard" : "")}>
+    <Calibration pack={pack} onShowPack={revealPack} onAutomate={onCreated} />
+    <details class="vision-workflow vision-pack" ref={packDetails}>
+      <summary>{t("vision.pack")}</summary>
+      <OcrPack onStatus={setPack} />
+    </details>
+  </div>;
 }
 
 export function Vision() {
-  const [pack, setPack] = useState<Pack | null>(null);
-  return <div class="vision"><Calibration pack={pack} /><OcrPack onStatus={setPack} /></div>;
+  return <VisionSurface />;
+}
+
+export function VisionAutomationContent({ onCreated }: { onCreated: (id: string) => void }) {
+  return <VisionSurface onCreated={onCreated} />;
 }
 
 export function ExtensionVision({ plugin }: { plugin: string }) {
