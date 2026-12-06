@@ -57,7 +57,8 @@
 	gap: 2px;
 }
 
-.top-nav a {
+.top-nav a,
+.top-menu summary {
 	position: relative;
 	display: inline-flex;
 	align-items: center;
@@ -75,14 +76,84 @@
 		background-color 180ms var(--arrive);
 }
 
-.top-nav a:hover {
+.top-nav a:hover,
+.top-menu summary:hover,
+.top-menu[open] summary {
 	color: var(--text);
 	background: var(--tile);
 }
 
-.top-nav a[aria-current="page"] {
+.top-nav a[aria-current="page"],
+.top-menu summary[aria-current="page"] {
 	color: var(--on-accent);
 	background: color-mix(in oklab, var(--accent) 55%, transparent);
+}
+
+.top-menu {
+	position: relative;
+}
+
+.top-menu summary {
+	gap: 8px;
+	padding-right: 10px;
+	list-style: none;
+	cursor: pointer;
+	user-select: none;
+}
+
+.top-menu summary::-webkit-details-marker {
+	display: none;
+}
+
+.top-menu summary .icon:last-child {
+	margin-left: -4px;
+	transition: rotate 180ms var(--arrive);
+}
+
+.top-menu[open] summary .icon:last-child {
+	rotate: 180deg;
+}
+
+.top-menu-list {
+	position: absolute;
+	top: calc(100% + 8px);
+	left: 0;
+	z-index: 1;
+	display: grid;
+	gap: 2px;
+	min-width: 220px;
+	padding: 6px;
+	border-radius: 18px;
+	background: var(--raise);
+	box-shadow: var(--lift);
+}
+
+.top-menu-list a {
+	justify-content: flex-start;
+	width: 100%;
+	border-radius: 12px;
+	color: var(--text);
+}
+
+.top-menu-list a:hover {
+	background: color-mix(in oklab, var(--line) 70%, transparent);
+}
+
+.top-menu-list a[aria-current="page"] {
+	color: var(--on-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.top-menu[open] .top-menu-list {
+		animation: top-menu-in 180ms var(--arrive);
+	}
+}
+
+@keyframes top-menu-in {
+	from {
+		opacity: 0;
+		translate: 0 -6px;
+	}
 }
 
 .top-search {
@@ -216,8 +287,21 @@
 	border-radius: 999px;
 }
 
+/* Between the wrapped phone layout and a wide screen the bar is short on room: it gives up side padding and the link icons before the search. */
+@media (max-width: 1280px) {
+	.top-in {
+		padding: 0 clamp(20px, 3vw, 40px);
+	}
+
+	.top-nav > a .icon,
+	.top-menu summary .icon:first-child {
+		display: none;
+	}
+}
+
 @media (max-width: 1040px) {
-	.top-nav a {
+	.top-nav > a,
+	.top-menu summary {
 		padding: 0 10px;
 	}
 
@@ -269,18 +353,23 @@
 	}
 }
 
+@media (max-width: 1000px) {
+	.top-menu-list {
+		left: auto;
+		right: 0;
+	}
+}
+
 @media (max-width: 520px) {
-	.top-nav a {
-		padding: 0 10px;
+	.top-nav > a,
+	.top-menu summary {
+		padding: 0 8px;
 		font-size: 14px;
 	}
 
-	.top-nav .icon {
-		display: none;
-	}
-
-	.top-account .icon-link:first-child {
-		display: none;
+	.top-menu summary {
+		gap: 4px;
+		padding-right: 6px;
 	}
 }
 

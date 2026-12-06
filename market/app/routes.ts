@@ -55,6 +55,7 @@ export default [
 		route("comments", "routes/admin/comments.tsx"),
 		route("activity", "routes/admin/activity.tsx"),
 		route("changelogs", "routes/admin/changelogs.tsx"),
+		route("reddit", "routes/admin/reddit.tsx"),
 		route("webhooks", "routes/admin/webhooks.tsx"),
 	]),
 

@@ -52,8 +52,9 @@ export default function Admin({ loaderData: d }: Route.ComponentProps) {
 					{item("/admin/activity", "time", "Activity log")}
 					{d.owner && (
 						<>
-							<span className="group">Discord</span>
+							<span className="group">Announcements</span>
 							{item("/admin/changelogs", "megaphone", "Changelogs")}
+							{item("/admin/reddit", "reddit", "Reddit post")}
 							{item("/admin/webhooks", "discord", "Webhooks")}
 						</>
 					)}

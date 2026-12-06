@@ -2,6 +2,7 @@ import type { MetaDescriptor } from "react-router";
 
 export const SITE = "DashHub";
 export const DISCORD = "https://discord.gg/M5Wr5Np6JK";
+export { SUBREDDIT as REDDIT } from "../server/reddit";
 
 type Seo = { title: string; description: string; origin: string; path: string; image?: string; noindex?: boolean; type?: string; jsonLd?: object | object[] };
 

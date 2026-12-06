@@ -1,5 +1,5 @@
-import { DISCORD } from "./seo";
-import { useEffect } from "react";
+import { DISCORD, REDDIT } from "./seo";
+import { useEffect, useRef } from "react";
 import { Form, Link, Links, Meta, NavLink, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse, useLocation, useRouteLoaderData } from "react-router";
 import { getUser } from "../server/auth";
 import { dashhub } from "../server/dashhub";
@@ -88,10 +88,6 @@ function Header() {
 						<Icon name="dashboard" size={18} />
 						Profiles
 					</NavLink>
-					<NavLink to="/publishing">
-						<Icon name="rocket" size={18} />
-						Publish
-					</NavLink>
 					<a href="/demo/editor.html">
 						<Icon name="play" size={18} />
 						Try it
@@ -100,6 +96,7 @@ function Header() {
 						<Icon name="book" size={18} />
 						Docs
 					</NavLink>
+					<Community at={pathname} />
 				</nav>
 				<Form method="get" action="/extensions" role="search" className="top-search" key={q}>
 					<Icon name="search" size={18} />
@@ -109,12 +106,6 @@ function Header() {
 					<input id="top-q" type="search" name="q" defaultValue={q} placeholder="Search the store" autoComplete="off" />
 				</Form>
 				<div className="top-account">
-					<a className="icon-link" href={DISCORD} aria-label="DashHub on Discord">
-						<Icon name="discord" />
-					</a>
-					<a className="icon-link" href="https://github.com/alexistb2904/DashHub" aria-label="DashHub on GitHub">
-						<Icon name="github" />
-					</a>
 					{user && (user.role === "admin" || user.role === "moderator") && (
 						<NavLink className="icon-link" to="/admin" aria-label="Admin">
 							<Icon name="shield" />
@@ -136,6 +127,50 @@ function Header() {
 				</div>
 			</div>
 		</header>
+	);
+}
+
+/** Publishing and the places people talk about DashHub, behind one entry of the top bar. */
+function Community({ at }: { at: string }) {
+	const menu = useRef<HTMLDetailsElement>(null);
+	useEffect(() => {
+		const close = (e: Event) => {
+			if (e.type === "keydown" ? (e as KeyboardEvent).key === "Escape" : !menu.current?.contains(e.target as Node)) menu.current?.removeAttribute("open");
+		};
+		document.addEventListener("pointerdown", close);
+		document.addEventListener("keydown", close);
+		return () => {
+			document.removeEventListener("pointerdown", close);
+			document.removeEventListener("keydown", close);
+		};
+	}, []);
+	useEffect(() => menu.current?.removeAttribute("open"), [at]);
+	return (
+		<details className="top-menu" ref={menu}>
+			<summary aria-current={at === "/publishing" ? "page" : undefined}>
+				<Icon name="team" size={18} />
+				Community
+				<Icon name="chevron" size={16} />
+			</summary>
+			<div className="top-menu-list">
+				<NavLink to="/publishing">
+					<Icon name="rocket" size={18} />
+					Publish an extension
+				</NavLink>
+				<a href={DISCORD}>
+					<Icon name="discord" size={18} />
+					Discord
+				</a>
+				<a href={REDDIT}>
+					<Icon name="reddit" size={18} />
+					Reddit
+				</a>
+				<a href="https://github.com/alexistb2904/DashHub">
+					<Icon name="github" size={18} />
+					GitHub
+				</a>
+			</div>
+		</details>
 	);
 }
 
@@ -182,6 +217,7 @@ function Footer() {
 					<Link to="/docs">Docs</Link>
 					<Link to="/docs/faq">FAQ</Link>
 					<a href={DISCORD}>Discord server</a>
+					<a href={REDDIT}>Reddit community</a>
 				</nav>
 				<nav aria-label="Legal">
 					<h2>Legal</h2>
