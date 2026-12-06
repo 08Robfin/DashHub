@@ -86,6 +86,18 @@ def test_apps():
     with mock.patch.object(macos, "_script") as script:
         macos.set_volume(5)
         script.assert_called_once_with("set volume output volume 100")
+    with mock.patch.object(macos, "_script", return_value="missing value|missing value|20"):
+        assert macos.volume_state() == (None, None, 0.2)
+        try:
+            macos._master_volume()
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Unsupported hardware must not report a fake volume")
+    with mock.patch.object(macos, "volume_state", side_effect=[(0.5, False, 0.4), (0.5, False, 0.0), (0.5, False, 0.0), (0.5, False, 0.4)]), mock.patch.object(macos, "_script") as script:
+        assert macos._master_volume(mute=True, microphone=True) == (0.0, True)
+        assert macos._master_volume(mute=False, microphone=True) == (0.4, False)
+        assert script.call_args_list == [mock.call("set volume input volume 0"), mock.call("set volume input volume 40")]
 
 
 def test_clipboard():
