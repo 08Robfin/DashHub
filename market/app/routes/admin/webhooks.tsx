@@ -1,20 +1,13 @@
 import { desc, eq } from "drizzle-orm";
 import { data, useFetcher } from "react-router";
-import { requireAdmin } from "../../../server/auth";
 import { db, extensions, packs } from "../../../server/db";
 import { HOOKS, type Hook } from "../../webhooks";
-import { announceExtension, announcePack, dashhubReleases, getHooks, isOwner, sendChangelog, setHook, validWebhook } from "../../../server/webhooks";
+import { announceExtension, announcePack, dashhubReleases, getHooks, requireOwner, sendChangelog, setHook, validWebhook } from "../../../server/webhooks";
 import { Head } from "../../components/admin";
 import { Icon } from "../../components/Icon";
 import type { Route } from "./+types/webhooks";
 
 type Result = { ok?: string; error?: string };
-
-async function requireOwner(request: Request) {
-	const me = await requireAdmin(request);
-	if (!isOwner(me)) throw new Response("Not found", { status: 404 });
-	return me;
-}
 
 export async function loader({ request }: Route.LoaderArgs) {
 	await requireOwner(request);

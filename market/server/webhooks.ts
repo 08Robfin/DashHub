@@ -1,6 +1,8 @@
 import { eq, inArray } from "drizzle-orm";
 import { categoryName } from "../app/categories";
 import { listReleases } from "./catalog";
+import { requireAdmin } from "./auth";
+import { VERSION } from "./compat";
 import { db, extensions, packs, settings, users, type User } from "./db";
 import { COMPONENTS_V2, NOTIFY_ROLE, type Message, changelogMessages, extensionMessage, packMessage, releaseNotes, withButtons, withTextLinks } from "./discord-message";
 import { env } from "./env";
@@ -14,6 +16,12 @@ export const validWebhook = (url: string) => WEBHOOK.test(url);
 
 /** Only the accounts listed in ADMINS change webhooks or post changelogs, not admins promoted on the site. */
 export const isOwner = (u: Pick<User, "provider" | "providerId">) => env.admins.includes(`${u.provider}:${u.providerId}`);
+
+export async function requireOwner(request: Request) {
+	const me = await requireAdmin(request);
+	if (!isOwner(me)) throw new Response("Not found", { status: 404 });
+	return me;
+}
 
 export async function getHooks() {
 	const rows = await db
@@ -97,25 +105,34 @@ export const later = (task: Promise<unknown>) => void task.catch((e) => console.
 
 export type GithubRelease = { tag: string; name: string; body: string; url: string; publishedAt: string };
 
-/** The published DashHub releases, newest first, with their notes. */
-export async function dashhubReleases(): Promise<GithubRelease[]> {
-	const res = await fetch(`https://api.github.com/repos/${env.dashhubRepo}/releases?per_page=30`, {
+type RawRelease = { tag_name: string; name: string | null; body: string | null; html_url: string; draft: boolean; prerelease: boolean; published_at: string | null };
+
+const github = (path: string) =>
+	fetch(`https://api.github.com/repos/${env.dashhubRepo}/${path}`, {
 		headers: { "user-agent": "dashhub-market", ...(env.githubToken ? { authorization: `Bearer ${env.githubToken}` } : {}) },
 		signal: AbortSignal.timeout(10_000),
 	});
+
+const published = (r: RawRelease) => !r.draft && !r.prerelease && !!r.published_at;
+const shaped = (r: RawRelease): GithubRelease => ({ tag: r.tag_name, name: r.name || r.tag_name, body: releaseNotes(r.body ?? ""), url: r.html_url, publishedAt: r.published_at! });
+
+/** The published DashHub releases, newest first, with their notes. */
+export async function dashhubReleases(): Promise<GithubRelease[]> {
+	const res = await github("releases?per_page=30");
 	if (!res.ok) throw new Error(`GitHub answered ${res.status}.`);
-	const list = (await res.json()) as {
-		tag_name: string;
-		name: string | null;
-		body: string | null;
-		html_url: string;
-		draft: boolean;
-		prerelease: boolean;
-		published_at: string | null;
-	}[];
-	return list
-		.filter((r) => !r.draft && !r.prerelease && r.published_at)
-		.map((r) => ({ tag: r.tag_name, name: r.name || r.tag_name, body: releaseNotes(r.body ?? ""), url: r.html_url, publishedAt: r.published_at! }));
+	return ((await res.json()) as RawRelease[]).filter(published).map(shaped);
+}
+
+/** One release read again from GitHub. Throws unless its tag still exists and the release is public and stable. */
+export async function stableRelease(tag: string): Promise<GithubRelease> {
+	if (!VERSION.test(tag) || /[-+]/.test(tag)) throw new Error(`${tag || "That"} isn't a stable version tag.`);
+	const [release, ref] = await Promise.all([github(`releases/tags/${tag}`), github(`git/ref/tags/${tag}`)]);
+	if (ref.status === 404) throw new Error(`The tag ${tag} isn't on GitHub any more.`);
+	if (release.status === 404) throw new Error(`${tag} has no published release on GitHub.`);
+	if (!release.ok || !ref.ok) throw new Error(`GitHub answered ${release.ok ? ref.status : release.status}.`);
+	const raw = (await release.json()) as RawRelease;
+	if (raw.tag_name !== tag || !published(raw)) throw new Error(`${tag} is a draft or a pre-release, not a public stable release.`);
+	return shaped(raw);
 }
 
 export async function sendChangelog(release: GithubRelease, notes: string) {

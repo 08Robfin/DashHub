@@ -1,19 +1,12 @@
 import { Link, data, useFetcher } from "react-router";
-import { requireAdmin } from "../../../server/auth";
 import { changelogs, db } from "../../../server/db";
 import { MAX_TEXT } from "../../../server/discord-message";
-import { dashhubReleases, getHooks, isOwner, sendChangelog } from "../../../server/webhooks";
+import { dashhubReleases, getHooks, requireOwner, sendChangelog } from "../../../server/webhooks";
 import { Ago, Head } from "../../components/admin";
 import { Icon } from "../../components/Icon";
 import type { Route } from "./+types/changelogs";
 
 type Result = { ok?: string; error?: string };
-
-async function requireOwner(request: Request) {
-	const me = await requireAdmin(request);
-	if (!isOwner(me)) throw new Response("Not found", { status: 404 });
-	return me;
-}
 
 export async function loader({ request }: Route.LoaderArgs) {
 	await requireOwner(request);
