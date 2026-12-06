@@ -26,6 +26,11 @@ class Keyboard(Plugin):
         button("core.paste", "layers", "keyboard.hotkey", keys="cmd+v" if sys.platform == "darwin" else "ctrl+v"),
     ]
 
+    def status(self):
+        if sys.platform == "darwin" and not winput.AXIsProcessTrusted():
+            return "macOS Accessibility permission required"
+        return self.error
+
     @action("hotkey", "core.send_a_shortcut", icon="keyboard", fields=[
         field("keys", "core.shortcut", kind="keys", help="core.examples_ctrl_shift_m_alt_f4"),
     ])
@@ -46,6 +51,11 @@ class Mouse(Plugin):
         button("core.click", "mouse", "mouse.click", button="left", double=False),
         button("core.scroll", "chevron-down", "mouse.scroll", notches=-3),
     ]
+
+    def status(self):
+        if sys.platform == "darwin" and not winput.AXIsProcessTrusted():
+            return "macOS Accessibility permission required"
+        return self.error
 
     @action("click", "core.click_2", icon="mouse", fields=[
         field("button", "core.button", kind="select", choices=[["left", "core.left"], ["right", "core.right"], ["middle", "core.middle"]], default="left"),
