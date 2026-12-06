@@ -98,8 +98,21 @@ and debouncing, implement rules in the game extension.
 Cancel the consuming task in `stop()`. A single worker serializes all requests,
 caps each plugin to 20 Hz, reuses OCR and template models, skips OCR on unchanged
 small regions, and exits after 12 idle seconds. No frames are persisted or sent
-by the core. OCR uses the offline models bundled with RapidOCR 1.4.4, ONNX Runtime
-CPU and OpenCV, with one inference thread.
+by the core. OCR uses RapidOCR 1.4.4, ONNX Runtime CPU and OpenCV, with one
+inference thread.
+
+OCR weights are **not shipped in the desktop installer**. The first authorized
+`ocr` or `digits` request downloads the official, pinned RapidOCR model archive
+(about 15 MB, SHA-256 verified) and extracts only its ONNX data into the user's
+`vision/rapidocr-1.4.4` cache. The download is shared across all extensions;
+subsequent requests work offline, including after a restart. No model download
+occurs on a fresh DashHub launch without an opted-in OCR request, or for
+`color`/`template` requests. The runtime libraries themselves remain bundled.
+An extension may optionally `await self.vision.prepare_ocr()` in `start()` or
+`configure()` **after** checking `self.config.get("vision_capture")`, to
+prefetch the weights when the user explicitly enables capture. The first use
+requires internet; download failures are reported and retried with a cooldown.
+Disable the extension to stop requests; the shared cache remains for future use.
 
 **Platform status:** MSS native display/ROI capture on Windows (GDI), macOS
 (Quartz; requires Screen Recording permission), and Linux X11. Wayland is

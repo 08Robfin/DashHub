@@ -57,7 +57,7 @@ if sys.platform.startswith("linux"):
 if (SERVER / "dashhub" / "locales").exists():
     datas += tree(SERVER / "dashhub" / "locales", "dashhub/locales")
 
-datas += collect_data_files("rapidocr_onnxruntime")
+datas += collect_data_files("rapidocr_onnxruntime", excludes=["**/*.onnx", "models/**"])
 
 a = Analysis(
     [str(ROOT / "packaging" / "dashhub_server.py")],
@@ -67,6 +67,9 @@ a = Analysis(
     excludes=["tkinter", "cryptography"],
     noarchive=False,
 )
+# OCR models are fetched only after an extension opts in; guard against hooks adding them back.
+a.datas = [item for item in a.datas if not ("rapidocr_onnxruntime" in item[0].lower() and item[0].lower().endswith(".onnx"))]
+a.binaries = [item for item in a.binaries if not ("rapidocr_onnxruntime" in item[0].lower() and item[0].lower().endswith(".onnx"))]
 version = None
 if sys.platform == "win32":
     from PyInstaller.utils.win32 import versioninfo as vi

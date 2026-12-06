@@ -41,7 +41,7 @@ class VisionWorker:
             self.capture = mss.mss()
         return self.capture
 
-    def read(self, monitor, specs):
+    def read(self, monitor, specs, models=None):
         capture = self._capture()
         if monitor >= len(capture.monitors):
             raise ValueError("Selected display is unavailable")
@@ -65,7 +65,7 @@ class VisionWorker:
                 result = cached[1]
                 self.cache.move_to_end(key)
             else:
-                result = self.recognize(image, spec)
+                result = self.recognize(image, spec, models)
                 # Retain only small ROI buffers; never keep full frames or video.
                 if image.nbytes <= 600_000:
                     self.cache[key] = (image.copy(), result)
@@ -75,7 +75,7 @@ class VisionWorker:
             results[name] = result
         return results
 
-    def recognize(self, image, spec):
+    def recognize(self, image, spec, models=None):
         cv, np = self.cv, self.np
         kind = spec["kind"]
         threshold = spec["threshold"]
@@ -106,8 +106,12 @@ class VisionWorker:
             score = min(1.0, max(0.0, score))
             return {"value": score >= threshold, "confidence": score}
         if self.ocr is None:
+            if not models or set(models) != {"det", "rec", "cls"}:
+                raise RuntimeError("OCR models have not been prepared")
             from rapidocr_onnxruntime import RapidOCR
-            self.ocr = RapidOCR(intra_op_num_threads=1, inter_op_num_threads=1)
+            self.ocr = RapidOCR(det_model_path=models["det"], rec_model_path=models["rec"],
+                                cls_model_path=models["cls"], intra_op_num_threads=1,
+                                inter_op_num_threads=1)
         if image.shape[0] < 32:
             scale = 32 / image.shape[0]
             image = cv.resize(image, None, fx=scale, fy=scale, interpolation=cv.INTER_CUBIC)
@@ -138,13 +142,13 @@ def run(pipe):
             psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS if sys.platform == "win32" else 5)
         while True:
             try:
-                monitor, specs = pipe.recv()
+                monitor, specs, models = pipe.recv()
             except EOFError:
                 break
             try:
                 if engine is None:
                     engine = VisionWorker()
-                pipe.send({"result": engine.read(monitor, specs)})
+                pipe.send({"result": engine.read(monitor, specs, models)})
             except Exception as exc:
                 pipe.send({"error": str(exc) or type(exc).__name__})
     finally:

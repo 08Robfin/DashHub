@@ -12,6 +12,7 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 exe = ROOT / "desktop/src-tauri/resources/server" / ("dashhub-server.exe" if sys.platform == "win32" else "dashhub-server")
 assert exe.is_file(), exe
+assert not any(p.suffix == ".onnx" and "rapidocr_onnxruntime" in str(p) for p in exe.parent.rglob("*.onnx")), "OCR models must not ship in the desktop bundle"
 with tempfile.TemporaryDirectory(prefix="dashhub-bundle-") as data:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -50,6 +51,7 @@ with tempfile.TemporaryDirectory(prefix="dashhub-bundle-") as data:
                     assert response.status == 200 and b"<html" in response.read().lower()
             with urlopen(base + "/api/admin/macos/permissions", timeout=5) as response:
                 assert json.load(response)["macos"] == (sys.platform == "darwin")
+            assert not (folder / "vision").exists(), "idle startup must not download OCR models"
             server.stdin.write("quit\n")
             server.stdin.flush()
             assert server.wait(timeout=20) == 0

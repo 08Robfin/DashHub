@@ -73,6 +73,9 @@ class VisionService:
         self._process = self._pipe = self._idle = None
         self._last = {}
         self._closed = False
+        self._model_lock = asyncio.Lock()
+        self._models = None
+        self._model_retry = 0.0
 
     def _open(self):
         if self._process is not None and self._process.is_alive():
@@ -134,6 +137,25 @@ class VisionService:
             self._idle.cancel()
             self._idle = None
 
+    async def prepare_ocr(self, plugin):
+        """Fetch shared OCR data only after the owner has opted into screen capture."""
+        self._authorize(plugin)
+        async with self._model_lock:
+            self._authorize(plugin)
+            if self._closed:
+                raise RuntimeError("Vision service is closed")
+            if self._models is None:
+                if time.monotonic() < self._model_retry:
+                    raise RuntimeError("OCR model download unavailable; retry shortly")
+                from .vision_models import cache_dir, ensure_models
+                try:
+                    self._models = await ensure_models(plugin.host.http, cache_dir(plugin.host.data))
+                except Exception as exc:
+                    self._model_retry = time.monotonic() + 30
+                    raise RuntimeError(f"Cannot prepare local OCR models: {exc}") from exc
+            self._authorize(plugin)
+            return dict(self._models)
+
     async def read(self, plugin, regions, monitor=1, hz=5):
         if self._closed:
             raise RuntimeError("Vision service is closed")
@@ -144,14 +166,18 @@ class VisionService:
         hz = float(hz)
         if not math.isfinite(hz) or not 0 < hz <= MAX_HZ:
             raise ValueError("frequency must be between 0 and 20 Hz")
+        # Color and template matching never load or download OCR models.
+        models = await self.prepare_ocr(plugin) if any(s["kind"] in ("ocr", "digits") for s in specs.values()) else None
         async with self._lock:
+            if self._closed:
+                raise RuntimeError("Vision service is closed")
             self._authorize(plugin)
             delay = 1 / hz - (time.monotonic() - self._last.get(plugin.id, -100))
             if delay > 0:
                 await asyncio.sleep(delay)
             self._authorize(plugin)
             self._cancel_idle()
-            task = asyncio.create_task(asyncio.to_thread(self._exchange, (monitor, specs)))
+            task = asyncio.create_task(asyncio.to_thread(self._exchange, (monitor, specs, models)))
             try:
                 # A cancelled caller must not allow a second request onto the same pipe.
                 result = await asyncio.shield(task)
@@ -183,6 +209,9 @@ class VisionService:
 class PluginVision:
     def __init__(self, plugin):
         self.plugin = plugin
+
+    async def prepare_ocr(self):
+        await self.plugin.host.vision.prepare_ocr(self.plugin)
 
     async def read(self, regions, *, monitor=1, hz=5):
         return await self.plugin.host.vision.read(self.plugin, regions, monitor, hz)
