@@ -916,7 +916,10 @@ async def setup_apps(req):
     detected = network_apps | ({"sonar"} if _sonar_detected(host, physical) else set())
     available = starters.available(host)
     out = {}
-    for pid, aliases in starters.APPS.items():
+    app_types = dict(starters.APPS)
+    if sys.platform == "darwin":
+        app_types["media"] = ("com.apple.music", "com.spotify.client", "Music", "Spotify")
+    for pid, aliases in app_types.items():
         patterns = {focus.app_name(alias) for alias in aliases}
         plugin = host.plugins.get(pid)
         if not plugin:
