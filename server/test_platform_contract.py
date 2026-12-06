@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory(prefix="dashhub-contract-") as data:
 
     host = Host({"disabled": [], "opted": ["media"]})
     host.discover()
-    manifest = {p["id"]: p for p in host.manifest(admin=True)["plugins"]}
+    manifest = {p.id: p for p in host.plugins.values()}
     required = {
         "windows": {"app", "open", "command", "power", "sleep", "lock", "screen_off",
                     "screenshot", "desktop", "close_window", "task_manager", "explorer",
@@ -28,9 +28,9 @@ with tempfile.TemporaryDirectory(prefix="dashhub-contract-") as data:
     }
     for plugin, names in required.items():
         assert plugin in manifest, f"Missing {plugin} on {sys.platform}"
-        actual = {a["id"] for a in manifest[plugin]["actions"]}
-        assert {f"{plugin}.{name}" for name in names} <= actual, (plugin, actual)
-    assert "windows.volume" in {c["id"] for c in manifest["windows"]["controls"]}
+        actual = set(manifest[plugin].declared("action"))
+        assert names <= actual, (plugin, actual)
+    assert "volume" in manifest["windows"].declared("control")
     for plugin in ("flow", "system", "battery", "notifications", "agents", "discord"):
         assert plugin in manifest, f"Missing {plugin}"
     if sys.platform == "darwin":
