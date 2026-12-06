@@ -404,13 +404,14 @@ class Media(Plugin):
             track = _first(same_length, "hasWordSync") or track
         if not track:
             return None
+        credit = {"name": "LRCLIB", "url": "https://lrclib.net"}
         if track.get("hasWordSync") and track.get("lyricsfile"):
             lines = parse_lyricsfile(track["lyricsfile"])
             if lines:
-                return _lyrics(lines, synced=True)
+                return _lyrics(lines, True, credit)
         if track.get("syncedLyrics"):
-            return _lyrics(parse_lrc(track["syncedLyrics"]), synced=True)
-        return _plain(track.get("plainLyrics"))
+            return _lyrics(parse_lrc(track["syncedLyrics"]), True, credit)
+        return _plain(track.get("plainLyrics"), credit)
 
     async def _from_unison(self, title, artist, duration):
         answer = await self._get(
@@ -458,15 +459,16 @@ class Media(Plugin):
         )
         if not answer or not answer.get("lines"):
             return None
+        credit = {"name": "lrcmux", "url": "https://lrcmux.dev"}
         if (answer.get("meta") or {}).get("level") == "none":
-            return _plain("\n".join(line.get("text", "") for line in answer["lines"]))
+            return _plain("\n".join(line.get("text", "") for line in answer["lines"]), credit)
         lines = []
         for line in answer["lines"]:
             if "start" not in line:
                 continue
             words = [_word(w["start"] / 1000, w["end"] / 1000, w["text"]) for w in line.get("words") or []]
             lines.append(_line(line["start"] / 1000, line.get("text", ""), words))
-        return _lyrics(lines, synced=True)
+        return _lyrics(lines, True, credit)
 
     def routes(self):
         return [("GET", "art", self.art), ("GET", "lyrics", self.lyrics)]

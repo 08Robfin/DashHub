@@ -89,3 +89,23 @@ assert [(v[0], v[1], v[2], v[4], v[5]) for v in voices] == [
     (2, 3, "Hold", "duet", "v2"),
     (3, 3.5, "yeah", "back", "v3"),
 ]
+
+import asyncio  # noqa: E402
+
+from media.plugin import Media  # noqa: E402
+
+media = Media.__new__(Media)
+
+
+async def fake_get(url, params=None, as_text=False):
+    if url.endswith("/search"):
+        return []
+    if "lrclib" in url:
+        return {"syncedLyrics": "[00:01.00]Hi", "duration": 3}
+    return {"lines": [{"start": 1000, "text": "Hi"}], "meta": {"level": "line"}}
+
+
+media._get = fake_get
+for source, name in ((media._from_lrclib, "LRCLIB"), (media._from_lrcmux, "lrcmux")):
+    found = asyncio.run(source("Hi", "Me", 3))
+    assert found["credit"]["name"] == name and found["credit"]["url"].startswith("https://"), name
