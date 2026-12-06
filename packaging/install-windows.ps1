@@ -40,10 +40,21 @@ Get-Process -Name "dashhub", "dashhub-server" -ErrorAction SilentlyContinue | St
 Start-Sleep -Seconds 1
 Start-Process $setup.FullName -ArgumentList "/S" -Wait
 
-Write-Host "4. Starting"
-# The installer returns before it is done, then closes the programs that hold its files.
-# Wait until it has really finished, check that DashHub still runs, and start it again if needed.
-Start-Sleep -Seconds 5
+Write-Host "4. Waiting for the installer to finish"
+# The installer returns while its copy of the old uninstaller still removes and replaces files.
+# Starting DashHub before that locks dashhub.exe, and the install ends up without its server folder.
+$server = Join-Path $env:LOCALAPPDATA "DashHub\server\dashhub-server.exe"
+$bundled = Join-Path $repo "desktop\src-tauri\resources\server\dashhub-server.exe"
+$built = if (Test-Path $bundled) { (Get-Item $bundled).LastWriteTime } else { $null }
+foreach ($wait in 1..90) {
+    $running = Get-Process | Where-Object { $_.ProcessName -match "^(Un_?A|Au_)$" -or $_.ProcessName -eq $setup.BaseName }
+    $placed = (Test-Path $server) -and (-not $built -or [math]::Abs(((Get-Item $server).LastWriteTime - $built).TotalSeconds) -lt 2)
+    if (-not $running -and $placed) { break }
+    Start-Sleep -Seconds 2
+}
+if (-not (Test-Path $server)) { throw "The installer did not finish: $server is missing. Run this script again." }
+
+Write-Host "5. Starting"
 $exe = Join-Path $env:LOCALAPPDATA "DashHub\dashhub.exe"
 foreach ($try in 1..3) {
     if (-not (Get-Process -Name "dashhub" -ErrorAction SilentlyContinue)) { Start-Process $exe }
