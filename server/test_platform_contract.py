@@ -54,6 +54,15 @@ with tempfile.TemporaryDirectory(prefix="dashhub-contract-") as data:
     batteries = machardware.bluetooth_batteries(rows)
     assert [b["level"] for b in batteries] == [84, 0] and "secret" not in str(batteries)
 
+    def controller(name, value, state):
+        device = mock.Mock()
+        device.vendorName.return_value = name
+        device.battery.return_value.batteryLevel.return_value = value
+        device.battery.return_value.batteryState.return_value = state
+        return device
+    controllers = machardware.controller_batteries([controller("Xbox", 0.5, 2), controller("Xbox", 0, 0), controller("Unknown", -1, 0)], {2})
+    assert [(d["name"], d["level"], d["charging"]) for d in controllers] == [("Xbox", 50, True), ("Xbox 2", 0, False)]
+
     async def authorization():
         settings = {"port": 4000, "pc_ip": "192.168.1.10", "hub_ip": "", "others": "none",
                     "casts": [], "clients": [{"ip": "192.168.1.30", "can": "view"},
