@@ -224,15 +224,15 @@ function ClassicLines({ m, data, style }) {
 	if (data.loading) return html`<${Empty} icon="music" title=${t("shared.lyrics_looking")} />`;
 	if (!data.lines.length) return html`<${Empty} icon="music" title=${t("shared.lyrics_none")} hint=${t("shared.lyrics_none_hint")} />`;
 	return html` <div class=${`ly s-${style || "fill"}${data.synced ? " synced" : ""}`} ref=${box}>
-		<div class="ly-inner" ref=${inner}>
-			${data.lines.map((line, i) =>
-				i === current && sung
-					? html`<${Words} key=${i} m=${m} line=${sung} />`
-					: html`<p key=${i} class=${`${i === current ? "now" : i < current ? "past" : ""}${line[3] ? " alt" : ""}`}>${line[1] ? backing(line[1]) : "♪"}</p>`
-			)}
+			<div class="ly-inner" ref=${inner}>
+				${data.lines.map((line, i) =>
+					i === current && sung
+						? html`<${Words} key=${i} m=${m} line=${sung} />`
+						: html`<p key=${i} class=${`${i === current ? "now" : i < current ? "past" : ""}${line[3] ? " alt" : ""}`}>${line[1] ? backing(line[1]) : "♪"}</p>`
+				)}
+			</div>
 		</div>
-	</div>
-	<${Credit} c=${data.credit} />`;
+		<${Credit} c=${data.credit} />`;
 }
 
 // Background vocals are usually written in parentheses: "(Oh, baby)".
