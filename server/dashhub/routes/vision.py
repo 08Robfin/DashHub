@@ -2,16 +2,21 @@
 import asyncio
 import base64
 import io
+import binascii
+import hashlib
+import os
+import tempfile
 
 from aiohttp import web
 
 from ..vision_packs import OCRPackRequired
-from ..vision_studio import create_automation, format_aspect, lookup_monitor, synthetic_plugin
+from ..vision_studio import (REFERENCE, create_automation, format_aspect, grant_source,
+                            lookup_monitor, reference_folder, synthetic_plugin)
 from .base import _host
 
 routes = web.RouteTableDef()
 NO_STORE = {"Cache-Control": "no-store"}
-CALIBRATION = {"sample", "color", "gauge", "ocr", "digits"}
+CALIBRATION = {"sample", "color", "gauge", "ocr", "digits", "template"}
 
 
 class PreviewState:
@@ -120,6 +125,11 @@ async def calibrate(req):
             if body.get("mode") not in CALIBRATION:
                 raise ValueError("invalid calibration mode")
             spec = {"kind": body["mode"], "region": body["region"]}
+            if spec["kind"] == "template":
+                asset = body.get("image")
+                if not isinstance(asset, str) or not REFERENCE.fullmatch(asset):
+                    raise ValueError("invalid_reference")
+                spec["image"], folder = asset, reference_folder(host)
             for key in ("rgb", "tolerance", "direction", "coverage", "threshold", "detect"):
                 if key in body:
                     spec[key] = body[key]
@@ -145,3 +155,69 @@ async def create_rule(req):
         return web.json_response({"error": str(exc) if isinstance(exc, ValueError) else "invalid_automation"},
                                  status=400, headers=NO_STORE)
     return web.json_response({"id": aid, "deck": host.deck}, status=201, headers=NO_STORE)
+
+@routes.post("/api/admin/vision/source")
+async def authorize_source(req):
+    try:
+        probe = grant_source(_host(req), await req.json())
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        error = str(exc)
+        if error not in {"invalid_automation", "too_many_rules", "preview_required", "invalid_reference"}:
+            error = "invalid_vision_source"
+        return web.json_response({"error": error}, status=400, headers=NO_STORE)
+    return web.json_response({"source": probe}, headers=NO_STORE)
+
+
+def _store_reference(folder, encoded):
+    """Keep only a bounded, decoded raster; strip all metadata and path input."""
+    from PIL import Image, ImageOps
+
+    data = base64.b64decode(encoded, validate=True)
+    if len(data) > 512 * 1024:
+        raise ValueError("too_large")
+    with Image.open(io.BytesIO(data), formats=["PNG", "JPEG"]) as raw:
+        if not 3 <= raw.width <= 512 or not 3 <= raw.height <= 512:
+            raise ValueError("invalid_dimensions")
+        image = ImageOps.exif_transpose(raw).convert("L")
+    low, high = image.getextrema()
+    if high - low < 2:
+        raise ValueError("uniform_template")
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    png = buffer.getvalue()
+    name = hashlib.sha256(png).hexdigest() + ".png"
+    folder.mkdir(parents=True, exist_ok=True)
+    if (folder / name).is_file():
+        return name
+    # Bounded by count and by fixed maximum decoded image dimensions.
+    if sum(1 for _ in folder.glob("*.png")) >= 64:
+        raise ValueError("too_many_references")
+    tmp = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=folder, delete=False) as file:
+            tmp = file.name
+            file.write(png)
+        os.replace(tmp, folder / name)
+    finally:
+        if tmp is not None and os.path.exists(tmp):
+            os.unlink(tmp)
+    return name
+
+
+@routes.post("/api/admin/vision/reference")
+async def store_reference(req):
+    from PIL import Image
+    try:
+        body = await req.json()
+        encoded = body.get("image") if isinstance(body, dict) else None
+        if not isinstance(encoded, str) or len(encoded) > 700_000:
+            raise ValueError("too_large")
+        # A local user chooses the reference explicitly; files are not served
+        # through public asset paths or included in the exported deck.
+        name = await asyncio.to_thread(_store_reference, reference_folder(_host(req)), encoded)
+    except (ValueError, OSError, binascii.Error, Image.DecompressionBombError) as exc:
+        error = str(exc)
+        if error not in {"too_large", "invalid_dimensions", "uniform_template", "too_many_references"}:
+            error = "invalid_reference"
+        return web.json_response({"error": error}, status=400, headers=NO_STORE)
+    return web.json_response({"image": name}, headers=NO_STORE)

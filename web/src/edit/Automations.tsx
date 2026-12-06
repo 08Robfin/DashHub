@@ -3,18 +3,18 @@ import { useEffect, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { api, deck, say, toast, type Action, type Sequence } from "../core/store";
-import { ActionList, CondList, condText, ops, type Cond } from "./Logic";
+import { ActionList, CondList, condText, type Cond } from "./Logic";
 import { dialog, mutate, saving, uid } from "./model";
 import { variableOptions } from "./Fields";
 import { Apis } from "./Apis";
 import { Sequences } from "./Sequences";
 import { missing, TEMPLATES, type Template } from "./templates";
 import { Modal, Select, Switch } from "./ui";
-import { VisionAutomationContent } from "./Vision";
+import { VisionSourceContent } from "./Vision";
+import { describeVision, type VisionRole, type VisionSource } from "./VisionAutomation";
 
 type Kind = "time" | "interval" | "when" | "change" | "timer" | "start" | "vision";
-type Trigger = { kind: Kind; monitor?: number; aspect?: string; hz?: number; spec?: { kind?: string };
-  comparison?: { op?: string; value?: unknown }; at?: string; days?: number[]; every?: number; conds?: Cond[]; join?: "and" | "or"; hold?: number; path?: string; timer?: string };
+type Trigger = { kind: Kind; at?: string; days?: number[]; every?: number; conds?: Cond[]; join?: "and" | "or"; hold?: number; path?: string; timer?: string } & Partial<Omit<VisionSource, "kind">>;
 export type Automation = {
   id: string; name: string; enabled: boolean; trigger: Trigger; actions: Action[];
   only?: { conds: Cond[]; join?: "and" | "or" }; cooldown?: number; review?: boolean;
@@ -29,9 +29,20 @@ const KINDS: { kind: Kind; icon: string; name: string; hint: string }[] = [
   { kind: "when", icon: "branch", name: "automate.kind_when", hint: "automate.kind_when_hint" },
   { kind: "change", icon: "pulse", name: "automate.kind_change", hint: "automate.kind_change_hint" },
   { kind: "timer", icon: "bell", name: "automate.kind_timer", hint: "automate.kind_timer_hint" },
+  { kind: "vision", icon: "eye", name: "vision.automation_trigger", hint: "vision.pick_trigger_hint" },
   { kind: "start", icon: "power", name: "automate.kind_start", hint: "automate.kind_start_hint" },
 ];
-const kindIcon = (k: Kind) => k === "vision" ? "monitor" : KINDS.find((x) => x.kind === k)?.icon ?? "bolt";
+const kindIcon = (k: Kind) => KINDS.find((x) => x.kind === k)?.icon ?? "bolt";
+const visionSource = (tr: Trigger) => tr.kind === "vision" && tr.spec && tr.comparison && tr.aspect ? tr as VisionSource : undefined;
+
+const VISION_RUN_TEXT: Record<string, string> = {
+  vision_reconfigure: "vision.run_vision_reconfigure",
+  vision_read_unavailable: "vision.run_vision_read_unavailable",
+  vision_too_many_conditions: "vision.run_vision_too_many_conditions",
+  conditions: "vision.run_conditions",
+  busy: "vision.run_busy",
+};
+const runError = (error: string) => VISION_RUN_TEXT[error] ? t(VISION_RUN_TEXT[error]) : error;
 
 const dayName = (d: number, style: "long" | "narrow") => new Date(2026, 0, 4 + d).toLocaleDateString(locale(), { weekday: style });
 const timerWidgets = () => (deck.value?.pages ?? []).flatMap((p) => p.widgets.filter((w) => w.type === "timer" && w.mode !== "up")
@@ -63,7 +74,7 @@ function nextTime(tr: Trigger): Date | null {
 function describe(a: Automation): string {
   const tr = a.trigger;
   if (tr.kind === "start") return t("logic.when_dashhub_starts");
-  if (tr.kind === "vision") return t("vision.automation_trigger");
+  if (tr.kind === "vision") return describeVision(visionSource(tr));
   if (tr.kind === "interval") return t("automate.every_n_minutes", { n: tr.every ?? 15 });
   if (tr.kind === "timer") return tr.timer ? t("automate.when_name_ends", { name: timerWidgets().find((o) => o.value === tr.timer)?.label ?? tr.timer }) : t("automate.when_any_timer_ends");
   if (tr.kind === "change") return tr.path ? t("automate.when_path_changes", { path: tr.path }) : t("automate.pick_a_value");
@@ -102,37 +113,24 @@ export function Step({ icon, title, hint, children, aside }: { icon: string; tit
   );
 }
 
-function TriggerStep({ tr, onChange }: { tr: Trigger; onChange: (p: Partial<Trigger>) => void }) {
+function TriggerStep({ tr, onChange, onVision }: { tr: Trigger; onChange: (p: Partial<Trigger>) => void; onVision: () => void }) {
   const vars = variableOptions();
-  if (tr.kind === "vision") {
-    const mode = tr.spec?.kind;
-    const modeLabels: Record<string, string> = {
-      color: "vision.mode_color", gauge: "vision.mode_gauge", digits: "vision.mode_digits", ocr: "vision.mode_ocr",
-    };
-    const controls = ops().find(([id]) => id === tr.comparison?.op);
-    return (
-      <Step icon={kindIcon(tr.kind)} title={t("automate.step_when")}>
-        <strong>{t("vision.automation_trigger")}</strong>
-        <p>{t("vision.automation_trigger_info", { monitor: tr.monitor, aspect: tr.aspect, hz: tr.hz })}</p>
-        {mode && modeLabels[mode] && <p class="hint">{mode === "color"
-          ? t(tr.comparison?.value === false ? "vision.automation_when_color_missing" : "vision.automation_when_color")
-          : [t(modeLabels[mode]), controls?.[1], String(tr.comparison?.value ?? "")].filter(Boolean).join(" ")}</p>}
-        <p class="hint">{t("vision.automation_trigger_hint")}</p>
-      </Step>
-    );
-  }
   return (
     <Step icon={kindIcon(tr.kind)} title={t("automate.step_when")}>
       <div class="kinds" role="radiogroup" aria-label={t("logic.trigger")}>
         {KINDS.map(({ kind, icon, name, hint }) => (
           <button type="button" key={kind} role="radio" aria-checked={tr.kind === kind} class={`kind${tr.kind === kind ? " on" : ""}`}
-            onClick={() => onChange({ kind, ...(kind === "interval" && !tr.every ? { every: 30 } : {}) })}>
+            onClick={() => kind === "vision" ? onVision() : onChange({ kind, ...(kind === "interval" && !tr.every ? { every: 30 } : {}) })}>
             <Icon name={icon} size={18} />
             <span class="kind-name">{t(name)}</span>
             <span class="kind-hint">{t(hint)}</span>
           </button>
         ))}
       </div>
+      {tr.kind === "vision" && <button type="button" class="btn" onClick={onVision}>
+        <Icon name="eye" size={16} />{describeVision(visionSource(tr))}
+        <Icon name="chevron-right" size={14} />
+      </button>}
       {tr.kind === "time" && (
         <div class="auto-time">
           <label class="field">
@@ -202,10 +200,12 @@ function Flow({ a, run, last, onChange, onRemove, onDuplicate, onRan }: {
 }) {
   const [confirm, setConfirm] = useState(false);
   const tr = a.trigger;
+  const [editVision, setEditVision] = useState<{ role: VisionRole; index?: number }>();
   const next = a.enabled && tr.kind === "time" ? nextTime(tr) : null;
   const runNow = async () => {
     const out = await api("POST", `/api/admin/automation/${a.id}/run`).catch((e) => ({ errors: [e.message] }));
-    say(out.errors?.length ? out.errors[0] : t("automate.ran_on_the_pc"));
+    const error = out.errors?.[0];
+    say(error ? runError(error) : t(VISION_RUN_TEXT[out.skipped] ?? "automate.ran_on_the_pc"));
     onRan();
   };
   return (
@@ -228,18 +228,23 @@ function Flow({ a, run, last, onChange, onRemove, onDuplicate, onRan }: {
           <Icon name="trash" size={14} />{confirm && t("editor.confirm")}
         </button>
       </div>
-      {last?.errors.length ? <p class="flow-error">{last.errors[0]}</p> : null}
+      {last?.errors.length ? <p class="flow-error">{runError(last.errors[0])}</p> : null}
 
       <div class="flow-steps">
-        <TriggerStep tr={tr} onChange={(p) => onChange({ ...a, trigger: { ...tr, ...p } })} />
+        <TriggerStep tr={tr} onVision={() => setEditVision({ role: "trigger" })} onChange={(p) => {
+          const base = tr.kind === "vision" && p.kind && p.kind !== "vision" ? { kind: p.kind } : tr;
+          onChange({ ...a, trigger: { ...base, ...p } });
+        }} />
         <Step icon="eye" title={t("automate.step_only_if")} hint={a.only?.conds.length ? undefined : t("automate.only_if_hint")}
           aside={a.only?.conds.length ? <button type="button" class="mini" aria-label={t("automate.remove_the_filter")} title={t("automate.remove_the_filter")}
             onClick={() => onChange({ ...a, only: undefined })}><Icon name="x" size={14} /></button> : undefined}>
-          {a.only?.conds.length
-            ? <CondList conds={a.only.conds} join={a.only.join} onChange={(conds, join) => onChange({ ...a, only: conds.length ? { conds, join } : undefined })} />
-            : <button type="button" class="btn dashed small" onClick={() => onChange({ ...a, only: { conds: [{ path: "", op: "true" }], join: "and" } })}>
-              <Icon name="plus" size={14} />{t("editor.condition")}
-            </button>}
+          <CondList conds={a.only?.conds ?? []} join={a.only?.join}
+            onChange={(conds, join) => onChange({ ...a, only: conds.length ? { conds, join } : undefined })}
+            onVision={() => setEditVision({ role: "condition" })}
+            onEditVision={(index) => <button type="button" class="btn" onClick={() => setEditVision({ role: "condition", index })}>
+              <Icon name="eye" size={14} />{describeVision(a.only?.conds[index].vision)}
+              <Icon name="chevron-right" size={14} />
+            </button>} />
         </Step>
         <Step icon="bolt" title={t("automate.step_then")}>
           <ActionList actions={a.actions} onChange={(actions) => onChange({ ...a, actions })} />
@@ -254,12 +259,31 @@ function Flow({ a, run, last, onChange, onRemove, onDuplicate, onRan }: {
           <span class="hint">{t("automate.options_hint")}</span>
         </Step>
       </div>
+      {editVision && <Modal wide title={t(editVision.role === "trigger" ? "vision.source_trigger_title" : "vision.source_condition_title")}
+        onClose={() => setEditVision(undefined)}>
+        <div class="vision-automation-modal">
+          <VisionSourceContent id={a.id} role={editVision.role}
+            initial={editVision.role === "trigger" ? visionSource(tr) : a.only?.conds[editVision.index ?? -1]?.vision}
+            onSave={(probe) => {
+              if (editVision.role === "trigger") {
+                onChange({ ...a, enabled: false, review: true, trigger: probe });
+              } else {
+                const conds = [...(a.only?.conds ?? [])];
+                const index = editVision.index ?? conds.length;
+                conds[index] = { path: "", op: "true", vision: probe };
+                onChange({ ...a, enabled: false, review: true, only: { conds, join: a.only?.join ?? "and" } });
+              }
+              setEditVision(undefined);
+              say(t("vision.source_added_paused"));
+            }} />
+        </div>
+      </Modal>}
     </div>
   );
 }
 
-function AutomationsTab({ activity, reload, pick, setPick, onTemplates, onVision }: {
-  activity: Activity; reload: () => void; pick?: string; setPick: (id?: string) => void; onTemplates: () => void; onVision: () => void;
+function AutomationsTab({ activity, reload, pick, setPick, onTemplates }: {
+  activity: Activity; reload: () => void; pick?: string; setPick: (id?: string) => void; onTemplates: () => void;
 }) {
   const items = list();
   const selected = items.find((a) => a.id === pick) ?? items[0];
@@ -269,17 +293,17 @@ function AutomationsTab({ activity, reload, pick, setPick, onTemplates, onVision
     const a: Automation = base
       ? { ...structuredClone(base), id: uid(), name: t("logic.name_copy", { name: base.name }) }
       : { id: uid(), name: t("logic.new_automation"), enabled: true, trigger: { kind: "time", at: "18:00", days: [] }, actions: [] };
+    if (base?.trigger.kind === "vision" || base?.only?.conds.some(c => c.vision)) {
+      say(t("vision.duplicate_reconfigure"));
+      return;
+    }
     save([...items, a]);
     setPick(a.id);
   };
-  const addVision = (variant: string) => <button type="button" class={variant} onClick={onVision}>
-    <Icon name="eye" size={16} />{t("vision.open_automation_wizard")}
-  </button>;
   if (!selected) {
     return (
       <Empty icon="bolt" title={t("logic.no_automations")} text={t("automate.automations_intro")}>
         <button type="button" class="btn primary" onClick={() => add()}><Icon name="plus" size={14} />{t("logic.create_an_automation")}</button>
-        {addVision("btn")}
         <button type="button" class="btn" onClick={onTemplates}><Icon name="sparkle" size={14} />{t("automate.start_from_a_template")}</button>
       </Empty>
     );
@@ -307,7 +331,6 @@ function AutomationsTab({ activity, reload, pick, setPick, onTemplates, onVision
           })}
         </ul>
         <button type="button" class="btn dashed" onClick={() => add()}><Icon name="plus" size={14} />{t("logic.new_automation")}</button>
-        {addVision("btn ghost")}
         <button type="button" class="btn ghost" onClick={onTemplates}><Icon name="sparkle" size={14} />{t("automate.start_from_a_template")}</button>
       </div>
       <Flow key={selected.id} a={selected} run={activity.running.includes(selected.id)} last={lastOf(selected.id)} onChange={replace} onRan={reload}
@@ -392,7 +415,6 @@ function ActivityTab({ activity, onOpen }: { activity: Activity; onOpen: (id: st
 export function AutomationStudio({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<Tab>("automations");
   const [pick, setPick] = useState<string>();
-  const [visionOpen, setVisionOpen] = useState(false);
   const { activity, reload } = useActivity();
   useEffect(() => {
     history.replaceState(null, "", "#automations");
@@ -442,21 +464,12 @@ export function AutomationStudio({ onClose }: { onClose: () => void }) {
         <p class="studio-note"><Icon name="cpu" size={14} />{t("automate.runs_in_the_background")}</p>
       </nav>
       <main class="studio-main">
-        {tab === "automations" && <AutomationsTab activity={activity} reload={reload} pick={pick} setPick={setPick} onTemplates={() => go("templates")} onVision={() => setVisionOpen(true)} />}
+        {tab === "automations" && <AutomationsTab activity={activity} reload={reload} pick={pick} setPick={setPick} onTemplates={() => go("templates")} />}
         {tab === "sequences" && <Sequences pick={pick} setPick={setPick} onTemplates={() => go("templates")} />}
         {tab === "apis" && <Apis pick={pick} setPick={setPick} />}
         {tab === "templates" && <Templates onUse={use} />}
         {tab === "activity" && <ActivityTab activity={activity} onOpen={(id) => go("automations", id)} />}
       </main>
-      {visionOpen && <Modal wide title={t("vision.automation_wizard_title")} onClose={() => setVisionOpen(false)}>
-        <div class="vision-automation-modal">
-          <VisionAutomationContent onCreated={(id) => {
-            setVisionOpen(false);
-            go("automations", id);
-            say(t("vision.automation_created"));
-          }} />
-        </div>
-      </Modal>}
       <div class={`toast${toast.value ? " show" : ""}`} role="status">{toast.value}</div>
     </div>
   );

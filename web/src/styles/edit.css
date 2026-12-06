@@ -5194,6 +5194,12 @@ a.btn {
   min-width: 0;
 }
 
+.vision-automation-modal .vision-section h4 { margin: 0; }
+.vision-slot-picker { display: grid; gap: 6px; min-width: 0; }
+.cond-path > .btn { max-width: 100%; min-width: 0; white-space: normal; text-align: start; }
+.vision-grid .field input[type="file"] { padding: 6px; font-size: .85rem; }
+
+
 .vision-advanced {
   margin-block: 4px;
 }
@@ -5208,29 +5214,10 @@ a.btn {
   margin-bottom: 10px;
 }
 
-.vision-automation-wizard .vision-step {
-  border: 0;
-  padding-inline: 0;
-}
-
-.vision-step-header,
 .vision-export-add {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 12px;
-}
-
-.vision-step-header {
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.vision-step-header h4 {
-  margin: 0;
-}
-
-.vision-step-actions {
-  margin-top: 6px;
 }
 
 .vision-export-add {

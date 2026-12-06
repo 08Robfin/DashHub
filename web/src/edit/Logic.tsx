@@ -8,7 +8,10 @@ import { saveAsSequence } from "./Sequences";
 import { Fields, variableOptions } from "./Fields";
 import { Select, Switch, type Option } from "./ui";
 
-export type Cond = { path: string; op: string; value?: string };
+import type { ComponentChildren } from "preact";
+import type { VisionSource } from "./VisionAutomation";
+
+export type Cond = { path: string; op: string; value?: string; vision?: VisionSource };
 type Branch = { join?: "and" | "or"; conds: Cond[]; then: Action[] };
 type Values = Record<string, any>;
 
@@ -180,7 +183,10 @@ function ActionCard({ a, startOpen, over, onChange, onRemove, onDragStart, onDra
 }
 
 
-export function CondList({ conds, join, onChange }: { conds: Cond[]; join?: string; onChange: (conds: Cond[], join: "and" | "or") => void }) {
+export function CondList({ conds, join, onChange, onVision, onEditVision }: {
+  conds: Cond[]; join?: string; onChange: (conds: Cond[], join: "and" | "or") => void;
+  onVision?: () => void; onEditVision?: (index: number) => ComponentChildren;
+}) {
   const j = join === "or" ? "or" : "and";
   const set = (i: number, c: Partial<Cond>) => onChange(conds.map((x, k) => (k === i ? { ...x, ...c } : x)), j);
   const vars = variableOptions();
@@ -193,6 +199,13 @@ export function CondList({ conds, join, onChange }: { conds: Cond[]; join?: stri
         </div>
       )}
       {conds.map((c, i) => {
+        if (c.vision && onEditVision) return <div key={i} class="cond">
+          {i > 0 && <span class="cond-join">{t(j === "or" ? "logic.or" : "logic.and")}</span>}
+          <div class="cond-path">
+            {onEditVision(i)}
+            <button type="button" class="mini" aria-label={t("logic.remove_the_condition")} onClick={() => onChange(conds.filter((_, k) => k !== i), j)}><Icon name="x" size={14} /></button>
+          </div>
+        </div>;
         const now = c.path ? resolve(state.value, c.path) : undefined;
         const options = c.path && !vars.some((v) => v.value === c.path) ? [{ value: c.path, label: c.path, group: c.path.split(".")[0] }, ...vars] : vars;
         return (
@@ -212,7 +225,11 @@ export function CondList({ conds, join, onChange }: { conds: Cond[]; join?: stri
           </div>
         );
       })}
-      <button type="button" class="btn dashed small" onClick={() => onChange([...conds, { path: "", op: "true" }], j)}><Icon name="plus" size={14} />{t("editor.condition")}</button>
+      <div class={onVision ? "vision-actions" : undefined}>
+        <button type="button" class="btn dashed small" onClick={() => onChange([...conds, { path: "", op: "true" }], j)}><Icon name="plus" size={14} />{t("editor.condition")}</button>
+        {onVision && <button type="button" class="btn dashed small" disabled={conds.filter(c => c.vision).length >= 8}
+          onClick={onVision}><Icon name="eye" size={14} />{t("vision.add_condition")}</button>}
+      </div>
     </div>
   );
 }

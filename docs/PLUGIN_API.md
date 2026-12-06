@@ -161,24 +161,38 @@ moves when changing its scale, safe area, or window placement, calibrate again.
 Use a separate profile for 4:3 or ultrawide rather than stretching a calibration.
 Display changes are checked in both capture workers.
 
-### Automations from a Vision reading
+### Vision in an automation
 
-To collect coordinates for an extension, open **Settings → Vision**. Draw and
-test one or more zones on the same display, then copy or download the JSON.
+Open **Automations → New automation**. Use **Vision** under **When** to
+watch for a reading to become true. Under **Only if**, use **Vision
+condition** to take a reading only when the rule's trigger fires.
+Ordinary conditions and Vision conditions can use the same All / At least
+one selector. The **Then** step still accepts the usual actions and sequences.
 
-To turn a reading into an action, open **Automations → New Vision automation**.
-Preview the screen, choose and test a region, then continue to the condition
-and action. DashHub saves
-the automation paused so you can review it in **Automations** before enabling.
-While enabled it samples at 1–5 Hz. The condition must rise after a baseline and
-be confirmed twice. It does not fire at launch just because the first value
-already matches. A rule for another display aspect waits instead of applying
-the rectangle blindly. Screen-capture grants stay on the PC and are not
-included in exported profiles.
+| Goal | When | Only if |
+| --- | --- | --- |
+| React to a red (or green) dot | Vision → Color match. Pick the color, draw tightly around the dot, and choose Present. | Optional ordinary conditions. |
+| Check a gauge at 20:00 | Time → 20:00. | Vision → Gauge fill → At least 90%, for example. |
+| React to new text on the HUD | Vision → Read text → Contains the desired text. | Optional ordinary or Vision conditions. |
+| React when an icon appears | Vision → Reference image. Choose a tight PNG/JPG crop at the icon's on-screen size. | Optional. |
 
-The editor shows a single preview only on request. The loopback-only response
-is marked no-store. DashHub does not save the image; automatic reads publish
-only the extension's derived values, not the pixels.
+Preview and test a region before using it. DashHub pauses the rule whenever
+you add or edit a Vision block. Turn it back on after checking the actions.
+An enabled Vision trigger samples at 1–5 Hz. It establishes a baseline and
+requires two matching reads after a non-match; it does not fire merely
+because the very first reading matches. A Vision condition with an unreadable
+region does not pass, even when testing for an absent color or icon.
+
+Screen regions are bound to their display ratio. Recalibrate if the HUD moves
+or changes scale; a reference image also needs to match the size it appears
+on-screen. OCR uses the optional pack. Color, gauge and reference image checks
+do not need it. Test capture and authorizations remain owner-only and local.
+Shared decks do not include local permissions or stored reference images.
+
+For extension development, **Settings → Vision** can test regions and export
+their coordinates. To calibrate a specific extension with multiple named zones,
+use its **Calibrate zones** section. Save each zone in order; the editor advances
+to the next required one. An on-demand preview is never written to disk.
 
 ## Sound
 

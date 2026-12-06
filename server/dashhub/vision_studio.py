@@ -3,6 +3,7 @@ import asyncio
 import hashlib
 import json
 import math
+import re
 from types import SimpleNamespace
 
 from . import deck
@@ -11,7 +12,9 @@ from .vision import validate_regions
 from .vision_aspect import aspect_key, aspect_matches
 
 MAX_RULES = 8
-RULE_KINDS = {"color", "gauge", "ocr", "digits"}
+RULE_KINDS = {"color", "gauge", "ocr", "digits", "template"}
+REFERENCE = re.compile(r"[a-f0-9]{64}\.png")
+MAX_CONDITIONS = 8
 
 
 def lookup_monitor(monitor):
@@ -26,7 +29,7 @@ def format_aspect(w, h):
 
 
 def _comparison(kind, condition):
-    if kind == "color":
+    if kind in ("color", "template"):
         if condition is not None and (not isinstance(condition, dict) or condition.get("op") != "=="
                                       or type(condition.get("value")) is not bool):
             raise ValueError("invalid_condition")
@@ -61,7 +64,7 @@ def choice(value, comparison):
     return value >= target if op == ">=" else value <= target if op == "<=" else value == target
 
 
-def source(raw):
+def source(raw, folder=None):
     spec = raw.get("spec")
     if not isinstance(spec, dict) or spec.get("kind") not in RULE_KINDS:
         raise ValueError("invalid_vision_source")
@@ -74,7 +77,14 @@ def source(raw):
         # Without the screen ratio, a resized or letterboxed game can silently
         # produce an unrelated match. Test a real display before creating a rule.
         raise ValueError("preview_required")
-    normalized = validate_regions({"source": {**spec, "expected_aspect": aspect}}, None)["source"]
+    if spec["kind"] == "template":
+        image = spec.get("image")
+        if not isinstance(image, str) or not REFERENCE.fullmatch(image):
+            raise ValueError("invalid_reference")
+    normalized = validate_regions({"source": {**spec, "expected_aspect": aspect}}, folder)["source"]
+    if spec["kind"] == "template":
+        # Persist only an opaque local asset name, never a filesystem path.
+        normalized["image"] = spec["image"]
     return {"kind": "vision", "monitor": monitor, "spec": normalized, "hz": hz,
             "aspect": aspect, "comparison": _comparison(spec["kind"], raw.get("comparison"))}
 
@@ -83,6 +93,54 @@ def fingerprint(source):
     raw = json.dumps({k: source[k] for k in ("monitor", "spec", "aspect", "hz")},
                      sort_keys=True, separators=(",", ":"), allow_nan=False)
     return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def reference_folder(host):
+    return host.data / "vision" / "references"
+
+
+def grants_for(host):
+    grants = read_json(host.data / "vision-automation-grants.json", {})
+    return grants if isinstance(grants, dict) else {}
+
+
+def granted(grants, aid, probe):
+    recorded = grants.get(aid)
+    key = fingerprint(probe)
+    return recorded == key or isinstance(recorded, list) and key in recorded
+
+
+def grant_source(host, body):
+    """Authorize a bounded screen read for an existing rule; never enable or run it."""
+    if not isinstance(body, dict) or body.get("confirmed") is not True:
+        raise ValueError("confirmation_required")
+    aid = body.get("id")
+    autos = host.deck.get("automations", [])
+    auto = next((a for a in autos if a["id"] == aid), None)
+    if auto is None or body.get("role") not in ("trigger", "condition"):
+        raise ValueError("invalid_automation")
+    probe = source(body, reference_folder(host))
+    if (body["role"] == "trigger" and auto["trigger"].get("kind") != "vision"
+            and sum(a["trigger"].get("kind") == "vision" for a in autos) >= MAX_RULES):
+        raise ValueError("too_many_rules")
+    # Keep grants in local settings, not in the portable deck. Bound history and
+    # retain every still-used grant when an owner configures another condition.
+    keep = {a["id"] for a in autos}
+    grants = {k: v for k, v in grants_for(host).items() if k in keep}
+    recorded = grants.get(aid, [])
+    recorded = [recorded] if isinstance(recorded, str) else recorded if isinstance(recorded, list) else []
+    live = []
+    for raw in [auto["trigger"], *(c["vision"] for c in (auto.get("only") or {}).get("conds", [])
+                                  if isinstance(c, dict) and isinstance(c.get("vision"), dict))]:
+        if raw.get("kind") == "vision":
+            try:
+                live.append(fingerprint(source(raw, reference_folder(host))))
+            except (KeyError, OSError, TypeError, ValueError):
+                continue
+    key = fingerprint(probe)
+    grants[aid] = list(dict.fromkeys([v for v in recorded if v in live] + [key]))
+    write_json(host.data / "vision-automation-grants.json", grants)
+    return probe
 
 
 def create_automation(host, body):
@@ -105,9 +163,7 @@ def create_automation(host, body):
     auto = {"id": deck.new_id(), "name": name.strip(), "enabled": False, "trigger": trigger,
             "actions": [action], "cooldown": 3}
     grant_path = host.data / "vision-automation-grants.json"
-    grants = read_json(grant_path, {})
-    if not isinstance(grants, dict):
-        grants = {}
+    grants = grants_for(host)
     keep = {a["id"] for a in saved}
     grants = {k: v for k, v in grants.items() if k in keep}
     grants[auto["id"]] = fingerprint(trigger)
@@ -150,15 +206,13 @@ class VisionAutomationLoop:
                 candidates = [auto for auto in deck if auto.get("enabled") is True
                               and auto.get("trigger", {}).get("kind") == "vision"][:MAX_RULES]
                 if candidates:
-                    grants = await asyncio.to_thread(read_json, self.host.data / "vision-automation-grants.json", {})
-                    if not isinstance(grants, dict):
-                        grants = {}
+                    grants = await asyncio.to_thread(grants_for, self.host)
                     for a in candidates:
                         try:
-                            trigger = source(a["trigger"])
-                            if grants.get(a["id"]) == fingerprint(trigger):
+                            trigger = source(a["trigger"], reference_folder(self.host))
+                            if granted(grants, a["id"], trigger):
                                 active[a["id"]] = (a["trigger"], trigger)
-                        except (ValueError, KeyError, TypeError):
+                        except (OSError, ValueError, KeyError, TypeError):
                             continue
                 stopped = []
                 for aid, (old, task) in list(self.jobs.items()):
@@ -192,7 +246,7 @@ class VisionAutomationLoop:
             return cached[1]
 
     async def _watch(self, aid, raw, trigger):
-        stub = synthetic_plugin(self.host, "__vision_rule_" + aid)
+        stub = synthetic_plugin(self.host, "__vision_rule_" + aid, reference_folder(self.host))
         previous = None
         clock = asyncio.get_running_loop()
         next_context = 0
