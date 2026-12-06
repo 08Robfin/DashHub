@@ -230,9 +230,9 @@ function ClassicLines({ m, data, style }) {
 					? html`<${Words} key=${i} m=${m} line=${sung} />`
 					: html`<p key=${i} class=${`${i === current ? "now" : i < current ? "past" : ""}${line[3] ? " alt" : ""}`}>${line[1] ? backing(line[1]) : "♪"}</p>`
 			)}
-			<${Credit} c=${data.credit} />
 		</div>
-	</div>`;
+	</div>
+	<${Credit} c=${data.credit} />`;
 }
 
 // Background vocals are usually written in parentheses: "(Oh, baby)".

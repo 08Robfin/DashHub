@@ -781,8 +781,8 @@ if (typeof window !== "undefined" && window.DashHub) {
 		}, [plan, track]);
 		hooks.useLayoutEffect(() => runtime.current?.refresh());
 		return html`<div class="ly s-dynamic">
-			<div class="dy-stage" ref=${stage} />
-			${credit}
-		</div>`;
+				<div class="dy-stage" ref=${stage} />
+			</div>
+			${credit}`;
 	};
 }

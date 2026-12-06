@@ -565,10 +565,21 @@
 }
 
 .ly-credit {
-	padding: 16px 0 8px;
+	position: absolute;
+	z-index: 4;
+	right: 10px;
+	bottom: 5px;
+	max-width: 70%;
+	padding: 0;
 	color: var(--text-2);
-	font-size: calc(10px * var(--ts, 1));
-	opacity: 0.4;
+	font-size: calc(9px * var(--ts, 1));
+	line-height: 1.2;
+	text-align: right;
+	opacity: 0.5;
+}
+
+.ps > .ly-credit {
+	position: absolute;
 }
 
 .ly-credit a {
@@ -634,14 +645,6 @@
 .dy-stage[data-mood="bright"],
 .dy-stage[data-mood="burst"] {
 	--dy-accent: color-mix(in srgb, var(--accent-hi) 86%, var(--text));
-}
-
-.dy-stage + .ly-credit {
-	position: absolute;
-	z-index: 4;
-	inset: auto 8px 4px;
-	padding: 0;
-	text-align: center;
 }
 
 .dy-lane {

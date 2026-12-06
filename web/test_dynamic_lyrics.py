@@ -16,7 +16,8 @@ VOICES = [
     [11, 13.35, "We come alive", [], "lead", "v1"],
     [13.35, 15, "Into the night", [], "lead", "v1"],
 ]
-WORDS = {"synced": True, "words": True, "lines": [v[:1] + v[2:4] for v in VOICES if v[4] != "back"], "voices": VOICES}
+WORDS = {"synced": True, "words": True, "lines": [v[:1] + v[2:4] for v in VOICES if v[4] != "back"], "voices": VOICES,
+         "credit": {"name": "lrc.red", "url": "https://lrc.red", "by": "someone", "by_url": "https://lrc.red/u"}}
 LINE = {"synced": True, "words": False, "lines": [[1, "Rush (go)"], [2, "All the way"], [5, "Breathe out"]]}
 PLAIN = {"synced": False, "lines": [[None, "A plain song"], [None, "A second line"]]}
 SIM_AUDIO = """
@@ -125,6 +126,14 @@ def run():
                 media(page, 2.05)
                 for style in ("fill", "glow", "karaoke", "pop"):
                     page.locator(f'[data-id="{style}"] .ly.s-{style}.synced p.words').wait_for()
+                for style in ("dynamic", "fill", "glow", "karaoke", "pop"):
+                    tile = page.locator(f'[data-id="{"words" if style == "dynamic" else style}"]')
+                    credit = tile.locator(".ly-credit")
+                    credit.wait_for()
+                    box, frame = credit.bounding_box(), tile.bounding_box()
+                    assert box["x"] + box["width"] > frame["x"] + frame["width"] - 24, f"{style}: credit is not at the right: {box} in {frame}"
+                    assert box["y"] + box["height"] > frame["y"] + frame["height"] - 20, f"{style}: credit is not at the bottom: {box} in {frame}"
+                    assert credit.evaluate("(el) => parseFloat(getComputedStyle(el).fontSize)") <= 10, style
                 if path := os.environ.get("DASHHUB_TEST_LYRICS_SHOT"):
                     page.screenshot(path=path)
 
@@ -143,6 +152,9 @@ def run():
 
                 page.locator('[data-id="player"] .mp-artbtn').click()
                 page.locator(".sheet.show .dy-main .dy-label", has_text="alive").wait_for()
+                page.locator(".sheet.show .ly-credit").wait_for()
+                box, frame = page.locator(".sheet.show .ly-credit").bounding_box(), page.locator(".sheet.show .ps").bounding_box()
+                assert box["x"] + box["width"] > frame["x"] + frame["width"] - 24 and box["y"] + box["height"] > frame["y"] + frame["height"] - 20, f"sheet: {box} in {frame}"
                 page.keyboard.press("Escape")
                 page.locator(".sheet.show").wait_for(state="hidden")
 
