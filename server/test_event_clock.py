@@ -53,6 +53,38 @@ def test_clock_under_continuous_updates():
     asyncio.run(_check_clock_under_continuous_updates())
 
 
+async def _check_burst_is_one_message():
+    app = web.Application()
+    host = SimpleNamespace(clients=set(), kick=lambda: None, state={}, deck={}, visible=lambda data, role: data)
+    app.update(host=host, settings={}, viewers={}, shown={})
+
+    async def events(request):
+        request["role"] = "admin"
+        return await hub.events(request)
+
+    app.router.add_get("/api/events", events)
+    async with TestClient(TestServer(app)) as client:
+        response = await client.get("/api/events")
+        while not host.clients:
+            await asyncio.sleep(0.01)
+        for item in (("state", {"a": 1}), ("state", {"b": 2}), ("notify", {"id": 1}), ("state", {"a": None})):
+            for queue in host.clients:
+                queue.put_nowait(item)
+        got = []
+        async with asyncio.timeout(2):
+            while len(got) < 4:
+                line = (await response.content.readline()).decode().strip()
+                if line.startswith("event: ") and line[7:] in ("state", "notify"):
+                    got.append((line[7:], (await response.content.readline()).decode().strip()[6:]))
+        # The snapshot sent on connect, then the burst: its two state events arrive as one, in order around the notification.
+        assert got == [("state", "{}"), ("state", '{"a": 1, "b": 2}'), ("notify", '{"id": 1}'), ("state", '{"a": null}')], got
+
+
+def test_burst_is_one_message():
+    asyncio.run(_check_burst_is_one_message())
+
+
 if __name__ == "__main__":
     test_clock_under_continuous_updates()
+    test_burst_is_one_message()
     print("Event clock: ok")

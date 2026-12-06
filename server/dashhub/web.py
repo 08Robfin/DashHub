@@ -43,9 +43,12 @@ async def events(req):
         index = WEB / "index.html"
         await resp.write(_sse("build", index.stat().st_mtime if index.exists() else 0))
         await resp.write(_sse("deck", _screen_deck(host.deck, req["role"])) + _sse("state", host.visible(host.state, req["role"])))
+        held = None
         while True:
             delay = next_sync - loop.time()
-            if delay > 0:
+            if held:
+                (event, data), held = held, None
+            elif delay > 0:
                 try:
                     event, data = await asyncio.wait_for(queue.get(), delay)
                 except asyncio.TimeoutError:
@@ -53,6 +56,12 @@ async def events(req):
             else:
                 event, data = "time", time.time()
                 next_sync = loop.time() + CLOCK_SYNC_INTERVAL
+            # After a tap several extensions report at once: one message, so the screen redraws once.
+            while event == "state" and not queue.empty():
+                held = queue.get_nowait()
+                if held[0] != "state":
+                    break
+                data, held = {**data, **held[1]}, None
             role = access(settings, req.remote)
             if event is None or role == "none":
                 break
