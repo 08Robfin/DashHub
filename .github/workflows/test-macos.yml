@@ -94,9 +94,13 @@ jobs:
           exe=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")
           test -x "$app/Contents/MacOS/$exe"
           test -x "$app/Contents/Resources/server/dashhub-server"
-          lipo -verify_arch "$(uname -m)" "$app/Contents/MacOS/$exe"
-          lipo -verify_arch "$(uname -m)" "$app/Contents/Resources/server/dashhub-server"
-          codesign --verify --deep --strict "$app"
+          arch="$(uname -m)"
+          for binary in "$app/Contents/MacOS/$exe" "$app/Contents/Resources/server/dashhub-server"; do
+            echo "Checking $binary (expected $arch)"
+            /usr/bin/lipo -archs "$binary"
+            /usr/bin/lipo "$binary" -verify_arch "$arch"
+          done
+          codesign --verify --deep --strict --verbose=2 "$app"
           codesign -dv "$app" 2>&1
           echo "Verified native installer: ${images[0]}"
       - name: Upload test installer
