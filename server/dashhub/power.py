@@ -17,10 +17,39 @@ def watch(on_event):
     _listener = on_event
     if sys.platform == "win32" and not started:
         threading.Thread(target=_pump, daemon=True, name="power").start()
+    elif sys.platform == "darwin":
+        import asyncio
+
+        loop = asyncio.get_running_loop()
+        if not any(t.get_name() == "dashhub-mac-power" for t in asyncio.all_tasks(loop)):
+            loop.create_task(_mac_watch(), name="dashhub-mac-power")
     elif sys.platform.startswith("linux"):
         import asyncio
 
         asyncio.get_running_loop().create_task(_logind())
+
+
+async def _mac_watch():
+    # The server runs asyncio on its main thread. Pump a bounded Cocoa run-loop
+    # slice so NSWorkspace can deliver native sleep/wake notifications.
+    import asyncio
+    import objc
+    from AppKit import NSWorkspace, NSWorkspaceWillSleepNotification, NSWorkspaceDidWakeNotification
+    from Foundation import NSDate, NSRunLoop
+
+    center = NSWorkspace.sharedWorkspace().notificationCenter()
+    tokens = []
+    try:
+        for name, event in ((NSWorkspaceWillSleepNotification, "sleep"), (NSWorkspaceDidWakeNotification, "wake")):
+            tokens.append(center.addObserverForName_object_queue_usingBlock_(name, None, None,
+                           lambda _notification, event=event: _emit(event)))
+        while True:
+            with objc.autorelease_pool():
+                NSRunLoop.currentRunLoop().runUntilDate_(NSDate.dateWithTimeIntervalSinceNow_(0.005))
+            await asyncio.sleep(0.25)
+    finally:
+        for token in tokens:
+            center.removeObserver_(token)
 
 
 async def _logind():
