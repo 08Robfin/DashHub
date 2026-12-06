@@ -52,26 +52,8 @@ jobs:
         run: python web/test_ui.py webkit
       - name: Bundle Python server
         run: python packaging/build.py --skip-web
-      - name: Bundled server smoke test
-        shell: bash
-        run: |
-          set -euo pipefail
-          server="$GITHUB_WORKSPACE/desktop/src-tauri/resources/server/dashhub-server"
-          data="$RUNNER_TEMP/dashhub-test-data"
-          mkdir -p "$data"
-          (sleep 90 | "$server" --managed --data "$data" > "$RUNNER_TEMP/dashhub-server.out") &
-          job=$!
-          trap 'kill "$job" 2>/dev/null || true; pkill -f "$data" || true' EXIT
-          for _ in $(seq 60); do
-            if grep -q '^DASHHUB {"event": "ready"' "$RUNNER_TEMP/dashhub-server.out"; then
-              cat "$RUNNER_TEMP/dashhub-server.out"
-              exit 0
-            fi
-            sleep 1
-          done
-          cat "$RUNNER_TEMP/dashhub-server.out"
-          if [ -f "$data/dashhub.log" ]; then tail -100 "$data/dashhub.log"; fi
-          exit 1
+      - name: Bundled server lifecycle
+        run: python packaging/test_bundle.py
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
