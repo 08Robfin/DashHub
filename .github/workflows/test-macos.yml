@@ -70,11 +70,35 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          app="desktop/src-tauri/target/release/bundle/macos/DashHub.app"
+          # A DMG-only Tauri build removes the intermediate .app. Inspect
+          # the actual distributable, not an intermediate build directory.
+          shopt -s nullglob
+          images=(desktop/src-tauri/target/release/bundle/dmg/*.dmg)
+          if [ "${#images[@]}" -ne 1 ]; then
+            echo "Expected exactly one native test DMG, found ${#images[@]}" >&2
+            exit 1
+          fi
+          mount=$(mktemp -d "$RUNNER_TEMP/dashhub-dmg.XXXXXX")
+          cleanup() {
+            if /usr/bin/hdiutil detach "$mount" -quiet; then
+              rmdir "$mount"
+            else
+              echo "Could not detach test DMG at $mount" >&2
+            fi
+          }
+          /usr/bin/hdiutil verify "${images[0]}"
+          /usr/bin/hdiutil attach "${images[0]}" -readonly -nobrowse -mountpoint "$mount"
+          trap cleanup EXIT
+          app="$mount/DashHub.app"
+          test -f "$app/Contents/Info.plist"
           exe=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")
+          test -x "$app/Contents/MacOS/$exe"
+          test -x "$app/Contents/Resources/server/dashhub-server"
           lipo -verify_arch "$(uname -m)" "$app/Contents/MacOS/$exe"
           lipo -verify_arch "$(uname -m)" "$app/Contents/Resources/server/dashhub-server"
           codesign --verify --deep --strict "$app"
+          codesign -dv "$app" 2>&1
+          echo "Verified native installer: ${images[0]}"
       - name: Upload test installer
         uses: actions/upload-artifact@v6
         with:
