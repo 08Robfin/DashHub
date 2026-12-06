@@ -154,8 +154,6 @@ class System(Plugin):
         preset("core.video_memory", "monitor", "gauge", w=4, h=2, label="core.video_memory", path="system.vram", max=100, unit="%"),
         preset("core.cpu_graph", "sliders", "graph", w=4, h=2, label="core.cpu", path="system.cpu", max=100, unit="%"),
         preset("core.gpu_graph", "sliders", "graph", w=4, h=2, label="core.gpu", path="system.gpu", max=100, unit="%"),
-        preset("core.download_speed", "download", "value", label="core.download", icon="download", text="{system.net_down} Mb/s"),
-        preset("core.upload_speed", "upload", "value", label="core.upload", icon="upload", text="{system.net_up} Mb/s"),
         preset("core.uptime", "clock", "value", label="core.uptime", icon="clock", text="{system.uptime}"),
         preset("core.processes", "app", "value", label="core.processes", icon="app", text="{system.processes}"),
     ]

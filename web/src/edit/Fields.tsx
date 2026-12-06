@@ -331,7 +331,7 @@ function RemoteField({ id, field, value, values, set }: { id: string; field: Fie
   }, [url]);
   return (
     <>
-      <Select id={id} value={value} onChange={set} options={options ?? []} loading={options === null} search
+      <Select id={id} value={value} onChange={set} options={options ?? []} loading={options === null} search custom={field.custom}
         placeholder={options && !options.length ? t("editor.nothing_to_choose_yet") : t("editor.choose")} />
       {error && <span class="hint">{error}</span>}
     </>

@@ -22,6 +22,11 @@ i18n.set_language("en")
 class Host:
     def __init__(self):
         self.state, self.data, self.http, self.banners = {}, Path(tempfile.mkdtemp()), aiohttp.ClientSession(), []
+        self.deck, self.plugin = {"pages": []}, None
+
+    async def set_config(self, plugin_id, values):
+        self.plugin.config.update(values)
+        await self.plugin.configure()
 
     def set_state(self, key, value):
         self.state[key] = value
@@ -85,9 +90,9 @@ def window_and_debounce():
 
 
 def devices():
-    d = net.device("NAS AA:BB:CC:DD:EE:FF")
+    d = net.parse_device("NAS AA:BB:CC:DD:EE:FF")
     assert d == {"name": "NAS", "mac": bytes.fromhex("aabbccddeeff"), "broadcast": "255.255.255.255", "port": 9, "host": None}
-    d = net.device("PC 01-23-45-67-89-ab 192.168.1.255 7 192.168.1.20")
+    d = net.parse_device("PC 01-23-45-67-89-ab 192.168.1.255 7 192.168.1.20")
     assert (d["broadcast"], d["port"], d["host"]) == ("192.168.1.255", 7, "192.168.1.20")
     packet = net.magic(bytes.fromhex("0123456789ab"))
     assert len(packet) == 102 and packet[:6] == b"\xff" * 6 and packet[6:] == bytes.fromhex("0123456789ab") * 16
@@ -99,7 +104,7 @@ def devices():
                       ("NAS AA:BB:CC:DD:EE:FF 192.168.1.255 9 -f", "network.bad_device"),
                       ("NAS AA:BB:CC:DD:EE:FF 192.168.1.255 9 nas extra", "network.bad_device")]:
         try:
-            net.device(line)
+            net.parse_device(line)
         except ValueError as e:
             assert e.args[0] == why, (line, e)
         else:
@@ -147,6 +152,7 @@ async def main():
     plugin.config = {"targets": ["router", "https://site.example", "nope here"], "every": 1, "window": 20,
                      "down_after": 3, "up_after": 2, "devices": ["NAS AA:BB:CC:DD:EE:FF 127.0.0.1 9 nas", "  ", "Plug 11:22:33:44:55:66",
                                                                  "Bad 11:22:33:44:55"]}
+    host.plugin = plugin
     plugin._monitor = lambda: asyncio.sleep(0)
     await plugin.start()
     assert "nope here" in plugin.status() and len(plugin.problems) == 2
@@ -209,6 +215,36 @@ async def main():
         pass
     else:
         raise AssertionError("woke a ghost")
+
+    host.deck = {"pages": [{"widgets": [
+        {"type": "network.latency", "target": "10.0.0.5"}, {"type": "network.loss", "target": "router"},
+        {"type": "network.latency", "target": "bad address"}, {"type": "network.monitor", "targets": ["nas.local", "10.0.0.5"]},
+        {"type": "button", "actions": [{"do": "network.wake", "device": "Box", "mac": "AA:AA:AA:AA:AA:AA"},
+                                       {"do": "network.wake", "device": "Worse", "mac": "nope"}]}]}]}
+    await plugin.poll()
+    assert plugin.config["targets"] == ["router", "https://site.example", "nope here", "10.0.0.5", "nas.local"]
+    assert "10_0_0_5" in plugin.targets and "nas_local" in plugin.targets and "bad_address" not in plugin.targets
+    assert host.state["network"]["names"][-2:] == ["10.0.0.5", "nas.local"]
+    assert "box" in plugin.devices and "worse" not in plugin.devices and "box" in (await plugin.devices_route(None)).text
+    assert "10.0.0.5" in (await plugin.targets_route(None)).text
+    assert "box" not in plugin.config["devices"] and len(plugin.config["targets"]) == 5
+    await plugin.poll()
+    assert len(plugin.config["targets"]) == 5
+
+    plugin.devices["box"]["broadcast"] = "127.0.0.1"
+    await plugin.wake("Box", "AA:AA:AA:AA:AA:AA")
+    assert host.state["network"]["wol"]["box"]["phase"] == "sent"
+    try:
+        await plugin.wake("Worse", "nope")
+    except ValueError as e:
+        assert "isn't valid" in str(e)
+    else:
+        raise AssertionError("woke a bad MAC")
+
+    host.deck = {"pages": []}
+    await plugin.poll()
+    assert "box" not in plugin.devices and "box" not in host.state["network"]["wol"]
+    assert plugin.config["targets"][-2:] == ["10.0.0.5", "nas.local"]
 
     await plugin.stop()
     await runner.cleanup()

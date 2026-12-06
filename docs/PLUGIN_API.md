@@ -180,7 +180,7 @@ Describes one form field, for settings, actions, controls and widgets. The edito
 | `sound` | One of the built-in sounds, or none, with a button to hear it. Play it on the screen with `window.DashHub.sound(name)`. New in 0.3.0. | the sound name, or `""` for none |
 | `bgcolor` | Background color swatches, with a free color | CSS color |
 | `range` | Slider with its value spelled out. `min`, `max` and `step` bound it; `plus`, `minus` and `zero` are the text shown for a positive, negative and zero value (`plus="s early"`). | `float` |
-| `remote` | Dropdown filled by a URL, usually one of the plugin's routes. `url` may contain `{other_field}`, replaced by that field's value. The route returns `[{"value": …, "label": …}]`, with optional `group` and `icon`. `multi=True` allows several. | the value, or with `multi` a list of `{"value", "label"}` |
+| `remote` | Dropdown filled by a URL, usually one of the plugin's routes. `url` may contain `{other_field}`, replaced by that field's value. The route returns `[{"value": …, "label": …}]`, with optional `group` and `icon`. `multi=True` allows several. `custom=True` also lets the user type a value that isn't in the list. | the value, or with `multi` a list of `{"value", "label"}` |
 | `actions` | A nested list of actions | `list` of actions |
 
 `plus`, `minus`, `zero`, `label` and `help` are all translation keys.
