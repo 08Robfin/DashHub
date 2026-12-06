@@ -67,6 +67,8 @@ def clean(cfg):
         idle.setdefault(key, value)
     if cfg.get("checks") not in (*CHECKS, "custom"):
         cfg.pop("checks", None)
+    if cfg.get("transition") not in ("fast", "none"):
+        cfg.pop("transition", None)
     if custom := custom_checks(cfg.get("checks_custom")):
         cfg["checks_custom"] = custom
     else:

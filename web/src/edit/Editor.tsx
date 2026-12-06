@@ -330,6 +330,13 @@ function Appearance() {
         <span class="label">{t("editor.first_tap_only_wakes")}</span>
         <Switch checked={Boolean(d.idle.wake_only)} label={t("editor.first_tap_only_wakes")} onChange={(on) => mutate((x) => (x.idle.wake_only = on))} />
       </div>
+      <div class="field">
+        <span class="label">{t("editor.page_transition")}</span>
+        <Select label={t("editor.page_transition")} value={d.transition ?? "normal"}
+          options={(["normal", "fast", "none"] as const).map((v) => ({ value: v, label: t(`editor.page_transition_${v}`) }))}
+          onChange={(v) => mutate((x) => { if (v === "fast" || v === "none") x.transition = v; else delete x.transition; })} />
+        <span class="hint">{t("editor.page_transition_hint")}</span>
+      </div>
       <section class="field" aria-label={t("editor.restore_default_layout")}>
         <p class="hint">{t("editor.restore_default_layout_hint")}</p>
         <div class="row">

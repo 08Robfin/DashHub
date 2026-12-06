@@ -265,7 +265,7 @@ button {
 .track {
   display: flex;
   height: 100%;
-  transition: transform 320ms var(--ease);
+  transition: transform var(--slide, 320ms) var(--ease);
 }
 
 .page {
@@ -273,6 +273,10 @@ button {
   min-width: 0;
   height: 100%;
   padding: 12px;
+}
+
+.page.away {
+  content-visibility: hidden;
 }
 
 .grid {

@@ -17,6 +17,7 @@ import {
 type Box = { x: number; y: number; w: number; h: number };
 
 const INTRO_MS = 1500;
+export const SLIDE_MS: Record<string, number> = { normal: 320, fast: 150, none: 0 };
 
 export function place(b: Box) {
   return { gridColumn: `${b.x + 1} / span ${b.w}`, gridRow: `${b.y + 1} / span ${b.h}` };
@@ -78,12 +79,14 @@ export function Tile({ w, box }: { w: Widget; box?: Box }) {
   );
 }
 
-export function PageGrid({ page }: { page: Page }) {
+export function PageGrid({ page, live = true }: { page: Page; live?: boolean }) {
   const boxes = arrange(page.widgets, isShown);
   const key = page.widgets.map((w) => { const b = boxes.get(w.id)!; return `${w.id}:${b.x},${b.y},${b.w},${b.h}`; }).join("|");
   const grid = useRef<HTMLDivElement>(null);
   const sizes = useRef(new Map<string, [number, number, number, number]>());
   useLayoutEffect(() => {
+    // Measuring a page that is not drawn would force its layout: it forgets its sizes and skips the animation.
+    if (!live) return void sizes.current.clear();
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const next = new Map<string, [number, number, number, number]>();
     for (const el of Array.from(grid.current?.children ?? []) as HTMLElement[]) {
@@ -96,7 +99,7 @@ export function PageGrid({ page }: { page: Page }) {
       el.animate([{ clipPath: inset }, { clipPath: "inset(0px 0px 0px 0px round 14px)" }], { duration: 420, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
     }
     sizes.current = next;
-  }, [key]);
+  }, [key, live]);
   return (
     <div class="grid" ref={grid} style={{ "--cols": page.cols * 2, "--rows": page.rows * 2 }}>
       {page.widgets.map((w) => <Tile key={w.id} w={w} box={boxes.get(w.id)} />)}
@@ -339,6 +342,24 @@ export function Deck() {
     return () => clearTimeout(id);
   }, []);
   useEffect(() => setNavFor((shown) => (shown === profileId ? shown : null)), [profileId]);
+  // Only the page on screen is drawn. Its neighbours come back for the time of a swipe or a slide.
+  const slideMs = SLIDE_MS[d?.transition ?? "normal"] ?? SLIDE_MS.normal;
+  const [near, setNear] = useState<[number, number] | null>(null);
+  const settling = useRef(0);
+  const settle = () => {
+    clearTimeout(settling.current);
+    settling.current = window.setTimeout(() => setNear(null), slideMs + 80);
+  };
+  const at = Math.min(pageIndex.value, Math.max(0, shownPages.value.length - 1));
+  const from = useRef(at);
+  useLayoutEffect(() => {
+    const was = from.current;
+    from.current = at;
+    if (was === at || !slideMs) return;
+    setNear((n) => [Math.min(was, at, n?.[0] ?? at), Math.max(was, at, n?.[1] ?? at)]);
+    settle();
+  }, [at]);
+  useEffect(() => () => clearTimeout(settling.current), []);
   if (!d || intro) return <Boot text={t("hub.connecting_to_pc")} />;
 
   const pages = shownPages.value;
@@ -354,7 +375,7 @@ export function Deck() {
   };
 
   return (
-    <div class={`deck deck-enter${immersive ? " immersive" : ""}`}>
+    <div class={`deck deck-enter${immersive ? " immersive" : ""}`} style={{ "--slide": `${slideMs}ms` }}>
       {immersive && (
         <button type="button" class="nav-show" data-noswipe aria-label={t("hub.show_navigation")} title={t("hub.show_navigation")}
           onClick={() => setNavFor(profile!.id)}>
@@ -408,7 +429,11 @@ export function Deck() {
           const s = swipe.current;
           if (!s) return;
           const dx = e.clientX - s.x, dy = e.clientY - s.y;
-          if (!s.on && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.5) s.on = true;
+          if (!s.on && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            s.on = true;
+            clearTimeout(settling.current);
+            setNear([index - 1, index + 1]);
+          }
           if (s.on) shift((index === 0 && dx > 0) || (index === count - 1 && dx < 0) ? dx / 4 : dx, false);
         }}
         onPointerUp={(e) => {
@@ -417,19 +442,24 @@ export function Deck() {
           if (!s?.on) return;
           const dx = e.clientX - s.x;
           shift(0, true);
+          settle();
           if (Math.abs(dx) > 70) goToPage(Math.min(count - 1, Math.max(0, index + (dx < 0 ? 1 : -1))));
         }}
         onPointerCancel={() => {
           swipe.current = null;
           shift(0, true);
+          settle();
         }}
       >
         <div class="track" ref={track} style={{ transform: `translateX(${-index * 100}%)` }}>
-          {pages.map((p, i) => (
-            <section key={p.id} class="page" aria-label={p.name} aria-hidden={i !== index} inert={i !== index || Boolean(sheet.value)}>
-              <PageGrid page={p} />
-            </section>
-          ))}
+          {pages.map((p, i) => {
+            const live = i === index || (near !== null && i >= near[0] && i <= near[1]);
+            return (
+              <section key={p.id} class={`page${live ? "" : " away"}`} aria-label={p.name} aria-hidden={i !== index} inert={i !== index || Boolean(sheet.value)}>
+                <PageGrid page={p} live={live} />
+              </section>
+            );
+          })}
         </div>
       </main>
       <SheetLayer />
