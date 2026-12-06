@@ -6,7 +6,7 @@ import Quartz as Q
 from ApplicationServices import AXIsProcessTrusted
 
 LOCK = threading.RLock()
-KEYS = dict(zip("asdfhgzxcv bqwerty", [0,1,2,3,4,5,6,7,8,9,49,11,12,13,14,15,16]))
+KEYS = dict(zip("asdfhgzxcvbqwerty", [0,1,2,3,4,5,6,7,8,9,11,12,13,14,15,17,16]))
 KEYS.update({"t":17,"1":18,"2":19,"3":20,"4":21,"6":22,"5":23,"9":25,"7":26,"8":28,"0":29,
              "o":31,"u":32,"i":34,"p":35,"l":37,"j":38,"k":40,"n":45,"m":46,
              "enter":36,"return":36,"tab":48,"space":49,"backspace":51,"delete":117,"del":117,
