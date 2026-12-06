@@ -16,10 +16,10 @@ import { Fields } from "../edit/Fields";
 import { AccentPicker, ACCENTS, Switch } from "../edit/ui";
 import { ember } from "../widgets/core";
 
-const STEPS = ["welcome", "linux", "pc", "hub", "apps", "configure", "done"] as const;
+const STEPS = ["welcome", "linux", "macos", "pc", "hub", "apps", "configure", "done"] as const;
 type Step = (typeof STEPS)[number];
 const LABELS: Record<Step, string> = {
-  welcome: "setup.welcome", linux: "setup.linux", pc: "setup.this_pc", hub: "setup.screen", apps: "setup.apps", configure: "setup.configure_apps", done: "setup.your_deck",
+  welcome: "setup.welcome", linux: "setup.linux", macos: "setup.mac_title", pc: "setup.this_pc", hub: "setup.screen", apps: "setup.apps", configure: "setup.configure_apps", done: "setup.your_deck",
 };
 
 type Mode = "cast" | "web";
@@ -161,6 +161,79 @@ function LinuxStep({ deps, setDeps }: { deps: LinuxDeps; setDeps: (d: LinuxDeps)
       </> : <p class="su-ok"><Icon name="check" size={16} />{t("setup.linux_all_set")}</p>}
     </>
   );
+}
+
+type MacPermissions = { macos: boolean; arch?: string; accessibility?: boolean; screen?: boolean | null };
+type AutomationResult = { automation: "granted" | "denied" | "unknown" | "not_running" };
+
+function MacStep({ status, setStatus }: { status: MacPermissions; setStatus: (value: MacPermissions) => void }) {
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [media, setMedia] = useState<Record<string, AutomationResult["automation"]>>({});
+  const refresh = async () => {
+    try { setStatus(await api<MacPermissions>("GET", "/api/admin/macos/permissions")); }
+    catch { setError(t("setup.mac_check_failed")); }
+  };
+  useEffect(() => {
+    const onFocus = () => { void refresh(); };
+    window.addEventListener("focus", onFocus);
+    const timer = window.setInterval(onFocus, 3000);
+    return () => { window.removeEventListener("focus", onFocus); window.clearInterval(timer); };
+  }, []);
+  const act = async (action: string, target?: string) => {
+    setBusy(target ?? action);
+    setError("");
+    try {
+      if (action === "automation") {
+        const result = await api<AutomationResult>("POST", "/api/admin/macos/permissions", { action, target });
+        if (target) setMedia((old) => ({ ...old, [target]: result.automation }));
+      } else {
+        setStatus(await api<MacPermissions>("POST", "/api/admin/macos/permissions", { action, target }));
+      }
+    } catch { setError(t("setup.mac_check_failed")); }
+    finally { setBusy(""); }
+  };
+  const button = (label: string, action: string, target?: string) =>
+    <button type="button" class="btn" disabled={!!busy} onClick={() => void act(action, target)}>{t(label)}</button>;
+  return <>
+    <h1>{t("setup.mac_title")}</h1>
+    <p class="su-lead">{t("setup.mac_intro")}</p>
+    <p class="su-hint">{t("setup.mac_chip", { chip: status.arch === "arm64" ? "Apple Silicon" : status.arch === "x86_64" ? "Intel" : status.arch ?? "macOS" })}</p>
+    <section class="su-app-config">
+      <header><Icon name="keyboard" size={23} /><h2>{t("setup.mac_accessibility")}</h2></header>
+      <p class="su-hint">{t("setup.mac_accessibility_hint")}</p>
+      <p class={status.accessibility ? "su-ok" : "su-hint warn"} role="status">{t(status.accessibility ? "setup.mac_granted" : "setup.mac_not_granted")}</p>
+      <div class="su-row">{button("setup.mac_request", "accessibility")}{button("setup.mac_open_settings", "open", "accessibility")}</div>
+    </section>
+    <section class="su-app-config">
+      <header><Icon name="wifi" size={23} /><h2>{t("setup.mac_network")}</h2></header>
+      <p class="su-hint">{t("setup.mac_network_hint")}</p>
+      <div class="su-row">{button("setup.mac_open_settings", "open", "network")}</div>
+    </section>
+    <section class="su-app-config">
+      <header><Icon name="music" size={23} /><h2>{t("setup.mac_automation")}</h2></header>
+      <p class="su-hint">{t("setup.mac_automation_hint")}</p>
+      {(["music", "spotify"] as const).map((id) => <div key={id} class="su-row">
+        {button(id === "music" ? "setup.mac_allow_music" : "setup.mac_allow_spotify", "automation", id)}
+        {media[id] && <span class="su-hint" role="status">{t("setup.mac_" + media[id])}</span>}
+      </div>)}
+      <div class="su-row">{button("setup.mac_open_settings", "open", "automation")}</div>
+    </section>
+    <section class="su-app-config">
+      <header><Icon name="monitor" size={23} /><h2>{t("setup.mac_screen")}</h2></header>
+      <p class="su-hint">{t("setup.mac_screen_hint")}</p>
+      <div class="su-row">{button("setup.mac_open_settings", "open", "screen")}</div>
+    </section>
+    <section class="su-app-config">
+      <header><Icon name="folder" size={23} /><h2>{t("setup.mac_files")}</h2></header>
+      <p class="su-hint">{t("setup.mac_files_hint")}</p>
+      <div class="su-row">{button("setup.mac_open_settings", "open", "files")}</div>
+    </section>
+    <p class="su-note"><Icon name="alert" size={16} /><span>{t("setup.mac_skip_note")}</span></p>
+    <div class="su-row"><button type="button" class="btn" disabled={!!busy} onClick={() => void refresh()}>{t("setup.mac_refresh")}</button></div>
+    {busy && <p class="su-hint" role="status">{t("setup.mac_wait_for_system")}</p>}
+    {error && <p class="su-error" role="alert">{error}</p>}
+  </>;
 }
 
 function ThisPc({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) => void }) {
@@ -432,7 +505,7 @@ type Landing = (typeof PROFILE_NAMES)[number];
 
 const APPS: Record<string, string> = {
   discord: "discord", agents: "bot", obs: "record", streamlabs: "video", twitch: "twitch", youtube: "youtube",
-  spotify: "spotify", sonar: "headphones", homeassistant: "home", elgato: "sun", hue: "lightbulb", weather: "cloud-sun",
+  media: "music", spotify: "spotify", sonar: "headphones", homeassistant: "home", elgato: "sun", hue: "lightbulb", weather: "cloud-sun",
 };
 type Detection = Record<string, { detected: boolean; configured: boolean; app?: { path: string; process: string } }>;
 type Ready = (save: () => Promise<void>) => void;
@@ -458,9 +531,9 @@ function AppSelection({ ctx, onReady, onApply, selections, setSelection }: {
     );
     return () => { live = false; };
   }, []);
-  const available = Object.keys(APPS).flatMap((id) => plugins.value.filter((p) => p.id === id));
+  const available = Object.keys(APPS).flatMap((id) => plugins.value.filter((p) => p.id === id && (id !== "media" || results?.media !== undefined)));
   const checked = (p: PluginInfo) => selections[p.id] ?? (ctx.view.settings.onboarded ? p.enabled :
-    (results?.[p.id]?.configured || (!ctx.view.settings.disabled.includes(p.id) && !!results?.[p.id]?.detected)));
+    (results?.[p.id]?.configured || (p.id !== "media" && !ctx.view.settings.disabled.includes(p.id) && !!results?.[p.id]?.detected)));
   onReady(async () => {
     const chosen = available.filter(checked).map((p) => p.id);
     for (const p of available) {
@@ -480,7 +553,7 @@ function AppSelection({ ctx, onReady, onApply, selections, setSelection }: {
         {available.map((p) => {
           const result = results?.[p.id];
           const image = result?.app && `/api/admin/app-icon?${new URLSearchParams(result.app)}`;
-          return <Choice key={p.id} on={!!checked(p)} icon={iconFor(p)} image={image} title={p.name}
+          return <Choice key={p.id} on={!!checked(p)} icon={iconFor(p)} image={image} title={p.id === "media" ? t("setup.mac_media") : p.name}
             hint={result?.detected ? t("setup.detected") : result?.configured ? t("setup.already_enabled") : undefined}
             onClick={() => setSelection(p.id, !checked(p))} />;
         })}
@@ -542,6 +615,7 @@ function ConfigureApps({ apps, onReady }: { apps: string[]; onReady: Ready }) {
         <section class="su-app-config" key={p.id}>
           <header><Icon name={iconFor(p)} size={23} /><h2>{p.name}</h2></header>
           {p.id === "discord" && <DiscordGuide />}
+          {p.id === "media" && <p class="su-hint">{t("setup.mac_automation_hint")}</p>}
           {p.settings?.length ? <Fields fields={p.settings} values={{ ...p.config, ...drafts[p.id] }}
             onChange={(patch) => setDrafts((value) => ({ ...value, [p.id]: { ...value[p.id], ...patch } }))} /> : null}
           {p.secrets_set?.length ? <p class="su-hint">{t("editor.a_secret_is_already_saved_its")}</p> : null}
@@ -677,6 +751,7 @@ export function Setup() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [linux, setLinux] = useState<LinuxDeps | null>(null);
+  const [mac, setMac] = useState<MacPermissions | null>(null);
   const pending = useRef<(() => Promise<void>) | null>(null);
   const applied = useRef("");
   const rail = useRef<HTMLOListElement>(null);
@@ -684,6 +759,7 @@ export function Setup() {
 
   useEffect(() => {
     void api<LinuxDeps>("GET", "/api/admin/linux").then(setLinux, () => {});
+    void api<MacPermissions>("GET", "/api/admin/macos/permissions").then(setMac, () => setMac({ macos: false }));
     void getSettings().then((v) => {
       setView(v);
       if (v.settings.onboarded) {
@@ -691,6 +767,9 @@ export function Setup() {
         if (new URLSearchParams(location.search).get("step") === "apps") {
           setIndex(STEPS.indexOf("apps"));
           setReached(STEPS.indexOf("apps"));
+        } else if (new URLSearchParams(location.search).get("step") === "macos") {
+          setIndex(STEPS.indexOf("macos"));
+          setReached(STEPS.indexOf("macos"));
         }
       }
       setHubLit(!!v.settings.hub_ip && v.settings.onboarded);
@@ -703,13 +782,13 @@ export function Setup() {
   }, [index, ready]);
   void lang.value;
   document.title = t("setup.welcome_to_dashhub");
-  if (!view) return <Boot text={t("editor.loading")} />;
+  if (!view || !mac) return <Boot text={t("editor.loading")} />;
 
   const step = STEPS[index];
   const configurable = configurableApps(apps.current);
   // Shown on Linux when a tool was missing at launch, and kept after an install so the result stays visible.
   const showLinux = !!linux?.linux && (linux.missing.length > 0 || linux.ok !== undefined);
-  const visibleSteps = STEPS.filter((s) => (s !== "configure" || configurable.length > 0) && (s !== "linux" || showLinux));
+  const visibleSteps = STEPS.filter((s) => (s !== "configure" || configurable.length > 0) && (s !== "linux" || showLinux) && (s !== "macos" || mac.macos));
   const go = (s: Step) => { setError(null); pending.current = null; setIndex(STEPS.indexOf(s)); };
   const ctx: Ctx = { view, setView, hubLit, setHubLit, seen, setSeen, mode, setMode };
   const finish = async () => {
@@ -742,7 +821,7 @@ export function Setup() {
       if (!keep && step === "apps") apps.current = [];
       pending.current = null;
       let nextIndex = step === "apps" && configurableApps(apps.current).length === 0 ? STEPS.indexOf("done") : index + 1;
-      if (STEPS[nextIndex] === "linux" && !showLinux) nextIndex++;
+      while (nextIndex < STEPS.length - 1 && ((STEPS[nextIndex] === "linux" && !showLinux) || (STEPS[nextIndex] === "macos" && !mac.macos))) nextIndex++;
       setIndex(nextIndex);
       setReached(Math.max(reached, nextIndex));
     } catch (e) {
@@ -779,6 +858,7 @@ export function Setup() {
         <div class="su-step" key={`${step}-${lang.value}`} inert={busy}>
           {step === "welcome" && <Welcome ctx={ctx} />}
           {step === "linux" && linux && <LinuxStep deps={linux} setDeps={setLinux} />}
+          {step === "macos" && mac.macos && <MacStep status={mac} setStatus={setMac} />}
           {step === "pc" && <ThisPc ctx={ctx} onReady={onReady} />}
           {step === "hub" && <Hub ctx={ctx} onReady={onReady} />}
           {step === "apps" && <AppSelection ctx={ctx} onReady={onReady}
