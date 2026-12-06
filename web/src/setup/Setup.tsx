@@ -8,12 +8,13 @@ import {
   type CastDevice, type Network, type SettingsView,
 } from "../core/server";
 import { allWidgets } from "../core/registry";
-import { api, deck, loadPlugins, plugins, type Deck, type Page, type PluginInfo } from "../core/store";
+import { lightAt, type Theme } from "../core/theme";
+import { api, applyMode, deck, loadPlugins, plugins, state, type Deck, type Page, type PluginInfo } from "../core/store";
 import { AccessList, useAccess, WebAddress } from "../edit/Access";
 import { PageCode, useCast } from "../edit/Cast";
 import { AgentHooks } from "../edit/AgentHooks";
 import { Fields } from "../edit/Fields";
-import { AccentPicker, ACCENTS, Switch } from "../edit/ui";
+import { AccentPicker, ACCENTS, Switch, ThemeField } from "../edit/ui";
 import { ember } from "../widgets/core";
 
 const STEPS = ["welcome", "linux", "macos", "pc", "hub", "apps", "configure", "done"] as const;
@@ -666,9 +667,9 @@ function PagePlan({ page }: { page: Page }) {
   );
 }
 
-function DeckStep({ ctx, pick, setPick, landing, setLanding, accent, setAccent }: {
+function DeckStep({ ctx, pick, setPick, landing, setLanding, accent, setAccent, theme, setTheme }: {
   ctx: Ctx; pick: Starter; setPick: (mode: Starter) => void; landing: Landing; setLanding: (landing: Landing) => void;
-  accent: string; setAccent: (c: string) => void;
+  accent: string; setAccent: (c: string) => void; theme: Theme; setTheme: (next: Theme) => void;
 }) {
   const [preview, setPreview] = useState<Deck | null>(null);
   useEffect(() => { void api<Deck>("GET", "/api/admin/starters").then(setPreview).catch(() => {}); }, []);
@@ -700,6 +701,8 @@ function DeckStep({ ctx, pick, setPick, landing, setLanding, accent, setAccent }
           )}
         </>
       )}
+      <h2>{t("editor.theme")}</h2>
+      <ThemeField theme={theme} set={setTheme} />
       <h2>{t("editor.accent_color")}</h2>
       <AccentPicker value={accent} onChange={setAccent} />
       {ctx.view.settings.onboarded && pick !== "keep" && <p class="su-hint">{t("setup.your_current_pages_are_kept_in")}</p>}
@@ -756,6 +759,10 @@ export function Setup() {
   const [picked, setAccent] = useState<string | null>(null);
   const accent = picked ?? deck.value?.theme.accent ?? ACCENTS[0];
   useEffect(() => document.documentElement.style.setProperty("--accent-raw", accent), [accent]);
+  const [pickedTheme, setTheme] = useState<Theme | null>(null);
+  const theme: Theme = { ...(pickedTheme ?? deck.value?.theme), accent };
+  const lit = lightAt(theme, new Date(), (state.value as any).weather?.sky);
+  useEffect(() => applyMode(lit ? "light" : "dark"), [lit]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [linux, setLinux] = useState<LinuxDeps | null>(null);
@@ -809,9 +816,9 @@ export function Setup() {
         applied.current = choice;
       }
       const d = deck.value;
-      if (picked && d && d.theme.accent !== picked) {
-        await api("PUT", "/api/admin/deck", { ...d, theme: { ...d.theme, accent: picked } });
-        deck.value = { ...d, theme: { ...d.theme, accent: picked } };
+      if (d && ((picked && d.theme.accent !== picked) || pickedTheme)) {
+        await api("PUT", "/api/admin/deck", { ...d, theme });
+        deck.value = { ...d, theme };
       }
       const v = await saveSettings({ onboarded: true });
       if (v.restart || view.restart) await restartAndOpen("/edit");
@@ -873,7 +880,7 @@ export function Setup() {
             selections={selections} setSelection={(id, on) => setSelections((choices) => ({ ...choices, [id]: on }))}
             onApply={(selected) => { apps.current = selected; }} />}
           {step === "configure" && <ConfigureApps apps={configurable} onReady={onReady} />}
-          {step === "done" && <DeckStep ctx={ctx} pick={starter} setPick={setStarter} landing={landing} setLanding={setLanding} accent={accent} setAccent={setAccent} />}
+          {step === "done" && <DeckStep ctx={ctx} pick={starter} setPick={setStarter} landing={landing} setLanding={setLanding} accent={accent} setAccent={setAccent} theme={theme} setTheme={setTheme} />}
         </div>
         <footer class="su-foot">
           <span class="su-count">{t("setup.step_n_of_total", { n: visibleSteps.indexOf(step) + 1, total: visibleSteps.length })}</span>

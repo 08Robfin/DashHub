@@ -5,7 +5,11 @@
 }
 
 :root {
-  --accent: oklch(from var(--accent-raw) clamp(0.3, l, 0.42) min(c, 0.14) h);
+  --a-lo: 0.3;
+  --a-hi: 0.42;
+  --a-c: 0.14;
+  --a-add: 0;
+  --accent: oklch(from var(--accent-raw) clamp(var(--a-lo), l, var(--a-hi)) min(calc(c + var(--a-add)), var(--a-c)) h);
   --warn: oklch(78% 0.13 85);
   --danger: oklch(40% 0.13 25);
   --on-danger: #f3dcdc;
@@ -21,7 +25,35 @@
   --accent-hi: oklch(from var(--accent) calc(l + 0.33) calc(c + 0.03) h);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --r: 14px;
+  --well: #1c1c1e;
+  --bad: #ef8a7d;
+  --tint: var(--accent);
+  --hover: var(--line);
+  --depth: 1;
   color-scheme: dark;
+}
+
+:root[data-light] {
+  --a-lo: 0.46;
+  --a-hi: 0.54;
+  --a-c: 0.17;
+  --a-add: 0.04;
+  --accent-hi: oklch(from var(--accent) calc(l - 0.07) calc(c + 0.02) h);
+  --on-accent: #fff;
+  --warn: oklch(58% 0.13 70);
+  --ground: color-mix(in oklab, var(--accent) 4%, #dedad5);
+  --shell: color-mix(in oklab, var(--accent) 7%, #d2cdc7);
+  --tile: color-mix(in oklab, var(--accent) 3%, #ebe8e4);
+  --raise: color-mix(in oklab, var(--accent) 2%, #f8f6f3);
+  --line: color-mix(in oklab, var(--accent) 8%, #c0bab3);
+  --text: #26211f;
+  --text-2: #524a45;
+  --well: #f1eeea;
+  --bad: #a8362b;
+  --tint: oklch(from var(--accent) 0.72 calc(c * 0.75) h);
+  --depth: 0.3;
+  --hover: color-mix(in oklab, var(--raise), var(--text) 8%);
+  color-scheme: light;
 }
 
 *,
@@ -206,7 +238,7 @@ button {
   border-radius: 12px;
   background: color-mix(in srgb, var(--shell) 82%, transparent);
   color: var(--text-2);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+  box-shadow: 0 4px 14px rgb(0 0 0 / calc(0.35 * var(--depth)));
   transition: transform 120ms var(--ease);
 }
 
@@ -397,7 +429,7 @@ button {
 
 .slider-fill {
   position: absolute;
-  background: color-mix(in oklab, var(--accent) 62%, var(--tile));
+  background: color-mix(in oklab, var(--tint) 62%, var(--tile));
   transition: width 90ms var(--ease), height 90ms var(--ease), background 180ms var(--ease);
 }
 
@@ -534,7 +566,7 @@ button {
 .slider-rail-fill {
   position: absolute;
   border-radius: inherit;
-  background: color-mix(in oklab, var(--accent) 62%, var(--tile));
+  background: color-mix(in oklab, var(--tint) 62%, var(--tile));
   transition: width 90ms var(--ease), height 90ms var(--ease), background 180ms var(--ease);
 }
 
@@ -631,11 +663,11 @@ button {
 
 .slider.d-glass .slider-rail {
   --rt: 16px;
-  background: color-mix(in oklab, var(--accent) 6%, #1c1c1e);
+  background: color-mix(in oklab, var(--tint) 6%, var(--well));
 }
 
 .slider.d-glass .slider-rail-fill {
-  background: linear-gradient(to top, color-mix(in oklab, var(--accent) 62%, var(--tile)), var(--accent-hi));
+  background: linear-gradient(to top, color-mix(in oklab, var(--tint) 62%, var(--tile)), var(--accent-hi));
 }
 
 .slider.d-glass .slider-knob {
@@ -1228,7 +1260,7 @@ button {
   padding: 14px 16px;
   border-radius: var(--r);
   background: var(--raise);
-  box-shadow: 0 14px 34px rgb(0 0 0 / 0.55);
+  box-shadow: 0 14px 34px rgb(0 0 0 / calc(0.55 * var(--depth)));
   text-align: left;
   opacity: 0;
   visibility: hidden;
@@ -1532,7 +1564,7 @@ button {
   padding: 10px 16px;
   border-radius: 12px;
   background: var(--raise);
-  box-shadow: 0 10px 28px rgb(0 0 0 / 0.5);
+  box-shadow: 0 10px 28px rgb(0 0 0 / calc(0.5 * var(--depth)));
   font-size: calc(13px * var(--ts, 1));
   opacity: 0;
   pointer-events: none;
@@ -1742,7 +1774,7 @@ button {
 }
 
 .graph-area {
-  fill: color-mix(in oklab, var(--accent) 55%, transparent);
+  fill: color-mix(in oklab, var(--tint) 55%, transparent);
 }
 
 .graph-line {
@@ -1949,7 +1981,7 @@ button {
 }
 
 .stat-delta.up {
-  background: color-mix(in oklab, var(--accent) 60%, var(--raise));
+  background: color-mix(in oklab, var(--tint) 60%, var(--raise));
   color: var(--accent-hi);
 }
 
@@ -2783,7 +2815,7 @@ button {
   border-top: 1px solid var(--line);
   border-radius: 18px 18px 0 0;
   background: var(--shell);
-  box-shadow: 0 -12px 32px rgb(0 0 0 / 0.45);
+  box-shadow: 0 -12px 32px rgb(0 0 0 / calc(0.45 * var(--depth)));
   animation: kb-rise 240ms var(--ease);
 }
 
@@ -2875,7 +2907,7 @@ button {
   border-radius: 10px;
   background: var(--raise);
   font-size: 21px;
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
+  box-shadow: 0 1px 0 rgb(0 0 0 / calc(0.35 * var(--depth)));
   touch-action: manipulation;
   user-select: none;
 }
@@ -2936,7 +2968,7 @@ button {
   border: 1px solid var(--line);
   border-radius: 22px;
   background: var(--shell);
-  box-shadow: 0 18px 48px rgb(0 0 0 / 0.5);
+  box-shadow: 0 18px 48px rgb(0 0 0 / calc(0.5 * var(--depth)));
   animation: np-pop 200ms var(--ease);
 }
 
@@ -3030,7 +3062,7 @@ button {
   background: var(--raise);
   font-size: clamp(24px, 6vmin, 34px);
   font-weight: 600;
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
+  box-shadow: 0 1px 0 rgb(0 0 0 / calc(0.35 * var(--depth)));
   touch-action: manipulation;
   user-select: none;
   transition: transform 100ms var(--ease);

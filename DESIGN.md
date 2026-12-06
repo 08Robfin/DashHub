@@ -338,6 +338,47 @@ Declared on `:root` in `web/src/styles/deck.css`. Extension widgets read the sam
 
 `:root` also sets `transition: --accent-raw 1400ms ease` and `color-scheme: dark`.
 
+Two more live on `:root`: `--well` (`#1c1c1e`), the base that `--field` and the glass slider rail mix the accent into, and `--bad` (`#ef8a7d`), the error text of the automation studio.
+
+### Light theme
+
+Dark is the default. The owner can pick Light in Settings, Appearance (`theme.mode: "light"` in the deck), which sets `data-light` on the root element of the Hub, the editor and the setup assistant. `:root[data-light]` in `web/src/styles/deck.css` redefines the same tokens and nothing else, so every component follows without its own rule.
+
+| Property | Light definition |
+| --- | --- |
+| `--accent` | same formula as dark, fed by `--a-lo: 0.46`, `--a-hi: 0.54`, `--a-c: 0.17`, `--a-add: 0.04`: a brighter, richer tone of the picked hue |
+| `--on-accent` | `#fff` |
+| `--accent-hi` | `oklch(from var(--accent) calc(l - 0.07) calc(c + 0.02) h)`: darker and more saturated than the accent, since thin marks now sit on a light ground |
+| `--warn` | `oklch(58% 0.13 70)` |
+| `--ground` | `color-mix(in oklab, var(--accent) 4%, #dedad5)` |
+| `--shell` | `color-mix(in oklab, var(--accent) 7%, #d2cdc7)` |
+| `--tile` | `color-mix(in oklab, var(--accent) 3%, #ebe8e4)` |
+| `--raise` | `color-mix(in oklab, var(--accent) 2%, #f8f6f3)` |
+| `--line` | `color-mix(in oklab, var(--accent) 8%, #c0bab3)` |
+| `--text` | `#26211f` |
+| `--text-2` | `#524a45` |
+| `--well` | `#f1eeea` |
+| `--bad` | `#a8362b` |
+| `--tint` | `oklch(from var(--accent) 0.72 calc(c * 0.75) h)` |
+| `--depth` | `0.3` |
+
+The order stays ground, shell, tile, raise, each lighter than the one before, and the ground is a warm grey, never white. `web/test_ui.py` checks that text keeps 4.5:1 on every surface in this theme.
+
+`--accent` is written once: `oklch(from var(--accent-raw) clamp(var(--a-lo), l, var(--a-hi)) min(calc(c + var(--a-add)), var(--a-c)) h)`. The dark theme sets `0.3`, `0.42`, `0.14`, `0`. An accent swatch in the editor (`.accents .swatch`) uses the same formula on its own colour, so it shows the tone the current theme gives it.
+
+The theme is chosen with cards (`ModePicker`), each a small plan of the Hub in that theme with one key in the accent: Dark, Light and Auto, in Settings and in the last step of the setup assistant (`ThemeField`). Auto (`theme.mode` `"hours"` or `"sun"`) shows light between two times the owner sets, or from sunrise to sunset as the weather extension reports them, and dark otherwise. `lightAt()` in `web/src/core/theme.ts` decides, each screen for itself.
+
+`--hover` is the hover and keyboard highlight of an editor button or select option: `--line` in the dark theme, `color-mix(in oklab, var(--raise), var(--text) 8%)` in the light one, where `--line` would be too heavy a step.
+
+Light is not the dark tokens inverted. Four things are translated on purpose:
+
+- **Mixes use `--tint`, never `--accent`.** A dark accent mixed into a light surface turns dusty mauve. `--tint` is the accent itself in the dark theme and a clean mid tone of its hue in the light one, so a slider fill (`color-mix(in oklab, var(--tint) 62%, var(--tile))`) is deep red at night and a soft coral by day. Every `color-mix` that takes a share of the accent reads `--tint`. A full fill still reads `--accent`.
+- **Shadows are scaled by `--depth`** (`1` dark, `0.3` light): `rgb(0 0 0 / calc(0.5 * var(--depth)))`.
+- **Key tints follow the theme.** The ten dark tile tints of the editor, and any colour made with the old tile picker, are shown as pale tints of the same hue in the light theme (`paint()` in `web/src/core/store.ts`). The stored value does not change, so one deck works in both themes. Other picked colours are shown as picked.
+- **Text follows the fill.** A tile or key with a picked background gets its text tokens from the shown colour (`ink()`, same file): dark text on a light fill, light text on a dark one. A label colour the owner picked is kept only while it reaches 3:1 against that surface (`legible()`), otherwise the automatic text takes over, so a white label chosen at night survives the switch to light.
+
+A surface drawn over a darkened album cover (`.mp.d-cover`, the immersive player sheet) keeps the night values of `--text`, `--text-2` and `--accent-hi`. The ambient player design is the exception: in the light theme its blurred cover becomes a pale wash under dark text.
+
 Three properties exist only inside the editor (`.ed` in `web/src/styles/edit.css`):
 
 | Property | Definition | Role |
@@ -390,7 +431,7 @@ Neither follows the accent. Both stay out of the Hub.
   - `rgb(255 255 255 / 0.12)`: the same two elements in the immersive player sheet, over the blurred cover.
   - `linear-gradient(transparent 30%, rgb(0 0 0 / 0.62))`: the bottom veil of the cover design, so the title and the controls stay legible on any cover. The one gradient painted on the Hub.
 - The label backing on a key filled by a user image: `rgb(0 0 0 / 0.6)`. Same reason as the album art overlays.
-- The inset ring of a colour swatch in the editor: `rgb(255 255 255 / 0.14)`.
+- The dot and the thumb of the colour popover: `#fff` with a dark ring, because they sit on any colour. Its area and hue strip are plain `#fff`, `#000` and rainbow gradients.
 - Accent presets offered in the editor: `#6b1a22`, `#6b3413`, `#5c4a12`, `#1c5133`, `#145055`, `#1c3f6e`, `#2f2f7a`, `#4c2470`, `#6b1d4d`.
 - Per-key background choices in the editor: `#2a1618`, `#2b1c12`, `#2a2212`, `#14241a`, `#112526`, `#141f2e`, `#1b1b33`, `#251a30`, `#2c1826`, `#2a2a2d`. They are data chosen by the owner, not theme colours.
 - The colour popover draws a hue strip and a lightness strip as inline `oklch` gradients.
@@ -655,7 +696,7 @@ One shared component, `Empty` (`web/src/widgets/core.tsx`, also `window.DashHub.
 - **Chip:** 30px high pill in `--field` at 13px, hover `--raise`. Selected is `--accent` with `--on-accent`.
 - **Segmented control:** a `--field` track with 4px padding and a 12px radius. Options are 32px high with a 9px radius. The selected one is `--raise` with `--text`. It switches a mode, so it does not use the accent.
 - **Swatch:** 28px circle with an inset 1px light ring, grows to 1.1 on hover. Selected gets a 2px `--text` outline with a 2px offset. The last swatch opens the colour popover.
-- **Colour popover:** 280px wide, 14px padding. A hue strip and a lightness strip, each an editor slider, and a text field for the colour code.
+- **Colour popover:** 248px wide, 10px padding, built like the picker browsers ship. A 150px saturation and brightness area with a ringed dot, a 16px hue strip, and a hex field that also takes any CSS colour. It writes a hex value and flips to stay inside the window.
 
 ### Editor fields
 - **Style:** at least 36px high, `--field` background, transparent 1px border, 10px radius, 0 12px padding, caret in `--accent-hi`. Labels and hints above and below at 12px in `--text-2`.

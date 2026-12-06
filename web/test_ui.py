@@ -35,6 +35,36 @@ def start(data, port):
     sys.exit(f"the server never listened on {port}:\n{server.stdout.read()}")
 
 
+CONTRAST = """() => {
+  const root = getComputedStyle(document.documentElement);
+  const probe = document.body.appendChild(document.createElement("i"));
+  const lum = (name) => {
+    probe.style.color = `var(--${name})`;
+    const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    c.fillStyle = getComputedStyle(probe).color;
+    c.fillRect(0, 0, 1, 1);
+    const [r, g, b] = [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  const pairs = {};
+  for (const ink of ["text", "text-2"]) for (const on of ["ground", "shell", "tile", "raise"]) pairs[`${ink} on ${on}`] = ratio(ink, on);
+  pairs["on-accent on accent"] = ratio("on-accent", "accent");
+  pairs["accent-hi on ground"] = ratio("accent-hi", "ground");
+  pairs["accent-hi on tile"] = ratio("accent-hi", "tile");
+  const light = lum("ground") > 0.5;
+  probe.remove();
+  return { pairs, light, scheme: root.colorScheme };
+}"""
+
+
+def check_contrast(page, where):
+    seen = page.evaluate(CONTRAST)
+    assert seen["light"] and seen["scheme"] == "light", f"{where}: light mode gives a light ground: {seen}"
+    low = {k: round(v, 2) for k, v in seen["pairs"].items() if v < 4.5}
+    assert not low, f"{where}: text under 4.5:1 in light mode: {low}"
+
+
 def main():
     port = free_port()
     with tempfile.TemporaryDirectory() as tmp:
@@ -101,6 +131,84 @@ def main():
                 page.wait_for_timeout(300)
                 assert page.locator(".api-work .api-url").count() == 1, "a new API request opens its workspace"
                 print("profiles and automations: opened")
+
+                page.goto(f"{base}/edit")
+                page.wait_for_selector(".ed-grid")
+                assert not page.evaluate(CONTRAST)["light"], "the editor starts dark"
+                page.get_by_role("button", name="Settings", exact=True).click()
+                page.get_by_role("tab", name="Appearance", exact=True).click()
+                swatch = "() => getComputedStyle(document.querySelector('.accents .swatch')).backgroundColor"
+                dark_swatch = page.evaluate(swatch)
+                page.get_by_role("radio", name="Light", exact=True).click()
+                page.wait_for_selector("html[data-light]")
+                assert page.evaluate(swatch) != dark_swatch, "the accent swatches follow the theme"
+                check_contrast(page, "editor")
+                page.locator(".swatch.pick").click()
+                page.get_by_role("slider", name="Hue", exact=True).press("ArrowRight")
+                page.keyboard.press("Escape")
+                page.wait_for_selector(".save.saved")
+                page.goto(f"{base}/")
+                page.wait_for_selector("html[data-light] nav.rail")
+                check_contrast(page, "hub")
+                tones = page.evaluate("""async () => {
+                  const { deck } = window.DashHub;
+                  const shade = async (bg) => {
+                    const next = structuredClone(deck.value);
+                    const key = { id: "ink", type: "clock", x: 0, y: 0, w: 2, h: 2, bg };
+                    next.pages[0].widgets = [key];
+                    deck.value = next;
+                    await new Promise((r) => setTimeout(r, 100));
+                    const tile = document.querySelector(`.tile[data-id="${key.id}"]`);
+                    const probe = tile.appendChild(document.createElement("i"));
+                    const red = (css) => { const c = document.createElement("canvas").getContext("2d"); c.fillStyle = css; c.fillRect(0, 0, 1, 1); return c.getImageData(0, 0, 1, 1).data[0]; };
+                    const seen = [red(getComputedStyle(probe).color), red(getComputedStyle(tile).backgroundColor)];
+                    probe.remove();
+                    return seen;
+                  };
+                  return [await shade("#ffffff"), await shade("#101010"), await shade("#141f2e"), await shade("#6b1a22")];
+                }""")
+                assert tones[0][0] < 80 and tones[1][0] > 180, f"text turns dark on a white key and light on a dark one: {tones}"
+                assert tones[2][1] > 150 and tones[2][0] < 80, f"in light mode a dark preset tint shows as a pale one under dark text: {tones}"
+                assert tones[3][1] > 0x6b + 30 and tones[3][0] > 180, f"in light mode an on fill is lifted like the accent, under light text: {tones}"
+                labels = page.evaluate("""async () => {
+                  const { deck } = window.DashHub;
+                  const label = async (bg) => {
+                    const next = structuredClone(deck.value);
+                    next.pages[0].widgets = [{ id: "lab", type: "button", x: 0, y: 0, w: 2, h: 2, bg, labels: [{ text: "Label", color: "#ffffff" }] }];
+                    deck.value = next;
+                    await new Promise((r) => setTimeout(r, 100));
+                    const c = document.createElement("canvas").getContext("2d");
+                    c.fillStyle = getComputedStyle(document.querySelector('.tile[data-id="lab"] .key-label')).color;
+                    c.fillRect(0, 0, 1, 1);
+                    return c.getImageData(0, 0, 1, 1).data[0];
+                  };
+                  return [await label("#ffffff"), await label("#101010"), await label("#6b1a22"), await label(undefined), await label("#b0707a")];
+                }""")
+                assert labels[0] < 80 and labels[3] < 80, f"a white label on a light key gives way to dark text: {labels}"
+                assert labels[4] < 80, f"on a mid tone where the icon turns dark, a white label turns dark with it: {labels}"
+                assert labels[1] > 240 and labels[2] > 240, f"a white label stays white on a dark key and on a lifted fill: {labels}"
+
+                page.goto(f"{base}/edit")
+                page.wait_for_selector(".ed-grid")
+                page.get_by_role("button", name="Settings", exact=True).click()
+                page.get_by_role("tab", name="Appearance", exact=True).click()
+                page.get_by_role("radio", name="Auto", exact=True).click()
+                page.locator("#light-from").fill("07:30")
+                page.locator("#light-to").fill("07:31")
+                page.wait_for_selector(".save.saved")
+                page.wait_for_selector("html:not([data-light])")
+                page.reload()
+                page.wait_for_selector(".ed-grid")
+                saved = page.evaluate("() => window.DashHub.deck.value.theme")
+                assert (saved.get("mode"), saved.get("from"), saved.get("to")) == ("hours", "07:30", "07:31"), f"the scheduled theme is saved: {saved}"
+                page.get_by_role("button", name="Settings", exact=True).click()
+                page.get_by_role("tab", name="Appearance", exact=True).click()
+                page.get_by_role("radio", name="Sunrise to sunset", exact=True).click()
+                page.wait_for_selector(".save.saved")
+                page.reload()
+                page.wait_for_selector(".ed-grid")
+                assert page.evaluate("() => window.DashHub.deck.value.theme.mode") == "sun", "the sunrise to sunset choice is saved"
+                print("light mode: editor and hub readable, text follows the key colour")
         finally:
             if errors:
                 print("errors in the page:\n" + "\n".join(dict.fromkeys(errors)))

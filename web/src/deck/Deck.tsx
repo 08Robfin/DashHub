@@ -10,7 +10,7 @@ import { Approval } from "../widgets/Approval";
 import { LinkLayer } from "./Link";
 import { activeProfile, eligible, follow, hidesNav, pick } from "../core/profiles";
 import {
-  access, ambient, banner, pinnedPages, closeSheet, effectiveProfile, enabledPlugins, openProfile, openSheet, profileChoice, say, shownPages, deck, editing, goToPage, online, pageIndex, sheet, state, toast,
+  access, ambient, banner, ink, pinnedPages, closeSheet, effectiveProfile, enabledPlugins, openProfile, openSheet, profileChoice, say, shownPages, deck, editing, goToPage, online, pageIndex, sheet, state, toast,
   type Deck as DeckConfig, type Page, type Widget,
 } from "../core/store";
 
@@ -57,7 +57,7 @@ export function isShown(w: Widget) {
 
 export function tileStyle(w: Widget) {
   const scale = TEXT_SIZES[w.textSize] ?? 1;
-  return { ...(w.bg ? { background: w.bg } : {}), ...(scale !== 1 ? { "--ts": scale } : {}) };
+  return { ...ink(w.bg), ...(scale !== 1 ? { "--ts": scale } : {}) };
 }
 
 export function Tile({ w, box }: { w: Widget; box?: Box }) {

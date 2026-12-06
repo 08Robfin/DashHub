@@ -139,6 +139,13 @@ restored = starters.restore(custom, starters.build(basic, {}))
 assert all(restored[key] == custom[key] for key in ("theme", "idle", "automations", "sequences"))
 assert restored["pages"] != custom["pages"] and len(restored["profiles"]) == 4
 
+assert deck.clean({**copy.deepcopy(OLD), "theme": {"accent": "#005577", "mode": "light"}})["theme"] == {"accent": "#005577", "mode": "light"}
+auto = deck.clean({**copy.deepcopy(OLD), "theme": {"accent": "#005577", "mode": "hours", "from": "09:00", "to": "25:00"}})["theme"]
+assert auto == {"accent": "#005577", "mode": "hours", "from": "09:00"}, "a time that is not one is dropped"
+assert deck.clean({**copy.deepcopy(OLD), "theme": {"accent": "#005577", "mode": "sun"}})["theme"]["mode"] == "sun"
+for mode in ("dark", "", None, 1):
+    assert "mode" not in deck.clean({**copy.deepcopy(OLD), "theme": {"accent": "#005577", "mode": mode}})["theme"]
+
 
 class Fake(Plugin):
     id = "ops"

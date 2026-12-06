@@ -17,7 +17,7 @@ import {
   addPage, carried, currentPage, dialog, duplicateWidget, findWidget, fits, movePage, mutate, patchWidget,
   panels, removePage, removeWidget, saving, selected, showPanel, spotUnder,
 } from "./model";
-import { AccentPicker, Modal, Select, Switch, Track } from "./ui";
+import { AccentPicker, Modal, Select, Switch, ThemeField, Track } from "./ui";
 import { Updates } from "./Updates";
 import { ExtensionUpdates } from "./ExtensionUpdates";
 
@@ -310,6 +310,10 @@ function Appearance() {
   }
   return (
     <div class="fields">
+      <div class="field">
+        <span class="label">{t("editor.theme")}</span>
+        <ThemeField theme={d.theme} set={(next) => mutate((x) => (x.theme = next))} />
+      </div>
       <div class="field">
         <span class="label">{t("editor.accent_color")}</span>
         <AccentPicker value={d.theme.accent} onChange={(c) => mutate((x) => (x.theme.accent = c))} />

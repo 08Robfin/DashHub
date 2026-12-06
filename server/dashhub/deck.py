@@ -56,6 +56,12 @@ def clean(cfg):
     if not isinstance(cfg, dict) or not isinstance(cfg.get("pages"), list) or not cfg["pages"]:
         raise ValueError(i18n.t("core.you_need_at_least_one_page"))
     cfg.setdefault("theme", {}).setdefault("accent", "#6b1a22")
+    theme = cfg["theme"]
+    if theme.get("mode") not in ("light", "hours", "sun"):
+        theme.pop("mode", None)
+    for key in ("from", "to"):
+        if not (isinstance(theme.get(key), str) and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", theme[key])):
+            theme.pop(key, None)
     idle = cfg.setdefault("idle", {})
     for key, value in DEFAULT_IDLE.items():
         idle.setdefault(key, value)

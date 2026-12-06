@@ -3,6 +3,7 @@ import type { ComponentType } from "preact";
 import { setLanguage, t } from "./i18n";
 import { keyboardLayout, type Layout } from "./keyboard";
 import type { Cond, State } from "./logic";
+import { lightAt, type Theme } from "./theme";
 import { activeProfile, landingPage, pagesOf, restoreChoice, START, type Choice, type Profile } from "./profiles";
 
 export type Action = { do: string; [key: string]: any };
@@ -18,7 +19,7 @@ export type ApiSource = {
   every?: number; open?: boolean; manual?: boolean; enabled?: boolean; whole?: boolean; mode?: "path" | "js"; script?: string; review?: boolean;
 };
 export type Deck = {
-  theme: { accent: string }; idle: { seconds: number; level: number; wake_only?: boolean }; checks?: "minimal" | "light" | "balanced" | "fast" | "custom"; checks_custom?: { automations?: number; system?: number; focus?: number }; pages: Page[];
+  theme: Theme; idle: { seconds: number; level: number; wake_only?: boolean }; checks?: "minimal" | "light" | "balanced" | "fast" | "custom"; checks_custom?: { automations?: number; system?: number; focus?: number }; transition?: "fast" | "none"; pages: Page[];
   profiles?: Profile[]; defaultProfile?: string; sequences?: Sequence[]; apis?: ApiSource[]; automations?: any[]; sounds?: Record<string, string>;
 };
 export type Field = { key: string; label: string; kind: string; default?: any; choices?: [any, string][]; help?: string; source?: string; url?: string; advanced?: boolean; quick?: boolean; multi?: boolean;
@@ -284,3 +285,72 @@ export function connect(sounds = false) {
     reload = window.setTimeout(() => void loadPlugins(), 250);
   });
 }
+
+// The dark tile tints of the editor, as their light theme counterparts.
+const LIGHT_TINTS: Record<string, string> = {
+  "#2a1618": "oklch(0.87 0.05 20)", "#2b1c12": "oklch(0.88 0.055 60)", "#2a2212": "oklch(0.9 0.07 92)", "#14241a": "oklch(0.88 0.055 155)",
+  "#112526": "oklch(0.88 0.05 200)", "#141f2e": "oklch(0.87 0.045 250)", "#1b1b33": "oklch(0.86 0.05 280)", "#251a30": "oklch(0.87 0.05 310)",
+  "#2c1826": "oklch(0.87 0.055 350)", "#2a2a2d": "oklch(0.84 0.006 60)",
+};
+
+// The fills for a key that is on. The light theme lifts them the way it lifts the accent.
+const ON_FILLS = new Set(["#6b1a22", "#6b3413", "#5c4a12", "#1c5133", "#145055", "#1c3f6e", "#2f2f7a", "#4c2470", "#6b1d4d"]);
+
+// A tile colour as the current theme shows it. In light mode a dark tint, preset or from the old picker, becomes a pale one of the same hue.
+export function paint(bg: string) {
+  if (!light.value) return bg;
+  if (bg === "#4a4a50") return "oklch(0.5 0.012 60)";
+  if (ON_FILLS.has(bg.toLowerCase()) || /^oklch\(0\.[34]\d* 0\.11 \d+\)$/.test(bg)) {
+    return `oklch(from ${bg} clamp(var(--a-lo), l, var(--a-hi)) min(calc(c + var(--a-add)), var(--a-c)) h)`;
+  }
+  const old = /^oklch\(0\.[23]\d* 0\.045 (\d+)\)$/.exec(bg);
+  return LIGHT_TINTS[bg.toLowerCase()] ?? (old ? `oklch(0.87 0.05 ${old[1]})` : bg);
+}
+
+// Text that stays readable on a background the owner picked, light or dark.
+export function ink(picked?: string, fill = false) {
+  if (!picked) return {};
+  const bg = paint(picked);
+  const tone = (dark: number, light: number, c = 0.01) => `oklch(from ${bg} clamp(${dark}, calc((0.56 - l) * 999), ${light}) ${c} h)`;
+  // `color` is set here too: the one inherited from the page was computed with the page's own text token.
+  return { background: bg, "--text": tone(0.2, 0.9), "--text-2": tone(0.36, 0.74, 0.02), ...(fill ? { "--on-accent": tone(0.2, 0.94), color: "var(--on-accent)" } : { color: "var(--text)" }) };
+}
+
+const lums = new Map<string, number>();
+
+// Relative luminance of any CSS colour, read back from a canvas.
+function lum(css: string) {
+  let seen = lums.get(css);
+  if (seen === undefined) {
+    const c = document.createElement("canvas").getContext("2d")!;
+    c.fillStyle = css;
+    c.fillRect(0, 0, 1, 1);
+    const [r, g, b] = [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    lums.set(css, (seen = 0.2126 * r + 0.7152 * g + 0.0722 * b));
+  }
+  return seen;
+}
+
+// A text colour the owner picked, kept only where it can be read. Under 3:1 against its surface the automatic text takes over,
+// so a white label chosen at night does not vanish when the theme turns light.
+export function legible(color: string | undefined, surface?: string) {
+  if (!color) return undefined;
+  const root = getComputedStyle(document.documentElement);
+  const bg = surface ? paint(surface).replace(/var\((--[\w-]+)\)/g, (_, name) => root.getPropertyValue(name)) : light.value ? "#ebe8e4" : "#171718";
+  const text = lum(color), under = lum(bg);
+  // 0.176 is the luminance of the lightness (0.56) where ink() turns the text: a label on the other side of its surface than the icon is dropped too.
+  if (text > under !== under < 0.176) return undefined;
+  return (Math.max(text, under) + 0.05) / (Math.min(text, under) + 0.05) >= 3 ? color : undefined;
+}
+
+// The last theme is kept on this device, so a light page does not open dark while the deck loads.
+export function applyMode(mode = localStorage.getItem("dashhub.mode") ?? "") {
+  document.documentElement.toggleAttribute("data-light", mode === "light");
+  localStorage.setItem("dashhub.mode", mode);
+}
+applyMode();
+
+const minute = signal(0);
+setInterval(() => minute.value++, 20000);
+export const light = computed(() => (minute.value, lightAt(deck.value?.theme, new Date(), (state.value as any).weather?.sky)));
+effect(() => { if (deck.value) applyMode(light.value ? "light" : "dark"); });

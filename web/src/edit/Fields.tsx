@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon, ICONS } from "../core/icons";
 import { paths, resolve } from "../core/logic";
-import { actionMeta, api, controlMeta, deck, playSound, plugins, say, state, type Field } from "../core/store";
+import { actionMeta, api, controlMeta, deck, paint, playSound, plugins, say, state, type Field } from "../core/store";
 import { LABEL_SPOTS, MAX_LABELS, keyLabels, storeLabels, type KeyLabel } from "../widgets/labels";
 import { ActionList, States } from "./Logic";
 import { ColorPop, Modal, Select, Switch, Track, type Option } from "./ui";
@@ -47,11 +47,11 @@ const ops = (): [string, string][] => [
 
 const TILE_COLORS: [string, string][] = [
   ["", "editor.default"], ["#2a1618", "editor.red"], ["#2b1c12", "editor.orange"], ["#2a2212", "editor.amber"], ["#14241a", "editor.green"], ["#112526", "editor.teal"],
-  ["#141f2e", "editor.blue"], ["#1b1b33", "editor.indigo"], ["#251a30", "editor.purple"], ["#2c1826", "editor.pink"], ["#2a2a2d", "editor.gray"],
+  ["#141f2e", "editor.blue"], ["#1b1b33", "editor.indigo"], ["#251a30", "editor.purple"], ["#2c1826", "editor.pink"], ["#2a2a2d", "editor.gray"], ["#f2efec", "editor.white"],
 ];
 const ON_COLORS: [string, string][] = [
   ["", "editor.accent"], ["#6b1a22", "editor.red"], ["#6b3413", "editor.orange"], ["#5c4a12", "editor.amber"], ["#1c5133", "editor.green"], ["#145055", "editor.teal"],
-  ["#1c3f6e", "editor.blue"], ["#2f2f7a", "editor.indigo"], ["#4c2470", "editor.purple"], ["#6b1d4d", "editor.pink"], ["#4a4a50", "editor.gray"],
+  ["#1c3f6e", "editor.blue"], ["#2f2f7a", "editor.indigo"], ["#4c2470", "editor.purple"], ["#6b1d4d", "editor.pink"], ["#4a4a50", "editor.gray"], ["#f2efec", "editor.white"],
 ];
 
 const defaultsOf = (fields: Field[]) => Object.fromEntries(fields.filter((f) => f.default !== undefined).map((f) => [f.key, f.default]));
@@ -267,7 +267,7 @@ function LabelsField({ field: f, values, onChange }: { field: Field; values: Val
           <span class="act-inline">
             <Select value={l.pos ?? "auto"} options={spots} label={t("hub.position")} onChange={(v) => edit(i, { pos: v === "auto" ? undefined : v })} />
             <Select value={l.size ?? "m"} options={sizes} label={t("hub.size")} onChange={(v) => edit(i, { size: v === "m" ? undefined : v })} />
-            <ColorPop value={l.color ?? ""} active={Boolean(l.color)} label={t("hub.text_color")} lightness={[0.7, 0.95]} chroma={0.13}
+            <ColorPop value={l.color ?? ""} active={Boolean(l.color)} label={t("hub.text_color")}
               onChange={(c) => edit(i, { color: c })} />
             {l.color && (
               <button type="button" class="mini" aria-label={t("hub.default_text_color")} title={t("hub.default_text_color")} onClick={() => edit(i, { color: undefined })}>
@@ -310,11 +310,10 @@ function ColorField({ value, set, colors, label }: { value: string; set: (v: str
   return (
     <span class="swatches" role="group" aria-label={label}>
       {colors.map(([color, name]) => (
-        <button type="button" key={name} class={`swatch${value === color ? " on" : ""}${color ? "" : " base"}`} style={color ? { background: color } : undefined}
+        <button type="button" key={name} class={`swatch${value === color ? " on" : ""}${color ? "" : " base"}`} style={color ? { background: paint(color) } : undefined}
           title={t(name)} aria-label={t(name)} aria-pressed={value === color} onClick={() => set(color)} />
       ))}
-      <ColorPop value={custom ? value : ""} onChange={set} active={Boolean(custom)} label={t("editor.other_color")}
-        lightness={colors === ON_COLORS ? [0.3, 0.46] : [0.2, 0.36]} chroma={colors === ON_COLORS ? 0.11 : 0.045} />
+      <ColorPop value={custom ? value : ""} onChange={set} active={Boolean(custom)} label={t("editor.other_color")} />
     </span>
   );
 }

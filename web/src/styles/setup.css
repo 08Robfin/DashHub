@@ -541,7 +541,7 @@ button.su-key:active:not(:disabled) {
   padding: 10px;
   border-radius: 18px;
   background: var(--shell);
-  box-shadow: 0 0 0 1px var(--line), 0 28px 70px rgb(0 0 0 / 0.55);
+  box-shadow: 0 0 0 1px var(--line), 0 28px 70px rgb(0 0 0 / calc(0.55 * var(--depth)));
 }
 
 .su-screen {
@@ -839,4 +839,8 @@ button.su-key:active:not(:disabled) {
   max-height: 160px;
   margin-top: 8px;
   color: var(--text-2);
+}
+
+.su-step :is(.segmented, .mode-hours) {
+  margin-top: 10px;
 }

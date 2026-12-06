@@ -2,7 +2,7 @@ import { useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { resolve } from "../core/logic";
-import { actionMeta, api, deck, plugins, say, state, type Action, type Field, type Widget } from "../core/store";
+import { actionMeta, api, deck, ink, plugins, say, state, type Action, type Field, type Widget } from "../core/store";
 import { MAX_LABELS } from "../widgets/labels";
 import { saveAsSequence } from "./Sequences";
 import { Fields, variableOptions } from "./Fields";
@@ -306,7 +306,7 @@ const look = (w: Widget): Field[] => [
 
 function KeyPreview({ bg, icon, label, on }: { bg?: string; icon?: string; label?: string; on?: boolean }) {
   return (
-    <span class={`state-key${on ? " on" : ""}`} style={bg ? { background: bg } : undefined} aria-hidden="true">
+    <span class={`state-key${on ? " on" : ""}`} style={ink(bg, on)} aria-hidden="true">
       {icon && <Icon name={icon} size={18} />}
       {label && <span>{label}</span>}
     </span>

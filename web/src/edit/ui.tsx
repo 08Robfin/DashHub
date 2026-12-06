@@ -1,3 +1,4 @@
+import type { Theme } from "../core/theme";
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
@@ -173,50 +174,133 @@ export const ACCENTS = ["#6b1a22", "#6b3413", "#5c4a12", "#1c5133", "#145055", "
 
 export function AccentPicker({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   return (
-    <span class="swatches">
+    <span class="swatches accents">
       {ACCENTS.map((c) => (
-        <button type="button" key={c} class={`swatch${value === c ? " on" : ""}`} style={{ background: c }} aria-label={t("editor.color_c", { c })}
+        <button type="button" key={c} class={`swatch${value === c ? " on" : ""}`} style={{ "--c": c }} aria-label={t("editor.color_c", { c })}
           aria-pressed={value === c} onClick={() => onChange(c)} />
       ))}
-      <ColorPop value={ACCENTS.includes(value) ? "" : value} active={!ACCENTS.includes(value)} label={t("editor.other_accent_color")}
-        lightness={[0.3, 0.42]} chroma={0.12} onChange={(c) => c && onChange(c)} />
+      <ColorPop value={ACCENTS.includes(value) ? "" : value} active={!ACCENTS.includes(value)} label={t("editor.other_accent_color")} onChange={(c) => c && onChange(c)} />
     </span>
   );
 }
 
-type ColorProps ={ value: string; onChange: (v: string) => void; lightness: [number, number]; chroma: number; active: boolean; label: string };
+const MODES = ["dark", "light", "auto"] as const;
 
-export function ColorPop({ value, onChange, lightness, chroma, active, label }: ColorProps) {
+// The theme choice with its schedule, shared by Settings and the setup assistant. `set` receives the whole theme.
+export function ThemeField({ theme, set }: { theme: Theme; set: (next: Theme) => void }) {
+  const shown = !theme.mode ? "dark" : theme.mode === "light" ? "light" : "auto";
+  const pick = (m: (typeof MODES)[number]) => {
+    const { mode: _, ...rest } = theme;
+    set(m === "dark" ? rest : { ...rest, mode: m === "auto" ? "hours" : m });
+  };
+  return (
+    <>
+      <div class="modes" role="radiogroup" aria-label={t("editor.theme")}>
+        {MODES.map((m) => (
+          <button type="button" key={m} role="radio" aria-checked={shown === m} class={`mode${shown === m ? " on" : ""}`} onClick={() => pick(m)}>
+            <span class={`mode-view ${m}`} aria-hidden="true"><i /><i /><i /><i /><i /></span>
+            <span class="mode-name">{t(`editor.theme_${m}`)}{shown === m && <Icon name="check" size={16} />}</span>
+          </button>
+        ))}
+      </div>
+      {shown === "auto" && (
+        <>
+          <div class="segmented" role="radiogroup" aria-label={t("editor.theme_auto")}>
+            {(["hours", "sun"] as const).map((by) => (
+              <button type="button" key={by} role="radio" aria-checked={theme.mode === by} class={theme.mode === by ? "on" : ""} onClick={() => set({ ...theme, mode: by })}>
+                <Icon name={by === "hours" ? "timer" : "sun"} size={16} />{t(`editor.theme_by_${by}`)}
+              </button>
+            ))}
+          </div>
+          {theme.mode === "hours" ? (
+            <div class="row mode-hours">
+              <label for="light-from">{t("editor.theme_light_from")}</label>
+              <input id="light-from" type="time" value={theme.from ?? "09:00"} onInput={(e) => set({ ...theme, from: e.currentTarget.value })} />
+              <label for="light-to">{t("editor.theme_light_to")}</label>
+              <input id="light-to" type="time" value={theme.to ?? "18:00"} onInput={(e) => set({ ...theme, to: e.currentTarget.value })} />
+            </div>
+          ) : (
+            <span class="hint">{t("editor.theme_sun_hint", { from: theme.from ?? "09:00", to: theme.to ?? "18:00" })}</span>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+type Hsv = [number, number, number];
+
+function toHsv(css: string): Hsv {
+  const c = document.createElement("canvas").getContext("2d")!;
+  c.fillStyle = css;
+  c.fillRect(0, 0, 1, 1);
+  const [r, g, b] = [...c.getImageData(0, 0, 1, 1).data].map((n) => n / 255);
+  const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, max ? d / max : 0, max];
+}
+
+function toHex([h, s, v]: Hsv) {
+  const f = (n: number) => {
+    const k = (n + h / 60) % 6;
+    return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255).toString(16).padStart(2, "0");
+  };
+  return `#${f(5)}${f(3)}${f(1)}`;
+}
+
+type ColorProps = { value: string; onChange: (v: string) => void; active: boolean; label: string };
+
+// The picker browsers ship: a saturation and brightness area, a hue strip, a hex field.
+export function ColorPop({ value, onChange, active, label }: ColorProps) {
   const uid = useId().replace(/[^a-z0-9]/gi, "");
-  const parsed = /oklch\(([\d.]+) [\d.]+ ([\d.]+)\)/.exec(value);
-  const [l, setL] = useState(parsed ? Number(parsed[1]) : (lightness[0] + lightness[1]) / 2);
-  const [h, setH] = useState(parsed ? Number(parsed[2]) : 20);
+  const [hsv, setHsv] = useState<Hsv>(() => toHsv(value || "#c0392b"));
   const [text, setText] = useState(value);
-  const emit = (nl: number, nh: number) => {
-    setL(nl);
-    setH(nh);
-    const next = `oklch(${nl.toFixed(3)} ${chroma} ${Math.round(nh)})`;
-    setText(next);
-    onChange(next);
+  const sent = useRef(value);
+  useEffect(() => {
+    if (value === sent.current) return;
+    sent.current = value;
+    setText(value);
+    if (value) setHsv(toHsv(value));
+  }, [value]);
+  const emit = (next: Hsv) => {
+    const hex = toHex(next);
+    setHsv(next);
+    setText(hex);
+    sent.current = hex;
+    onChange(hex);
+  };
+  const [h, s, v] = hsv;
+  const at = (e: PointerEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const unit = (n: number) => Math.min(1, Math.max(0, n));
+    emit([h, unit((e.clientX - r.left) / r.width), 1 - unit((e.clientY - r.top) / r.height)]);
   };
   return (
     <>
       <button type="button" class={`swatch pick${active ? " on" : ""}`} title={label} aria-label={label} popovertarget={`col-${uid}`}
-        style={{ anchorName: `--col-${uid}`, ...(active ? { background: value } : {}) }}>
+        style={{ anchorName: `--col-${uid}`, ...(active ? { background: value, "--c": value } : {}) }}>
         {!active && <Icon name="plus" size={14} />}
       </button>
       <div id={`col-${uid}`} popover="auto" class="select-pop color-pop" style={{ positionAnchor: `--col-${uid}` }}>
-        <span class="label">{t("editor.hue")}</span>
-        <Track label={t("editor.hue")} value={h} min={0} max={360} step={6} onChange={(v) => emit(l, v)}
-          background={`linear-gradient(to right in oklch longer hue, oklch(${l} ${chroma} 0), oklch(${l} ${chroma} 360))`} />
-        <span class="label">{t("editor.brightness")}</span>
-        <Track label={t("editor.brightness")} value={l} min={lightness[0]} max={lightness[1]} step={0.01} onChange={(v) => emit(v, h)}
-          background={`linear-gradient(to right, oklch(${lightness[0]} ${chroma} ${h}), oklch(${lightness[1]} ${chroma} ${h}))`} />
-        <span class="label">{t("editor.or_a_color_code")}</span>
-        <input value={text} placeholder="#2a1618" aria-label={t("editor.color_code")} onInput={(e) => {
-          const v = e.currentTarget.value.trim();
-          setText(v);
-          if (CSS.supports("color", v)) onChange(v);
+        <div class="color-area" role="slider" tabIndex={0} aria-label={`${t("editor.saturation")}, ${t("editor.brightness")}`} aria-valuetext={toHex(hsv)}
+          style={{ "--hue": `hsl(${h} 100% 50%)` }}
+          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); at(e); }}
+          onPointerMove={(e) => e.buttons === 1 && at(e)}
+          onKeyDown={(e) => {
+            const move = ({ ArrowRight: [0.02, 0], ArrowLeft: [-0.02, 0], ArrowUp: [0, 0.02], ArrowDown: [0, -0.02] } as Record<string, number[]>)[e.key];
+            if (move) { e.preventDefault(); emit([h, Math.min(1, Math.max(0, s + move[0])), Math.min(1, Math.max(0, v + move[1]))]); }
+          }}>
+          <span class="color-dot" style={{ left: `${s * 100}%`, top: `${(1 - v) * 100}%`, background: toHex(hsv) }} />
+        </div>
+        <Track label={t("editor.hue")} value={h} min={0} max={359} step={4} onChange={(n) => emit([n, s, v])}
+          background="linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)" />
+        <input value={text} placeholder="#ffffff" spellcheck={false} aria-label={t("editor.color_code")} onInput={(e) => {
+          const next = e.currentTarget.value.trim();
+          setText(next);
+          if (!next || !CSS.supports("color", next)) return;
+          setHsv(toHsv(next));
+          sent.current = next;
+          onChange(next);
         }} />
       </div>
     </>

@@ -5,7 +5,7 @@ import { Icon } from "../core/icons";
 import { lookup, pathOf, render, resolve, test, testAll } from "../core/logic";
 import { registerWidget, type WidgetProps } from "../core/registry";
 import { numpad } from "../core/numpad";
-import { actionMeta, api, controlMeta, editing, guess, now as clockNow, playSound, say, send, state, type Rule } from "../core/store";
+import { actionMeta, api, controlMeta, editing, guess, ink, legible, now as clockNow, playSound, say, send, state, type Rule } from "../core/store";
 import { keyLabels, LABEL_SIZES } from "./labels";
 import { chosen, DEFAULT_METRICS, stats } from "./measures";
 import { inWords, wallTime, ZONES, zoneOk } from "./clocks";
@@ -74,7 +74,7 @@ export function Key(props: KeyProps) {
   return (
     <button
       class={`key${props.active ? " on" : ""} ${props.class ?? ""}`}
-      style={props.background ? { background: props.background } : undefined}
+      style={ink(props.background, true)}
       aria-label={props.label}
       aria-pressed={props.active}
       onPointerDown={(e) => {
@@ -176,7 +176,7 @@ function Button({ w }: WidgetProps) {
         : <Icon name={icon} size={size} />)}
       {shown.map((l, i) => {
         const at = l.pos && l.pos !== "auto" ? ` at at-${l.pos}` : "";
-        return <span key={i} class={`key-label${at}`} style={{ "--ls": LABEL_SIZES[l.size ?? "m"] ?? 1, color: l.color || undefined }}>{l.text}</span>;
+        return <span key={i} class={`key-label${at}`} style={{ "--ls": LABEL_SIZES[l.size ?? "m"] ?? 1, color: legible(l.color, background ?? (active ? "#6b1a22" : w.bg)) }}>{l.text}</span>;
       })}
     </Key>
   );
