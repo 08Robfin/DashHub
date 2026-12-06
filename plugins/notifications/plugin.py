@@ -24,7 +24,8 @@ class Notifications(Plugin):
     id = "notifications"
     name = "notifications.notifications"
     icon = "bell"
-    description = "notifications.shows_windows_and_extension_notifications_as"
+    description = ("notifications.mac_extension_only" if sys.platform == "darwin"
+                   else "notifications.shows_windows_and_extension_notifications_as")
     interval = 2
     always = True
     settings = [
@@ -88,6 +89,10 @@ class Notifications(Plugin):
             subprocess.Popen(["explorer.exe", f"shell:AppsFolder\\{app_id}"])
 
     async def poll(self):
+        if sys.platform == "darwin":
+            # macOS has no public API for reading other apps\x27 notifications.
+            # Keep DashHub\x27s own extension banners/history working without D-Bus.
+            return self._state()
         if sys.platform != "win32":
             return await self._poll_dbus()
         listener = UserNotificationListener.current
