@@ -13,6 +13,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: regression-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     strategy:
@@ -60,6 +64,21 @@ jobs:
       - name: Packaged server lifecycle (Windows/Linux)
         if: runner.os != 'macOS'
         run: python packaging/test_bundle.py
+      - name: Linux native Tauri dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf build-essential libssl-dev libxdo-dev
+      - uses: dtolnay/rust-toolchain@stable
+        if: runner.os != 'macOS'
+      - uses: Swatinem/rust-cache@v2
+        if: runner.os != 'macOS'
+        with:
+          workspaces: desktop/src-tauri
+      - name: Native Tauri compile check (Windows/Linux)
+        if: runner.os != 'macOS'
+        working-directory: desktop/src-tauri
+        run: cargo check
 
   regression_gate:
     name: all platforms passed
