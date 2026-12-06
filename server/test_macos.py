@@ -133,6 +133,10 @@ def test_media():
     assert media.parse("Music", "") is None
     async def verify():
         backend = media.Backend(None)
+        for app, command in (("Music", "stop"), ("Spotify", "pause")):
+            with mock.patch.object(backend, "read", new_callable=mock.AsyncMock, return_value={"app": app}), mock.patch.object(media, "tell") as tell:
+                await backend.stop(app)
+                tell.assert_called_once_with(app, command)
         with mock.patch.object(media, "running", return_value=[]), mock.patch.object(media, "tell") as tell:
             assert await backend.read("Music") is None
             tell.assert_not_called()
