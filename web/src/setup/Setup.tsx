@@ -222,12 +222,18 @@ function MacStep({ status, setStatus }: { status: MacPermissions; setStatus: (va
     <section class="su-app-config">
       <header><Icon name="monitor" size={23} /><h2>{t("setup.mac_screen")}</h2></header>
       <p class="su-hint">{t("setup.mac_screen_hint")}</p>
+      {status.screen !== null && status.screen !== undefined && <p class="su-hint" role="status">{t(status.screen ? "setup.mac_granted" : "setup.mac_not_granted")}</p>}
       <div class="su-row">{button("setup.mac_open_settings", "open", "screen")}</div>
     </section>
     <section class="su-app-config">
       <header><Icon name="folder" size={23} /><h2>{t("setup.mac_files")}</h2></header>
       <p class="su-hint">{t("setup.mac_files_hint")}</p>
       <div class="su-row">{button("setup.mac_open_settings", "open", "files")}</div>
+    </section>
+    <section class="su-app-config">
+      <header><Icon name="settings" size={23} /><h2>{t("setup.mac_login")}</h2></header>
+      <p class="su-hint">{t("setup.mac_login_hint")}</p>
+      <div class="su-row">{button("setup.mac_open_settings", "open", "login")}</div>
     </section>
     <p class="su-note"><Icon name="alert" size={16} /><span>{t("setup.mac_skip_note")}</span></p>
     <div class="su-row"><button type="button" class="btn" disabled={!!busy} onClick={() => void refresh()}>{t("setup.mac_refresh")}</button></div>
