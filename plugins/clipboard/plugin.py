@@ -165,6 +165,72 @@ class Linux:
         self._run("put", "text/uri-list", data="\r\n".join(Path(p).as_uri() for p in paths).encode())
 
 
+# ---- macOS ----
+
+class MacOS:
+    """Use the native pasteboard; normalize types to the existing widget contract."""
+
+    def __init__(self):
+        import objc
+        from AppKit import NSPasteboard
+        from Foundation import NSURL, NSData
+
+        self.objc, self.NSURL, self.NSData = objc, NSURL, NSData
+        self.board = NSPasteboard
+
+    def seq(self):
+        with self.objc.autorelease_pool():
+            return int(self.board.generalPasteboard().changeCount())
+
+    def formats(self):
+        with self.objc.autorelease_pool():
+            native = set(self.board.generalPasteboard().types() or [])
+            formats = []
+            if "public.file-url" in native or "NSFilenamesPboardType" in native:
+                formats.append(FILES[0])
+            if "public.utf8-plain-text" in native or "public.utf16-plain-text" in native:
+                formats.append(TEXT[0])
+            if native.intersection({"public.png", "public.tiff", "public.jpeg"}):
+                formats.append("image/png")
+            return formats or (["application/octet-stream"] if native else [])
+
+    def text(self):
+        with self.objc.autorelease_pool():
+            text = self.board.generalPasteboard().stringForType_("public.utf8-plain-text")
+            return str(text) if text is not None else None
+
+    def files(self):
+        with self.objc.autorelease_pool():
+            urls = self.board.generalPasteboard().readObjectsForClasses_options_([self.NSURL], {"NSPasteboardURLReadingFileURLsOnlyKey": True}) or []
+            return [str(url.path()) for url in urls if url.isFileURL()]
+
+    def set_text(self, text):
+        with self.objc.autorelease_pool():
+            board = self.board.generalPasteboard()
+            board.clearContents()
+            if not board.setString_forType_(text, "public.utf8-plain-text"):
+                raise RuntimeError("Unable to write clipboard text")
+
+    def clear(self):
+        with self.objc.autorelease_pool():
+            self.board.generalPasteboard().clearContents()
+
+    def set_image(self, path):
+        data = _image(path, "PNG")
+        with self.objc.autorelease_pool():
+            board = self.board.generalPasteboard()
+            board.clearContents()
+            if not board.setData_forType_(self.NSData.dataWithBytes_length_(data, len(data)), "public.png"):
+                raise RuntimeError("Unable to write clipboard image")
+
+    def set_files(self, paths):
+        with self.objc.autorelease_pool():
+            board = self.board.generalPasteboard()
+            board.clearContents()
+            if not board.writeObjects_([self.NSURL.fileURLWithPath_(path) for path in paths]):
+                raise RuntimeError("Unable to write clipboard files")
+
+
 # ---- Plugin ----
 
 class Clipboard(Plugin):
@@ -180,7 +246,7 @@ class Clipboard(Plugin):
     ]
 
     async def start(self):
-        self.backend = Windows() if sys.platform == "win32" else Linux()
+        self.backend = Windows() if sys.platform == "win32" else MacOS() if sys.platform == "darwin" else Linux()
         self.info, self.vars, self.seq, self.changed, self.time = {}, {}, None, 0, 0
         self._publish()
 
