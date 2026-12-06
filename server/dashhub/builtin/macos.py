@@ -121,7 +121,9 @@ def browse_program():
 
 def volume_state():
     level, muted, mic = _script('set v to get volume settings\nreturn (output volume of v as text) & "|" & (output muted of v as text) & "|" & (input volume of v as text)').split("|")
-    return float(level) / 100, muted == "true", float(mic) / 100 if mic not in ("missing value", "") else None
+    return (float(level) / 100 if level not in ("missing value", "") else None,
+            {"true": True, "false": False}.get(muted),
+            float(mic) / 100 if mic not in ("missing value", "") else None)
 
 
 def set_volume(value):
@@ -154,6 +156,8 @@ def _master_volume(volume=None, mute=None, *, microphone=False):
             if mic is None:
                 raise RuntimeError("The default input does not expose a software volume")
             return mic, mic == 0
+        if level is None or muted is None:
+            raise RuntimeError("The default output does not expose software volume or mute")
         if volume is not None:
             set_volume(volume)
         if mute is not None:
@@ -169,6 +173,8 @@ async def master_volume(volume=None, mute=None, *, microphone=False):
 
 def volume_key(key):
     level, muted, _ = volume_state()
+    if level is None or muted is None:
+        raise RuntimeError("The default output does not expose software volume or mute")
     if key == "volumemute":
         set_mute(not muted)
     else:
@@ -210,7 +216,8 @@ class MacOS(Plugin):
         out = {"running": await self.apps.state(self.host.deck)}
         try:
             level, muted, mic = await asyncio.to_thread(volume_state)
-            out.update(volume=level, muted=muted)
+            if level is not None and muted is not None:
+                out.update(volume=level, muted=muted)
             if mic is not None:
                 out["mic_muted"] = mic == 0
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
