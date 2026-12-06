@@ -56,6 +56,20 @@ async def main():
         assert popen.call_args_list == [mock.call(["explorer.exe", "shell:AppsFolder\com.squirrel.Discord.Discord"])]
     await p.stop()
 
+    # macOS must keep the internal notifications sink without calling D-Bus.
+    mac_host = FakeHost()
+    mac = mod.Notifications(mac_host, HERE)
+    with mock.patch.object(mod.sys, "platform", "darwin"), mock.patch.object(mac, "_poll_dbus", new_callable=mock.AsyncMock) as dbus_poll:
+        await mac.start()
+        assert mac_host.notify_sink is not None
+        mac_host.notify_sink({"id": "mac-1", "app": "Agent", "title": "Ready", "body": "", "time": 4})
+        state = await mac.poll()
+        assert state["list"][-1]["id"] == "mac-1"
+        assert ("notify", state["list"][-1]) in mac_host.sent
+        dbus_poll.assert_not_awaited()
+        await mac.stop()
+        assert mac_host.notify_sink is None
+
 
 asyncio.run(main())
 print("notifications: ok")
