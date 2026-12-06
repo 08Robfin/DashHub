@@ -97,13 +97,16 @@ To uninstall DashHub on macOS, first turn off **Start DashHub when you sign in**
 
 ### Platforms
 
-|                                                                        | Windows                       | Linux                                                     | macOS |
-| ---------------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------- | ----- |
-| Hub, pages, editor, weather, API requests, Discord, AI agents          | yes                           | yes                                                       | yes   |
-| Apps, keyboard, mouse, PC sound, now playing, notifications, batteries | yes                           | yes                                                       | no    |
-| SteelSeries                                                            | Sonar, through SteelSeries GG | Arctis headsets, through Arctis Sound Manager or directly | no    |
+| Feature | Windows | Linux | macOS |
+| --- | --- | --- | --- |
+| Hub, pages, editor, weather, API requests, Discord, AI agents | yes | yes | yes (agent/Discord integration needs testing) |
+| App actions, keyboard, mouse, system sound, clipboard | yes | yes | native backend (Accessibility/Automation may be required) |
+| Now playing | system | MPRIS | Apple Music and Spotify desktop apps, opt-in |
+| Notifications | desktop and extensions | desktop and extensions | DashHub extensions only |
+| Batteries | Bluetooth and supported devices | UPower and supported devices | MacBook; Logitech and DualSense best-effort |
+| SteelSeries | Sonar, through SteelSeries GG | Arctis headsets, through Arctis Sound Manager or directly | not supported |
 
-On Linux, each integration uses the desktop's own services: PipeWire, MPRIS, UPower, logind, KDE or GNOME. [docs/LINUX.md](docs/LINUX.md) lists them, with the install steps.
+On Linux, see [docs/LINUX.md](docs/LINUX.md). On macOS, see [docs/MACOS.md](docs/MACOS.md) for permissions, limitations and the validation checklist. The new native macOS backend must pass CI and manual testing before release.
 
 ### Screens
 
