@@ -182,7 +182,7 @@ def volume_key(key):
 
 
 def _close(name):
-    if not name or name in ("com.dashhub.desktop", "dashhub"):
+    if not name or name in ("com.dashhub.desktop", "dashhub", "dashhub-server"):
         raise ValueError("Select an application other than DashHub")
     with objc.autorelease_pool():
         for app in NSWorkspace.sharedWorkspace().runningApplications():
@@ -253,6 +253,8 @@ class MacOS(Plugin):
         self.apps.changed()
         if mode == "close" or (mode == "toggle" and running):
             await asyncio.to_thread(_close,name)
+        elif mode == "open" and running:
+            return
         elif mode in ("open","toggle") and path:
             target = str(Path(path).expanduser().resolve())
             if not target.endswith(".app") or not Path(target).is_dir():
