@@ -15,7 +15,7 @@ if sys.platform != "darwin":
 import objc
 from AppKit import NSPasteboard
 from PIL import Image
-from dashhub import minput, maclayout, macpermissions
+from dashhub import minput, maclayout, macpermissions, machardware
 from dashhub.builtin import BUILTIN
 from dashhub.builtin import macos
 
@@ -145,6 +145,7 @@ def test_media():
 
 test_input()
 test_permissions()
+assert isinstance(machardware.controllers(), list)
 test_apps()
 test_clipboard()
 test_media()
