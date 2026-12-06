@@ -1,7 +1,5 @@
 """macOS computer actions. Preserve the existing windows.* action namespace."""
 import asyncio
-import io
-import os
 import plistlib
 import shlex
 import subprocess
@@ -9,8 +7,7 @@ from pathlib import Path
 
 import psutil
 import objc
-from AppKit import NSWorkspace, NSBitmapImageRep, NSBitmapImageFileTypePNG
-from PIL import Image
+from AppKit import NSWorkspace, NSBitmapImageRep, NSPNGFileType
 
 from .. import minput, xdg
 from ..api import Plugin, action, button, control, field, slider
@@ -110,7 +107,7 @@ def app_icon(path, process=""):
         rep = NSBitmapImageRep.imageRepWithData_(icon.TIFFRepresentation())
         if rep is None:
             return None
-        return bytes(rep.representationUsingType_properties_(NSBitmapImageFileTypePNG, {}))
+        return bytes(rep.representationUsingType_properties_(NSPNGFileType, {}))
 
 
 def browse_program():
