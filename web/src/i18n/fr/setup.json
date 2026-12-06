@@ -249,5 +249,7 @@
   "setup.mac_refresh": "Vérifier à nouveau",
   "setup.mac_wait_for_system": "Réponds à la fenêtre macOS si elle apparaît.",
   "setup.mac_check_failed": "Impossible de vérifier ou demander cette autorisation. Vérifie manuellement dans Réglages Système.",
-  "setup.mac_media": "Apple Music / Spotify (application)"
+  "setup.mac_media": "Apple Music / Spotify (application)",
+  "setup.mac_login": "Ouverture et activité en arrière-plan",
+  "setup.mac_login_hint": "Si tu actives le démarrage à la connexion dans DashHub, vérifie que macOS autorise son activité en arrière-plan. Fermer la fenêtre ne signifie pas quitter l’application."
 }
