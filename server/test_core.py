@@ -402,7 +402,8 @@ real.discover()
 quiet = [p.id for p in real.plugins.values() if p.opt_in]
 assert {"hue", "elgato", "twitch", "youtube", "spotify", "homeassistant", "obs", "streamlabs"} <= set(quiet), quiet
 assert not any(real.enabled(real.plugins[i]) for i in quiet)
-assert real.enabled(real.plugins["media"]) and not real.enabled(real.plugins["weather"]) and real.enabled(real.plugins["flow"])
+assert real.enabled(real.plugins["media"]) == (sys.platform != "darwin")
+assert not real.enabled(real.plugins["weather"]) and real.enabled(real.plugins["flow"])
 for p in real.plugins.values():
     shadowed = [a for a in ("id", "name", "icon", "description", "category", "presets", "settings", "widgets", "extends", "credits") if callable(getattr(p, a))]
     assert not shadowed, (p.id, shadowed)
