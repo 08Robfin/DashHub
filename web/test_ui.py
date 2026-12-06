@@ -67,6 +67,15 @@ def main():
                 }""")
                 assert guessed == [True, "gone"], f"an optimistic guess shows at once and goes when the action fails: {guessed}"
 
+                if sys.platform == "darwin":
+                    page.goto(f"{base}/setup")
+                    page.get_by_role("button", name="Get started", exact=True).click()
+                    page.get_by_role("heading", name="macOS permissions", exact=True).wait_for()
+                    page.get_by_role("button", name="Request access", exact=True).wait_for()
+                    page.goto(f"{base}/setup?step=macos")
+                    page.get_by_role("heading", name="macOS permissions", exact=True).wait_for()
+                    page.get_by_role("button", name="Check again", exact=True).click()
+                    print("macOS onboarding: permission guide available without triggering consent")
                 page.goto(f"{base}/edit")
                 page.wait_for_selector(".ed-grid")
                 peeks = 0
