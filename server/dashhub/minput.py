@@ -74,10 +74,11 @@ def type_text(text):
     require_access()
     with LOCK:
         for char in text:
-            units = len(char.encode("utf-16-le")) // 2
+            encoded = char.encode("utf-16-le")
+            units = [int.from_bytes(encoded[i:i+2], "little") for i in range(0, len(encoded), 2)]
             for down in (True, False):
                 event = Q.CGEventCreateKeyboardEvent(None, 0, down)
-                Q.CGEventKeyboardSetUnicodeString(event, units, char)
+                Q.CGEventKeyboardSetUnicodeString(event, len(units), units)
                 _post(event)
 
 
