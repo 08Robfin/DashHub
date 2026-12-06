@@ -38,7 +38,7 @@ def clean_env():
 
 def which(*names):
     for name in names:
-        found = shutil.which(name)
+        found = shutil.which(name, path=clean_env().get("PATH")) if sys.platform == "darwin" else shutil.which(name)
         if found:
             return found
     return None
