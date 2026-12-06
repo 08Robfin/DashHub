@@ -193,12 +193,14 @@ function MacStep({ status, setStatus }: { status: MacPermissions; setStatus: (va
     } catch { setError(t("setup.mac_check_failed")); }
     finally { setBusy(""); }
   };
+  const chip = status.arch === "arm64" ? "Apple Silicon" : status.arch === "x86_64" ? "Intel" : status.arch ?? "macOS";
+  const automationLabels = { granted: "setup.mac_granted", denied: "setup.mac_denied", unknown: "setup.mac_unknown", not_running: "setup.mac_not_running" } as const;
   const button = (label: string, action: string, target?: string) =>
     <button type="button" class="btn" disabled={!!busy} onClick={() => void act(action, target)}>{t(label)}</button>;
   return <>
     <h1>{t("setup.mac_title")}</h1>
     <p class="su-lead">{t("setup.mac_intro")}</p>
-    <p class="su-hint">{t("setup.mac_chip", { chip: status.arch === "arm64" ? "Apple Silicon" : status.arch === "x86_64" ? "Intel" : status.arch ?? "macOS" })}</p>
+    <p class="su-hint">{t("setup.mac_chip", { chip })}</p>
     <section class="su-app-config">
       <header><Icon name="keyboard" size={23} /><h2>{t("setup.mac_accessibility")}</h2></header>
       <p class="su-hint">{t("setup.mac_accessibility_hint")}</p>
@@ -215,7 +217,7 @@ function MacStep({ status, setStatus }: { status: MacPermissions; setStatus: (va
       <p class="su-hint">{t("setup.mac_automation_hint")}</p>
       {(["music", "spotify"] as const).map((id) => <div key={id} class="su-row">
         {button(id === "music" ? "setup.mac_allow_music" : "setup.mac_allow_spotify", "automation", id)}
-        {media[id] && <span class="su-hint" role="status">{t("setup.mac_" + media[id])}</span>}
+        {media[id] && <span class="su-hint" role="status">{t(automationLabels[media[id]])}</span>}
       </div>)}
       <div class="su-row">{button("setup.mac_open_settings", "open", "automation")}</div>
     </section>
