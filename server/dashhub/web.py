@@ -873,6 +873,39 @@ async def linux_install(_):
     return web.json_response({**await asyncio.to_thread(_linux_status), **result})
 
 
+@routes.get("/api/admin/macos/permissions")
+async def mac_permissions(_):
+    from . import macpermissions
+    return web.json_response(await asyncio.to_thread(macpermissions.status), headers=NO_CACHE)
+
+
+@routes.post("/api/admin/macos/permissions")
+async def mac_permission_action(req):
+    if sys.platform != "darwin":
+        raise web.HTTPNotFound()
+    # Existing guard restricts /api/admin/ to the local computer. Require
+    # a same-origin browser request as well before triggering OS dialogs.
+    if req.headers.get("Origin") != f"http://{req.host}":
+        raise web.HTTPForbidden()
+    from . import macpermissions
+    try:
+        body = await req.json()
+        action = body.get("action")
+        target = body.get("target")
+        if action == "open" and target in macpermissions.PANES:
+            await asyncio.to_thread(macpermissions.open_pane, target)
+            result = await asyncio.to_thread(macpermissions.status)
+        elif action == "accessibility":
+            result = await asyncio.to_thread(macpermissions.request_accessibility)
+        elif action == "automation" and target in ("music", "spotify"):
+            result = await asyncio.to_thread(macpermissions.request_automation, target)
+        else:
+            raise web.HTTPBadRequest()
+    except (ValueError, TypeError, AttributeError):
+        raise web.HTTPBadRequest() from None
+    return web.json_response(result, headers=NO_CACHE)
+
+
 @routes.get("/api/admin/setup/apps")
 async def setup_apps(req):
     host = _host(req)
