@@ -82,4 +82,23 @@ jobs:
           path: desktop/src-tauri/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
           retention-days: 7
+      - name: Upload resolved Cargo lockfile for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cargo-lock-${{ matrix.os }}
+          path: desktop/src-tauri/Cargo.lock
+          if-no-files-found: ignore
+          retention-days: 7
+
+  macos_gate:
+    name: all macOS native builds passed
+    needs: macos
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require both native jobs to pass
+        env:
+          MATRIX_RESULT: ${{ needs.macos.result }}
+        run: test "$MATRIX_RESULT" = success
 
