@@ -428,9 +428,9 @@
 
 .ps-bg {
 	position: absolute;
-	inset: -80px;
-	width: calc(100% + 160px);
-	height: calc(100% + 160px);
+	inset: -170px;
+	width: calc(100% + 340px);
+	height: calc(100% + 340px);
 	object-fit: cover;
 	filter: blur(56px) brightness(0.36) saturate(1.35);
 }
@@ -1086,10 +1086,10 @@
 
 .mp-bg {
 	position: absolute;
-	inset: -40px;
+	inset: -120px;
 	z-index: -1;
-	width: calc(100% + 80px);
-	height: calc(100% + 80px);
+	width: calc(100% + 240px);
+	height: calc(100% + 240px);
 	object-fit: cover;
 	filter: blur(40px) brightness(0.34) saturate(1.35);
 	pointer-events: none;
