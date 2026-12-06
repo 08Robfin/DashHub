@@ -135,18 +135,24 @@ async def start(exe, folder, http, env=None, extra=()):
 
 
 async def wait_state(http, url, key, expected, timeout=15):
-    async with http.get(url+"/api/events", timeout=aiohttp.ClientTimeout(total=timeout)) as res:
-        event = ""
-        async for line in res.content:
-            if line.startswith(b"event:"):
-                event = line[6:].strip().decode()
-            elif line.startswith(b"data:") and event == "state":
-                state = json.loads(line[5:]).get(key)
-                if state and "error" in state:
-                    raise RuntimeError(state["error"])
-                if state and all(state.get(k) == v for k,v in expected.items()):
-                    return state
-    raise RuntimeError("SSE disconnected before expected " + str(expected))
+    last = None
+    try:
+        async with http.get(url+"/api/events", timeout=aiohttp.ClientTimeout(total=timeout)) as res:
+            event = ""
+            async for line in res.content:
+                if line.startswith(b"event:"):
+                    event = line[6:].strip().decode()
+                elif line.startswith(b"data:") and event == "state":
+                    state = json.loads(line[5:]).get(key)
+                    if state and "error" in state:
+                        raise RuntimeError(state["error"])
+                    if state:
+                        last = {k: state.get(k) for k in expected}
+                        if last == expected:
+                            return state
+    except TimeoutError:
+        pass
+    raise AssertionError(f"Expected state {key}: {expected!r}; last seen: {last!r}")
 
 
 def live_children(pid):

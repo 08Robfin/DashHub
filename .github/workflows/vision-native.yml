@@ -57,7 +57,7 @@ jobs:
       - name: Targeted Vision regressions
         working-directory: server
         run: |
-          python -m unittest -v test_vision test_vision_display test_vision_profiles test_vision_studio test_vision_packs
+          python -m unittest -v test_vision test_vision_display test_vision_profiles test_vision_studio test_vision_composition test_vision_packs
           python ../external-plugins/ocr/test_build.py
 
       - uses: pnpm/action-setup@v5
@@ -107,15 +107,6 @@ jobs:
           server="desktop/src-tauri/resources/server/dashhub-server"
           if [ "$RUNNER_OS" = Windows ]; then server="$server.exe"; fi
           python packaging/test_vision_native.py smoke "$server" "$RUNNER_TEMP/vision-ocr-assets"
-
-      - name: Exercise capture if a synthetic desktop is visible
-        shell: bash
-        timeout-minutes: 5
-        run: |
-          set -euo pipefail
-          server="desktop/src-tauri/resources/server/dashhub-server"
-          if [ "$RUNNER_OS" = Windows ]; then server="$server.exe"; fi
-          python packaging/test_vision_native.py capture "$server" "$RUNNER_TEMP/vision-ocr-assets"
 
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -181,3 +172,12 @@ jobs:
           path: ${{ matrix.binaries }}
           if-no-files-found: error
           retention-days: 7
+
+      - name: Exercise capture if a synthetic desktop is visible
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          server="desktop/src-tauri/resources/server/dashhub-server"
+          if [ "$RUNNER_OS" = Windows ]; then server="$server.exe"; fi
+          python packaging/test_vision_native.py capture "$server" "$RUNNER_TEMP/vision-ocr-assets"

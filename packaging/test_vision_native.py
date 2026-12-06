@@ -209,7 +209,14 @@ def capture(executable, assets):
             return
 
         with tempfile.TemporaryDirectory(prefix="dashhub-hud-ci-") as work:
-            asyncio.run(run([str(executable)], Path(work), hud, str(assets)))
+            try:
+                asyncio.run(run([str(executable)], Path(work), hud, str(assets)))
+            except Exception:
+                log = Path(work) / "dashhub.log"
+                if log.is_file():
+                    print("Synthetic native-capture server log:", flush=True)
+                    print(log.read_text(encoding="utf-8", errors="replace")[-6000:], flush=True)
+                raise
         report("PASS: live synthetic HUD: colors, templates, two extensions, OCR, automation, offline restart, worker idle/shutdown.")
     finally:
         hud.root.destroy()
