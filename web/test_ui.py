@@ -1,4 +1,4 @@
-# Needs web/dist (pnpm build) and Playwright with Chromium. Opt-in extensions are turned on, since one of them broke 0.3.0.
+# Needs web/dist (pnpm build) and Playwright with Chromium (default) or WebKit. Opt-in extensions are turned on, since one of them broke 0.3.0.
 import json
 import socket
 import subprocess
@@ -42,7 +42,10 @@ def main():
         errors = []
         try:
             with sync_playwright() as p:
-                page = p.chromium.launch().new_page(viewport={"width": 1600, "height": 1000})
+                browser_name = sys.argv[1] if len(sys.argv) > 1 else "chromium"
+                if browser_name not in ("chromium", "webkit"):
+                    raise ValueError(f"Unknown test browser: {browser_name}")
+                page = getattr(p, browser_name).launch().new_page(viewport={"width": 1600, "height": 1000})
                 page.on("pageerror", lambda e: errors.append(f"{page.url}: {e}"))
                 page.on("console", lambda m: m.type == "error" and errors.append(f"{page.url}: {m.text}"))
                 base = f"http://127.0.0.1:{port}"
