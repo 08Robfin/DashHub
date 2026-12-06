@@ -99,7 +99,7 @@ jobs:
           expected="${{ matrix.os == 'macos-15-intel' && 'x86_64' || 'arm64' }}"
           test "$(uname -m)" = "$expected"
           test "$(python -c 'import platform; print(platform.machine())')" = "$expected"
-          lipo -verify_arch "$expected" desktop/src-tauri/resources/server/dashhub-server
+          /usr/bin/lipo desktop/src-tauri/resources/server/dashhub-server -verify_arch "$expected"
 
       - name: App and installers
         uses: tauri-apps/tauri-action@v0
@@ -135,8 +135,8 @@ jobs:
           app="$GITHUB_WORKSPACE/desktop/src-tauri/target/release/bundle/macos/DashHub.app"
           server="$app/Contents/Resources/server/dashhub-server"
 
-          lipo -verify_arch "$(uname -m)" "$server"
-          lipo -verify_arch "$(uname -m)" "$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
+          /usr/bin/lipo "$server" -verify_arch "$(uname -m)"
+          /usr/bin/lipo "$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")" -verify_arch "$(uname -m)"
           codesign --verify --deep --strict --verbose=2 "$app"
           codesign -dv "$app" 2>&1 | tee "$RUNNER_TEMP/codesign.txt"
           grep -qE "Signature=adhoc|Authority=Developer ID" "$RUNNER_TEMP/codesign.txt"
