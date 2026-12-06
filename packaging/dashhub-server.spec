@@ -45,6 +45,8 @@ if sys.platform.startswith("linux"):
     hidden |= {"dbus_fast", "dbus_fast.aio", "dbus_fast.service", "dbus_fast.message", "dbus_fast._private"}
 hidden = {name for name in hidden if not name.startswith(("winsdk", "win32", "pythoncom", "pywintypes", "comtypes", "pycaw"))
           or sys.platform == "win32"}
+hidden = {name for name in hidden if not name.startswith("dbus_fast") or sys.platform.startswith("linux")}
+hidden = {name for name in hidden if name.split(".")[0] not in ("objc", "AppKit", "Foundation", "Quartz", "ApplicationServices") or sys.platform == "darwin"}
 hidden = sorted(hidden)
 
 datas = [d for folder in PLUGINS.iterdir() if folder.is_dir() and shipped(folder)
