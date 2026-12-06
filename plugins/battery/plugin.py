@@ -226,7 +226,8 @@ class Battery(Plugin):
     async def poll(self):
         if sys.platform == "darwin":
             import psutil
-            found = []
+            from dashhub import machardware
+            found = await asyncio.to_thread(machardware.bluetooth)
             battery = await asyncio.to_thread(psutil.sensors_battery)
             if battery is not None:
                 found.append({"name": "MacBook", "level": round(battery.percent),
