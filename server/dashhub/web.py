@@ -322,10 +322,13 @@ async def _lifecycle(app):
     await app["automations"].stop()
     for keeper in app["casts"].values():
         keeper.stop()
+    await app["ocr_install"].close()
     await app["host"].stop()
 
 
 def make_app(settings, managed=False):
+    from .vision_packs import OCRInstall
+
     ICONS.mkdir(parents=True, exist_ok=True)
     settings["hub_url"] = f"http://{settings['pc_ip']}:{settings['port']}/"
     app = web.Application(middlewares=[guard(settings)], client_max_size=2_000_000)
@@ -335,6 +338,7 @@ def make_app(settings, managed=False):
     app["shown"] = {}
     app["managed"] = managed
     app["host"] = Host(settings)
+    app["ocr_install"] = OCRInstall(app["host"].data)
 
     app["updates"] = Updates(managed, lambda version: app["host"].notify(
         "DashHub", i18n.t("core.dashhub_version_is_ready", version=version), i18n.t("core.restart_dashhub_to_install_it")))

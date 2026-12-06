@@ -1,0 +1,388 @@
+import { useEffect, useRef, useState } from "preact/hooks";
+import { locale, t } from "../core/i18n";
+import { Icon } from "../core/icons";
+import { api } from "../core/store";
+import { Select } from "./ui";
+
+const PACK = "/api/admin/vision/ocr";
+const CALIBRATE = "/api/admin/vision/calibrate";
+
+type Pack = {
+  status: "installed" | "missing" | "unsupported" | "not_configured" | "available" | "unavailable" | "installing" | "downloading" | "error";
+  version?: string;
+  platform?: string;
+  arch?: string;
+  size?: number;
+  downloaded?: number;
+  total?: number;
+  error?: string;
+};
+
+const bytes = (value: number) => t("vision.mib", { value: percentFormat(value / (1024 ** 2)) });
+const percentFormat = (value: number) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(value);
+const pending = (pack: Pack | null) => pack?.status === "installing" || pack?.status === "downloading";
+
+const STATUS_LABELS: Record<string, string> = {
+  "loading": "vision.status_loading",
+  "checking": "vision.status_checking",
+  "installed": "vision.status_installed",
+  "missing": "vision.status_missing",
+  "unsupported": "vision.status_unsupported",
+  "not_configured": "vision.status_not_configured",
+  "available": "vision.status_available",
+  "unavailable": "vision.status_unavailable",
+  "installing": "vision.status_installing",
+  "downloading": "vision.status_downloading",
+  "error": "vision.status_error",
+};
+
+const MODE_LABELS: Record<string, string> = {
+  "sample": "vision.mode_sample",
+  "color": "vision.mode_color",
+  "gauge": "vision.mode_gauge",
+};
+
+const AXIS_LABELS: Record<string, string> = {
+  "x": "vision.axis_x",
+  "y": "vision.axis_y",
+  "width": "vision.axis_width",
+  "height": "vision.axis_height",
+};
+
+const DIRECTION_LABELS: Record<string, string> = {
+  "left-to-right": "vision.left-to-right",
+  "right-to-left": "vision.right-to-left",
+  "top-to-bottom": "vision.top-to-bottom",
+  "bottom-to-top": "vision.bottom-to-top",
+};
+
+const PACK_ERRORS: Record<string, string> = {
+  invalid_signature: "vision.pack_signature_failed",
+  invalid_manifest: "vision.pack_signature_failed",
+  incompatible_pack: "vision.pack_incompatible",
+  download_failed: "vision.pack_download_failed",
+  damaged_installation: "vision.pack_damaged",
+  invalid_archive: "vision.pack_archive_failed",
+  install_failed: "vision.pack_install_failed",
+  invalid_download_origin: "vision.pack_signature_failed",
+};
+
+function packError(code: string | undefined, fallback: string) {
+  return code && code !== "pack_not_published" ? t(PACK_ERRORS[code] ?? fallback) : "";
+}
+
+function failure(e: unknown, fallback: string) {
+  // Don't print raw HTTP responses, stack traces or install paths in the editor.
+  let message = e instanceof Error ? e.message : "";
+  try {
+    const json = JSON.parse(message) as { error?: string; message?: string };
+    if (json.error && PACK_ERRORS[json.error]) return t(PACK_ERRORS[json.error]);
+    message = json.message ?? "";
+  } catch {
+    // Network failures and plain-text server errors use the localized fallback.
+    message = "";
+  }
+  if (/wayland/i.test(message)) return t("vision.wayland");
+  if (/monitor|display/i.test(message)) return t("vision.display_failed");
+  return t(fallback);
+}
+
+function OcrPack() {
+  const [pack, setPack] = useState<Pack | null>(null);
+  const [request, setRequest] = useState<"local" | "check" | "install" | null>("local");
+  const [error, setError] = useState("");
+  const alive = useRef(true);
+  const installing = pending(pack);
+
+  useEffect(() => {
+    alive.current = true;
+    api<Pack>("GET", PACK).then((value) => {
+      if (alive.current) setPack(value);
+    }, () => {
+      if (alive.current) setError(t("vision.pack_load_failed"));
+    }).finally(() => {
+      if (alive.current) setRequest(null);
+    });
+    return () => { alive.current = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!installing) return;
+    let active = true;
+    let timer = 0;
+    async function poll() {
+      try {
+        const next = await api<Pack>("GET", PACK);
+        if (!active) return;
+        setPack(next);
+        setError("");
+        if (!pending(next)) return;
+      } catch {
+        if (!active) return;
+        setError(t("vision.pack_refresh_failed"));
+      }
+      timer = window.setTimeout(poll, 750);
+    }
+    timer = window.setTimeout(poll, 350);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [installing]);
+
+  async function act(action: "check" | "install") {
+    setRequest(action);
+    setError("");
+    try {
+      const next = action === "install"
+        ? await api<Pack>("POST", PACK, { confirmed: true })
+        : await api<Pack>("GET", PACK + "?check=1");
+      if (!alive.current) return;
+      setPack(next);
+      if (next.status === "error" && !next.error) {
+        setError(t(action === "install" ? "vision.pack_install_failed" : "vision.pack_load_failed"));
+      }
+    } catch (e) {
+      if (alive.current) setError(failure(e, action === "install" ? "vision.pack_install_failed" : "vision.pack_load_failed"));
+    } finally {
+      if (alive.current) setRequest(null);
+    }
+  }
+
+  const busy = request !== null || installing;
+  const total = pack?.total ?? pack?.size ?? 0;
+  const downloaded = Math.max(0, Math.min(total, pack?.downloaded ?? 0));
+  const sizeKnown = typeof pack?.size === "number" && pack.size > 0;
+  const canCheck = !pack || !["unsupported", "not_configured"].includes(pack.status);
+  const installRetry = pack?.status === "missing" && !!pack.error && sizeKnown;
+  const canInstall = sizeKnown && (pack?.status === "available" || installRetry);
+  const trouble = error || packError(pack?.error, "vision.pack_install_failed");
+  const remoteFailure = pack?.status === "unavailable" && !!pack.error && pack.error !== "pack_not_published";
+  const key = request === "check" ? "checking" : request === "local" ? "loading" : request === "install" ? "installing"
+    : remoteFailure ? "error" : pack?.status ?? "error";
+  const version = pack?.version;
+  const target = [pack?.platform, pack?.arch].filter(Boolean).join(" / ");
+  return (
+    <section class="vision-section" aria-labelledby="ocr-pack-title">
+      <div class="vision-heading">
+        <Icon name="download" size={20} />
+        <div>
+          <h4 id="ocr-pack-title">{t("vision.pack")}</h4>
+          <p class="hint">{t("vision.pack_hint")}</p>
+        </div>
+      </div>
+      <div class="vision-status" role="status">
+        <span>{t(STATUS_LABELS[key])}</span>
+        {version && <span class="hint">{t("vision.pack_version", { version })}{target ? " · " + target : ""}</span>}
+        {!installing && canInstall && <span class="hint">{t("vision.pack_size", { size: bytes(pack.size!) })}</span>}
+      </div>
+      {(installing || request === "install") && (
+        <div class="upd-progress">
+          <progress class="vision-progress" aria-label={t("vision.status_installing")}
+            max={total > 0 ? total : undefined} value={total > 0 && typeof pack?.downloaded === "number" ? downloaded : undefined} />
+          {total > 0 && typeof pack?.downloaded === "number" && (
+            <span class="hint">{t("updates.progress", { done: bytes(downloaded), total: bytes(total) })}</span>
+          )}
+        </div>
+      )}
+      {trouble && <p class="hint warn" role="alert">{trouble}</p>}
+      <div class="vision-actions">
+        {canCheck && <button type="button" class="btn" disabled={busy} onClick={() => void act("check")}>
+          <Icon name="refresh" size={16} />{t(trouble ? "vision.retry_check" : pack?.status === "installed" ? "vision.verify" : "vision.check")}
+        </button>}
+        {canInstall && <button type="button" class="btn primary" disabled={busy} onClick={() => void act("install")}>
+          <Icon name="download" size={16} />{t(installRetry ? "vision.retry_install" : "vision.install", { size: bytes(pack.size!) })}
+        </button>}
+      </div>
+    </section>
+  );
+}
+
+type Area = [number, number, number, number];
+type Point = [number, number];
+type RGB = [number, number, number];
+type Mode = "sample" | "color" | "gauge";
+const DIRECTIONS = ["left-to-right", "right-to-left", "top-to-bottom", "bottom-to-top"] as const;
+type Direction = (typeof DIRECTIONS)[number];
+const AXES = ["x", "y", "width", "height"] as const;
+type Reading = { value: boolean | number | RGB; confidence: number; center?: RGB };
+
+const bounded = (value: number) => Math.round(Math.max(0, Math.min(1, value)) * 1000) / 1000;
+const hex = (rgb: RGB) => "#" + rgb.map((n) => Math.round(n).toString(16).padStart(2, "0")).join("");
+const unhex = (value: string): RGB => [
+  parseInt(value.slice(1, 3), 16), parseInt(value.slice(3, 5), 16), parseInt(value.slice(5, 7), 16),
+];
+
+function validArea([x, y, w, h]: Area) {
+  return [x, y, w, h].every(Number.isFinite) && x >= 0 && y >= 0 && w > 0 && h > 0 &&
+    x + w <= 1.00000001 && y + h <= 1.00000001;
+}
+
+function Calibration() {
+  const [monitor, setMonitor] = useState(1);
+  const [area, setArea] = useState<Area>([.2, .2, .25, .15]);
+  const [mode, setMode] = useState<Mode>("sample");
+  const [direction, setDirection] = useState<Direction>("left-to-right");
+  const [color, setColor] = useState("#ff0000");
+  const [tolerance, setTolerance] = useState(20);
+  const [threshold, setThreshold] = useState(85);
+  const [coverage, setCoverage] = useState(50);
+  const [reading, setReading] = useState<Reading | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const anchor = useRef<Point | null>(null);
+  const stateOk = validArea(area) && Number.isInteger(monitor) && monitor >= 1 && monitor <= 32;
+  const modeOk = mode === "sample" || (Number.isInteger(tolerance) && tolerance >= 0 && tolerance <= 255 &&
+    (mode === "color" ? threshold >= 0 && threshold <= 100 : coverage >= 1 && coverage <= 100));
+
+  const config = {
+    kind: mode,
+    region: area,
+    ...(mode !== "sample" ? { rgb: unhex(color), tolerance } : {}),
+    ...(mode === "color" ? { threshold: threshold / 100 } : {}),
+    ...(mode === "gauge" ? { direction, coverage: coverage / 100 } : {}),
+  };
+
+  function resetResult() {
+    setReading(null);
+    setError("");
+    setCopied(false);
+  }
+
+  function locate(e: PointerEvent, element: HTMLDivElement): Point {
+    const box = element.getBoundingClientRect();
+    return [bounded((e.clientX - box.left) / box.width), bounded((e.clientY - box.top) / box.height)];
+  }
+
+  function drag(end: Point) {
+    const start = anchor.current;
+    if (!start) return;
+    setArea([Math.min(start[0], end[0]), Math.min(start[1], end[1]),
+      bounded(Math.abs(start[0] - end[0])), bounded(Math.abs(start[1] - end[1]))]);
+    resetResult();
+  }
+
+  async function sample() {
+    setBusy(true);
+    resetResult();
+    try {
+      const { result } = await api<{ result: Reading }>("POST", CALIBRATE, { monitor, ...config, mode });
+      setReading(result);
+    } catch (e) {
+      setError(failure(e, "vision.calibration_failed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const useColor = (value: RGB) => { setColor(hex(value)); setMode("color"); resetResult(); };
+  const display = (value: number) => t("vision.percent", { value: percentFormat(value) });
+  const preset = JSON.stringify({ monitor, regions: { region1: config } }, null, 2);
+  const sampleColors = Array.isArray(reading?.value) ? reading.value : null;
+  const valid = stateOk && modeOk;
+
+  return (
+    <section class="vision-section" aria-labelledby="vision-cal-title">
+      <div class="vision-heading">
+        <Icon name="settings" size={20} />
+        <div>
+          <h4 id="vision-cal-title">{t("vision.calibration")}</h4>
+          <p class="hint">{t("vision.calibration_hint")}</p>
+        </div>
+      </div>
+      <fieldset class="vision-fields" disabled={busy}>
+        <div class="vision-grid">
+          <label class="field"><span class="label">{t("vision.monitor")}</span>
+            <input type="number" min={1} max={32} step={1} value={monitor}
+              onInput={(e) => { setMonitor(Number(e.currentTarget.value)); resetResult(); }} />
+          </label>
+          <div class="field">
+            <label class="label" for="vision-mode">{t("vision.mode")}</label>
+            <Select id="vision-mode" value={mode} options={["sample", "color", "gauge"].map((kind) => ({ value: kind, label: t(MODE_LABELS[kind]) }))}
+              onChange={(value) => { setMode(value as Mode); resetResult(); }} />
+          </div>
+        </div>
+        <div class="vision-map" aria-hidden="true"
+          onPointerDown={(e) => {
+            if (busy || e.button !== 0 || !e.isPrimary) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            anchor.current = locate(e, e.currentTarget);
+          }}
+          onPointerMove={(e) => { if (anchor.current && e.isPrimary) drag(locate(e, e.currentTarget)); }}
+          onPointerUp={(e) => { if (anchor.current && e.isPrimary) { drag(locate(e, e.currentTarget)); anchor.current = null; } }}
+          onLostPointerCapture={() => { anchor.current = null; }}>
+          {validArea(area) && <span class="vision-selection" style={{ left: area[0] * 100 + "%", top: area[1] * 100 + "%", width: area[2] * 100 + "%", height: area[3] * 100 + "%" }} />}
+        </div>
+        <p class="hint">{t("vision.map_hint")}</p>
+        <div class="vision-grid vision-coordinates">
+          {AXES.map((axis, i) => <label class="field" key={axis}><span class="label">{t(AXIS_LABELS[axis])}</span>
+            <input type="number" min={0} max={100} step={.1} value={Math.round(area[i] * 1000) / 10}
+              onInput={(e) => {
+                const next = [...area] as Area;
+                next[i] = Number(e.currentTarget.value) / 100;
+                setArea(next); resetResult();
+              }} />
+          </label>)}
+        </div>
+        {!stateOk && <p class="hint warn">{t("vision.invalid_region")}</p>}
+        {mode !== "sample" && <div class="vision-grid">
+          <label class="field"><span class="label">{t("vision.target_color")}</span>
+            <input type="color" value={color} onInput={(e) => { setColor(e.currentTarget.value); resetResult(); }} />
+          </label>
+          <label class="field"><span class="label">{t("vision.tolerance")}</span>
+            <input type="number" min={0} max={255} step={1} value={tolerance}
+              onInput={(e) => { setTolerance(Number(e.currentTarget.value)); resetResult(); }} />
+          </label>
+          {mode === "color" ? <label class="field"><span class="label">{t("vision.threshold")}</span>
+            <input type="number" min={0} max={100} step={1} value={threshold}
+              onInput={(e) => { setThreshold(Number(e.currentTarget.value)); resetResult(); }} />
+          </label> : <>
+            <div class="field">
+              <label class="label" for="vision-direction">{t("vision.direction")}</label>
+              <Select id="vision-direction" value={direction} options={DIRECTIONS.map((value) => ({ value, label: t(DIRECTION_LABELS[value]) }))}
+                onChange={(value) => { setDirection(value as Direction); resetResult(); }} />
+            </div>
+            <label class="field"><span class="label">{t("vision.coverage")}</span>
+              <input type="number" min={1} max={100} step={1} value={coverage}
+                onInput={(e) => { setCoverage(Number(e.currentTarget.value)); resetResult(); }} />
+            </label>
+          </>}
+        </div>}
+      </fieldset>
+      <div class="vision-actions">
+        <button type="button" class="btn primary" disabled={!valid || busy} onClick={() => void sample()}>
+          <Icon name="play" size={16} />{t(busy ? "vision.measuring" : "vision.measure")}
+        </button>
+      </div>
+      {error && <p class="hint warn" role="alert">{error}</p>}
+      {reading && <div role="status" class="vision-status">
+        {sampleColors ? (
+          <>
+            <span>{t("vision.dominant", { color: hex(sampleColors), percent: display(reading.confidence * 100) })}</span>
+            <div class="vision-actions">
+              <button type="button" class="btn" onClick={() => useColor(sampleColors)}>
+                <span class="vision-swatch" style={{ backgroundColor: hex(sampleColors) }} />{t("vision.use_dominant")}
+              </button>
+              {reading.center && <button type="button" class="btn" onClick={() => useColor(reading.center!)}>
+                <span class="vision-swatch" style={{ backgroundColor: hex(reading.center) }} />{t("vision.use_center", { color: hex(reading.center) })}
+              </button>}
+            </div>
+          </>
+        ) : mode === "gauge" && typeof reading.value === "number" ? (
+          <span>{t("vision.fill", { percent: display(reading.value) })}</span>
+        ) : <span>{t(reading.value ? "vision.match" : "vision.no_match", { percent: display(reading.confidence * 100) })}</span>}
+      </div>}
+      {valid && <details class="vision-preset">
+        <summary>{t("vision.region_config")}</summary>
+        <textarea readOnly value={preset} rows={6} aria-label={t("vision.region_config")} class="api-code" onFocus={(e) => e.currentTarget.select()} />
+        <button type="button" class="btn" onClick={() => {
+          void navigator.clipboard?.writeText(preset).then(() => setCopied(true), () => setCopied(false));
+        }} disabled={!navigator.clipboard}>
+          <Icon name={copied ? "check" : "copy"} size={16} />{t(copied ? "access.copied" : "access.copy")}
+        </button>
+      </details>}
+    </section>
+  );
+}
+
+export function Vision() {
+  return <div class="vision"><OcrPack /><Calibration /></div>;
+}

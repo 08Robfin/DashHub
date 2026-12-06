@@ -1,28 +1,114 @@
-"""Worker-only dependencies; the server does not import OCR or capture libraries."""
-import os
-import re
+"""Small, capture-only process: Pillow/MSS handle pixels locally, without OCR libraries."""
+import math
 import sys
-import time
 from collections import OrderedDict
 from contextlib import suppress
+from functools import lru_cache
+
+from PIL import Image, ImageChops
 
 from .vision import check_capture_backend, pixel_region
 
 CACHE_LIMIT = 48
+TEMPLATE_POSITIONS = 16_384
+
+
+@lru_cache(maxsize=256)
+def _color_lut(component, tolerance):
+    return [255 if abs(value - component) <= tolerance else 0 for value in range(256)]
+
+
+def _color_mask(image, rgb, tolerance):
+    red, green, blue = (band.point(_color_lut(value, tolerance)) for band, value in zip(image.split(), rgb))
+    return ImageChops.darker(red, ImageChops.darker(green, blue))
+
+
+def _sample(image):
+    # Bound the CPU/allocations even when a user calibrates a large region. Choose
+    # a color from the dominant 16×16×16 bucket, not a mean across unrelated colors.
+    raw = image.resize((min(64, image.width), min(64, image.height)), Image.Resampling.NEAREST).tobytes()
+    counts = {}
+    for red, green, blue in zip(raw[0::3], raw[1::3], raw[2::3]):
+        key = (red >> 4, green >> 4, blue >> 4)
+        count = counts.setdefault(key, [0, 0, 0, 0])
+        count[0] += 1
+        count[1] += red
+        count[2] += green
+        count[3] += blue
+    count, red, green, blue = max(counts.values(), key=lambda item: item[0])
+    return {"value": [round(red / count), round(green / count), round(blue / count)],
+            "confidence": count / (len(raw) / 3),
+            "center": list(image.getpixel((image.width // 2, image.height // 2)))}
+
+
+def _gauge(mask, spec, fraction):
+    direction = spec["direction"]
+    vertical = direction in ("top-to-bottom", "bottom-to-top")
+    length = mask.height if vertical else mask.width
+    axis = mask.resize((1, length) if vertical else (length, 1), Image.Resampling.BOX).tobytes()
+    if direction in ("right-to-left", "bottom-to-top"):
+        axis = axis[::-1]
+    cutoff = math.ceil(spec["coverage"] * 255)
+    # Only the contiguous fill starting at the configured origin is counted.
+    amount = next((idx for idx, value in enumerate(axis) if value < cutoff), length)
+    return {"value": round(100 * amount / length, 1), "confidence": fraction}
+
+
+def _template(path):
+    with Image.open(path) as source:
+        if source.width * source.height > 1_000_000:
+            raise ValueError("template dimensions exceed budget")
+        image = source.convert("L")
+    data = image.tobytes()
+    low, high = min(data), max(data)
+    if high - low < 2:
+        raise ValueError("uniform templates are unsupported; use color recognition")
+    low_i, high_i = data.index(low), data.index(high)
+    low = (low_i % image.width, low_i // image.width)
+    high = (high_i % image.width, high_i // image.width)
+    xs = {int(i * (image.width - 1) / 7 + .5) for i in range(8)}
+    ys = {int(i * (image.height - 1) / 7 + .5) for i in range(8)}
+    coords = sorted({(x, y) for y in ys for x in xs} | {low, high})
+    values = [image.getpixel(p) for p in coords]
+    mean = sum(values) / len(values)
+    centered = [value - mean for value in values]
+    scale = math.sqrt(sum(x * x for x in centered))
+    return image.size, coords, [x / scale for x in centered], low, high
+
+
+def _template_score(image, template):
+    (w, h), coords, reference, low, high = template
+    width, height = image.size
+    nx, ny = width - w + 1, height - h + 1
+    if nx <= 0 or ny <= 0:
+        return 0.0
+    if nx * ny > TEMPLATE_POSITIONS:
+        raise ValueError("Vision icon search is too large; use a tighter region around the icon")
+    frame = image.convert("L").tobytes()
+    offsets = [y * width + x for x, y in coords]
+    low_i, high_i = low[1] * width + low[0], high[1] * width + high[0]
+    n = len(offsets)
+    best = 0.0
+    for y in range(ny):
+        for start in range(y * width, y * width + nx):
+            # Reject constant/low-contrast background before scoring the sample.
+            if frame[start + high_i] - frame[start + low_i] < 2:
+                continue
+            values = [frame[start + offset] for offset in offsets]
+            total = sum(values)
+            variance = sum(value * value for value in values) - total * total / n
+            if variance <= 0:
+                continue
+            score = sum(value * weight for value, weight in zip(values, reference)) / math.sqrt(variance)
+            if score >= 1.0 - 1e-10:
+                return 1.0
+            best = max(best, score)
+    return best
 
 
 class VisionWorker:
     def __init__(self):
-        # Restrict numerical libraries before importing them.
-        for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
-            os.environ[var] = "1"
-        import cv2
-        import numpy as np
-        cv2.setNumThreads(1)
-        cv2.ocl.setUseOpenCL(False)
-        self.cv, self.np = cv2, np
         self.capture = None
-        self.ocr = None
         self.cache = OrderedDict()
         self.templates = OrderedDict()
 
@@ -34,10 +120,10 @@ class VisionWorker:
                 if not Quartz.CGPreflightScreenCaptureAccess():
                     raise PermissionError("Grant DashHub Screen Recording in macOS System Settings")
             import mss
-            self.capture = mss.mss()
+            self.capture = mss.MSS()
         return self.capture
 
-    def read(self, monitor, specs, models=None):
+    def read(self, monitor, specs):
         capture = self._capture()
         if monitor >= len(capture.monitors):
             raise ValueError("Selected display is unavailable")
@@ -52,79 +138,46 @@ class VisionWorker:
             if box not in frames:
                 shot = capture.grab({"left": display["left"]+left, "top": display["top"]+top,
                                      "width": right-left, "height": bottom-top})
-                frames[box] = self.cv.cvtColor(self.np.asarray(shot), self.cv.COLOR_BGRA2BGR)
-            image = frames[box]
+                frames[box] = (shot.size, shot.bgra)
+            size, bgra = frames[box]
             key = (monitor, box, repr(spec))
             cached = self.cache.get(key)
-            # Exact changes only: avoid missing small HUD changes.
-            if cached is not None and self.np.array_equal(image, cached[0]):
+            if cached is not None and bgra == cached[0]:
                 result = cached[1]
                 self.cache.move_to_end(key)
             else:
-                result = self.recognize(image, spec, models)
-                # Retain only small ROI buffers; never keep full frames or video.
-                if image.nbytes <= 600_000:
-                    self.cache[key] = (image.copy(), result)
+                result = self.recognize(Image.frombytes("RGB", size, bgra, "raw", "BGRX"), spec)
+                # Retain only small ROI buffers, never full frames or video.
+                if len(bgra) <= 800_000:
+                    self.cache[key] = (bgra, result)
                     self.cache.move_to_end(key)
                     if len(self.cache) > CACHE_LIMIT:
                         self.cache.popitem(last=False)
             results[name] = result
         return results
 
-    def recognize(self, image, spec, models=None):
-        cv, np = self.cv, self.np
+    def recognize(self, image, spec):
         kind = spec["kind"]
-        threshold = spec["threshold"]
-        if kind == "color":
-            bgr = np.array(spec["rgb"][::-1], dtype=np.int16)
-            tol = spec["tolerance"]
-            lo, hi = np.maximum(0, bgr-tol).astype(np.uint8), np.minimum(255, bgr+tol).astype(np.uint8)
-            fraction = float(cv.countNonZero(cv.inRange(image, lo, hi)) / (image.shape[0]*image.shape[1]))
-            return {"value": fraction >= threshold, "confidence": fraction}
+        if kind in ("color", "gauge"):
+            mask = _color_mask(image, spec["rgb"], spec["tolerance"])
+            fraction = mask.histogram()[255] / (image.width * image.height)
+            if kind == "gauge":
+                return _gauge(mask, spec, fraction)
+            return {"value": fraction >= spec["threshold"], "confidence": fraction}
+        if kind == "sample":
+            return _sample(image)
         if kind == "template":
             path = spec["image"]
             template = self.templates.get(path)
             if template is None:
-                from PIL import Image
-                with Image.open(path) as source:
-                    if source.width * source.height > 1_000_000:
-                        raise ValueError("template dimensions exceed budget")
-                    template = cv.cvtColor(np.array(source.convert("RGB")), cv.COLOR_RGB2GRAY)
-                self.templates[path] = template
+                self.templates[path] = template = _template(path)
                 if len(self.templates) > 24:
                     self.templates.popitem(last=False)
-            gray = cv.cvtColor(image, cv.COLOR_BGR2GRAY)
-            if any(a > b for a,b in zip(template.shape, gray.shape)):
-                return {"value": False, "confidence": 0.0}
-            if template.std() < 1:
-                raise ValueError("uniform templates are unsupported; use color recognition")
-            score = float(cv.minMaxLoc(cv.matchTemplate(gray, template, cv.TM_CCOEFF_NORMED))[1])
-            score = min(1.0, max(0.0, score))
-            return {"value": score >= threshold, "confidence": score}
-        if self.ocr is None:
-            if not models or set(models) != {"det", "rec", "cls"}:
-                raise RuntimeError("OCR models have not been prepared")
-            # ONNX Runtime can initialize telemetry as early as import.
-            os.environ["ORT_DISABLE_TELEMETRY"] = "1"
-            from rapidocr_onnxruntime import RapidOCR
-            self.ocr = RapidOCR(det_model_path=models["det"], rec_model_path=models["rec"],
-                                cls_model_path=models["cls"], intra_op_num_threads=1,
-                                inter_op_num_threads=1)
-        if image.shape[0] < 32:
-            scale = 32 / image.shape[0]
-            image = cv.resize(image, None, fx=scale, fy=scale, interpolation=cv.INTER_CUBIC)
-        detect = spec["detect"]
-        result, _ = self.ocr(image, use_det=detect, use_cls=False, use_rec=True)
-        if not result:
-            return {"value": None, "confidence": 0.0}
-        # RapidOCR 1.x: [box, text, score] with detection; [text, score] without.
-        pairs = [(row[-2], float(row[-1])) for row in result]
-        text = " ".join(str(t) for t, _ in pairs).strip()
-        confidence = min(s for _, s in pairs)
-        value = text if text and confidence >= threshold else None
-        if kind == "digits":
-            value = int(text) if value is not None and re.fullmatch(r"[0-9]{1,9}", text) else None
-        return {"value": value, "confidence": confidence}
+            else:
+                self.templates.move_to_end(path)
+            score = _template_score(image, template)
+            return {"value": score >= spec["threshold"], "confidence": score}
+        raise ValueError("unsupported lightweight Vision kind")
 
     def close(self):
         if self.capture is not None:
@@ -140,13 +193,13 @@ def run(pipe):
             psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS if sys.platform == "win32" else 5)
         while True:
             try:
-                monitor, specs, models = pipe.recv()
+                monitor, specs = pipe.recv()
             except EOFError:
                 break
             try:
                 if engine is None:
                     engine = VisionWorker()
-                pipe.send({"result": engine.read(monitor, specs, models)})
+                pipe.send({"result": engine.read(monitor, specs)})
             except Exception as exc:
                 pipe.send({"error": str(exc) or type(exc).__name__})
     finally:

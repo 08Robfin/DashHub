@@ -86,60 +86,50 @@ class Example(Plugin):
 ```
 
 Regions are normalized (x, y, width, height) relative to a physical display
-(index starts at 1). Modes: `ocr` (one line, optionally `detect=True`),
-`digits` (strict ASCII integer), `template` (extension-relative PNG/JPEG,
-similarity threshold), `color` (RGB triplet and optional tolerance; threshold
-is fraction of matching pixels). Results are dictionaries of `value` and
-`confidence`. Rejected OCR readings return None. Confidence is a model score,
-not a calibrated probability. For multi-sample validation, session boundaries,
-and debouncing, implement rules in the game extension.
+(index starts at 1). Results have \`value\` and \`confidence\`. Raw pixels stay in
+the capture worker. At most eight regions per read; the requested rate is a cap
+per extension, up to 20 Hz. Use small regions and a low rate for slow-changing state.
 
-`async for result in self.vision.watch(regions, monitor=1, hz=5):` yields changes.
-Cancel the consuming task in `stop()`. A single worker serializes all requests,
-caps each plugin to 20 Hz without blocking other plugins during its cooldown,
-reuses OCR and template models, skips OCR on unchanged
-small regions, and exits after 12 idle seconds. No frames are persisted or sent
-by the core. OCR uses RapidOCR 1.4.4, ONNX Runtime CPU and OpenCV, with one
-inference thread. The Vision worker disables ONNX Runtime telemetry before import.
+**Vision without the OCR pack:**
 
-OCR weights are **not shipped in the desktop installer**. The first authorized
-`ocr` or `digits` request downloads the official, pinned RapidOCR model archive
-(about 15 MB, SHA-256 verified) and extracts only its ONNX data into the user's
-`vision/rapidocr-1.4.4` cache. The download is shared across all extensions;
-subsequent requests work offline, including after a restart. No model download
-occurs on a fresh DashHub launch without an opted-in OCR request, or for
-`color`/`template` requests. The runtime libraries themselves remain bundled.
-An extension may optionally `await self.vision.prepare_ocr()` in `start()` or
-`configure()` **after** checking `self.config.get("vision_capture")`, to
-prefetch the weights when the user explicitly enables capture. The first use
-requires internet; the verified HTTPS fetch supports standard proxy environment
-variables, without changing how other plugins connect. Download failures are
-reported and retried with a cooldown.
-Disable the extension to stop requests; the shared cache remains for future use
-and is rechecked when OCR is used again after the worker went idle.
+- \`color\`: \`rgb\`, optional per-channel \`tolerance\` (default 20) and
+  \`threshold\` (default 0.85). Confidence is the matching pixel fraction,
+  **not** the average color. Value is whether that fraction meets the threshold.
+- \`gauge\`: \`rgb\`, \`tolerance\`, \`coverage\` (default 0.5), and \`direction\`:
+  \`left-to-right\` (default), \`right-to-left\`, \`top-to-bottom\` or \`bottom-to-top\`.
+  Value is the fill percentage from the chosen edge: each successive line must
+  have enough pixels matching the fill color. A disjoint patch after a gap does
+  not count as fill. Confidence is the matching fraction over the whole region.
+- \`sample\`: approximate dominant RGB (a bounded color sampling), its fraction,
+  and exact center RGB in \`center\`. The local Settings → Vision probe can build
+  a region spec without returning a screenshot.
+- \`template\`: grayscale similarity against an extension-relative image.
+  Use a reference at the displayed pixel scale and a tight search area (up to
+  16,384 candidate positions). It detects known appearances, not arbitrary objects,
+  and is not invariant to theme, scale or rotation.
+- Boolean \`color\` and \`template\` can set \`hold_ms\` and \`exit_threshold\` (at
+  most the entry threshold) to debounce an alert over successive samples.
+  \`watch(..., changes_only=True, value_only=True)\` ignores confidence-only changes.
 
-**Platform status:** MSS native display/ROI capture on Windows (GDI), macOS
-(Quartz; requires Screen Recording permission), and Linux X11. Wayland is
-explicitly unsupported in this initial version: it requires the consent-based
-XDG ScreenCast portal and PipeWire. On Wayland, a capture request is rejected
-before it spawns a worker or downloads models. DXGI/WGC and ScreenCaptureKit optimized
-backends, window selection, foreground gating, and per-game calibration remain
-follow-up work. Do not treat capture support as anti-cheat approval; check each
-game's rules. Performance and packaged permission behavior require hardware
-testing. No proprietary provider, paid API, injection or game memory access.
+**Vision with the optional official OCR pack:** \`ocr\` (text, optionally
+\`detect=True\`) and \`digits\` (strict ASCII integer) use the local OCR executable.
+OCR confidence is a model score, not a calibrated probability. Rejected OCR
+readings return \`None\`. Use small, tightly cropped text regions before enabling
+text detection. The other Vision modes work without the pack or Internet.
 
-For development, use a dedicated X11 display with no real user content. The
-synthetic HUD benchmark drives the real server, extension API and capture
-backend; it records sampled CPU/RSS and HTTP timings in JSON:
+The extension still declares opt-in and requests the local capture setting.
+Neither \`read()\` nor \`prepare_ocr()\` can start a download. If the pack is
+missing, incompatible or damaged, they raise \`OCRPackRequired\`, a
+\`RuntimeError\` with code \`ocr_pack_required\`. Tell the owner to open
+**Settings → Vision** to check size and install the matching official pack;
+other extension functionality can remain available. Once installed, the pack
+is shared by extensions and runs offline. Both workers stop independently after
+12 idle seconds. Cancel a consuming \`watch()\` task in your extension's \`stop()\`.
 
-```sh
-python server/bench_vision_hud.py --allow-isolated-display --wayland --json vision-matrix.json
-python packaging/verify_vision_bundle.py --isolated-display /path/to/dashhub-server
-```
-
-The optional `--wayland` benchmark case simulates the Wayland environment and
-is not a test of a real compositor. The bundle check exercises managed startup,
-actual inference, disable/idle and cached OCR after restart.
+**Platform status:** actual capture uses MSS on Windows (GDI), macOS (Quartz,
+with Screen Recording permission), and Linux X11. Wayland is rejected before
+starting workers or preparing a pack. No screenshot is sent by the Vision API.
+See [OCR pack release and testing](OCR_PACK.md) for artifacts and local checks.
 
 ## Sound
 

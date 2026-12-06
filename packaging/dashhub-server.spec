@@ -1,8 +1,10 @@
 import ast
+import base64
 import json
+import os
 import sys
 from pathlib import Path
-from PyInstaller.utils.hooks import collect_data_files
+from PyInstaller.config import CONF
 
 ROOT = Path(SPECPATH).parent
 SERVER = ROOT / "server"
@@ -38,6 +40,7 @@ sources = [*(f for f in PLUGINS.glob("*/*.py") if shipped(f.parent)), *(SERVER /
 hidden = imports(sources) | {
     "aiohttp", "psutil", "PIL.Image", "pychromecast", "pychromecast.controllers.dashcast", "pychromecast.discovery",
     "zeroconf", "zeroconf.asyncio", "hid",
+    "_cffi_backend", "nacl._sodium",  # NaCl dynamically loads its CFFI backend when verifying OCR packs.
 }
 if sys.platform == "win32":
     hidden |= {"pythoncom", "pywintypes", "win32api", "win32con", "win32gui", "win32ui", "win32process", "win32pdh",
@@ -48,7 +51,10 @@ hidden = {name for name in hidden if not name.startswith(("winsdk", "win32", "py
           or sys.platform == "win32"}
 hidden = {name for name in hidden if not name.startswith("dbus_fast") or sys.platform.startswith("linux")}
 hidden = {name for name in hidden if name.split(".")[0] not in ("objc", "AppKit", "Foundation", "Quartz", "ApplicationServices", "GameController", "ScreenCaptureKit", "CoreMedia") or sys.platform == "darwin"}
-hidden = sorted(hidden)
+# The optional worker owns its native OCR stack even in a developer venv
+# where those packages happen to be installed.
+ocr_only = {"cv2", "numpy", "onnxruntime", "rapidocr_onnxruntime"}
+hidden = sorted(name for name in hidden if name.split(".")[0] not in ocr_only)
 
 datas = [d for folder in PLUGINS.iterdir() if folder.is_dir() and shipped(folder)
          for d in tree(folder, f"plugins/{folder.name}")] + tree(WEB, "web/dist")
@@ -57,19 +63,35 @@ if sys.platform.startswith("linux"):
 if (SERVER / "dashhub" / "locales").exists():
     datas += tree(SERVER / "dashhub" / "locales", "dashhub/locales")
 
-datas += collect_data_files("rapidocr_onnxruntime", excludes=["**/*.onnx", "models/**"])
+release_conf = json.loads((ROOT / "desktop" / "src-tauri" / "tauri.conf.json").read_text("utf-8"))
+trust_config = Path(CONF["workpath"]) / "vision-release.json"
+trust_config.parent.mkdir(parents=True, exist_ok=True)
+ocr_public_key = os.environ.get("DASHHUB_OCR_PUBLIC_KEY", "").strip()
+if ocr_public_key and len(base64.b64decode(ocr_public_key, validate=True)) != 32:
+    raise SystemExit("DASHHUB_OCR_PUBLIC_KEY must contain a raw 32-byte Ed25519 key in base64")
+trust_config.write_text(json.dumps({
+    "repo": os.environ.get("DASHHUB_RELEASES_REPO") or "alexistb2904/DashHub",
+    "app_version": release_conf["version"],
+    "public_key": ocr_public_key,
+}), encoding="utf-8")
+datas.append((str(trust_config), "."))
 
 a = Analysis(
     [str(ROOT / "packaging" / "dashhub_server.py")],
     pathex=[str(SERVER)],
     datas=datas,
     hiddenimports=hidden,
-    excludes=["tkinter", "cryptography"],
+    excludes=["tkinter", "cryptography", *sorted(ocr_only)],
     noarchive=False,
 )
-# OCR models are fetched only after an extension opts in; guard against hooks adding them back.
-a.datas = [item for item in a.datas if not ("rapidocr_onnxruntime" in item[0].lower() and item[0].lower().endswith(".onnx"))]
-a.binaries = [item for item in a.binaries if not ("rapidocr_onnxruntime" in item[0].lower() and item[0].lower().endswith(".onnx"))]
+# Detect accidental reintroduction through native library hooks or extension data.
+for entry, *_ in [*a.datas, *a.binaries, *a.pure]:
+    normalized = entry.lower().replace("\\", "/")
+    module = normalized.replace("/", ".").split(".", 1)[0]
+    if (normalized.endswith(".onnx") or module in ocr_only
+            or "opencv" in normalized or "onnxruntime" in normalized
+            or "external-plugins/" in normalized or "dashhub-ocr" in normalized):
+        raise SystemExit(f"Base server unexpectedly contains an OCR pack component: {entry}")
 version = None
 if sys.platform == "win32":
     from PyInstaller.utils.win32 import versioninfo as vi

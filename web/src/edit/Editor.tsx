@@ -19,6 +19,7 @@ import {
 } from "./model";
 import { AccentPicker, Modal, Select, Switch, ThemeField, Track } from "./ui";
 import { Updates } from "./Updates";
+import { Vision } from "./Vision";
 import { ExtensionUpdates } from "./ExtensionUpdates";
 
 const HUB = { w: 1024, h: 600 };
@@ -284,6 +285,7 @@ const SETTINGS = [
   { id: "connection", icon: "wifi", label: "setup.connection" },
   { id: "access", icon: "lock", label: "access.access" },
   { id: "api", icon: "api", label: "automate.tab_apis" },
+  { id: "vision", icon: "monitor", label: "vision.title" },
   { id: "updates", icon: "download", label: "updates.title" },
   { id: "macos", icon: "shield", label: "setup.mac_title" },
 ] as const;
@@ -429,7 +431,7 @@ function SettingsBody() {
       </div>
       <div class="ext-detail" role="tabpanel">
         <h3 class="settings-title">{t(SETTINGS.find((s) => s.id === tab)!.label)}</h3>
-        {tab === "appearance" ? <Appearance /> : tab === "sounds" ? <Sounds /> : tab === "updates" ? <Updates /> : tab === "api" ? <ApiLimits /> : tab === "macos" ? <div class="fields"><p class="hint">{t("setup.mac_intro")}</p><button class="btn" type="button" onClick={() => { location.href = "/setup?step=macos"; }}>{t("setup.mac_review")}</button></div> : <Connection key={tab} part={tab} />}
+        {tab === "appearance" ? <Appearance /> : tab === "sounds" ? <Sounds /> : tab === "updates" ? <Updates /> : tab === "vision" ? <Vision /> : tab === "api" ? <ApiLimits /> : tab === "macos" ? <div class="fields"><p class="hint">{t("setup.mac_intro")}</p><button class="btn" type="button" onClick={() => { location.href = "/setup?step=macos"; }}>{t("setup.mac_review")}</button></div> : <Connection key={tab} part={tab} />}
       </div>
     </div>
   );

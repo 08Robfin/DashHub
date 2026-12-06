@@ -1,16 +1,23 @@
 """Local, opt-in vision service. No frame is sent over the network."""
 import asyncio
+import json
 import math
 import multiprocessing as mp
 import os
+import subprocess
 import sys
 import time
+from collections import OrderedDict
 from contextlib import suppress
 
 MAX_REGIONS = 8
 MAX_HZ = 20
 IDLE_SECONDS = 12
 TIMEOUT = 25
+OCR_KINDS = frozenset(("ocr", "digits"))
+DIRECTIONS = ("left-to-right", "right-to-left", "top-to-bottom", "bottom-to-top")
+OCR_REPLY_LIMIT = 64 * 1024
+
 
 
 def check_capture_backend():
@@ -35,7 +42,7 @@ def normalize_region(region):
 
 def pixel_region(region, width, height):
     x, y, w, h = normalize_region(region)
-    left, top = int(x * width), int(y * height)
+    left, top = min(width - 1, int(x * width)), min(height - 1, int(y * height))
     right = min(width, max(left + 1, math.ceil((x + w) * width)))
     bottom = min(height, max(top + 1, math.ceil((y + h) * height)))
     return left, top, right, bottom
@@ -48,8 +55,10 @@ def validate_regions(regions, folder):
     for key, spec in regions.items():
         if not isinstance(key, str) or not key or len(key) > 80:
             raise ValueError("invalid region name")
+        if not isinstance(spec, dict):
+            raise ValueError("invalid Vision region specification")
         kind = spec.get("kind", "ocr")
-        if kind not in ("ocr", "digits", "template", "color"):
+        if kind not in ("ocr", "digits", "template", "color", "gauge", "sample"):
             raise ValueError("unknown vision recognition kind")
         threshold = float(spec.get("threshold", .85))
         if not 0 <= threshold <= 1:
@@ -66,14 +75,27 @@ def validate_regions(regions, folder):
             if path.stat().st_size > 2_000_000:
                 raise ValueError("template file too large")
             item["image"] = str(path)
-        if kind == "color":
+        if kind in ("color", "gauge"):
             rgb = spec["rgb"]
-            if len(rgb) != 3 or any(not isinstance(v, int) or not 0 <= v <= 255 for v in rgb):
+            if not isinstance(rgb, (list, tuple)) or len(rgb) != 3 or any(type(v) is not int or not 0 <= v <= 255 for v in rgb):
                 raise ValueError("expected an RGB triplet")
             tolerance = int(spec.get("tolerance", 20))
             if not 0 <= tolerance <= 255:
                 raise ValueError("invalid color tolerance")
             item.update(rgb=tuple(rgb), tolerance=tolerance)
+        if kind == "gauge":
+            direction = spec.get("direction", "left-to-right")
+            coverage = float(spec.get("coverage", .5))
+            if direction not in DIRECTIONS or not 0 < coverage <= 1:
+                raise ValueError("invalid Vision gauge direction or axis coverage")
+            item.update(direction=direction, coverage=coverage)
+        if kind in ("color", "template"):
+            hold = float(spec.get("hold_ms", 0))
+            exit_threshold = float(spec.get("exit_threshold", threshold))
+            if not 0 <= hold <= 60_000 or not 0 <= exit_threshold <= threshold:
+                raise ValueError("invalid hold_ms or exit_threshold for Vision signal")
+            if hold or exit_threshold != threshold:
+                item.update(hold_ms=hold, exit_threshold=exit_threshold)
         result[key] = item
     return result
 
@@ -84,9 +106,10 @@ class VisionService:
         self._process = self._pipe = self._idle = None
         self._last = {}
         self._closed = False
-        self._model_lock = asyncio.Lock()
-        self._models = None
-        self._model_retry = 0.0
+        self._gates = {}
+        self._signals = OrderedDict()
+        self._ocr_lock = asyncio.Lock()
+        self._ocr = self._ocr_idle = None
 
     def _open(self):
         if self._process is not None and self._process.is_alive():
@@ -141,10 +164,6 @@ class VisionService:
         async with self._lock:
             await asyncio.to_thread(self._dispose)
             self._idle = None
-            self._last.clear()
-            # A later worker reloads model files from disk: do not reuse an old
-            # verification result after releasing the worker.
-            self._models = None
 
     def _cancel_idle(self):
         if self._idle is not None:
@@ -152,74 +171,230 @@ class VisionService:
             self._idle = None
 
     async def prepare_ocr(self, plugin):
-        """Fetch shared OCR data only after the owner has opted into screen capture."""
-        self._authorize(plugin)
+        """Check that the optional pack is ready. This API never installs it."""
+        self._assert_open(plugin)
         check_capture_backend()
-        async with self._model_lock:
-            self._authorize(plugin)
-            if self._closed:
-                raise RuntimeError("Vision service is closed")
-            if self._models is None:
-                if time.monotonic() < self._model_retry:
-                    raise RuntimeError("OCR model download unavailable; retry shortly")
-                from .vision_models import cache_dir, ensure_models
-                try:
-                    self._models = await ensure_models(None, cache_dir(plugin.host.data))
-                except Exception as exc:
-                    self._model_retry = time.monotonic() + 30
-                    raise RuntimeError(f"Cannot prepare local OCR models: {exc}") from exc
-            self._authorize(plugin)
-            return dict(self._models)
+        from .vision_packs import ocr_command
+        await asyncio.to_thread(ocr_command, plugin.host.data)
+        self._assert_open(plugin)
 
-    async def read(self, plugin, regions, monitor=1, hz=5):
+    def _assert_open(self, plugin):
         if self._closed:
             raise RuntimeError("Vision service is closed")
         self._authorize(plugin)
+
+    async def read(self, plugin, regions, monitor=1, hz=5):
+        self._assert_open(plugin)
         specs = validate_regions(regions, plugin.folder)
-        if not isinstance(monitor, int) or not 1 <= monitor <= 32:
+        if type(monitor) is not int or not 1 <= monitor <= 32:
             raise ValueError("monitor must be a physical monitor index (1..32)")
         hz = float(hz)
         if not math.isfinite(hz) or not 0 < hz <= MAX_HZ:
             raise ValueError("frequency must be between 0 and 20 Hz")
         check_capture_backend()
-        # Color and template matching never load or download OCR models.
-        models = await self.prepare_ocr(plugin) if any(s["kind"] in ("ocr", "digits") for s in specs.values()) else None
-        while True:
-            async with self._lock:
-                if self._closed:
-                    raise RuntimeError("Vision service is closed")
-                self._authorize(plugin)
+        # A slow OCR request must never occupy the lightweight worker's lock.
+        lite = {name: spec for name, spec in specs.items() if spec["kind"] not in OCR_KINDS}
+        ocr = {name: spec for name, spec in specs.items() if spec["kind"] in OCR_KINDS}
+        gate = self._gates.get(plugin.id)
+        if gate is None:
+            self._gates[plugin.id] = gate = [asyncio.Lock(), 0]
+        gate[1] += 1
+        try:
+            async with gate[0]:
                 now = time.monotonic()
                 delay = 1 / hz - (now - self._last.get(plugin.id, -100))
-                if delay <= 0:
-                    # Rate-limit capture starts, not completion + an extra full period.
-                    self._last[plugin.id] = now
-                    return await self._read_locked(plugin, monitor, specs, models)
-            # Other extensions must be able to use the worker during this extension's cooldown.
-            await asyncio.sleep(delay)
-
-    async def _read_locked(self, plugin, monitor, specs, models):
-        self._cancel_idle()
-        task = asyncio.create_task(asyncio.to_thread(self._exchange, (monitor, specs, models)))
-        try:
-            result = await asyncio.shield(task)
-            self._authorize(plugin)
-            return result
-        except asyncio.CancelledError:
-            # Even repeated cancellations must not release the pipe to another caller
-            # while the thread still owns it.
-            while not task.done():
-                try:
-                    await asyncio.shield(task)
-                except asyncio.CancelledError:
-                    continue
-                except Exception:
-                    break
-            if not task.cancelled():
-                task.exception()
-            raise
+                if delay > 0:
+                    await asyncio.sleep(delay)
+                self._assert_open(plugin)
+                self._last[plugin.id] = time.monotonic()
+                result = await self._read_lite(plugin, monitor, lite) if lite else {}
+                if ocr:
+                    result = {**result, **await self._read_ocr(plugin, monitor, ocr)}
+                self._assert_open(plugin)
+                return self._stabilize(plugin.id, monitor, specs, result, time.monotonic())
         finally:
-            self._idle = asyncio.create_task(self._expire())
+            gate[1] -= 1
+            if not gate[1]:
+                del self._gates[plugin.id]
+                # Keep the hot path constant-time during normal polling.
+                if len(self._last) > 256:
+                    before = time.monotonic() - IDLE_SECONDS
+                    self._last = {key: value for key, value in self._last.items() if value >= before}
+
+    def _stabilize(self, plugin_id, monitor, specs, result, now):
+        for name, reading in result.items():
+            spec = specs[name]
+            if "hold_ms" not in spec:
+                continue
+            key = (plugin_id, monitor, name)
+            signature = repr(spec)
+            prev = self._signals.get(key)
+            state, since = False, None
+            if prev and prev[0] == signature and now - prev[3] < IDLE_SECONDS:
+                _, state, since, _ = prev
+            threshold = spec["exit_threshold"] if state else spec["threshold"]
+            current = reading["confidence"] >= threshold
+            if current == state:
+                since = None
+            elif not spec["hold_ms"] or (since is not None and (now - since) * 1000 >= spec["hold_ms"]):
+                state, since = current, None
+            elif since is None:
+                since = now
+            self._signals[key] = (signature, state, since, now)
+            self._signals.move_to_end(key)
+            if len(self._signals) > 256:
+                self._signals.popitem(last=False)
+            result[name] = {**reading, "value": state}
+        return result
+
+    async def _read_lite(self, plugin, monitor, specs):
+        async with self._lock:
+            self._assert_open(plugin)
+            self._cancel_idle()
+            task = asyncio.create_task(asyncio.to_thread(self._exchange, (monitor, specs)))
+            try:
+                return await asyncio.shield(task)
+            except asyncio.CancelledError:
+                # The underlying thread still owns the pipe, even after repeated cancellation.
+                await self._drain(task)
+                raise
+            finally:
+                self._idle = asyncio.create_task(self._expire())
+
+    @staticmethod
+    async def _drain(task):
+        while not task.done():
+            try:
+                await asyncio.shield(task)
+            except asyncio.CancelledError:
+                continue
+            except Exception:
+                break
+        if not task.cancelled():
+            task.exception()
+
+    async def _start_ocr(self, data):
+        if self._ocr is not None:
+            if self._ocr.returncode is None:
+                return self._ocr
+            self._ocr = None
+        from .vision_packs import ocr_command
+        command = await asyncio.to_thread(ocr_command, data)
+        # When started by another frozen app, the pack must use its own Python and
+        # native libraries, not inherit the core's PyInstaller bootloader environment.
+        env = os.environ.copy()
+        env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+        if getattr(sys, "frozen", False) and sys.platform != "win32":
+            original = env.pop("LD_LIBRARY_PATH_ORIG", None)
+            if original is None:
+                env.pop("LD_LIBRARY_PATH", None)
+            else:
+                env["LD_LIBRARY_PATH"] = original
+        options = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
+        spawn = asyncio.create_task(asyncio.create_subprocess_exec(*command, env=env, limit=OCR_REPLY_LIMIT,
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=subprocess.DEVNULL, **options))
+        try:
+            self._ocr = await asyncio.shield(spawn)
+        except asyncio.CancelledError:
+            await self._drain(spawn)
+            if not spawn.cancelled() and spawn.exception() is None:
+                self._ocr = spawn.result()
+            raise
+        return self._ocr
+
+    async def _exchange_ocr(self, data, monitor, specs):
+        process = await self._start_ocr(data)
+        request = json.dumps({"monitor": monitor, "regions": specs}, allow_nan=False, separators=(",", ":"))
+        process.stdin.write(request.encode("utf-8") + b"\n")
+        await process.stdin.drain()
+        response = await process.stdout.readline()
+        if not response or not response.endswith(b"\n"):
+            raise RuntimeError("OCR worker closed without a response")
+        payload = json.loads(response)
+        if not isinstance(payload, dict):
+            raise ValueError("invalid OCR worker message")
+        if isinstance(payload.get("error"), str):
+            return None, payload["error"][:1024]
+        result = payload.get("result")
+        if not isinstance(result, dict) or set(result) != set(specs):
+            raise ValueError("invalid OCR worker result")
+        for reading in result.values():
+            if not isinstance(reading, dict) or set(reading) != {"value", "confidence"}:
+                raise ValueError("invalid OCR worker reading")
+            value, confidence = reading["value"], reading["confidence"]
+            if ((value is not None and type(value) not in (int, str))
+                    or type(confidence) not in (int, float) or not 0 <= confidence <= 1):
+                raise ValueError("invalid OCR worker reading")
+        return result, None
+
+    async def _dispose_ocr(self):
+        process, self._ocr = self._ocr, None
+        if process is None:
+            return
+
+        async def discard_output():
+            # A malformed or truncated response can leave the asyncio pipe
+            # paused at its buffer limit. Read it while reaping the child.
+            with suppress(OSError):
+                while await process.stdout.read(8192):
+                    pass
+
+        process.stdin.close()
+        drain = asyncio.create_task(discard_output())
+        try:
+            if process.returncode is not None:
+                return
+            try:
+                await asyncio.wait_for(process.wait(), .2)
+                return
+            except asyncio.TimeoutError:
+                pass
+            with suppress(ProcessLookupError):
+                process.terminate()
+            try:
+                await asyncio.wait_for(process.wait(), .5)
+                return
+            except asyncio.TimeoutError:
+                pass
+            with suppress(ProcessLookupError):
+                process.kill()
+            await asyncio.wait_for(process.wait(), 2)
+        finally:
+            drain.cancel()
+            await asyncio.gather(drain, return_exceptions=True)
+
+    async def _expire_ocr(self):
+        await asyncio.sleep(IDLE_SECONDS)
+        async with self._ocr_lock:
+            self._ocr_idle = None
+            await self._dispose_ocr()
+
+    def _cancel_ocr_idle(self):
+        if self._ocr_idle is not None:
+            self._ocr_idle.cancel()
+            self._ocr_idle = None
+
+    async def _read_ocr(self, plugin, monitor, specs):
+        async with self._ocr_lock:
+            self._assert_open(plugin)
+            self._cancel_ocr_idle()
+            try:
+                async with asyncio.timeout(TIMEOUT):
+                    result, error = await self._exchange_ocr(plugin.host.data, monitor, specs)
+            except BaseException:
+                await self._drain(asyncio.create_task(self._dispose_ocr()))
+                raise
+            finally:
+                if self._ocr is not None:
+                    self._ocr_idle = asyncio.create_task(self._expire_ocr())
+            if error is not None:
+                raise RuntimeError(error)
+            return result
+
+    async def stop_ocr(self):
+        async with self._ocr_lock:
+            self._cancel_ocr_idle()
+            await self._dispose_ocr()
 
     @staticmethod
     def _authorize(plugin):
@@ -233,7 +408,9 @@ class VisionService:
         async with self._lock:
             self._cancel_idle()
             await asyncio.to_thread(self._dispose)
-            self._last.clear()
+        await self.stop_ocr()
+        self._last.clear()
+        self._signals.clear()
 
 
 class PluginVision:
@@ -246,10 +423,11 @@ class PluginVision:
     async def read(self, regions, *, monitor=1, hz=5):
         return await self.plugin.host.vision.read(self.plugin, regions, monitor, hz)
 
-    async def watch(self, regions, *, monitor=1, hz=5, changes_only=True):
+    async def watch(self, regions, *, monitor=1, hz=5, changes_only=True, value_only=False):
         previous = None
         while True:
             result = await self.read(regions, monitor=monitor, hz=hz)
-            if not changes_only or result != previous:
-                previous = result
+            current = {name: reading["value"] for name, reading in result.items()} if value_only else result
+            if not changes_only or current != previous:
+                previous = current
                 yield result

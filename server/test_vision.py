@@ -1,19 +1,40 @@
 import asyncio
-import io
-import zipfile
-import hashlib
-from unittest.mock import AsyncMock, patch
+import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
-from dashhub.vision import VisionService, normalize_region, pixel_region, validate_regions
+from PIL import Image, ImageDraw
+
+from dashhub.vision import PluginVision, VisionService, normalize_region, pixel_region, validate_regions
+from dashhub.vision_packs import OCRPackRequired
+from dashhub.vision_worker import VisionWorker
+
+BOX = [0, 0, .1, .1]
+COLOR = {"red": {"kind": "color", "region": BOX, "rgb": [255, 0, 0]}}
+OCR = {"score": {"kind": "digits", "region": BOX}}
+FAKE_WORKER = """
+import json
+import sys
+import time
+from pathlib import Path
+for msg in sys.stdin:
+    if len(sys.argv) > 1:
+        Path(sys.argv[1]).touch()
+        time.sleep(2)
+    request = json.loads(msg)
+    readings = {name: {"value": 123, "confidence": .99} for name in request["regions"]}
+    print(json.dumps({"result": readings}), flush=True)
+"""
 
 
 class VisionTests(unittest.TestCase):
     def test_regions(self):
         self.assertEqual(pixel_region((.5, .25, .25, .5), 1920, 1080), (960,270,1440,810))
+        self.assertEqual(pixel_region((1, 0, .000000001, .5), 20, 20), (19, 0, 20, 10))
         for value in [(0,0,0,1), (.9,0,.2,1), (float("nan"),0,1,1)]:
             with self.assertRaises(ValueError):
                 normalize_region(value)
@@ -27,128 +48,181 @@ class VisionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_regions({"x": {"kind":"template", "image":"../outside.png", "region":[0,0,1,1]}}, plugin)
 
-    def test_color_and_template(self):
-        import numpy as np
-        from PIL import Image
-        from dashhub.vision_worker import VisionWorker
+    def test_color_fraction_not_average(self):
         worker = VisionWorker()
-        image = np.zeros((80,80,3), dtype=np.uint8)
-        image[:,:] = (0,0,255)
-        color = {"kind":"color","rgb":(255,0,0),"tolerance":0,"threshold":.95}
-        self.assertTrue(worker.recognize(image,color)["value"])
-        self.assertIsNone(worker.ocr)
+        image = Image.new("RGB", (10, 10), (0, 0, 255))
+        ImageDraw.Draw(image).rectangle((0, 0, 1, 9), fill=(250, 5, 5))
+        reading = worker.recognize(image, {"kind":"color","rgb":(255,0,0), "tolerance":5, "threshold":.15})
+        self.assertEqual(reading, {"value": True, "confidence": .2})
+        reading = worker.recognize(image, {"kind":"color","rgb":(128,0,128), "tolerance":5, "threshold":.1})
+        self.assertEqual(reading, {"value": False, "confidence": 0.0})
+
+    def test_gauge_directions_and_isolated_match(self):
+        worker = VisionWorker()
+        boxes = {"left-to-right": (0,0,5,9), "right-to-left": (4,0,9,9),
+                 "top-to-bottom": (0,0,9,5), "bottom-to-top": (0,4,9,9)}
+        for direction, box in boxes.items():
+            with self.subTest(direction=direction):
+                image = Image.new("RGB", (10, 10), "black")
+                draw = ImageDraw.Draw(image)
+                draw.rectangle(box, fill="red")
+                draw.point((9,9), fill="red")
+                result = worker.recognize(image, {"kind":"gauge","direction":direction,"rgb":(255,0,0),
+                                                 "tolerance":0,"coverage":.5})
+                self.assertEqual(result["value"], 60.0)
+                self.assertGreaterEqual(result["confidence"], .6)
+
+    def test_color_calibration_samples_dominant_and_center(self):
+        image = Image.new("RGB", (10, 10), (30, 40, 50))
+        image.putpixel((5,5),(100,110,120))
+        reading = VisionWorker().recognize(image, {"kind":"sample"})
+        self.assertEqual(reading, {"value":[30,40,50], "confidence":.99, "center":[100,110,120]})
+
+    def test_template_hit_miss_and_search_budget(self):
+        worker = VisionWorker()
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "icon.png"
-            icon = np.zeros((15,15),dtype=np.uint8)
-            icon[3:12,7:9] = 255
-            icon[7:9,3:12] = 255
-            Image.fromarray(icon).save(path)
-            frame = np.zeros((80,80,3),dtype=np.uint8)
-            frame[10:25,20:35] = icon[:,:,None]
-            self.assertTrue(worker.recognize(frame, {"kind":"template","image":str(path),"threshold":.95})["value"])
-        worker.close()
+            icon = Image.new("RGB",(15,15),"black")
+            draw = ImageDraw.Draw(icon)
+            draw.rectangle((7,3,8,11),fill="white")
+            draw.rectangle((3,7,11,8),fill="white")
+            icon.save(path)
+            frame = Image.new("RGB",(80,80),"black")
+            spec = {"kind":"template","image":str(path),"threshold":.95}
+            self.assertFalse(worker.recognize(frame,spec)["value"])
+            frame.paste(icon,(20,10))
+            self.assertTrue(worker.recognize(frame,spec)["value"])
+            with self.assertRaisesRegex(ValueError, "tighter region"):
+                worker.recognize(Image.new("RGB",(200,200),"black"),spec)
 
-    def test_ocr_offline_fixture(self):
-        import numpy as np
-        from PIL import Image, ImageDraw, ImageFont
-        from dashhub.vision_worker import VisionWorker
-        image = Image.new("RGB", (200, 80), "white")
-        ImageDraw.Draw(image).text((12,8), "123", fill="black", font=ImageFont.load_default(size=48))
-        worker = VisionWorker()
-        # CI installs the upstream wheel; the packaged desktop deliberately omits its weights.
-        from importlib.util import find_spec
-        root = Path(find_spec("rapidocr_onnxruntime").origin).parent / "models"
-        models = {kind: str(next(root.glob(f"*_{kind}_*.onnx"))) for kind in ("det", "rec", "cls")}
-        result = worker.recognize(np.asarray(image), {"kind":"digits","threshold":.4,"detect":False}, models)
-        self.assertEqual(result["value"],123)
-        worker.close()
+    def test_invalid_signal_and_gauge_configuration(self):
+        with self.assertRaises(ValueError):
+            validate_regions({"a": {**COLOR["red"],"exit_threshold":.9}},None)
+        with self.assertRaises(ValueError):
+            validate_regions({"a": {**COLOR["red"],"hold_ms":-10}},None)
+        with self.assertRaises(ValueError):
+            validate_regions({"a": {**COLOR["red"],"kind":"gauge","direction":"wrong"}},None)
+        with self.assertRaises(ValueError):
+            validate_regions({"a": {**COLOR["red"],"kind":"gauge","coverage":float("nan")}},None)
 
+    def test_hold_and_hysteresis_per_plugin(self):
+        service = VisionService()
+        regions = validate_regions({"red":{**COLOR["red"],"threshold":.8,"exit_threshold":.6,"hold_ms":200}},None)
+        def state(score, elapsed, id="a"):
+            return service._stabilize(id,1,regions,{"red":{"value":score>=.8,"confidence":score}},10+elapsed)["red"]["value"]
+        self.assertFalse(state(.90, .0))
+        self.assertFalse(state(.90, .1))
+        self.assertTrue(state(.90, .21))
+        self.assertFalse(state(.9, .22, id="b"))
+        self.assertTrue(state(.70, .31))
+        self.assertTrue(state(.55, .4))
+        self.assertTrue(state(.62, .5))  # Rising above the exit threshold resets the timer.
+        self.assertTrue(state(.55, .6))
+        self.assertFalse(state(.55, .81))
 
-class ModelCacheTests(unittest.TestCase):
-    def test_extract_only_models_and_reuse(self):
-        from dashhub import vision_models as vm
-        archive = io.BytesIO()
-        with zipfile.ZipFile(archive, "w") as wheel:
-            for kind in vm.KINDS:
-                wheel.writestr(f"rapidocr_onnxruntime/models/ch_{kind}_infer.onnx", kind.encode())
-            wheel.writestr("rapidocr_onnxruntime/not_a_model.py", "raise RuntimeError()")
-            wheel.writestr("../outside", "ignored")
-        data = archive.getvalue()
-        with tempfile.TemporaryDirectory() as temp, patch.object(vm, "WHEEL_SHA256", hashlib.sha256(data).hexdigest()):
-            root = Path(temp) / "models"
-            self.assertIsNone(vm.cached_models(root))
-            result = vm.extract_models(data, root)
-            self.assertEqual(set(result), set(vm.KINDS))
-            self.assertEqual(vm.cached_models(root), result)
-            self.assertEqual(sorted(p.name for p in root.iterdir()), ["cls.onnx", "det.onnx", "manifest.json", "rec.onnx"])
-            (root / "rec.onnx").write_bytes(b"bad")
-            self.assertIsNone(vm.cached_models(root))
-            with self.assertRaises(ValueError):
-                vm.extract_models(b"wrong checksum", root)
 
 class VisionLifecycleTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.service = VisionService()
+        self.addAsyncCleanup(self.service.close)
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.data = Path(temp.name)
+
+    def plugin(self, name="test", capture=True, enabled=True):
+        return SimpleNamespace(id=name, opt_in=True, config={"vision_capture": capture}, folder=None,
+                               host=SimpleNamespace(enabled=lambda plugin: enabled, data=self.data, vision=self.service))
+
     async def test_permission_and_lazy_worker(self):
-        service = VisionService()
-        plugin = SimpleNamespace(id="test", opt_in=True, config={}, folder=None,
-                                 host=SimpleNamespace(enabled=lambda plugin: True))
-        with self.assertRaises(PermissionError):
-            await service.read(plugin, {"score":{"region":[0,0,.1,.1]}})
-        self.assertIsNone(service._process)
-        await service.close()
+        with patch("dashhub.vision_packs.ocr_command") as pack:
+            for plugin in (self.plugin(capture=False),self.plugin(enabled=False)):
+                with self.assertRaises(PermissionError):
+                    await self.service.read(plugin, OCR)
+            pack.assert_not_called()
+        self.assertIsNone(self.service._process)
+        self.assertIsNone(self.service._ocr)
 
-    async def test_only_ocr_downloads_and_models_shared(self):
-        service = VisionService()
-        with tempfile.TemporaryDirectory() as temp:
-            host = SimpleNamespace(enabled=lambda plugin: True, data=Path(temp), http=None)
-            plugin = SimpleNamespace(id="test", opt_in=True, config={"vision_capture":True}, folder=None, host=host)
-            models = {"det":"det.onnx","rec":"rec.onnx","cls":"cls.onnx"}
-            with patch("dashhub.vision_models.ensure_models", new_callable=AsyncMock) as fetch, patch.object(service,"_exchange",return_value={}):
-                fetch.return_value = models
-                await service.read(plugin, {"red":{"kind":"color","region":[0,0,.1,.1],"rgb":[255,0,0]}})
-                fetch.assert_not_awaited()
-                await service.read(plugin, {"score":{"kind":"digits","region":[0,0,.1,.1]}})
-                await service.read(plugin, {"name":{"kind":"ocr","region":[0,0,.1,.1]}})
-                fetch.assert_awaited_once()
-                self.assertEqual(await service.prepare_ocr(plugin),models)
-            await service.close()
+    async def test_missing_ocr_error_and_lite_never_asks_for_pack(self):
+        with patch("dashhub.vision_packs.ocr_command", side_effect=OCRPackRequired) as pack, \
+                patch.object(self.service,"_exchange",return_value={"red":{"value":True}}):
+            await self.service.read(self.plugin(), COLOR)
+            pack.assert_not_called()
+            with self.assertRaises(OCRPackRequired) as exc:
+                await self.service.read(self.plugin(), OCR)
+            self.assertEqual(exc.exception.code,"ocr_pack_required")
+        self.assertIsNone(self.service._ocr)
 
-    async def test_disabled_plugin(self):
-        service = VisionService()
-        plugin = SimpleNamespace(id="test", opt_in=True, config={"vision_capture":True}, folder=None,
-                                 host=SimpleNamespace(enabled=lambda plugin: False))
-        with self.assertRaises(PermissionError):
-            await service.read(plugin, {"score":{"region":[0,0,.1,.1]}})
-        self.assertIsNone(service._process)
-        await service.close()
+    async def test_ocr_process_reused_and_expires_while_lite_is_active(self):
+        with patch("dashhub.vision_packs.ocr_command", return_value=[sys.executable,"-u","-c",FAKE_WORKER]) as pack, \
+                patch("dashhub.vision.IDLE_SECONDS", .15), \
+                patch.object(self.service, "_exchange", return_value={"red":{"value":True}}):
+            light, ocr = self.plugin("light"), self.plugin("ocr")
+            await self.service.prepare_ocr(ocr)
+            self.assertIsNone(self.service._ocr)
+            result = await self.service.read(ocr, {**COLOR,**OCR},hz=20)
+            self.assertEqual(result["score"]["value"],123)
+            self.assertTrue(result["red"]["value"])
+            process = self.service._ocr
+            self.assertEqual((await self.service.read(ocr,OCR,hz=20))["score"]["value"],123)
+            self.assertIs(process,self.service._ocr)
+            self.assertEqual(pack.call_count, 2)  # presence check and launch, not one call per reading
+            for _ in range(10):
+                if self.service._ocr is None:
+                    break
+                await asyncio.wait_for(self.service.read(light,COLOR,hz=20),1)
+            await asyncio.wait_for(process.wait(),1)
+            self.assertIsNone(self.service._ocr)
 
+    async def test_slow_ocr_never_blocks_lite_and_cancellation_kills_it(self):
+        path = self.data / "processing"
+        with patch("dashhub.vision_packs.ocr_command",return_value=[sys.executable,"-u","-c",FAKE_WORKER,str(path)]), \
+                patch.object(self.service, "_exchange", return_value={"red":{"value":True}}):
+            reader = asyncio.create_task(self.service.read(self.plugin("ocr"),OCR,hz=20))
+            self.addAsyncCleanup(self._cancel_and_join, reader)
+            for _ in range(50):
+                if path.exists():
+                    break
+                await asyncio.sleep(.02)
+            self.assertTrue(path.exists())
+            process = self.service._ocr
+            out = await asyncio.wait_for(self.service.read(self.plugin("light"),COLOR,hz=20),.5)
+            self.assertTrue(out["red"]["value"])
+            self.assertFalse(reader.done())
+            reader.cancel()
+            await asyncio.sleep(0)
+            reader.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await asyncio.wait_for(reader,2)
+            self.assertIsNone(self.service._ocr)
+            self.assertIsNotNone(process.returncode)
 
-    def configured(self, name):
-        return SimpleNamespace(id=name, opt_in=True, config={"vision_capture": True}, folder=None,
-                               host=SimpleNamespace(enabled=lambda plugin: True))
+    async def test_unexpected_oversized_ocr_response_is_reaped(self):
+        code = ("import sys,time; input(); "
+                "sys.stdout.buffer.write(b'x'*(256*1024)); sys.stdout.flush(); time.sleep(5)")
+        with patch("dashhub.vision_packs.ocr_command", return_value=[sys.executable,"-u","-c",code]):
+            with self.assertRaises(ValueError):
+                await asyncio.wait_for(self.service.read(self.plugin("ocr"),OCR,hz=20),2)
+        self.assertIsNone(self.service._ocr)
+
+    @staticmethod
+    async def _cancel_and_join(task):
+        task.cancel()
+        await asyncio.gather(task,return_exceptions=True)
 
     async def test_cooldown_does_not_block_another_extension(self):
-        service = VisionService()
-        self.addAsyncCleanup(service.close)
-        slow, fast = self.configured("slow"), self.configured("fast")
-        region = {"red": {"kind": "color", "region": [0, 0, .1, .1], "rgb": [255, 0, 0]}}
-        with patch.object(service, "_exchange", return_value={"red": {"value": True}}):
-            await service.read(slow, region, hz=1)
-            queued = asyncio.create_task(service.read(slow, region, hz=1))
+        slow, fast = self.plugin("slow"), self.plugin("fast")
+        with patch.object(self.service, "_exchange", return_value={"red":{"value":True}}):
+            await self.service.read(slow,COLOR,hz=1)
+            queued = asyncio.create_task(self.service.read(slow,COLOR,hz=1))
             try:
                 await asyncio.sleep(0)
-                result = await asyncio.wait_for(service.read(fast, region, hz=20), timeout=.5)
+                result = await asyncio.wait_for(self.service.read(fast,COLOR,hz=20),timeout=.5)
                 self.assertTrue(result["red"]["value"])
                 self.assertFalse(queued.done())
             finally:
-                queued.cancel()
-                await asyncio.gather(queued, return_exceptions=True)
+                await self._cancel_and_join(queued)
 
     async def test_repeated_cancellation_keeps_pipe_serialized(self):
-        import threading
-        service = VisionService()
-        self.addAsyncCleanup(service.close)
-        first, next_ = self.configured("first"), self.configured("next")
-        region = {"red": {"kind": "color", "region": [0, 0, .1, .1], "rgb": [255, 0, 0]}}
         started, second, release = asyncio.Event(), asyncio.Event(), threading.Event()
         loop = asyncio.get_running_loop()
         calls = 0
@@ -163,47 +237,42 @@ class VisionLifecycleTests(unittest.IsolatedAsyncioTestCase):
                 loop.call_soon_threadsafe(second.set)
             return {}
 
-        with patch.object(service, "_exchange", side_effect=exchange):
-            a = asyncio.create_task(service.read(first, region))
+        with patch.object(self.service, "_exchange", side_effect=exchange):
+            a = asyncio.create_task(self.service.read(self.plugin("first"),COLOR))
             b = None
             try:
-                await asyncio.wait_for(started.wait(), timeout=1)
+                await asyncio.wait_for(started.wait(),timeout=1)
                 a.cancel()
                 await asyncio.sleep(0)
                 a.cancel()
-                b = asyncio.create_task(service.read(next_, region))
+                b = asyncio.create_task(self.service.read(self.plugin("next"),COLOR))
                 with self.assertRaises(asyncio.TimeoutError):
-                    await asyncio.wait_for(second.wait(), timeout=.1)
+                    await asyncio.wait_for(second.wait(),timeout=.1)
             finally:
                 release.set()
-                results = await asyncio.gather(a, *([b] if b else []), return_exceptions=True)
-            self.assertIsInstance(results[0], asyncio.CancelledError)
+                results = await asyncio.gather(a,*([b] if b else []),return_exceptions=True)
+            self.assertIsInstance(results[0],asyncio.CancelledError)
             self.assertTrue(second.is_set())
 
-    async def test_cache_is_rechecked_after_worker_expiry(self):
-        service = VisionService()
-        self.addAsyncCleanup(service.close)
-        plugin = self.configured("modelcache")
-        with tempfile.TemporaryDirectory() as temp:
-            plugin.host.data = Path(temp)
-            with patch("dashhub.vision.IDLE_SECONDS", .01), patch.object(service, "_exchange", return_value={}), \
-                    patch("dashhub.vision_models.ensure_models", new_callable=AsyncMock) as fetch:
-                fetch.return_value = {"det": "det.onnx", "rec": "rec.onnx", "cls": "cls.onnx"}
-                await service.read(plugin, {"score": {"region": [0, 0, .1, .1], "kind": "digits"}})
-                await asyncio.wait_for(service._idle, timeout=1)
-                await service.prepare_ocr(plugin)
-                self.assertEqual(fetch.await_count, 2)
-
     async def test_wayland_rejected_before_fetch_or_worker(self):
-        service = VisionService()
-        self.addAsyncCleanup(service.close)
-        plugin = self.configured("wayland")
-        with patch("dashhub.vision.sys.platform", "linux"), patch.dict("os.environ", {"XDG_SESSION_TYPE": "wayland"}):
-            with patch("dashhub.vision_models.ensure_models", new_callable=AsyncMock) as fetch:
-                with self.assertRaisesRegex(RuntimeError, "Wayland.*PipeWire"):
-                    await service.read(plugin, {"score": {"region": [0, 0, .1, .1], "kind": "digits"}})
-                fetch.assert_not_awaited()
-        self.assertIsNone(service._process)
+        with patch("dashhub.vision.sys.platform","linux"), patch.dict("os.environ",{"XDG_SESSION_TYPE":"wayland"}):
+            with patch("dashhub.vision_packs.ocr_command") as pack:
+                with self.assertRaisesRegex(RuntimeError,"Wayland.*PipeWire"):
+                    await self.service.read(self.plugin(),OCR)
+                pack.assert_not_called()
+        self.assertIsNone(self.service._process)
+        self.assertIsNone(self.service._ocr)
+
+    async def test_watch_value_only_ignores_confidence_noise(self):
+        vision = PluginVision(self.plugin())
+        states = [{"red":{"value":True,"confidence":.86}},
+                  {"red":{"value":True,"confidence":.90}},
+                  {"red":{"value":False,"confidence":.0}}]
+        with patch.object(vision,"read",new_callable=AsyncMock,side_effect=states):
+            watch = vision.watch(COLOR,value_only=True)
+            self.assertEqual(await anext(watch),states[0])
+            self.assertEqual(await anext(watch),states[2])
+            await watch.aclose()
 
 
 if __name__ == "__main__":

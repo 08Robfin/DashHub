@@ -5026,3 +5026,63 @@ a.btn {
 .api-limits > .btn {
   align-self: flex-start;
 }
+
+.vision, .vision-section, .vision-status, .vision-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.vision { gap: 20px; }
+
+.vision-section {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.vision-heading, .vision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.vision-heading > div { flex: 1; min-width: 12ch; }
+.vision-heading h4, .vision p { margin: 0; }
+.vision-status { gap: 4px; font-variant-numeric: tabular-nums; }
+.vision-progress { width: 100%; accent-color: var(--tint); }
+.vision-fields { border: 0; padding: 0; margin: 0; }
+.vision-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr)); gap: 8px; }
+.vision-grid .field { min-width: 0; }
+.vision-grid .field input { width: 100%; min-width: 0; box-sizing: border-box; }
+.vision-grid .field input[type="color"] { padding: 4px 8px; min-height: 36px; }
+
+.vision-map {
+  position: relative;
+  min-height: 92px;
+  max-height: 130px;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background-color: var(--field);
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 10% 10%;
+  overflow: hidden;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.vision-selection {
+  position: absolute;
+  box-sizing: border-box;
+  background: color-mix(in oklch, var(--tint) 30%, transparent);
+  border: 2px solid var(--tint);
+  pointer-events: none;
+}
+
+.vision-swatch { display: inline-block; flex: none; width: 14px; height: 14px; border: 1px solid var(--line); border-radius: 4px; }
+.vision-preset summary { cursor: pointer; }
+.vision-preset textarea { display: block; box-sizing: border-box; width: 100%; margin: 8px 0; }

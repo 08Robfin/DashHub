@@ -122,6 +122,10 @@ class Hud:
                 expected_value = bool((step + i) % 2)
                 p.rectangle((x, y, x + rw, y + rh), fill=self.RGB if expected_value else (31, 64, 193))
                 fields = {"rgb": self.RGB, "tolerance": 10}
+            elif kind == "gauge":
+                p.rectangle((x, y, x + rw//2-1, y + rh), fill=self.RGB)
+                expected_value = 50
+                fields = {"rgb": self.RGB, "direction": "left-to-right"}
             elif kind == "template":
                 expected_value = bool((step + i) % 2)
                 if expected_value:
@@ -250,7 +254,8 @@ class Server:
         result = []
         for proc in self.children():
             try:
-                if "multiprocessing.spawn" in " ".join(proc.cmdline()) or "--multiprocessing-fork" in proc.cmdline():
+                if ("multiprocessing.spawn" in " ".join(proc.cmdline()) or "--multiprocessing-fork" in proc.cmdline()
+                        or Path(proc.cmdline()[0]).stem == "dashhub-ocr"):
                     result.append(proc.pid)
             except psutil.Error:
                 pass
@@ -360,7 +365,7 @@ def output(report,args):
 
 async def run(hud,root,args):
     data = root/"app"
-    cache = data/"vision"
+    cache = data/"external-plugins"/"ocr"
     report = {"resolution":[hud.w,hud.h],"startup_ms":[], "tests":{},"matrix":[]}
     def check(test,value):
         report["tests"][test] = value
@@ -389,18 +394,25 @@ async def run(hud,root,args):
             code,res = await server.read(http,server.ids[0],specs)
             check("real_x11_color_and_icon",code==200 and all(res["state"][k]["value"]==v for k,v in truth.items()))
             check("color_icon_never_needs_models",not cache.exists())
-            if args.non_ocr_only:
-                for kind in ("color", "template"):
+            sample_specs, _ = hud.frame(["gauge"], "small", 2)
+            result_code, calibration = await server.post(http, "/api/admin/vision/calibrate", {
+                "monitor": 1, "mode": "gauge", "region": sample_specs["r0"]["region"], "rgb": list(hud.RGB),
+            })
+            check("calibration_real_gauge", result_code == 200 and 48 <= calibration["result"]["value"] <= 52)
+            missing_specs, _ = hud.frame(["digits"], "small", 3)
+            code, err = await server.read(http, server.ids[0], missing_specs)
+            check("missing_ocr_does_not_download", code == 422 and err.get("type") == "OCRPackRequired" and not cache.exists())
+            if args.non_ocr_only or not args.ocr_assets:
+                for kind in (() if args.smoke_only else ("color", "template")):
                     for hz in args.rates:
                         report["matrix"].append(await measurement(hud,server,http,kind+"_without_ocr", [kind]*8,hz,"small",args.seconds))
                         output(report,args)
                 check("non_ocr_matrix_no_models",not cache.exists())
                 return report
-            if args.verified_wheel:
-                from dashhub.vision_models import cache_dir, extract_models
-                cache_start = time.monotonic()
-                await asyncio.to_thread(extract_models,Path(args.verified_wheel).read_bytes(),cache_dir(data))
-                report["verified_cache_fixture_ms"] = round((time.monotonic()-cache_start)*1000,3)
+            from vision_test_fixture import seed_signed_pack
+            cache_start = time.monotonic()
+            await asyncio.to_thread(seed_signed_pack, data, args.ocr_assets)
+            report["verified_pack_fixture_ms"] = round((time.monotonic()-cache_start)*1000,3)
             specs,truth = hud.frame(["digits","ocr","color","template"],"small",3)
             t = time.monotonic()
             code,res = await server.read(http,server.ids[0],specs)
@@ -512,7 +524,7 @@ def cli():
     p.add_argument("--non-ocr-only",action="store_true",help="measure color/icon with a worker that has never loaded OCR")
     p.add_argument("--wayland",action="store_true",help="also simulate Wayland environment variables (not a real Wayland compositor)")
     p.add_argument("--json")
-    p.add_argument("--verified-wheel",help="seed the offline OCR cache from this SHA-256 verified wheel, after startup and no-model checks")
+    p.add_argument("--ocr-assets", help="directory with signed release assets matching the configured test public key and version")
     p.add_argument("--data",help="retain logs/test files in this new empty directory")
     p.add_argument("--server-cmd",help="quoted full command; default is Python -m dashhub")
     args=p.parse_args()

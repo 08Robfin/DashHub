@@ -1,8 +1,8 @@
 """Opt-in end-to-end test of the PyInstaller server on an isolated X11 display.
 
-Usage: python packaging/verify_vision_bundle.py --isolated-display /path/to/dashhub-server
+Usage: python packaging/verify_vision_bundle.py --isolated-display --ocr-assets PATH /path/to/dashhub-server
 Needs an X11 test display, tkinter, aiohttp, Pillow and psutil. The HUD is synthetic;
-the first OCR trial downloads the verified production model into a temp directory.
+an optional, signed test asset is installed into a temp directory after the lean checks.
 """
 import argparse
 import asyncio
@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import sys
 import time
 
 import aiohttp
@@ -156,14 +157,14 @@ def workers_of(pid):
     workers = []
     for proc in live_children(pid):
         try:
-            if "--multiprocessing-fork" in " ".join(proc.cmdline()):
+            if "--multiprocessing-fork" in " ".join(proc.cmdline()) or Path(proc.cmdline()[0]).stem == "dashhub-ocr":
                 workers.append(proc)
         except psutil.NoSuchProcess:
             pass
     return workers
 
 
-async def run(exe, folder, hud):
+async def run(exe, folder, hud, assets):
     for name in ("hudcolour", "hudocr"):
         ext = folder/"extensions"/name
         ext.mkdir(parents=True)
@@ -174,7 +175,7 @@ async def run(exe, folder, hud):
     write_json(folder/"deck.json", {"pages":[{"id":"hud","widgets":[]}], "checks":"fast", "automations":[{
         "id":"watch-hud", "enabled":True, "trigger":{"kind":"change","path":"hudcolour.red"},
         "actions":[{"do":"hudcolour.confirm"}]}]})
-    models = folder/"vision"/"rapidocr-1.4.4"
+    models = folder/"external-plugins"/"ocr"
     regions = hud.regions()
     async with aiohttp.ClientSession() as http:
         async def set_plugin(base, plugin, enabled, config=None):
@@ -194,11 +195,16 @@ async def run(exe, folder, hud):
             await wait_state(http,base,"hudcolour",{"red":True,"icon":True})
             assert not models.exists()
             print("Color and icon real X11 through extension + SSE; no models", flush=True)
+            if not assets:
+                return
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "server"))
+            from vision_test_fixture import seed_signed_pack
+            marker = await asyncio.to_thread(seed_signed_pack, folder, assets)
             await set_plugin(base,"hudocr",True,{k:regions[k] for k in ("score","name")})
             await wait_state(http,base,"hudocr",{"score":123,"name":"FLIGHT READY"},timeout=30)
-            weights = list(models.glob("*.onnx"))
-            assert len(weights) == 3 and (models/"manifest.json").is_file()
-            stamp = (models/"manifest.json").stat().st_mtime_ns
+            weights = list(models.rglob("*.onnx"))
+            assert len(weights) == 3 and marker.is_file()
+            stamp = marker.stat().st_mtime_ns
             await asyncio.sleep(3.5)  # Automation first-pass baseline.
             hud.paint(456, "LANDING", alternate=True)
             await asyncio.gather(wait_state(http,base,"hudocr",{"score":456,"name":"LANDING"}),
@@ -207,14 +213,14 @@ async def run(exe, folder, hud):
             async with http.get(base+"/api/admin/automations/activity") as res:
                 runs=(await res.json())["runs"]
                 assert any(r["id"]=="watch-hud" and not r["errors"] for r in runs),runs
-            assert stamp == (models/"manifest.json").stat().st_mtime_ns
+            assert stamp == marker.stat().st_mtime_ns
             workers = workers_of(pid)
-            assert len(workers)==1,[(p.pid,p.cmdline()) for p in live_children(pid)]
+            assert len(workers)==2,[(p.pid,p.cmdline()) for p in live_children(pid)]
             print("Simultaneous extensions; changing OCR and icons; automation + SSE; no cache rewrite", flush=True)
             await set_plugin(base,"hudocr",False)
             t=time.perf_counter()
             await set_plugin(base,"hudcolour",False)
-            while workers[0].is_running() and time.perf_counter()-t<15:
+            while any(w.is_running() for w in workers) and time.perf_counter()-t<15:
                 await asyncio.sleep(.05)
             idle=time.perf_counter()-t
             assert 11.6 <= idle <= 14, idle
@@ -228,7 +234,7 @@ async def run(exe, folder, hud):
         try:
             await set_plugin(base,"hudocr",True,{k:regions[k] for k in ("score","name")})
             await wait_state(http,base,"hudocr",{"score":456,"name":"LANDING"})
-            assert stamp == (models/"manifest.json").stat().st_mtime_ns
+            assert stamp == marker.stat().st_mtime_ns
             print("Restart with deliberately unreachable HTTPS proxy: cached OCR succeeds", flush=True)
             shutdown_children=live_children(p.pid)
         finally:
@@ -241,11 +247,12 @@ if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--isolated-display", action="store_true", required=True,
                         help="confirm DISPLAY is a dedicated test screen showing no real user data")
+    parser.add_argument("--ocr-assets", help="signed release assets from a matching test build")
     parser.add_argument("command", nargs="+", help="bundle executable")
     args=parser.parse_args()
     hud=HUD()
     try:
         with tempfile.TemporaryDirectory(prefix="dashhub-vision-hud-") as path:
-            asyncio.run(run(args.command,Path(path),hud))
+            asyncio.run(run(args.command,Path(path),hud,args.ocr_assets))
     finally:
         hud.root.destroy()

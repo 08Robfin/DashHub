@@ -12,7 +12,13 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 exe = ROOT / "desktop/src-tauri/resources/server" / ("dashhub-server.exe" if sys.platform == "win32" else "dashhub-server")
 assert exe.is_file(), exe
-assert not any(p.suffix == ".onnx" and "rapidocr_onnxruntime" in str(p) for p in exe.parent.rglob("*.onnx")), "OCR models must not ship in the desktop bundle"
+assert any(exe.parent.rglob("_cffi_backend*")), "OCR signature verifier needs its frozen CFFI backend"
+for bundled in exe.parent.rglob("*"):
+    name = bundled.relative_to(exe.parent).as_posix().lower()
+    parts = name.replace("/", ".").split(".")
+    assert not (name.endswith(".onnx") or {"cv2", "onnxruntime", "rapidocr_onnxruntime", "numpy"}.intersection(parts)
+                or "opencv" in name or "onnxruntime" in name or "external-plugins/" in name or "dashhub-ocr" in name), f"Unexpected OCR payload: {name}"
+assert (exe.parent / "_internal" / "vision-release.json").is_file(), "Missing bundled OCR trust configuration"
 with tempfile.TemporaryDirectory(prefix="dashhub-bundle-") as data:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
