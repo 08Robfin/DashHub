@@ -13,6 +13,8 @@ from ..api import Plugin, field, preset
 
 METRICS = [["cpu", "core.cpu"], ["ram", "core.memory"], ["gpu", "core.gpu"], ["vram", "core.video_memory"],
            ["disk", "core.system_disk"], ["net", "core.network"], ["swap", "core.page_file"]]
+if sys.platform == "darwin":
+    METRICS = [metric for metric in METRICS if metric[0] not in ("gpu", "vram")]
 GB = 2 ** 30
 
 
@@ -157,8 +159,10 @@ class System(Plugin):
         preset("core.uptime", "clock", "value", label="core.uptime", icon="clock", text="{system.uptime}"),
         preset("core.processes", "app", "value", label="core.processes", icon="app", text="{system.processes}"),
     ]
+    if sys.platform == "darwin":
+        presets = [p for p in presets if p["widget"].get("path") not in ("system.gpu", "system.vram")]
     widgets = [dict(type="system.stats", label="core.pc_load", icon="cpu", w=4, h=2, fields=[
-        field("metrics", "core.metrics_shown", kind="multi", choices=METRICS, default=["cpu", "ram", "vram"]),
+        field("metrics", "core.metrics_shown", kind="multi", choices=METRICS, default=["cpu", "ram", "disk"] if sys.platform == "darwin" else ["cpu", "ram", "vram"]),
     ])]
 
     @property
