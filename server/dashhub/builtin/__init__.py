@@ -17,3 +17,9 @@ elif sys.platform.startswith("linux"):
     from .linux import Linux
 
     BUILTIN[1:1] = [Linux, Keyboard, Mouse]
+
+elif sys.platform == "darwin":
+    from .inputs import Keyboard, Mouse
+    from .macos import MacOS
+
+    BUILTIN[1:1] = [MacOS, Keyboard, Mouse]
