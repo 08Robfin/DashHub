@@ -72,6 +72,16 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![retry])
+        .on_window_event(|window, event| {
+            // Closing the macOS editor must not terminate the managed server.
+            // Keep the window alive so the tray and Dock can reopen it.
+            if cfg!(target_os = "macos") && window.label() == "main" {
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
         .setup(|app| {
             let data = match std::env::var_os("DASHHUB_DATA") {
                 Some(dir) => PathBuf::from(dir),
