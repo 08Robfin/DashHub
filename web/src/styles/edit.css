@@ -2772,51 +2772,114 @@ input.auto-name {
   white-space: nowrap;
 }
 
-.cast-status {
+.cast-status,
+.cast-part {
   display: grid;
-  gap: 12px;
-  max-width: 560px;
+  gap: 10px;
 }
 
-.cast-checks {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.cast-part {
+  margin-top: 8px;
 }
 
-.cast-check {
+.cast-status-head {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 10px;
+}
+
+.cast-status-head .btn {
+  margin-left: auto;
+}
+
+.cast-phase {
+  padding: 2px 9px;
+  border-radius: 999px;
   background: var(--field);
   color: var(--text-2);
   font-size: 13px;
 }
 
-.cast-check.on {
+.cast-step + .cast-step {
+  border-top: 1px solid color-mix(in oklch, var(--line) 60%, transparent);
+}
+
+.cast-step.on,
+.cast-step.broken {
   color: var(--text);
 }
 
-.cast-dot {
+.cast-mark {
   flex: none;
-  width: 8px;
-  height: 8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: var(--line);
-  transition: background 300ms var(--ease);
+  box-shadow: inset 0 0 0 1.5px var(--line);
 }
 
-.cast-check.on .cast-dot {
-  background: var(--accent-hi);
+.cast-step.on .cast-mark {
+  background: var(--raise);
+  box-shadow: none;
 }
 
-.cast-check.pending .cast-dot {
-  background: color-mix(in oklch, var(--accent-hi) 40%, var(--line));
+.cast-step.broken .cast-mark {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+
+.cast-step.pending .cast-mark {
+  animation: dot-pulse 1.2s ease-in-out infinite;
+}
+
+.cast-step-text {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cast-why {
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.cast-step .btn {
+  flex: none;
+}
+
+.cast-again {
+  justify-self: start;
+}
+
+.cast-more summary {
+  padding: 4px 0;
+  color: var(--text-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cast-more[open] summary {
+  margin-bottom: 8px;
+}
+
+.cast-option {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--field);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cast-option strong {
+  font-weight: 500;
 }
 
 .cast-row {
@@ -2898,17 +2961,6 @@ input.auto-name {
   margin-right: auto;
 }
 
-.cast-details summary {
-  padding: 6px 0;
-  color: var(--text-2);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.cast-details[open] summary {
-  margin-bottom: 8px;
-}
-
 .cast-qr {
   display: flex;
   align-items: center;
@@ -2944,6 +2996,29 @@ input.auto-name {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.cast-phase.on {
+  color: var(--text);
+}
+
+.cast-steps {
+  margin: 0;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--field);
+  list-style: none;
+}
+
+.cast-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 8px 0;
+  color: var(--text-2);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--accent-hi);

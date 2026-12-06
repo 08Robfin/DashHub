@@ -51,16 +51,6 @@ export function PageCode({ url }: { url: string }) {
   );
 }
 
-function Check({ on, label, pending }: { on: boolean; label: string; pending?: boolean }) {
-  return (
-    <li class={`cast-check${on ? " on" : ""}${pending ? " pending" : ""}`}>
-      <span class="cast-dot" aria-hidden="true" />
-      <span>{label}</span>
-      <span class="sr">{on ? t("setup.done") : t("setup.not_yet")}</span>
-    </li>
-  );
-}
-
 function diagnose(c: Screen): string | null {
   if (c.reachable === false || c.reason === "unreachable") return t("setup.the_device_doesnt_answer_at_ip", { ip: c.ip });
   if (c.phase === "failed") return t("setup.the_device_answers_but_refused_the_cast");
@@ -71,37 +61,75 @@ function diagnose(c: Screen): string | null {
   return c.reason === "missing" ? t("setup.cast_reloaded") : t("setup.the_page_shows_but_hasnt_connected");
 }
 
+type Step = { on: boolean; pending?: boolean; label: string; fix?: string };
+
+/** The chain from the network to the page, in order. The first link that fails says why and carries the button that repairs it. */
 function CastStatus({ screen, url, check }: { screen: Screen; url: string; check: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const problem = diagnose(screen);
-  const recast = async () => {
+  const run = async (cast: boolean) => {
     setBusy(true);
     try {
-      const out = await api<{ ok: boolean; error?: string }>("POST", "/api/admin/cast", { ip: screen.ip });
-      if (!out.ok) say(out.error ? t("setup.cast_failed_because", { error: out.error }) : t("setup.the_device_didnt_answer_check_that"));
+      if (cast) {
+        const out = await api<{ ok: boolean; error?: string }>("POST", "/api/admin/cast", { ip: screen.ip });
+        if (!out.ok) say(out.error ? t("setup.cast_failed_because", { error: out.error }) : t("setup.the_device_didnt_answer_check_that"));
+      }
       await check();
     } finally {
       setBusy(false);
     }
   };
+  const steps: Step[] = [
+    { on: screen.reachable !== false && screen.phase !== "off", pending: screen.reachable === undefined, label: t("setup.device_answers_on_the_network", { ip: screen.ip }) },
+    { on: screen.phase === "showing", pending: screen.phase === "connecting" && screen.reachable !== false, label: t("setup.dashhub_page_showing"), fix: "setup.fix_show" },
+    { on: screen.page, pending: screen.reason === "loading", label: t("setup.page_connected_to_this_pc"), fix: "setup.fix_connect" },
+    { on: screen.confirmed, label: t("setup.right_pages_loaded"), fix: "setup.fix_reload" },
+    { on: screen.can === "control", label: screen.can === "control" ? t("setup.this_screen_can_act") : t("setup.this_screen_can_only_view") },
+  ];
+  const broken = steps.findIndex((s, i) => !s.on && i < 4);
   return (
-    <div class="cast-status">
-      <ul class="cast-checks" aria-label={t("setup.cast_diagnosis")}>
-        <Check on={screen.reachable !== false && screen.phase !== "off"} pending={screen.reachable === undefined} label={t("setup.device_answers_on_the_network", { ip: screen.ip })} />
-        <Check on={screen.phase === "showing"} pending={screen.phase === "connecting" && screen.reachable !== false} label={t("setup.dashhub_page_showing")} />
-        <Check on={screen.page} label={t("setup.page_connected_to_this_pc")} />
-        <Check on={screen.confirmed} pending={screen.page && !screen.confirmed} label={t("setup.right_pages_loaded")} />
-        <Check on={screen.can === "control"} label={screen.can === "control" ? t("setup.this_screen_can_act") : t("setup.this_screen_can_only_view")} />
-      </ul>
-      {problem && <p class="hint warn" role="status">{problem}</p>}
-      <div class="row">
-        <button type="button" class="btn" disabled={busy} onClick={() => void recast()}>
-          <Icon name="broadcast" size={16} />{busy ? t("setup.showing") : t("setup.cast_again")}
+    <section class="cast-status" aria-label={t("setup.cast_diagnosis")}>
+      <div class="cast-status-head">
+        <span class="label">{t("setup.cast_diagnosis")}</span>
+        {(broken < 0 || screen.phase !== "showing") && <span class={`cast-phase${broken < 0 ? " on" : ""}`}>{t(PHASES[screen.phase])}</span>}
+        <button type="button" class="btn ghost small" disabled={busy} onClick={() => void run(false)}>
+          <Icon name="refresh" size={14} />{t("setup.check_again")}
         </button>
-        <button type="button" class="btn ghost" onClick={() => void check()}>{t("setup.check_again")}</button>
       </div>
-      {problem && <PageCode url={url} />}
-    </div>
+      <ol class="cast-steps">
+        {steps.map((s, i) => {
+          const here = i === broken && !s.pending;
+          const state = s.on ? "on" : here ? "broken" : i === broken ? "pending" : "off";
+          return (
+            <li key={i} class={`cast-step ${state}`}>
+              <span class="cast-mark" aria-hidden="true">{s.on ? <Icon name="check" size={14} /> : here ? <Icon name="alert" size={14} /> : null}</span>
+              <span class="cast-step-text">
+                <span>{s.label}</span>
+                <span class="sr">{s.on ? t("setup.done") : t("setup.not_yet")}</span>
+                {here && problem && <span class="cast-why" role="status">{problem}</span>}
+              </span>
+              {here && (
+                <button type="button" class="btn small" disabled={busy} onClick={() => void run(!!s.fix)}>
+                  {busy ? t("setup.showing") : t(s.fix ?? "setup.check_again")}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {broken < 0 && problem && <p class="hint warn" role="status">{problem}</p>}
+      {problem && (
+        <details class="cast-more">
+          <summary>{t("setup.open_it_in_a_browser")}</summary>
+          <PageCode url={url} />
+        </details>
+      )}
+      {broken < 0 && (
+        <button type="button" class="btn ghost small cast-again" disabled={busy} onClick={() => void run(true)}>
+          <Icon name="broadcast" size={14} />{busy ? t("setup.showing") : t("setup.cast_again")}
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -144,12 +172,13 @@ function ScreenDialog({ cast, screen, url, check, onSave, onRemove, onClose }: {
   const name = cast.name || cast.ip;
 
   return (
-    <Modal title={name} onClose={onClose} footer={<>
+    <Modal title={cast.name ? `${cast.name} · ${cast.ip}` : name} onClose={onClose} footer={<>
       <button type="button" class="btn ghost danger cast-remove" onClick={onRemove}><Icon name="x" size={16} />{t("setup.remove_this_screen")}</button>
       <button type="button" class="btn" onClick={onClose}>{t("setup.cancel")}</button>
       <button type="button" class="btn primary" disabled={!ready} onClick={() => onSave({ show, patient })}>{t("editor.save")}</button>
     </>}>
-      <p class="hint">{cast.name ? `${cast.ip} · ` : ""}{screen ? t(PHASES[screen.phase]) : ""}</p>
+      {screen && url ? <CastStatus screen={screen} url={url} check={check} /> : cast.name && <p class="hint">{cast.ip}</p>}
+      <section class="cast-part" aria-label={t("setup.what_this_screen_shows")}>
       <span class="label">{t("setup.what_this_screen_shows")}</span>
       <div class="segmented" role="radiogroup" aria-label={t("setup.what_this_screen_shows")}>
         {SHOWS.map(([value, label]) => (
@@ -180,17 +209,14 @@ function ScreenDialog({ cast, screen, url, check, onSave, onRemove, onClose }: {
         </span>
         <p class={`hint${chosen.length ? "" : " warn"}`}>{chosen.length ? t("setup.this_screen_shows_n_pages", { n: chosen.length }) : t("setup.pick_at_least_one_page")}</p>
       </>}
-      <div class="field inline">
-        <span class="label">{t("setup.dont_interrupt")}</span>
+      </section>
+      <label class="cast-option">
+        <span class="cast-step-text">
+          <strong>{t("setup.dont_interrupt")}</strong>
+          <span class="hint">{t("setup.dont_interrupt_hint")}</span>
+        </span>
         <Switch checked={patient} label={t("setup.dont_interrupt")} onChange={setPatient} />
-      </div>
-      <p class="hint">{t("setup.dont_interrupt_hint")}</p>
-      {screen && url && (
-        <details class="cast-details" open={!!diagnose(screen)}>
-          <summary>{t("setup.cast_diagnosis")}</summary>
-          <CastStatus screen={screen} url={url} check={check} />
-        </details>
-      )}
+      </label>
     </Modal>
   );
 }
