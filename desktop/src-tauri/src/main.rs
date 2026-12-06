@@ -32,6 +32,7 @@ struct Server {
     child: Option<Child>,
     stdin: Option<ChildStdin>,
     crashes: u32,
+    last_exit: Option<String>,
 }
 
 struct Updates {
@@ -400,14 +401,20 @@ fn start(app: &AppHandle) {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x0800_0000);
     }
+    if let Some(exit) = server.last_exit.take() {
+        cmd.env("DASHHUB_LAST_EXIT", exit);
+    }
     server.gen += 1;
     let gen = server.gen;
-    if let Ok(mut child) = cmd.spawn() {
-        let stdout = child.stdout.take().unwrap();
-        server.stdin = child.stdin.take();
-        server.child = Some(child);
-        let app = app.clone();
-        thread::spawn(move || read(&app, stdout));
+    match cmd.spawn() {
+        Ok(mut child) => {
+            let stdout = child.stdout.take().unwrap();
+            server.stdin = child.stdin.take();
+            server.child = Some(child);
+            let app = app.clone();
+            thread::spawn(move || read(&app, stdout));
+        }
+        Err(error) => server.last_exit = Some(format!("it could not start ({error})")),
     }
     let app = app.clone();
     thread::spawn(move || watch(&app, gen, Instant::now()));
@@ -445,10 +452,13 @@ fn watch(app: &AppHandle, gen: u64, started: Instant) {
         if server.gen != gen {
             return;
         }
-        if let Some(child) = server.child.as_mut() {
-            if matches!(child.try_wait(), Ok(None)) {
-                continue;
+        match server.child.as_mut().map(Child::try_wait) {
+            Some(Ok(None)) => continue,
+            Some(Ok(Some(status))) => {
+                server.last_exit = Some(status.code().map_or(status.to_string(), |c| format!("exit code {c} ({:#x})", c as u32)));
             }
+            Some(Err(error)) => server.last_exit = Some(error.to_string()),
+            None => {}
         }
         server.child = None;
         server.stdin = None;

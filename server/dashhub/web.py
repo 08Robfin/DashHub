@@ -1226,6 +1226,8 @@ def _listen_stdin(state):
             app["stop"].set()
 
     def read():
+        # The desktop app writes UTF-8, Windows would read it as cp1252 and break emoji in release notes.
+        sys.stdin.reconfigure(encoding="utf-8", errors="replace")
         for line in sys.stdin:
             state["loop"].call_soon_threadsafe(handle, line.strip())
         state["closed"] = True
