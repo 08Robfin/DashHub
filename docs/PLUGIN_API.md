@@ -61,6 +61,55 @@ All are optional.
 | `self.record(icon, title, body="", banner=True)` | Adds an entry to the plugin's feed, published as `<id>_feed` (the last 30, each `{id, icon, title, body, time}`). With `banner`, also shows it as a banner on the screens. Draw the feed with the `Feed` component. |
 | `self.t(key, **values)` | Translates a key from the plugin's `locales/`, replacing each `{name}` with the matching value. |
 
+
+## Local Vision (experimental)
+
+The core provides a local, on-demand screen recognition worker via `self.vision` on
+the Python side. An extension must explicitly opt in (`opt_in = True`) and expose
+a boolean setting named `vision_capture` (default false). Explain in the extension's
+description that it reads the selected display. No screenshots are published by
+the core. Extensions remain trusted Python code, not sandboxed.
+
+```python
+class Example(Plugin):
+    id = "example"
+    opt_in = True
+    settings = (field("vision_capture", "Allow local screen capture", kind="bool", default=False),)
+
+    async def poll(self):
+        if not self.config.get("vision_capture"):
+            return {"score": None}
+        result = await self.vision.read({
+            "score": {"region": (.85, .03, .1, .04), "kind": "digits", "threshold": .85}
+        }, monitor=1, hz=5)
+        return {"score": result["score"]["value"]}
+```
+
+Regions are normalized (x, y, width, height) relative to a physical display
+(index starts at 1). Modes: `ocr` (one line, optionally `detect=True`),
+`digits` (strict ASCII integer), `template` (extension-relative PNG/JPEG,
+similarity threshold), `color` (RGB triplet and optional tolerance; threshold
+is fraction of matching pixels). Results are dictionaries of `value` and
+`confidence`. Rejected OCR readings return None. Confidence is a model score,
+not a calibrated probability. For multi-sample validation, session boundaries,
+and debouncing, implement rules in the game extension.
+
+`async for result in self.vision.watch(regions, monitor=1, hz=5):` yields changes.
+Cancel the consuming task in `stop()`. A single worker serializes all requests,
+caps each plugin to 20 Hz, reuses OCR and template models, skips OCR on unchanged
+small regions, and exits after 12 idle seconds. No frames are persisted or sent
+by the core. OCR uses the offline models bundled with RapidOCR 1.4.4, ONNX Runtime
+CPU and OpenCV, with one inference thread.
+
+**Platform status:** MSS native display/ROI capture on Windows (GDI), macOS
+(Quartz; requires Screen Recording permission), and Linux X11. Wayland is
+explicitly unsupported in this initial version: it requires the consent-based
+XDG ScreenCast portal and PipeWire. DXGI/WGC and ScreenCaptureKit optimized
+backends, window selection, foreground gating, and per-game calibration remain
+follow-up work. Do not treat capture support as anti-cheat approval; check each
+game's rules. Performance and packaged permission behavior require hardware
+testing. No proprietary provider, paid API, injection or game memory access.
+
 ## Sound
 
 The core action `sound.play` (**Play a sound**) plays a built-in sound or the sound at an address. It works in buttons, sequences and automations. Where it plays is one of these:

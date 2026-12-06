@@ -37,6 +37,9 @@ def run_script():
 
 
 def main():
+    from multiprocessing import freeze_support
+
+    freeze_support()
     if "--script" in sys.argv:
         return run_script()
     managed = "--managed" in sys.argv

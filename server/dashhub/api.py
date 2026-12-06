@@ -124,6 +124,12 @@ class Plugin:
         raise NotImplementedError
 
 
+    @functools.cached_property
+    def vision(self):
+        from .vision import PluginVision
+
+        return PluginVision(self)
+
     @property
     def http(self):
         return self.host.http

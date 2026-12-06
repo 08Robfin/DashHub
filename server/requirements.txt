@@ -17,3 +17,7 @@ pyobjc-framework-Quartz; sys_platform == "darwin"
 pyobjc-framework-ApplicationServices; sys_platform == "darwin"
 pyobjc-framework-GameController; sys_platform == "darwin"
 pyobjc-framework-ScreenCaptureKit; sys_platform == "darwin"
+# Local vision (offline models bundled in the wheel)
+mss>=10.2,<11
+rapidocr-onnxruntime==1.4.4
+onnxruntime>=1.20,<2

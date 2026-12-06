@@ -2,6 +2,7 @@ import ast
 import json
 import sys
 from pathlib import Path
+from PyInstaller.utils.hooks import collect_data_files
 
 ROOT = Path(SPECPATH).parent
 SERVER = ROOT / "server"
@@ -56,12 +57,14 @@ if sys.platform.startswith("linux"):
 if (SERVER / "dashhub" / "locales").exists():
     datas += tree(SERVER / "dashhub" / "locales", "dashhub/locales")
 
+datas += collect_data_files("rapidocr_onnxruntime")
+
 a = Analysis(
     [str(ROOT / "packaging" / "dashhub_server.py")],
     pathex=[str(SERVER)],
     datas=datas,
     hiddenimports=hidden,
-    excludes=["tkinter", "numpy", "cryptography"],
+    excludes=["tkinter", "cryptography"],
     noarchive=False,
 )
 version = None

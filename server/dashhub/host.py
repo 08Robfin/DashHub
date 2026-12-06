@@ -12,6 +12,7 @@ import aiohttp
 from . import deck, i18n, market
 from .api import Plugin
 from .audio import AudioFeatures
+from .vision import VisionService
 from .logic import OPS
 from .paths import DATA, PLUGINS, USER_PLUGINS, raw_settings, read_json, save_disabled, write_json
 
@@ -43,6 +44,7 @@ class Host:
         self.taps = OrderedDict()
         self.chimes = set()
         self.audio = AudioFeatures(self._audio_track)
+        self.vision = VisionService()
 
     def _audio_track(self):
         media = self.state.get("media") or {}
@@ -98,6 +100,7 @@ class Host:
     async def stop(self):
         for plugin in list(self.plugins.values()):
             await self._stop(plugin)
+        await self.vision.close()
         await self.http.close()
 
     async def _start(self, plugin):
