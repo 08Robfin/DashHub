@@ -784,6 +784,9 @@ export function Setup() {
   document.title = t("setup.welcome_to_dashhub");
   if (!view || !mac) return <Boot text={t("editor.loading")} />;
 
+  if (view.settings.onboarded && mac.macos && new URLSearchParams(location.search).get("step") === "macos") {
+    return <div class="ed su"><main class="su-main"><div class="su-step"><MacStep status={mac} setStatus={setMac} /></div><footer class="su-foot"><button class="btn primary" type="button" onClick={() => { location.href = "/edit"; }}>{t("setup.open_the_editor")}</button></footer></main></div>;
+  }
   const step = STEPS[index];
   const configurable = configurableApps(apps.current);
   // Shown on Linux when a tool was missing at launch, and kept after an install so the result stays visible.
