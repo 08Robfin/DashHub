@@ -2,6 +2,8 @@
 import asyncio
 import math
 import multiprocessing as mp
+import os
+import sys
 import time
 from contextlib import suppress
 
@@ -9,6 +11,15 @@ MAX_REGIONS = 8
 MAX_HZ = 20
 IDLE_SECONDS = 12
 TIMEOUT = 25
+
+
+def check_capture_backend():
+    # Reject unsupported sessions before a worker or a model download is needed.
+    if sys.platform.startswith("linux") and (
+        os.environ.get("XDG_SESSION_TYPE") == "wayland" or
+        (os.environ.get("WAYLAND_DISPLAY") and os.environ.get("XDG_SESSION_TYPE") != "x11")
+    ):
+        raise RuntimeError("Wayland capture requires a PipeWire portal backend (not yet implemented)")
 
 
 def normalize_region(region):
@@ -131,6 +142,9 @@ class VisionService:
             await asyncio.to_thread(self._dispose)
             self._idle = None
             self._last.clear()
+            # A later worker reloads model files from disk: do not reuse an old
+            # verification result after releasing the worker.
+            self._models = None
 
     def _cancel_idle(self):
         if self._idle is not None:
@@ -140,6 +154,7 @@ class VisionService:
     async def prepare_ocr(self, plugin):
         """Fetch shared OCR data only after the owner has opted into screen capture."""
         self._authorize(plugin)
+        check_capture_backend()
         async with self._model_lock:
             self._authorize(plugin)
             if self._closed:
@@ -149,7 +164,7 @@ class VisionService:
                     raise RuntimeError("OCR model download unavailable; retry shortly")
                 from .vision_models import cache_dir, ensure_models
                 try:
-                    self._models = await ensure_models(plugin.host.http, cache_dir(plugin.host.data))
+                    self._models = await ensure_models(None, cache_dir(plugin.host.data))
                 except Exception as exc:
                     self._model_retry = time.monotonic() + 30
                     raise RuntimeError(f"Cannot prepare local OCR models: {exc}") from exc
@@ -166,30 +181,45 @@ class VisionService:
         hz = float(hz)
         if not math.isfinite(hz) or not 0 < hz <= MAX_HZ:
             raise ValueError("frequency must be between 0 and 20 Hz")
+        check_capture_backend()
         # Color and template matching never load or download OCR models.
         models = await self.prepare_ocr(plugin) if any(s["kind"] in ("ocr", "digits") for s in specs.values()) else None
-        async with self._lock:
-            if self._closed:
-                raise RuntimeError("Vision service is closed")
-            self._authorize(plugin)
-            delay = 1 / hz - (time.monotonic() - self._last.get(plugin.id, -100))
-            if delay > 0:
-                await asyncio.sleep(delay)
-            self._authorize(plugin)
-            self._cancel_idle()
-            task = asyncio.create_task(asyncio.to_thread(self._exchange, (monitor, specs, models)))
-            try:
-                # A cancelled caller must not allow a second request onto the same pipe.
-                result = await asyncio.shield(task)
+        while True:
+            async with self._lock:
+                if self._closed:
+                    raise RuntimeError("Vision service is closed")
                 self._authorize(plugin)
-                return result
-            except asyncio.CancelledError:
-                with suppress(Exception):
-                    await task
-                raise
-            finally:
-                self._last[plugin.id] = time.monotonic()
-                self._idle = asyncio.create_task(self._expire())
+                now = time.monotonic()
+                delay = 1 / hz - (now - self._last.get(plugin.id, -100))
+                if delay <= 0:
+                    # Rate-limit capture starts, not completion + an extra full period.
+                    self._last[plugin.id] = now
+                    return await self._read_locked(plugin, monitor, specs, models)
+            # Other extensions must be able to use the worker during this extension's cooldown.
+            await asyncio.sleep(delay)
+
+    async def _read_locked(self, plugin, monitor, specs, models):
+        self._cancel_idle()
+        task = asyncio.create_task(asyncio.to_thread(self._exchange, (monitor, specs, models)))
+        try:
+            result = await asyncio.shield(task)
+            self._authorize(plugin)
+            return result
+        except asyncio.CancelledError:
+            # Even repeated cancellations must not release the pipe to another caller
+            # while the thread still owns it.
+            while not task.done():
+                try:
+                    await asyncio.shield(task)
+                except asyncio.CancelledError:
+                    continue
+                except Exception:
+                    break
+            if not task.cancelled():
+                task.exception()
+            raise
+        finally:
+            self._idle = asyncio.create_task(self._expire())
 
     @staticmethod
     def _authorize(plugin):

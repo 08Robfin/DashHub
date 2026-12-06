@@ -96,10 +96,11 @@ and debouncing, implement rules in the game extension.
 
 `async for result in self.vision.watch(regions, monitor=1, hz=5):` yields changes.
 Cancel the consuming task in `stop()`. A single worker serializes all requests,
-caps each plugin to 20 Hz, reuses OCR and template models, skips OCR on unchanged
+caps each plugin to 20 Hz without blocking other plugins during its cooldown,
+reuses OCR and template models, skips OCR on unchanged
 small regions, and exits after 12 idle seconds. No frames are persisted or sent
 by the core. OCR uses RapidOCR 1.4.4, ONNX Runtime CPU and OpenCV, with one
-inference thread.
+inference thread. The Vision worker disables ONNX Runtime telemetry before import.
 
 OCR weights are **not shipped in the desktop installer**. The first authorized
 `ocr` or `digits` request downloads the official, pinned RapidOCR model archive
@@ -111,17 +112,34 @@ occurs on a fresh DashHub launch without an opted-in OCR request, or for
 An extension may optionally `await self.vision.prepare_ocr()` in `start()` or
 `configure()` **after** checking `self.config.get("vision_capture")`, to
 prefetch the weights when the user explicitly enables capture. The first use
-requires internet; download failures are reported and retried with a cooldown.
-Disable the extension to stop requests; the shared cache remains for future use.
+requires internet; the verified HTTPS fetch supports standard proxy environment
+variables, without changing how other plugins connect. Download failures are
+reported and retried with a cooldown.
+Disable the extension to stop requests; the shared cache remains for future use
+and is rechecked when OCR is used again after the worker went idle.
 
 **Platform status:** MSS native display/ROI capture on Windows (GDI), macOS
 (Quartz; requires Screen Recording permission), and Linux X11. Wayland is
 explicitly unsupported in this initial version: it requires the consent-based
-XDG ScreenCast portal and PipeWire. DXGI/WGC and ScreenCaptureKit optimized
+XDG ScreenCast portal and PipeWire. On Wayland, a capture request is rejected
+before it spawns a worker or downloads models. DXGI/WGC and ScreenCaptureKit optimized
 backends, window selection, foreground gating, and per-game calibration remain
 follow-up work. Do not treat capture support as anti-cheat approval; check each
 game's rules. Performance and packaged permission behavior require hardware
 testing. No proprietary provider, paid API, injection or game memory access.
+
+For development, use a dedicated X11 display with no real user content. The
+synthetic HUD benchmark drives the real server, extension API and capture
+backend; it records sampled CPU/RSS and HTTP timings in JSON:
+
+```sh
+python server/bench_vision_hud.py --allow-isolated-display --wayland --json vision-matrix.json
+python packaging/verify_vision_bundle.py --isolated-display /path/to/dashhub-server
+```
+
+The optional `--wayland` benchmark case simulates the Wayland environment and
+is not a test of a real compositor. The bundle check exercises managed startup,
+actual inference, disable/idle and cached OCR after restart.
 
 ## Sound
 

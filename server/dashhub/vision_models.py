@@ -8,7 +8,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from aiohttp import ClientTimeout
+from aiohttp import ClientSession, ClientTimeout
 
 VERSION = "1.4.4"
 WHEEL_URL = (
@@ -82,10 +82,7 @@ def extract_models(archive, folder):
     return cached_models(folder)
 
 
-async def ensure_models(http, folder):
-    cached = await asyncio.to_thread(cached_models, folder)
-    if cached:
-        return cached
+async def _download(http):
     archive = bytearray()
     timeout = ClientTimeout(total=120, connect=10, sock_read=20)
     async with http.get(WHEEL_URL, timeout=timeout, allow_redirects=False) as response:
@@ -96,6 +93,20 @@ async def ensure_models(http, folder):
             archive.extend(chunk)
             if len(archive) > MAX_DOWNLOAD:
                 raise ValueError("OCR model archive is too large")
+    return archive
+
+
+async def ensure_models(http, folder):
+    cached = await asyncio.to_thread(cached_models, folder)
+    if cached:
+        return cached
+    if http is None:
+        # Honor standard proxies for the fixed, verified HTTPS download only,
+        # not for the shared plugin session (which also handles local devices).
+        async with ClientSession(trust_env=True) as client:
+            archive = await _download(client)
+    else:
+        archive = await _download(http)
     # Keep extraction serialized even if the caller is cancelled at this point.
     task = asyncio.create_task(asyncio.to_thread(extract_models, archive, folder))
     try:

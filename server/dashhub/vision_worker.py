@@ -6,7 +6,7 @@ import time
 from collections import OrderedDict
 from contextlib import suppress
 
-from .vision import pixel_region
+from .vision import check_capture_backend, pixel_region
 
 CACHE_LIMIT = 48
 
@@ -28,11 +28,7 @@ class VisionWorker:
 
     def _capture(self):
         if self.capture is None:
-            if sys.platform.startswith("linux") and (
-                os.environ.get("XDG_SESSION_TYPE") == "wayland" or
-                (os.environ.get("WAYLAND_DISPLAY") and os.environ.get("XDG_SESSION_TYPE") != "x11")
-            ):
-                raise RuntimeError("Wayland capture requires a PipeWire portal backend (not yet implemented)")
+            check_capture_backend()
             if sys.platform == "darwin":
                 import Quartz
                 if not Quartz.CGPreflightScreenCaptureAccess():
@@ -108,6 +104,8 @@ class VisionWorker:
         if self.ocr is None:
             if not models or set(models) != {"det", "rec", "cls"}:
                 raise RuntimeError("OCR models have not been prepared")
+            # ONNX Runtime can initialize telemetry as early as import.
+            os.environ["ORT_DISABLE_TELEMETRY"] = "1"
             from rapidocr_onnxruntime import RapidOCR
             self.ocr = RapidOCR(det_model_path=models["det"], rec_model_path=models["rec"],
                                 cls_model_path=models["cls"], intra_op_num_threads=1,
