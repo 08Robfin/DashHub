@@ -21,7 +21,7 @@ jobs:
       matrix:
         os: [macos-15, macos-15-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -79,3 +79,23 @@ jobs:
       - name: Check native Tauri code
         working-directory: desktop/src-tauri
         run: cargo check --locked
+      - name: Build test DMG (ad-hoc signed, no release)
+        working-directory: desktop
+        run: pnpm dlx @tauri-apps/cli@2 build --bundles dmg
+      - name: Verify the native bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="desktop/src-tauri/target/release/bundle/macos/DashHub.app"
+          exe=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")
+          lipo -verify_arch "$(uname -m)" "$app/Contents/MacOS/$exe"
+          lipo -verify_arch "$(uname -m)" "$app/Contents/Resources/server/dashhub-server"
+          codesign --verify --deep --strict "$app"
+      - name: Upload test installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: DashHub-test-${{ matrix.os }}
+          path: desktop/src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 7
+
