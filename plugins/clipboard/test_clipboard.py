@@ -159,7 +159,9 @@ async def real(folder, png):
         await plugin.copy_files([str(png), str(folder)])
         await plugin.check()
         assert host.state["clipboard"]["type"] == "files" and host.state["clipboard"]["count"] == 2
-        assert sorted(backend.files()) == sorted([str(png), str(folder)])
+        expected = sorted(os.path.normcase(str(p.resolve())) for p in (png, folder))
+        actual = sorted(os.path.normcase(str(Path(p).resolve())) for p in backend.files())
+        assert actual == expected, (actual, expected)
         await plugin.clear()
         await plugin.check()
         assert host.state["clipboard"]["type"] == "empty"
