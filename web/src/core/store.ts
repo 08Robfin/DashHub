@@ -18,7 +18,7 @@ export type ApiSource = {
   every?: number; open?: boolean; manual?: boolean; enabled?: boolean; whole?: boolean; mode?: "path" | "js"; script?: string; review?: boolean;
 };
 export type Deck = {
-  theme: { accent: string }; idle: { seconds: number; level: number; wake_only?: boolean }; checks?: "minimal" | "light" | "balanced" | "fast" | "custom"; checks_custom?: { automations?: number; system?: number; focus?: number }; pages: Page[];
+  theme: { accent: string; mode?: "light" | "dark" }; idle: { seconds: number; level: number; wake_only?: boolean }; checks?: "minimal" | "light" | "balanced" | "fast" | "custom"; checks_custom?: { automations?: number; system?: number; focus?: number }; pages: Page[];
   profiles?: Profile[]; defaultProfile?: string; sequences?: Sequence[]; apis?: ApiSource[]; automations?: any[]; sounds?: Record<string, string>;
 };
 export type Field = { key: string; label: string; kind: string; default?: any; choices?: [any, string][]; help?: string; source?: string; url?: string; advanced?: boolean; quick?: boolean; multi?: boolean;
@@ -39,6 +39,10 @@ export type Notif = { id: string | number; app: string; title: string; body: str
 export type Sheet = { component: ComponentType<any>; props: Record<string, any> };
 
 export const deck = signal<Deck | null>(null);
+// Older decks keep their dark appearance across the editor and connected displays.
+effect(() => {
+  if (deck.value) document.documentElement.dataset.theme = deck.value.theme.mode === "light" ? "light" : "dark";
+});
 export const state = signal<State>({});
 export const plugins = signal<PluginInfo[]>([]);
 export const online = signal(false);

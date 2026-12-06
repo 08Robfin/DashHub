@@ -1,4 +1,7 @@
 {
+  "editor.color_mode": "Color mode",
+  "editor.mode_light": "Light",
+  "editor.mode_dark": "Dark",
   "editor.restore_default_layout": "Restore default pages and profiles",
   "editor.restore_default_layout_hint": "Replaces your current pages and profiles and saves a local backup. Connections and credentials are kept.",
   "editor.confirm_restore_layout": "Restore pages and profiles",

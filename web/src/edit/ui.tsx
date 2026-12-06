@@ -175,7 +175,7 @@ export function AccentPicker({ value, onChange }: { value: string; onChange: (c:
   return (
     <span class="swatches">
       {ACCENTS.map((c) => (
-        <button type="button" key={c} class={`swatch${value === c ? " on" : ""}`} style={{ background: c }} aria-label={t("editor.color_c", { c })}
+        <button type="button" key={c} class={`swatch${value === c ? " on" : ""}`} style={{ "--swatch-accent": c }} aria-label={t("editor.color_c", { c })}
           aria-pressed={value === c} onClick={() => onChange(c)} />
       ))}
       <ColorPop value={ACCENTS.includes(value) ? "" : value} active={!ACCENTS.includes(value)} label={t("editor.other_accent_color")}

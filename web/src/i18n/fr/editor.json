@@ -1,4 +1,7 @@
 {
+  "editor.color_mode": "Mode d’affichage",
+  "editor.mode_light": "Clair",
+  "editor.mode_dark": "Sombre",
   "editor.restore_default_layout": "Rétablir les pages et profils par défaut",
   "editor.restore_default_layout_hint": "Remplace les pages et profils actuels et crée une sauvegarde locale. Les connexions et les identifiants sont conservés.",
   "editor.confirm_restore_layout": "Rétablir les pages et profils",

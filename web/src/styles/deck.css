@@ -6,6 +6,8 @@
 
 :root {
   --accent: oklch(from var(--accent-raw) clamp(0.3, l, 0.42) min(c, 0.14) h);
+  --accent-swatch-tone: 0.72;
+  --field: color-mix(in oklab, var(--accent) 6%, #1c1c1e);
   --warn: oklch(78% 0.13 85);
   --danger: oklch(40% 0.13 25);
   --on-danger: #f3dcdc;
@@ -631,7 +633,7 @@ button {
 
 .slider.d-glass .slider-rail {
   --rt: 16px;
-  background: color-mix(in oklab, var(--accent) 6%, #1c1c1e);
+  background: var(--field);
 }
 
 .slider.d-glass .slider-rail-fill {
@@ -3064,4 +3066,31 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   .kb, .kb-panel, .kb-caret, .np-panel { animation: none; }
+}
+
+/* Chalk and porcelain surfaces inspired by the original Nest Hub. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ground: #f1f3f4;
+  --shell: #e8eaed;
+  --tile: #ffffff;
+  --raise: #f8f9fa;
+  --line: #dadce0;
+  --text: #202124;
+  --text-2: #5f6368;
+  --field: #f1f3f4;
+  /* One saved hue; separate tones for filled controls, text, and soft selections. */
+  --accent: oklch(from var(--accent-raw) 0.5 min(calc(c + 0.04), 0.16) h);
+  --accent-hi: oklch(from var(--accent-raw) 0.46 min(calc(c + 0.04), 0.16) h);
+  --accent-soft: oklch(from var(--accent-raw) 0.93 min(c, 0.035) h);
+  --accent-swatch-tone: 0.5;
+  --on-accent: #ffffff;
+  --warn: #825b00;
+  --danger: #b3261e;
+  --on-danger: #ffffff;
+}
+
+:root[data-theme="light"] .rail-btn.on {
+  background: var(--accent-soft);
+  color: var(--accent-hi);
 }

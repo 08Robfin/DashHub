@@ -18,6 +18,7 @@ import {
   panels, removePage, removeWidget, saving, selected, showPanel, spotUnder,
 } from "./model";
 import { AccentPicker, Modal, Select, Switch, Track } from "./ui";
+import { AppearancePicker } from "./AppearancePicker";
 import { Updates } from "./Updates";
 import { ExtensionUpdates } from "./ExtensionUpdates";
 
@@ -310,6 +311,10 @@ function Appearance() {
   }
   return (
     <div class="fields">
+      <div class="field">
+        <span class="label">{t("editor.color_mode")}</span>
+        <AppearancePicker value={d.theme.mode ?? "dark"} onChange={(mode) => mutate((x) => (x.theme.mode = mode))} />
+      </div>
       <div class="field">
         <span class="label">{t("editor.accent_color")}</span>
         <AccentPicker value={d.theme.accent} onChange={(c) => mutate((x) => (x.theme.accent = c))} />

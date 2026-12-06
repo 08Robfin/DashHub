@@ -1,6 +1,5 @@
 .ed {
   --panel: color-mix(in oklab, var(--shell) 50%, var(--ground));
-  --field: color-mix(in oklab, var(--accent) 6%, #1c1c1e);
   --placeholder: color-mix(in oklab, var(--text-2) 80%, var(--tile));
   display: grid;
   grid-template: "top top top" 56px "left stage right" minmax(0, 1fr) / 372px minmax(0, 1fr) 388px;
@@ -3102,7 +3101,6 @@ input.auto-name {
 
 .studio {
   --panel: color-mix(in oklab, var(--shell) 50%, var(--ground));
-  --field: color-mix(in oklab, var(--accent) 6%, #1c1c1e);
   --placeholder: color-mix(in oklab, var(--text-2) 80%, var(--tile));
   display: grid;
   grid-template: "top top" 56px "nav main" minmax(0, 1fr) / 232px minmax(0, 1fr);
@@ -4801,4 +4799,50 @@ a.btn {
 
 .api-limits > .btn {
   align-self: flex-start;
+}
+
+.appearance-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 440px;
+}
+.appearance-choice {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--tile);
+  text-align: left;
+}
+.appearance-choice.on { border-color: var(--accent-hi); box-shadow: 0 0 0 1px var(--accent-hi); }
+.appearance-choice:active { transform: scale(0.98); }
+.appearance-preview {
+  display: grid;
+  grid-template-columns: 18px 1fr 1fr;
+  gap: 6px;
+  height: 76px;
+  padding: 8px;
+  border-radius: 8px;
+}
+.appearance-preview-light { background: #f1f3f4; }
+.appearance-preview-dark { background: #101012; }
+.appearance-preview-rail { border-radius: 4px; background: #dadce0; }
+.appearance-preview-card { border-radius: 6px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.08); }
+.appearance-preview-dark .appearance-preview-rail { background: #363235; }
+.appearance-preview-dark .appearance-preview-card { background: #242426; }
+.appearance-choice-label { display: flex; justify-content: space-between; padding: 10px 4px 2px; }
+:root[data-theme="light"] .su-device { box-shadow: 0 0 0 1px var(--line), 0 20px 50px rgb(60 64 67 / 0.16); }
+
+:root[data-theme="light"] .modal {
+  box-shadow: 0 24px 64px rgb(60 64 67 / 0.22);
+}
+:root[data-theme="light"] .modal::backdrop { background: rgb(32 33 36 / 0.32); }
+
+/* Presets keep their identity while showing the tone used in each appearance. */
+.swatches .swatch[style*="--swatch-accent"] {
+  background: oklch(from var(--swatch-accent) var(--accent-swatch-tone) min(calc(c + 0.04), 0.16) h);
+}
+:root[data-theme="light"] :is(.pagetab.on, .ext-row.on, .su-stepbtn.on, .su-key.on) {
+  background: var(--accent-soft);
+  color: var(--accent-hi);
 }
