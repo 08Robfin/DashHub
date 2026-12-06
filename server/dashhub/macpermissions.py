@@ -9,6 +9,7 @@ PANES = {
     "network": "Privacy_LocalNetwork",
     "screen": "Privacy_ScreenCapture",
     "files": "Privacy_FilesAndFolders",
+    "login": None,
 }
 
 
@@ -27,7 +28,9 @@ def status():
 def open_pane(name):
     if name not in PANES:
         raise ValueError("Unknown macOS privacy setting")
-    subprocess.run(["/usr/bin/open", "x-apple.systempreferences:com.apple.preference.security?" + PANES[name]],
+    url = ("x-apple.systempreferences:com.apple.LoginItems-Settings.extension" if name == "login" else
+           "x-apple.systempreferences:com.apple.preference.security?" + PANES[name])
+    subprocess.run(["/usr/bin/open", url],
                    timeout=5, check=True)
 
 
