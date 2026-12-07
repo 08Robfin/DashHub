@@ -271,15 +271,26 @@ class Host:
                 "strings": i18n.catalog(i18n.SHARED), "shared": shared}
 
 
-    def visible(self, data, role):
-        """State as a screen with this role may see it: view-only screens get what each plugin's redact() leaves."""
-        if role != "view":
+    def visible(self, data, role, commands=True):
+        """State as a screen may see it: view-only screens get what each plugin's redact() leaves,
+        and a screen without commands also gets what hide_commands() leaves."""
+        if role == "admin" or (role != "view" and commands):
             return data
         out = {}
         for key, value in data.items():
             plugin = self.plugins.get(key.split("_")[0])
-            out[key] = plugin.redact(key, value) if plugin and value is not None else value
+            if plugin and value is not None:
+                value = plugin.redact(key, value) if role == "view" else value
+                value = value if commands else plugin.hide_commands(key, value)
+            out[key] = value
         return out
+
+    @staticmethod
+    def notice(item, commands=True):
+        """A banner as a screen may see it: a banner with a `safe` text shows it instead of its body to a screen without commands."""
+        item = dict(item)
+        safe = item.pop("safe", None)
+        return {**item, "body": safe} if safe is not None and not commands else item
 
     def publish(self, event, data, ips=None):
         for queue in self.clients:
@@ -308,9 +319,11 @@ class Host:
             self.taps.popitem(last=False)
         item["tap"] = True
 
-    def notify(self, app, title, body="", sticky=False, *, approval_id=None, until=None, open=None, page=None, actions=None, kind=None):
+    def notify(self, app, title, body="", sticky=False, *, approval_id=None, until=None, open=None, page=None, actions=None, kind=None, safe=None):
         now = time.time()
         item = {"id": f"x{now}", "app": app, "title": title, "body": body, "time": now, "sticky": sticky}
+        if safe is not None:
+            item["safe"] = safe
         if approval_id:
             item["approval_id"] = approval_id
         if until:

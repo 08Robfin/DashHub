@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 HERE = Path(__file__).resolve().parent
@@ -21,7 +22,7 @@ from dashhub.api import Plugin, action, field  # noqa: E402
 from dashhub.host import Host  # noqa: E402
 from dashhub.builtin.feeds import Feeds  # noqa: E402
 from dashhub.builtin.flow import Flow  # noqa: E402
-from dashhub.routes.base import guard  # noqa: E402
+from dashhub.routes.base import guard, lens  # noqa: E402
 
 OLD = {
     "theme": {"accent": "#6b1a22"},
@@ -157,7 +158,6 @@ class Fake(Plugin):
     def request(self, **_):
         raise AssertionError("an import must never run an action")
 
-
     @action("type", "x", fields=[field("text", "x", kind="textarea"), field("speed", "x", kind="number"), field("mode", "x", kind="select")])
     def type(self, **_):
         raise AssertionError("an export must never type anything")
@@ -165,6 +165,7 @@ class Fake(Plugin):
     @action("run", "x", fields=[field("cmd", "x", kind="textarea")])
     def run(self, **_):
         raise AssertionError("an export must never run a command")
+
 
 class FakeHost:
     def __init__(self):
@@ -369,6 +370,38 @@ async def screens():
 
 asyncio.run(screens())
 
+lens_settings = {"others": "view", "casts": [{"ip": "192.168.1.20", "name": "", "show": ""}, {"ip": "192.168.1.21", "name": "", "show": "", "commands": False}],
+                 "clients": [{"ip": "192.168.1.30", "can": "view"}, {"ip": "192.168.1.31", "can": "control", "commands": True},
+                             {"ip": "192.168.1.32", "can": "view", "commands": False}, {"ip": "192.168.1.33", "can": "control", "commands": False}]}
+assert lens(lens_settings, "127.0.0.1") == ("admin", True)
+assert lens(lens_settings, "192.168.1.20") == ("control", True) and lens(lens_settings, "192.168.1.21") == ("control", False)
+assert lens(lens_settings, "192.168.1.30") == ("view", True) and lens(lens_settings, "192.168.1.31") == ("control", True)
+assert lens(lens_settings, "192.168.1.32") == ("view", False) and lens(lens_settings, "192.168.1.33") == ("control", False)
+assert lens(lens_settings, "192.168.1.99") == ("view", False), "a device the owner never added gets no commands"
+assert lens({**lens_settings, "others": "control"}, "192.168.1.99") == ("view", False)
+assert lens({**lens_settings, "others": "none"}, "192.168.1.99") == ("none", False)
+
+
+class Concealing(Plugin):
+    id = "agents"
+
+    def redact(self, key, value):
+        return {k: v for k, v in value.items() if k != "private"}
+
+    def hide_commands(self, key, value):
+        return {**value, "cmd": ""}
+
+
+stage = SimpleNamespace(plugins={"agents": Concealing(None, None)})
+data = {"agents": {"cmd": "DHCANARY_STATE", "private": 1}, "other": {"x": 1}, "gone": None}
+assert Host.visible(stage, data, "admin", False) is data and Host.visible(stage, data, "control", True) is data
+assert Host.visible(stage, data, "control", False)["agents"] == {"cmd": "", "private": 1}
+assert Host.visible(stage, data, "view", True)["agents"] == {"cmd": "DHCANARY_STATE"}
+assert Host.visible(stage, data, "view", False)["agents"] == {"cmd": ""} and Host.visible(stage, data, "view", False)["other"] == {"x": 1}
+banner = {"title": "t", "body": "proj: DHCANARY_BANNER", "safe": "proj"}
+assert Host.notice(banner, True) == {"title": "t", "body": "proj: DHCANARY_BANNER"} and Host.notice(banner, False) == {"title": "t", "body": "proj"}
+assert Host.notice({"title": "t", "body": "b"}, False) == {"title": "t", "body": "b"} and "safe" in banner, "a banner is never changed in place"
+
 from dashhub.cast import APP_BACKDROP, DASHCAST_ID, CastKeeper, Unreachable, cast_url, shown  # noqa: E402
 
 assert shown({"profile": "p1"}) == "profile:p1" and shown({"pages": "a,b"}) == "pages:a,b" and shown({}) == ""
@@ -409,7 +442,8 @@ assert cast_url("http://pc:4000/", "other:x") == "http://pc:4000/"
 errors = []
 casts = preferences._casts([{"ip": "192.168.1.20", "show": "profile:p1"}, {"ip": "192.168.1.20", "name": "Hub", "show": "<script>"},
                         {"ip": "192.168.1.21", "show": "pages:a,b"}, {"ip": "nope"}], errors)
-assert casts == [{"ip": "192.168.1.20", "name": "Hub", "show": "", "patient": False}, {"ip": "192.168.1.21", "name": "", "show": "pages:a,b", "patient": False}]
+assert casts == [{"ip": "192.168.1.20", "name": "Hub", "show": "", "patient": False, "commands": True},
+                 {"ip": "192.168.1.21", "name": "", "show": "pages:a,b", "patient": False, "commands": True}]
 assert len(errors) == 1
 
 

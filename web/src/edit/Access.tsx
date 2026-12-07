@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
+import { Switch } from "./ui";
 import { getAccess, type AccessState, type Can, type Client, type Others, type Settings, type SettingsView } from "../core/server";
 
 const OTHERS: { value: Others; label: string; hint: string }[] = [
@@ -100,6 +101,11 @@ export function AccessList({ settings, live, onSave }: { settings: Settings; liv
                     onClick={() => void put(clients.map((x) => (x.ip === c.ip ? { ...x, can: o.value } : x)))}>{t(o.label)}</button>
                 ))}
               </div>
+              <label class="access-opt" title={t("access.show_agent_commands_hint")}>
+                <span>{t("access.show_agent_commands")}</span>
+                <Switch checked={c.commands !== false} disabled={busy} label={t("access.show_agent_commands")}
+                  onChange={(v) => void put(clients.map((x) => (x.ip === c.ip ? { ...x, commands: v } : x)))} />
+              </label>
               <button type="button" class="mini danger" disabled={busy} aria-label={t("access.remove_ip", { ip: c.ip })} title={t("access.remove_ip", { ip: c.ip })}
                 onClick={() => void put(clients.filter((x) => x.ip !== c.ip))}><Icon name="x" size={14} /></button>
             </div>

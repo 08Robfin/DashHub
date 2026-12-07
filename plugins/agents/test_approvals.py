@@ -235,5 +235,74 @@ async def answered_elsewhere(plugin, host):
     await settled(host, task, rid)
 
 
+async def commands():
+    CANARY = "CANARY_cmd_77"
+    host = Host()
+    plugin = agents.Agents(host, HERE)
+    await plugin.stop()
+    await plugin.start()
+
+    def fire(name, **fields):
+        plugin._event("claude", {"hook_event_name": name, "session_id": "s7", "cwd": "C:/work/proj", **fields})
+
+    fire("PreToolUse", tool_name="Bash", tool_use_id="t1", tool_input={"command": f"curl -H 'X: {CANARY}' x"})
+    fire("SubagentStart", agent_id="a" * 36, agent_type="Explore")
+    fire("PreToolUse", tool_name="Bash", tool_use_id="t2", agent_id="a" * 36, agent_type="Explore", tool_input={"command": f"echo {CANARY}"})
+    state = host.state["agents"]
+    full = json.dumps(state)
+    assert full.count(CANARY) >= 3, "paired screens keep seeing commands by default"
+    shown = plugin.hide_commands("agents", state)
+    assert shown is not state
+    hidden = json.dumps(shown)
+    assert CANARY not in hidden and CANARY in json.dumps(state), "the source state is never touched"
+    session = shown["sessions"][0]
+    original = state["sessions"][0]
+    assert session["status"] == original["status"] == "working" and session["since"] == original["since"]
+    assert session["detail"] == "" and all(c["text"] == "" and c["state"] == "running" for c in session["calls"])
+    assert [e["status"] for e in session["log"]] == [e["status"] for e in original["log"]] and all(e["text"] for e in session["log"])
+    sub = next(iter(session["subagents"].values()))
+    assert sub["status"] == "working" and sub["detail"] == "" and all(c["text"] == "" for c in sub.get("calls", []))
+    assert plugin.hide_commands("other", state) is state and plugin.hide_commands("agents", "x") == "x"
+
+    task, rid = await ask(plugin, event={**EVENT, "session_id": "s7", "tool_input": {"command": f"rm {CANARY}"}})
+    assert CANARY not in json.dumps(host.notes[-1]), "the approval request banner never carries the command"
+    assert CANARY in json.dumps(host.state["agents_approvals"])
+    approvals_shown = host.state["agents_approvals"][rid]
+    assert approvals_shown["detail"] and approvals_shown["options"], "authorized screens keep the approval request"
+    assert plugin.hide_commands("agents_approvals", host.state["agents_approvals"]) == host.state["agents_approvals"]
+    assert CANARY not in json.dumps(plugin.hide_commands("agents", host.state["agents"]))
+    await decide(plugin, rid, "deny")
+    await task
+
+    before = len(host.notes)
+    fire("PermissionRequest", tool_name="Bash", tool_input={"command": f"deploy {CANARY}"})
+    banner = host.notes[-1][-1]
+    assert len(host.notes) > before and banner["safe"] == "proj" and CANARY not in banner["safe"]
+    assert CANARY in host.notes[-1][2], "the banner shows the command by default"
+
+    def req(see, commands):
+        r = Request({})
+        r["role"], r["see"], r["commands"] = "control", see, commands
+        return r
+
+    for route in (plugin.diff, plugin.git):
+        try:
+            await route(req("view", False))
+            raise AssertionError("an unpaired client read private data")
+        except web.HTTPForbidden:
+            pass
+    try:
+        await plugin.subagent(req("control", False))
+        raise AssertionError("a screen with commands off read a sub-agent conversation")
+    except web.HTTPForbidden:
+        pass
+    try:
+        await plugin.subagent(req("control", True))
+    except web.HTTPNotFound:
+        pass
+    await plugin.stop()
+
+
 asyncio.run(main())
+asyncio.run(commands())
 print("approvals: ok")

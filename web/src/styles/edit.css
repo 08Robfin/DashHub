@@ -2697,6 +2697,18 @@ input.auto-name {
   white-space: nowrap;
 }
 
+.access-row:has(.access-opt) {
+  flex-wrap: wrap;
+}
+
+.access-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
 .access-note {
   padding-right: 8px;
   color: var(--text-2);

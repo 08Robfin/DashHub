@@ -300,7 +300,7 @@ function Calls({ calls }) {
   if (!calls?.length) return null;
   return html`<ul class="as-calls">
     ${calls.map((c, i) => html`<li key=${i} class=${c.state}>
-      <span class=${`as-dot ${CALL_DOT[c.state]}`} aria-label=${t(CALL_TEXT[c.state])} /><span>${c.text}</span>
+      <span class=${`as-dot ${CALL_DOT[c.state]}`} aria-label=${t(CALL_TEXT[c.state])} /><span>${c.text || t("agents.command_hidden")}</span>
     </li>`)}
   </ul>`;
 }

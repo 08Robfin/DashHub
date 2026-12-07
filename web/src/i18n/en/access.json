@@ -27,5 +27,7 @@
   "access.cancel": "Cancel",
   "access.who_can_use_it": "Who can use it",
   "access.only_devices_you_allow": "Only this PC and the devices in this list can reach the pages. Settings never open anywhere but on this PC.",
-  "access.dashhub_recognizes_devices_by_their_ip": "DashHub recognizes devices by their IP address. Give them a fixed address in your router's settings, or you'll have to allow them again if it changes."
+  "access.dashhub_recognizes_devices_by_their_ip": "DashHub recognizes devices by their IP address. Give them a fixed address in your router's settings, or you'll have to allow them again if it changes.",
+  "access.show_agent_commands": "Show agent commands",
+  "access.show_agent_commands_hint": "The screen shows what each AI agent is running. Off: the commands are hidden and the status stays visible. This doesn't change what the screen can approve."
 }

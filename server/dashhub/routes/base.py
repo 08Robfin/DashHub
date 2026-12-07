@@ -45,6 +45,18 @@ def access(settings, ip):
     return "none"
 
 
+def lens(settings, ip):
+    """How a client is shown the PC: the role its data is filtered for, and whether it gets the agents' commands.
+    A device the owner never added gets view-style data and no commands, even when `others` lets it in."""
+    role = access(settings, ip)
+    if ip in LOCAL:
+        return role, True
+    screen = next((s for s in (*settings["casts"], *settings["clients"]) if isinstance(s, dict) and s.get("ip") == ip), None)
+    if screen is None:
+        return ("view" if role != "none" else role), False
+    return role, screen.get("commands") is not False
+
+
 def _refused(app, ip):
     if not _private(ip):
         return
@@ -79,6 +91,7 @@ def guard(settings):
         if role == "view" and req.method not in READ_ONLY:
             raise web.HTTPForbidden()
         req["role"] = role
+        req["see"], req["commands"] = lens(settings, req.remote)
         return await handler(req)
 
     return middleware

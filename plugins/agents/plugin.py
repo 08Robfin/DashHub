@@ -49,9 +49,23 @@ TEXTS = {"approval": "agents.asking_for_permission", "waiting": "agents.waiting_
 
 
 def _private(req):
-    # Diffs, sub-agent conversations and git state stay off view-only screens.
-    if req.get("role") == "view":
+    # Diffs, sub-agent conversations and git state stay off view-only screens and off devices the owner never added.
+    if req.get("see", req.get("role")) == "view":
         raise web.HTTPForbidden()
+
+
+def _without_commands(session):
+    out = {**session}
+    if out.get("calls"):
+        out["calls"] = [{**call, "text": ""} for call in out["calls"]]
+    if out["status"] == "working" or (out["status"] == "approval" and not out.get("approvals")):
+        out["detail"] = ""
+    if out.get("log"):
+        out["log"] = [{**{k: v for k, v in e.items() if k != "head"}, "text": e.get("head", e["text"])} for e in out["log"]]
+    if out.get("subagents"):
+        out["subagents"] = {sid: {**sub, **({"calls": [{**call, "text": ""} for call in sub["calls"]]} if sub.get("calls") else {}),
+                                  **({"detail": ""} if sub["status"] == "working" else {})} for sid, sub in out["subagents"].items()}
+    return out
 
 
 def project_of(cwd):
@@ -180,15 +194,16 @@ class Agents(Plugin):
         if status != "waiting":
             session.pop("choices", None)
         session.update(status=status, detail=detail, since=time.time())
-        text = self.t(TEXTS[status]) + (f": {detail}" if detail else "")
-        self._log(session, {"text": text, "status": status})
+        head = self.t(TEXTS[status])
+        self._log(session, {"text": head + (f": {detail}" if detail else ""), "status": status,
+                            **({"head": head} if detail and status in ("working", "approval") else {})})
         if quiet or previous == status:
             return
         who, where = NAMES[session["agent"]], session["project"]
         target = {"agent": session["agent"], "id": session["id"]}
         if status == "approval" and self.config.get("notify_approval", True):
             self.notify(self.t("agents.who_is_waiting_for_permission", who=who), f"{where}: {detail}" if detail else where, who, sticky=True,
-                        until="agents.attention", open=target, kind="attention")
+                        until="agents.attention", open=target, kind="attention", safe=where)
         elif status == "waiting" and self.config.get("notify_approval", True):
             self.notify(self.t("agents.who_is_waiting_for_your_answer", who=who), where, who, sticky=True, until="agents.attention", open=target,
                         kind="attention")
@@ -406,6 +421,8 @@ class Agents(Plugin):
 
     async def subagent(self, req):
         _private(req)
+        if req.get("commands") is False:
+            raise web.HTTPForbidden()
         q = req.query
         key = (q.get("agent", ""), q.get("id", ""))
         path = self.sub_files.get((*key, q.get("sub", "")))
@@ -491,6 +508,10 @@ class Agents(Plugin):
                                           for session in value.get("sessions", [])]}
         return value
 
+    def hide_commands(self, key, value):
+        if key != "agents" or not isinstance(value, dict):
+            return value
+        return {**value, "sessions": [_without_commands(session) for session in value.get("sessions", [])]}
 
     async def approval_hook(self, req):
         if req.remote not in LOCAL or req.headers.get("Origin"):

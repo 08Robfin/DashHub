@@ -154,6 +154,7 @@
   "agents.tool_todos": "{done}/{n} faites",
   "agents.tool_mcp": "MCP : {server} {tool}",
   "agents.running": "En cours",
+  "agents.command_hidden": "Commande masquée",
   "agents.failed": "Échec",
   "agents.thinking": "Réflexion",
   "agents.status_unknown": "État inconnu",

@@ -118,6 +118,10 @@ class Plugin:
         """What a view-only screen may see of state `key`. Override to hide private details."""
         return value
 
+    def hide_commands(self, key, value):
+        """What a screen whose owner turned off the agents' commands may see of state `key`. Override to blank command text."""
+        return value
+
     def speakers(self):
         return []
 
@@ -164,9 +168,9 @@ class Plugin:
     def refresh(self):
         self.host.kick(self.id)
 
-    def notify(self, title, body="", app=None, sticky=False, *, approval_id=None, until=None, open=None, page=None, actions=None, kind=None):
+    def notify(self, title, body="", app=None, sticky=False, *, approval_id=None, until=None, open=None, page=None, actions=None, kind=None, safe=None):
         self.host.notify(app or self.t(self.name), title, body, sticky, approval_id=approval_id, until=until,
-                         open=None if open is None else {"plugin": self.id, "params": open}, page=page, actions=actions, kind=kind)
+                         open=None if open is None else {"plugin": self.id, "params": open}, page=page, actions=actions, kind=kind, safe=safe)
 
     def record(self, icon, title, body="", banner=True):
         now = time.time()

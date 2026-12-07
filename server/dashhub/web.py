@@ -13,7 +13,7 @@ from .host import Host
 from .updates import Updates
 from .paths import ICONS, PLUGINS, WEB, free_port, load_settings, local_ip, raw_settings, save_settings
 from .routes import TABLES
-from .routes.base import RESTART, EXT_TYPES, NO_CACHE, CLOCK_SYNC_INTERVAL, access, guard, _host, _widget, _sse, _announce
+from .routes.base import RESTART, EXT_TYPES, NO_CACHE, CLOCK_SYNC_INTERVAL, access, guard, lens, _host, _widget, _sse, _announce
 from .routes.extensions import _extension_updates
 from .routes.preferences import _keepers
 
@@ -42,7 +42,7 @@ async def events(req):
         next_sync = loop.time() + CLOCK_SYNC_INTERVAL
         index = WEB / "index.html"
         await resp.write(_sse("build", index.stat().st_mtime if index.exists() else 0))
-        await resp.write(_sse("deck", _screen_deck(host.deck, req["role"])) + _sse("state", host.visible(host.state, req["role"])))
+        await resp.write(_sse("deck", _screen_deck(host.deck, req["role"])) + _sse("state", host.visible(host.state, req["see"], req["commands"])))
         held = None
         while True:
             delay = next_sync - loop.time()
@@ -62,10 +62,11 @@ async def events(req):
                 if held[0] != "state":
                     break
                 data, held = {**data, **held[1]}, None
-            role = access(settings, req.remote)
-            if event is None or role == "none":
+            see, commands = lens(settings, req.remote)
+            if event is None or see == "none":
                 break
-            await resp.write(_sse(event, host.visible(data, role) if event == "state" else _screen_deck(data, role) if event == "deck" else data))
+            await resp.write(_sse(event, host.visible(data, see, commands) if event == "state" else _screen_deck(data, see) if event == "deck"
+                                  else host.notice(data, commands) if event == "notify" else data))
     except (ConnectionResetError, asyncio.CancelledError):
         pass
     finally:

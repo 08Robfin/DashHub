@@ -163,6 +163,7 @@ function ScreenDialog({ cast, screen, url, check, onSave, onRemove, onClose }: {
   const [profile, setProfile] = useState(kind === "profile" ? idsOf(cast.show)[0] : profiles[0]?.id ?? "");
   const [picked, setPicked] = useState<string[]>(kind === "pages" ? idsOf(cast.show) : []);
   const [patient, setPatient] = useState(!!cast.patient);
+  const [commands, setCommands] = useState(cast.commands !== false);
   const chosen = pages.filter((p) => picked.includes(p.id));
   const show = kind === "profile" && profiles.some((p) => p.id === profile) ? `profile:${profile}`
     : kind === "pages" && chosen.length ? `pages:${chosen.map((p) => p.id).join(",")}` : "";
@@ -175,7 +176,7 @@ function ScreenDialog({ cast, screen, url, check, onSave, onRemove, onClose }: {
     <Modal title={cast.name ? `${cast.name} · ${cast.ip}` : name} onClose={onClose} footer={<>
       <button type="button" class="btn ghost danger cast-remove" onClick={onRemove}><Icon name="x" size={16} />{t("setup.remove_this_screen")}</button>
       <button type="button" class="btn" onClick={onClose}>{t("setup.cancel")}</button>
-      <button type="button" class="btn primary" disabled={!ready} onClick={() => onSave({ show, patient })}>{t("editor.save")}</button>
+      <button type="button" class="btn primary" disabled={!ready} onClick={() => onSave({ show, patient, commands })}>{t("editor.save")}</button>
     </>}>
       {screen && url ? <CastStatus screen={screen} url={url} check={check} /> : cast.name && <p class="hint">{cast.ip}</p>}
       <section class="cast-part" aria-label={t("setup.what_this_screen_shows")}>
@@ -216,6 +217,13 @@ function ScreenDialog({ cast, screen, url, check, onSave, onRemove, onClose }: {
           <span class="hint">{t("setup.dont_interrupt_hint")}</span>
         </span>
         <Switch checked={patient} label={t("setup.dont_interrupt")} onChange={setPatient} />
+      </label>
+      <label class="cast-option">
+        <span class="cast-step-text">
+          <strong>{t("access.show_agent_commands")}</strong>
+          <span class="hint">{t("access.show_agent_commands_hint")}</span>
+        </span>
+        <Switch checked={commands} label={t("access.show_agent_commands")} onChange={setCommands} />
       </label>
     </Modal>
   );
