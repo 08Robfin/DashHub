@@ -163,7 +163,12 @@ def workers_of(pid):
     workers = []
     for proc in live_children(pid):
         try:
-            if "--multiprocessing-fork" in " ".join(proc.cmdline()) or Path(proc.cmdline()[0]).stem == "dashhub-ocr":
+            args = proc.cmdline()
+            if args and (
+                "--multiprocessing-fork" in args[1:]
+                or (Path(args[0]).stem == "dashhub-server" and args[1:] == ["--vision-worker"])
+                or Path(args[0]).stem == "dashhub-ocr"
+            ):
                 workers.append(proc)
         except psutil.NoSuchProcess:
             pass
