@@ -197,10 +197,21 @@ async def run(exe, folder, hud, assets):
                 assert res.status == 200 and "<html" in (await res.text()).lower()
             assert not models.exists() and not workers_of(pid)
             print(f"Fresh startup to HTTP: {ready:.1f} ms; no models/children, /edit served", flush=True)
+            # The packaged Vision worker has a 25 s pipe timeout. A shorter
+            # SSE watchdog masks its actual initialization/capture error on a
+            # slower runner. Probe it directly first with the known HUD region.
+            probe = {**regions["red"], "mode": "color", "monitor": 1}
+            async with http.post(base+"/api/admin/vision/calibrate", json=probe,
+                                 timeout=aiohttp.ClientTimeout(total=45)) as res:
+                message = await res.text()
+                assert res.status == 200, f"Packaged Vision calibration: HTTP {res.status}: {message}"
+                result = json.loads(message)["result"]
+                assert result["value"] is True, f"Packaged Vision did not read the known HUD square: {result!r}"
+            print("Packaged Vision calibration returned the expected synthetic color", flush=True)
             await set_plugin(base,"hudcolour",True,{k:regions[k] for k in ("red","icon")})
-            await wait_state(http,base,"hudcolour",{"red":True,"icon":True})
+            await wait_state(http,base,"hudcolour",{"red":True,"icon":True},timeout=45)
             assert not models.exists()
-            print("Color and icon real X11 through extension + SSE; no models", flush=True)
+            print("Color and icon from the synthetic desktop through extension + SSE; no models", flush=True)
             if not assets:
                 return
             sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "server"))
