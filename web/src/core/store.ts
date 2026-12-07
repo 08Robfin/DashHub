@@ -29,6 +29,7 @@ export type Preset = { label: string; icon: string; kind: "button" | "slider" | 
 export type WidgetMeta = { type: string; label: string; icon: string; w: number; h: number; fields: Field[] };
 export type PluginInfo = {
   id: string; name: string; icon: string; description: string; category: string; builtin: boolean; version?: string | null; enabled: boolean; status: string | null;
+  removable?: boolean; load_error?: string;
   actions: Meta[]; controls: Meta[]; widgets: WidgetMeta[]; presets: Preset[]; script: string | null; style: string | null;
   settings?: Field[]; config?: Record<string, any>; secrets_set?: string[]; strings?: Record<string, string>;
   credits?: { name: string; url: string }[];

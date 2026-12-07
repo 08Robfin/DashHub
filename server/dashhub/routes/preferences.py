@@ -123,6 +123,25 @@ async def get_settings(req):
     return web.json_response(_settings_view(req.app))
 
 
+def _recent_logs():
+    with LOG.open("rb") as stream:
+        start = max(0, stream.seek(0, 2) - 128 * 1024)
+        stream.seek(start)
+        data = stream.read(128 * 1024)
+    if start and b"\n" in data:
+        data = data.partition(b"\n")[2]
+    return data.decode("utf-8", errors="replace")
+
+
+@routes.get("/api/admin/logs")
+async def get_logs(req):
+    try:
+        content = await asyncio.to_thread(_recent_logs)
+    except FileNotFoundError:
+        content = ""
+    return web.json_response({"content": content}, headers={"Cache-Control": "no-store"})
+
+
 @routes.put("/api/admin/settings")
 async def put_settings(req):
     body = await req.json()

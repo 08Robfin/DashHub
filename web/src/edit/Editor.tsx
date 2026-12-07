@@ -285,6 +285,7 @@ const SETTINGS = [
   { id: "access", icon: "lock", label: "access.access" },
   { id: "api", icon: "api", label: "automate.tab_apis" },
   { id: "updates", icon: "download", label: "updates.title" },
+  { id: "logs", icon: "terminal", label: "editor.app_logs" },
   { id: "macos", icon: "shield", label: "setup.mac_title" },
 ] as const;
 
@@ -404,6 +405,34 @@ function Sounds() {
   );
 }
 
+function AppLogs() {
+  const [content, setContent] = useState("");
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState(false);
+  const refresh = async () => {
+    setBusy(true);
+    setError(false);
+    try {
+      setContent((await api<{ content: string }>("GET", "/api/admin/logs")).content);
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  useEffect(() => { void refresh(); }, []);
+  return (
+    <div class="fields">
+      <div class="row">
+        <button type="button" class="btn" disabled={busy} onClick={() => void refresh()}>{t("editor.app_logs_refresh")}</button>
+      </div>
+      {error && <p class="hint warn" role="alert">{t("editor.app_logs_failed")}</p>}
+      {content ? <pre class="app-logs" tabIndex={0} aria-label={t("editor.app_logs")}>{content}</pre>
+        : !busy && !error && <p class="hint" role="status">{t("editor.app_logs_empty")}</p>}
+    </div>
+  );
+}
+
 function SettingsBody() {
   const [tab, setTab] = useState<(typeof SETTINGS)[number]["id"]>("general");
   const [mac, setMac] = useState(false);
@@ -429,7 +458,7 @@ function SettingsBody() {
       </div>
       <div class="ext-detail" role="tabpanel">
         <h3 class="settings-title">{t(SETTINGS.find((s) => s.id === tab)!.label)}</h3>
-        {tab === "appearance" ? <Appearance /> : tab === "sounds" ? <Sounds /> : tab === "updates" ? <Updates /> : tab === "api" ? <ApiLimits /> : tab === "macos" ? <div class="fields"><p class="hint">{t("setup.mac_intro")}</p><button class="btn" type="button" onClick={() => { location.href = "/setup?step=macos"; }}>{t("setup.mac_review")}</button></div> : <Connection key={tab} part={tab} />}
+        {tab === "appearance" ? <Appearance /> : tab === "sounds" ? <Sounds /> : tab === "updates" ? <Updates /> : tab === "logs" ? <AppLogs /> : tab === "api" ? <ApiLimits /> : tab === "macos" ? <div class="fields"><p class="hint">{t("setup.mac_intro")}</p><button class="btn" type="button" onClick={() => { location.href = "/setup?step=macos"; }}>{t("setup.mac_review")}</button></div> : <Connection key={tab} part={tab} />}
       </div>
     </div>
   );

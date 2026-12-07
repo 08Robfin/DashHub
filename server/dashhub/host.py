@@ -32,6 +32,7 @@ class Host:
         self.state = {"vars": _dict(read_json(VARS, {})), "states": _dict(read_json(STATES, {}))}
         self.clients = set()
         self.plugins = {}
+        self.extension_errors = {}
         self.actions = {}
         self.controls = {}
         self.tasks = {}
@@ -64,12 +65,18 @@ class Host:
                 module = importlib.util.module_from_spec(spec)
                 sys.modules[name] = module
                 spec.loader.exec_module(module)
-                for cls in vars(module).values():
-                    if isinstance(cls, type) and issubclass(cls, Plugin) and cls.__module__ == name:
-                        self._add(cls, folder)
-            except ImportError as e:
-                print(f"Extension {folder.name} is not available on this system: {e}", flush=True)
-            except Exception:
+                classes = [cls for cls in vars(module).values()
+                           if isinstance(cls, type) and issubclass(cls, Plugin) and cls.__module__ == name]
+                if folder.parent == USER_PLUGINS:
+                    classes = [cls for cls in classes if cls.id == folder.name]
+                    if len(classes) != 1 or folder.name in self.plugins:
+                        raise ValueError(f"Expected one extension with ID {folder.name}")
+                for cls in classes:
+                    self._add(cls, folder)
+            except Exception as e:
+                sys.modules.pop(name, None)
+                if folder.parent == USER_PLUGINS:
+                    self.extension_errors[folder.name] = str(e) or type(e).__name__
                 print(f"Extension {folder.name} failed to load:\n{traceback.format_exc()}", flush=True)
 
     def _add(self, cls, folder):
@@ -166,6 +173,15 @@ class Host:
         self.disabled.discard(plugin_id)
         save_disabled(self.disabled, self.opted)
 
+    async def remove_extension(self, plugin_id):
+        plugin = self.plugins.pop(plugin_id, None)
+        if plugin and self.enabled(plugin):
+            await self._stop(plugin)
+        self.kicks.pop(plugin_id, None)
+        self.extension_errors.pop(plugin_id, None)
+        self.set_state("extension_updates", [u for u in self.state.get("extension_updates") or [] if u["slug"] != plugin_id])
+        self.publish("manifest", {})
+
     async def set_enabled(self, plugin_id, on):
         plugin = self.plugins[plugin_id]
         if plugin.builtin or on == self.enabled(plugin):
@@ -236,10 +252,17 @@ class Host:
                 },
             }
             if admin:
+                entry["removable"] = p.folder is not None and p.folder.parent == USER_PLUGINS
                 entry["settings"] = [i18n.translate_field(f, loc) for f in p.settings]
                 entry["config"] = {f["key"]: ("" if f["kind"] == "secret" else p.config.get(f["key"])) for f in p.settings}
                 entry["secrets_set"] = [f["key"] for f in p.settings if f["kind"] == "secret" and p.config.get(f["key"])]
             out.append(entry)
+        if admin:
+            for pid, error in self.extension_errors.items():
+                out.append({"id": pid, "name": pid, "icon": "puzzle", "description": "", "category": pid,
+                            "builtin": False, "enabled": False, "status": None, "load_error": error, "removable": True,
+                            "actions": [], "controls": [], "widgets": [], "presets": [], "script": None, "style": None,
+                            "adds": {"widgets": 0, "presets": 0, "actions": 0, "controls": 0}})
         shared = sorted(f"/ext/_shared/{f.name}" for f in i18n.SHARED.parent.glob("*") if f.suffix in (".js", ".css"))
         return {"plugins": out, "ops": OPS, "lang": i18n.current(), "languages": i18n.LANGUAGES, "keyboard": raw_settings()["keyboard"],
                 "strings": i18n.catalog(i18n.SHARED), "shared": shared}

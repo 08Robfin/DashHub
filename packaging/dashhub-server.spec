@@ -36,7 +36,7 @@ def shipped(folder):
 sources = [*(f for f in PLUGINS.glob("*/*.py") if shipped(f.parent)), *(SERVER / "dashhub").rglob("*.py")]
 hidden = imports(sources) | {
     "aiohttp", "psutil", "PIL.Image", "pychromecast", "pychromecast.controllers.dashcast", "pychromecast.discovery",
-    "zeroconf", "zeroconf.asyncio", "hid",
+    "zeroconf", "zeroconf.asyncio", "hid", "html.parser",
 }
 if sys.platform == "win32":
     hidden |= {"pythoncom", "pywintypes", "win32api", "win32con", "win32gui", "win32ui", "win32process", "win32pdh",

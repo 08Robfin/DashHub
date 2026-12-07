@@ -22,6 +22,7 @@ const ERRORS: Record<string, string> = {
   bad_name: "editor.market_error_bad_name", builtin: "editor.market_error_builtin", bad_archive: "editor.market_error_bad_archive",
   not_an_extension: "editor.market_error_not_an_extension", wrong_id: "editor.market_error_wrong_id", too_big: "editor.market_error_too_big",
   bad_source: "editor.market_error_bad_source", bad_release: "editor.market_error_bad_release", blocked: "editor.market_error_blocked",
+  install_failed: "editor.market_error_install_failed",
 };
 
 export function slugFrom(text: string) {

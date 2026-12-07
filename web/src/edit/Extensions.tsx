@@ -63,6 +63,13 @@ function Detail({ p }: { p: PluginInfo }) {
     actions && (actions > 1 ? t("editor.n_actions", { n: actions }) : t("editor.n_action", { n: actions })),
     controls && (controls > 1 ? t("editor.n_slider_settings", { n: controls }) : t("editor.n_slider_setting", { n: controls })),
   ].filter(Boolean) as string[];
+  if (p.load_error) return (
+    <div class="ext-detail">
+      <h3>{p.name}</h3>
+      <p class="hint warn" role="alert">{t("editor.ext_load_error", { error: p.load_error })}</p>
+      {p.removable && <Uninstall p={p} />}
+    </div>
+  );
   return (
     <div class="ext-detail">
       <header class="ext-head">
@@ -115,7 +122,38 @@ function Detail({ p }: { p: PluginInfo }) {
           <AgentHooks />
         </section>
       )}
+      {p.removable && <Uninstall p={p} />}
     </div>
+  );
+}
+
+function Uninstall({ p }: { p: PluginInfo }) {
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const remove = async () => {
+    setBusy(true);
+    setError(false);
+    try {
+      await api("DELETE", `/api/admin/plugin/${encodeURIComponent(p.id)}`);
+      plugins.value = plugins.value.filter((plugin) => plugin.id !== p.id);
+      say(t("editor.ext_uninstalled", { name: p.name }));
+    } catch {
+      setError(true);
+      setBusy(false);
+    }
+  };
+  return (
+    <section>
+      {confirm && <p class="hint">{t("editor.ext_uninstall_confirm", { name: p.name })}</p>}
+      {error && <p class="hint warn" role="alert">{t("editor.ext_uninstall_failed")}</p>}
+      <div class="row">
+        <button type="button" class="btn danger" disabled={busy} onClick={() => confirm ? void remove() : setConfirm(true)}>
+          {t(confirm ? "editor.ext_uninstall_now" : "editor.ext_uninstall")}
+        </button>
+        {confirm && <button type="button" class="btn" disabled={busy} onClick={() => { setConfirm(false); setError(false); }}>{t("editor.market_cancel")}</button>}
+      </div>
+    </section>
   );
 }
 
@@ -134,7 +172,7 @@ export function Extensions({ onClose, install }: { onClose: () => void; install?
                 onClick={() => setCurrent(p.id)}>
                 <Icon name={p.icon} size={18} />
                 <span class="ext-name">{p.name}</span>
-                {!p.enabled && <span class="tag">{t("editor.off_2")}</span>}
+                {!p.enabled && <span class="tag">{t(p.load_error ? "editor.ext_error" : "editor.off_2")}</span>}
               </button>
             </li>
           ))}

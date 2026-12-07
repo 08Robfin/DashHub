@@ -2735,6 +2735,18 @@ input.auto-name {
   font-weight: 600;
 }
 
+.app-logs {
+  margin: 0;
+  padding: 12px;
+  max-height: 50dvh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+}
+
 .upd {
   display: flex;
   flex-direction: column;

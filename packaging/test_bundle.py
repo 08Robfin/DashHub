@@ -7,7 +7,8 @@ import subprocess
 import sys
 import tempfile
 import time
-from urllib.request import urlopen
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 exe = ROOT / "desktop/src-tauri/resources/server" / ("dashhub-server.exe" if sys.platform == "win32" else "dashhub-server")
@@ -22,6 +23,14 @@ with tempfile.TemporaryDirectory(prefix="dashhub-bundle-") as data:
         "port": port, "pc_ip": "127.0.0.1", "hub_ip": "", "casts": [],
         "onboarded": True, "autostart": False, "language": "en", "opted": []
     }), encoding="utf-8")
+    for slug, source in (
+        ("parser_check", "from html.parser import HTMLParser\nfrom dashhub.api import Plugin\n"
+         "class ParserCheck(Plugin):\n    id = 'parser_check'\n"),
+        ("broken_check", "raise ImportError('test dependency is unavailable')\n"),
+    ):
+        extension = folder / "extensions" / slug
+        extension.mkdir(parents=True)
+        (extension / "plugin.py").write_text(source, encoding="utf-8")
     base = f"http://127.0.0.1:{port}"
     with (folder / "stdout.txt").open("w+", encoding="utf-8") as output:
         server = subprocess.Popen([str(exe), "--managed", "--data", data], stdin=subprocess.PIPE,
@@ -45,6 +54,24 @@ with tempfile.TemporaryDirectory(prefix="dashhub-bundle-") as data:
             assert {"windows", "keyboard", "mouse", "system", "clipboard", "agents", "media", "notifications", "battery", "discord"} <= plugins.keys()
             assert manifest["access"] == "admin"
             assert "windows.app" in {a["id"] for a in plugins["windows"]["actions"]}
+            assert plugins["parser_check"]["enabled"] and plugins["parser_check"]["removable"]
+            assert plugins["broken_check"]["load_error"] == "test dependency is unavailable"
+            assert not plugins["weather"]["removable"]
+            with urlopen(base + "/api/admin/logs", timeout=5) as response:
+                assert response.headers["Cache-Control"] == "no-store"
+                assert "Extension broken_check failed to load" in json.load(response)["content"]
+            try:
+                urlopen(Request(base + "/api/admin/plugin/weather", method="DELETE"), timeout=5)
+            except HTTPError as error:
+                assert error.code == 403
+            else:
+                raise AssertionError("A bundled extension must not be removable")
+            for slug in ("parser_check", "broken_check"):
+                with urlopen(Request(base + f"/api/admin/plugin/{slug}", method="DELETE"), timeout=5) as response:
+                    assert json.load(response)["ok"]
+                assert not (folder / "extensions" / slug).exists()
+            with urlopen(base + "/api/manifest", timeout=5) as response:
+                assert not {"parser_check", "broken_check"} & {p["id"] for p in json.load(response)["plugins"]}
             for route in ("/", "/edit", "/setup"):
                 with urlopen(base + route, timeout=5) as response:
                     assert response.status == 200 and b"<html" in response.read().lower()
