@@ -49,6 +49,8 @@ class OCR:
                  for kind in ("det", "rec", "cls")}
         self.engine = rapidocr_onnxruntime.RapidOCR(**paths, intra_op_num_threads=1,
                                                      inter_op_num_threads=1)
+        # RapidOCR 1.4.4 otherwise enlarges the short side of small HUD crops to 736 px.
+        self.engine.text_det.limit_type = "max"
         self.cv, self.np = cv2, np
         self.display = DisplayCapture()
         self.cache = OrderedDict()
@@ -153,6 +155,25 @@ def self_test():
             if result["value"] != 123:
                 raise AssertionError(f"Native OCR smoke returned {result!r}")
             print(f"Native OCR smoke: {result!r}", file=sys.stderr)
+
+            hud = Image.new("RGB", (320, 128), "#182131")
+            draw = ImageDraw.Draw(hud)
+            font = ImageFont.load_default(size=34)
+            draw.text((12, 4), "READY", fill="white", font=font)
+            draw.text((12, 58), "RELOAD", fill="white", font=font)
+            detector = ocr.engine.text_det
+            infer = detector.infer
+
+            def check_size(image):
+                if image.shape[-2:] != (128, 320):
+                    raise AssertionError(f"Unexpected detector input size: {image.shape[-2:]}")
+                return infer(image)
+
+            detector.infer = check_size
+            result = ocr.recognize(ocr.np.asarray(hud), "ocr", .5, True)
+            if result["value"] != "READY RELOAD":
+                raise AssertionError(f"Native OCR detection smoke returned {result!r}")
+            print(f"Native OCR detection smoke: {result!r}", file=sys.stderr)
         finally:
             ocr.close()
 
