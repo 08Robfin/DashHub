@@ -13,11 +13,13 @@ from dashhub import web as hub
 
 async def _check_clock_under_continuous_updates():
     app = web.Application()
-    host = SimpleNamespace(clients=set(), kick=lambda: None, state={}, deck={}, visible=lambda data, role: data)
+    host = SimpleNamespace(clients=set(), kick=lambda: None, state={}, deck={}, visible=lambda data, role, commands=True: data,
+                          notice=lambda item, commands=True: item)
     app.update(host=host, settings={}, viewers={}, shown={})
 
     async def events(request):
-        request["role"] = "admin"
+        request["role"] = request["see"] = "admin"
+        request["commands"] = True
         return await hub.events(request)
 
     app.router.add_get("/api/events", events)
@@ -55,11 +57,13 @@ def test_clock_under_continuous_updates():
 
 async def _check_burst_is_one_message():
     app = web.Application()
-    host = SimpleNamespace(clients=set(), kick=lambda: None, state={}, deck={}, visible=lambda data, role: data)
+    host = SimpleNamespace(clients=set(), kick=lambda: None, state={}, deck={}, visible=lambda data, role, commands=True: data,
+                          notice=lambda item, commands=True: item)
     app.update(host=host, settings={}, viewers={}, shown={})
 
     async def events(request):
-        request["role"] = "admin"
+        request["role"] = request["see"] = "admin"
+        request["commands"] = True
         return await hub.events(request)
 
     app.router.add_get("/api/events", events)
