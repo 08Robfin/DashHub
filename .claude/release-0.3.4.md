@@ -1,6 +1,41 @@
-DashHub 0.3.4 makes sharing safer. Exported profiles no longer carry anything that could hold a secret, each screen can hide what your AI agents are running, and Vision gets a color picker. DashHub installs this update by itself: click **Restart to update** in Settings or in the tray menu.
+DashHub 0.3.4 can now read your screen with Vision (experimental), adds a Dynamic lyrics style that moves with the music, and brings latency and packet loss widgets. It also makes sharing safer and gives you more control over what each screen shows. DashHub installs this update by itself: click **Restart to update** in Settings or in the tray menu.
 
 ## What's new
+
+### 👁️ Vision (experimental)
+
+Vision reads a region of your screen and lets a key, a widget or an automation react to it. It runs on your PC, and nothing leaves it. You'll find it under **Settings → Vision**.
+
+- **Four ways to read a region.** Sample its colors, match a color, measure how full a gauge is, or find an image (an icon, for example).
+- **A preview to work with.** Take a screen preview, draw a rectangle around what DashHub should read, and test it before you use it.
+- **Automations that watch the screen.** In the automation editor, a region can start a rule or be a condition. A rule made this way is created paused, so you decide when it starts.
+- **Extensions can ask for zones.** An extension that supports it lists the zones it needs, and you place each one on your screen once.
+- **Color picker.** Pick the target color from the preview, or click any pixel on any display. Only that pixel is read.
+- **Optional OCR pack.** To read text and digits, install the OCR pack from the Vision tab. It is a separate download, checked against a signature before anything is installed, and it works offline afterwards. DashHub downloads nothing until you ask. OCR is better on small regions than in the first version.
+
+### 🎵 Dynamic lyrics
+
+- **A new lyrics style.** Pick **Dynamic** in the lyrics settings for layered typography that follows each word and moves with the music. Backing vocals and duets get their own lanes.
+- **It reacts to the sound of your PC.** DashHub listens to what your PC plays and only uses numbers that describe it (loudness, pitch and so on). Without audio access, the timed lyrics still drive the animation. On macOS 13 or later, allow DashHub under **Screen & System Audio Recording**, then restart it.
+- **A smaller credit.** The lyrics credit now stays small in the bottom right corner, for every lyrics style. LRCLIB and lrcmux are credited too, where before only some sources were.
+- **The blurred cover** in the full screen player now tints the whole screen, with no paler frame along the edges.
+
+### 🌐 Network
+
+- **Latency and packet loss widgets.**
+- **Each monitor widget picks its own addresses.** Type a new address in the widget and it is saved in the extension settings.
+- **Wake a new device from a key.** Type its name and its MAC address, and DashHub can ping it afterwards to tell you when it's up.
+- The **Download speed** and **Upload speed** key presets now come from the Network extension.
+
+### 🖥️ Hub
+
+- **Full screen button** in the side rail. It is hidden on Cast screens and in the installed app.
+
+### 🧩 Extensions and logs
+
+- **Uninstall an extension** from its page. Its settings are kept, so reinstalling brings it back as it was.
+- **A failing extension says so.** It shows an Error tag, and its page explains why it could not load.
+- **Application logs.** **Settings → Application logs** shows the end of the log, with a Refresh button, so you can see what went wrong without hunting for the file.
 
 ### 🔒 Safer sharing
 
@@ -13,11 +48,6 @@ DashHub 0.3.4 makes sharing safer. Exported profiles no longer carry anything th
 - **Show agent commands.** A new switch in **Access**, and in each cast screen's settings, hides the commands your agents run on that screen. The activity, the time and the result stay visible. The switch never gives a screen the right to approve anything.
 - **A device you didn't add never receives a command**, even when you open the pages to the local network.
 - Extension authors get an optional `hide_commands()` method and a `safe` text for banners. Existing extensions keep working as they are.
-
-### 👁️ Vision
-
-- **Color picker.** Pick the target color from the screen preview, or click any pixel on any display. Only that pixel is read.
-- **Vision and OCR are labeled experimental** in the editor. OCR is a separate pack and only downloads when you install it.
 
 ## Download
 
