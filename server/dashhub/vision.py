@@ -154,9 +154,19 @@ class VisionService:
         self._open()
         try:
             self._pipe.send(request)
-            if not self._pipe.poll(TIMEOUT):
-                raise TimeoutError("Vision worker timed out")
-            response = self._pipe.recv()
+            deadline = time.monotonic() + TIMEOUT
+            stage = "waiting for a reply"
+            while True:
+                if not self._pipe.poll(max(0, deadline - time.monotonic())):
+                    status = "running" if self._process.is_alive() else "stopped"
+                    raise TimeoutError(f"Vision worker timed out ({stage}; process {status})")
+                response = self._pipe.recv()
+                if response == {"stage": "started"}:
+                    stage = "worker entered"
+                elif response == {"stage": "capture"}:
+                    stage = "initial screen capture"
+                else:
+                    break
         except (OSError, EOFError, TimeoutError):
             self._dispose()
             raise

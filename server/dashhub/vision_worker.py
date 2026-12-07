@@ -183,6 +183,7 @@ class VisionWorker:
 def run(pipe):
     engine = None
     try:
+        pipe.send({"stage": "started"})
         # Lower priority when possible; the game and main server retain priority.
         with suppress(Exception):
             import psutil
@@ -194,6 +195,7 @@ def run(pipe):
                 break
             try:
                 if engine is None:
+                    pipe.send({"stage": "capture"})
                     engine = VisionWorker()
                 pipe.send({"result": engine.read(monitor, specs)})
             except Exception as exc:
