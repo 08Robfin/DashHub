@@ -361,7 +361,12 @@ def run():
                 media(page, start_at + 2.05, False, "Splits")
                 line.locator(".dy-label", has_text="light").wait_for()
                 assert_centered(stage)
-                stage.evaluate("(stage) => stage.style.width = '52%'")
+                # Narrow enough that one line does not fit, wide enough that two columns of the longest word do. The font changes both limits.
+                stage.evaluate("""(stage) => {
+                    const context = document.createElement('canvas').getContext('2d');
+                    context.font = '900 100px ' + getComputedStyle(stage).fontFamily;
+                    stage.style.width = Math.ceil(72 * (context.measureText('through').width / 100 + 0.38)) + 'px';
+                }""")
                 for split in ("diagonal", "columns", "answer", "diagonal"):
                     start_at, expected = examples[split]
                     media(page, start_at + .75, False, "Splits")
