@@ -119,7 +119,7 @@ async def feeds_open(req):
 
 @routes.post("/api/admin/feeds/test")
 async def feeds_test(req):
-    from .builtin.feeds import shape
+    from .builtin.feeds import explain, shape
 
     feeds, source = _host(req).plugins["api"], await req.json()
     if not isinstance(source, dict) or not str(source.get("url", "")).strip():
@@ -127,11 +127,11 @@ async def feeds_test(req):
     try:
         answer = await feeds.request(source)
     except Exception as e:
-        return web.json_response({"ok": False, "error": str(e) or type(e).__name__})
+        return web.json_response({"ok": False, "error": explain(e)})
     try:
         value, error = await asyncio.to_thread(shape, answer["data"], source, feeds.limits()), None
     except Exception as e:
-        value, error = None, str(e) or type(e).__name__
+        value, error = None, explain(e)
     return web.json_response({"ok": answer["status"] < 400 and error is None, "status": answer["status"], "ms": answer["ms"],
                               "error": error, "value": value, "data": answer["data"] if answer["size"] <= 400_000 else None,
                               "raw": answer["text"][:20_000], "size": answer["size"], "headers": answer["headers"]})
@@ -139,7 +139,7 @@ async def feeds_test(req):
 
 @routes.post("/api/admin/feeds/shape")
 async def feeds_shape(req):
-    from .builtin.feeds import shape
+    from .builtin.feeds import explain, shape
 
     body = await req.json()
     if not isinstance(body, dict) or not isinstance(body.get("source"), dict):
@@ -148,7 +148,7 @@ async def feeds_shape(req):
         limit = _host(req).plugins["api"].limits()
         return web.json_response({"ok": True, "value": await asyncio.to_thread(shape, body.get("data"), body["source"], limit)})
     except Exception as e:
-        return web.json_response({"ok": False, "error": str(e) or type(e).__name__})
+        return web.json_response({"ok": False, "error": explain(e)})
 
 
 @routes.get("/api/ping")

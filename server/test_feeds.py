@@ -137,4 +137,54 @@ async def small():
 
 
 asyncio.run(small())
+
+async def leaks():
+    import aiohttp
+    import logging
+    import socket
+    from dashhub.builtin.feeds import Safe, explain
+
+    canary = "CANARY_tok_9f3a"
+    seen = []
+
+    class Tap(logging.Handler):
+        def emit(self, record):
+            seen.append(record.getMessage())
+
+    tap = Tap()
+    logging.getLogger().addHandler(tap)
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        closed = probe.getsockname()[1]
+    host = Host([{"id": "1", "name": "bad", "url": f"http://[bad/{canary}", "headers": f'{{"Authorization": "Bearer {canary}"}}'},
+                 {"id": "2", "name": "refused", "url": f"http://127.0.0.1:{closed}/hook/{canary}?key={canary}", "method": "POST", "body": canary},
+                 {"id": "3", "name": "slow", "url": f"http://127.0.0.1:{closed}/{canary}"},
+                 {"id": "4", "name": "headers", "url": "http://127.0.0.1", "headers": canary}])
+    f = Feeds(host, None)
+    await f.start()
+    host.http = aiohttp.ClientSession()
+    for source in host.deck["apis"][:2] + host.deck["apis"][3:]:
+        await f.fetch(source)
+    await host.http.close()
+    real = f.request
+
+    async def slow(source):
+        raise asyncio.TimeoutError(f"timed out on http://x/{canary}")
+
+    f.request = slow
+    await f.fetch(host.deck["apis"][2])
+    f.request = real
+    errors = {k: v["error"] for k, v in f.health.items()}
+    assert len(errors) == 4 and all(e and len(e) < 100 for e in errors.values()), errors
+    assert errors["bad"] != errors["refused"] != errors["slow"], errors
+    for rendered in (str(errors), str(host.published), "".join(seen)):
+        assert canary not in rendered, rendered
+    for e in (aiohttp.InvalidURL(f"http://x/{canary}"), aiohttp.ClientConnectorError(None, OSError(f"{canary}")), ValueError(canary),
+              RuntimeError(f"https://h/{canary}"), aiohttp.ClientResponseError(None, (), message=canary)):
+        assert canary not in explain(e) and explain(e), e
+    assert explain(Safe("shown as written")) == "shown as written"
+    logging.getLogger().removeHandler(tap)
+
+
+asyncio.run(leaks())
 print("feeds: ok")
