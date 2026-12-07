@@ -80,7 +80,8 @@ def main():
                     raise ValueError(f"Unknown test browser: {browser_name}")
                 page = getattr(p, browser_name).launch().new_page(viewport={"width": 1600, "height": 1000})
                 page.on("pageerror", lambda e: errors.append(f"{page.url}: {e}"))
-                page.on("console", lambda m: m.type == "error" and errors.append(f"{page.url}: {m.text}"))
+                # WebKit words a fetch cancelled by a reload like a refused one. The page is served from one origin, so nothing is refused.
+                page.on("console", lambda m: m.type == "error" and "due to access control checks" not in m.text and errors.append(f"{page.url}: {m.text}"))
                 base = f"http://127.0.0.1:{port}"
 
                 page.goto(f"{base}/")
@@ -226,6 +227,7 @@ def main():
                     next.pages[0].widgets = [{ id: "lab", type: "button", x: 0, y: 0, w: 2, h: 2, bg, labels: [{ text: "Label", color: "#ffffff" }] }];
                     deck.value = next;
                     await new Promise((r) => setTimeout(r, 100));
+                    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
                     const c = document.createElement("canvas").getContext("2d");
                     c.fillStyle = getComputedStyle(document.querySelector('.tile[data-id="lab"] .key-label')).color;
                     c.fillRect(0, 0, 1, 1);
