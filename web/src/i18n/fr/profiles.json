@@ -1,6 +1,6 @@
 {
   "profiles.profiles": "Profils",
-  "profiles.exported_name": "Enregistré sous {name} et copié dans le presse-papiers.",
+  "profiles.exported_name": "Enregistré sous {name}. Les mots de passe, jetons et textes saisis sont retirés.",
   "profiles.profile_name": "Nom du profil",
   "profiles.export": "Exporter",
   "profiles.export_every_page": "Exporter toutes les pages",

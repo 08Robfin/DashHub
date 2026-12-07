@@ -254,7 +254,7 @@ An exported profile is a JSON file:
 }
 ```
 
-`sequences` holds only the sequences its pages call, followed through calls inside them. `requires` lists the extensions its actions use. Settings fields of kind `secret`, HTTP `headers`, user names and passwords in addresses, and query values that look like keys or tokens are left out.
+`sequences` holds only the sequences its pages call, followed through calls inside them. `requires` lists the extensions its actions use. The export is strict and doesn't rely on a list of names. Settings fields of kind `secret` are left out. For an API request, the URL keeps its host and the plain lowercase words of its path (version numbers and `{vars}` references too), and loses credentials, the fragment, every query value and any other path part, since a token can sit in the path. Header values, the body and scripts are emptied or dropped, and a URL that can't be cleaned becomes `https://reconfigure.invalid`. For an action, only the fields the action declares are kept, and its free text (`text`, `command`, scripts and so on) is dropped. Anything dropped is listed in the item's `todo` array, for example `"todo": ["url", "headers"]`. The source profile isn't modified.
 
 `POST /api/admin/import/preview` reads a file without changing anything, and `POST /api/admin/import` adds it. Both accept this format and a whole `deck.json` from an older version, and refuse a newer `version`. Import never runs anything. It gives every page, widget and sequence a new id, so nothing in your deck gets replaced, and it marks with `"off": true, "review": true`:
 
@@ -262,4 +262,4 @@ An exported profile is a JSON file:
 - Home Assistant actions that can reach any device or service (`homeassistant.entity`, `homeassistant.service`, `homeassistant.command`, `homeassistant.set_level`, `homeassistant.area`, `homeassistant.option`, `homeassistant.event`, `homeassistant.assist`), since a lock or an alarm can hide behind them
 - actions from extensions this PC doesn't have
 
-Imported automations and API requests arrive with `"enabled": false, "review": true`. Turning one on in the editor clears `review`.
+Imported automations and API requests arrive with `"enabled": false, "review": true`. Turning one on in the editor clears `review`. An action or API request that has a `todo` list is always marked for review, and the editor asks for the missing values before it can be turned on.

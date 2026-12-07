@@ -19,6 +19,8 @@ from dashhub import deck, profiles, starters  # noqa: E402
 from dashhub.routes import editor as editor_routes, extensions, preferences  # noqa: E402
 from dashhub.api import Plugin, action, field  # noqa: E402
 from dashhub.host import Host  # noqa: E402
+from dashhub.builtin.feeds import Feeds  # noqa: E402
+from dashhub.builtin.flow import Flow  # noqa: E402
 from dashhub.routes.base import guard  # noqa: E402
 
 OLD = {
@@ -156,12 +158,21 @@ class Fake(Plugin):
         raise AssertionError("an import must never run an action")
 
 
+    @action("type", "x", fields=[field("text", "x", kind="textarea"), field("speed", "x", kind="number"), field("mode", "x", kind="select")])
+    def type(self, **_):
+        raise AssertionError("an export must never type anything")
+
+    @action("run", "x", fields=[field("cmd", "x", kind="textarea")])
+    def run(self, **_):
+        raise AssertionError("an export must never run a command")
+
 class FakeHost:
     def __init__(self):
         self.plugins = {"ops": Fake(self, None)}
-        flow = Plugin(self, None)
-        flow.id, flow.builtin = "flow", True
-        self.plugins["flow"] = flow
+        for cls in (Flow, Feeds):
+            plugin = cls(self, None)
+            plugin.builtin = True
+            self.plugins[cls.id] = plugin
 
     def enabled(self, plugin):
         return True
@@ -186,7 +197,8 @@ text = str(out)
 assert out["format"] == profiles.FORMAT and out["version"] == profiles.VERSION and out["profile"]["apps"] == ["code.exe"]
 assert out["profile"]["trigger"] == "fullscreen"
 assert [s["name"] for s in out["sequences"]] == ["Wrap"] and out["requires"] == ["ops", "windows"]
-assert "zzz" not in text and "city=Paris" in text
+assert "zzz" not in text and "city=Paris" not in text
+assert out["pages"][0]["widgets"][0]["actions"][0] == {"do": "ops.request", "todo": ["url", "token"]}
 assert source["pages"][0]["widgets"][0]["actions"][0]["token"] == "zzz", "export must not change the deck"
 
 host.plugins.pop("ops")
@@ -227,7 +239,9 @@ with_api["apis"] = [{"id": "a1", "name": "stats", "url": "https://x.io/v1?api_ke
 with_api["pages"][0]["widgets"].append({"type": "stat", "x": 0, "y": 6, "w": 2, "h": 2, "path": "api.stats.total"})
 shared = profiles.export(with_api, host, "pr")
 assert [a["name"] for a in shared["apis"]] == ["stats"], "only the requests the pages read travel with them"
-assert "K1" not in str(shared) and "K2" not in str(shared) and "application/json" in shared["apis"][0]["headers"] and "site=7" in shared["apis"][0]["url"]
+assert "K1" not in str(shared) and "K2" not in str(shared) and "application/json" not in str(shared) and "site=7" not in str(shared)
+assert shared["apis"][0]["url"] == "https://x.io/v1?api_key=&site=" and shared["apis"][0]["todo"] == ["url", "headers", "script"]
+assert json.loads(shared["apis"][0]["headers"]) == {"Authorization": "", "Accept": ""} and shared["apis"][0]["every"] == 60
 assert profiles.preview(shared, host)["apis"] == ["stats"] and "api.stats" in [r["item"] for r in profiles.preview(shared, host)["review"]]
 target = deck.clean(copy.deepcopy(OLD))
 target["apis"] = [{"id": "z", "name": "stats", "url": "https://other.io"}]
@@ -235,7 +249,41 @@ profiles.apply(target, shared, host)
 deck.clean(target)
 mine, theirs = target["apis"]
 assert mine["url"] == "https://other.io" and theirs["name"] == "stats_2" and theirs["enabled"] is False and theirs["review"]
-assert theirs["script"] == "return data.n" and target["pages"][-1]["widgets"][-1]["path"] == "api.stats_2.total"
+assert theirs["script"] == "" and theirs["todo"] == ["url", "headers", "script"] and target["pages"][-1]["widgets"][-1]["path"] == "api.stats_2.total"
+
+CANARY = {"path": "DHCANARY_PATH_TOKEN", "query": "DHCANARY_QUERY", "header": "DHCANARY_HEADER", "body": "DHCANARY_BODY", "script": "DHCANARY_SCRIPT",
+          "typed": "DHCANARY_TYPED", "cmd": "DHCANARY_CMD", "extra": "DHCANARY_EXTRA"}
+leaky = deck.clean({"pages": [{"id": "p1", "name": "Ops", "widgets": [
+    {"type": "button", "x": 0, "y": 0, "w": 2, "h": 2, "label": "Go", "actions": [
+        {"do": "ops.type", "text": CANARY["typed"], "speed": 3, "mode": "fast", "extra": CANARY["extra"]},
+        {"do": "ops.run", "cmd": f"net use X: /user:u {CANARY['cmd']}"},
+        {"do": "flow.repeat", "times": 2, "actions": [{"do": "ops.type", "text": CANARY["typed"]}]}]},
+    {"type": "stat", "x": 2, "y": 0, "w": 2, "h": 2, "path": "api.hook.x"}]}],
+    "apis": [{"id": "h", "name": "hook", "method": "POST", "mode": "js", "path": "data.x", "every": 30, "script": f"return '{CANARY['script']}'",
+              "url": f"https://discord.com/api/webhooks/123456789012345678/{CANARY['path']}?wait=true&token={CANARY['query']}",
+              "headers": json.dumps({"X-Weird": CANARY["header"], "Authorization": "Bearer x"}), "body": f'{{"password":"{CANARY["body"]}"}}'}]})
+host.plugins["ops"] = Fake(host, None)
+exported = profiles.export(leaky, host)
+blob = json.dumps(exported)
+for name, value in CANARY.items():
+    assert value not in blob, f"the export kept the {name} value"
+api = exported["apis"][0]
+assert api["url"] == "https://discord.com/api/webhooks?wait=&token=" and api["body"] == "" and api["script"] == ""
+assert api["todo"] == ["url", "headers", "body", "script"] and json.loads(api["headers"]) == {"X-Weird": "", "Authorization": ""}
+assert (api["method"], api["mode"], api["path"], api["every"]) == ("POST", "js", "data.x", 30)
+typed, ran, repeat = exported["pages"][0]["widgets"][0]["actions"]
+assert typed == {"do": "ops.type", "speed": 3, "mode": "fast", "todo": ["text", "extra"]} and ran == {"do": "ops.run", "todo": ["cmd"]}
+assert repeat["times"] == 2 and repeat["actions"] == [{"do": "ops.type", "todo": ["text"]}]
+assert leaky["pages"][0]["widgets"][0]["actions"][0]["text"] == CANARY["typed"] and leaky["apis"][0]["body"].count(CANARY["body"]) == 1
+assert {r["action"] for r in profiles.preview(exported, host)["review"]} >= {"ops.type", "ops.run", "POST discord.com"}
+target = deck.clean(copy.deepcopy(OLD))
+profiles.apply(target, exported, host)
+first = target["pages"][-1]["widgets"][0]["actions"][0]
+assert first["off"] and first["review"] and first["todo"] == ["text", "extra"] and target["apis"][-1]["todo"] == api["todo"] and not target["apis"][-1]["enabled"]
+for odd, shown in (("not a url", "https://reconfigure.invalid"), ("ftp://h/x", "https://reconfigure.invalid"), ("https://h:99999/", "https://reconfigure.invalid"),
+                   ("https://u:p@h.io/v1/forecast", "https://h.io/v1/forecast"), ("https://h.io/bot123:ABC/send", "https://h.io")):
+    assert profiles._share_url(odd)[0] == shown, odd
+host.plugins.pop("ops")
 
 old_http = copy.deepcopy(OLD)
 old_http["pages"][0]["widgets"].append({"type": "button", "x": 0, "y": 8, "w": 2, "h": 2, "label": "Who", "actions": [

@@ -159,7 +159,7 @@ function ActionCard({ a, startOpen, over, onChange, onRemove, onDragStart, onDra
           onDragStart={(e) => { e.dataTransfer?.setData("text/plain", a.do); onDragStart(); }} onDragEnd={onDragEnd}>
           <Icon name="grip" size={16} />
         </span>
-        <Switch checked={!a.off} label={t("logic.action_on")} onChange={(on) => onChange({ ...a, off: on ? undefined : true, review: on ? undefined : a.review })} />
+        <Switch checked={!a.off} label={t("logic.action_on")} onChange={(on) => onChange({ ...a, off: on ? undefined : true, review: on ? undefined : a.review, todo: on ? undefined : a.todo })} />
         <button type="button" class="act-main" aria-expanded={open} disabled={!body} onClick={() => setOpen(!open)}>
           <Icon name={meta?.icon ?? "alert"} size={16} />
           <span class="act-name" title={meta?.label}>{meta?.label ?? t("editor.action_unavailable_id", { id: a.do })}</span>

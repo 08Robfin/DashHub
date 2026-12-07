@@ -164,5 +164,10 @@
   "automate.api_imported_check": "Cette requête vient d'un profil importé et reste coupée tant que vous ne l'activez pas. Vérifiez l'adresse et ajoutez votre propre clé avant.",
   "automate.api_run_auto": "Toute seule",
   "automate.api_run_manual": "Depuis une touche ou une automatisation",
-  "automate.api_run_manual_help": "Elle ne part jamais toute seule. Ajoutez l'action Envoyer une requête API à une touche ou à une automatisation, pour un webhook ou une commande. Sa réponse reste lisible sous api.{name}."
+  "automate.api_run_manual_help": "Elle ne part jamais toute seule. Ajoutez l'action Envoyer une requête API à une touche ou à une automatisation, pour un webhook ou une commande. Sa réponse reste lisible sous api.{name}.",
+  "automate.api_fill_in": "À remplir avant de l'activer : {fields}.",
+  "automate.api_todo_url": "adresse",
+  "automate.api_todo_headers": "en-têtes",
+  "automate.api_todo_body": "corps de la requête",
+  "automate.api_todo_script": "script"
 }

@@ -24,7 +24,6 @@ async function download(profile?: string) {
   const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([text], { type: "application/json" })), download: name });
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  await navigator.clipboard?.writeText(text).catch(() => {});
   say(t("profiles.exported_name", { name }));
 }
 
@@ -61,9 +60,10 @@ function Review({ p }: { p: Profile }) {
     if (!own) return;
     const left = pending(d, own);
     for (const w of left.widgets) delete w.review;
-    for (const a of left.actions) { delete a.off; delete a.review; }
-    for (const x of left.apis) { x.enabled = true; delete x.review; }
-    delete own.review;
+    for (const a of left.actions.filter((a) => !a.todo)) { delete a.off; delete a.review; }
+    for (const x of left.apis.filter((x) => !x.todo)) { x.enabled = true; delete x.review; }
+    const rest = pending(d, own);
+    if (!rest.widgets.length && !rest.actions.length && !rest.apis.length) delete own.review;
   });
   if (!names.length) return null;
   return (

@@ -291,7 +291,7 @@ export function Apis({ pick, setPick }: { pick?: string; setPick: (id?: string) 
           <button type="button" class="api-var" onClick={copy} title={t("automate.api_copy_variable")}>
             <Icon name="variable" size={14} /><code>{variable}</code><Icon name="copy" size={14} />
           </button>
-          <Switch checked={selected.enabled !== false} label={t("automate.api_enabled")} onChange={(v) => patch({ enabled: v, review: undefined })} />
+          <Switch checked={selected.enabled !== false} label={t("automate.api_enabled")} onChange={(v) => patch({ enabled: v, review: undefined, todo: undefined })} />
           <button type="button" class={`btn${confirm ? " danger" : " ghost"}`} aria-label={t("editor.delete")} title={t("editor.delete")} onClick={() => {
             if (!confirm) return setConfirm(true);
             answers.delete(selected.id);
@@ -301,6 +301,7 @@ export function Apis({ pick, setPick }: { pick?: string; setPick: (id?: string) 
         </header>
 
         {selected.review && <p class="api-review"><Icon name="shield" size={16} />{t("automate.api_imported_check")}</p>}
+        {selected.todo?.length ? <p class="api-review"><Icon name="shield" size={16} />{t("automate.api_fill_in", { fields: selected.todo.map((f) => t(`automate.api_todo_${f}`)).join(", ") })}</p> : null}
         <form class="api-bar" onSubmit={(e) => { e.preventDefault(); send(); }}>
           <div class="api-bar-method">
             <Select value={method} label={t("automate.api_method")} options={METHODS.map((m) => ({ value: m, label: m }))} onChange={(m) => patch({ method: m })} />

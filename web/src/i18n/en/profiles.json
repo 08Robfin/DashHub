@@ -1,6 +1,6 @@
 {
   "profiles.profiles": "Profiles",
-  "profiles.exported_name": "Saved as {name} and copied to the clipboard.",
+  "profiles.exported_name": "Saved as {name}. Passwords, tokens and typed texts are left out.",
   "profiles.profile_name": "Profile name",
   "profiles.export": "Export",
   "profiles.export_every_page": "Export every page",

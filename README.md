@@ -344,7 +344,7 @@ Passwords, tokens and client secrets stay on the PC. They never reach a screen, 
 
 ## Import and export
 
-**Editor → Profiles → Export** saves a profile with its pages and the sequences they call, as a JSON file. **Export every page** saves the whole deck. Passwords, tokens, HTTP headers and secret-looking values in addresses are left out.
+**Editor → Profiles → Export** saves a profile with its pages and the sequences they call, as a JSON file. **Export every page** saves the whole deck. The layout and the plain settings stay. Everything that could hold a secret is left out: header values, address parameters and any odd-looking part of an address path, request bodies, and the text of typed texts, commands and scripts. Whatever was left out shows up on import as a field to fill in again. The file isn't copied to your clipboard, and your own profile isn't changed.
 
 To have an AI assistant build a profile for you, give it [HUB_CREATOR.md](HUB_CREATOR.md) and ask for a hub that fits you. It writes a profile file that you import here.
 
