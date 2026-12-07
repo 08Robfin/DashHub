@@ -5,7 +5,9 @@ import io
 import binascii
 import hashlib
 import os
+import sys
 import tempfile
+import threading
 
 from aiohttp import web
 
@@ -23,6 +25,7 @@ class PreviewState:
     def __init__(self):
         self.busy = False
         self.last = float("-inf")
+        self.picker = None
 
 
 PREVIEW_STATE = web.AppKey("vision_preview", PreviewState)
@@ -50,7 +53,6 @@ def image_preview(monitor):
     """Single low-resolution frame, never written to disk."""
     from ..vision import check_capture_backend
     check_capture_backend()
-    import sys
     if sys.platform == "darwin":
         from Quartz import CGPreflightScreenCaptureAccess
         if not CGPreflightScreenCaptureAccess():
@@ -100,6 +102,36 @@ async def preview(req):
                                  status=422, headers=NO_STORE)
     finally:
         state.busy = False
+
+
+@routes.post("/api/admin/vision/pick-color")
+async def pick_screen_color(req):
+    try:
+        body = await req.json()
+    except ValueError:
+        raise web.HTTPBadRequest(headers=NO_STORE) from None
+    if not isinstance(body, dict) or body.get("confirmed") is not True:
+        raise web.HTTPBadRequest(headers=NO_STORE)
+    state = req.app[PREVIEW_STATE]
+    if state.picker is not None:
+        raise web.HTTPConflict(headers=NO_STORE)
+    from ..vision_picker import pick
+
+    cancel = state.picker = threading.Event()
+    task = asyncio.create_task(pick(cancel))
+    try:
+        while not task.done():
+            if req.transport is None or req.transport.is_closing() or req.app["stop"].is_set():
+                cancel.set()
+            await asyncio.wait({task}, timeout=.1)
+        return web.json_response({"rgb": task.result()}, headers=NO_STORE)
+    except (OSError, RuntimeError) as exc:
+        return web.json_response({"error": "capture_unavailable", "message": str(exc)},
+                                 status=422, headers=NO_STORE)
+    finally:
+        cancel.set()
+        await asyncio.gather(task, return_exceptions=True)
+        state.picker = None
 
 
 @routes.post("/api/admin/vision/calibrate")

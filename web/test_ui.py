@@ -1,5 +1,7 @@
 # Needs web/dist (pnpm build) and Playwright with Chromium (default) or WebKit. Opt-in extensions are turned on, since one of them broke 0.3.0.
 import json
+import base64
+import io
 import socket
 import subprocess
 import sys
@@ -8,6 +10,7 @@ import time
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -136,6 +139,42 @@ def main():
                 page.wait_for_selector(".ed-grid")
                 assert not page.evaluate(CONTRAST)["light"], "the editor starts dark"
                 page.get_by_role("button", name="Settings", exact=True).click()
+                pack_requests = []
+                page.on("request", lambda request: pack_requests.append((request.method, request.url))
+                        if request.url.split("?")[0].endswith("/api/admin/vision/ocr") else None)
+                with page.expect_response(lambda response: response.url == base + "/api/admin/vision/ocr"):
+                    page.get_by_role("tab", name="Vision", exact=True).click()
+                page.get_by_text("Vision and OCR are experimental", exact=True).wait_for(timeout=4000)
+                page.get_by_text("Optional OCR pack", exact=True).click()
+                assert pack_requests == [("GET", base + "/api/admin/vision/ocr")], pack_requests
+
+                image = Image.new("RGB", (4, 2), "#1648aa")
+                image.paste("#48b22c", (2, 0, 4, 2))
+                encoded = io.BytesIO()
+                image.save(encoded, format="PNG")
+                url = "data:image/png;base64," + base64.b64encode(encoded.getvalue()).decode()
+                previews = []
+
+                def preview(route):
+                    previews.append(route.request.post_data_json["monitor"])
+                    route.fulfill(json={"image": url, "width": 1280, "height": 640, "aspect": "2:1"})
+
+                page.route("**/api/admin/vision/preview", preview)
+                page.get_by_label("Display number", exact=True).fill("2")
+                page.get_by_role("button", name="Show screen preview", exact=True).click()
+                page.wait_for_function("() => document.querySelector('.vision-preview')?.naturalWidth === 4")
+                area = page.locator(".vision-selection").get_attribute("style")
+                picker = page.get_by_role("button", name="Pick from preview", exact=True)
+                picker.click(timeout=4000)
+                page.keyboard.press("Escape")
+                assert picker.get_attribute("aria-pressed") == "false"
+                picker.click()
+                box = page.locator(".vision-preview").bounding_box()
+                page.mouse.click(box["x"] + box["width"] * .75, box["y"] + box["height"] * .5)
+                assert page.get_by_label("Target color", exact=True).input_value() == "#48b22c"
+                assert page.locator(".vision-selection").get_attribute("style") == area
+                assert previews == [2]
+                page.unroute("**/api/admin/vision/preview", preview)
                 page.get_by_role("tab", name="Appearance", exact=True).click()
                 swatch = "() => getComputedStyle(document.querySelector('.accents .swatch')).backgroundColor"
                 dark_swatch = page.evaluate(swatch)

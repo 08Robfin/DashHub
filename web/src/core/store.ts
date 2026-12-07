@@ -102,10 +102,11 @@ export const controlMeta = computed(() => new Map(plugins.value.flatMap((p) => p
 
 let viewOnly = false;
 
-export async function api<T = any>(method: string, url: string, body?: unknown): Promise<T> {
+export async function api<T = any>(method: string, url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   if (viewOnly && method !== "GET") throw new Error(t("hub.this_screen_can_only_view"));
   const res = await fetch(url, {
     method,
+    signal,
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });

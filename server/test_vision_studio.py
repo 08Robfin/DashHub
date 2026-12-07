@@ -118,6 +118,23 @@ class StudioTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(second.status, 429)
                 image.assert_called_once_with(1)
 
+    async def test_screen_picker_requires_confirmation_and_replies_with_one_pixel(self):
+        app = web.Application()
+        app["stop"] = asyncio.Event()
+        app[routes.PREVIEW_STATE] = routes.PreviewState()
+        app.add_routes(routes.routes)
+        path = "/api/admin/vision/pick-color"
+        with patch("dashhub.vision_picker.pick", return_value=(18, 54, 90)) as picker:
+            async with TestClient(TestServer(app)) as client:
+                self.assertEqual((await client.get(path)).status, 405)
+                self.assertEqual((await client.post(path, json={"confirmed": False})).status, 400)
+                picker.assert_not_called()
+                response = await client.post(path, json={"confirmed": True})
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.headers["Cache-Control"], "no-store")
+                self.assertEqual(await response.json(), {"rgb": [18, 54, 90]})
+                picker.assert_called_once()
+
     def test_numeric_and_text_conditions_and_ratio(self):
         self.assertTrue(studio.choice("  ROUND WON ", {"op": "contains", "value": "round"}))
         self.assertTrue(studio.choice(25, {"op": ">=", "value": 25}))

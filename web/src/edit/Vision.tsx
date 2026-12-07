@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "preact/hooks";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { api } from "../core/store";
@@ -8,6 +8,7 @@ import { VisionComparison, type VisionMode, type VisionRole, type VisionSource }
 const PACK = "/api/admin/vision/ocr";
 const CALIBRATE = "/api/admin/vision/calibrate";
 const PREVIEW = "/api/admin/vision/preview";
+const PICK_COLOR = "/api/admin/vision/pick-color";
 const REFERENCE = "/api/admin/vision/reference";
 const PROFILES = "/api/admin/vision/profiles";
 
@@ -277,6 +278,9 @@ function Calibration({ pack, plugin, onShowPack, editor }: {
   const [displayAspect, setDisplayAspect] = useState("");
   const [previewBusy, setPreviewBusy] = useState(false);
   const [previewError, setPreviewError] = useState("");
+  const [pickingPreview, setPickingPreview] = useState(false);
+  const [pickingScreen, setPickingScreen] = useState(false);
+  const [pickerError, setPickerError] = useState("");
   const [captureDelay, setCaptureDelay] = useState(false);
   const [queued, setQueued] = useState<"preview" | "measure" | null>(null);
   const captureTimer = useRef<number | null>(null);
@@ -299,9 +303,33 @@ function Calibration({ pack, plugin, onShowPack, editor }: {
   const [exportName, setExportName] = useState("");
   const [exportZones, setExportZones] = useState<{ monitor: number; aspect?: string; regions: Record<string, Record<string, unknown>> } | null>(null);
   const anchor = useRef<Point | null>(null);
+  const section = useRef<HTMLElement>(null);
+  const previewImage = useRef<HTMLImageElement>(null);
+  const screenPicker = useRef<AbortController | null>(null);
   useEffect(() => () => {
     if (captureTimer.current !== null) window.clearTimeout(captureTimer.current);
+    screenPicker.current?.abort();
+    screenPicker.current = null;
   }, []);
+  useEffect(() => { setPickingPreview(false); }, [preview, mode]);
+  useLayoutEffect(() => {
+    if (!pickingPreview && !pickingScreen) return;
+    const dialog = section.current?.closest("dialog");
+    const cancel = (event: Event) => {
+      event.preventDefault();
+      screenPicker.current?.abort();
+      setPickingPreview(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") cancel(event);
+    };
+    window.addEventListener("keydown", escape, true);
+    dialog?.addEventListener("cancel", cancel);
+    return () => {
+      window.removeEventListener("keydown", escape, true);
+      dialog?.removeEventListener("cancel", cancel);
+    };
+  }, [pickingPreview, pickingScreen]);
   const profileUrl = plugin ? PROFILES + "/" + encodeURIComponent(plugin) : "";
   const available = Array.from(new Set([...(profile?.available_aspects ?? []), aspect, displayAspect]
     .filter((value): value is string => !!value)));
@@ -472,6 +500,51 @@ function Calibration({ pack, plugin, onShowPack, editor }: {
   }
 
   const useColor = (value: RGB) => { setColor(hex(value)); setMode("color"); resetResult(); };
+  const canPickColor = !plugin && (wantsColor || mode === "sample");
+
+  function applyPickedColor(value: string) {
+    setColor(value);
+    if (mode === "sample") setMode("color");
+    resetResult();
+  }
+
+  function pickFromPreview(event: PointerEvent) {
+    const image = previewImage.current;
+    const context = document.createElement("canvas").getContext("2d");
+    if (!image?.naturalWidth || !context) return;
+    const rect = image.getBoundingClientRect();
+    const x = Math.min(image.naturalWidth - 1, Math.floor(bounded((event.clientX - rect.left) / rect.width) * image.naturalWidth));
+    const y = Math.min(image.naturalHeight - 1, Math.floor(bounded((event.clientY - rect.top) / rect.height) * image.naturalHeight));
+    context.canvas.width = context.canvas.height = 1;
+    context.drawImage(image, x, y, 1, 1, 0, 0, 1, 1);
+    const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+    applyPickedColor(hex([r, g, b]));
+    setPickingPreview(false);
+  }
+
+  async function pickFromScreen() {
+    if (screenPicker.current) return;
+    const controller = new AbortController();
+    screenPicker.current = controller;
+    setPickingPreview(false);
+    setPickingScreen(true);
+    setPickerError("");
+    try {
+      const value = await api<{ rgb: RGB | null }>("POST", PICK_COLOR, { confirmed: true }, controller.signal)
+        .then(({ rgb }) => rgb && hex(rgb));
+      if (!controller.signal.aborted && value) applyPickedColor(value);
+    } catch (error) {
+      if (!controller.signal.aborted && !(error instanceof DOMException && error.name === "AbortError")) {
+        setPickerError(failure(error, "vision.pick_failed"));
+      }
+    } finally {
+      if (screenPicker.current === controller) {
+        screenPicker.current = null;
+        setPickingScreen(false);
+      }
+    }
+  }
+
   const display = (value: number) => t("vision.percent", { value: percentFormat(value) });
   const regionName = exportName.trim();
   const aspectForExport = exportZones ? exportZones.aspect : displayAspect || undefined;
@@ -487,7 +560,7 @@ function Calibration({ pack, plugin, onShowPack, editor }: {
   const exportNameOk = !regionName || /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(regionName) && !exportNames.includes(regionName);
   const sampleColors = Array.isArray(reading?.value) ? reading.value : null;
   const valid = stateOk && (plugin ? !!declared && !aspectMismatch : modeOk);
-  const locked = referenceBusy || busy || previewBusy || profileBusy || queued !== null;
+  const locked = referenceBusy || busy || previewBusy || profileBusy || queued !== null || pickingScreen;
   const canAddExport = valid && !exportMismatch && exportNames.length < 8 && exportNameOk;
   const addExport = () => {
     if (!canAddExport) return;
@@ -517,7 +590,14 @@ function Calibration({ pack, plugin, onShowPack, editor }: {
   };
   const sourceReady = valid && zoneDefined && !!displayAspect && reading !== null && reading.value !== null && (!wantsOcr || ocrReady);
   return <>
-    <section class="vision-section" aria-labelledby={titleId}>
+    <section ref={section} class="vision-section" aria-labelledby={titleId}>
+      <aside class="vision-experimental" role="note">
+        <Icon name="alert" size={18} />
+        <div>
+          <strong>{t("vision.experimental_title")}</strong>
+          <p>{t("vision.experimental_hint")}</p>
+        </div>
+      </aside>
       <div class="vision-heading">
         <div>
           <h4 id={titleId}>{t(editor ? "vision.automation_step_region" : plugin ? "vision.profile_title" : "vision.calibration")}</h4>
@@ -556,6 +636,7 @@ function Calibration({ pack, plugin, onShowPack, editor }: {
         <span class="hint" role="status">{t(queued === "preview" ? "vision.preview_delayed" : "vision.measure_delayed")}</span>
         <button type="button" class="btn" onClick={cancelCapture}>{t("access.cancel")}</button>
       </div>}
+      {pickingScreen && <p class="hint" role="status">{t("vision.pick_screen_active")}</p>}
       <fieldset class="vision-fields" disabled={locked}>
         <div class="vision-grid">
           <label class="field"><span class="label">{t("vision.monitor")}</span>
@@ -585,20 +666,28 @@ function Calibration({ pack, plugin, onShowPack, editor }: {
         </div>
         <p class="hint">{t("vision.preview_privacy")}</p>
         {previewError && <p class="hint warn" role="alert">{previewError}</p>}
-        <div class={"vision-map" + (preview ? " with-preview" : "")} aria-hidden="true"
+        <div class={"vision-map" + (preview ? " with-preview" : "") + (pickingPreview ? " picking" : "")} aria-hidden="true"
           style={preview ? { aspectRatio: preview.width + " / " + preview.height, maxWidth: Math.min(520, 360 * preview.width / preview.height) + "px" } : undefined}
           onPointerDown={(e) => {
             if (locked || e.button !== 0 || !e.isPrimary) return;
+            if (pickingPreview) { pickFromPreview(e); return; }
             e.currentTarget.setPointerCapture(e.pointerId);
             anchor.current = locate(e, e.currentTarget);
           }}
           onPointerMove={(e) => { if (anchor.current && e.isPrimary) drag(locate(e, e.currentTarget)); }}
           onPointerUp={(e) => { if (anchor.current && e.isPrimary) { drag(locate(e, e.currentTarget)); anchor.current = null; } }}
           onLostPointerCapture={() => { anchor.current = null; }}>
-          {preview && <img class="vision-preview" src={preview.image} alt="" draggable={false} />}
+          {preview && <img ref={previewImage} class="vision-preview" src={preview.image} alt="" draggable={false} />}
           {validArea(area) && <span class="vision-selection" style={{ left: area[0] * 100 + "%", top: area[1] * 100 + "%", width: area[2] * 100 + "%", height: area[3] * 100 + "%" }} />}
         </div>
         <p class="hint">{t(preview ? "vision.preview_selection" : "vision.map_hint")}</p>
+        {canPickColor && <div class="vision-actions">
+          {preview && <button type="button" class="btn" aria-pressed={pickingPreview}
+            onClick={() => { setPickerError(""); setPickingPreview(!pickingPreview); }}>{t("vision.pick_preview")}</button>}
+          <button type="button" class="btn" onClick={() => void pickFromScreen()}>{t("vision.pick_screen")}</button>
+        </div>}
+        {pickingPreview && <p class="hint" role="status">{t("vision.pick_preview_active")}</p>}
+        {pickerError && <p class="hint warn" role="alert">{pickerError}</p>}
         <details class="vision-preset vision-adjust">
           <summary>{t("vision.adjust_region")}</summary>
           <div class="vision-grid vision-coordinates">

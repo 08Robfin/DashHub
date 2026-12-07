@@ -5066,6 +5066,18 @@ a.btn {
   border-radius: 12px;
 }
 
+.vision-experimental {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in oklab, var(--warn) 45%, var(--line));
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--warn) 10%, transparent);
+  color: var(--text);
+}
+.vision-experimental > svg { flex: none; color: var(--warn); }
+
 .vision-heading, .vision-actions {
   display: flex;
   flex-wrap: wrap;
@@ -5131,6 +5143,7 @@ a.btn {
   border-color: #fff;
   box-shadow: 0 0 0 1px #18202d, 0 0 0 100vmax #10152542;
 }
+.vision-map.picking .vision-selection { visibility: hidden; }
 
 .vision-workflow > summary {
   cursor: pointer;
