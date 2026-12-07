@@ -71,7 +71,33 @@ jobs:
           pnpm build
 
       - name: Bundled server (PyInstaller)
+        env:
+          DASHHUB_RELEASES_REPO: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
+          DASHHUB_OCR_PUBLIC_KEY: ${{ vars.DASHHUB_OCR_PUBLIC_KEY }}
         run: python packaging/build.py --skip-web
+
+      - name: Build and verify the optional native OCR pack
+        if: ${{ !inputs.replace_macos && vars.DASHHUB_OCR_PUBLIC_KEY != '' }}
+        shell: bash
+        env:
+          OCR_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          PYINSTALLER_COMPILE_BOOTLOADER: ${{ runner.os == 'Windows' && '1' || '' }}
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/ocr-venv"
+          worker_python="$RUNNER_TEMP/ocr-venv/bin/python"
+          if [ "$RUNNER_OS" = Windows ]; then worker_python="$RUNNER_TEMP/ocr-venv/Scripts/python.exe"; fi
+          "$worker_python" external-plugins/ocr/build.py install
+          "$worker_python" external-plugins/ocr/build.py build --tag "$OCR_TAG" --out "$RUNNER_TEMP/ocr-pack"
+      - name: Stage optional OCR assets
+        if: ${{ !inputs.replace_macos && vars.DASHHUB_OCR_PUBLIC_KEY != '' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: dashhub-ocr-pack-${{ matrix.os }}
+          path: ${{ runner.temp }}/ocr-pack/*
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
 
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -197,6 +223,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+
+      - name: Download all optional OCR packs
+        if: ${{ vars.DASHHUB_OCR_PUBLIC_KEY != '' }}
+        uses: actions/download-artifact@v5
+        with:
+          pattern: dashhub-ocr-pack-*
+          merge-multiple: true
+          path: ocr-packs
+
+      - name: Sign and attach optional OCR packs to the draft
+        if: ${{ vars.DASHHUB_OCR_PUBLIC_KEY != '' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+          RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
+          DASHHUB_OCR_PUBLIC_KEY: ${{ vars.DASHHUB_OCR_PUBLIC_KEY }}
+          DASHHUB_OCR_SIGNING_PRIVATE_KEY: ${{ secrets.DASHHUB_OCR_SIGNING_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version desktop/src-tauri/tauri.conf.json)
+          tag="v$version"
+          test "$(gh release view "$tag" -R "$RELEASES" --json isDraft --jq .isDraft)" = true
+          for target in windows-x64 linux-x64 macos-arm64 macos-x64; do
+            test -f "ocr-packs/dashhub-ocr-$target.json"
+            test -f "ocr-packs/dashhub-ocr-$target.zip"
+          done
+          python3 external-plugins/ocr/build.py sign --out ocr-packs
+          gh release upload "$tag" -R "$RELEASES" --clobber ocr-packs/dashhub-ocr-*
 
       - name: Updater file
         shell: bash

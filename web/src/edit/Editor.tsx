@@ -19,6 +19,7 @@ import {
 } from "./model";
 import { AccentPicker, Modal, Select, Switch, ThemeField, Track } from "./ui";
 import { Updates } from "./Updates";
+import { Vision } from "./Vision";
 import { ExtensionUpdates } from "./ExtensionUpdates";
 
 const HUB = { w: 1024, h: 600 };
@@ -284,6 +285,7 @@ const SETTINGS = [
   { id: "connection", icon: "wifi", label: "setup.connection" },
   { id: "access", icon: "lock", label: "access.access" },
   { id: "api", icon: "api", label: "automate.tab_apis" },
+  { id: "vision", icon: "monitor", label: "vision.title" },
   { id: "updates", icon: "download", label: "updates.title" },
   { id: "logs", icon: "terminal", label: "editor.app_logs" },
   { id: "macos", icon: "shield", label: "setup.mac_title" },
@@ -438,7 +440,7 @@ function SettingsBody() {
   const [mac, setMac] = useState(false);
   useEffect(() => { void api<{ macos: boolean }>("GET", "/api/admin/macos/permissions").then((v) => setMac(v.macos), () => {}); }, []);
   return (
-    <div class="ext">
+    <div class={"ext" + (tab === "vision" ? " vision-settings" : "")}>
       <div class="settings-side">
         <ul class="ext-list" role="tablist" aria-label={t("editor.settings")}>
           {SETTINGS.filter((s) => s.id !== "macos" || mac).map((s) => (
@@ -458,7 +460,7 @@ function SettingsBody() {
       </div>
       <div class="ext-detail" role="tabpanel">
         <h3 class="settings-title">{t(SETTINGS.find((s) => s.id === tab)!.label)}</h3>
-        {tab === "appearance" ? <Appearance /> : tab === "sounds" ? <Sounds /> : tab === "updates" ? <Updates /> : tab === "logs" ? <AppLogs /> : tab === "api" ? <ApiLimits /> : tab === "macos" ? <div class="fields"><p class="hint">{t("setup.mac_intro")}</p><button class="btn" type="button" onClick={() => { location.href = "/setup?step=macos"; }}>{t("setup.mac_review")}</button></div> : <Connection key={tab} part={tab} />}
+        {tab === "appearance" ? <Appearance /> : tab === "sounds" ? <Sounds /> : tab === "updates" ? <Updates /> : tab === "vision" ? <Vision /> : tab === "logs" ? <AppLogs /> : tab === "api" ? <ApiLimits /> : tab === "macos" ? <div class="fields"><p class="hint">{t("setup.mac_intro")}</p><button class="btn" type="button" onClick={() => { location.href = "/setup?step=macos"; }}>{t("setup.mac_review")}</button></div> : <Connection key={tab} part={tab} />}
       </div>
     </div>
   );

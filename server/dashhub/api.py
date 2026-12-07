@@ -87,6 +87,7 @@ class Plugin:
     credits = ()
     widgets = ()
     extends = ()
+    vision_zones = {}  # Optional named zones; the owner calibrates rectangles separately.
 
     def __init__(self, host, folder):
         self.host = host
@@ -123,6 +124,12 @@ class Plugin:
     async def play_sound(self, speaker, url):
         raise NotImplementedError
 
+
+    @functools.cached_property
+    def vision(self):
+        from .vision import PluginVision
+
+        return PluginVision(self)
 
     @property
     def http(self):
