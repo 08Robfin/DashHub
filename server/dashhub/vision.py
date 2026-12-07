@@ -109,6 +109,7 @@ class VisionService:
     def __init__(self):
         self._lock = asyncio.Lock()
         self._process = self._pipe = self._idle = None
+        self._lite_subprocess = None
         self._last = {}
         self._closed = False
         self._gates = {}
@@ -177,8 +178,9 @@ class VisionService:
     async def _expire(self):
         await asyncio.sleep(IDLE_SECONDS)
         async with self._lock:
-            await asyncio.to_thread(self._dispose)
             self._idle = None
+            await asyncio.to_thread(self._dispose)
+            await self._dispose_stdio("_lite_subprocess")
 
     def _cancel_idle(self):
         if self._idle is not None:
@@ -266,6 +268,23 @@ class VisionService:
         async with self._lock:
             self._assert_open(plugin)
             self._cancel_idle()
+            if sys.platform == "win32" and getattr(sys, "frozen", False):
+                try:
+                    async with asyncio.timeout(TIMEOUT):
+                        process = await self._start_stdio("_lite_subprocess", [sys.executable, "--vision-worker"])
+                        response = await self._request_stdio(process, monitor, specs)
+                except BaseException:
+                    await self._drain(asyncio.create_task(self._dispose_stdio("_lite_subprocess")))
+                    raise
+                finally:
+                    if self._lite_subprocess is not None:
+                        self._idle = asyncio.create_task(self._expire())
+                if isinstance(response.get("error"), str):
+                    raise RuntimeError(response["error"][:1024])
+                readings = response.get("result")
+                if not isinstance(readings, dict) or set(readings) != set(specs):
+                    raise ValueError("invalid Vision worker result")
+                return readings
             task = asyncio.create_task(asyncio.to_thread(self._exchange, (monitor, specs)))
             try:
                 return await asyncio.shield(task)
@@ -295,8 +314,14 @@ class VisionService:
             self._ocr = None
         from .vision_packs import ocr_command
         command = await asyncio.to_thread(ocr_command, data)
-        # When started by another frozen app, the pack must use its own Python and
-        # native libraries, not inherit the core's PyInstaller bootloader environment.
+        return await self._start_stdio("_ocr", command)
+
+    async def _start_stdio(self, attr, command):
+        process = getattr(self, attr)
+        if process is not None and process.returncode is None:
+            return process
+        # Start a fresh PyInstaller application, not a multiprocessing child.
+        # The OCR pack may also have a different Python/native runtime.
         env = os.environ.copy()
         env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
         if getattr(sys, "frozen", False) and sys.platform != "win32":
@@ -309,25 +334,31 @@ class VisionService:
         spawn = asyncio.create_task(asyncio.create_subprocess_exec(*command, env=env, limit=OCR_REPLY_LIMIT,
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=subprocess.DEVNULL, **options))
         try:
-            self._ocr = await asyncio.shield(spawn)
+            process = await asyncio.shield(spawn)
         except asyncio.CancelledError:
             await self._drain(spawn)
             if not spawn.cancelled() and spawn.exception() is None:
-                self._ocr = spawn.result()
+                setattr(self, attr, spawn.result())
             raise
-        return self._ocr
+        setattr(self, attr, process)
+        return process
 
-    async def _exchange_ocr(self, data, monitor, specs):
-        process = await self._start_ocr(data)
+    @staticmethod
+    async def _request_stdio(process, monitor, specs):
         request = json.dumps({"monitor": monitor, "regions": specs}, allow_nan=False, separators=(",", ":"))
         process.stdin.write(request.encode("utf-8") + b"\n")
         await process.stdin.drain()
         response = await process.stdout.readline()
         if not response or not response.endswith(b"\n"):
-            raise RuntimeError("OCR worker closed without a response")
+            raise RuntimeError("Vision worker closed without a response")
         payload = json.loads(response)
         if not isinstance(payload, dict):
-            raise ValueError("invalid OCR worker message")
+            raise ValueError("invalid Vision worker message")
+        return payload
+
+    async def _exchange_ocr(self, data, monitor, specs):
+        process = await self._start_ocr(data)
+        payload = await self._request_stdio(process, monitor, specs)
         if isinstance(payload.get("error"), str):
             return None, payload["error"][:1024]
         result = payload.get("result")
@@ -343,7 +374,11 @@ class VisionService:
         return result, None
 
     async def _dispose_ocr(self):
-        process, self._ocr = self._ocr, None
+        await self._dispose_stdio("_ocr")
+
+    async def _dispose_stdio(self, attr):
+        process = getattr(self, attr)
+        setattr(self, attr, None)
         if process is None:
             return
 
@@ -423,6 +458,7 @@ class VisionService:
         async with self._lock:
             self._cancel_idle()
             await asyncio.to_thread(self._dispose)
+            await self._dispose_stdio("_lite_subprocess")
         await self.stop_ocr()
         self._last.clear()
         self._signals.clear()

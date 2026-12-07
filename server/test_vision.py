@@ -31,6 +31,36 @@ for msg in sys.stdin:
 """
 
 
+class VisionStdioTests(unittest.IsolatedAsyncioTestCase):
+    async def test_real_child_reuses_channel_after_capture_error_and_stops_on_eof(self):
+        service = VisionService()
+        code = """
+from dashhub import vision_worker
+class Fixture:
+    def read(self, monitor, specs):
+        if monitor != 1:
+            raise ValueError("fixture capture failed")
+        return {key: {"value": True, "confidence": 1.0} for key in specs}
+    def close(self):
+        pass
+vision_worker.VisionWorker = Fixture
+vision_worker.run_stdio()
+"""
+        try:
+            process = await service._start_stdio("_lite_subprocess", [sys.executable, "-c", code])
+            async with asyncio.timeout(5):
+                failed = await service._request_stdio(process, 2, COLOR)
+                self.assertEqual(failed, {"error": "fixture capture failed"})
+                passed = await service._request_stdio(process, 1, COLOR)
+                self.assertEqual(passed, {"result": {"red": {"value": True, "confidence": 1.0}}})
+                process.stdin.close()
+                self.assertEqual(await process.wait(), 0)
+        finally:
+            await service.close()
+        self.assertIsNone(service._lite_subprocess)
+        self.assertEqual(process.returncode, 0)
+
+
 class VisionTests(unittest.TestCase):
     def test_regions(self):
         self.assertEqual(pixel_region((.5, .25, .25, .5), 1920, 1080), (960,270,1440,810))

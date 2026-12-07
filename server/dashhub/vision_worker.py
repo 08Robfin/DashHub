@@ -1,4 +1,5 @@
 """Small, capture-only process: Pillow/MSS handle pixels locally, without OCR libraries."""
+import json
 import math
 import sys
 from collections import OrderedDict
@@ -204,3 +205,26 @@ def run(pipe):
         if engine is not None:
             engine.close()
         pipe.close()
+
+
+def run_stdio():
+    """Private, length-bounded stdin/stdout channel for the frozen Windows sidecar."""
+    class Stdio:
+        def recv(self):
+            raw = sys.stdin.buffer.readline(64 * 1024 + 1)
+            if not raw:
+                raise EOFError
+            if len(raw) > 64 * 1024 or not raw.endswith(b"\n"):
+                raise ValueError("invalid Vision request length")
+            message = json.loads(raw)
+            return message["monitor"], message["regions"]
+
+        def send(self, message):
+            if "stage" not in message:
+                sys.stdout.buffer.write(json.dumps(message, allow_nan=False).encode("utf-8") + b"\n")
+                sys.stdout.buffer.flush()
+
+        def close(self):
+            pass
+
+    run(Stdio())
