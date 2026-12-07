@@ -6,6 +6,8 @@ an optional, signed test asset is installed into a temp directory after the lean
 """
 import argparse
 import asyncio
+import base64
+import io
 import json
 import os
 from pathlib import Path
@@ -39,7 +41,7 @@ class HUD(Plugin):
         while True:
             if self.config.get("vision_capture"):
                 try:
-                    state = await self.vision.read(self.config["regions"], hz=self.config.get("hz", 10))
+                    state = await self.vision.read(self.config["regions"], monitor=MONITOR, hz=self.config.get("hz", 10))
                     self.publish({k: v["value"] for k, v in state.items()})
                 except Exception as exc:
                     self.publish({"error": str(exc)})
@@ -175,11 +177,11 @@ def workers_of(pid):
     return workers
 
 
-async def run(exe, folder, hud, assets):
+async def run(exe, folder, hud, assets, monitor=1):
     for name in ("hudcolour", "hudocr"):
         ext = folder/"extensions"/name
         ext.mkdir(parents=True)
-        (ext/"plugin.py").write_text("ID = "+repr(name)+"\n"+PLUGIN, encoding="utf-8")
+        (ext/"plugin.py").write_text(f"ID = {name!r}\nMONITOR = {monitor}\n{PLUGIN}", encoding="utf-8")
         hud.icon.save(ext/"icon.png")
     write_json(folder/"settings.json", {"port": 8765, "pc_ip": "127.0.0.1", "hub_ip": "", "casts": [],
             "onboarded": True, "autostart": False, "language": "en", "opted": []})
@@ -202,10 +204,24 @@ async def run(exe, folder, hud, assets):
                 assert res.status == 200 and "<html" in (await res.text()).lower()
             assert not models.exists() and not workers_of(pid)
             print(f"Fresh startup to HTTP: {ready:.1f} ms; no models/children, /edit served", flush=True)
+            async with http.post(base+"/api/admin/vision/preview", json={"monitor": monitor}) as res:
+                assert res.status == 200, await res.text()
+                body = await res.json()
+                assert res.headers["Cache-Control"] == "no-store"
+                assert (body["width"], body["height"]) == hud.dims
+                header, encoded = body["image"].split(",", 1)
+                assert header == "data:image/jpeg;base64"
+                with Image.open(io.BytesIO(base64.b64decode(encoded, validate=True))) as preview:
+                    assert preview.format == "JPEG" and preview.width <= 960 and preview.height <= 600
+                    x, y, w, h = regions["red"]["region"]
+                    r, g, b = preview.getpixel((int((x + w/2)*preview.width), int((y + h/2)*preview.height)))
+                    assert r > 200 and g < 50 and b < 50, (r, g, b)
+            assert not models.exists() and not workers_of(pid)
+            print("Packaged Vision rendered the expected JPEG preview without an OCR pack", flush=True)
             # The packaged Vision worker has a 25 s pipe timeout. A shorter
             # SSE watchdog masks its actual initialization/capture error on a
             # slower runner. Probe it directly first with the known HUD region.
-            probe = {**regions["red"], "mode": "color", "monitor": 1}
+            probe = {**regions["red"], "mode": "color", "monitor": monitor}
             async with http.post(base+"/api/admin/vision/calibrate", json=probe,
                                  timeout=aiohttp.ClientTimeout(total=45)) as res:
                 message = await res.text()

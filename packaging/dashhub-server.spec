@@ -84,6 +84,12 @@ a = Analysis(
     excludes=["tkinter", "cryptography", *sorted(ocr_only)],
     noarchive=False,
 )
+preview_modules = {"mss", "PIL.JpegImagePlugin"}
+missing = preview_modules - {name for name, *_ in a.pure}
+if missing:
+    raise SystemExit(f"Vision preview dependencies missing from the bundle: {', '.join(sorted(missing))}. "
+                     "Install server/requirements.txt in the build environment.")
+
 # Detect accidental reintroduction through native library hooks or extension data.
 for entry, *_ in [*a.datas, *a.binaries, *a.pure]:
     normalized = entry.lower().replace("\\", "/")

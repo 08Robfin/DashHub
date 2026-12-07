@@ -195,9 +195,10 @@ def capture(executable, assets):
         y = hud.canvas.winfo_rooty() + 166
         try:
             with mss.MSS() as capture_tool:
-                display = capture_tool.monitors[1]
                 width, height = hud.dims
-                if display["left"] or display["top"] or (display["width"], display["height"]) != (width, height):
+                monitor = next((i for i, d in enumerate(capture_tool.monitors[1:], 1)
+                                if (d["left"], d["top"], d["width"], d["height"]) == (0, 0, width, height)), None)
+                if monitor is None:
                     report("SKIP real HUD capture: runner desktop coordinates do not match the test window.")
                     return
                 sample = capture_tool.grab({"left": x, "top": y, "width": 4, "height": 4}).rgb
@@ -210,14 +211,14 @@ def capture(executable, assets):
 
         with tempfile.TemporaryDirectory(prefix="dashhub-hud-ci-") as work:
             try:
-                asyncio.run(run([str(executable)], Path(work), hud, str(assets)))
+                asyncio.run(run([str(executable)], Path(work), hud, str(assets), monitor))
             except Exception:
                 log = Path(work) / "dashhub.log"
                 if log.is_file():
                     print("Synthetic native-capture server log:", flush=True)
                     print(log.read_text(encoding="utf-8", errors="replace")[-6000:], flush=True)
                 raise
-        report("PASS: live synthetic HUD: colors, templates, two extensions, OCR, automation, offline restart, worker idle/shutdown.")
+        report("PASS: live synthetic HUD: preview, colors, templates, two extensions, OCR, automation, offline restart, worker idle/shutdown.")
     finally:
         hud.root.destroy()
 

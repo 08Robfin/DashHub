@@ -1,6 +1,6 @@
 # Builds DashHub from the current repository (web, bundled server, installer), then installs it
 # with install-windows.ps1. To install the last build without rebuilding, run install-windows.ps1 alone.
-# Needs Python with server/requirements.txt and pyinstaller, Node with pnpm, and Rust (see docs\BUILD.md).
+# Needs Python, Node with pnpm, and Rust (see docs\BUILD.md).
 
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
@@ -14,9 +14,15 @@ function Invoke-Step($exe, [string[]]$arguments, $where) {
     } finally { Pop-Location }
 }
 
+Write-Host "Preparing the server build environment"
+$venv = Join-Path $repo "server\.venv"
+$python = Join-Path $venv "Scripts\python.exe"
+if (-not (Test-Path -LiteralPath $python)) {
+    Invoke-Step "python" @("-m", "venv", $venv) $repo
+}
+Invoke-Step $python @("-m", "pip", "install", "-r", "server\requirements.txt", "pyinstaller") $repo
+
 Write-Host "Building the web pages and the server"
-$venv = Join-Path $repo "server\.venv\Scripts\python.exe"
-$python = if (Test-Path $venv) { $venv } else { "python" }
 Invoke-Step $python @("packaging\build.py") $repo
 
 Write-Host "Building the installer"

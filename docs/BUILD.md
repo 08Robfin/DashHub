@@ -115,6 +115,6 @@ cd desktop && npx @tauri-apps/cli@2 build --bundles appimage
 
 ## Installing on your own PC from the repository
 
-`packaging/build-install-windows.ps1` builds the current repository (web, server, NSIS installer) and then runs `install-windows.ps1`. Run `install-windows.ps1` alone to reinstall the last build without rebuilding.
+`packaging/build-install-windows.ps1` prepares `server/.venv` with the server dependencies and PyInstaller, builds the current repository (web, server, NSIS installer), and then runs `install-windows.ps1`. Run `install-windows.ps1` alone to reinstall the last build without rebuilding.
 
 `packaging/install-windows.ps1` stops the old launch from the repository (the "DashHub" scheduled task), carries over the configuration from `data/` if the app has none yet, installs the latest built installer and starts the app. Run it in a normal Windows session (right click, Run with PowerShell). From a Microsoft Store app, Windows redirects AppData to that app's private storage, and the install would be invisible to the rest of the system.
