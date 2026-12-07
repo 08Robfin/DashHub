@@ -175,17 +175,13 @@ def _hash_file(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-# Successful hashes are reused only while each file's identity/size/timestamps stay the same.
-_verified = {}
-
-
 def _verify_tree(release, folder):
     try:
         _check_path(folder)
         payload = _small_file(folder / _META, _MAX_MANIFEST)
         signature = _small_file(folder / _SIG, 512)
         files = _manifest(release, payload, signature)["files"]
-        identities = {}
+        seen = set()
         for root, dirs, names in os.walk(folder):
             for d in dirs:
                 _check_path(Path(root) / d)
@@ -196,18 +192,12 @@ def _verify_tree(release, folder):
                     continue
                 if rel not in files:
                     raise PackError("damaged_installation")
-                s = _regular(path)
-                identities[rel] = (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
-        if identities.keys() != files.keys():
-            raise PackError("damaged_installation")
-        state = (hashlib.sha256(payload).digest(), identities)
-        if _verified.get(folder) != state:
-            for name, digest in files.items():
-                if _hash_file(folder / name) != digest:
+                _regular(path)
+                if _hash_file(path) != files[rel]:
                     raise PackError("damaged_installation")
-            if len(_verified) > 8:
-                _verified.clear()
-            _verified[folder] = state
+                seen.add(rel)
+        if seen != files.keys():
+            raise PackError("damaged_installation")
     except (OSError, PackError) as exc:
         raise OCRPackRequired() from exc
 
@@ -308,7 +298,6 @@ def _install_archive(archive, stage, target, doc, payload, signature):
             if backup.exists() or backup.is_symlink():
                 os.replace(backup, target)
             raise
-        _verified.pop(target, None)
     except (ValueError, zipfile.BadZipFile, NotImplementedError) as exc:
         raise PackError("invalid_archive") from exc
 
