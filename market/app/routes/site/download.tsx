@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { type Asset, dashhub } from "../../../server/dashhub";
 import { env } from "../../../server/env";
 import { Icon, type IconName } from "../../components/Icon";
-import { DISCORD, seo } from "../../seo";
+import { crumbs, DISCORD, seo, webPage } from "../../seo";
 import type { Route } from "./+types/download";
 
 type Os = "windows" | "mac" | "linux";
@@ -29,11 +29,20 @@ export async function loader() {
 
 export function meta({ loaderData: d }: Route.MetaArgs) {
 	if (!d) return [];
+	const title = "Download DashHub for Windows, macOS and Linux";
+	const description = `Get DashHub${d.version ? ` ${d.version}` : ""}, the free touch control deck for your PC. Installers for Windows, macOS on Apple silicon and Linux.`;
 	return seo({
-		title: "Download DashHub for Windows, macOS and Linux",
-		description: `Get DashHub${d.version ? ` ${d.version}` : ""}, the free touch control deck for your PC. Installers for Windows, macOS on Apple silicon and Linux.`,
+		title,
+		description,
 		origin: d.origin,
 		path: "/download",
+		jsonLd: [
+			webPage(d.origin, { name: title, description, path: "/download" }),
+			crumbs(d.origin, [
+				["DashHub", "/"],
+				["Download", "/download"],
+			]),
+		],
 	});
 }
 

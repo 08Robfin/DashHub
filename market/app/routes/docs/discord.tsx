@@ -1,9 +1,13 @@
 import { Link } from "react-router";
 import { env } from "../../../server/env";
-import { crumbs, seo } from "../../seo";
+import { DocPage } from "../../components/DocPage";
+import { article, crumbs, howTo, seo } from "../../seo";
 import type { Route } from "./+types/discord";
 
 const PORTAL = "https://discord.com/developers/applications";
+
+const TITLE = "Link Discord to DashHub, step by step";
+const DESCRIPTION = "Create the small Discord app DashHub needs to show your voice channel, mute your mic and read channels. Free, about two minutes, no code.";
 
 const STEPS = [
 	{ name: "Open the Discord developer portal", text: "Go to discord.com/developers/applications and sign in with your usual Discord account." },
@@ -19,13 +23,14 @@ export const loader = () => ({ origin: env.publicUrl });
 export function meta({ loaderData: data }: Route.MetaArgs) {
 	const origin = data?.origin ?? "";
 	return seo({
-		title: "Link Discord to DashHub, step by step",
-		description: "Create the small Discord app DashHub needs to show your voice channel, mute your mic and read channels. Free, about two minutes, no code.",
+		title: TITLE,
+		description: DESCRIPTION,
 		origin,
 		path: "/docs/discord",
 		type: "article",
 		jsonLd: [
-			{ "@context": "https://schema.org", "@type": "HowTo", name: "Link Discord to DashHub", totalTime: "PT2M", step: STEPS.map((s) => ({ "@type": "HowToStep", ...s })) },
+			article(origin, { title: TITLE, description: DESCRIPTION, path: "/docs/discord" }),
+			howTo("Link Discord to DashHub", STEPS, "PT2M"),
 			crumbs(origin, [
 				["DashHub", "/"],
 				["Docs", "/docs"],
@@ -37,18 +42,22 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
 
 export default function DiscordGuide() {
 	return (
-		<main id="main" className="page">
-			<p className="crumbs">
-				<Link to="/docs">Docs</Link> / Link Discord
-			</p>
-			<h1>Link Discord</h1>
-			<p className="lede">
-				Discord only lets apps you create yourself see your voice channel and control your mic. So you make a small app for DashHub. It's free, takes about two minutes and
-				needs no code.
-			</p>
-
-			<div className="split">
-				<article className="prose">
+		<DocPage
+			crumb="Link Discord"
+			title="Link Discord"
+			lede="Discord only lets apps you create yourself see your voice channel and control your mic. So you make a small app for DashHub. It's free, takes about two minutes and needs no code."
+			toc={[
+				["before", "Before you start"],
+				["steps", "The steps"],
+				["trouble", "If something goes wrong"],
+				["privacy", "What stays on your PC"],
+			]}
+			actions={
+				<a className="btn primary" href={PORTAL}>
+					Open the developer portal
+				</a>
+			}
+		>
 					<h2 id="before">Before you start</h2>
 					<ul>
 						<li>Open the Discord app on the PC that runs DashHub, and make sure you're signed in. The browser version of Discord won't do.</li>
@@ -120,23 +129,6 @@ export default function DiscordGuide() {
 						The Client ID, the secret and the access token Discord gives back are saved on your PC only. DashHub talks to the Discord app running on the same PC and
 						never sends them to this site.
 					</p>
-				</article>
-
-				<aside className="panel">
-					<h2>On this page</h2>
-					<nav className="toc" aria-label="On this page">
-						<a href="#before">Before you start</a>
-						<a href="#steps">The steps</a>
-						<a href="#trouble">If something goes wrong</a>
-						<a href="#privacy">What stays on your PC</a>
-					</nav>
-					<div className="actions" style={{ marginTop: 18 }}>
-						<a className="btn primary" href={PORTAL}>
-							Open the developer portal
-						</a>
-					</div>
-				</aside>
-			</div>
-		</main>
+		</DocPage>
 	);
 }

@@ -1,5 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { CATEGORIES, categoryName, getExtension, listCards, listReleases } from "./catalog";
+import { DISCOVERY_PATHS } from "../app/content/discover";
 import type { Dependency } from "../app/dependencies";
 import { db, packs, users } from "./db";
 import { env } from "./env";
@@ -20,7 +21,7 @@ const listPacks = () =>
 
 const text = (body: string, type = "text/plain") => new Response(body, { headers: { "content-type": `${type}; charset=utf-8`, "cache-control": "public, max-age=3600" } });
 
-const STATIC = ["/", "/extensions", "/profiles", "/download", "/docs", "/docs/faq", "/docs/discord", "/docs/api-requests", "/publishing", "/terms", "/privacy"];
+const STATIC = ["/", "/extensions", "/profiles", "/download", "/docs", "/docs/faq", "/docs/discord", "/docs/api-requests", "/publishing", "/terms", "/privacy", ...DISCOVERY_PATHS];
 
 export async function sitemap() {
 	const [{ items }, shared] = await Promise.all([listCards({ size: 5000, sort: "updated" }), listPacks()]);
@@ -81,6 +82,9 @@ export async function llms(full: boolean, type = "text/plain") {
 		`- [Extensions](${o}/extensions): every extension, searchable by app or feature`,
 		`- [Profiles](${o}/profiles): ready-made layouts people share, to import in DashHub`,
 		`- [FAQ](${o}/docs/faq): screens that work, antivirus warnings, privacy, and what each version (Windows, Linux, macOS) can do`,
+		`- [Google Nest Hub dashboard](${o}/guides/google-nest-hub-dashboard): cast DashHub to a Nest Hub from a PC, with no jailbreak or custom firmware`,
+		`- [DashHub vs Stream Deck](${o}/compare/stream-deck): a free control deck on a screen you own, compared with Elgato Stream Deck and Stream Deck Mobile`,
+		`- [DashHub vs Macro Deck](${o}/compare/macro-deck): Google Cast, Sonar, Discord and AI agent approvals, compared with Macro Deck`,
 		`- [Link Discord](${o}/docs/discord): create the Discord app DashHub needs, step by step`,
 		`- [API requests](${o}/docs/api-requests): call any web API from the PC and show its answer in widgets, with a path, fields or JavaScript`,
 		`- [Publishing guide](${o}/publishing): how to write and publish an extension (dashhub.json, git tags, review)`,

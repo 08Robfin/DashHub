@@ -9,7 +9,7 @@ export function LandingBody() {
 					<span>The screen on your desk,</span> <span>now a control deck for your PC.</span>
 				</h1>
 				<p className="lede rise">
-					DashHub turns a Nest Hub, a tablet or any screen with a browser into a touch panel for your stream, your music, Discord, your lights and your AI agents. You lay
+					DashHub turns a Google Nest Hub, a tablet or any screen with a browser into a touch panel for your stream, your music, Discord, your lights and your AI agents. You lay
 					out every page yourself, and everything stays on your own network.
 				</p>
 				<div className="actions rise">
@@ -360,6 +360,9 @@ export function LandingBody() {
 							<span>Tablet, phone, laptop, Raspberry Pi</span>
 						</li>
 					</ul>
+					<p className="fine">
+						<Link to="/guides/google-nest-hub-dashboard">Set up DashHub on a Google Nest Hub</Link>, or <Link to="/docs/faq#without-nest">use a screen you already own</Link>.
+					</p>
 				</div>
 				<div className="reveal">
 					<h2>It stays on your network.</h2>

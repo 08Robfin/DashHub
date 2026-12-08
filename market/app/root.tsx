@@ -216,6 +216,9 @@ function Footer() {
 					<h2>Help</h2>
 					<Link to="/docs">Docs</Link>
 					<Link to="/docs/faq">FAQ</Link>
+					<Link to="/guides/google-nest-hub-dashboard">Google Nest Hub setup</Link>
+					<Link to="/compare/stream-deck">Stream Deck comparison</Link>
+					<Link to="/compare/macro-deck">Macro Deck comparison</Link>
 					<a href={DISCORD}>Discord server</a>
 					<a href={REDDIT}>Reddit community</a>
 				</nav>

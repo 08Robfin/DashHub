@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { env } from "../../../server/env";
-import { seo } from "../../seo";
+import { crumbs, seo, webPage } from "../../seo";
 import type { Route } from "./+types/terms";
 
 export const UPDATED = "4 December 2026";
@@ -8,7 +8,22 @@ export const UPDATED = "4 December 2026";
 export const loader = () => ({ origin: env.publicUrl, operator: env.operator, contact: env.contactEmail });
 
 export function meta({ loaderData: data }: Route.MetaArgs) {
-	return seo({ title: "Terms of use", description: "The rules for using the DashHub website and its extension marketplace.", origin: data?.origin ?? "", path: "/terms" });
+	const origin = data?.origin ?? "";
+	const name = "Terms of use";
+	const description = "The rules for using the DashHub website and its extension marketplace.";
+	return seo({
+		title: name,
+		description,
+		origin,
+		path: "/terms",
+		jsonLd: [
+			webPage(origin, { name, description, path: "/terms" }),
+			crumbs(origin, [
+				["DashHub", "/"],
+				[name, "/terms"],
+			]),
+		],
+	});
 }
 
 export function Contact({ email }: { email: string }) {

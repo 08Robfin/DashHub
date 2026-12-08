@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { COMPARISONS, DISCOVERY_PATHS, NEST_GUIDE, findComparison } from "../app/content/discover.ts";
+
+test("discovery pages have distinct paths, titles and descriptions", () => {
+	const pages = [NEST_GUIDE, ...COMPARISONS];
+	assert.equal(new Set(DISCOVERY_PATHS).size, pages.length);
+	assert.equal(new Set(pages.map((page) => page.title)).size, pages.length);
+	assert.equal(new Set(pages.map((page) => page.description)).size, pages.length);
+	for (const { path } of pages) assert.match(path, /^\/(compare|guides)\/[a-z-]+$/);
+});
+
+test("comparison slugs are explicit and use existing local screenshots", () => {
+	assert.equal(findComparison("stream-deck")?.name, "Stream Deck");
+	assert.equal(findComparison("macro-deck")?.name, "Macro Deck");
+	assert.equal(findComparison("unknown"), undefined);
+	assert.equal(findComparison(undefined), undefined);
+	for (const comparison of COMPARISONS) {
+		assert.ok(readFileSync(new URL(`../public${comparison.image.src}`, import.meta.url)).length > 0);
+	}
+});
+
+test("comparisons are complete, sourced and free of banned punctuation", () => {
+	for (const c of COMPARISONS) {
+		assert.ok(c.rows.length >= 6, `${c.slug} rows`);
+		assert.ok(c.faq.length >= 4, `${c.slug} faq`);
+		assert.ok(c.sources.length >= 3, `${c.slug} sources`);
+		for (const { src } of c.scenes.map((s) => s.image)) assert.ok(readFileSync(new URL(`../public${src}`, import.meta.url)).length > 0);
+		const text = JSON.stringify(c);
+		assert.doesNotMatch(text, /[;—]/, `${c.slug} has a semicolon or em dash`);
+		for (const s of c.sources) assert.match(s.href, /^https:\/\//);
+	}
+});

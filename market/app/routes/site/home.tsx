@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { env } from "../../../server/env";
 import { LandingBody } from "../../components/LandingBody";
-import { seo } from "../../seo";
+import { org, seo } from "../../seo";
 import landingCss from "../../styles/landing.css?url";
 import type { Route } from "./+types/home";
 
@@ -12,13 +12,14 @@ export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: land
 export function meta({ loaderData: data }: Route.MetaArgs) {
 	const origin = data?.origin ?? "";
 	const description =
-		"DashHub turns a Nest Hub, a tablet or any browser into a touch panel for OBS, Twitch, Spotify, Discord, Home Assistant, your lights and your AI agents. Free and open source, for Windows, Linux and macOS.";
+		"Turn a Google Nest Hub, tablet or spare phone into a PC control deck for OBS, Discord and music. DashHub is free and open source for Windows, Linux and macOS.";
 	return seo({
-		title: "DashHub · Turn the screen on your desk into a control deck for your PC",
+		title: "DashHub | PC Control Deck for Google Nest Hub & Tablets",
 		description,
 		origin,
 		path: "/",
 		jsonLd: [
+			{ "@context": "https://schema.org", ...org(origin) },
 			{
 				"@context": "https://schema.org",
 				"@type": "SoftwareApplication",
