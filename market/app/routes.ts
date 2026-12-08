@@ -4,6 +4,8 @@ export default [
 	// Site
 	index("routes/site/home.tsx"),
 	route("download", "routes/site/download.tsx"),
+	route("guides/google-nest-hub-dashboard", "routes/site/nest-hub-dashboard.tsx"),
+	route("compare/:product", "routes/site/comparison.tsx"),
 
 	// Extensions
 	route("extensions", "routes/extensions/catalog.tsx"),

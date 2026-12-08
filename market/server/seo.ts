@@ -1,5 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { CATEGORIES, categoryName, getExtension, listCards, listReleases } from "./catalog";
+import { DISCOVERY_PATHS } from "../app/content/discover";
 import type { Dependency } from "../app/dependencies";
 import { db, packs, users } from "./db";
 import { env } from "./env";
@@ -20,7 +21,7 @@ const listPacks = () =>
 
 const text = (body: string, type = "text/plain") => new Response(body, { headers: { "content-type": `${type}; charset=utf-8`, "cache-control": "public, max-age=3600" } });
 
-const STATIC = ["/", "/extensions", "/profiles", "/download", "/docs", "/docs/faq", "/docs/discord", "/docs/api-requests", "/publishing", "/terms", "/privacy"];
+const STATIC = ["/", "/extensions", "/profiles", "/download", "/docs", "/docs/faq", "/docs/discord", "/docs/api-requests", "/publishing", "/terms", "/privacy", ...DISCOVERY_PATHS];
 
 export async function sitemap() {
 	const [{ items }, shared] = await Promise.all([listCards({ size: 5000, sort: "updated" }), listPacks()]);

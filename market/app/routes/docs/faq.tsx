@@ -42,7 +42,7 @@ const GROUPS: Group[] = [
 				id: "stream-deck",
 				q: "Do I need a Stream Deck?",
 				a: [
-					"No. DashHub runs on a screen you already own. You get keys and sliders like on a Stream Deck, plus widgets a row of buttons can't show, such as a music player with synced lyrics, your Discord voice channel or your agent sessions.",
+					"No. DashHub puts shortcut keys, sliders and live widgets on a screen you already own. See how it compares with [Stream Deck and Stream Deck Mobile](/compare/stream-deck) or [Macro Deck](/compare/macro-deck).",
 				],
 			},
 			{
@@ -81,6 +81,14 @@ const GROUPS: Group[] = [
 				],
 			},
 			{
+				id: "without-nest",
+				q: "Can I use DashHub without a Nest Hub?",
+				a: [
+					"Yes. Reuse an old phone or tablet, an iPad, a spare laptop, or a second monitor attached to your PC. You can [try the web editor](/demo/editor.html) without installing DashHub or pairing a screen.",
+					"For live controls, run DashHub on your PC. On a separate device on the same local network, open the address shown in DashHub, then allow that device in DashHub’s Access settings. For a second monitor on the same PC, open the panel in a browser and move the window over.",
+				],
+			},
+			{
 				id: "tablet",
 				q: "Does it work on an iPad, an iPhone or an Android tablet?",
 				a: [
@@ -106,8 +114,8 @@ const GROUPS: Group[] = [
 			},
 			{
 				id: "nest-install",
-				q: "Do I have to install anything on the Nest Hub?",
-				a: ["No, and you don't need developer mode. DashHub casts its page to the Nest Hub from your PC, the way any Cast app does."],
+				q: "Do I need a jailbreak or custom OS to use a Google Nest Hub as a dashboard?",
+				a: ["No. DashHub runs on your PC and sends its dashboard to the Nest Hub over Google Cast. You don’t install anything on the Hub or turn on developer mode. Follow the [Google Nest Hub dashboard guide](/guides/google-nest-hub-dashboard) to set it up."],
 			},
 			{
 				id: "view-only",
@@ -357,9 +365,9 @@ export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: faqC
 export function meta({ loaderData: data }: Route.MetaArgs) {
 	const origin = data?.origin ?? "";
 	return seo({
-		title: "DashHub FAQ · Screens, antivirus warnings, privacy and versions",
+		title: "DashHub FAQ | Nest Hub, Tablets, Setup & Compatibility",
 		description:
-			"Answers about DashHub: which screens work, how many at once, why antivirus engines flag the installer, what leaves your PC, and what the Windows, Linux and macOS versions can do.",
+			"Can you use DashHub without a Nest Hub? See how to set up a tablet, phone or spare monitor, which Cast displays work, and what DashHub needs from your PC.",
 		origin,
 		path: "/docs/faq",
 		jsonLd: [
