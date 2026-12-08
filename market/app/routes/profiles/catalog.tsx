@@ -3,7 +3,7 @@ import { Form, Link } from "react-router";
 import { db, packs, users } from "../../../server/db";
 import { env } from "../../../server/env";
 import { Icon } from "../../components/Icon";
-import { count, seo } from "../../seo";
+import { count, crumbs, itemList, seo } from "../../seo";
 import type { Route } from "./+types/catalog";
 
 const SORTS = { downloads: "Most downloaded", new: "Newest" } as const;
@@ -47,6 +47,19 @@ export function meta({ loaderData: d }: Route.MetaArgs) {
 		origin: d?.origin ?? "",
 		path: "/profiles",
 		noindex: !!d?.q,
+		jsonLd: d && [
+			{
+				"@context": "https://schema.org",
+				"@type": "CollectionPage",
+				name: "DashHub profiles shared by the community",
+				url: `${d.origin}/profiles`,
+				mainEntity: itemList(d.origin, d.rows.map((p) => [p.title, `/profiles/${p.slug}`])),
+			},
+			crumbs(d.origin, [
+				["DashHub", "/"],
+				["Profiles", "/profiles"],
+			]),
+		],
 	});
 }
 

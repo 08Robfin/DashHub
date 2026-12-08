@@ -20,3 +20,15 @@ test("comparison slugs are explicit and use existing local screenshots", () => {
 		assert.ok(readFileSync(new URL(`../public${comparison.image.src}`, import.meta.url)).length > 0);
 	}
 });
+
+test("comparisons are complete, sourced and free of banned punctuation", () => {
+	for (const c of COMPARISONS) {
+		assert.ok(c.rows.length >= 6, `${c.slug} rows`);
+		assert.ok(c.faq.length >= 4, `${c.slug} faq`);
+		assert.ok(c.sources.length >= 3, `${c.slug} sources`);
+		for (const { src } of c.scenes.map((s) => s.image)) assert.ok(readFileSync(new URL(`../public${src}`, import.meta.url)).length > 0);
+		const text = JSON.stringify(c);
+		assert.doesNotMatch(text, /[;—]/, `${c.slug} has a semicolon or em dash`);
+		for (const s of c.sources) assert.match(s.href, /^https:\/\//);
+	}
+});

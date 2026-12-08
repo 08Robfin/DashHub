@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { env } from "../../../server/env";
 import { LandingBody } from "../../components/LandingBody";
-import { seo } from "../../seo";
+import { org, seo } from "../../seo";
 import landingCss from "../../styles/landing.css?url";
 import type { Route } from "./+types/home";
 
@@ -19,6 +19,7 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
 		origin,
 		path: "/",
 		jsonLd: [
+			{ "@context": "https://schema.org", ...org(origin) },
 			{
 				"@context": "https://schema.org",
 				"@type": "SoftwareApplication",

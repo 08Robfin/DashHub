@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { env } from "../../../server/env";
-import { crumbs, seo } from "../../seo";
+import { DocPage } from "../../components/DocPage";
+import { article, crumbs, howTo, seo } from "../../seo";
 import type { Route } from "./+types/api-requests";
 
 const WEATHER = "https://api.open-meteo.com/v1/forecast?latitude=48.85&longitude=2.35&current=temperature_2m";
@@ -16,6 +17,10 @@ const RELEASES_JS = `return data.reverse().map((release) => ({
     .reduce((sum, a) => sum + a.download_count, 0),
 }));`;
 
+const TITLE = "Show any web API on your DashHub deck";
+const DESCRIPTION =
+	"Call a web API from your PC and show the answer on your deck, from the weather to site visitors or GitHub downloads. You don't need an extension, and JavaScript is optional.";
+
 const STEPS = [
 	{ name: "Open the API requests tab", text: "In the DashHub editor, click Automations and APIs in the top bar, then API requests on the left." },
 	{ name: "Create and name the request", text: "Click Create a request and rename it weather. Widgets will read it as api.weather." },
@@ -30,14 +35,14 @@ export const loader = () => ({ origin: env.publicUrl });
 export function meta({ loaderData: data }: Route.MetaArgs) {
 	const origin = data?.origin ?? "";
 	return seo({
-		title: "Show any web API on your DashHub deck",
-		description:
-			"Call a web API from your PC and show the answer on your deck, from the weather to site visitors or GitHub downloads. You don't need an extension, and JavaScript is optional.",
+		title: TITLE,
+		description: DESCRIPTION,
 		origin,
 		path: "/docs/api-requests",
 		type: "article",
 		jsonLd: [
-			{ "@context": "https://schema.org", "@type": "HowTo", name: "Show a web API on a DashHub page", totalTime: "PT5M", step: STEPS.map((s) => ({ "@type": "HowToStep", ...s })) },
+			article(origin, { title: TITLE, description: DESCRIPTION, path: "/docs/api-requests" }),
+			howTo("Show a web API on a DashHub page", STEPS, "PT5M"),
 			crumbs(origin, [
 				["DashHub", "/"],
 				["Docs", "/docs"],
@@ -49,18 +54,24 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
 
 export default function ApiGuide() {
 	return (
-		<main id="main" className="page">
-			<p className="crumbs">
-				<Link to="/docs">Docs</Link> / API requests
-			</p>
-			<h1>Show any web API on your deck</h1>
-			<p className="lede">
-				DashHub can call a web API from your PC and put the answer on a tile: the temperature outside, visitors on your site, downloads of a release. You don't need an
-				extension, and you only write code if you want to.
-			</p>
-
-			<div className="split">
-				<article className="prose">
+		<DocPage
+			crumb="API requests"
+			title="Show any web API on your deck"
+			lede="DashHub can call a web API from your PC and put the answer on a tile: the temperature outside, visitors on your site, downloads of a release. You don't need an extension, and you only write code if you want to."
+			toc={[
+				["how", "How it works"],
+				["first", "Your first request"],
+				["keep", "Choose what to keep"],
+				["widgets", "Show it on a page"],
+				["refresh", "When it refreshes"],
+				["send", "Send a request from a key"],
+				["address", "Keys, dates and variables"],
+				["examples", "Examples"],
+				["limits", "Limits"],
+				["privacy", "Keys and privacy"],
+				["trouble", "If something goes wrong"],
+			]}
+		>
 					<h2 id="how">How it works</h2>
 					<ol className="api-flow" aria-label="From the API to a tile">
 						<li>
@@ -525,25 +536,6 @@ export default function ApiGuide() {
 						Look at the other <Link to="/docs/faq">questions and answers</Link>, or <a href="https://github.com/alexistb2904/DashHub/issues">open an issue on GitHub</a>{" "}
 						with the address (without your key) and the error DashHub shows.
 					</p>
-				</article>
-
-				<aside className="panel">
-					<h2>On this page</h2>
-					<nav className="toc" aria-label="On this page">
-						<a href="#how">How it works</a>
-						<a href="#first">Your first request</a>
-						<a href="#keep">Choose what to keep</a>
-						<a href="#widgets">Show it on a page</a>
-						<a href="#refresh">When it refreshes</a>
-						<a href="#send">Send a request from a key</a>
-						<a href="#address">Keys, dates and variables</a>
-						<a href="#examples">Examples</a>
-						<a href="#limits">Limits</a>
-						<a href="#privacy">Keys and privacy</a>
-						<a href="#trouble">If something goes wrong</a>
-					</nav>
-				</aside>
-			</div>
-		</main>
+		</DocPage>
 	);
 }

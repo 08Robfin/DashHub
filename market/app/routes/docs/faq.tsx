@@ -1,8 +1,9 @@
-import { Fragment, useEffect } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router";
 import { env } from "../../../server/env";
 import { Icon } from "../../components/Icon";
-import { crumbs, seo } from "../../seo";
+import { Rich } from "../../components/Rich";
+import { crumbs, faqPage, plain, seo } from "../../seo";
 import faqCss from "../../styles/faq.css?url";
 import type { Route } from "./+types/faq";
 
@@ -333,31 +334,6 @@ const COMPARE: { feature: string; cells: [Cell, Cell, Cell] }[] = [
 	{ feature: "Updates itself", cells: [true, true, true] },
 ];
 
-const LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
-const plain = (text: string) => text.replace(LINK, "$1");
-
-function Rich({ text }: { text: string }) {
-	const parts = text.split(LINK);
-	return (
-		<>
-			{parts.map((part, i) => {
-				if (i % 3 === 0) return <Fragment key={i}>{part}</Fragment>;
-				if (i % 3 === 2) return null;
-				const href = parts[i + 1];
-				return href.startsWith("/") ? (
-					<Link key={i} to={href}>
-						{part}
-					</Link>
-				) : (
-					<a key={i} href={href}>
-						{part}
-					</a>
-				);
-			})}
-		</>
-	);
-}
-
 export const loader = () => ({ origin: env.publicUrl });
 
 export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: faqCss }];
@@ -371,15 +347,7 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
 		origin,
 		path: "/docs/faq",
 		jsonLd: [
-			{
-				"@context": "https://schema.org",
-				"@type": "FAQPage",
-				mainEntity: GROUPS.flatMap((g) => g.questions).map((item) => ({
-					"@type": "Question",
-					name: item.q,
-					acceptedAnswer: { "@type": "Answer", text: item.a.map(plain).join("\n\n") },
-				})),
-			},
+			faqPage(GROUPS.flatMap((g) => g.questions).map((item) => ({ q: item.q, a: item.a.map(plain).join("\n\n") }))),
 			crumbs(origin, [
 				["DashHub", "/"],
 				["Docs", "/docs"],
@@ -508,10 +476,10 @@ export default function Faq() {
 						<h2>Still stuck?</h2>
 						<p>Open an issue and describe what you see. Say which system and which screen you use, so the first reply can already help.</p>
 						<div className="actions">
-							<a className="button primary" href={`${REPO}/issues`}>
+							<a className="btn primary" href={`${REPO}/issues`}>
 								Open an issue on GitHub
 							</a>
-							<Link className="button" to="/download">
+							<Link className="btn" to="/download">
 								Download DashHub
 							</Link>
 						</div>

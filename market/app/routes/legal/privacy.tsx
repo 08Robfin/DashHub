@@ -1,17 +1,27 @@
 import { Link } from "react-router";
 import { env } from "../../../server/env";
-import { seo } from "../../seo";
+import { crumbs, seo, webPage } from "../../seo";
 import type { Route } from "./+types/privacy";
 import { Contact, UPDATED } from "./terms";
 
 export const loader = () => ({ origin: env.publicUrl, operator: env.operator, contact: env.contactEmail, analytics: !!(env.rybbitHost && env.rybbitSiteId) });
 
 export function meta({ loaderData: data }: Route.MetaArgs) {
+	const origin = data?.origin ?? "";
+	const name = "Privacy policy";
+	const description = "What the DashHub website stores about you, why, for how long, and how to download or delete it.";
 	return seo({
-		title: "Privacy policy",
-		description: "What the DashHub website stores about you, why, for how long, and how to download or delete it.",
-		origin: data?.origin ?? "",
+		title: name,
+		description,
+		origin,
 		path: "/privacy",
+		jsonLd: [
+			webPage(origin, { name, description, path: "/privacy" }),
+			crumbs(origin, [
+				["DashHub", "/"],
+				[name, "/privacy"],
+			]),
+		],
 	});
 }
 

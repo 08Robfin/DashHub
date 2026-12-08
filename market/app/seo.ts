@@ -2,7 +2,9 @@ import type { MetaDescriptor } from "react-router";
 
 export const SITE = "DashHub";
 export const DISCORD = "https://discord.gg/M5Wr5Np6JK";
-export { SUBREDDIT as REDDIT } from "../server/reddit";
+import { SUBREDDIT } from "../server/reddit";
+
+export const REDDIT = SUBREDDIT;
 
 type Seo = { title: string; description: string; origin: string; path: string; image?: string; noindex?: boolean; type?: string; jsonLd?: object | object[] };
 
@@ -47,6 +49,64 @@ export const crumbs = (origin: string, items: [string, string][]) => ({
 	"@context": "https://schema.org",
 	"@type": "BreadcrumbList",
 	itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: origin + path })),
+});
+
+const REPO = "https://github.com/alexistb2904/DashHub";
+const ctx = "https://schema.org";
+
+export const LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
+export const plain = (text: string) => text.replace(LINK, "$1");
+
+export const org = (origin: string) => ({
+	"@type": "Organization",
+	name: SITE,
+	url: `${origin}/`,
+	logo: `${origin}/logo.png`,
+	sameAs: [REPO, DISCORD, REDDIT],
+});
+
+export const article = (origin: string, { title, description, path, image }: { title: string; description: string; path: string; image?: string }) => ({
+	"@context": ctx,
+	"@type": "TechArticle",
+	headline: title,
+	description,
+	url: origin + path,
+	mainEntityOfPage: origin + path,
+	inLanguage: "en",
+	...(image && { image }),
+	author: org(origin),
+	publisher: org(origin),
+});
+
+export const howTo = (name: string, steps: { name: string; text: string }[], totalTime?: string) => ({
+	"@context": ctx,
+	"@type": "HowTo",
+	name,
+	...(totalTime && { totalTime }),
+	step: steps.map((s, position) => ({ "@type": "HowToStep", position: position + 1, ...s })),
+});
+
+export const faqPage = (items: { q: string; a: string }[]) => ({
+	"@context": ctx,
+	"@type": "FAQPage",
+	mainEntity: items.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+});
+
+export const webPage = (origin: string, { name, description, path, type = "WebPage" }: { name: string; description: string; path: string; type?: string }) => ({
+	"@context": ctx,
+	"@type": type,
+	name,
+	description,
+	url: origin + path,
+	inLanguage: "en",
+	isPartOf: { "@type": "WebSite", name: SITE, url: `${origin}/` },
+	publisher: org(origin),
+});
+
+export const itemList = (origin: string, items: [string, string][]) => ({
+	"@type": "ItemList",
+	numberOfItems: items.length,
+	itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, url: origin + path })),
 });
 
 export const date = (d: Date | string | null | undefined) =>

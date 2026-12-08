@@ -1,36 +1,36 @@
 import { Link } from "react-router";
 import { env } from "../../../server/env";
-import { crumbs, seo } from "../../seo";
+import { DocPage } from "../../components/DocPage";
+import { article, crumbs, howTo, seo } from "../../seo";
 import type { Route } from "./+types/publishing";
 
 export const loader = () => ({ origin: env.publicUrl });
 
+const TITLE = "Publish a DashHub extension";
+const DESCRIPTION =
+	"How to publish a DashHub extension: put the plugin in a public GitHub or GitLab repository, add dashhub.json, push a version tag, and submit it once for review.";
+
+const STEPS = [
+	{ name: "Put the plugin in a public repository", text: "The root of a public GitHub or GitLab repository is the plugin folder, with plugin.py at the top." },
+	{ name: "Add dashhub.json", text: 'Next to plugin.py, add {"id": "<plugin id>", "dashhub": "<oldest DashHub version it runs on>"}.' },
+	{ name: "Push a version tag", text: "Push a tag such as v1.0.0. Every tag that holds a valid dashhub.json becomes a version." },
+	{ name: "Submit it", text: "Sign in with GitHub or Discord, fill in the submission form, and wait for a moderator to publish it." },
+];
+
 export function meta({ loaderData: data }: Route.MetaArgs) {
+	const origin = data?.origin ?? "";
 	return seo({
-		title: "Publish a DashHub extension",
-		description:
-			"How to publish a DashHub extension: put the plugin in a public GitHub or GitLab repository, add dashhub.json, push a version tag, and submit it once for review.",
-		origin: data?.origin ?? "",
+		title: TITLE,
+		description: DESCRIPTION,
+		origin,
 		path: "/publishing",
 		type: "article",
 		jsonLd: [
-			{
-				"@context": "https://schema.org",
-				"@type": "HowTo",
-				name: "Publish a DashHub extension",
-				step: [
-					{
-						"@type": "HowToStep",
-						name: "Put the plugin in a public repository",
-						text: "The root of a public GitHub or GitLab repository is the plugin folder, with plugin.py at the top.",
-					},
-					{ "@type": "HowToStep", name: "Add dashhub.json", text: 'Next to plugin.py, add {"id": "<plugin id>", "dashhub": "<oldest DashHub version it runs on>"}.' },
-					{ "@type": "HowToStep", name: "Push a version tag", text: "Push a tag such as v1.0.0. Every tag that holds a valid dashhub.json becomes a version." },
-					{ "@type": "HowToStep", name: "Submit it", text: "Sign in with GitHub or Discord, fill in the submission form, and wait for a moderator to publish it." },
-				],
-			},
-			crumbs(data?.origin ?? "", [
+			article(origin, { title: TITLE, description: DESCRIPTION, path: "/publishing" }),
+			howTo(TITLE, STEPS),
+			crumbs(origin, [
 				["DashHub", "/"],
+				["Docs", "/docs"],
 				["Publish an extension", "/publishing"],
 			]),
 		],
@@ -39,15 +39,25 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
 
 export default function Publishing() {
 	return (
-		<main id="main" className="page">
-			<h1>Publish an extension</h1>
-			<p className="lede">
-				An extension is a folder with a Python file, and widgets if you want them. You keep the code in your own repository. This site reads its tags and lists each one as
-				a version people can install.
-			</p>
-
-			<div className="split">
-				<article className="prose">
+		<DocPage
+			crumb="Publish an extension"
+			title="Publish an extension"
+			lede="An extension is a folder with a Python file, and widgets if you want them. You keep the code in your own repository. This site reads its tags and lists each one as a version people can install."
+			toc={[
+				["write", "Write the plugin"],
+				["repository", "Put it in a public repository"],
+				["manifest", "Add dashhub.json"],
+				["tags", "Push a tag for each version"],
+				["submit", "Submit it once"],
+				["review", "What the review looks at"],
+				["install", "How people install it"],
+			]}
+			actions={
+				<Link className="btn primary" to="/submit">
+					Submit an extension
+				</Link>
+			}
+		>
 					<h2 id="write">1. Write the plugin</h2>
 					<p>
 						Start from the template in the DashHub repository and follow the{" "}
@@ -146,26 +156,6 @@ git push origin v1.0.0`}</code>
 					<p>
 						The DashHub app and other tools can read the catalog as JSON at <code>/api/v1/extensions</code> and <code>/api/v1/extensions/my_extension</code>.
 					</p>
-				</article>
-
-				<aside className="panel">
-					<h2>On this page</h2>
-					<nav className="toc" aria-label="On this page">
-						<a href="#write">Write the plugin</a>
-						<a href="#repository">Put it in a public repository</a>
-						<a href="#manifest">Add dashhub.json</a>
-						<a href="#tags">Push a tag for each version</a>
-						<a href="#submit">Submit it once</a>
-						<a href="#review">What the review looks at</a>
-						<a href="#install">How people install it</a>
-					</nav>
-					<div className="actions" style={{ marginTop: 18 }}>
-						<Link className="btn primary" to="/submit">
-							Submit an extension
-						</Link>
-					</div>
-				</aside>
-			</div>
-		</main>
+		</DocPage>
 	);
 }

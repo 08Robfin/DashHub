@@ -1,143 +1,105 @@
-.discover {
-	width: min(1120px, 100% - 2 * var(--pad));
-	margin-inline: auto;
-	padding-block: clamp(42px, 7vw, 104px);
-}
-
-.discover-head {
-	max-inline-size: 72ch;
-	padding-block-end: clamp(34px, 6vw, 66px);
-}
-
-.discover-back {
-	display: inline-flex;
-	align-items: center;
-	min-block-size: 44px;
-	margin-block-end: 14px;
-	color: var(--text-2);
-	font-size: 0.9rem;
-}
-
-.discover h1 {
-	font-size: clamp(2.5rem, 6vw, 4.65rem);
-	line-height: 1.03;
-	letter-spacing: -0.035em;
-}
-
-.discover-head > p {
-	max-inline-size: 63ch;
-	margin-block: 20px 24px;
-	font-size: clamp(1.05rem, 1.6vw, 1.3rem);
-}
-
-.discover-section {
-	padding-block: clamp(32px, 6vw, 62px);
-	border-block-start: 1px solid var(--line);
-}
-
-.discover-section h2 {
-	max-inline-size: 26ch;
-	font-size: clamp(1.7rem, 3.2vw, 2.7rem);
-	margin-block-end: 16px;
-}
-
-.discover-section p, .discover-section dd, .discover-steps {
-	max-inline-size: 70ch;
-}
-
-.discover-section a:not(.button) {
-	color: var(--accent-hi);
-}
-
-.discover :where(p, dd, li) a:hover, .discover-back:hover {
-	color: var(--on-accent);
-}
-
-.discover-example {
-	display: grid;
-	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-	align-items: center;
-	gap: clamp(24px, 5vw, 70px);
-}
-
-.discover-example figure, .discover-figure {
+.doc-figure {
 	margin: 0;
 }
 
-.discover-example img, .discover-figure img {
-	display: block;
+.doc-figure img {
 	width: 100%;
 	height: auto;
-	border-radius: 14px;
 	border: 1px solid var(--line);
 	background: var(--shell);
 }
 
-.discover-example figcaption, .discover-figure figcaption, .discover-source {
-	font-size: 0.875rem;
+.doc-figure figcaption,
+.vs-source {
+	margin-top: 10px;
+	font-size: 14px;
 	color: var(--text-2);
-	margin-block-start: 12px;
 }
 
-.discover-figure {
-	max-inline-size: 800px;
-	margin-block-end: clamp(32px, 6vw, 62px);
+.prose .vs-row {
+	margin-top: 20px;
+	padding-bottom: 20px;
+	border-bottom: 1px solid var(--line);
 }
 
-.discover-row {
-	padding-block: 16px 20px;
-	border-block-end: 1px solid var(--line);
+.prose .vs-row h3 {
+	margin-top: 0;
 }
 
-.discover-row h3 {
-	font-size: 1.18rem;
-	margin-block-end: 10px;
-}
-
-.discover-row dl {
+.vs-row dl {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 12px 32px;
+	gap: 12px;
+	margin: 12px 0 0;
 }
 
-.discover :is(dl, dd) {
+.vs-row dl > div {
+	padding: 12px 16px;
+	border-radius: 12px;
+	border: 1px solid var(--line);
+}
+
+.vs-row dl > div:first-child {
+	border-color: transparent;
+	background: var(--tile);
+}
+
+.vs-row dt {
+	margin-bottom: 4px;
+	font-weight: 600;
+	color: var(--text);
+}
+
+.vs-row dd {
 	margin: 0;
 }
 
-.discover dt {
-	font-weight: 600;
-	color: var(--on-accent);
-	margin-block-end: 4px;
-}
-
-.discover-row dl > div:first-child {
-	padding: 12px 16px;
-	border-radius: 12px;
-	background: var(--shell);
-}
-
-.discover-row dl > div + div {
-	padding: 12px 0;
-}
-
-.discover-answers > div + div, .discover-steps li + li {
-	margin-block-start: 18px;
-}
-
-.discover-steps {
-	margin-block-end: 0;
-	padding-inline-start: 1.5em;
-}
-
-.discover-end p + p {
-	margin-block-start: 8px;
-}
-
-@media (max-width: 650px) {
-	.discover-example, .discover-row dl {
+@media (max-width: 560px) {
+	.vs-row dl {
 		grid-template-columns: 1fr;
 	}
-	.discover-row dl > div + div {
-		padding: 4px 16px;
+}
+
+.prose .vs-scene h3 {
+	margin-top: 24px;
+}
+
+.vs-scene .doc-figure {
+	margin-top: 14px;
+}
+
+.vs-fit,
+.vs-map {
+	display: grid;
+	gap: 12px;
+	margin: 16px 0 0;
+}
+
+.vs-fit {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.vs-fit > div,
+.vs-map > div {
+	padding: 12px 16px;
+	border-radius: 12px;
+	background: var(--tile);
+}
+
+.vs-fit dt,
+.vs-map dt {
+	margin-bottom: 4px;
+	font-weight: 600;
+	color: var(--text);
+}
+
+.vs-fit dd,
+.vs-map dd {
+	margin: 0;
+}
+
+@media (max-width: 560px) {
+	.vs-fit {
+		grid-template-columns: 1fr;
 	}
 }
