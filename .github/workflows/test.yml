@@ -58,6 +58,7 @@ jobs:
       - name: Hub and editor in a browser
         run: |
           node --test web/tests/dynamicLyrics.test.mjs
+          node --test web/tests/search.test.mjs
           python web/test_ui.py
           python web/test_dynamic_lyrics.py
 

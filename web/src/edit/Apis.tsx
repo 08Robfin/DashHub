@@ -5,7 +5,7 @@ import { getSettings, saveSettings } from "../core/server";
 import { api, deck, say, state, type ApiSource } from "../core/store";
 import { ago, Empty } from "./Automations";
 import { mutate, uid } from "./model";
-import { Select, Switch } from "./ui";
+import { Select, Setting, Switch } from "./ui";
 
 type Answer = {
   ok: boolean; status?: number; ms?: number; size?: number; error?: string | null;
@@ -486,22 +486,21 @@ export function ApiLimits() {
     void save(value === null || value === def ? rest : { ...rest, [key]: value });
   };
   return (
-    <div class="fields api-limits">
-      <p class="hint">{t("editor.api_limits_hint")}</p>
+    <>
       {LIMITS.map(([key, def, lo, hi, u]) => { const unit = t(`editor.api_unit_${u}`); return (
-        <div class="field" key={key}>
-          <label class="label" for={`limit-${key}`}>{t(`editor.api_limit_${key}`)}</label>
+        <Setting key={key} for={`limit-${key}`} label={t(`editor.api_limit_${key}`)} hint={t(`editor.api_limit_${key}_help`, { value: `${def.toLocaleString(locale())} ${unit}` })}>
           <div class="row">
             <input id={`limit-${key}`} type="number" class="api-every" min={lo} max={hi} step="any" value={saved[key] ?? def}
               onChange={(e) => set(key, def, e.currentTarget.value === "" ? null : Math.min(Math.max(Number(e.currentTarget.value), lo), hi))} />
             <span class="api-unit">{unit}</span>
           </div>
-          <span class="hint">{t(`editor.api_limit_${key}_help`, { value: `${def.toLocaleString(locale())} ${unit}` })}</span>
-        </div>
+        </Setting>
       ); })}
+      <div class="row end">
       <button type="button" class="btn" disabled={!Object.keys(saved).length} onClick={() => void save({})}>
         <Icon name="refresh" size={14} />{t("editor.api_limits_reset")}
       </button>
-    </div>
+      </div>
+    </>
   );
 }

@@ -56,7 +56,7 @@ export function WebAddress({ view, detected, bare }: { view: SettingsView; detec
   );
 }
 
-export function AccessList({ settings, live, onSave }: { settings: Settings; live: AccessState; onSave: (patch: Partial<Settings>) => Promise<unknown> }) {
+export function AccessList({ settings, live, onSave, bare }: { settings: Settings; live: AccessState; onSave: (patch: Partial<Settings>) => Promise<unknown>; bare?: boolean }) {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [risky, setRisky] = useState(false);
@@ -82,7 +82,7 @@ export function AccessList({ settings, live, onSave }: { settings: Settings; liv
   return (
     <div class="access">
       <div class="access-list" role="list">
-        {settings.casts.map((c) => (
+        {!bare && settings.casts.map((c) => (
           <div class="access-row" role="listitem" key={c.ip}>
             <span class={`access-dot${live.connected.includes(c.ip) ? " on" : ""}`} />
             <span class="access-ip" title={c.name || undefined}>{c.ip}</span>
@@ -111,7 +111,7 @@ export function AccessList({ settings, live, onSave }: { settings: Settings; liv
             </div>
           );
         })}
-        {!clients.length && !settings.casts.length && <p class="hint access-empty">{t("access.no_device_allowed_yet")}</p>}
+        {!clients.length && (bare || !settings.casts.length) && <p class="hint access-empty">{t("access.no_device_allowed_yet")}</p>}
       </div>
 
       {asking.length > 0 && (
@@ -134,7 +134,7 @@ export function AccessList({ settings, live, onSave }: { settings: Settings; liv
       </form>
       <span class="hint">{t("access.view_the_device_sees_the_pages")}</span>
 
-      <div class="field">
+      <div class="field" id="set-others">
         <span class="label">{t("access.every_other_device_on_the_network")}</span>
         <div class="segmented" role="radiogroup" aria-label={t("access.every_other_device_on_the_network")}>
           {OTHERS.map((o) => (

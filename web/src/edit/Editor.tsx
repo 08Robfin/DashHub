@@ -3,23 +3,20 @@ import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
 import { allWidgets, BACKGROUND, SHOW_WHEN, TEXT_SIZE, widgetFor } from "../core/registry";
-import { actionMeta, api, deck, pageIndex, plugins, say, toast, type Deck as DeckConfig, type Field, type Page, type Widget } from "../core/store";
+import { actionMeta, api, deck, pageIndex, plugins, say, state, toast, type Deck as DeckConfig, type Field, type Page, type Widget } from "../core/store";
 import { isShown, place, tileStyle, useTheme } from "../deck/Deck";
-import { ApiLimits } from "./Apis";
 import { AutomationStudio } from "./Automations";
-import { Connection } from "./Connection";
 import { Gestures, States } from "./Logic";
 import { Extensions, QuickSettings } from "./Extensions";
 import { Fields } from "./Fields";
 import { Library } from "./Library";
 import { Profiles } from "./Profiles";
+import { Settings } from "./Settings";
 import {
   addPage, carried, currentPage, dialog, duplicateWidget, findWidget, fits, movePage, mutate, patchWidget,
   panels, removePage, removeWidget, saving, selected, showPanel, spotUnder,
 } from "./model";
 import { AccentPicker, Modal, Select, Switch, ThemeField, Track } from "./ui";
-import { Updates } from "./Updates";
-import { Vision } from "./Vision";
 import { ExtensionUpdates } from "./ExtensionUpdates";
 
 const HUB = { w: 1024, h: 600 };
@@ -278,194 +275,6 @@ function PagePanel({ page }: { page: Page }) {
 }
 
 
-const SETTINGS = [
-  { id: "general", icon: "settings", label: "editor.general" },
-  { id: "appearance", icon: "monitor", label: "editor.appearance" },
-  { id: "sounds", icon: "volume", label: "editor.sounds" },
-  { id: "connection", icon: "wifi", label: "setup.connection" },
-  { id: "access", icon: "lock", label: "access.access" },
-  { id: "api", icon: "api", label: "automate.tab_apis" },
-  { id: "vision", icon: "monitor", label: "vision.title" },
-  { id: "updates", icon: "download", label: "updates.title" },
-  { id: "logs", icon: "terminal", label: "editor.app_logs" },
-  { id: "macos", icon: "shield", label: "setup.mac_title" },
-] as const;
-
-function Appearance() {
-  const d = deck.value!;
-  const [confirm, setConfirm] = useState(false);
-  const [restoring, setRestoring] = useState(false);
-  async function restore() {
-    setRestoring(true);
-    try {
-      const restored = await api<{ deck: DeckConfig }>("POST", "/api/admin/deck/restore");
-      pageIndex.value = 0;
-      selected.value = null;
-      deck.value = restored.deck;
-      saving.value = "saved";
-      setConfirm(false);
-      say(t("editor.default_layout_restored"));
-    } catch (e) {
-      say((e as Error).message);
-    } finally {
-      setRestoring(false);
-    }
-  }
-  return (
-    <div class="fields">
-      <div class="field">
-        <span class="label">{t("editor.theme")}</span>
-        <ThemeField theme={d.theme} set={(next) => mutate((x) => (x.theme = next))} />
-      </div>
-      <div class="field">
-        <span class="label">{t("editor.accent_color")}</span>
-        <AccentPicker value={d.theme.accent} onChange={(c) => mutate((x) => (x.theme.accent = c))} />
-      </div>
-      <div class="field">
-        <label class="label" for="idle-s">{t("editor.dim_after_this_many_seconds_0")}</label>
-        <input id="idle-s" type="number" min={0} value={d.idle.seconds} onInput={(e) => mutate((x) => (x.idle.seconds = Math.max(0, Number(e.currentTarget.value) || 0)))} />
-      </div>
-      <div class="field">
-        <span class="label">{t("editor.brightness_when_dimmed_n", { n: Math.round(d.idle.level * 100) })}</span>
-        <Track label={t("editor.brightness_when_dimmed")} value={d.idle.level} min={0} max={0.8} step={0.05} onChange={(v) => mutate((x) => (x.idle.level = Math.round(v * 20) / 20))} />
-      </div>
-      <div class="field inline">
-        <span class="label">{t("editor.first_tap_only_wakes")}</span>
-        <Switch checked={Boolean(d.idle.wake_only)} label={t("editor.first_tap_only_wakes")} onChange={(on) => mutate((x) => (x.idle.wake_only = on))} />
-      </div>
-      <div class="field">
-        <span class="label">{t("editor.page_transition")}</span>
-        <Select label={t("editor.page_transition")} value={d.transition ?? "normal"}
-          options={(["normal", "fast", "none"] as const).map((v) => ({ value: v, label: t(`editor.page_transition_${v}`) }))}
-          onChange={(v) => mutate((x) => { if (v === "fast" || v === "none") x.transition = v; else delete x.transition; })} />
-        <span class="hint">{t("editor.page_transition_hint")}</span>
-      </div>
-      <section class="field" aria-label={t("editor.restore_default_layout")}>
-        <p class="hint">{t("editor.restore_default_layout_hint")}</p>
-        <div class="row">
-          {confirm ? (
-            <>
-              <button type="button" class="btn" disabled={restoring} onClick={() => setConfirm(false)}>{t("access.cancel")}</button>
-              <button type="button" class="btn danger" disabled={restoring || saving.value === "saving"} onClick={() => void restore()}>
-                {restoring ? t("editor.restoring_layout") : t("editor.confirm_restore_layout")}
-              </button>
-            </>
-          ) : (
-            <button type="button" class="btn" onClick={() => setConfirm(true)}>
-              <Icon name="refresh" size={16} />{t("editor.restore_default_layout")}
-            </button>
-          )}
-        </div>
-      </section>
-      <section class="field" aria-label={t("setup.run_setup_again")}>
-        <p class="hint">{t("setup.run_setup_again_hint")}</p>
-        <div class="row">
-          <button type="button" class="btn" disabled={restoring || saving.value === "saving"} onClick={() => { location.href = "/setup?step=apps"; }}>
-            <Icon name="star" size={16} />{t("setup.run_setup_again")}
-          </button>
-        </div>
-      </section>
-    </div>
-  );
-}
-
-const SOUND_EVENTS = [
-  ["notify", "editor.sound_for_notifications"], ["attention", "editor.sound_when_an_agent_needs_you"],
-  ["done", "editor.sound_when_an_agent_is_done"], ["error", "editor.sound_when_an_agent_hits_an_error"],
-] as const;
-
-function Sounds() {
-  const sounds = deck.value!.sounds ?? {};
-  const choices = (actionMeta.value.get("sound.play")?.fields.find((f) => f.key === "sound")?.choices ?? [])
-    .filter(([v]) => v !== "url").map(([value, label]) => ({ value, label }));
-  const set = (key: string, value: string) => mutate((x) => (x.sounds = { ...x.sounds, [key]: value }));
-  return (
-    <div class="fields">
-      <p class="hint">{t("editor.sounds_hint")}</p>
-      <Fields fields={[{ key: "where", label: t("editor.where_sounds_play"), kind: "remote", url: "/api/admin/speakers" }]}
-        values={{ where: sounds.where || "screens" }} onChange={(patch) => set("where", patch.where)} />
-      {SOUND_EVENTS.map(([key, label]) => {
-        const heard = sounds[key] || (key === "notify" ? "" : sounds.notify);
-        return (
-          <div class="field" key={key}>
-            <label class="label" for={`sound-${key}`}>{t(label)}</label>
-            <div class="row">
-              <Select id={`sound-${key}`} value={sounds[key] ?? ""} onChange={(v) => set(key, v)} options={[
-                ...(key === "notify" ? [] : [{ value: "", label: t("editor.same_as_notifications") }]),
-                { value: key === "notify" ? "" : "none", label: t("editor.no_sound") },
-                ...choices,
-              ]} />
-              <button type="button" class="mini" title={t("editor.listen")} aria-label={t("editor.listen")}
-                disabled={!heard || heard === "none"} onClick={() => void new Audio(`/sounds/${heard}.wav`).play().catch(() => {})}>
-                <Icon name="play" size={16} />
-              </button>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function AppLogs() {
-  const [content, setContent] = useState("");
-  const [busy, setBusy] = useState(true);
-  const [error, setError] = useState(false);
-  const refresh = async () => {
-    setBusy(true);
-    setError(false);
-    try {
-      setContent((await api<{ content: string }>("GET", "/api/admin/logs")).content);
-    } catch {
-      setError(true);
-    } finally {
-      setBusy(false);
-    }
-  };
-  useEffect(() => { void refresh(); }, []);
-  return (
-    <div class="fields">
-      <div class="row">
-        <button type="button" class="btn" disabled={busy} onClick={() => void refresh()}>{t("editor.app_logs_refresh")}</button>
-      </div>
-      {error && <p class="hint warn" role="alert">{t("editor.app_logs_failed")}</p>}
-      {content ? <pre class="app-logs" tabIndex={0} aria-label={t("editor.app_logs")}>{content}</pre>
-        : !busy && !error && <p class="hint" role="status">{t("editor.app_logs_empty")}</p>}
-    </div>
-  );
-}
-
-function SettingsBody() {
-  const [tab, setTab] = useState<(typeof SETTINGS)[number]["id"]>("general");
-  const [mac, setMac] = useState(false);
-  useEffect(() => { void api<{ macos: boolean }>("GET", "/api/admin/macos/permissions").then((v) => setMac(v.macos), () => {}); }, []);
-  return (
-    <div class={"ext" + (tab === "vision" ? " vision-settings" : "")}>
-      <div class="settings-side">
-        <ul class="ext-list" role="tablist" aria-label={t("editor.settings")}>
-          {SETTINGS.filter((s) => s.id !== "macos" || mac).map((s) => (
-            <li key={s.id}>
-              <button type="button" role="tab" aria-selected={tab === s.id} class={`ext-row${tab === s.id ? " on" : ""}`} onClick={() => setTab(s.id)}>
-                <Icon name={s.icon} size={18} />
-                <span class="ext-name">{t(s.label)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <a class="ext-row settings-help" href="https://discord.gg/M5Wr5Np6JK" target="_blank" rel="noreferrer">
-          <Icon name="discord" size={18} />
-          <span class="ext-name">{t("setup.help_on_discord")}</span>
-          <Icon name="external" size={14} />
-        </a>
-      </div>
-      <div class="ext-detail" role="tabpanel">
-        <h3 class="settings-title">{t(SETTINGS.find((s) => s.id === tab)!.label)}</h3>
-        {tab === "appearance" ? <Appearance /> : tab === "sounds" ? <Sounds /> : tab === "updates" ? <Updates /> : tab === "vision" ? <Vision /> : tab === "logs" ? <AppLogs /> : tab === "api" ? <ApiLimits /> : tab === "macos" ? <div class="fields"><p class="hint">{t("setup.mac_intro")}</p><button class="btn" type="button" onClick={() => { location.href = "/setup?step=macos"; }}>{t("setup.mac_review")}</button></div> : <Connection key={tab} part={tab} />}
-      </div>
-    </div>
-  );
-}
-
 export function Editor() {
   const d = deck.value;
   useTheme(d);
@@ -550,9 +359,7 @@ export function Editor() {
         <Extensions install={install} onClose={() => { dialog.value = null; setInstall(undefined); }} />
       )}
       {dialog.value === "profiles" && <Profiles onClose={() => (dialog.value = null)} />}
-      {dialog.value === "settings" && (
-        <Modal title={t("editor.settings")} wide onClose={() => (dialog.value = null)}><SettingsBody /></Modal>
-      )}
+      {dialog.value === "settings" && <Settings onClose={() => (dialog.value = null)} />}
       {!dialog.value && !install && <ExtensionUpdates />}
       <div class={`toast${toast.value ? " show" : ""}`} role="status">{toast.value}</div>
     </div>

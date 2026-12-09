@@ -33,6 +33,7 @@ const NAMES = {
   external: "external-link-line", store: "store-2-line", "wifi-off": "wifi-off-line", "file-zip": "file-zip-line",
   fullscreen: "fullscreen-line", "panel-left": "layout-left-line", "panel-right": "layout-right-line",
   "arrow-up": "arrow-up-line", "arrow-down": "arrow-down-line", "line-chart": "line-chart-line", "pie-chart": "pie-chart-line",
+  info: "information-line", devices: "device-line", help: "question-line", palette: "palette-line",
   funnel: "filter-3-line", calendar: "calendar-line", target: "focus-3-line", api: "code-s-slash-line", ranking: "bar-chart-horizontal-line",
 };
 

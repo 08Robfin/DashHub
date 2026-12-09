@@ -164,7 +164,7 @@
   "setup.no_answer": "Pas de réponse",
   "setup.typed_address": "Adresse saisie",
   "setup.show_it_on_n_screens": "Afficher sur les écrans ({n})",
-  "setup.each_screen_follows_the_pc_for_now": "Pour l'instant, chaque écran suit le PC. Plus tard, dans Réglages > Connexion, tu pourras donner à chacun son profil ou ses pages.",
+  "setup.each_screen_follows_the_pc_for_now": "Pour l'instant, chaque écran suit le PC. Plus tard, dans Réglages > Appareils, tu pourras donner à chacun son profil ou ses pages.",
   "setup.showing_on_n_screens": "Affiché sur {n} écrans",
   "setup.check_speed": "Vitesse de réaction",
   "setup.check_minimal": "Très économe",
