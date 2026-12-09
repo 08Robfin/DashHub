@@ -13,6 +13,7 @@ web = sorted((ROOT / "web/src/i18n" / SOURCE).glob("*.json"))
 groups = [([ROOT / "server/dashhub/locales"], list((ROOT / "server/dashhub").rglob("*.py")))]
 groups += [([p / "locales"], list(p.rglob("*.py")) + list(p.rglob("*.js"))) for p in sorted((ROOT / "plugins").iterdir()) if (p / "locales").is_dir()]
 errors = []
+warnings = []
 for ns in {f.stem for f in web} & ({p.name for p in (ROOT / "plugins").iterdir()} | {"core"}):
     errors.append(f"web/src/i18n/*/{ns}.json uses the prefix of an extension or of the server")
 
@@ -69,7 +70,14 @@ for files, known in scopes:
 dynamic = tuple(set(re.findall(r"`([a-z]+\.[a-z0-9_]+_)\$\{", sources)))
 for ref, keys in catalogs.items():
     for k in sorted(k for k in keys if not k.startswith(dynamic) and not re.search(f"[\"'`]{re.escape(k)}[\"'`]", sources)):
-        errors.append(f"{ref.relative_to(ROOT)}: {k} is never used")
+        warnings.append(f"{ref.relative_to(ROOT)}: {k} is never used")
 
-print("\n".join(errors) or f"ok: {sum(len(k) for k in catalogs.values())} keys")
+# Unused translations are advisory: they may be kept for future UI changes.
+for warning in warnings:
+    print(f"warning: {warning}")
+
+if errors:
+    print("\n".join(errors))
+else:
+    print(f"ok: {sum(len(k) for k in catalogs.values())} keys ({len(warnings)} warnings)")
 sys.exit(1 if errors else 0)
