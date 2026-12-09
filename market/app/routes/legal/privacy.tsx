@@ -74,6 +74,12 @@ export default function Privacy({ loaderData: d }: Route.ComponentProps) {
 				</p>
 				<h3>Downloads</h3>
 				<p>We count how many times each extension is downloaded. The counter is a number per extension, with nothing about who downloaded it.</p>
+				<h3>Suggestions from the app</h3>
+				<p>
+					When you send a suggestion from the DashHub app, the app sends us your message, its version, your system (Windows, macOS or Linux) and your language. We read
+					it in a private Discord channel. It carries no name and no account, so we can't answer it. Our server uses your IP address for a day to limit how many messages
+					one address can send, and doesn't keep it with the message. Legal basis: our legitimate interest in improving DashHub (article 6(1)(f)).
+				</p>
 				<h3>Server logs</h3>
 				<p>
 					Like any web server, ours and the hosting around it record technical logs (IP address, date, page, browser) to keep the site running and secure. They are kept
@@ -98,6 +104,9 @@ export default function Privacy({ loaderData: d }: Route.ComponentProps) {
 						<strong>GitHub and Discord</strong> handle the sign-in under their own privacy policies.
 					</li>
 					<li>
+						<strong>Discord</strong> also stores the suggestions you send from the app, in a private channel only we read.
+					</li>
+					<li>
 						<strong>Pictures</strong> in listings load from GitHub, GitLab, Imgur or Discord, and profile pictures from GitHub or Discord. Those services see your IP
 						address when your browser loads them. We ask browsers not to send them the page you were on.
 					</li>
@@ -120,6 +129,7 @@ export default function Privacy({ loaderData: d }: Route.ComponentProps) {
 					<li>Your account, extensions, likes and comments: until you delete them or your account.</li>
 					<li>Sessions: 30 days, or until you sign out.</li>
 					<li>Review messages: as long as the extension. The moderation log: as long as the site runs.</li>
+					<li>Suggestions from the app: as long as we keep the Discord channel they arrive in.</li>
 					<li>Server logs: 30 days at most.</li>
 					<li>Database backups, if any: deleted data disappears from them within 30 days.</li>
 				</ul>

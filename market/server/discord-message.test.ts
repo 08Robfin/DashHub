@@ -1,6 +1,21 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { changelogMessages, NOTIFY_ROLE, extensionMessage, fits, packMessage, releaseNotes, withButtons, withTextLinks } from "./discord-message.ts";
+import { changelogMessages, NOTIFY_ROLE, extensionMessage, feedbackMessage, fits, MAX_FEEDBACK, packMessage, parseFeedback, releaseNotes, withButtons, withTextLinks } from "./discord-message.ts";
+
+test("a suggestion from the app is checked and posted as inert text", () => {
+	assert.equal(parseFeedback(null), null);
+	assert.equal(parseFeedback({ text: "   " }), null);
+	assert.equal(parseFeedback({ text: 5 }), null);
+	assert.equal(parseFeedback({ text: "x".repeat(MAX_FEEDBACK + 1) }), null);
+	assert.deepEqual(parseFeedback({ text: " More widgets ", version: "0.3.4", os: "win32", lang: "fr" }), { text: "More widgets", version: "0.3.4", os: "Windows", lang: "fr" });
+	assert.deepEqual(parseFeedback({ text: "Hi", version: "@everyone", os: "constructor", lang: ["fr"] }), { text: "Hi", version: "?", os: "?", lang: "?" });
+	const feedback = parseFeedback({ text: "```\n@everyone [x](https://evil.example)", version: "0.3.4", os: "linux", lang: "en" })!;
+	const sent = withButtons(feedbackMessage(feedback));
+	const body = JSON.stringify(sent);
+	assert.ok(fits(sent));
+	assert.equal(body.split("```").length, 3);
+	assert.ok(body.includes("DashHub 0.3.4 · Linux · en"));
+});
 
 const SITE = "https://dashhub.example";
 const ext = {

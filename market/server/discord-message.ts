@@ -55,6 +55,29 @@ export function withTextLinks({ components, links }: Message) {
 
 const box = (children: Component[], accent = ACCENT): Component[] => [{ type: 17, accent_color: accent, components: children }];
 
+export type Feedback = { text: string; version: string; os: string; lang: string };
+
+export const MAX_FEEDBACK = 2000;
+const SYSTEMS = new Map([
+	["win32", "Windows"],
+	["linux", "Linux"],
+	["darwin", "macOS"],
+]);
+
+export function parseFeedback(body: unknown): Feedback | null {
+	const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+	const message = typeof b.text === "string" ? b.text.trim() : "";
+	if (!message || message.length > MAX_FEEDBACK) return null;
+	const short = (v: unknown, ok: RegExp) => (typeof v === "string" && ok.test(v) ? v : "?");
+	return { text: message, version: short(b.version, /^[\w.+-]{1,20}$/), os: SYSTEMS.get(String(b.os)) ?? "?", lang: short(b.lang, /^[a-zA-Z-]{2,10}$/) };
+}
+
+/** The suggestion sits in a code block, so nothing in it renders as a link, a mention or formatting. */
+export const feedbackMessage = (f: Feedback): Message => ({
+	components: box([text("### Suggestion\n```\n" + f.text.replace(/`{3}/g, "'''") + "\n```"), text(`-# DashHub ${f.version} · ${f.os} · ${f.lang}`)]),
+	links: [],
+});
+
 export type ExtensionInfo = {
 	slug: string;
 	title: string;
