@@ -19,7 +19,7 @@ export type ApiSource = {
   every?: number; open?: boolean; manual?: boolean; enabled?: boolean; whole?: boolean; mode?: "path" | "js"; script?: string; review?: boolean; todo?: string[];
 };
 export type Deck = {
-  theme: Theme; idle: { seconds: number; level: number; wake_only?: boolean }; checks?: "minimal" | "light" | "balanced" | "fast" | "custom"; checks_custom?: { automations?: number; system?: number; focus?: number }; transition?: "fast" | "none"; pages: Page[];
+  theme: Theme; idle: { seconds: number; level: number; wake_only?: boolean; sleep?: string[] }; checks?: "minimal" | "light" | "balanced" | "fast" | "custom"; checks_custom?: { automations?: number; system?: number; focus?: number }; transition?: "fast" | "none"; pages: Page[];
   profiles?: Profile[]; defaultProfile?: string; sequences?: Sequence[]; apis?: ApiSource[]; automations?: any[]; sounds?: Record<string, string>;
 };
 export type Field = { key: string; label: string; kind: string; default?: any; choices?: [any, string][]; help?: string; source?: string; url?: string; advanced?: boolean; quick?: boolean; multi?: boolean; custom?: boolean;
