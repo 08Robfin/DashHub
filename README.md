@@ -35,7 +35,7 @@ DashHub follows Claude Code, Codex, GitHub Copilot CLI, Gemini CLI, Cursor, Muse
 
 - Answer permission requests from the Hub: allow, deny, or allow for the rest of the session, without switching windows on the PC.
 - Answer Claude Code's multiple-choice questions and review its plans from the Hub. You can approve a plan, refuse it, or send back what should change.
-- Each session shows how much of its context window it has used. The usage tile shows Claude and Codex limits and when they reset, plus Gemini quotas when you turn on account reading. It warns you when a stored Codex reset expires within three days, and you can spend one from the usage sheet after a confirmation.
+- Each session shows how much of its context window it has used. The usage tile shows Claude and Codex limits and when they reset, plus Gemini quotas when you turn on account reading. It warns you when a stored Codex reset expires within three days, and you can spend one from the usage sheet after a confirmation. If you're on pace to hit a limit before it resets, the tile says how long is left.
 - Swipe a finished session away, or let it clear itself twelve hours after its last activity.
 - Each request shows how long it has left. Once one screen answers, the others can't answer again. A request that times out, or whose agent went away, goes back to the agent's own dialog: it is never allowed by default.
 
@@ -50,7 +50,7 @@ Tap a session to open its log. Every file the agent touches shows up with a live
 - **Discord:** see who's in your voice channel and who's talking, mute, deafen or leave, and read a text channel.
 - **Now playing:** cover art, controls and lyrics synced word by word when they're available. Works with Spotify and your browser. Once the Spotify extension is signed in, the same player gets like, shuffle and repeat buttons while Spotify is playing.
 - **Mixing:** SteelSeries Sonar channel volumes and mutes, Windows volume and Discord output, as faders or buttons.
-- **Your PC:** open and close apps, lock, sleep, turn the screen off, run commands, and watch CPU, RAM, GPU, disk and network load.
+- **Your PC:** open and close apps, lock, sleep, turn the screen off, run commands, and watch CPU, RAM, GPU, disk and network load. It also shows the graphics card's temperature and fan speed (NVIDIA on Windows and Linux, AMD on Linux) and the CPU temperature on Linux. Windows doesn't give the CPU temperature to apps without a driver, so DashHub doesn't show one there.
 - **Notifications:** Windows or Linux desktop notifications, with a short banner and a list you can filter by app.
 - **Batteries:** Bluetooth devices, Logitech G HUB, Xbox controllers and PS5 controllers.
 - **Weather:** current conditions and an hourly forecast.
@@ -132,6 +132,8 @@ DashHub was designed on a first-generation Nest Hub: a 1024 × 600 touch screen.
 
 A Nest Hub sometimes drops a cast after a while. DashHub notices and puts the page back by itself, waiting a little longer after each failure (up to two minutes). **Settings → Connection** shows where it's stuck: the device doesn't answer, the cast was refused, or the page shows but hasn't connected. When something's wrong it also shows a QR code of the page address, to open it in a browser instead. The QR code holds only the address: the device still has to be allowed in **Access**, and DashHub never opens access by itself. The Lenovo Smart Clock can't show cast web pages.
 
+When the PC sleeps or can't be reached, the screen switches to a dim clock. In **Settings → Appearance** you pick what goes with the time: the date, the weather and the next hours. While the PC is off, the screen gets the weather from Open-Meteo itself, so it stays current.
+
 ## Privacy and security
 
 - By default, only the PC itself and the Cast device you picked can connect. Every other device on the network is refused.
@@ -143,7 +145,7 @@ A Nest Hub sometimes drops a cast after a while. DashHub notices and puts the pa
 - The editor and anything that changes your setup answer only on `127.0.0.1`, whatever you allow.
 - A screen can only run the actions of widgets you set up. It can't send arbitrary commands.
 - The server checks the `Host` header and the origin of each request, so a web page open on your PC can't drive it.
-- Data leaves your PC only when an integration needs it: your city name goes to Open-Meteo for the weather, the track title and artist go to the lyrics sites (LRCLIB, Unison, lrc.red and lrcmux), and Discord runs its own sign-in. The Twitch, YouTube and Spotify extensions talk to those services with your own account, and only once you've signed in. The Streamlabs extension connects to sockets.streamlabs.com only if you give it a Socket API token. With no bridge address set, the Hue extension asks discovery.meethue.com where your bridge is. The Google Home extension sends the commands you give it to Google Assistant once you've signed in, and finds your Google speakers on the local network without any account.
+- Data leaves your PC only when an integration needs it: your city name goes to Open-Meteo for the weather, the track title and artist go to the lyrics sites (LRCLIB, Unison, lrc.red and lrcmux), and Discord runs its own sign-in. The Twitch, YouTube and Spotify extensions talk to those services with your own account, and only once you've signed in. The Streamlabs extension connects to sockets.streamlabs.com only if you give it a Socket API token. With no bridge address set, the Hue extension asks discovery.meethue.com where your bridge is. The Google Home extension sends the commands you give it to Google Assistant once you've signed in, and finds your Google speakers on the local network without any account. While the PC is off, the screen asks Open-Meteo for the weather itself, with your city's coordinates. After an update, the editor reads that version's release notes from GitHub. When you send a suggestion from that window, the DashHub site receives only your text, the app version, your system (Windows, macOS or Linux) and your language.
 
 The server uses about 50 MB of memory and less than 0.2% of the CPU. The compiled interface is under 20 KB compressed.
 
