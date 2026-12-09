@@ -65,8 +65,10 @@ async def events(req):
             see, commands = lens(settings, req.remote)
             if event is None or see == "none":
                 break
-            await resp.write(_sse(event, host.visible(data, see, commands) if event == "state" else _screen_deck(data, see) if event == "deck"
-                                  else host.notice(data, commands) if event == "notify" else data))
+            visible = (host.visible(data, see, commands) if event == "state" else _screen_deck(data, see) if event == "deck"
+                       else host.notice(data, commands) if event == "notify" else data)
+            if visible or event != "state":
+                await resp.write(_sse(event, visible))
     except (ConnectionResetError, asyncio.CancelledError):
         pass
     finally:
@@ -80,9 +82,15 @@ async def events(req):
 
 def _screen_deck(cfg, role):
     """A screen only needs the result of an API request: its headers and body may hold a key, so only the PC sees them."""
-    if role == "admin" or not cfg.get("apis"):
+    if role == "admin":
         return cfg
-    return {**cfg, "apis": [{k: src[k] for k in ("id", "name", "every", "open", "enabled") if k in src} for src in cfg["apis"]]}
+    out = dict(cfg)
+    if cfg.get("apis"):
+        out["apis"] = [{k: src[k] for k in ("id", "name", "every", "open", "enabled") if k in src} for src in cfg["apis"]]
+    from .profiles import activity_share
+
+    out["pages"] = [{**page, "widgets": [activity_share(w) for w in page["widgets"]]} for page in cfg.get("pages", [])]
+    return out
 
 
 @routes.get("/api/audio")
@@ -289,6 +297,12 @@ async def _close_streams(app):
 
 
 def _on_power(app, loop, event):
+    def notify_activity():
+        plugin = app["host"].plugins.get("activity")
+        if plugin and app["host"].enabled(plugin):
+            plugin.power_changed(event)
+
+    loop.call_soon_threadsafe(notify_activity)
     if event == "sleep":
         loop.call_soon_threadsafe(app["host"].publish, "power", {"state": "sleep"})
     else:

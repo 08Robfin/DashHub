@@ -170,6 +170,7 @@ class System(Plugin):
     async def start(self):
         self.launches = focus.LaunchWatch()
         self.front = {}
+        self.focus_listeners = {}
         self.gpu = None
         self.cards = {}
         self.sizes = vram_sizes()
@@ -199,7 +200,8 @@ class System(Plugin):
             if not loop.is_closed():
                 loop.call_soon_threadsafe(wake.set)
 
-        self.watcher = asyncio.create_task(focus.watch(woken))
+        self.focus_wake = wake
+        self.watcher = asyncio.create_task(focus.watch(woken, details=lambda: any(self.focus_listeners.values())))
         self.follower = asyncio.create_task(self._follow(wake))
 
     def _since(self, seconds):
@@ -296,13 +298,40 @@ class System(Plugin):
         for task in (self.follower, self.watcher):
             task.cancel()
 
+    def subscribe_focus(self, listener, *, details=False):
+        self.focus_listeners[listener] = details
+        self.focus_wake.set()
+
+        def unsubscribe():
+            self.focus_listeners.pop(listener, None)
+            self.focus_wake.set()
+
+        return unsubscribe
+
     async def _follow(self, wake):
         while True:
             profiles = self.host.deck.get("profiles") or []
             modes = {deck.profile_trigger(p) for p in profiles if p.get("apps")}
             modes |= {"fullscreen" for p in profiles if p.get("anyFullscreen")}
+            profiles_need = bool(self.host.clients and modes & {"foreground", "fullscreen"})
+            watchers = self.focus_listeners
+            details = True if any(v is True for v in watchers.values()) else "app" if any(watchers.values()) else False
+            if profiles_need or watchers:
+                wake.clear()
+                window = await focus.foreground(fullscreen=profiles_need and "fullscreen" in modes, details=details)
+            else:
+                window = None
+            if watchers:
+                now = time.time()
+                for listener in tuple(watchers):
+                    if listener not in self.focus_listeners:
+                        continue
+                    try:
+                        listener(window, now)
+                    except Exception:
+                        print("Could not deliver a foreground notification.", flush=True)
             if self.host.clients:
-                front = await focus.foreground(fullscreen="fullscreen" in modes) if modes & {"foreground", "fullscreen"} else None
+                front = window if profiles_need else None
                 found = {} if front is None else {"focus": front.app, **({} if front.fullscreen is None else {"fullscreen": front.fullscreen})}
                 if found != self.front:
                     self.front = found
@@ -310,7 +339,10 @@ class System(Plugin):
                     if current is not None:
                         self.host.set_state("system", {**{k: v for k, v in current.items() if k not in ("focus", "fullscreen")}, **found})
             try:
-                await asyncio.wait_for(wake.wait(), focus.poll_every(deck.checks(self.host.deck)["focus"]))
+                interval = focus.poll_every(deck.checks(self.host.deck)["focus"])
+                if watchers and not profiles_need:
+                    interval = max(interval, 2)
+                await asyncio.wait_for(wake.wait(), interval)
             except asyncio.TimeoutError:
                 pass
             wake.clear()

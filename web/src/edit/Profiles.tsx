@@ -257,11 +257,46 @@ function ImportPreview({ file, preview, onDone, onCancel }: { file: unknown; pre
   );
 }
 
+const ACTIVITY_STARTERS: Record<string, { icon: string; tiles: [string, number, number, number, number][] }> = {
+  general: { icon: "monitor", tiles: [
+    ["screen", 0, 0, 6, 2], ["current_activity", 6, 0, 6, 2], ["daily_goal", 12, 0, 4, 2],
+    ["categories", 0, 2, 8, 4], ["applications", 8, 2, 8, 4], ["timeline", 0, 6, 16, 4],
+  ] },
+  developer: { icon: "terminal", tiles: [
+    ["coding", 0, 0, 5, 2], ["current_project", 5, 0, 7, 2], ["ai_real", 12, 0, 4, 2],
+    ["coding_heatmap", 0, 2, 16, 3], ["projects", 0, 5, 8, 5], ["languages", 8, 5, 8, 5],
+  ] },
+  gaming: { icon: "gamepad", tiles: [
+    ["gaming", 0, 0, 5, 2], ["current_game", 5, 0, 7, 2], ["gaming_limit", 12, 0, 4, 2],
+    ["gaming_history", 0, 2, 16, 3], ["games", 0, 5, 8, 5], ["gaming_vs_work", 8, 5, 8, 5],
+  ] },
+};
+
+function addActivityProfile(key: string) {
+  const available = plugins.value.find((plugin) => plugin.id === "activity" && plugin.enabled);
+  const starter = ACTIVITY_STARTERS[key];
+  if (!available || !starter || !deck.value) return;
+  const name = t(`activity.profile_${key}`);
+  const page = { id: uid(), name, icon: starter.icon, cols: 8, rows: 5, requires: "activity", widgets: [] as Widget[] };
+  for (const [report, x, y, w, h] of starter.tiles) {
+    const item = available.presets.find((p) => p.widget.report === report);
+    if (!item) return;
+    page.widgets.push({ ...item.widget, type: item.widget.type, id: uid(), x, y, w, h });
+  }
+  const profile: Profile = { id: uid(), name, icon: starter.icon, pages: [page.id], apps: [], trigger: "manual" };
+  mutate((d) => {
+    d.pages.push(page);
+    d.profiles = [...(d.profiles ?? []), profile];
+  });
+  return profile.id;
+}
+
 export function Profiles({ onClose }: { onClose: () => void }) {
   const items = list();
   const [current, setCurrent] = useState<string | undefined>(items[0]?.id);
   const [incoming, setIncoming] = useState<{ file: unknown; preview: Preview } | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const activity = plugins.value.some((p) => p.id === "activity" && p.enabled);
   const selected = items.find((p) => p.id === current) ?? items[0];
   const replace = (p: Profile) => save(items.map((x) => (x.id === p.id ? p : x)));
   const add = () => {
@@ -302,6 +337,17 @@ export function Profiles({ onClose }: { onClose: () => void }) {
           <button type="button" class="btn dashed" onClick={add}><Icon name="plus" size={14} />{t("profiles.new_profile")}</button>
           <button type="button" class="btn" onClick={() => input.current?.click()}><Icon name="upload" size={14} />{t("profiles.import")}</button>
           <button type="button" class="btn ghost" onClick={() => void download().catch((e) => say(e.message))}><Icon name="download" size={14} />{t("profiles.export_every_page")}</button>
+          {activity && (
+            <select class="select-btn" aria-label={t("activity.profiles")} title={t("activity.profile_help")}
+              value="" onChange={(e) => {
+                const id = addActivityProfile(e.currentTarget.value);
+                e.currentTarget.value = "";
+                if (id) { setCurrent(id); setIncoming(null); }
+              }}>
+              <option value="">{t("activity.profiles")}</option>
+              {Object.keys(ACTIVITY_STARTERS).map((key) => <option key={key} value={key}>{t(`activity.profile_${key}`)}</option>)}
+            </select>
+          )}
           <input ref={input} type="file" accept=".json,application/json" hidden onChange={(e) => void read(e.currentTarget.files?.[0])} />
         </div>
         {incoming ? (

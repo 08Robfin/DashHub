@@ -613,8 +613,8 @@ export function Bar({ label, text, short, ratio, alert = 0.85 }: { label: string
   );
 }
 
-function Gauge({ w }: WidgetProps) {
-  const raw = Number(resolve(state.value, w.path ?? "") ?? 0);
+function Gauge({ w, data }: WidgetProps) {
+  const raw = Number(resolve(data ?? state.value, w.path ?? "") ?? 0);
   const max = Number(w.max) || 100;
   return (
     <div class="bars">

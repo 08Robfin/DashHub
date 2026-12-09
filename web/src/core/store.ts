@@ -25,7 +25,7 @@ export type Deck = {
 export type Field = { key: string; label: string; kind: string; default?: any; choices?: [any, string][]; help?: string; source?: string; url?: string; advanced?: boolean; quick?: boolean; multi?: boolean; custom?: boolean;
   choicesFrom?: (state: any, current: any[]) => [any, string][] };
 export type Meta = { id: string; label: string; fields: Field[]; icon?: string; active?: string; select?: boolean; value?: string; muted?: string; tap?: string; short?: string; hidden?: boolean };
-export type Preset = { label: string; icon: string; kind: "button" | "slider" | "widget"; widget: Record<string, any> };
+export type Preset = { label: string; icon: string; kind: "button" | "slider" | "widget"; collection?: string; widget: Record<string, any> };
 export type WidgetMeta = { type: string; label: string; icon: string; w: number; h: number; fields: Field[] };
 export type PluginInfo = {
   id: string; name: string; icon: string; description: string; category: string; builtin: boolean; version?: string | null; enabled: boolean; status: string | null;

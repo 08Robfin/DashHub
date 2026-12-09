@@ -4,6 +4,7 @@ import { Icon } from "../core/icons";
 import { restartAndOpen } from "../core/server";
 import { api, plugins, say, state, type PluginInfo } from "../core/store";
 import { AgentHooks } from "./AgentHooks";
+import { ActivityHistory } from "./ActivityHistory";
 import type { ExtensionUpdate } from "./ExtensionUpdates";
 import { Fields } from "./Fields";
 import { Market } from "./Market";
@@ -57,6 +58,7 @@ function UpdateCheck({ p }: { p: PluginInfo }) {
 function Detail({ p }: { p: PluginInfo }) {
   const [draft, setDraft] = useState<Record<string, any>>(p.config ?? {});
   const [dirty, setDirty] = useState(false);
+  const [history, setHistory] = useState(false);
   const { widgets, presets, actions, controls } = p.adds;
   const provides = [
     widgets && (widgets > 1 ? t("editor.n_widgets", { n: widgets }) : t("editor.n_widget", { n: widgets })),
@@ -93,6 +95,12 @@ function Detail({ p }: { p: PluginInfo }) {
         {provides.length ? <span class="chips">{provides.map((x) => <span key={x} class="chip static">{x}</span>)}</span>
           : <p class="hint">{t("editor.nothing_to_add_to_a_page")}</p>}
       </section>
+      {p.id === "activity" && p.enabled && <section>
+        <button type="button" class="btn" aria-expanded={history} onClick={() => setHistory(!history)}>
+          <Icon name="chart" size={16} />{t("activity.details")}
+        </button>
+        {history && <ActivityHistory />}
+      </section>}
       <section>
         <h4>{t("editor.settings")}</h4>
         {!(p.settings?.length) ? <p class="hint">{t("editor.this_extension_has_no_settings")}</p>

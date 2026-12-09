@@ -27,6 +27,7 @@ Subclass `Plugin` in `plugin.py`. Every subclass defined in that file is loaded 
 | `widgets` | `()` | Widgets drawn by `widget.js`. See [Widget declarations](#widget-declarations). |
 | `presets` | `()` | Ready-made library items, made with `button()`, `slider()` and `preset()`. |
 | `private_storage` | `False` | `True` stops other plugins from reading this plugin's keys with `storage.of()`. See [Storage](#storage). |
+| `private_state` | `False` | `True` keeps this plugin's published state out of remote screen events, including paired devices with control. If adding a separate route for aggregate data, authorize and redact it separately. |
 
 ### Methods to override
 

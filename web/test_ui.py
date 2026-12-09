@@ -325,3 +325,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+    # The native CI entry point also exercises the opt-in extension and all of its presets.
+    subprocess.run([sys.executable, str(ROOT / "web" / "test_activity.py")], check=True)

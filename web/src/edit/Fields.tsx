@@ -10,7 +10,13 @@ import { ActionList, States } from "./Logic";
 import { ColorPop, Modal, Select, Switch, Track, type Option } from "./ui";
 
 export function variableOptions(): Option[] {
-  return paths(state.value).map((path) => {
+  const keys = paths(state.value);
+  const current = state.value.activity?.app;
+  if (typeof current === "string" && current) {
+    const key = `activity.app_seconds.${encodeURIComponent(current).replaceAll(".", "%2E")}`;
+    if (!keys.includes(key)) keys.push(key);
+  }
+  return keys.map((path) => {
     const [top, ...rest] = path.split(".");
     const ext = plugins.value.find((p) => p.id === top);
     const group = ext?.name ?? top;
