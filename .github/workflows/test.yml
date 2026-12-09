@@ -52,6 +52,11 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
 
+      # The activity tests play a paired screen from 127.0.0.2, which macOS does not bring up by itself.
+      - name: Extra loopback addresses (macOS)
+        if: runner.os == 'macOS'
+        run: sudo ifconfig lo0 alias 127.0.0.2 up && sudo ifconfig lo0 alias 127.0.0.3 up
+
       - name: All server and extension regression tests
         run: python packaging/test_all.py
 
