@@ -254,7 +254,7 @@ class Host:
                 "credits": [{"name": name, "url": url} for name, url in p.credits],
                 "adds": {
                     "widgets": len(p.widgets),
-                    "presets": len(self._presets(p)),
+                    "presets": sum(not x.get("hidden") for x in self._presets(p)),
                     "actions": sum(not m.get("hidden") for m, _ in p.declared("action").values()),
                     "controls": len(p.declared("control")),
                 },

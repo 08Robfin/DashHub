@@ -91,12 +91,50 @@ class Privacy(unittest.TestCase):
         self.assertEqual(out["gaming"], 15)
         self.assertNotIn("private", str(out))
 
-    def test_remote_requires_pairing_and_explicit_opt_in(self):
-        req = SimpleNamespace(remote="192.168.1.21", app={"settings": {"casts": [], "clients": []}})
-        self.assertFalse(module.may_read_summary(req, "summary"))
-        req.app["settings"]["clients"] = [{"ip": req.remote, "can": "view"}]
-        self.assertFalse(module.may_read_summary(req, "local"))
-        self.assertTrue(module.may_read_summary(req, "summary"))
+    def test_paired_screens_see_widgets_by_default_and_strangers_never(self):
+        app = {"settings": {"casts": [], "clients": []}}
+        hub = _Req("192.168.1.21", app, "control")
+        self.assertIsNone(module.screen_access(hub, "screens"))
+        app["settings"]["casts"] = [{"ip": hub.remote}]
+        self.assertEqual(module.screen_access(hub, "screens"), "full")
+        self.assertEqual(module.screen_access(hub, "summary"), "summary")
+        self.assertIsNone(module.screen_access(hub, "local"))
+        self.assertIsNone(module.screen_access(hub, "unknown"))
+        self.assertEqual(module.screen_access(_Req("127.0.0.1", app, "admin"), "local"), "admin")
+        default = next(f["default"] for f in module.Activity.settings if f["key"] == "visibility")
+        self.assertEqual(default, "screens")
+
+    def test_deck_keeps_widget_filters_only_for_shared_screens(self):
+        from dashhub.profiles import activity_share
+
+        widget = {"type": "activity.summary", "report": "app_time", "app": "Firefox", "label": "Web"}
+        self.assertEqual(activity_share(widget, shared=True), widget)
+        hidden = activity_share(widget)
+        self.assertTrue(hidden["activityPrivate"])
+        self.assertNotIn("app", hidden)
+        self.assertNotIn("app", activity_share(widget, export=True, shared=True))
+
+
+class Catalog(unittest.TestCase):
+    def test_library_shows_a_short_list_and_every_report_stays_reachable(self):
+        from test_activity_pkg.catalog import PRESETS, REPORTS, WIDGETS
+
+        shown = [p["widget"]["report"] for p in PRESETS if not p.get("hidden")]
+        self.assertLessEqual(len(shown) + len(WIDGETS), 10)
+        self.assertFalse(any("collection" in p for p in PRESETS))
+        reports = {key for group in REPORTS.values() for key, _, _ in group}
+        self.assertEqual({p["widget"]["report"] for p in PRESETS}, reports)
+        choices = [c for w in WIDGETS for f in w["fields"] if f["key"] == "report" for c in f["choices"]]
+        self.assertEqual({c[0] for c in choices}, reports - {"timeline"})
+        self.assertTrue(all(c[2].startswith("activity.group_") for c in choices))
+
+
+class _Req(SimpleNamespace):
+    def __init__(self, remote, app, role):
+        super().__init__(remote=remote, app=app, role=role)
+
+    def __getitem__(self, key):
+        return getattr(self, key)
 
 
 if __name__ == "__main__":

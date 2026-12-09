@@ -185,7 +185,7 @@ function displayFor(w, report, data, preview) {
   if (!Component) return unavailable("unavailable", icon);
   const max = show === "gauge" ? goal / 60 : chronological ? LIMIT : Math.max(2, Math.min(20, Number(w.results) || 5));
   const compare = key === "trends";
-  const fmt = count.has(key) ? "full" : key === "ai_assistance" ? "percent" : "duration";
+  const fmt = count.has(key) ? "full" : key === "ai_assistance" ? "percent" : "minutes";
   const dataForChart = {
     value: show === "gauge" ? value / 60 : value,
     previous: data.previous?.[m], history: data.history,
@@ -228,7 +228,7 @@ function Timeline({ w }) {
         list.slice(0, 50).map((s, i) => h("li", { key: `${s.start}-${i}`, class: `activity-event${s.kind === "idle" ? " is-idle" : ""}` },
           h("time", { dateTime: new Date(s.start * 1000).toISOString() }, clockTime(s.start)),
           h("span", { title: s.app }, s.app || labelFor(s.kind)),
-          h("span", null, formatMetric(Math.max(0, s.end - s.start), "duration"))))));
+          h("span", null, formatMetric(Math.max(0, s.end - s.start), "minutes"))))));
   }
   return h(Box, { frame, result }, content);
 }
@@ -255,7 +255,7 @@ function Current({ w }) {
           src: `/p/activity/icon?app=${encodeURIComponent(data.icon_id)}`,
           onError: (event) => { event.currentTarget.hidden = true; } }),
         label),
-      h("span", { class: "activity-current-meta" }, formatMetric(seconds, "duration"),
+      h("span", { class: "activity-current-meta" }, formatMetric(seconds, "minutes"),
         data.category && h("span", null, labelFor(data.category))));
   }
   return h(Box, { frame, result }, content);

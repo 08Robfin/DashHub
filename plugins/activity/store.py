@@ -645,6 +645,16 @@ class ActivityStore:
                (("", "screen"), ("coding_", "coding"), ("gaming_", "gaming"))},
         }
 
+    async def labels(self, dimension, limit=300):
+        if dimension not in ("app", "category", "project", "language", "game"):
+            return []
+
+        def read(db):
+            return [row[0] for row in db.execute(
+                f"SELECT {dimension} FROM context WHERE coalesce({dimension}, '') != '' "
+                f"GROUP BY lower({dimension}) ORDER BY lower({dimension}) LIMIT ?", (limit,))]
+        return await self.storage.transaction(read)
+
     async def export(self, format="json"):
         def collect(db):
             return {"schema": 1, "sessions": [dict(row) for row in self._sessions(db, 0, 4_102_444_801)],

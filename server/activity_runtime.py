@@ -178,6 +178,12 @@ async def run():
                 assert raw not in exported and "fixturegame" in exported.lower(), exported[:350]
                 assert "compute.py -" not in [r[0] for r in sqlite3.connect(db_path).execute("SELECT file FROM activity_session")]
                 assert "kind" in (await req("/p/activity/export?format=csv"))
+                async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(local_addr=("127.0.0.2", 0))) as screen:
+                    shared = await req("/p/activity/metrics", client=screen)
+                    assert "applications" in shared and shared["current"]["app"], shared
+                    await req("/p/activity/export", expected=403, client=screen)
+                    await req("/p/activity/delete", "POST", json={"all": True}, expected=403, client=screen)
+                await req("/api/admin/plugin/activity", "PUT", json={"config": {"visibility": "local"}})
                 for ip in ("127.0.0.2", "127.0.0.3"):
                     async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(local_addr=(ip, 0))) as screen:
                         await req("/p/activity/metrics", expected=403, client=screen)
@@ -196,7 +202,7 @@ async def run():
                     assert "screen" in summary and "applications" not in summary and "current" not in summary
                     await req("/p/activity/metrics?app=fixturegame", expected=403, client=screen)
                     await req("/p/activity/export", expected=403, client=screen)
-                events.append("both paired roles denied identifying SSE/exports; opt-in anonymous aggregates only; exclusion verified")
+                events.append("paired screens see widget data by default, never exports; local and totals-only modes verified")
                 await stop(server)
                 server = await start(data)
                 persisted = await req("/p/activity/metrics")

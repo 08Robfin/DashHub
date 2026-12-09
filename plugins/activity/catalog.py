@@ -85,12 +85,14 @@ def tile_kind(style):
 
 
 def report_field(kind):
-    choices = [(key, f"activity.{key}") for reports in REPORTS.values() for key, style, _ in reports if tile_kind(style) == kind]
+    choices = [(key, f"activity.{key}", f"activity.group_{group}")
+               for group, reports in REPORTS.items() for key, style, _ in reports if tile_kind(style) == kind]
     return field("report", "activity.report", kind="select", default=choices[0][0], choices=choices)
 
 
 FILTERS = [
-    field(key, f"activity.filter_{key}", default="", advanced=True)
+    field(key, f"activity.filter_{key}", kind="remote", url=f"/p/activity/labels?dimension={key}", custom=True,
+          default="", advanced=True)
     for key in ("app", "category", "project", "language", "game")
 ]
 PERIOD = field("period", "activity.period", kind="select", default="",
@@ -113,11 +115,14 @@ WIDGETS = (
          fields=[*FILTERS, LABEL]),
 )
 
+# The three widgets above already cover screen time, the current app and the timeline.
+LIBRARY = {"applications", "categories", "history", "heatmap", "daily_goal", "coding", "gaming"}
 PRESETS = []
-for collection, reports in REPORTS.items():
+for reports in REPORTS.values():
     for key, style, icon in reports:
         w, h = SIZE[style]
         item = preset(f"activity.{key}", icon, tile_kind(style), w, h,
                       report=key, chart=style, reportPeriod=period(key), icon=icon, requires="activity")
-        item["collection"] = f"activity.collection_{collection}"
+        if key not in LIBRARY:
+            item["hidden"] = True
         PRESETS.append(item)

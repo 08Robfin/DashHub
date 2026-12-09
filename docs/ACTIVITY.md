@@ -4,9 +4,9 @@ Activity tracks what you use on the computer running DashHub. It ships with the 
 
 ## Set it up
 
-1. Turn on Activity. Leave **Standard** selected unless you only want app and game time.
-2. In the widget library, open **Activity · General**, **Developer**, or **Gaming**. Alternatively, open **Profiles** and add a starter there. Starters add a new profile and page; they don't change your existing layout.
-3. Open **Activity history** in the extension settings for a breakdown, export or deletion. Pick a period in the widget settings or history view. Trends compare calendar periods, not rolling windows; a current week or month is usually incomplete.
+1. Turn on Activity. There is nothing else to set up.
+2. In the widget library, open **Activity** and add a widget. It shows your data right away, on the PC and on the Nest Hub. To show something else, pick another report in the widget settings. Reports are grouped under General, Development and AI, and Gaming. You can also add a starter from **Profiles**. A starter adds a new profile and page and leaves your layout alone.
+3. The Activity page in **Extensions** shows your totals and top apps. Export and deletion are under **Export or erase history**. Pick a period in the widget settings or history view. Trends compare calendar periods, not rolling windows; a current week or month is usually incomplete.
 
 | Level | What's collected |
 |---|---|
@@ -26,7 +26,7 @@ Activity subscribes to the built-in Agents state and existing structured events.
 
 ## Widgets and automations
 
-The catalog contains 51 presets in three collections. Chart reports reuse DashHub's existing stat, line, bar, pie, ranking, heatmap, goal and gauge components. Activity adds a timeline and a current-activity tile. Widget previews in the editor explicitly label example data. Filters, applicable periods, goals and chart formats live in widget settings. The Activity history panel is part of the existing Extensions UI.
+The library shows ten Activity items. All 51 reports stay available from the **Report** setting of a widget. Chart reports reuse DashHub's existing stat, line, bar, pie, ranking, heatmap, goal and gauge components. Activity adds a timeline and a current-activity tile. Widget previews in the editor explicitly label example data. Filters, applicable periods, goals and chart formats live in widget settings. The Activity history panel is part of the existing Extensions UI.
 
 Automations use DashHub's **When a condition is true** and **When a value changes** controls; they don't start another tracker. The following variables are available in the editor:
 
@@ -44,7 +44,7 @@ The condition trigger fires on a false-to-true edge. A threshold reference refre
 
 No raw window titles, full paths, file contents, keystrokes, screenshots, prompts, commands or agent replies are saved. Native input probes read last input or controller changes, not keys being typed. Filters can exclude apps, projects and categories using names or local wildcard rules. Exclusions apply to future tracking; remove existing matches in the history view if needed. Project, app and filename labels can still be personal; treat exported history as private.
 
-History lives in the extension's private `storage/activity.db`. By default the TV or another paired or unpaired device gets **no history**. You can turn on anonymous totals for explicitly paired screens. They won't get names, individual timelines, filters, exports or deletion controls. Activity's automation state is PC-only. Neither profile exports nor ordinary screen layouts contain Activity history; saved Activity filters and custom labels are removed from shared profiles. Do not copy Activity values into shared variables or notifications if you want to keep those values private.
+History lives in the extension's private `storage/activity.db`. By default, the screens you paired (the Nest Hub, or a device you added in Access) see what their Activity widgets show. They never get exports or deletion controls. **What your screens see** can limit them to anonymous totals, or to nothing. A device you never added gets no history. Activity's automation state is PC-only. Neither profile exports nor ordinary screen layouts contain Activity history; saved Activity filters and custom labels are removed from shared profiles. Do not copy Activity values into shared variables or notifications if you want to keep those values private.
 
 The SQLite limit remains 10 MiB. Sessions are intervals, not a row per tick. The last confirmed point is checkpointed about every 30 seconds, so a sudden power loss can lose the latest portion but doesn't create an overnight session. Details normally retain 90 days. Daily rollups keep about 400 days when space permits; older history becomes monthly. Under pressure, the app may discard fine detail or old rollups rather than exceed the quota. Timeline and exact per-session or per-hour views need saved details. Archived agent session counts are interval counts; if a filtered historical overlap can't be reconstructed reliably it is unavailable. The package limits the database pages; SQLite's WAL is a separate transient file truncated during maintenance. Deleting history compacts the SQLite file and clears the WAL. It does not erase backups, previously downloaded exports or storage-device snapshots.
 

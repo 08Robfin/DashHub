@@ -13,7 +13,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
-from test_ui import ROOT, free_port
+from test_ui import ROOT, VERSION, free_port
+
+SCREEN = "127.0.0.2"
 
 
 def seed(data):
@@ -50,6 +52,36 @@ def seed(data):
         pool.submit(lambda: asyncio.run(write())).result()
 
 
+def _screen(base, path):
+    from http.client import HTTPConnection
+    from urllib.parse import urlsplit
+
+    url = urlsplit(base)
+    conn = HTTPConnection(url.hostname, url.port, timeout=5, source_address=(SCREEN, 0))
+    conn.request("GET", path, headers={"Accept": "text/event-stream"})
+    return conn, conn.getresponse()
+
+
+def as_screen(base, path):
+    conn, response = _screen(base, path)
+    try:
+        return response.status, response.read().decode()
+    finally:
+        conn.close()
+
+
+def screen_deck(base):
+    conn, response = _screen(base, "/api/events")
+    try:
+        assert response.status == 200
+        for _ in range(20):
+            if response.readline().startswith(b"event: deck"):
+                return json.loads(response.readline().decode().removeprefix("data: "))
+        raise AssertionError("The screen never received its deck.")
+    finally:
+        conn.close()
+
+
 def test_browser(browser, base, data, capture):
     page = browser.new_page(viewport={"width": 1366, "height": 850}, reduced_motion="reduce")
     page.set_default_timeout(8_000)
@@ -62,23 +94,32 @@ def test_browser(browser, base, data, capture):
     page.get_by_role("tab", name="Activity").click()
     assert not (data / "storage" / "activity.db").exists(), "opt-in extension opened its database before activation"
     page.get_by_role("button", name="Turn on", exact=True).click()
-    page.get_by_role("button", name="Activity history", exact=True).click()
-    page.get_by_role("region", name="Activity history").wait_for()
+    page.get_by_role("region", name="Your activity").wait_for()
+    page.get_by_text("To start, add a widget from the library", exact=False).wait_for()
+    settings = page.locator(".ext-detail .fields").first
+    assert settings.locator(":scope > .field").count() == 2, "only sharing and the daily goal stay visible"
     assert (data / "storage" / "activity.db").exists()
     seed(data)
-    detail = page.get_by_role("region", name="Activity history")
-    detail.get_by_role("combobox").select_option("week")
+    detail = page.get_by_role("region", name="Your activity")
+    detail.get_by_role("button", name="Period").click()
+    detail.get_by_role("option", name="This week").click()
     detail.get_by_text("Minecraft", exact=True).wait_for()
     if capture:
         detail.screenshot(path=capture / "activity-details.png")
     assert page.request.get(f"{base}/p/activity/metrics?period=day&game=Minecraft").json()["gaming"] > 0
+    apps = page.request.get(f"{base}/p/activity/labels?dimension=app").json()
+    assert apps[0]["value"] == "" and {"Minecraft", "Firefox", "Zed"} <= {o["value"] for o in apps}, apps
+    categories = page.request.get(f"{base}/p/activity/labels?dimension=category").json()
+    assert {"value": "gaming", "label": "Gaming"} in categories, categories
+    assert as_screen(base, "/p/activity/labels?dimension=app")[0] == 403
     csv = page.request.get(f"{base}/p/activity/export?format=csv")
     assert csv.ok and "Minecraft" in csv.text() and "attachment" in csv.headers["content-disposition"]
 
     page.keyboard.press("Escape")
-    assert page.get_by_role("button", name="Activity · Developer", exact=True).is_visible()
-    page.get_by_role("button", name="Activity · Developer", exact=True).click()
-    page.get_by_role("button", name="Coding Heatmap", exact=False).first.hover()
+    assert not page.get_by_role("button", name="Activity · Developer", exact=True).count()
+    page.locator(".lib-cats").get_by_role("button", name="Activity", exact=True).click()
+    assert page.locator(".lib-items .lib-row").count() == 10, "one Activity tab with a short list"
+    page.get_by_role("button", name="Coding Time", exact=False).first.hover()
     page.get_by_text("Example data", exact=True).first.wait_for()
     page.get_by_role("button", name="Profiles", exact=True).click()
     picker = page.get_by_role("combobox", name="Activity starter profiles", exact=True)
@@ -132,12 +173,7 @@ def test_browser(browser, base, data, capture):
 
     activity = page.request.get(f"{base}/api/manifest").json()
     catalog = next(p for p in activity["plugins"] if p["id"] == "activity")["presets"]
-    assert len(catalog) == 51
-    counts = {}
-    for preset in catalog:
-        group = preset.get("collection")
-        counts[group] = counts.get(group, 0) + 1
-    assert sorted(counts.values()) == [12, 18, 21]
+    assert len(catalog) == 51 and sum(not p.get("hidden") for p in catalog) == 7
     # Show all presets at their own default size across a full dashboard page.
     every = []
     col, y, tallest = 0, 0, 0
@@ -159,6 +195,12 @@ def test_browser(browser, base, data, capture):
                       "rows": (y + tallest + 1) // 2, "widgets": every}]
     no_error = page.request.put(f"{base}/api/admin/deck", data=deck)
     assert no_error.ok, no_error.text()
+    # The paired screen (the Nest Hub) gets the same data as the PC by default.
+    status, body = as_screen(base, "/p/activity/metrics?period=week&limit=5")
+    assert status == 200 and "Minecraft" in body and '"current"' in body, (status, body[:200])
+    assert as_screen(base, "/p/activity/export")[0] == 403
+    shared = next(w for p in screen_deck(base)["pages"] for w in p["widgets"] if w.get("report") == "app_time")
+    assert shared.get("app") == "Firefox" and not shared.get("activityPrivate"), shared
     page.wait_for_timeout(400)
     calls.clear()
     page.goto(f"{base}/")
@@ -174,13 +216,13 @@ def test_browser(browser, base, data, capture):
     page.goto(f"{base}/edit")
     page.locator("button[title=Extensions]").click()
     page.get_by_role("tab", name="Activity", exact=True).click()
-    page.get_by_role("button", name="Activity history", exact=True).click()
+    page.get_by_text("Export or erase history", exact=True).click()
     page.get_by_role("button", name="Delete all history", exact=True).click()
     page.get_by_role("button", name="Confirm", exact=True).click()
     page.get_by_text("Activity history deleted.", exact=True).wait_for()
     assert page.request.get(f"{base}/p/activity/metrics?period=week").json()["gaming"] == 0
     assert not errors, errors
-    print(f"Activity UI: 51 presets in three collections, three starter profiles, {active_calls} requests for 51 widgets, "
+    print(f"Activity UI: one library tab with 10 items, 51 reports, three starter profiles, {active_calls} requests for 51 widgets, "
           "dark/light at 1024×600/1280×800, local activation, export and deletion with test sessions.")
 
 
@@ -197,7 +239,8 @@ def main():
         (data / "plugins" / "activity.json").write_text(json.dumps({"daily_goal": 120, "weekly_goal": 600,
                                                                     "coding_goal": 45, "gaming_limit": 90}))
         (data / "settings.json").write_text(json.dumps({"port": port, "language": "en", "onboarded": True,
-                                                         "autostart": False, "opted": ["agents"],
+                                                         "autostart": False, "opted": ["agents"], "seen_version": VERSION,
+                                                         "clients": [{"ip": SCREEN, "can": "control"}],
                                                          "disabled": ["weather", "network"]}))
         base = f"http://127.0.0.1:{port}"
         home = data / "home"

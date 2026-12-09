@@ -34,9 +34,13 @@ export function format(n: number | null | undefined, how = "compact", unit = "")
   else if (how === "duration") {
     const s = Math.round(n), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
     text = h ? t("hub.n_h_m", { h, m }) : m ? t("hub.n_min_s", { m, s: s % 60 }) : t("hub.n_s", { s });
+  } else if (how === "minutes") {
+    const m = Math.floor(Math.round(n) / 60), h = Math.floor(m / 60);
+    text = h ? (m % 60 ? t("hub.n_h_m", { h, m: m % 60 }) : t("hub.n_h", { h })) : m || n <= 0 ? t("hub.n_min", { m }) : t("hub.under_a_minute");
   } else if (how === "full") text = n.toLocaleString(loc, { maximumFractionDigits: 2 });
   else text = n.toLocaleString(loc, { notation: "compact", maximumFractionDigits: Math.abs(n) < 1000 ? 2 : 1 });
-  return unit ? `${text} ${unit}` : text;
+  if (how === "duration" || how === "minutes") text = text.replace(/(\d) /g, "$1\u00a0");
+  return unit ? `${text}\u00a0${unit}` : text;
 }
 
 // 2026-12-05 reads as a short local date, anything else stays as it is.
@@ -84,9 +88,10 @@ function useFitText(text: string, minimum = 12) {
     const fit = () => {
       el.style.fontSize = "";
       const room = el.clientWidth;
-      if (el.scrollWidth > room) el.style.fontSize = `${Math.max(minimum, (parseFloat(getComputedStyle(el).fontSize) * room) / el.scrollWidth)}px`;
+      if (el.scrollWidth > room) el.style.fontSize = `${Math.max(minimum, (parseFloat(getComputedStyle(el).fontSize) * room * 0.97) / el.scrollWidth)}px`;
     };
     fit();
+    document.fonts?.ready.then(fit);
     const watch = new ResizeObserver(fit);
     watch.observe(el.parentElement);
     return () => watch.disconnect();
@@ -172,8 +177,8 @@ function LineChart({ w, data }: WidgetProps) {
 }
 
 function BarChart({ w, data }: WidgetProps) {
-  const rows = rowsOf(read(w.path, data), w.labelKey, w.valueKey).slice(-(Number(w.max) || 30));
   const [box, width] = useWidth();
+  const rows = rowsOf(read(w.path, data), w.labelKey, w.valueKey).slice(-Math.min(Number(w.max) || 30, width ? Math.max(1, Math.floor((width + 2) / 5)) : 99));
   if (!rows.length) return noData(w);
   // One label every few bars when they don't all fit, counted from the newest.
   const step = Math.ceil(rows.length / Math.max(1, Math.floor(width / 52)));
@@ -182,12 +187,12 @@ function BarChart({ w, data }: WidgetProps) {
   return (
     <div class="chart">
       <Head w={w} value={w.hideTotal ? undefined : format(total, w.format, w.unit)} />
-      <span class="chart-bars" ref={box} role="list" aria-label={w.label || w.path}>
+      <span class={`chart-bars${step === 1 ? " dense" : ""}`} ref={box} role="list" aria-label={w.label || w.path}>
         {rows.map((r, i) => (
           <span key={i} class="chart-col" role="listitem" aria-label={`${nice(r.label)}: ${format(r.value, w.format, w.unit)}`}>
             <span class="chart-col-value">{format(r.value, w.format)}</span>
             <span class="chart-col-bar" style={{ height: `${(Math.max(0, r.value) / max) * 100}%` }} />
-            <span class="chart-col-label">{(rows.length - 1 - i) % step ? " " : nice(r.label)}</span>
+            <span class="chart-col-label">{(rows.length - 1 - i) % step ? "\u00a0" : nice(r.label)}</span>
           </span>
         ))}
       </span>
@@ -274,6 +279,7 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 function Heatmap({ w, data }: WidgetProps) {
   const rows = rowsOf(read(w.path, data), w.labelKey || "day", w.valueKey);
   const byDay = new Map(rows.map((r) => [r.label.slice(0, 10), r.value]));
+  const [box, width] = useWidth();
   const weeks = Math.min(53, Math.max(4, Number(w.weeks) || 16));
   const today = typeof data?.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.today)
     ? new Date(`${data.today}T12:00:00`) : moveDays(new Date(), 0);
@@ -284,11 +290,12 @@ function Heatmap({ w, data }: WidgetProps) {
   });
   const max = Math.max(...cells.map((c) => c.value), 0);
   const total = cells.reduce((n, c) => n + c.value, 0);
+  const shown = width ? Math.min(weeks, Math.max(1, Math.floor((width + 3) / 9))) : weeks;
   return (
     <div class="heat">
       <Head w={w} value={format(total, w.format, w.unit)} />
-      <span class="heat-grid" style={{ "--weeks": weeks }} role="img" aria-label={t("hub.name_over_time", { name: w.label || w.path })}>
-        {cells.map((c) => (
+      <span class="heat-grid" ref={box} style={{ "--weeks": shown }} role="img" aria-label={t("hub.name_over_time", { name: w.label || w.path })}>
+        {cells.slice((weeks - shown) * 7).map((c) => (
           <span key={c.day} class={`heat-cell${c.future ? " future" : ""}`} title={`${nice(c.day)}: ${format(c.value, w.format, w.unit)}`}
             style={{ "--v": max ? Math.ceil((c.value / max) * 4) / 4 : 0 }} />
         ))}

@@ -276,5 +276,8 @@
   "hub.format_full": "Full (12,345)",
   "hub.format_percent": "Percentage",
   "hub.format_duration": "Duration in seconds",
-  "hub.api_request_failed": "The API request failed"
+  "hub.api_request_failed": "The API request failed",
+  "hub.n_h": "{h} h",
+  "hub.n_min": "{m} min",
+  "hub.under_a_minute": "< 1 min"
 }

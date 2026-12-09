@@ -9,16 +9,16 @@ import { addPreset, carried, currentPage, newWidget, spotUnder, type Spot } from
 const units = (n: number) => (n / 2).toLocaleString(locale());
 
 type Base = Record<string, any> & { type: string; w: number; h: number };
-type Item = { collection?: string; key: string; label: string; icon: string; hint: string; base: Base; from: string };
+type Item = { key: string; label: string; icon: string; hint: string; base: Base; from: string };
 type Category = { id: string; name: string; icon: string; items: Item[]; mixed?: boolean };
 
 function itemsOf(p: PluginInfo, from: string): Item[] {
   return [
     ...p.widgets.map((m) => ({ key: m.type, label: m.label, icon: m.icon, hint: t("editor.widget_w_h", { w: units(m.w), h: units(m.h) }), base: newWidget(m.type)!, from })),
-    ...(p.presets ?? []).map((x) => ({
+    ...(p.presets ?? []).filter((x) => !x.hidden).map((x) => ({
       key: `${p.id}:${x.kind}:${x.label}`, label: x.label, icon: x.icon,
       hint: x.kind === "slider" ? t("editor.slider") : x.kind === "widget" ? t("editor.widget") : t("editor.button"),
-      base: x.widget as Base, from, collection: x.collection,
+      base: x.widget as Base, from,
     })),
   ];
 }
@@ -37,23 +37,11 @@ function useCategories(): Category[] {
     };
     const groups = new Map<string, PluginInfo[]>();
     for (const p of plugins.value) if (p.enabled) groups.set(p.category, [...(groups.get(p.category) ?? []), p]);
-    const rest = [...groups].flatMap(([id, members]) => {
+    const rest = [...groups].map(([id, members]) => {
       const head = members.find((p) => p.id === id) ?? members[0];
       // The PC's own actions share the "windows" id on every OS, macOS included where that extension doesn't exist.
       const [name, icon] = id === "windows" ? [t("editor.computer"), "monitor"] : [head.name, head.icon];
-      const all = members.flatMap((p) => itemsOf(p, name));
-      const extra = new Map<string, Item[]>();
-      for (const i of all) if (i.collection) {
-        const title = t(i.collection);
-        const collection = extra.get(i.collection);
-        const item = { ...i, from: title };
-        if (collection) collection.push(item);
-        else extra.set(i.collection, [item]);
-      }
-      return [
-        { id, name, icon, items: all.filter((i) => !i.collection) },
-        ...[...extra].map(([key, items]) => ({ id: key, name: t(key), icon, items })),
-      ];
+      return { id, name, icon, items: members.flatMap((p) => itemsOf(p, name)) };
     }).filter((c) => c.items.length);
     return [core, ...rest];
   }, [plugins.value, lang.value]);

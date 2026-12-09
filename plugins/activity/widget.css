@@ -53,22 +53,20 @@
 }
 
 .activity-current-meta {
-  display: flex;
-  gap: 6px;
   overflow: hidden;
   color: var(--text-2);
   font-size: clamp(11px, min(14cqh, 8cqw), 16px);
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.activity-current-meta > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.activity-current-meta > span::before {
+  margin-inline: 6px;
+  content: "·";
 }
 
-.activity-current-meta > span::before {
-  margin-inline-end: 6px;
-  content: "·";
+.activity-timeline > .value-head {
+  flex: none;
 }
 
 .activity-timeline > ol {
@@ -141,11 +139,6 @@
   font-size: clamp(12px, min(27cqh, 10cqw), 32px);
 }
 
-.activity-box .pie-total {
-  font-size: clamp(10px, min(8cqh, 11cqw), 20px);
-  white-space: nowrap;
-}
-
 @container (max-width: 170px) {
   .activity-box > :is(.stat, .goal, .ranks, .pie, .chart, .heat) {
     padding-inline: 8px;
@@ -169,15 +162,8 @@
     max-width: none;
   }
 
-  .activity-box .goal-pct {
-    font-size: clamp(8px, 12cqw, 12px);
-  }
-
   .activity-box .goal-of {
-    font-size: clamp(8px, 12cqw, 11px);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 10px;
   }
 
   .activity-box .pie-body {
@@ -187,10 +173,6 @@
 
   .activity-box .pie-dial {
     width: min(85%, 112px);
-  }
-
-  .activity-box .pie-total {
-    font-size: clamp(9px, 8cqw, 13px);
   }
 }
 
@@ -204,6 +186,14 @@
     display: none;
   }
 
+  .activity-event > span:last-child {
+    display: none;
+  }
+
+  .activity-event {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .activity-box .value-head > span {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -211,9 +201,20 @@
     overflow: hidden;
     white-space: normal;
   }
+}
 
-  .activity-box .stat-value {
-    max-width: 100%;
-    font-size: clamp(9px, 13cqw, 13px);
+@container (max-width: 105px) and (max-height: 100px) {
+  .activity-box .value-head > span {
+    -webkit-line-clamp: 1;
+  }
+
+  .activity-box .es-icon {
+    display: none;
+  }
+}
+
+@container (max-width: 170px) and (max-height: 100px) {
+  .activity-box .goal-dial {
+    display: none;
   }
 }

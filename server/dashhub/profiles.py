@@ -128,8 +128,8 @@ def _action_fields(host):
     return out
 
 
-def activity_share(widget, export=False):
-    if not str(widget.get("type") or "").startswith("activity."):
+def activity_share(widget, export=False, shared=False):
+    if (shared and not export) or not str(widget.get("type") or "").startswith("activity."):
         return widget
     private = {"app", "project", "category", "language", "game", "label"}
     hidden = any(widget.get(key) for key in private - {"label"})

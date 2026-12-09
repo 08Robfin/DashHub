@@ -31,10 +31,13 @@ def anonymous_metrics(data):
     return {k: v for k, v in data.items() if k in SUMMARY and (v is None or type(v) in (float, int, bool))}
 
 
-def may_read_summary(req, setting):
+def screen_access(req, setting):
     settings = req.app["settings"]
-    return setting == "summary" and any(isinstance(c, dict) and c.get("ip") == req.remote
-                                        for c in (*settings["casts"], *settings["clients"]))
+    if req["role"] == "admin":
+        return "admin"
+    if not any(isinstance(c, dict) and c.get("ip") == req.remote for c in (*settings["casts"], *settings["clients"])):
+        return None
+    return {"screens": "full", "summary": "summary"}.get(setting)
 
 
 def _int(value, minimum, maximum, default):
@@ -65,32 +68,35 @@ class Activity(Plugin):
     name = "activity.name"
     description = "activity.description"
     icon = "clock"
-    category = "system"
+    category = "activity"
     opt_in = always = private_storage = private_state = True
     interval = 2
     widgets = WIDGETS
     presets = PRESETS
     settings = [
+        field("visibility", "activity.visibility", "select", "screens",
+              [("screens", "activity.share_screens"), ("summary", "activity.paired_totals"), ("local", "activity.local_only")],
+              help="activity.visibility_help"),
+        field("daily_goal", "activity.daily_goal_minutes", "number", 0, min=0, max=1440, help="activity.daily_goal_help"),
         field("mode", "activity.mode", "select", "standard",
               [(mode, "activity." + mode) for mode in ("essential", "standard", "advanced")],
-              help="activity.mode_help"),
-        field("idle_seconds", "activity.idle_after", "number", 300, min=15, max=3600, help="activity.idle_help"),
-        field("controller", "activity.controller", "bool", True, help="activity.controller_help"),
-        field("file_history", "activity.file_history", "bool", False, help="activity.file_help"),
-        field("retention_days", "activity.retention", "number", 90, min=1, max=365, help="activity.retention_help"),
-        field("visibility", "activity.visibility", "select", "local",
-              [("local", "activity.local_only"), ("summary", "activity.paired_totals")],
-              help="activity.visibility_help"),
-        field("exclude_apps", "activity.exclude_apps", "list", [], help="activity.exclusions_help"),
-        field("exclude_projects", "activity.exclude_projects", "list", [], help="activity.exclusions_help"),
-        field("exclude_categories", "activity.exclude_categories", "list", [], help="activity.exclusions_help"),
-        field("rules", "activity.rules", "list", [], help="activity.rules_help"),
-        field("productive", "activity.productive", "list", [], help="activity.productive_help"),
-        field("daily_goal", "activity.daily_goal_minutes", "number", 0, min=0, max=1440),
-        field("weekly_goal", "activity.weekly_goal_minutes", "number", 0, min=0, max=10080),
-        field("coding_goal", "activity.coding_goal_minutes", "number", 0, min=0, max=1440),
-        field("gaming_limit", "activity.gaming_limit_minutes", "number", 0, min=0, max=1440),
+              help="activity.mode_help", advanced=True),
+        field("idle_seconds", "activity.idle_after", "number", 300, min=15, max=3600, help="activity.idle_help", advanced=True),
+        field("controller", "activity.controller", "bool", True, help="activity.controller_help", advanced=True),
+        field("weekly_goal", "activity.weekly_goal_minutes", "number", 0, min=0, max=10080, advanced=True),
+        field("coding_goal", "activity.coding_goal_minutes", "number", 0, min=0, max=1440, advanced=True),
+        field("gaming_limit", "activity.gaming_limit_minutes", "number", 0, min=0, max=1440, advanced=True),
+        field("rules", "activity.rules", "list", [], help="activity.rules_help", advanced=True),
+        field("productive", "activity.productive", "list", [], help="activity.productive_help", advanced=True),
+        field("exclude_apps", "activity.exclude_apps", "list", [], help="activity.exclusions_help", advanced=True),
+        field("exclude_projects", "activity.exclude_projects", "list", [], help="activity.exclusions_help", advanced=True),
+        field("exclude_categories", "activity.exclude_categories", "list", [], help="activity.exclusions_help", advanced=True),
+        field("retention_days", "activity.retention", "number", 90, min=1, max=365, help="activity.retention_help", advanced=True),
+        field("file_history", "activity.file_history", "bool", False, help="activity.file_help", advanced=True),
     ]
+
+    def screen_access(self, req):
+        return screen_access(req, self.config.get("visibility"))
 
     @property
     def mode(self):
@@ -421,18 +427,45 @@ class Activity(Plugin):
 
     def routes(self):
         return [("GET", "metrics", self._metrics), ("GET", "export", self._export), ("POST", "delete", self._delete),
-                ("GET", "icon", self._icon)]
+                ("GET", "icon", self._icon), ("GET", "labels", self._labels)]
 
-    def _check(self, req, summary=False):
-        admin = req["role"] == "admin"
-        if not admin and (not summary or not may_read_summary(req, self.config.get("visibility"))):
+    async def _labels(self, req):
+        from dashhub import i18n
+
+        self._check(req, "admin")
+        dimension = req.query.get("dimension", "")
+        if dimension not in FILTERS:
+            raise web.HTTPBadRequest()
+        async with self.lock:
+            self._check(req, "admin")
+            seen = await self.store.labels(dimension)
+        folder = self.folder / "locales" if self.folder else None
+        if dimension == "category":
+            rules = self.config.get("rules")
+            ruled = [str(r).rpartition("=")[2].strip() for r in (rules[:200] if isinstance(rules, list) else []) if "=" in str(r)]
+            seen = sorted({*seen, *filter(None, ruled)}, key=str.casefold)
+
+        def label(value):
+            if dimension != "category":
+                return value
+            key = "activity." + ("gaming_category" if value.casefold() == "gaming" else value.casefold())
+            shown = i18n.t(key, folder)
+            return value if shown == key else shown
+
+        options = [{"value": "", "label": i18n.t("activity.no_filter", folder)}]
+        options += [{"value": value, "label": label(value)} for value in seen]
+        return web.json_response(options, headers={"Cache-Control": "no-store"})
+
+    def _check(self, req, *allowed):
+        access = self.screen_access(req)
+        if access not in allowed:
             raise web.HTTPForbidden()
         if not getattr(self, "live", False):
             raise web.HTTPServiceUnavailable()
-        return admin
+        return access
 
     async def _metrics(self, req):
-        admin = self._check(req, summary=True)
+        admin = self._check(req, "admin", "full", "summary") != "summary"
         period = req.query.get("period", "day")
         filters = {k: _text(req.query.get(k)) for k in FILTERS}
         if period not in PERIODS:
@@ -443,7 +476,9 @@ class Activity(Plugin):
         # Identical requests share the same snapshot, including concurrent clients.
         key = (period, admin, limit if admin else 1, *filters.values())
         async with self.lock:
-            self._check(req, summary=True)
+            admin = self._check(req, "admin", "full", "summary") != "summary"
+            if not admin and any(filters.values()):
+                raise web.HTTPForbidden()
             at = time.monotonic()
             cached = self.cache.get(key)
             if not cached or at - cached[0] >= STATS_TTL:
@@ -467,10 +502,10 @@ class Activity(Plugin):
             return web.json_response(payload, headers={"Cache-Control": "no-store"})
 
     async def _icon(self, req):
-        self._check(req)
+        self._check(req, "admin", "full")
         identifier = _text(req.query.get("app"))
         async with self.lock:
-            self._check(req)
+            self._check(req, "admin", "full")
             icon = await asyncio.to_thread(self.resolver.icon, identifier) if identifier else None
         if not icon:
             raise web.HTTPNotFound()
@@ -481,12 +516,12 @@ class Activity(Plugin):
         })
 
     async def _export(self, req):
-        self._check(req)
+        self._check(req, "admin")
         format = req.query.get("format", "json")
         if format not in ("json", "csv"):
             raise web.HTTPBadRequest()
         async with self.lock:
-            self._check(req)
+            self._check(req, "admin")
             await self._save(time.time())
             data = await self.store.export(format=format)
         headers = {"Cache-Control": "no-store", "Content-Disposition": f'attachment; filename="dashhub-activity.{format}"'}
@@ -495,7 +530,7 @@ class Activity(Plugin):
         return web.Response(text=data, content_type="text/csv" if format == "csv" else "application/json", headers=headers)
 
     async def _delete(self, req):
-        self._check(req)
+        self._check(req, "admin")
         try:
             args = await req.json()
             if not isinstance(args, dict):
@@ -509,7 +544,7 @@ class Activity(Plugin):
         except (ValueError, TypeError):
             raise web.HTTPBadRequest() from None
         async with self.lock:
-            self._check(req)
+            self._check(req, "admin")
             now = time.time()
             self.timeline.stop()
             self._close_manual()

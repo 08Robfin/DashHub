@@ -289,7 +289,7 @@ Describes one form field, for settings, actions, controls and widgets. The edito
 | `label` | Label. A translation key. |
 | `kind` | Type of control, see below. |
 | `default` | Initial value. |
-| `choices` | For `select` and `multi`: a list of `[value, label]` pairs. A bare value is used as its own label. |
+| `choices` | For `select` and `multi`: a list of `[value, label]` pairs. A bare value is used as its own label. In a `select`, `[value, label, group]` puts the option under a group heading (a translation key). |
 | `help` | Hint under the field. A translation key. |
 | `quick=True` | Settings only: also show the field in the settings of the plugin's widgets. |
 | `advanced=True` | Fold the field into an **Advanced options** section. |
@@ -377,7 +377,7 @@ preset(label, icon, type, /, w=2, h=2, **props)
 | `slider` | A slider tied to control `control`, with `params` as its field values. |
 | `preset` | Any widget of `type`, with `props` as its settings. |
 
-`label` is a translation key.
+`label` is a translation key. A preset with `hidden` set to `True` stays out of the library, which is useful when a widget setting already reaches it.
 
 ## Widget declarations
 

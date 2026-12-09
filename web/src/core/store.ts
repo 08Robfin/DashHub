@@ -22,10 +22,10 @@ export type Deck = {
   theme: Theme; idle: { seconds: number; level: number; wake_only?: boolean; sleep?: string[] }; checks?: "minimal" | "light" | "balanced" | "fast" | "custom"; checks_custom?: { automations?: number; system?: number; focus?: number }; transition?: "fast" | "none"; pages: Page[];
   profiles?: Profile[]; defaultProfile?: string; sequences?: Sequence[]; apis?: ApiSource[]; automations?: any[]; sounds?: Record<string, string>;
 };
-export type Field = { key: string; label: string; kind: string; default?: any; choices?: [any, string][]; help?: string; source?: string; url?: string; advanced?: boolean; quick?: boolean; multi?: boolean; custom?: boolean;
+export type Field = { key: string; label: string; kind: string; default?: any; choices?: [any, string, string?][]; help?: string; source?: string; url?: string; advanced?: boolean; quick?: boolean; multi?: boolean; custom?: boolean;
   choicesFrom?: (state: any, current: any[]) => [any, string][] };
 export type Meta = { id: string; label: string; fields: Field[]; icon?: string; active?: string; select?: boolean; value?: string; muted?: string; tap?: string; short?: string; hidden?: boolean };
-export type Preset = { label: string; icon: string; kind: "button" | "slider" | "widget"; collection?: string; widget: Record<string, any> };
+export type Preset = { label: string; icon: string; kind: "button" | "slider" | "widget"; hidden?: boolean; widget: Record<string, any> };
 export type WidgetMeta = { type: string; label: string; icon: string; w: number; h: number; fields: Field[] };
 export type PluginInfo = {
   id: string; name: string; icon: string; description: string; category: string; builtin: boolean; version?: string | null; enabled: boolean; status: string | null;
