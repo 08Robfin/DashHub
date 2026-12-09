@@ -18,6 +18,7 @@ import {
 } from "./model";
 import { AccentPicker, Modal, Select, Switch, ThemeField, Track } from "./ui";
 import { ExtensionUpdates } from "./ExtensionUpdates";
+import { WhatsNew } from "./WhatsNew";
 
 const HUB = { w: 1024, h: 600 };
 const SIZES: [number, number][] = [[1, 4], [2, 2], [4, 2], [2, 4], [4, 4], [8, 4], [2, 6]];
@@ -361,6 +362,7 @@ export function Editor() {
       {dialog.value === "profiles" && <Profiles onClose={() => (dialog.value = null)} />}
       {dialog.value === "settings" && <Settings onClose={() => (dialog.value = null)} />}
       {!dialog.value && !install && <ExtensionUpdates />}
+      {!dialog.value && !install && <WhatsNew />}
       <div class={`toast${toast.value ? " show" : ""}`} role="status">{toast.value}</div>
     </div>
   );
