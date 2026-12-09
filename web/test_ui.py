@@ -325,5 +325,6 @@ def main():
 
 if __name__ == "__main__":
     main()
-    # The native CI entry point also exercises the opt-in extension and all of its presets.
-    subprocess.run([sys.executable, str(ROOT / "web" / "test_activity.py")], check=True)
+    # The separate macOS WebKit job does not install Chromium.
+    if len(sys.argv) == 1 or sys.argv[1] == "chromium":
+        subprocess.run([sys.executable, str(ROOT / "web" / "test_activity.py")], check=True)

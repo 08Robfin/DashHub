@@ -200,7 +200,11 @@ def main():
                                                          "autostart": False, "opted": ["agents"],
                                                          "disabled": ["weather", "network"]}))
         base = f"http://127.0.0.1:{port}"
-        env = dict(os.environ, PYTHONPATH=str(ROOT / "server"), DASHHUB_DATA=str(data))
+        home = data / "home"
+        home.mkdir()
+        env = dict(os.environ, PYTHONPATH=str(ROOT / "server"), DASHHUB_DATA=str(data),
+                   HOME=str(home), USERPROFILE=str(home), CODEX_HOME=str(home / ".codex"),
+                   XDG_DATA_HOME=str(home / "data"), XDG_CONFIG_HOME=str(home / "config"))
         with (data / "fixture-log.txt").open("w+", encoding="utf-8") as log:
             server = subprocess.Popen([sys.executable, "-m", "dashhub"], cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
             try:

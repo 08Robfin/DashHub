@@ -34,7 +34,11 @@ async def measure(root, mode, seconds):
         }))
         (data / "plugins").mkdir()
         (data / "plugins" / "activity.json").write_text(json.dumps({"mode": mode, "file_history": mode == "advanced"}))
-        env = {**os.environ, "PYTHONPATH": str(root / "server"), "DASHHUB_DATA": temp}
+        home = data / "home"
+        home.mkdir()
+        env = {**os.environ, "PYTHONPATH": str(root / "server"), "DASHHUB_DATA": temp,
+               "HOME": str(home), "USERPROFILE": str(home), "CODEX_HOME": str(home / ".codex"),
+               "XDG_DATA_HOME": str(home / "data"), "XDG_CONFIG_HOME": str(home / "config")}
         proc = await asyncio.create_subprocess_exec(sys.executable, "-m", "dashhub", "--managed", cwd=root, env=env,
                                                      stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
         try:

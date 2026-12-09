@@ -58,7 +58,11 @@ def fixture_window(name, title):
 
 
 async def start(data):
-    env = {**os.environ, "PYTHONPATH": str(ROOT / "server"), "DASHHUB_DATA": str(data)}
+    home = data / "home"
+    home.mkdir(exist_ok=True)
+    env = {**os.environ, "PYTHONPATH": str(ROOT / "server"), "DASHHUB_DATA": str(data),
+           "HOME": str(home), "USERPROFILE": str(home), "CODEX_HOME": str(home / ".codex"),
+           "XDG_DATA_HOME": str(home / "data"), "XDG_CONFIG_HOME": str(home / "config")}
     packed = env.get("DASHHUB_TEST_EXE")
     command = [packed] if packed else [sys.executable, "-m", "dashhub"]
     child = await asyncio.create_subprocess_exec(*command, "--managed", env=env, cwd=ROOT, stdin=asyncio.subprocess.PIPE,
@@ -208,10 +212,43 @@ async def run():
                 await req("/api/admin/plugin/activity", "PUT", json={"enabled": True, "config": {"visibility": "local"}})
                 await wait_for(lambda m: m["current"]["app"] == "Visual Studio Code")
                 events.append("restart persisted totals; deletion, disable (no writes), re-enable all succeeded")
+                actions = ["pause", "resume", "start_focus", "end_focus"]
+                await req("/api/admin/deck", "PUT", json={
+                    "pages": [{"id": "test", "name": "Fixture", "widgets": []}],
+                    "profiles": [{"id": "game", "name": "Game", "trigger": "foreground", "apps": ["fixturegame"],
+                                  "pages": ["test"]}],
+                    "automations": [{"id": a, "enabled": False, "trigger": {"kind": "manual"},
+                                     "actions": [{"do": "activity." + a}]} for a in actions],
+                })
+                async def action(name):
+                    result = await req("/api/admin/automation/" + name + "/run", "POST")
+                    assert not result["errors"], result
+
+                await action("pause")
+                assert (await req("/p/activity/metrics"))["current"]["status"] == "paused"
+                await action("resume")
+                await wait_for(lambda m: m["current"]["app"] == "Visual Studio Code")
+                await action("start_focus")
+                await asyncio.sleep(.8)
+                await action("end_focus")
+                assert (await req("/p/activity/metrics"))["focus_sessions"] == 1
+                async with session.get(base + "/api/events") as stream:
+                    assert stream.status == 200
+                    await switch(second)
+                    async with asyncio.timeout(7):
+                        async for raw_line in stream.content:
+                            if raw_line.startswith(b"data: "):
+                                message = json.loads(raw_line[6:])
+                                if isinstance(message, dict) and (message.get("system") or {}).get("focus") == "fixturegame":
+                                    break
+                        else:
+                            raise AssertionError("Automatic-profile foreground state wasn't published.")
+                events.append("pause/resume and manual focus actions; native foreground also reached automatic-profile state")
             finally:
                 await stop(server)
                 for proc in windows:
-                    proc.terminate()
+                    if proc.returncode is None:
+                        proc.terminate()
                     await proc.wait()
         print(json.dumps({"result": "pass", "checks": events, "packaged": bool(os.environ.get("DASHHUB_TEST_EXE"))}, indent=2))
 
