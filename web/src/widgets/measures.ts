@@ -52,7 +52,7 @@ function battery(d: any, key = `battery:${d.name}`): Measure {
 
 function missing(key: string): Measure {
   const [kind, rest] = split(key);
-  const name = rest || (kind === "battery" ? t("hub.battery") : kind === "disk" ? t("hub.disk") : kind.toUpperCase());
+  const name = rest || (kind === "battery" ? t("hub.battery") : kind === "disk" ? t("hub.disk") : kind.replace("_", " ").toUpperCase());
   return { key, name, label: name, icon: KIND_ICONS[kind] ?? "grid", level: undefined, high: false, off: true };
 }
 
@@ -73,7 +73,7 @@ export function choices(s: State, current: string[]): [string, string][] {
   return [...all, ...current.filter((k) => !all.some((m) => m.key === k)).map(missing)].map((m) => [m.key, m.label]);
 }
 
-export type Stat = { key: string; label: string; name: string; text: string; short?: string; ratio: number };
+export type Stat = { key: string; label: string; name: string; text: string; short?: string; ratio: number; alert?: number };
 
 const percent = (n?: number) => t("hub.n", { n: n ?? "…" });
 const gb = (used: number, total?: number) => (total ? t("hub.used_total_gb", { used, total }) : t("hub.n_gb", { n: used }));
@@ -88,6 +88,16 @@ export function stats(s: State): Stat[] {
   const nics = Object.entries(sys.nic ?? {}) as [string, any][];
   if (nics.length > 1) for (const [k, n] of nics) out.push(net(`net:${k}`, n.name, `${t("hub.network")}, ${n.name}`, n.down, n.up));
   out.push({ key: "swap", name: t("hub.page_file"), label: t("hub.page_file"), text: percent(sys.swap), ratio: (sys.swap ?? 0) / 100 });
+  const heat = (key: string, name: string, label: string, c?: number) =>
+    c != null && out.push({ key, name, label, text: t("hub.n_c", { n: c }), ratio: c / 100 });
+  heat("cpu_temp", t("hub.cpu_temp"), t("hub.cpu_temperature"), sys.cpu_temp);
+  const gpus: any[] = sys.gpus?.length ? sys.gpus : [sys];
+  gpus.forEach((g, i) => {
+    const n = gpus.length > 1 ? ` ${i + 1}` : "", key = i ? `:${i + 1}` : "", card = g.name ? `, ${g.name}` : "";
+    heat(`gpu_temp${key}`, `${t("hub.gpu_temp")}${n}`, `${t("hub.gpu_temperature")}${n}${card}`, g.gpu_temp);
+    // A fan at full speed is not an alert: the temperature next to it says whether something is wrong.
+    if (g.gpu_fan != null) out.push({ key: `gpu_fan${key}`, name: `${t("hub.gpu_fan")}${n}`, label: `${t("hub.gpu_fan_speed")}${n}${card}`, text: percent(g.gpu_fan), ratio: g.gpu_fan / 100, alert: 2 });
+  });
   return out;
 }
 

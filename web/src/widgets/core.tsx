@@ -678,7 +678,7 @@ function SystemStats({ w }: WidgetProps) {
   const keys: string[] = w.metrics?.length ? w.metrics : ["cpu", "ram", "vram"];
   return <div class="bars">{keys.map((k) => {
     const m = all.find((x) => x.key === k);
-    return m && <Bar key={k} label={m.name} text={m.text} short={m.short} ratio={m.ratio} />;
+    return m && <Bar key={k} label={m.name} text={m.text} short={m.short} ratio={m.ratio} alert={m.alert} />;
   })}</div>;
 }
 
