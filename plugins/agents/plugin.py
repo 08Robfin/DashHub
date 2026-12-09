@@ -158,7 +158,7 @@ class Agents(Plugin):
         field("notify_done", "agents.alert_me_when_a_session_finishes", kind="bool", default=True, quick=True),
         field("free_answer", "agents.offer_a_free_answer", kind="bool", default=True, help="agents.free_answer_hint"),
         field("codex", "agents.read_codex_sessions", kind="bool", default=True),
-        field("account_usage", "agents.read_account_usage_with_sign_in", kind="bool", default=False,
+        field("account_usage", "agents.read_account_usage_with_sign_in", kind="bool", default=True,
               help="agents.account_usage_hint"),
         field("alert_claude", "agents.claude_quota_alerts", default="20, 10", help="agents.quota_alerts_hint"),
         field("alert_claude_windows", "agents.claude_alert_on", kind="select", default="all", choices=QUOTA_WINDOWS),
@@ -193,7 +193,7 @@ class Agents(Plugin):
         self.codex_titles = (0, {})
         self.codex_firsts = {}
         self.gemini_chats = {}
-        self.store = self.data_dir / "agents.json"
+        self.store = self.data_dir / "agents.usage.json"
         self.claude_usage = read_json(self.store, {})
         self.claude_version = ""
         self.gemini_usage = {}
@@ -1322,7 +1322,7 @@ class Agents(Plugin):
         now = time.time()
         silent = now - self.claude_usage.get("at", 0) > USAGE_SILENT
         for name, every in ACCOUNTS.items():
-            if now < self.account_next.get(name, 0) or not (self.config.get("account_usage", False) or name == "claude" and silent):
+            if now < self.account_next.get(name, 0) or not (self.config.get("account_usage", True) or name == "claude" and silent):
                 continue
             self.account_next[name] = now + every
             try:
@@ -1346,7 +1346,7 @@ class Agents(Plugin):
         self._emit()
 
     async def poll(self):
-        accounts_on = self.config.get("account_usage", False)
+        accounts_on = self.config.get("account_usage", True)
         if self.config.get("codex", True):
             self._codex()
             if time.time() - self.codex_read_at > 1800 and codex_app.executable() and not accounts_on:
