@@ -131,6 +131,13 @@
   "hub.memory": "Mémoire",
   "hub.gpu": "Carte graphique",
   "hub.video_memory": "Mémoire vidéo",
+  "hub.cpu_temp": "Temp. CPU",
+  "hub.cpu_temperature": "Température du processeur",
+  "hub.gpu_temp": "Temp. GPU",
+  "hub.gpu_temperature": "Température de la carte graphique",
+  "hub.gpu_fan": "Ventil. GPU",
+  "hub.gpu_fan_speed": "Ventilateur de la carte graphique",
+  "hub.n_c": "{n} °C",
   "hub.battery": "Batterie",
   "hub.name_isnt_connected": "{name} n'est pas connecté",
   "hub.no_wireless_device": "Aucun appareil sans fil",
@@ -269,5 +276,8 @@
   "hub.format_full": "Complet (12 345)",
   "hub.format_percent": "Pourcentage",
   "hub.format_duration": "Durée en secondes",
-  "hub.api_request_failed": "La requête API a échoué"
+  "hub.api_request_failed": "La requête API a échoué",
+  "hub.n_h": "{h} h",
+  "hub.n_min": "{m} min",
+  "hub.under_a_minute": "< 1 min"
 }

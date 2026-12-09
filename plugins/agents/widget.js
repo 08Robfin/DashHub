@@ -432,11 +432,11 @@ function dismiss(s) {
 
 function SessionRow({ s, w }) {
   const [dx, setDx] = hooks.useState(0);
-  const [leaving, setLeaving] = hooks.useState(false);
+  const [leaving, setLeaving] = hooks.useState(0);
   const drag = hooks.useRef(null);
-  const remove = () => {
+  const remove = (side) => {
     if (editing.value) return;
-    setLeaving(true);
+    setLeaving(side);
     setTimeout(() => dismiss(s), 200);
   };
   const down = (e) => { if (!editing.value) drag.current = { x: e.clientX, y: e.clientY, on: false, dx: 0 }; };
@@ -446,23 +446,24 @@ function SessionRow({ s, w }) {
     const x = e.clientX - d.x, y = e.clientY - d.y;
     if (!d.on) {
       if (Math.abs(y) > 12 && Math.abs(y) > Math.abs(x)) drag.current = null;
-      if (x > -10 || Math.abs(x) < Math.abs(y) * 1.5) return;
+      if (Math.abs(x) < 10 || Math.abs(x) < Math.abs(y) * 1.5) return;
       d.on = true;
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     }
     e.stopPropagation();
-    d.dx = Math.min(0, x);
-    setDx(d.dx);
+    d.dx = x;
+    setDx(x);
   };
   const up = () => {
     const d = drag.current;
     drag.current = null;
     if (!d?.on) return;
-    if (d.dx < -90) remove();
-    else setDx(0);
+    if (Math.abs(d.dx) > 90) remove(Math.sign(d.dx));
+    setDx(0);
   };
   return html`
-    <li class=${`${s.status}${leaving ? " leaving" : ""}${dx ? " dragging" : ""}`} style=${dx ? { transform: `translateX(${dx}px)` } : undefined}
+    <li class=${`${s.status}${leaving ? " leaving" : dx ? " dragging" : ""}`} data-noswipe
+      style=${leaving ? { transform: `translateX(${leaving * 100}%)` } : dx ? { transform: `translateX(${dx}px)` } : undefined}
       onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${() => { drag.current = null; setDx(0); }}>
       <button class=${`ag-item ${s.status}`} disabled=${w.expand === false}
         onClick=${() => !editing.value && !dx && openSheet(SessionSheet, { agent: s.agent, id: s.id })}>
@@ -472,7 +473,7 @@ function SessionRow({ s, w }) {
           <span class="ag-status">${s.title ? `${s.project} · ` : ""}${status(s)}${s.detail ? `, ${s.detail}` : ""}</span>
         </span>
       </button>
-      <button class="ag-x" aria-label=${t("agents.remove_project_from_the_list", { project: s.title || s.project })} onClick=${remove}>
+      <button class="ag-x" aria-label=${t("agents.remove_project_from_the_list", { project: s.title || s.project })} onClick=${() => remove(-1)}>
         <${Icon} name="x" size=${18} />
       </button>
       ${s.approvals?.map((id) => html`<${Approval} key=${id} id=${id} />`)}
@@ -486,6 +487,24 @@ function when(resetsAt, now) {
   return t("agents.resets_in_n_d", { n: Math.round(minutes / 1440) });
 }
 
+const SPANS = { five_hour: 5 * 3600, seven_day: 7 * 86400 };
+
+// When a window fills up at the pace it has kept since it opened, or null when its reset comes first.
+function fullAt(key, w, now) {
+  const span = SPANS[key] ?? (key.startsWith("seven_day") ? SPANS.seven_day : 0);
+  const left = w.resets_at - now / 1000, spent = span - left;
+  if (!span || left <= 0 || spent < span / 10 || !(w.pct > 0 && w.pct < 100)) return null;
+  const more = spent * (100 - w.pct) / w.pct;
+  return more < left ? now + more * 1000 : null;
+}
+
+function fullIn(at, now) {
+  const minutes = Math.max(1, Math.round((at - now) / 60000));
+  if (minutes < 120) return t("agents.runs_out_in_n_min", { n: minutes });
+  if (minutes < 48 * 60) return t("agents.runs_out_in_n_h", { n: Math.round(minutes / 60) });
+  return t("agents.runs_out_in_n_d", { n: Math.round(minutes / 1440) });
+}
+
 function Usage() {
   const a = state.value.agents ?? {};
   const [now, setNow] = hooks.useState(Date.now());
@@ -497,11 +516,11 @@ function Usage() {
   for (const agent of ["claude", "codex"]) {
     for (const [key, label] of [["five_hour", t("agents.5_h")], ["seven_day", t("agents.7_d")]]) {
       const w = a[agent]?.[key];
-      if (w) rows.push({ label: `${NAMES[agent]}, ${label}`, pct: w.pct, note: when(w.resets_at, now) });
+      if (w) rows.push({ label: `${NAMES[agent]}, ${label}`, pct: w.pct, note: when(w.resets_at, now), full: fullAt(key, w, now) });
     }
   }
-  for (const [, x] of windowsOf(a.claude).filter(([, x]) => x.label)) {
-    rows.push({ label: `${NAMES.claude}, ${t("agents.7_d")} ${x.label}`, pct: x.pct, note: when(x.resets_at, now) });
+  for (const [key, x] of windowsOf(a.claude).filter(([, x]) => x.label)) {
+    rows.push({ label: `${NAMES.claude}, ${t("agents.7_d")} ${x.label}`, pct: x.pct, note: when(x.resets_at, now), full: fullAt(key, x, now) });
   }
   const gemini = windowsOf(a.gemini).sort(([, x], [, y]) => y.pct - x.pct)[0];
   if (gemini) rows.push({ label: `Gemini, ${gemini[0]}`, pct: gemini[1].pct, note: when(gemini[1].resets_at, now) });
@@ -524,7 +543,7 @@ function Usage() {
           <span class="au-label">${r.label}</span>
           <span class="au-pct">${r.pct} %</span>
           <span class="au-track"><span class="au-fill" style=${{ width: `${Math.min(100, r.pct)}%` }} /></span>
-          <span class="au-note">${r.note}</span>
+          <span class=${`au-note${r.full ? " soon" : ""}`}>${r.full ? fullIn(r.full, now) : r.note}</span>
         </div>`)}
       ${soon ? html`
         <span class="au-resets soon" role="status"><${Icon} name="alert" size=${16} /><span class="long">${t("agents.a_reset_expires", { who: soon.who, when: within(soon.expires, now) })}</span><span class="short">${t("agents.expires_when", { when: within(soon.expires, now) })}</span></span>`
@@ -614,12 +633,13 @@ function UsageCard({ agent, usage, now, reading, failed }) {
       </header>
       ${usage.stale && html`<p class="us-quiet">${t("agents.usage_not_up_to_date", { who: name })}</p>`}
       <div class="us-windows">
-        ${windowsOf(usage).map(([key, w]) => html`
+        ${windowsOf(usage).map(([key, w]) => [key, w, fullAt(key, w, now)]).map(([key, w, full]) => html`
           <div key=${key} class=${`us-window${w.pct >= 80 ? " high" : ""}`}>
             <span class="us-label">${w.label ? t("agents.7_days_model", { model: w.label }) : t(WINDOW_NAMES[key] ?? key.replace(/_/g, " "))}</span>
             <span class="us-pct">${w.pct}<small> %</small></span>
             <span class="us-track"><span class="us-fill" style=${{ width: `${Math.min(100, w.pct)}%` }} /></span>
             <span class="us-reset">${when(w.resets_at, now)}<span class="us-at">${t("agents.at_time", { time: at(w.resets_at) })}</span></span>
+            ${full && html`<span class="us-reset us-full">${t("agents.at_this_pace")}<span class="us-at">${fullIn(full, now)}, ${t("agents.at_time", { time: at(full / 1000) })}</span></span>`}
           </div>`)}
       </div>
       ${credits && html`<p class="us-credits"><span>${t("agents.credits")}</span><b>${credits.unlimited ? t("agents.unlimited") : credits.balance}</b></p>`}

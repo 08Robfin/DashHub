@@ -10,7 +10,13 @@ import { ActionList, States } from "./Logic";
 import { ColorPop, Modal, Select, Switch, Track, type Option } from "./ui";
 
 export function variableOptions(): Option[] {
-  return paths(state.value).map((path) => {
+  const keys = paths(state.value);
+  const current = state.value.activity?.app;
+  if (typeof current === "string" && current) {
+    const key = `activity.app_seconds.${encodeURIComponent(current).replaceAll(".", "%2E")}`;
+    if (!keys.includes(key)) keys.push(key);
+  }
+  return keys.map((path) => {
     const [top, ...rest] = path.split(".");
     const ext = plugins.value.find((p) => p.id === top);
     const group = ext?.name ?? top;
@@ -55,7 +61,7 @@ const ON_COLORS: [string, string][] = [
 ];
 
 const defaultsOf = (fields: Field[]) => Object.fromEntries(fields.filter((f) => f.default !== undefined).map((f) => [f.key, f.default]));
-const toOptions = (choices: [any, string][] = []): Option[] => choices.map(([value, label]) => ({ value: String(value), label }));
+const toOptions = (choices: [any, string, string?][] = []): Option[] => choices.map(([value, label, group]) => ({ value: String(value), label, group }));
 
 export function Fields({ fields, values, onChange }: { fields: Field[]; values: Values; onChange: Change }) {
   const advanced = fields.filter((f) => f.advanced);
@@ -288,7 +294,7 @@ function LabelsField({ field: f, values, onChange }: { field: Field; values: Val
 }
 
 // A widget's look, as cards. A choice written "Name: what it does" shows the name with the rest below it.
-function VariantField({ label, value, choices, set }: { label: string; value: string; choices: [any, string][]; set: (v: string) => void }) {
+function VariantField({ label, value, choices, set }: { label: string; value: string; choices: [any, string, string?][]; set: (v: string) => void }) {
   return (
     <div class="variants" role="group" aria-label={label}>
       {choices.map(([v, text]) => {

@@ -434,6 +434,13 @@ assert k.cast() and not k._load.called and k.reason == "loading", "a page just l
 k = keeper_on(DASHCAST_ID)
 k._device = mock.Mock(side_effect=Unreachable("x"))
 assert not k.cast() and k.reason == "unreachable" and k.phase == "failed"
+k = keeper_on(DASHCAST_ID)
+assert not k.lost(False), "a screen just started gets time to connect"
+k.sure_at = time.time() - 80
+assert k.lost(False), "a screen nobody confirmed for over a minute counts as not connected"
+assert not k.lost(True) and not k.lost(False), "a confirmed page resets the doubt"
+k.sure_at = 0
+assert k.recast() and not k.lost(False), "taking the screen back starts a new wait"
 
 assert cast_url("http://pc:4000/", "") == "http://pc:4000/"
 assert cast_url("http://pc:4000/", "pages:ab12,cd34") == "http://pc:4000/?pages=ab12,cd34"
@@ -737,5 +744,39 @@ from dashhub.builtin.system import slug  # noqa: E402
 
 assert [slug(n) for n in ("C:", "/", "/mnt/data", "Wi-Fi", "Connexion réseau 2", "vEthernet (WSL)")] == \
     ["c", "root", "mnt_data", "wi_fi", "connexion_r_seau_2", "vethernet_wsl"]
+
+from dashhub.whatsnew import highlights  # noqa: E402
+
+NOTES = """DashHub 9.9 adds things. Click **Restart to update**.
+
+## What's new
+
+### 👁️ Vision (experimental)
+
+- **Four ways to read a region.** Sample its colors, or find an image.
+- **Four layouts for the voice channel:** List, Grid.
+- The **Download speed** preset now comes from [Network](https://x.example/a) and `ping`.
+
+### 🔒 Empty
+
+## Download
+
+- `DashHub_9.9_x64-setup.exe`
+"""
+assert highlights(NOTES) == [{"title": "Vision (experimental)", "items": [
+    "Four ways to read a region.", "Four layouts for the voice channel", "The Download speed preset now comes from Network and ping."]}]
+assert highlights("Just a sentence.") == []
+
+from types import SimpleNamespace as NS  # noqa: E402
+
+from dashhub.builtin import system as hardware  # noqa: E402
+
+real_psutil = hardware.psutil
+hardware.psutil = NS(sensors_temperatures=lambda: {"acpitz": [NS(current=27.8)], "k10temp": [NS(current=61.4), NS(current=58.0)]},
+                     sensors_fans=lambda: {"nct6798": [NS(current=0), NS(current=1180)]})
+assert hardware.board_sensors() == {"cpu_temp": 61, "fan_rpm": 1180}
+hardware.psutil = NS()
+assert hardware.board_sensors() == {}
+hardware.psutil = real_psutil
 
 print("core: ok")

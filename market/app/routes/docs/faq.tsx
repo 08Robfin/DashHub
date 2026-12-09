@@ -153,7 +153,7 @@ const GROUPS: Group[] = [
 				id: "changes",
 				q: "What does DashHub change on my computer?",
 				a: [
-					"It installs for your user and keeps its settings and pages in one folder: %APPDATA%\\com.dashhub.desktop on Windows, ~/.local/share/com.dashhub.desktop on Linux, and ~/Library/Application Support/com.dashhub.desktop on macOS. It starts when you sign in, which you can turn off in Settings, Connection.",
+					"It installs for your user and keeps its settings and pages in one folder: %APPDATA%\\com.dashhub.desktop on Windows, ~/.local/share/com.dashhub.desktop on Linux, and ~/Library/Application Support/com.dashhub.desktop on macOS. It starts when you sign in, which you can turn off in Settings, General.",
 					"When you link an AI agent, DashHub adds its hooks to that agent's settings file and backs the file up first. Removing the hooks puts it back.",
 				],
 			},
@@ -282,7 +282,7 @@ const GROUPS: Group[] = [
 				id: "cast-drops",
 				q: "My Nest Hub stops showing DashHub after a while.",
 				a: [
-					"Nest Hubs sometimes drop a cast. DashHub notices and puts the page back by itself, waiting a little longer after each failure, two minutes at most. Settings, Connection shows where it's stuck, along with a QR code to open the page in a browser instead.",
+					"Nest Hubs sometimes drop a cast. DashHub notices and puts the page back by itself, waiting a little longer after each failure, two minutes at most. After a minute without news from the screen, DashHub marks it as not connected. Settings, Devices shows where it's stuck, with a Reconnect button that takes the screen back and a QR code to open the page in a browser instead.",
 				],
 			},
 			{

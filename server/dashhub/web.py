@@ -42,7 +42,7 @@ async def events(req):
         next_sync = loop.time() + CLOCK_SYNC_INTERVAL
         index = WEB / "index.html"
         await resp.write(_sse("build", index.stat().st_mtime if index.exists() else 0))
-        await resp.write(_sse("deck", _screen_deck(host.deck, req["role"])) + _sse("state", host.visible(host.state, req["see"], req["commands"])))
+        await resp.write(_sse("deck", _screen_deck(host.deck, req["role"], req)) + _sse("state", host.visible(host.state, req["see"], req["commands"])))
         held = None
         while True:
             delay = next_sync - loop.time()
@@ -65,8 +65,10 @@ async def events(req):
             see, commands = lens(settings, req.remote)
             if event is None or see == "none":
                 break
-            await resp.write(_sse(event, host.visible(data, see, commands) if event == "state" else _screen_deck(data, see) if event == "deck"
-                                  else host.notice(data, commands) if event == "notify" else data))
+            visible = (host.visible(data, see, commands) if event == "state" else _screen_deck(data, see, req) if event == "deck"
+                       else host.notice(data, commands) if event == "notify" else data)
+            if visible or event != "state":
+                await resp.write(_sse(event, visible))
     except (ConnectionResetError, asyncio.CancelledError):
         pass
     finally:
@@ -78,11 +80,24 @@ async def events(req):
     return resp
 
 
-def _screen_deck(cfg, role):
+def _activity_shared(req):
+    host = _host(req)
+    plugin = host.plugins.get("activity")
+    return bool(plugin and host.enabled(plugin) and plugin.screen_access(req) == "full")
+
+
+def _screen_deck(cfg, role, req):
     """A screen only needs the result of an API request: its headers and body may hold a key, so only the PC sees them."""
-    if role == "admin" or not cfg.get("apis"):
+    if role == "admin":
         return cfg
-    return {**cfg, "apis": [{k: src[k] for k in ("id", "name", "every", "open", "enabled") if k in src} for src in cfg["apis"]]}
+    out = dict(cfg)
+    if cfg.get("apis"):
+        out["apis"] = [{k: src[k] for k in ("id", "name", "every", "open", "enabled") if k in src} for src in cfg["apis"]]
+    from .profiles import activity_share
+
+    shared = _activity_shared(req)
+    out["pages"] = [{**page, "widgets": [activity_share(w, shared=shared) for w in page["widgets"]]} for page in cfg.get("pages", [])]
+    return out
 
 
 @routes.get("/api/audio")
@@ -289,6 +304,12 @@ async def _close_streams(app):
 
 
 def _on_power(app, loop, event):
+    def notify_activity():
+        plugin = app["host"].plugins.get("activity")
+        if plugin and app["host"].enabled(plugin):
+            plugin.power_changed(event)
+
+    loop.call_soon_threadsafe(notify_activity)
     if event == "sleep":
         loop.call_soon_threadsafe(app["host"].publish, "power", {"state": "sleep"})
     else:

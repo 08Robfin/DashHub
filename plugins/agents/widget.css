@@ -10,6 +10,7 @@
   list-style: none;
   scrollbar-width: none;
   touch-action: pan-y;
+  will-change: scroll-position;
 }
 
 .ag-empty {
@@ -464,6 +465,7 @@
   list-style: none;
   scrollbar-width: none;
   touch-action: pan-y;
+  will-change: scroll-position;
 }
 
 .as-log li.step {
@@ -785,6 +787,10 @@
   gap: 8px;
   color: var(--text-2);
   font-size: 13px;
+}
+
+.us-full .us-at {
+  color: var(--accent-hi);
 }
 
 .us-credits {
@@ -1137,6 +1143,10 @@
   white-space: nowrap;
 }
 
+.au-note.soon {
+  color: var(--accent-hi);
+}
+
 .au-resets {
   display: flex;
   grid-column: 1 / -1;
@@ -1377,6 +1387,7 @@
   list-style: none;
   scrollbar-width: thin;
   touch-action: pan-y;
+  will-change: scroll-position;
 }
 
 .as-talk-list > li {

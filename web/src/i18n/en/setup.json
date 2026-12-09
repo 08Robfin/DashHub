@@ -164,7 +164,7 @@
   "setup.no_answer": "No answer",
   "setup.typed_address": "Typed address",
   "setup.show_it_on_n_screens": "Show it on the screens ({n})",
-  "setup.each_screen_follows_the_pc_for_now": "For now, every screen follows the PC. Later, in Settings > Connection, you can give each one its own profile or pages.",
+  "setup.each_screen_follows_the_pc_for_now": "For now, every screen follows the PC. Later, in Settings > Devices, you can give each one its own profile or pages.",
   "setup.showing_on_n_screens": "Showing on {n} screens",
   "setup.check_speed": "Reaction speed",
   "setup.check_minimal": "Lightest",

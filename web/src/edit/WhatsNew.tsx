@@ -1,0 +1,98 @@
+import { useEffect, useState } from "preact/hooks";
+import { t } from "../core/i18n";
+import { Icon } from "../core/icons";
+import { Logo } from "../core/logo";
+import { api } from "../core/store";
+import { Modal } from "./ui";
+
+const ENDPOINT = "/api/admin/whatsnew";
+const MAX = 1000;
+
+type News = { show: boolean; version: string; sections: { title: string; items: string[] }[]; repo: string; url: string };
+
+function Suggest() {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+
+  if (sent) return <p class="wn-sent" role="status"><Icon name="check" size={16} />{t("updates.suggest_sent")}</p>;
+
+  const send = async (e: Event) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await api("POST", "/api/admin/feedback", { text });
+      setSent(true);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form class="wn-form" onSubmit={send}>
+      <label class="field">
+        <span class="label">{t("updates.suggest_label")}</span>
+        <textarea rows={4} maxLength={MAX} value={text} placeholder={t("updates.suggest_placeholder")}
+          onInput={(e) => setText(e.currentTarget.value)} />
+      </label>
+      <p class="hint">{t("updates.suggest_hint")}</p>
+      {error && <p class="hint warn" role="alert">{error}</p>}
+      <button type="submit" class="btn primary" disabled={busy || !text.trim()}>
+        <Icon name="send" size={16} />{t("updates.suggest_send")}
+      </button>
+    </form>
+  );
+}
+
+export function WhatsNew() {
+  const [news, setNews] = useState<News | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    api<News>("GET", ENDPOINT).then((next) => { if (alive && next.show) setNews(next); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  if (!news) return null;
+  const close = () => {
+    setNews(null);
+    api("POST", ENDPOINT).catch(() => {});
+  };
+
+  return (
+    <Modal title={t("updates.updated")} wide onClose={close}>
+      <div class="wn">
+        <div class="wn-side">
+          <header class="wn-head">
+            <Logo size={48} />
+            <h3>{t("updates.now_on", { version: news.version })}</h3>
+          </header>
+          <div class="wn-star">
+            <p>{t("updates.star_ask")}</p>
+            <a class="btn" href={news.repo} target="_blank" rel="noopener noreferrer">
+              <Icon name="star" size={16} />{t("updates.star")}
+            </a>
+          </div>
+          <Suggest />
+        </div>
+        <section class="wn-notes" aria-labelledby="wn-notes-title" tabIndex={0}>
+          <h3 id="wn-notes-title">{t("updates.notes_for", { version: news.version })}</h3>
+          {news.sections.length === 0 && <p class="hint">{t("updates.notes_unavailable")}</p>}
+          {news.sections.map((section) => (
+            <div key={section.title}>
+              {section.title && <h4>{section.title}</h4>}
+              <ul>{section.items.map((item) => <li key={item}>{item}</li>)}</ul>
+            </div>
+          ))}
+          <a class="wn-full" href={news.url} target="_blank" rel="noopener noreferrer">
+            {t("updates.full_notes")}<Icon name="external" size={14} />
+          </a>
+        </section>
+      </div>
+    </Modal>
+  );
+}

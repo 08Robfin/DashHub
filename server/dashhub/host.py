@@ -37,6 +37,8 @@ class Host:
         self.actions = {}
         self.controls = {}
         self.tasks = {}
+        self.state_observers = {}
+        self.private_state_ids = set()
         self.kicks = {}
         self.disabled = set(settings.get("disabled", []))
         self.opted = set(settings.get("opted", []))  # opt-in extensions the owner turned on
@@ -87,6 +89,8 @@ class Host:
         plugin.config = {f["key"]: f.get("default") for f in cls.settings}
         plugin.config.update(read_json(DATA / "plugins" / f"{cls.id}.json", {}))
         self.plugins[cls.id] = plugin
+        if plugin.private_state:
+            self.private_state_ids.add(cls.id)
 
     def enabled(self, plugin):
         if plugin.opt_in:
@@ -138,7 +142,8 @@ class Host:
             pass
         for key in [k for k in self.state if k == plugin.id or k.startswith(plugin.id + "_")]:
             del self.state[key]
-            self.publish("state", {key: None})
+            self._state_observed(key, None)
+            self._publish_state(key, None)
 
     async def _poll(self, plugin):
         kick = self.kicks[plugin.id]
@@ -249,7 +254,7 @@ class Host:
                 "credits": [{"name": name, "url": url} for name, url in p.credits],
                 "adds": {
                     "widgets": len(p.widgets),
-                    "presets": len(self._presets(p)),
+                    "presets": sum(not x.get("hidden") for x in self._presets(p)),
                     "actions": sum(not m.get("hidden") for m, _ in p.declared("action").values()),
                     "controls": len(p.declared("control")),
                 },
@@ -274,11 +279,15 @@ class Host:
     def visible(self, data, role, commands=True):
         """State as a screen may see it: view-only screens get what each plugin's redact() leaves,
         and a screen without commands also gets what hide_commands() leaves."""
-        if role == "admin" or (role != "view" and commands):
+        private = getattr(self, "private_state_ids", ())
+        if role == "admin" or (role != "view" and commands
+                               and not any(k.partition("_")[0] in private for k in data)):
             return data
         out = {}
         for key, value in data.items():
             plugin = self.plugins.get(key.split("_")[0])
+            if key.partition("_")[0] in private:
+                continue
             if plugin and value is not None:
                 value = plugin.redact(key, value) if role == "view" else value
                 value = value if commands else plugin.hide_commands(key, value)
@@ -297,10 +306,34 @@ class Host:
             if ips is None or getattr(queue, "ip", None) in ips:
                 queue.put_nowait((event, data))
 
+    def observe_state(self, key, callback):
+        callbacks = self.state_observers.setdefault(key, set())
+        callbacks.add(callback)
+
+        def unsubscribe():
+            callbacks.discard(callback)
+            if not callbacks and self.state_observers.get(key) is callbacks:
+                self.state_observers.pop(key, None)
+
+        return unsubscribe
+
+    def _state_observed(self, key, value):
+        for callback in tuple(self.state_observers.get(key, ())):
+            try:
+                callback(value, time.time())
+            except Exception:
+                print(f"State observer failed: {key}", flush=True)
+
     def set_state(self, key, value):
         if self.state.get(key) != value:
             self.state[key] = value
-            self.publish("state", {key: value})
+            if key in self.state_observers:
+                self._state_observed(key, value)
+            self._publish_state(key, value)
+
+    def _publish_state(self, key, value):
+        local = {"127.0.0.1", "::1"} if key.partition("_")[0] in self.private_state_ids else None
+        self.publish("state", {key: value}, ips=local)
 
     def set_var(self, name, value):
         self.set_state("vars", {**self.state["vars"], name: value})

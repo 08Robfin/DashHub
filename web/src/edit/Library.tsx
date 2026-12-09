@@ -15,7 +15,7 @@ type Category = { id: string; name: string; icon: string; items: Item[]; mixed?:
 function itemsOf(p: PluginInfo, from: string): Item[] {
   return [
     ...p.widgets.map((m) => ({ key: m.type, label: m.label, icon: m.icon, hint: t("editor.widget_w_h", { w: units(m.w), h: units(m.h) }), base: newWidget(m.type)!, from })),
-    ...(p.presets ?? []).map((x) => ({
+    ...(p.presets ?? []).filter((x) => !x.hidden).map((x) => ({
       key: `${p.id}:${x.kind}:${x.label}`, label: x.label, icon: x.icon,
       hint: x.kind === "slider" ? t("editor.slider") : x.kind === "widget" ? t("editor.widget") : t("editor.button"),
       base: x.widget as Base, from,

@@ -138,6 +138,42 @@ export function Modal(props: { title: string; onClose: () => void; wide?: boolea
   );
 }
 
+export function Info({ text }: { text: string }) {
+  const uid = useId().replace(/[^a-z0-9]/gi, "");
+  return (
+    <>
+      <button type="button" class="info" aria-label={t("settings.more_about_this")} popovertarget={`info-${uid}`} style={{ anchorName: `--info-${uid}` }}>
+        <Icon name="info" size={14} />
+      </button>
+      <div id={`info-${uid}`} popover="auto" class="select-pop info-pop" style={{ positionAnchor: `--info-${uid}` }}>{text}</div>
+    </>
+  );
+}
+
+type SettingProps = { id?: string; label: string; hint?: ComponentChildren; info?: string; for?: string; stack?: boolean; children: ComponentChildren };
+
+/** One row of the settings window: what it is on the left, the control on the right. `stack` puts a wide control under its label. */
+export function Setting({ id, label, hint, info, for: target, stack, children }: SettingProps) {
+  return (
+    <div class={`set${stack ? " stack" : ""}`} id={id && `set-${id}`}>
+      <div class="set-text">
+        <span class="set-label">{target ? <label for={target}>{label}</label> : label}{info && <Info text={info} />}</span>
+        {hint && <span class="hint">{hint}</span>}
+      </div>
+      <div class="set-control">{children}</div>
+    </div>
+  );
+}
+
+export function Group({ id, title, hint, children }: { id?: string; title?: string; hint?: string; children: ComponentChildren }) {
+  return (
+    <section class="set-group" id={id && `set-${id}`}>
+      {title && <header><h4>{title}</h4>{hint && <p class="hint">{hint}</p>}</header>}
+      {children}
+    </section>
+  );
+}
+
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <label class="switch">

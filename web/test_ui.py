@@ -21,9 +21,13 @@ def free_port():
         return s.getsockname()[1]
 
 
+# Marks the current version as seen, so the "what's new" window stays out of the way.
+VERSION = json.loads((ROOT / "desktop/src-tauri/tauri.conf.json").read_text(encoding="utf-8"))["version"]
+
+
 def start(data, port):
     every = sorted(p.name for p in (ROOT / "plugins").iterdir() if (p / "plugin.py").exists() and not p.name.startswith("_"))
-    (data / "settings.json").write_text(json.dumps({"port": port, "language": "en", "onboarded": True, "autostart": False, "opted": every}))
+    (data / "settings.json").write_text(json.dumps({"port": port, "language": "en", "onboarded": True, "autostart": False, "opted": every, "seen_version": VERSION}))
     code = "import sys, runpy; sys.path.insert(0, 'server'); runpy.run_module('dashhub', run_name='__main__')"
     server = subprocess.Popen([sys.executable, "-c", code, "--data", str(data)], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
     for _ in range(60):
@@ -119,6 +123,27 @@ def check_agent_conversation(page, data):
     print("agents: message layout, Markdown and scrolling")
 
 
+def check_readouts(page):
+    seen = page.evaluate("""async () => {
+      const { guess, deck } = window.DashHub;
+      const now = Date.now() / 1000, before = deck.value;
+      const tile = (id, type, x, more) => ({ id, type, x, y: 0, w: 4, h: 4, ...more });
+      deck.value = { ...before, profiles: [], pages: [{ id: "readouts", name: "Readouts", icon: "cpu", cols: 4, rows: 2,
+        widgets: [tile("heat", "system.stats", 0, { metrics: ["cpu_temp"] }), tile("quota", "agents.usage", 4)] }] };
+      // A value the PC never reports here, so its own readings do not take the guess back.
+      guess(["system", "cpu_temp"], 71);
+      guess(["agents"], { claude: { five_hour: { pct: 62, resets_at: now + 9000 }, seven_day: { pct: 31, resets_at: now + 4 * 86400 } } });
+      await new Promise((r) => setTimeout(r, 400));
+      const text = (css) => [...document.querySelectorAll(css)].map((el) => el.textContent);
+      const out = { bars: text(".bar .bar-text .long"), notes: text(".au-note") };
+      deck.value = before;
+      return out;
+    }""")
+    assert seen["bars"] == ["71 °C"], f"a temperature the PC reports gets its own bar: {seen}"
+    assert seen["notes"] == ["runs out in 92 min", "resets in 4 d"], f"a quota that fills before its reset says when: {seen}"
+    print("readouts: temperature and quota forecast")
+
+
 def main():
     port = free_port()
     with tempfile.TemporaryDirectory() as tmp:
@@ -144,6 +169,7 @@ def main():
                     page.wait_for_timeout(300)
                 print(f"hub: {pages.count()} pages")
                 check_agent_conversation(page, Path(tmp))
+                check_readouts(page)
 
                 guessed = page.evaluate("""async () => {
                   const { guess, state } = window.DashHub;
@@ -325,3 +351,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+    # The separate macOS WebKit job does not install Chromium.
+    if len(sys.argv) == 1 or sys.argv[1] == "chromium":
+        subprocess.run([sys.executable, str(ROOT / "web" / "test_activity.py")], check=True)

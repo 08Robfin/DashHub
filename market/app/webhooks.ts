@@ -3,5 +3,6 @@ export const HOOKS = {
 	extensions: { label: "New extensions", hint: "Posted when a moderator publishes an extension for the first time." },
 	profiles: { label: "New profiles", hint: "Posted when someone shares a profile. Profiles go live without a review." },
 	changelogs: { label: "Changelogs", hint: "Posted only when you send a release from the Changelogs page." },
+	feedback: { label: "Suggestions", hint: "Posted when someone sends a suggestion from the DashHub app. Use a private channel." },
 } as const;
 export type Hook = keyof typeof HOOKS;

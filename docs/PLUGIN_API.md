@@ -27,6 +27,7 @@ Subclass `Plugin` in `plugin.py`. Every subclass defined in that file is loaded 
 | `widgets` | `()` | Widgets drawn by `widget.js`. See [Widget declarations](#widget-declarations). |
 | `presets` | `()` | Ready-made library items, made with `button()`, `slider()` and `preset()`. |
 | `private_storage` | `False` | `True` stops other plugins from reading this plugin's keys with `storage.of()`. See [Storage](#storage). |
+| `private_state` | `False` | `True` keeps this plugin's published state out of remote screen events, including paired devices with control. If adding a separate route for aggregate data, authorize and redact it separately. |
 
 ### Methods to override
 
@@ -288,7 +289,7 @@ Describes one form field, for settings, actions, controls and widgets. The edito
 | `label` | Label. A translation key. |
 | `kind` | Type of control, see below. |
 | `default` | Initial value. |
-| `choices` | For `select` and `multi`: a list of `[value, label]` pairs. A bare value is used as its own label. |
+| `choices` | For `select` and `multi`: a list of `[value, label]` pairs. A bare value is used as its own label. In a `select`, `[value, label, group]` puts the option under a group heading (a translation key). |
 | `help` | Hint under the field. A translation key. |
 | `quick=True` | Settings only: also show the field in the settings of the plugin's widgets. |
 | `advanced=True` | Fold the field into an **Advanced options** section. |
@@ -376,7 +377,7 @@ preset(label, icon, type, /, w=2, h=2, **props)
 | `slider` | A slider tied to control `control`, with `params` as its field values. |
 | `preset` | Any widget of `type`, with `props` as its settings. |
 
-`label` is a translation key.
+`label` is a translation key. A preset with `hidden` set to `True` stays out of the library, which is useful when a widget setting already reaches it.
 
 ## Widget declarations
 

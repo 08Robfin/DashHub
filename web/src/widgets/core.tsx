@@ -613,8 +613,8 @@ export function Bar({ label, text, short, ratio, alert = 0.85 }: { label: string
   );
 }
 
-function Gauge({ w }: WidgetProps) {
-  const raw = Number(resolve(state.value, w.path ?? "") ?? 0);
+function Gauge({ w, data }: WidgetProps) {
+  const raw = Number(resolve(data ?? state.value, w.path ?? "") ?? 0);
   const max = Number(w.max) || 100;
   return (
     <div class="bars">
@@ -678,7 +678,7 @@ function SystemStats({ w }: WidgetProps) {
   const keys: string[] = w.metrics?.length ? w.metrics : ["cpu", "ram", "vram"];
   return <div class="bars">{keys.map((k) => {
     const m = all.find((x) => x.key === k);
-    return m && <Bar key={k} label={m.name} text={m.text} short={m.short} ratio={m.ratio} />;
+    return m && <Bar key={k} label={m.name} text={m.text} short={m.short} ratio={m.ratio} alert={m.alert} />;
   })}</div>;
 }
 

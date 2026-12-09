@@ -4,6 +4,7 @@ import { Icon } from "../core/icons";
 import { restartAndOpen } from "../core/server";
 import { api, plugins, say, state, type PluginInfo } from "../core/store";
 import { AgentHooks } from "./AgentHooks";
+import { ActivityHistory } from "./ActivityHistory";
 import type { ExtensionUpdate } from "./ExtensionUpdates";
 import { Fields } from "./Fields";
 import { Market } from "./Market";
@@ -92,7 +93,9 @@ function Detail({ p }: { p: PluginInfo }) {
         <h4>{t("editor.what_it_adds")}</h4>
         {provides.length ? <span class="chips">{provides.map((x) => <span key={x} class="chip static">{x}</span>)}</span>
           : <p class="hint">{t("editor.nothing_to_add_to_a_page")}</p>}
+        {p.id === "activity" && p.enabled && <p class="act-start"><Icon name="grid" size={16} />{t("activity.how_to_start")}</p>}
       </section>
+      {p.id === "activity" && p.enabled && <ActivityHistory />}
       <section>
         <h4>{t("editor.settings")}</h4>
         {!(p.settings?.length) ? <p class="hint">{t("editor.this_extension_has_no_settings")}</p>

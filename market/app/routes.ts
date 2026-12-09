@@ -65,6 +65,7 @@ export default [
 	route("api/uploads", "routes/api/upload.ts"),
 	route("api/v1/extensions", "routes/api/list.ts"),
 	route("api/v1/updates", "routes/api/updates.ts"),
+	route("api/v1/feedback", "routes/api/feedback.ts"),
 	route("api/v1/extensions/:slug", "routes/api/extension.ts"),
 	route("api/v1/extensions/:slug/download/:tag", "routes/api/download.ts"),
 	route("api/v1/badge/downloads", "routes/api/badge.ts"),

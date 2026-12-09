@@ -10,7 +10,7 @@ type Phase = "off" | "idle" | "connecting" | "showing" | "waiting" | "failed";
 type Reason = "loading" | "missing" | "wrong" | "busy" | "unreachable" | "refused" | null;
 export type Screen = CastScreen & {
   url: string; phase: Phase; error: string | null; failures: number; last_ok: number | null; reason: Reason; busy: string | null;
-  page: boolean; confirmed: boolean; can: "none" | "view" | "control"; reachable?: boolean;
+  page: boolean; confirmed: boolean; lost: boolean; can: "none" | "view" | "control"; reachable?: boolean;
 };
 export type CastState = { url: string; casts: Screen[] };
 
@@ -31,8 +31,10 @@ export function useCast(every = 3000) {
   };
   useEffect(() => {
     let alive = true;
+    const poll = () => void getCast().then((c) => alive && setCast(c)).catch(() => {});
+    poll();
     void check();
-    const id = setInterval(() => void getCast().then((c) => alive && setCast(c)).catch(() => {}), every);
+    const id = setInterval(poll, every);
     return () => { alive = false; clearInterval(id); };
   }, [every]);
   return { cast: cast && { ...cast, casts: cast.casts.map((c) => ({ ...c, reachable: reachable[c.ip] })) }, check };
@@ -51,11 +53,21 @@ export function PageCode({ url }: { url: string }) {
   );
 }
 
+/** What the owner needs to know about a screen: it shows our pages, we are still finding out, something else plays, or it is not ours. */
+function link(c?: Screen): "ok" | "checking" | "waiting" | "lost" {
+  if (!c) return "checking";
+  if (c.phase === "showing" && c.page && c.confirmed) return "ok";
+  if (c.phase === "waiting") return "waiting";
+  return c.lost || c.reachable === false || c.phase === "failed" || c.phase === "idle" || c.phase === "off" ? "lost" : "checking";
+}
+const LINKS = { ok: "access.connected", checking: "settings.checking", waiting: "setup.cast_phase_waiting", lost: "access.not_connected" };
+
 function diagnose(c: Screen): string | null {
   if (c.reachable === false || c.reason === "unreachable") return t("setup.the_device_doesnt_answer_at_ip", { ip: c.ip });
   if (c.phase === "failed") return t("setup.the_device_answers_but_refused_the_cast");
   if (c.phase === "waiting") return t("setup.cast_waits_for", { app: c.busy ?? "" });
   if (c.phase !== "showing" || c.confirmed) return null;
+  if (c.lost) return t("settings.cast_lost");
   if (c.reason === "loading") return t("setup.cast_loading");
   if (c.page) return t("setup.cast_wrong_pages");
   return c.reason === "missing" ? t("setup.cast_reloaded") : t("setup.the_page_shows_but_hasnt_connected");
@@ -82,7 +94,7 @@ function CastStatus({ screen, url, check }: { screen: Screen; url: string; check
   const steps: Step[] = [
     { on: screen.reachable !== false && screen.phase !== "off", pending: screen.reachable === undefined, label: t("setup.device_answers_on_the_network", { ip: screen.ip }) },
     { on: screen.phase === "showing", pending: screen.phase === "connecting" && screen.reachable !== false, label: t("setup.dashhub_page_showing"), fix: "setup.fix_show" },
-    { on: screen.page, pending: screen.reason === "loading", label: t("setup.page_connected_to_this_pc"), fix: "setup.fix_connect" },
+    { on: screen.page, pending: screen.reason === "loading" && !screen.lost, label: t("setup.page_connected_to_this_pc"), fix: "setup.fix_connect" },
     { on: screen.confirmed, label: t("setup.right_pages_loaded"), fix: "setup.fix_reload" },
     { on: screen.can === "control", label: screen.can === "control" ? t("setup.this_screen_can_act") : t("setup.this_screen_can_only_view") },
   ];
@@ -236,7 +248,18 @@ export function CastScreens({ settings, onSave }: { settings: Settings; onSave: 
   const [scanning, setScanning] = useState(false);
   const [draft, setDraft] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  const [taking, setTaking] = useState<string | null>(null);
   const saved = settings.casts;
+  const reconnect = async (ip: string) => {
+    setTaking(ip);
+    try {
+      const out = await api<{ ok: boolean; error?: string }>("POST", "/api/admin/cast", { ip });
+      if (!out.ok) say(out.error ? t("setup.cast_failed_because", { error: out.error }) : t("setup.the_device_didnt_answer_check_that"));
+      await check();
+    } finally {
+      setTaking(null);
+    }
+  };
   const live = new Map((cast?.casts ?? []).map((c) => [c.ip, c]));
   const put = async (casts: CastScreen[]) => {
     const ok = await onSave({ casts });
@@ -263,14 +286,25 @@ export function CastScreens({ settings, onSave }: { settings: Settings; onSave: 
       <div class="access-list" role="list">
         {saved.map((c) => {
           const screen = live.get(c.ip);
+          const state = link(screen);
+          const name = c.name || c.ip;
           return (
-            <div role="listitem" key={c.ip}>
-              <button type="button" class="access-row cast-row" aria-haspopup="dialog" title={c.ip} onClick={() => setOpen(c.ip)}>
-                <span class={`access-dot${screen?.phase === "showing" ? " on" : ""}`} />
-                <span class="access-ip">{c.name || c.ip}</span>
-                {screen && <span class="access-note">{screen.phase === "showing" && screen.page && !screen.confirmed ? t("setup.cast_wrong_pages_short") : t(PHASES[screen.phase])}</span>}
-                <span class="cast-row-show">{summary(c.show)}</span>
-                <Icon name="chevron-right" size={16} />
+            <div role="listitem" key={c.ip} class="access-row cast-row">
+              <button type="button" class="cast-open" aria-haspopup="dialog" onClick={() => setOpen(c.ip)}>
+                <span class={`access-dot ${state}`} />
+                <span class="cast-name">
+                  <strong>{name}</strong>
+                  <span>{summary(c.show)}{c.name && ` · ${c.ip}`}</span>
+                </span>
+              </button>
+              <span class={`cast-link ${state}`} role="status">{t(screen?.phase === "idle" ? PHASES.idle : LINKS[state])}</span>
+              {(state === "lost" || state === "waiting") && (
+                <button type="button" class="btn small" disabled={taking === c.ip} title={t("settings.reconnect_hint")} onClick={() => void reconnect(c.ip)}>
+                  <Icon name="refresh" size={14} />{taking === c.ip ? t("settings.reconnecting") : t("settings.reconnect")}
+                </button>
+              )}
+              <button type="button" class="mini" aria-label={t("settings.manage_name", { name })} title={t("settings.manage_name", { name })} onClick={() => setOpen(c.ip)}>
+                <Icon name="settings" size={16} />
               </button>
             </div>
           );

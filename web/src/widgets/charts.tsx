@@ -8,7 +8,7 @@ import { Bar, Empty } from "./core";
 
 export type Row = { label: string; value: number };
 
-const read = (path?: string) => (path ? resolve(state.value, path) : undefined);
+const read = (path?: string, data?: WidgetProps["data"]) => (path ? resolve(data ?? state.value, path) : undefined);
 const pick = (item: any, key?: string) => (key ? resolve(item, key) : item);
 const firstNumber = (item: object) => Object.values(item).find((v) => typeof v === "number");
 
@@ -34,9 +34,13 @@ export function format(n: number | null | undefined, how = "compact", unit = "")
   else if (how === "duration") {
     const s = Math.round(n), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
     text = h ? t("hub.n_h_m", { h, m }) : m ? t("hub.n_min_s", { m, s: s % 60 }) : t("hub.n_s", { s });
+  } else if (how === "minutes") {
+    const m = Math.floor(Math.round(n) / 60), h = Math.floor(m / 60);
+    text = h ? (m % 60 ? t("hub.n_h_m", { h, m: m % 60 }) : t("hub.n_h", { h })) : m || n <= 0 ? t("hub.n_min", { m }) : t("hub.under_a_minute");
   } else if (how === "full") text = n.toLocaleString(loc, { maximumFractionDigits: 2 });
   else text = n.toLocaleString(loc, { notation: "compact", maximumFractionDigits: Math.abs(n) < 1000 ? 2 : 1 });
-  return unit ? `${text} ${unit}` : text;
+  if (how === "duration" || how === "minutes") text = text.replace(/(\d) /g, "$1\u00a0");
+  return unit ? `${text}\u00a0${unit}` : text;
 }
 
 // 2026-12-05 reads as a short local date, anything else stays as it is.
@@ -76,7 +80,7 @@ function useWidth() {
   return [ref, width] as const;
 }
 
-function useFitText(text: string) {
+function useFitText(text: string, minimum = 12) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -84,13 +88,14 @@ function useFitText(text: string) {
     const fit = () => {
       el.style.fontSize = "";
       const room = el.clientWidth;
-      if (el.scrollWidth > room) el.style.fontSize = `${Math.max(12, (parseFloat(getComputedStyle(el).fontSize) * room) / el.scrollWidth)}px`;
+      if (el.scrollWidth > room) el.style.fontSize = `${Math.max(minimum, (parseFloat(getComputedStyle(el).fontSize) * room * 0.97) / el.scrollWidth)}px`;
     };
     fit();
+    document.fonts?.ready.then(fit);
     const watch = new ResizeObserver(fit);
     watch.observe(el.parentElement);
     return () => watch.disconnect();
-  }, [text]);
+  }, [text, minimum]);
   return ref;
 }
 
@@ -109,22 +114,22 @@ function Spark({ values, label }: { values: number[]; label: string }) {
   );
 }
 
-function Stat({ w }: WidgetProps) {
-  const raw = read(w.path);
+function Stat({ w, data }: WidgetProps) {
+  const raw = read(w.path, data);
   const value = raw === undefined || raw === null || raw === "" ? null : Number(raw);
-  const before = w.compare ? Number(read(w.compare)) : NaN;
+  const before = w.compare ? Number(read(w.compare, data)) : NaN;
   const delta = value !== null && before > 0 ? (value - before) / before : null;
   const good = delta !== null && (w.invert ? delta < 0 : delta > 0);
   const text = format(value, w.format, w.unit);
-  const ref = useFitText(text);
-  const trend = w.trend ? rowsOf(read(w.trend), "", w.trendKey).map((r) => r.value) : [];
+  const ref = useFitText(text, w.compactFit ? 9 : 12);
+  const trend = w.trend ? rowsOf(read(w.trend, data), "", w.trendKey).map((r) => r.value) : [];
   return (
     <div class="stat">
       <span class="value-head">{w.icon && <Icon name={w.icon} size={18} />}<span>{w.label}</span></span>
       <span class="stat-line">
         <span class="stat-value" ref={ref}>{text}</span>
         {delta !== null && Math.abs(delta) >= 0.0005 && (
-          <span class={`stat-delta${good ? " up" : " down"}`} title={t("hub.compared_with_the_period_before")}>
+          <span class={`stat-delta${w.neutral ? "" : good ? " up" : " down"}`} title={t("hub.compared_with_the_period_before")}>
             <Icon name={delta > 0 ? "arrow-up" : "arrow-down"} size={14} />
             {Math.abs(delta).toLocaleString(locale(), { style: "percent", maximumFractionDigits: 0 })}
           </span>
@@ -135,10 +140,10 @@ function Stat({ w }: WidgetProps) {
   );
 }
 
-function LineChart({ w }: WidgetProps) {
-  const data = read(w.path);
+function LineChart({ w, data }: WidgetProps) {
+  const chartData = read(w.path, data);
   const keys = keysOf(w.valueKey);
-  const series = (keys.length ? keys : [""]).map((k) => rowsOf(data, w.labelKey, k));
+  const series = (keys.length ? keys : [""]).map((k) => rowsOf(chartData, w.labelKey, k));
   const rows = series[0];
   if (!rows.length) return noData(w);
   const max = Math.max(...series.flat().map((r) => r.value), 0) || 1;
@@ -171,9 +176,9 @@ function LineChart({ w }: WidgetProps) {
   );
 }
 
-function BarChart({ w }: WidgetProps) {
-  const rows = rowsOf(read(w.path), w.labelKey, w.valueKey).slice(-(Number(w.max) || 30));
+function BarChart({ w, data }: WidgetProps) {
   const [box, width] = useWidth();
+  const rows = rowsOf(read(w.path, data), w.labelKey, w.valueKey).slice(-Math.min(Number(w.max) || 30, width ? Math.max(1, Math.floor((width + 2) / 5)) : 99));
   if (!rows.length) return noData(w);
   // One label every few bars when they don't all fit, counted from the newest.
   const step = Math.ceil(rows.length / Math.max(1, Math.floor(width / 52)));
@@ -181,13 +186,13 @@ function BarChart({ w }: WidgetProps) {
   const total = rows.reduce((n, r) => n + r.value, 0);
   return (
     <div class="chart">
-      <Head w={w} value={format(total, w.format, w.unit)} />
-      <span class="chart-bars" ref={box} role="list" aria-label={w.label || w.path}>
+      <Head w={w} value={w.hideTotal ? undefined : format(total, w.format, w.unit)} />
+      <span class={`chart-bars${step === 1 ? " dense" : ""}`} ref={box} role="list" aria-label={w.label || w.path}>
         {rows.map((r, i) => (
           <span key={i} class="chart-col" role="listitem" aria-label={`${nice(r.label)}: ${format(r.value, w.format, w.unit)}`}>
             <span class="chart-col-value">{format(r.value, w.format)}</span>
             <span class="chart-col-bar" style={{ height: `${(Math.max(0, r.value) / max) * 100}%` }} />
-            <span class="chart-col-label">{(rows.length - 1 - i) % step ? " " : nice(r.label)}</span>
+            <span class="chart-col-label">{(rows.length - 1 - i) % step ? "\u00a0" : nice(r.label)}</span>
           </span>
         ))}
       </span>
@@ -202,11 +207,18 @@ function top(rows: Row[], count: number) {
   return [...sorted.slice(0, count - 1), { label: t("hub.others"), value: rest }];
 }
 
-function PieChart({ w }: WidgetProps) {
-  const rows = top(rowsOf(read(w.path), w.labelKey, w.valueKey), Math.max(2, Number(w.max) || 5));
+function PieChart({ w, data }: WidgetProps) {
+  const rows = top(rowsOf(read(w.path, data), w.labelKey, w.valueKey), Math.max(2, Number(w.max) || 5));
   const total = rows.reduce((n, r) => n + r.value, 0);
   if (!total) return noData(w);
   const donut = w.donut !== false;
+  const colorAt = (label: string, index: number) => {
+    const colorKey = (data?.categoryKeys as Record<string, string> | undefined)?.[label];
+    if (!colorKey) return index;
+    let hash = 0;
+    for (const char of colorKey) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+    return hash % 6;
+  };
   const r = donut ? 40 : 25;
   let at = 0;
   return (
@@ -217,7 +229,7 @@ function PieChart({ w }: WidgetProps) {
           <svg viewBox="0 0 100 100" role="img" aria-label={rows.map((x) => `${x.label} ${format((x.value / total) * 100, "percent")}`).join(", ")}>
             {rows.map((x, i) => {
               const share = (x.value / total) * 100;
-              const slice = <circle key={i} class={`pie-slice s${i}`} cx="50" cy="50" r={r} pathLength="100" stroke-width={donut ? 16 : 50}
+              const slice = <circle key={i} class={`pie-slice s${colorAt(x.label, i)}`} cx="50" cy="50" r={r} pathLength="100" stroke-width={donut ? 16 : 50}
                 stroke-dasharray={`${share} ${100 - share}`} stroke-dashoffset={-at} />;
               at += share;
               return slice;
@@ -227,7 +239,7 @@ function PieChart({ w }: WidgetProps) {
         </span>
         <span class="pie-legend">
           {rows.map((x, i) => (
-            <span key={i} class={`chart-key s${i}`}>
+            <span key={i} class={`chart-key s${colorAt(x.label, i)}`}>
               <span class="pie-name">{nice(x.label)}</span>
               <span class="pie-share">{format((x.value / total) * 100, "percent")}</span>
             </span>
@@ -239,8 +251,8 @@ function PieChart({ w }: WidgetProps) {
 }
 
 // A ranking sorts its rows and compares them with the largest, a funnel keeps their order and compares them with the first.
-function Ranks({ w, funnel }: WidgetProps & { funnel?: boolean }) {
-  let rows = rowsOf(read(w.path), w.labelKey, w.valueKey);
+function Ranks({ w, data, funnel }: WidgetProps & { funnel?: boolean }) {
+  let rows = rowsOf(read(w.path, data), w.labelKey, w.valueKey);
   if (!funnel) rows = rows.sort((a, b) => b.value - a.value);
   rows = rows.slice(0, Number(w.max) || (funnel ? 8 : 5));
   if (!rows.length) return noData(w);
@@ -261,26 +273,29 @@ function Ranks({ w, funnel }: WidgetProps & { funnel?: boolean }) {
   );
 }
 
-const DAY = 86_400_000;
+const moveDays = (date: Date, count: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + count, 12);
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-function Heatmap({ w }: WidgetProps) {
-  const rows = rowsOf(read(w.path), w.labelKey || "day", w.valueKey);
+function Heatmap({ w, data }: WidgetProps) {
+  const rows = rowsOf(read(w.path, data), w.labelKey || "day", w.valueKey);
   const byDay = new Map(rows.map((r) => [r.label.slice(0, 10), r.value]));
+  const [box, width] = useWidth();
   const weeks = Math.min(53, Math.max(4, Number(w.weeks) || 16));
-  const today = new Date();
-  const start = new Date(today.getTime() - ((weeks - 1) * 7 + ((today.getDay() + 6) % 7)) * DAY);
+  const today = typeof data?.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.today)
+    ? new Date(`${data.today}T12:00:00`) : moveDays(new Date(), 0);
+  const start = moveDays(today, -((weeks - 1) * 7 + ((today.getDay() + 6) % 7)));
   const cells = Array.from({ length: weeks * 7 }, (_, i) => {
-    const d = new Date(start.getTime() + i * DAY);
+    const d = moveDays(start, i);
     return { day: iso(d), value: byDay.get(iso(d)) ?? 0, future: d > today };
   });
   const max = Math.max(...cells.map((c) => c.value), 0);
   const total = cells.reduce((n, c) => n + c.value, 0);
+  const shown = width ? Math.min(weeks, Math.max(1, Math.floor((width + 3) / 9))) : weeks;
   return (
     <div class="heat">
       <Head w={w} value={format(total, w.format, w.unit)} />
-      <span class="heat-grid" style={{ "--weeks": weeks }} role="img" aria-label={t("hub.name_over_time", { name: w.label || w.path })}>
-        {cells.map((c) => (
+      <span class="heat-grid" ref={box} style={{ "--weeks": shown }} role="img" aria-label={t("hub.name_over_time", { name: w.label || w.path })}>
+        {cells.slice((weeks - shown) * 7).map((c) => (
           <span key={c.day} class={`heat-cell${c.future ? " future" : ""}`} title={`${nice(c.day)}: ${format(c.value, w.format, w.unit)}`}
             style={{ "--v": max ? Math.ceil((c.value / max) * 4) / 4 : 0 }} />
         ))}
@@ -289,8 +304,8 @@ function Heatmap({ w }: WidgetProps) {
   );
 }
 
-function Goal({ w }: WidgetProps) {
-  const raw = read(w.path);
+function Goal({ w, data }: WidgetProps) {
+  const raw = read(w.path, data);
   const value = raw === undefined || raw === null ? null : Number(raw);
   const goal = Number(w.goal) || 100;
   const ratio = value === null ? 0 : Math.min(1, Math.max(0, value / goal));
@@ -321,3 +336,6 @@ registerWidget("ranking", (p) => <Ranks {...p} />);
 registerWidget("funnel", (p) => <Ranks {...p} funnel />);
 registerWidget("heatmap", Heatmap);
 registerWidget("goal", Goal);
+
+// Use the same locale and duration conventions for charts rendered by extensions.
+(window as any).DashHub.formatMetric = format;

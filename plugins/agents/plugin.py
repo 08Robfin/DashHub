@@ -92,6 +92,60 @@ def what(event):
     return tools.line(tool, event.get("tool_input"), event.get("cwd")) or tool[:90]
 
 
+def _activity_patch(payload):
+    """Count only applied Codex patches; a proposed tool call is not a file change."""
+    changes = payload.get("changes")
+    if payload.get("success") is not True or not isinstance(changes, dict) or not changes:
+        return None
+    added = removed = files = 0
+    remaining = 120_000
+    for i, change in enumerate(changes.values()):
+        if i >= 200:
+            break
+        if not isinstance(change, dict) or change.get("type") not in ("add", "delete", "update"):
+            continue
+        files += 1
+        kind = change["type"]
+        text = change.get("unified_diff" if kind == "update" else "content")
+        if not isinstance(text, str) or len(text) > remaining:
+            continue
+        remaining -= len(text)
+        if kind == "add":
+            added += len(text.splitlines())
+        elif kind == "delete":
+            removed += len(text.splitlines())
+        elif kind == "update":
+            hunk = False
+            for line in text.splitlines():
+                if line.startswith("@@"):
+                    hunk = True
+                elif hunk:
+                    added += line.startswith("+")
+                    removed += line.startswith("-")
+    return {"edits": files, "added": added, "removed": removed} if files else None
+
+
+def _activity_hunks(result):
+    patch = result.get("structuredPatch") if isinstance(result, dict) else None
+    if not isinstance(patch, list) or not patch:
+        return None
+    added = removed = 0
+    remaining = 120_000
+    for hunk in patch[:200]:
+        lines = hunk.get("lines") if isinstance(hunk, dict) else None
+        if not isinstance(lines, list):
+            continue
+        for line in lines:
+            if not isinstance(line, str):
+                continue
+            remaining -= len(line) + 1
+            if remaining < 0:
+                return {"edits": 1, "added": added, "removed": removed}
+            added += line.startswith("+")
+            removed += line.startswith("-")
+    return {"edits": 1, "added": added, "removed": removed}
+
+
 class Agents(Plugin):
     id = "agents"
     name = "agents.ai_agents"
@@ -104,7 +158,7 @@ class Agents(Plugin):
         field("notify_done", "agents.alert_me_when_a_session_finishes", kind="bool", default=True, quick=True),
         field("free_answer", "agents.offer_a_free_answer", kind="bool", default=True, help="agents.free_answer_hint"),
         field("codex", "agents.read_codex_sessions", kind="bool", default=True),
-        field("account_usage", "agents.read_account_usage_with_sign_in", kind="bool", default=False,
+        field("account_usage", "agents.read_account_usage_with_sign_in", kind="bool", default=True,
               help="agents.account_usage_hint"),
         field("alert_claude", "agents.claude_quota_alerts", default="20, 10", help="agents.quota_alerts_hint"),
         field("alert_claude_windows", "agents.claude_alert_on", kind="select", default="all", choices=QUOTA_WINDOWS),
@@ -139,7 +193,7 @@ class Agents(Plugin):
         self.codex_titles = (0, {})
         self.codex_firsts = {}
         self.gemini_chats = {}
-        self.store = self.data_dir / "agents.json"
+        self.store = self.data_dir / "agents.usage.json"
         self.claude_usage = read_json(self.store, {})
         self.claude_version = ""
         self.gemini_usage = {}
@@ -697,6 +751,20 @@ class Agents(Plugin):
         })
 
 
+    def _activity_marker(self, kind, session, event_id, at=None, **counts):
+        observe = getattr(self.host, "activity_agent_marker", None)
+        if not observe or not isinstance(event_id, str) or not event_id:
+            return
+        now = time.time()
+        at = now if at is None else at
+        if not math.isfinite(at) or at > now + 1:
+            return
+        try:
+            observe(kind, session["agent"], session["id"], session["project"], event_id, min(at, now), **counts)
+        except Exception:
+            # Analytics must never disrupt a permission prompt or the Agents widgets.
+            return
+
     async def agent_hook(self, req):
         if req.remote not in LOCAL or req.headers.get("Origin"):
             raise web.HTTPForbidden()
@@ -789,6 +857,16 @@ class Agents(Plugin):
             self._edit(s, file, lines, by=sub and (sub["name"] or sub["type"]))
         if status or changes:
             self._emit()
+        if getattr(self.host, "activity_agent_marker", None):
+            if name == "UserPromptSubmit" and not sub:
+                self._activity_marker("task", s, e.get("prompt_id"))
+            if name == "PostToolUse" and changes:
+                counts = _activity_hunks(e.get("tool_response"))
+                tool = str(e.get("tool_name") or "").lower()
+                if counts is None and agent == "claude" and tools.ALIASES.get(tool) in ("Edit", "MultiEdit", "Write"):
+                    counts = {"edits": len(changes)}
+                if counts:
+                    self._activity_marker("edit", s, e.get("tool_use_id"), **counts)
 
     def _update(self, s, e):
         """Title, tokens and net file changes sent by the OpenCode bridge."""
@@ -923,6 +1001,11 @@ class Agents(Plugin):
                     self._set(s, "working", quiet=True)
                 if o.get("type") != "event_msg":
                     continue
+                if getattr(self.host, "activity_agent_marker", None):
+                    if kind in ("task_started", "turn_started") and not parent:
+                        self._activity_marker("task", s, payload.get("turn_id"), stamp_of(o.get("timestamp")))
+                    elif kind == "patch_apply_end" and (counts := _activity_patch(payload)):
+                        self._activity_marker("edit", s, payload.get("call_id"), stamp_of(o.get("timestamp")), **counts)
                 if kind in ("collab_agent_spawn_end", "collab_close_end") and not parent:
                     seen = True
                     self._codex_collab(s, kind, payload)
@@ -1239,7 +1322,7 @@ class Agents(Plugin):
         now = time.time()
         silent = now - self.claude_usage.get("at", 0) > USAGE_SILENT
         for name, every in ACCOUNTS.items():
-            if now < self.account_next.get(name, 0) or not (self.config.get("account_usage", False) or name == "claude" and silent):
+            if now < self.account_next.get(name, 0) or not (self.config.get("account_usage", True) or name == "claude" and silent):
                 continue
             self.account_next[name] = now + every
             try:
@@ -1263,7 +1346,7 @@ class Agents(Plugin):
         self._emit()
 
     async def poll(self):
-        accounts_on = self.config.get("account_usage", False)
+        accounts_on = self.config.get("account_usage", True)
         if self.config.get("codex", True):
             self._codex()
             if time.time() - self.codex_read_at > 1800 and codex_app.executable() and not accounts_on:

@@ -30,6 +30,7 @@ function useFullscreen() {
 type Box = { x: number; y: number; w: number; h: number };
 
 const INTRO_MS = 1500;
+const RELEASE_MS = 180;
 export const SLIDE_MS: Record<string, number> = { normal: 320, fast: 150, none: 0 };
 
 export function place(b: Box) {
@@ -342,7 +343,7 @@ function useUpdatesBanner() {
 export function Deck() {
   const d = deck.value;
   const track = useRef<HTMLDivElement>(null);
-  const swipe = useRef<{ x: number; y: number; on: boolean } | null>(null);
+  const swipe = useRef<{ x: number; y: number; on: boolean; warm?: boolean; t?: number } | null>(null);
   useTheme(d);
   const dim = useIdle(d?.idle.seconds ?? 0, !editing.value, Boolean(d?.idle.wake_only));
   useFollow();
@@ -362,7 +363,10 @@ export function Deck() {
   const settling = useRef(0);
   const settle = () => {
     clearTimeout(settling.current);
-    settling.current = window.setTimeout(() => setNear(null), slideMs + 80);
+    settling.current = window.setTimeout(() => {
+      setNear(null);
+      if (track.current) track.current.style.transition = "";
+    }, (slideMs || RELEASE_MS) + 80);
   };
   const at = Math.min(pageIndex.value, Math.max(0, shownPages.value.length - 1));
   const from = useRef(at);
@@ -384,7 +388,8 @@ export function Deck() {
   const shift = (dx: number, animate: boolean) => {
     const el = track.current;
     if (!el) return;
-    el.style.transition = animate ? "" : "none";
+    // A released drag always glides, even with page animations off: a jump under the finger reads as a bug.
+    el.style.transition = animate ? (slideMs ? "" : `transform ${RELEASE_MS}ms var(--ease)`) : "none";
     el.style.transform = `translateX(calc(${-index * 100}% + ${dx}px))`;
   };
 
@@ -448,22 +453,33 @@ export function Deck() {
         onPointerMove={(e) => {
           const s = swipe.current;
           if (!s) return;
-          const dx = e.clientX - s.x, dy = e.clientY - s.y;
-          if (!s.on && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-            s.on = true;
+          let dx = e.clientX - s.x;
+          const dy = e.clientY - s.y, across = Math.abs(dx) > Math.abs(dy) * 1.5;
+          // The neighbours are drawn a few pixels before the page moves, so that cost never lands on the first frame.
+          if (!s.warm && Math.abs(dx) > 3 && across) {
+            s.warm = true;
             clearTimeout(settling.current);
             setNear([index - 1, index + 1]);
+          }
+          if (!s.on && Math.abs(dx) > 8 && across) {
+            s.on = true;
+            s.t = e.timeStamp;
+            s.x = e.clientX;
+            dx = 0;
           }
           if (s.on) shift((index === 0 && dx > 0) || (index === count - 1 && dx < 0) ? dx / 4 : dx, false);
         }}
         onPointerUp={(e) => {
           const s = swipe.current;
           swipe.current = null;
+          if (s?.warm && !s.on) settle();
           if (!s?.on) return;
           const dx = e.clientX - s.x;
           shift(0, true);
           settle();
-          if (Math.abs(dx) > 70) goToPage(Math.min(count - 1, Math.max(0, index + (dx < 0 ? 1 : -1))));
+          const far = Math.min(Math.max(e.currentTarget.clientWidth * 0.18, 60), 180);
+          const flick = Math.abs(dx) > 30 && e.timeStamp - (s.t ?? 0) < 300;
+          if (Math.abs(dx) > far || flick) goToPage(Math.min(count - 1, Math.max(0, index + (dx < 0 ? 1 : -1))));
         }}
         onPointerCancel={() => {
           swipe.current = null;

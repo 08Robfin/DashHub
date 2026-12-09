@@ -128,6 +128,19 @@ def _action_fields(host):
     return out
 
 
+def activity_share(widget, export=False, shared=False):
+    if (shared and not export) or not str(widget.get("type") or "").startswith("activity."):
+        return widget
+    private = {"app", "project", "category", "language", "game", "label"}
+    hidden = any(widget.get(key) for key in private - {"label"})
+    if not hidden and not widget.get("label"):
+        return widget
+    safe = {k: v for k, v in widget.items() if k not in private}
+    if hidden and not export:
+        safe["activityPrivate"] = True
+    return safe
+
+
 def export(cfg, host, profile_id=None):
     profile = next((p for p in cfg.get("profiles", []) if p["id"] == profile_id), None)
     if profile_id and not profile:
@@ -149,6 +162,7 @@ def export(cfg, host, profile_id=None):
     chosen = copy.deepcopy([s for s in cfg.get("sequences", []) if s["id"] in wanted])
     needs = set()
     for page in pages:
+        page["widgets"] = [activity_share(w, export=True) for w in page["widgets"]]
         for widget in page["widgets"]:
             if "." in widget.get("type", ""):
                 needs.add(_plugin_of(widget["type"]))
