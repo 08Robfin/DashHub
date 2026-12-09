@@ -68,6 +68,57 @@ def check_contrast(page, where):
     assert not low, f"{where}: text under 4.5:1 in light mode: {low}"
 
 
+def check_agent_conversation(page, data):
+    def message(role, text):
+        return json.dumps({"type": role, "message": {"role": role, "content": text}})
+
+    transcript = data / "demo.jsonl"
+    transcript.write_text("\n".join([
+        message("user", "Conversation fixture"),
+        message("user", "<ide_opened_file>Opened a.py.</ide_opened_file>"),
+        *(message("assistant", f"Update {i}\n- **Working** on `file.py`") for i in range(48)),
+        message("assistant", "## Done\n```py\nprint(42)\n```\n<b>literal</b>"),
+    ]), encoding="utf-8")
+    hook = page.request.post(page.url.rstrip("/") + "/p/agents/claude", data={
+        "session_id": "demo", "hook_event_name": "UserPromptSubmit", "transcript_path": str(transcript),
+        "prompt": "Conversation fixture", "cwd": str(data),
+    })
+    assert hook.ok
+    page.wait_for_function("""() => {
+      const { state, openNotification } = window.DashHub;
+      if (!state.value.agents?.sessions?.some(s => s.id === 'demo' && s.talk)) return false;
+      return openNotification({ open: { plugin: 'agents', params: { agent: 'claude', id: 'demo' } } });
+    }""")
+    page.get_by_role("tab", name="Conversation", exact=True).click()
+    history = page.locator(".as-talk-list")
+    rows = history.locator(":scope > li.assistant")
+    rows.last.wait_for()
+    assert rows.first.evaluate("el => getComputedStyle(el).position") == "static", "intermediate messages overlap"
+    assert rows.first.locator("ul li strong").inner_text() == "Working"
+    assert rows.first.locator("code").inner_text() == "file.py"
+    assert rows.last.locator("pre").inner_text() == "print(42)"
+    assert rows.last.locator("b").count() == 0 and "<b>literal</b>" in rows.last.inner_text()
+    assert "ide_opened_file" not in history.inner_text()
+    page.wait_for_function("""() => {
+      const el = document.querySelector('.as-talk-list');
+      return el.scrollTop > 0 && el.scrollHeight - el.scrollTop - el.clientHeight < 2;
+    }""")
+    history.hover(position={"x": 40, "y": 100})
+    page.mouse.wheel(0, -420)
+    page.wait_for_function("""() => {
+      const el = document.querySelector('.as-talk-list');
+      return el.scrollHeight - el.scrollTop - el.clientHeight > 40;
+    }""")
+    history.press("Home")
+    page.wait_for_function("document.querySelector('.as-talk-list').scrollTop === 0")
+    with transcript.open("a", encoding="utf-8") as file:
+        file.write("\n" + message("assistant", "A new message"))
+    history.get_by_text("A new message", exact=True).wait_for(state="attached")
+    assert history.evaluate("el => el.scrollHeight - el.scrollTop - el.clientHeight") > 40
+    page.get_by_role("button", name="Close", exact=True).click()
+    print("agents: message layout, Markdown and scrolling")
+
+
 def main():
     port = free_port()
     with tempfile.TemporaryDirectory() as tmp:
@@ -92,6 +143,7 @@ def main():
                     pages.nth(i).click()
                     page.wait_for_timeout(300)
                 print(f"hub: {pages.count()} pages")
+                check_agent_conversation(page, Path(tmp))
 
                 guessed = page.evaluate("""async () => {
                   const { guess, state } = window.DashHub;

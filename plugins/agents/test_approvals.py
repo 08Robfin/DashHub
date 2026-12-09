@@ -190,6 +190,15 @@ async def answered_elsewhere(plugin, host):
     hook(plugin, "claude", "SubagentStop", agent_id="sub-1")
     await settled(host, task, rid)
 
+    hook(plugin, "claude", "PreCompact", trigger="auto")
+    live = plugin.sessions[("claude", "s1")]
+    assert live["compacting"]["trigger"] == "auto" and live["status"] == "working" and live["detail"] == "Compacting the conversation", live
+    hook(plugin, "claude", "PostCompact")
+    assert "compacting" not in live and live["detail"] == "", live
+    hook(plugin, "claude", "PreCompact", trigger="manual")
+    hook(plugin, "claude", "Stop")
+    assert "compacting" not in live
+
     task, rid = await ask(plugin, event=claude)
     hook(plugin, "claude", "SessionEnd")
     await settled(host, task, rid, "disconnected")

@@ -4,7 +4,7 @@ import htm from "htm";
 import { h, type ComponentType } from "preact";
 import * as hooks from "preact/hooks";
 import { Icon } from "./icons";
-import { Approval } from "../widgets/Approval";
+import { Approval, Markdown } from "../widgets/Approval";
 import { keyboard, TextField } from "./keyboard";
 import { numpad } from "./numpad";
 import { lookup, render, resolve, test } from "./logic";
@@ -300,7 +300,7 @@ export function allWidgets(): WidgetMeta[] {
 export const html = htm.bind(h);
 
 (window as any).DashHub = {
-  h, html, hooks, effect, Icon, Approval, registerWidget, state, deck, editing, ambient, resolve, render, test, lookup,
+  h, html, hooks, effect, Icon, Approval, Markdown, registerWidget, state, deck, editing, ambient, resolve, render, test, lookup,
   t, locale,
   now,
   run: (w: Widget, action: string, params: Record<string, unknown> = {}) => send(`/api/do/${w.id}`, { do: action, ...params }),
