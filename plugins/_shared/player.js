@@ -220,7 +220,9 @@ function ClassicLines({ m, data, style }) {
 		if (!data.synced || !line || !box.current) return;
 		inner.current.style.transform = `translateY(${box.current.clientHeight / 2 - line.offsetTop - line.offsetHeight / 2}px)`;
 	}, [current, data.key, data.synced, style]);
-	const sung = hooks.useMemo(() => (data.synced && current >= 0 ? karaoke(data.lines, current) : null), [data.key, data.synced, current]);
+	// With "whole line" on, a line that comes without word timing is shown lit at once instead of with guessed timings.
+	const whole = Boolean(m.whole) && current >= 0 && !data.lines[current]?.[2]?.length;
+	const sung = hooks.useMemo(() => (data.synced && current >= 0 && !whole ? karaoke(data.lines, current) : null), [data.key, data.synced, current, whole]);
 	if (data.loading) return html`<${Empty} icon="music" title=${t("shared.lyrics_looking")} />`;
 	if (!data.lines.length) return html`<${Empty} icon="music" title=${t("shared.lyrics_none")} hint=${t("shared.lyrics_none_hint")} />`;
 	return html` <div class=${`ly s-${style || "fill"}${data.synced ? " synced" : ""}`} ref=${box}>

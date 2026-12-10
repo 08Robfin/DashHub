@@ -10,6 +10,8 @@
   "media.no_offset": "Aucun décalage",
   "media.sound_takes_a_moment_to_come": "Le son met un instant à sortir, donc DashHub affiche les paroles un peu en avance. Si les mots s'allument après la voix, augmente l'avance. S'ils s'allument avant, baisse-la.",
   "media.word_by_word_lyrics_when_available": "Paroles mot par mot quand elles existent",
+  "media.whole_line_without_word_timing": "Afficher la ligne entière quand une chanson n'a pas de minutage par mot",
+  "media.whole_line_help": "Sans cette option, DashHub devine le moment de chaque mot d'après la longueur de la ligne. Avec elle, une ligne sans minutage par mot s'allume d'un seul coup. Les chansons minutées mot par mot gardent leur animation.",
   "media.only_the_title_and_artist_are": "Seuls le titre et l'artiste sont envoyés à LRCLIB, Unison, lrc.red et lrcmux, et seulement quand un écran affiche les paroles.",
   "media.player_text": "Lecteur",
   "media.lyrics_text": "Paroles",

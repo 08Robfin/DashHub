@@ -10,6 +10,8 @@
   "media.no_offset": "No offset",
   "media.sound_takes_a_moment_to_come": "Sound takes a moment to come out, so DashHub shows the lyrics slightly early. If words light up after the voice, increase the lead. If they light up before it, lower it.",
   "media.word_by_word_lyrics_when_available": "Word-by-word lyrics when available",
+  "media.whole_line_without_word_timing": "Show the whole line when a song has no word timing",
+  "media.whole_line_help": "Without this, DashHub guesses when each word is sung from the length of the line. With it, a line that comes without word timing lights up all at once. Songs timed word by word keep their animation.",
   "media.only_the_title_and_artist_are": "Only the title and artist are sent to LRCLIB, Unison, lrc.red and lrcmux, and only when a screen shows the lyrics.",
   "media.player_text": "Player",
   "media.lyrics_text": "Lyrics",

@@ -63,7 +63,9 @@ const ON_COLORS: [string, string][] = [
 const defaultsOf = (fields: Field[]) => Object.fromEntries(fields.filter((f) => f.default !== undefined).map((f) => [f.key, f.default]));
 const toOptions = (choices: [any, string, string?][] = []): Option[] => choices.map(([value, label, group]) => ({ value: String(value), label, group }));
 
-export function Fields({ fields, values, onChange }: { fields: Field[]; values: Values; onChange: Change }) {
+export function Fields({ fields: all, values, onChange }: { fields: Field[]; values: Values; onChange: Change }) {
+  // A field with `when` only makes sense while the switch it names is on.
+  const fields = all.filter((f) => !f.when || Boolean(values[f.when] ?? all.find((x) => x.key === f.when)?.default));
   const advanced = fields.filter((f) => f.advanced);
   return (
     <div class="fields">

@@ -292,6 +292,7 @@ Describes one form field, for settings, actions, controls and widgets. The edito
 | `choices` | For `select` and `multi`: a list of `[value, label]` pairs. A bare value is used as its own label. In a `select`, `[value, label, group]` puts the option under a group heading (a translation key). |
 | `help` | Hint under the field. A translation key. |
 | `quick=True` | Settings only: also show the field in the settings of the plugin's widgets. |
+| `when="key"` | Show the field only while the switch with that key is on. |
 | `advanced=True` | Fold the field into an **Advanced options** section. |
 
 ### Kinds

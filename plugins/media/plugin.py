@@ -272,6 +272,15 @@ class Media(Plugin):
         ),
         field("words", "media.word_by_word_lyrics_when_available", kind="bool", default=True, quick=True),
         field(
+            "whole",
+            "media.whole_line_without_word_timing",
+            kind="bool",
+            default=False,
+            quick=True,
+            when="words",
+            help="media.whole_line_help",
+        ),
+        field(
             "lyrics",
             "media.look_up_lyrics_online",
             kind="bool",
@@ -317,6 +326,7 @@ class Media(Plugin):
                 "at": round(time.time(), 2),
                 "ambient": bool(self.config.get("ambient")),
                 "offset": float(self.config.get("offset") or 0),
+                "whole": bool(self.config.get("words", True) and self.config.get("whole")),
                 "pos": round(min(pos, dur) if dur else pos, 1),
                 "dur": round(dur, 1),
             }
