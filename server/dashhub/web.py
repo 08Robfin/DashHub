@@ -1,8 +1,10 @@
 import asyncio
 import os
+import platform
 import sys
 import threading
 import time
+from collections import deque
 
 from aiohttp import web
 
@@ -10,6 +12,7 @@ from . import i18n, power
 from .automations import Automations
 from .cast import shown
 from .host import Host, plain
+from .market import app_version
 from .updates import Updates
 from .paths import ICONS, PLUGINS, WEB, free_port, load_settings, local_ip, raw_settings, save_settings
 from .routes import TABLES
@@ -254,6 +257,21 @@ async def extension_route(req):
 
 
 
+@routes.post("/api/client-error")
+async def client_error(req):
+    seen, now = req.app["client_errors"], time.monotonic()
+    if len(seen) == seen.maxlen and now - seen[0] < 60:
+        raise web.HTTPTooManyRequests()
+    seen.append(now)
+    try:
+        body = await req.json()
+    except ValueError:
+        raise web.HTTPBadRequest() from None
+    text = " ".join(str(body.get("message") if isinstance(body, dict) else "").split())[:600]
+    print(f"Screen {req.remote} error: {text}", flush=True)
+    return web.json_response({"ok": True})
+
+
 @routes.get("/app")
 async def app_entry(_):
     raise web.HTTPFound("/edit" if raw_settings()["onboarded"] else "/setup")
@@ -332,6 +350,8 @@ async def _watch_address(app):
 
 async def _lifecycle(app):
     await app["host"].start()
+    host = app["host"]
+    print("Extensions on: " + (", ".join(sorted(p.id for p in host.plugins.values() if host.enabled(p) and not p.builtin)) or "none"), flush=True)
     app["automations"].start()
     for keeper in app["casts"].values():
         keeper.start(force=app["recast"])
@@ -357,6 +377,7 @@ def make_app(settings, managed=False):
     app = web.Application(middlewares=[guard(settings)], client_max_size=2_000_000)
     app["settings"] = settings
     app["refused"] = {}
+    app["client_errors"] = deque(maxlen=20)
     app["viewers"] = {}
     app["shown"] = {}
     app["managed"] = managed
@@ -402,7 +423,8 @@ async def _run(state):
         state["listening"] = True
         _listen_stdin(state)
     _announce(app, "ready")
-    print(f"DashHub is listening on port {settings['port']}.", flush=True)
+    version = app_version(app["updates"].snapshot()) or "dev"
+    print(f"DashHub {version} is listening on port {settings['port']} ({platform.platform()}, Python {platform.python_version()}).", flush=True)
     try:
         await app["stop"].wait()
     finally:

@@ -803,4 +803,15 @@ hardware.psutil = NS()
 assert hardware.board_sensors() == {}
 hardware.psutil = real_psutil
 
+from dashhub import __main__ as entry  # noqa: E402
+
+log_path = Path(tempfile.mkdtemp()) / "dashhub.log"
+old_path = log_path.with_suffix(".old.log")
+with mock.patch.object(entry, "LIMIT", 200), open(log_path, "a", encoding="utf-8", buffering=1) as stream:
+    log = entry.Stamped(stream, old_path)
+    log.write("first " + "x" * 200 + "\n")
+    log.write("last\n")
+assert "first" in old_path.read_text(encoding="utf-8")
+assert log_path.read_text(encoding="utf-8").endswith(" last\n") and "first" not in log_path.read_text(encoding="utf-8")
+
 print("core: ok")

@@ -104,6 +104,18 @@ export const controlMeta = computed(() => new Map(plugins.value.flatMap((p) => p
 
 let viewOnly = false;
 
+// A screen has no console anyone reads: its errors go to the log on the PC, a few per page load at most.
+let reports = 5;
+function report(what: unknown) {
+  if (reports-- <= 0) return;
+  void fetch("/api/client-error", {
+    method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: `${location.pathname} ${what}` }),
+  }).catch(() => {});
+}
+window.addEventListener("error", (e) => report(e.error?.stack ?? e.message));
+window.addEventListener("unhandledrejection", (e) => report(e.reason?.stack ?? e.reason));
+
 export async function api<T = any>(method: string, url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   if (viewOnly && method !== "GET") throw new Error(t("hub.this_screen_can_only_view"));
   const res = await fetch(url, {

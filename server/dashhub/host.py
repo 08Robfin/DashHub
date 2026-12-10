@@ -433,6 +433,9 @@ class Host:
                         out["errors"] += result.get("errors", [])
                 except Exception as e:
                     plugin = self.plugins.get(a["do"].split(".")[0])
+                    if not isinstance(e, OSError):
+                        expected = isinstance(e, (RuntimeError, ValueError))
+                        print(f"Action {a['do']} failed: " + (f"{type(e).__name__}: {e}" if expected else traceback.format_exc()), flush=True)
                     loc = plugin.folder / "locales" if plugin and plugin.folder else None
                     out["errors"].append(f"{i18n.t(meta['label'], loc)}: {plain(e, a['do'])}")
         finally:

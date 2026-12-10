@@ -5,6 +5,7 @@ import json
 import re
 import sys
 import time
+import traceback
 
 from aiohttp import web
 
@@ -109,7 +110,13 @@ def guard(settings):
             raise web.HTTPForbidden()
         req["role"] = role
         req["see"], req["commands"] = lens(settings, req.remote)
-        return await handler(req)
+        try:
+            return await handler(req)
+        except (web.HTTPException, ConnectionError):
+            raise
+        except Exception:
+            print(f"{req.method} {req.path} failed:\n{traceback.format_exc()}", flush=True)
+            raise web.HTTPInternalServerError() from None
 
     return middleware
 
