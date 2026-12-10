@@ -205,7 +205,12 @@ async def control(req):
 
 @routes.post("/api/tap/{wid}")
 async def tap(req):
-    host, widget = _host(req), _widget(req)
+    host = _host(req)
+    # A notification's tap comes here too: its id names what the plugin attached, never a widget.
+    attached = host.taps.get(req.match_info["wid"])
+    if attached:
+        return web.json_response(await host.run(attached))
+    widget = _widget(req)
     entry = host.controls.get(widget.get("control"))
     if not entry or not entry[0].get("tap"):
         raise web.HTTPNotFound()
@@ -221,15 +226,6 @@ async def widget_do(req):
     if not host.widget_may(widget, body.get("do", "")):
         raise web.HTTPForbidden()
     return web.json_response(await host.run([body]))
-
-
-@routes.post("/api/tap/{nid}")
-async def notification_tap(req):
-    host = _host(req)
-    actions = host.taps.get(req.match_info["nid"])
-    if not actions:
-        raise web.HTTPNotFound()
-    return web.json_response(await host.run(actions))
 
 
 @routes.get("/ext/{pid}/{file}")

@@ -556,6 +556,30 @@ async def extension_check():
 asyncio.run(extension_check())
 
 
+async def notification_tap():
+    """A tap on a notification runs what the plugin attached to it, and an unknown id is refused."""
+    from aiohttp.test_utils import TestClient, TestServer
+
+    from dashhub import web as hub
+
+    ran = []
+
+    async def run(actions):
+        ran.append(actions)
+        return {"client": [], "errors": []}
+
+    app = web.Application()
+    app.add_routes(hub.routes)
+    app["host"] = SimpleNamespace(taps={"x17.5": [{"do": "notifications.open_app", "id": "7"}]}, deck={"pages": []}, run=run)
+    async with TestClient(TestServer(app)) as client:
+        assert (await client.post("/api/tap/x17.5")).status == 200
+        assert ran == [[{"do": "notifications.open_app", "id": "7"}]]
+        assert (await client.post("/api/tap/nothing")).status == 404 and len(ran) == 1
+
+
+asyncio.run(notification_tap())
+
+
 async def sounds():
     import io
     import wave
