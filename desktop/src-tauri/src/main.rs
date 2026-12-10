@@ -12,7 +12,7 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::webview::NewWindowResponse;
 use tauri::window::Color;
-use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_opener::OpenerExt;
@@ -442,7 +442,75 @@ fn read(app: &AppHandle, stdout: ChildStdout) {
         if event == "update" {
             on_update(app, &msg);
         }
+        if event == "overlay" {
+            overlay(app, &msg);
+        }
     }
+}
+// A message an automation shows on the desktop: a small window above everything that takes no focus and no clicks, then closes.
+fn overlay(app: &AppHandle, msg: &Value) {
+    let Some(url) = msg["url"].as_str().and_then(|u| Url::parse(u).ok()).filter(local) else {
+        return;
+    };
+    for (label, window) in app.webview_windows() {
+        if label.starts_with("overlay-") {
+            let _ = window.close();
+        }
+    }
+    let (width, height, margin) = (380.0, 96.0, 24.0);
+    let spot = msg["position"].as_str().unwrap_or_default().to_string();
+    let area = app.primary_monitor().ok().flatten().map(|monitor| {
+        let (scale, area) = (monitor.scale_factor(), *monitor.work_area());
+        (area.position.x as f64 / scale, area.position.y as f64 / scale, area.size.width as f64 / scale, area.size.height as f64 / scale)
+    });
+    let place = move |height: f64| {
+        area.map(|(left, top, wide, high)| {
+            let (right, bottom) = (left + wide - width, top + high - height);
+            match spot.as_str() {
+                "top-left" => (left + margin, top + margin),
+                "center" => ((left + right) / 2.0, (top + bottom) / 2.0),
+                "bottom-right" => (right - margin, bottom - margin),
+                "bottom-left" => (left + margin, bottom - margin),
+                _ => (right - margin, top + margin),
+            }
+        })
+    };
+    let tallest = area.map_or(900.0, |area| area.3 - 2.0 * margin);
+    let fit = place.clone();
+    let mut builder = WebviewWindowBuilder::new(app, format!("overlay-{}", SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or_default()), WebviewUrl::External(url))
+        .title("DashHub")
+        .inner_size(width, height)
+        .decorations(false)
+        .resizable(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .focused(false)
+        .shadow(true)
+        .background_color(Color(20, 16, 17, 255))
+        .on_navigation(local)
+        // The page reports its own height in its title, so the window fits a short or a long message.
+        .on_document_title_changed(move |window, title| {
+            let Some(tall) = title.strip_prefix('h').and_then(|tall| tall.parse::<f64>().ok()) else {
+                return;
+            };
+            let tall = tall.clamp(40.0, tallest);
+            let _ = window.set_size(LogicalSize::new(width, tall));
+            if let Some((x, y)) = fit(tall) {
+                let _ = window.set_position(LogicalPosition::new(x, y));
+            }
+        });
+    if let Some((x, y)) = place(height) {
+        builder = builder.position(x, y);
+    }
+    let Ok(window) = builder.build() else {
+        return;
+    };
+    let _ = window.set_ignore_cursor_events(true);
+    let shown = Duration::from_secs_f64(msg["seconds"].as_f64().unwrap_or(5.0).clamp(1.0, 60.0));
+    thread::spawn(move || {
+        thread::sleep(shown);
+        let _ = window.close();
+    });
 }
 fn watch(app: &AppHandle, gen: u64, started: Instant) {
     let state = app.state::<State>();

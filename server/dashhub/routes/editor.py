@@ -64,6 +64,13 @@ async def sequences(req):
     return web.json_response([{"value": s["id"], "label": s["name"], "icon": "play"} for s in _host(req).deck.get("sequences", [])])
 
 
+@routes.get("/api/admin/screens")
+async def screens(req):
+    names = {cast["ip"]: cast["name"] for cast in req.app["settings"]["casts"]}
+    names.update({c["ip"]: c.get("name") for c in req.app["settings"]["clients"] if isinstance(c, dict) and c.get("ip") and c["ip"] not in names})
+    return web.json_response([{"value": ip, "label": names.get(ip) or ip, "icon": "tv"} for ip in sorted((set(names) | set(req.app["viewers"])) - LOCAL)])
+
+
 @routes.get("/api/admin/speakers")
 async def speakers(req):
     host, names = _host(req), {cast["ip"]: cast["name"] for cast in req.app["settings"]["casts"]}

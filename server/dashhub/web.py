@@ -8,7 +8,7 @@ from collections import deque
 
 from aiohttp import web
 
-from . import i18n, power
+from . import i18n, overlay, power
 from .automations import Automations
 from .cast import shown
 from .host import Host, plain
@@ -16,7 +16,7 @@ from .market import app_version
 from .updates import Updates
 from .paths import ICONS, PLUGINS, WEB, free_port, load_settings, local_ip, raw_settings, save_settings
 from .routes import TABLES
-from .routes.base import RESTART, EXT_TYPES, NO_CACHE, CLOCK_SYNC_INTERVAL, access, guard, lens, _host, _widget, _sse, _announce
+from .routes.base import LOCAL, RESTART, EXT_TYPES, NO_CACHE, CLOCK_SYNC_INTERVAL, access, guard, lens, _host, _widget, _sse, _announce
 from .routes.extensions import _extension_updates
 from .routes.preferences import _keepers
 
@@ -257,6 +257,13 @@ async def extension_route(req):
 
 
 
+@routes.get("/overlay")
+async def overlay_page(req):
+    if req.remote not in LOCAL:
+        raise web.HTTPForbidden()
+    return web.Response(text=overlay.page(req.query.get("id", "")), content_type="text/html", headers=NO_CACHE)
+
+
 @routes.post("/api/client-error")
 async def client_error(req):
     seen, now = req.app["client_errors"], time.monotonic()
@@ -382,6 +389,7 @@ def make_app(settings, managed=False):
     app["shown"] = {}
     app["managed"] = managed
     app["host"] = Host(settings)
+    app["host"].managed = managed
     app["ocr_install"] = OCRInstall(app["host"].data)
     app[PREVIEW_STATE] = PreviewState()
 

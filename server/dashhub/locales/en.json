@@ -220,7 +220,7 @@
   "core.pkexec_is_needed_to_run_as": "pkexec is needed to run a command as administrator.",
   "core.this_automation_no_longer_exists": "This automation no longer exists.",
   "core.computer": "Computer",
-  "core.show_a_notification_on_the_hub": "Show a notification on the screen",
+  "core.show_a_notification_on_the_hub": "Show a notification on connected screens",
   "core.title": "Title",
   "core.message": "Message",
   "core.use_a_value_in_braces": "Put a value in braces to show it, like {system.cpu} or {vars.count}.",
@@ -286,5 +286,17 @@
   "core.api_request_off": "The request {name} is turned off. Turn it on in Automations and APIs.",
   "core.not_available_on_this_pc": "not available on this PC.",
   "core.no_answer": "no answer.",
-  "core.didnt_work_on_this_pc": "it didn't work on this PC."
+  "core.didnt_work_on_this_pc": "it didn't work on this PC.",
+  "core.which_screens": "Screens",
+  "core.empty_means_every_screen": "Leave empty to show it on every connected screen.",
+  "core.show_a_notification_on_the_pc": "Show a notification on the PC",
+  "core.show_a_message_on_the_desktop": "Show a message on the PC desktop",
+  "core.where_on_the_desktop": "Position",
+  "core.spot_top_right": "Top right",
+  "core.spot_top_left": "Top left",
+  "core.spot_center": "Center",
+  "core.spot_bottom_right": "Bottom right",
+  "core.spot_bottom_left": "Bottom left",
+  "core.shown_for_seconds": "Seconds on screen",
+  "core.needs_the_dashhub_app": "This needs the DashHub desktop app."
 }

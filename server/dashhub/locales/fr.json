@@ -220,7 +220,7 @@
   "core.pkexec_is_needed_to_run_as": "pkexec est nécessaire pour lancer une commande en tant qu'administrateur.",
   "core.this_automation_no_longer_exists": "Cette automatisation n'existe plus.",
   "core.computer": "Ordinateur",
-  "core.show_a_notification_on_the_hub": "Afficher une notification sur l'écran",
+  "core.show_a_notification_on_the_hub": "Afficher une notification sur les écrans connectés",
   "core.title": "Titre",
   "core.message": "Message",
   "core.use_a_value_in_braces": "Mets une valeur entre accolades pour l'afficher, comme {system.cpu} ou {vars.count}.",
@@ -286,5 +286,17 @@
   "core.api_request_off": "La requête {name} est désactivée. Activez-la dans Automatisations et API.",
   "core.not_available_on_this_pc": "indisponible sur ce PC.",
   "core.no_answer": "pas de réponse.",
-  "core.didnt_work_on_this_pc": "ça n'a pas marché sur ce PC."
+  "core.didnt_work_on_this_pc": "ça n'a pas marché sur ce PC.",
+  "core.which_screens": "Écrans",
+  "core.empty_means_every_screen": "Laisse vide pour l'afficher sur tous les écrans connectés.",
+  "core.show_a_notification_on_the_pc": "Afficher une notification sur le PC",
+  "core.show_a_message_on_the_desktop": "Afficher un message sur le bureau du PC",
+  "core.where_on_the_desktop": "Position",
+  "core.spot_top_right": "En haut à droite",
+  "core.spot_top_left": "En haut à gauche",
+  "core.spot_center": "Au centre",
+  "core.spot_bottom_right": "En bas à droite",
+  "core.spot_bottom_left": "En bas à gauche",
+  "core.shown_for_seconds": "Secondes à l'écran",
+  "core.needs_the_dashhub_app": "Il faut l'application de bureau DashHub."
 }

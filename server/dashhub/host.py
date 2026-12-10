@@ -43,6 +43,7 @@ class Host:
         self.disabled = set(settings.get("disabled", []))
         self.opted = set(settings.get("opted", []))  # opt-in extensions the owner turned on
         self.notify_sink = None
+        self.managed = False
         self.http = None
         self.taps = OrderedDict()
         self.chimes = set()
@@ -352,7 +353,7 @@ class Host:
             self.taps.popitem(last=False)
         item["tap"] = True
 
-    def notify(self, app, title, body="", sticky=False, *, approval_id=None, until=None, open=None, page=None, actions=None, kind=None, safe=None):
+    def notify(self, app, title, body="", sticky=False, *, approval_id=None, until=None, open=None, page=None, actions=None, kind=None, safe=None, ips=None):
         now = time.time()
         item = {"id": f"x{now}", "app": app, "title": title, "body": body, "time": now, "sticky": sticky}
         if safe is not None:
@@ -367,10 +368,10 @@ class Host:
             item["page"] = page
         if actions:
             self.tap(item, actions)
-        if self.notify_sink:
+        if self.notify_sink and ips is None:
             self.notify_sink(item)
         else:
-            self.publish("notify", item)
+            self.publish("notify", item, ips)
         self._chime(kind)
 
     def _chime(self, kind):
@@ -432,10 +433,10 @@ class Host:
                         out["client"] += result.get("client", [])
                         out["errors"] += result.get("errors", [])
                 except Exception as e:
-                    plugin = self.plugins.get(a["do"].split(".")[0])
                     if not isinstance(e, OSError):
                         expected = isinstance(e, (RuntimeError, ValueError))
                         print(f"Action {a['do']} failed: " + (f"{type(e).__name__}: {e}" if expected else traceback.format_exc()), flush=True)
+                    plugin = self.plugins.get(a["do"].split(".")[0])
                     loc = plugin.folder / "locales" if plugin and plugin.folder else None
                     out["errors"].append(f"{i18n.t(meta['label'], loc)}: {plain(e, a['do'])}")
         finally:
