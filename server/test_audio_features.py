@@ -84,7 +84,7 @@ async def check_service():
 
 async def check_poll_shutdown():
     kick = asyncio.Event()
-    host = SimpleNamespace(kicks={"system": kick}, clients=set())
+    host = SimpleNamespace(kicks={"system": kick}, clients=set(), usage=SimpleNamespace(wants=lambda plugin: True))
     task = asyncio.create_task(Host._poll(host, SimpleNamespace(id="system", always=False, interval=60)))
     await asyncio.sleep(0)
     await asyncio.sleep(0)

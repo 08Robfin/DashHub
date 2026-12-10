@@ -70,7 +70,7 @@ if sys.platform == "win32":
     monitor = (0, 0, 1920, 1080)
     with (mock.patch.object(win32gui, "GetForegroundWindow", return_value=123),
           mock.patch.object(win32process, "GetWindowThreadProcessId", return_value=(0, 456)),
-          mock.patch.object(focus, "name_of", return_value="code.exe"),
+          mock.patch.object(focus, "name_of", return_value="code.exe") as named,
           mock.patch.object(win32api, "MonitorFromWindow", return_value=1),
           mock.patch.object(win32api, "GetMonitorInfo", return_value={"Monitor": monitor}),
           mock.patch.object(win32gui, "GetWindowRect", return_value=monitor),
@@ -82,6 +82,7 @@ if sys.platform == "win32":
         assert focus._windows(True) == focus.Window("code.exe", True)
         cls.return_value = "WorkerW"
         assert focus._windows(True) == focus.Window("code.exe", False)
+        assert named.call_count == 1
 
     import threading
     import time

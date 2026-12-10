@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 from aiohttp import web
 
@@ -182,6 +183,12 @@ async def main():
     assert (await call("get_state"))[0] == ["media", "vars"] and await call("get_state", path="media.queue.1") == ("y", False)
     for path in ("secret_token", "media.nope", "media.queue.9", "media.title.x"):
         assert (await call("get_state", path=path))[1]
+
+    host = plugin.host
+    touched = []
+    host.usage = SimpleNamespace(wants=lambda p: p.id != "twitch", touch=lambda pid: (touched.append(pid), host.state.update(twitch={"live": True})))
+    assert await call("get_state", path="twitch.live") == (True, False) and touched == ["twitch"]
+    assert await call("get_state", path="media.title") == ("Song", False) and touched == ["twitch"]
 
     assert (await call("list_actions"))[0] == {"obs": ["obs.scene: Switch scene"], "windows": ["windows.volume: PC volume (slider control)"]}
     found = (await call("list_actions", search="scene obs"))[0]["obs"][0]

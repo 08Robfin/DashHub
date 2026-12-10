@@ -89,6 +89,8 @@ class Plugin:
     widgets = ()
     extends = ()
     vision_zones = {}  # Optional named zones; the owner calibrates rectangles separately.
+    on_demand = False  # True: the extension only publishes state, so it stops polling while no widget, automation or sequence reads it
+    reads = None  # ids of the extensions whose state this one reads, ("*",) for any. None means none for a bundled extension and any for an installed one
 
     def __init__(self, host, folder):
         self.host = host
@@ -108,6 +110,9 @@ class Plugin:
 
     async def configure(self):
         pass
+
+    def wanted(self):
+        return False
 
     def status(self):
         return self.error

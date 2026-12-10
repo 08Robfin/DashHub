@@ -90,6 +90,7 @@ class Twitch(Plugin):
     description = "twitch.description"
     icon = "broadcast"
     interval = INTERVAL
+    on_demand = True
     settings = [
         field("client_id", "twitch.client_id", help="twitch.client_id_help"),
         field("banners", "twitch.banners", kind="multi", default=[kind for kind, _ in BANNERS], choices=BANNERS,

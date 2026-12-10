@@ -32,6 +32,7 @@ class YouTube(Plugin):
     description = "youtube.description"
     icon = "video"
     interval = INTERVAL
+    on_demand = True
     settings = [
         field("client_id", "youtube.client_id", help="youtube.client_id_help"),
         field("client_secret", "youtube.client_secret", kind="secret"),

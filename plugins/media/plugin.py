@@ -9,12 +9,17 @@ from aiohttp import web
 
 from dashhub.api import LYRICS_STYLE, Plugin, action, field, player
 
-if sys.platform == "win32":
-    from .gsmtc import Backend
-elif sys.platform == "darwin":
-    from .macos import Backend
-else:
-    from .mpris import Backend
+def make_backend(http):
+    if sys.platform == "win32":
+        from .gsmtc import Backend
+
+        return Backend()
+    if sys.platform == "darwin":
+        from .macos import Backend
+    else:
+        from .mpris import Backend
+    return Backend(http)
+
 
 HEADERS = {"User-Agent": "DashHub (https://github.com/alexistb2904/DashHub; contact@alexitb.com)"}
 LOOKUP_TIMEOUT = 8
@@ -247,6 +252,7 @@ class Media(Plugin):
     icon = "music"
     description = "media.title_cover_art_and_playback_controls"
     interval = 1
+    on_demand = True
     credits = [
         ("LRCLIB", "https://lrclib.net"),
         ("Unison", "https://unison.betterlyrics.org"),
@@ -294,11 +300,20 @@ class Media(Plugin):
         dict(type="media.lyrics", may=[], label="media.lyrics_text", icon="type", w=6, h=4, fields=[LYRICS_STYLE]),
     ]
 
+    def wanted(self):
+        return bool(self.config.get("ambient"))
+
     async def start(self):
-        self.backend = Backend() if sys.platform == "win32" else Backend(self.http)
+        self._backend = None
         self.last = {}
         self.sent_at = 0
         self.lyrics_cache = {}
+
+    @property
+    def backend(self):
+        if self._backend is None:
+            self._backend = make_backend(self.http)
+        return self._backend
 
     @property
     def prefer(self):

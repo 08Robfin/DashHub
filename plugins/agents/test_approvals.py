@@ -148,6 +148,7 @@ async def main():
 
 def hook(plugin, agent, name, **fields):
     plugin._event(agent, {"hook_event_name": name, "session_id": "s1", **fields})
+    plugin._emit()
 
 
 async def still_waiting(task):
@@ -215,7 +216,8 @@ async def answered_elsewhere(plugin, host):
     def write(*lines):
         with open(rollout, "a", encoding="utf-8") as f:
             f.writelines(json.dumps(o) + "\n" for o in lines)
-        plugin._codex()
+        home = os.environ["CODEX_HOME"]
+        plugin._codex(home, *plugin._codex_scan(home))
 
     def event(at, kind, **payload):
         return {"timestamp": stamp(at), "type": "event_msg", "payload": {"type": kind, **payload}}
@@ -253,6 +255,7 @@ async def commands():
 
     def fire(name, **fields):
         plugin._event("claude", {"hook_event_name": name, "session_id": "s7", "cwd": "C:/work/proj", **fields})
+        plugin._emit()
 
     fire("PreToolUse", tool_name="Bash", tool_use_id="t1", tool_input={"command": f"curl -H 'X: {CANARY}' x"})
     fire("SubagentStart", agent_id="a" * 36, agent_type="Explore")

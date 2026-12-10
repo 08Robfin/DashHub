@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 HERE = Path(__file__).resolve().parent
@@ -55,6 +56,34 @@ async def main():
         p.open_app("9")
         assert popen.call_args_list == [mock.call(["explorer.exe", "shell:AppsFolder\com.squirrel.Discord.Discord"])]
     await p.stop()
+
+    # Windows: the action center is read again only when its store on disk changed, or after RECHECK seconds.
+    win = mod.Notifications(FakeHost(), HERE)
+    await win.start()
+    reads, stamp = [], ["a"]
+
+    async def toasts(kind):
+        reads.append(kind)
+        return [SimpleNamespace(id=n) for n in range(len(reads))]
+
+    listener = SimpleNamespace(request_access_async=mock.AsyncMock(), get_notifications_async=toasts)
+    item = lambda n: {"id": n.id, "app": "App", "title": str(n.id), "body": "", "time": n.id}
+    with mock.patch.object(mod.sys, "platform", "win32"), mock.patch.object(mod, "_stamp", lambda: stamp[0]), \
+            mock.patch.object(mod, "UserNotificationListener", SimpleNamespace(current=listener), create=True), \
+            mock.patch.object(mod, "NotificationKinds", SimpleNamespace(TOAST=1), create=True), mock.patch.object(win, "_read", item):
+        await win.poll()
+        await win.poll()
+        assert len(reads) == 1
+        stamp[0] = "b"
+        state = await win.poll()
+        assert len(reads) == 2 and state["list"][-1]["id"] == 1
+        win.read_at -= mod.RECHECK
+        await win.poll()
+        assert len(reads) == 3
+        stamp[0] = None
+        await win.poll()
+        await win.poll()
+        assert len(reads) == 5
 
     # macOS must keep the internal notifications sink without calling D-Bus.
     mac_host = FakeHost()

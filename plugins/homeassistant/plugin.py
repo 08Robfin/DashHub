@@ -537,7 +537,8 @@ class HomeAssistant(Plugin):
         areas = await self._try("config/area_registry/list") or []
         devices = await self._try("config/device_registry/list") or []
         shown = await self._try("config/entity_registry/list_for_display") or {}
-        self.services = await self._try("get_services") or {}
+        catalogue = await self._try("get_services") or {}
+        self.services = {domain: dict.fromkeys(catalogue.get(domain) or {}, True) for domain in ("notify", "tts")}
         self.areas = {a["area_id"]: str(a.get("name") or a["area_id"]) for a in areas if a.get("area_id")}
         device_area = {d.get("id"): d.get("area_id") for d in devices}
         self.registry = {e["ei"]: e for e in shown.get("entities") or [] if e.get("ei")}

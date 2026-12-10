@@ -6,6 +6,8 @@ import threading
 import time
 from collections import deque
 
+from urllib.parse import urlsplit
+
 from aiohttp import web
 
 from . import i18n, overlay, power
@@ -14,6 +16,7 @@ from .cast import shown
 from .host import Host, plain
 from .market import app_version
 from .updates import Updates
+from .usage import EDITORS
 from .paths import ICONS, PLUGINS, WEB, free_port, load_settings, local_ip, raw_settings, save_settings
 from .routes import TABLES
 from .routes.base import LOCAL, RESTART, EXT_TYPES, NO_CACHE, CLOCK_SYNC_INTERVAL, access, guard, lens, _host, _widget, _sse, _announce
@@ -35,6 +38,7 @@ async def events(req):
     await resp.prepare(req)
     queue = asyncio.Queue()
     queue.ip = req.remote
+    queue.editing = urlsplit(req.headers.get("Referer", "")).path.startswith(EDITORS)
     host.clients.add(queue)
     viewers[req.remote] = viewers.get(req.remote, 0) + 1
     req.app["shown"][req.remote] = shown(req.query)

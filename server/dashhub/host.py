@@ -14,6 +14,7 @@ from .api import Plugin
 from .audio import AudioFeatures
 from .vision import VisionService
 from .logic import OPS
+from .usage import Usage
 from .paths import DATA, PLUGINS, USER_PLUGINS, raw_settings, read_json, save_disabled, write_json
 
 _depth = ContextVar("depth", default=0)
@@ -49,6 +50,7 @@ class Host:
         self.chimes = set()
         self.audio = AudioFeatures(self._audio_track)
         self.vision = VisionService()
+        self.usage = Usage(self)
 
     def _audio_track(self):
         media = self.state.get("media") or {}
@@ -105,6 +107,7 @@ class Host:
     async def start(self):
         self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8))
         self.discover()
+        self.usage.refresh()
         for plugin in self.plugins.values():
             if self.enabled(plugin):
                 await self._start(plugin)
@@ -150,7 +153,7 @@ class Host:
         kick = self.kicks[plugin.id]
         task = asyncio.current_task()
         while True:
-            if plugin.always or self.clients:
+            if (plugin.always or self.clients) and self.usage.wants(plugin):
                 try:
                     state = await plugin.poll()
                     if task.cancelling():
@@ -187,6 +190,7 @@ class Host:
         if plugin and self.enabled(plugin):
             await self._stop(plugin)
         self.kicks.pop(plugin_id, None)
+        self.usage.changed()
         self.extension_errors.pop(plugin_id, None)
         self.set_state("extension_updates", [u for u in self.state.get("extension_updates") or [] if u["slug"] != plugin_id])
         self.publish("manifest", {})
@@ -201,6 +205,7 @@ class Host:
             (self.disabled.discard if on else self.disabled.add)(plugin_id)
         save_disabled(self.disabled, self.opted)
         await (self._start(plugin) if on else self._stop(plugin))
+        self.usage.changed()
         self.publish("manifest", {})
 
     async def set_config(self, plugin_id, values):
@@ -212,6 +217,7 @@ class Host:
         write_json(DATA / "plugins" / f"{plugin_id}.json", plugin.config)
         if self.enabled(plugin):
             await plugin.configure()
+            self.usage.changed()
             self.kick(plugin_id)
         self.publish("manifest", {})
 
@@ -397,6 +403,10 @@ class Host:
         cfg = deck.clean(cfg)
         deck.save(cfg)
         self.deck = cfg
+        self.usage.changed()
+        automations = getattr(self, "automations", None)
+        if automations:
+            automations.wake.set()
         self.publish("deck", cfg)
         self.kick()
 
@@ -423,6 +433,7 @@ class Host:
                     out["errors"].append(i18n.t("core.action_unavailable_action", action=a.get("do")))
                     continue
                 meta, fn = entry
+                self.usage.touch(a["do"].partition(".")[0])
                 keys = [f["key"] for f in meta["fields"]] + meta.get("legacy", [])
                 params = {k: a[k] for k in keys if k in a}
                 try:

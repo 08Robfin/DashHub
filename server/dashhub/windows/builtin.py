@@ -150,19 +150,21 @@ SETTINGS_PAGES = [["", "core.home"], ["sound", "core.sound"], ["display", "core.
 
 def master_volume(volume=None, mute=None, *, microphone=False):
     import comtypes
-    from pycaw.pycaw import AudioUtilities
+    from pycaw.constants import CLSID_MMDeviceEnumerator, ERole
+    from pycaw.pycaw import IAudioEndpointVolume, IMMDeviceEnumerator
 
     comtypes.CoInitialize()
     try:
-        device = AudioUtilities.CreateDevice(AudioUtilities.GetMicrophone()) if microphone else AudioUtilities.GetSpeakers()
-        endpoint = device.EndpointVolume
+        enumerator = comtypes.CoCreateInstance(CLSID_MMDeviceEnumerator, IMMDeviceEnumerator, comtypes.CLSCTX_INPROC_SERVER)
+        device = enumerator.GetDefaultAudioEndpoint(1 if microphone else 0, ERole.eMultimedia.value)
+        endpoint = device.Activate(IAudioEndpointVolume._iid_, comtypes.CLSCTX_ALL, None).QueryInterface(IAudioEndpointVolume)
         if volume is not None:
             endpoint.SetMasterVolumeLevelScalar(min(1.0, max(0.0, float(volume))), None)
         if mute is not None:
             endpoint.SetMute(bool(mute), None)
         return round(endpoint.GetMasterVolumeLevelScalar(), 2), bool(endpoint.GetMute())
     finally:
-        endpoint = device = None
+        endpoint = device = enumerator = None
         comtypes.CoUninitialize()
 
 
@@ -229,14 +231,17 @@ class Windows(Capture, Plugin):
             self.audio_deck = self.host.deck
             self.audio_used = any(a.get("do") == "windows.audio_device" for a in all_actions(self.audio_deck))
         out = {"running": await self.apps.state(self.host.deck)}
-        try:
-            out["volume"], out["muted"] = await asyncio.to_thread(master_volume)
-        except Exception:
-            pass
-        try:
-            _, out["mic_muted"] = await asyncio.to_thread(master_volume, microphone=True)
-        except Exception:
-            pass
+        reads = self.host.usage.reads
+        if reads("windows", "volume", "muted", "mute"):
+            try:
+                out["volume"], out["muted"] = await asyncio.to_thread(master_volume)
+            except Exception:
+                pass
+        if reads("windows", "mic_muted", "mic_mute"):
+            try:
+                _, out["mic_muted"] = await asyncio.to_thread(master_volume, microphone=True)
+            except Exception:
+                pass
         if self.audio_used:
             try:
                 out["audio"] = dict.fromkeys(await asyncio.to_thread(default_devices), True)

@@ -271,7 +271,18 @@ class Mcp(Plugin):
         return page_of(self.host.deck, page)
 
     async def tool_get_state(self, path=""):
-        node, path = self.host.visible(self.host.state, "view"), str(path or "").strip()
+        path = str(path or "").strip()
+        top = path.partition(".")[0]
+        plugin = self.host.plugins.get(top)
+        if plugin and not self.host.usage.wants(plugin):
+            # An extension no widget uses is not polled: wake it and give it a moment to answer.
+            before = self.host.state.get(top)
+            self.host.usage.touch(top)
+            for _ in range(15):
+                await asyncio.sleep(0.1)
+                if self.host.state.get(top) is not before:
+                    break
+        node = self.host.visible(self.host.state, "view")
         if not path:
             return sorted(node)
         for part in path.split("."):

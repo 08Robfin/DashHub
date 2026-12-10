@@ -20,6 +20,8 @@ Subclass `Plugin` in `plugin.py`. Every subclass defined in that file is loaded 
 | `icon` | `"puzzle"` | Icon name from the core icon set (see [Icons](#icons)). |
 | `interval` | `None` | Seconds between two `poll()` calls. `None` turns polling off. |
 | `always` | `False` | `True` polls even when no screen is connected. |
+| `on_demand` | `False` | `True` polls only while something uses the plugin: a widget, an automation, a sequence, a profile or a template that names its id, state keys or actions. A plugin the user never uses stays idle, and polling starts within a second or two of the first use. Leave it off when the plugin must watch for events by itself, such as notifications or a low battery warning. |
+| `reads` | `None` | Ids of other plugins this plugin needs polled while it is in use, for example `("sonar",)`. `("*",)` keeps every plugin polling. Only needed with `on_demand` on a plugin that reads another plugin's state. |
 | `opt_in` | `False` | `True` keeps the plugin off until the user turns it on in **Extensions**. Use it when the plugin reaches a service or a device by itself (a sign-in, a discovery request, a connection that retries). |
 | `category` | `None` | Files the plugin's library items under another plugin's category, for example `"windows"`. Defaults to its own id. |
 | `extends` | `()` | Widget types of other plugins that may run this plugin's actions, for example `["media.player"]`. Needed when the plugin adds buttons to another plugin's widget. |
@@ -38,6 +40,7 @@ All are optional.
 | `async start()` | – | When DashHub starts, or when the plugin is turned on. If it raises, the plugin stays off. |
 | `async stop()` | – | When DashHub stops, or when the plugin is turned off. Exceptions are ignored. |
 | `async poll()` | `dict` or `None` | Every `interval` seconds while a screen is connected (or always, with `always`), after every button press, and after `refresh()`. A returned value replaces the plugin's state. |
+| `wanted()` | `bool` | With `on_demand`, return `True` to keep polling for a reason the deck can't show, such as a setting that drives an ambient effect. The default returns `False`. |
 | `async configure()` | – | After the user saves the settings, before the next poll. |
 | `status()` | `str` or `None` | When the editor lists the plugin. The default returns `self.error`. |
 | `routes()` | list of `(method, name, handler)` | Once per request to `/p/<id>/<name>`. `handler` is `async def handler(request) -> aiohttp.web.Response`. |

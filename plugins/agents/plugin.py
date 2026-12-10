@@ -26,6 +26,9 @@ from .install import AGENTS, change_hooks, hook_status, refresh
 LOCAL = {"127.0.0.1", "::1"}
 ORDER = ["approval", "waiting", "error", "working", "done", "idle", "ended"]
 KEEP = 12 * 3600
+CODEX_SWEEP = 300
+CODEX_RECENT_DAYS = 3
+EMIT_GAP = 0.15
 NAMES = {"claude": "Claude", "codex": "Codex", "copilot": "Copilot", "gemini": "Gemini", "cursor": "Cursor",
          "muse": "Muse", "antigravity": "Antigravity", "opencode": "OpenCode", "amp": "Amp", "hermes": "Hermes"}
 APPROVAL_TIMEOUT = 45
@@ -153,6 +156,7 @@ class Agents(Plugin):
     description = "agents.live_sessions_permission_requests_and_usage"
     interval = 5
     always = True
+    emit_timer = None
     settings = [
         field("notify_approval", "agents.alert_me_when_a_session_needs", kind="bool", default=True, quick=True),
         field("notify_done", "agents.alert_me_when_a_session_finishes", kind="bool", default=True, quick=True),
@@ -181,6 +185,9 @@ class Agents(Plugin):
         self.resolved = {}
         self.diffs = OrderedDict()
         self.files = {}
+        self.codex_swept = 0
+        self.session_infos = {}
+        self.emit_timer = None
         self.codex_usage = (0, None)
         self.codex_resets = []
         self.codex_lock = asyncio.Lock()
@@ -209,6 +216,8 @@ class Agents(Plugin):
             print(f"agents: hooks: {error!r}", flush=True)
 
     async def stop(self):
+        if self.emit_timer:
+            self.emit_timer.cancel()
         self.defer_pending_approvals()
 
     def defer_pending_approvals(self):
@@ -387,7 +396,7 @@ class Agents(Plugin):
         if relay:
             s["relay"] = relay
         if changed:
-            self._emit()
+            self._emit(soon=True)
 
     def _claude_sub(self, s, e, name):
         sub_id = e.get("agent_id")
@@ -463,7 +472,7 @@ class Agents(Plugin):
             {"id": c["id"], "title": c.get("title"), "expires": c.get("expiresAt"), "granted": c.get("grantedAt")}
             for c in summary.get("credits") or [] if c.get("status") == "available" and isinstance(c.get("id"), str)
         ]
-        self._emit()
+        self._emit(soon=True)
 
     async def codex_limits(self, req):
         async with self.codex_lock:
@@ -556,7 +565,18 @@ class Agents(Plugin):
             raise web.HTTPNotFound()
         return web.json_response(found)
 
-    def _emit(self):
+    def _emit(self, soon=False):
+        if soon and self.emit_timer:
+            return
+        if self.emit_timer:
+            self.emit_timer.cancel()
+            self.emit_timer = None
+        if soon:
+            try:
+                self.emit_timer = asyncio.get_running_loop().call_later(EMIT_GAP, self._emit)
+                return
+            except RuntimeError:
+                pass
         now = time.time()
         for key, s in list(self.sessions.items()):
             if now - s["since"] > KEEP and now - s.get("seen", 0) > KEEP:
@@ -796,7 +816,7 @@ class Agents(Plugin):
                 self._set(ended, "ended", quiet=True)
             else:
                 self.sessions.pop(key, None)
-            return self._emit()
+            return self._emit(soon=True)
         if name in TURN_EVENTS or name in TOOL_DONE:
             self._settle(key, str(e.get("agent_id") or ""), e if name in TOOL_DONE else None, prompt=e.get("prompt_id"),
                          same=name != "UserPromptSubmit")
@@ -816,7 +836,7 @@ class Agents(Plugin):
             return self._update(s, e)
         sub = self._claude_sub(s, e, name)
         if name in ("SubagentStart", "SubagentStop"):
-            return self._emit()
+            return self._emit(soon=True)
         status = CLAUDE_EVENTS.get(name)
         detail = ""
         if name == "PermissionRequest":
@@ -856,7 +876,7 @@ class Agents(Plugin):
             s["status"] = "working"
             self._edit(s, file, lines, by=sub and (sub["name"] or sub["type"]))
         if status or changes:
-            self._emit()
+            self._emit(soon=status not in ("approval", "waiting"))
         if getattr(self.host, "activity_agent_marker", None):
             if name == "UserPromptSubmit" and not sub:
                 self._activity_marker("task", s, e.get("prompt_id"))
@@ -891,7 +911,7 @@ class Agents(Plugin):
             self._file(s, change["file"], int(change.get("additions") or added), int(change.get("deletions") or removed), diff_id, net=True)
         while len(self.diffs) > MAX_DIFFS:
             self.diffs.popitem(last=False)
-        self._emit()
+        self._emit(soon=True)
 
     async def claude_statusline(self, req):
         if req.remote not in LOCAL:
@@ -919,17 +939,22 @@ class Agents(Plugin):
         if usage:
             self.claude_usage = {**self.claude_usage, **usage, "stale": False, "at": int(time.time())}
             write_json(self.store, self.claude_usage)
-            self._emit()
+            self._emit(soon=True)
         return web.json_response({"ok": True})
 
 
-    def _codex(self):
-        home = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
+    def _codex_paths(self, home, now):
+        root = os.path.join(home, "sessions")
+        if self.codex_usage[1] is None or now - self.codex_swept >= CODEX_SWEEP:
+            self.codex_swept = now
+            return glob.glob(os.path.join(root, "*", "*", "*", "rollout-*.jsonl"))
+        days = {time.strftime("%Y%m%d", time.localtime(now + n * 86400)) for n in range(-CODEX_RECENT_DAYS, 2)}
+        found = {p for day in days for p in glob.glob(os.path.join(root, day[:4], day[4:6], day[6:], "rollout-*.jsonl"))}
+        return sorted(found | {p for p in self.files if p.startswith(root)})
+
+    def _codex_scan(self, home):
         now = time.time()
-        paths = glob.glob(os.path.join(home, "sessions", "*", "*", "*", "rollout-*.jsonl"))
-        if self.codex_usage[1] is None and paths:
-            for path in sorted(paths, key=lambda p: os.path.getmtime(p) if os.path.exists(p) else 0)[-6:]:
-                self._codex_last_limits(path)
+        paths, reads = self._codex_paths(home, now), []
         for path in paths:
             try:
                 mtime, size = os.path.getmtime(path), os.path.getsize(path)
@@ -951,6 +976,15 @@ class Agents(Plugin):
             lines = chunk[:end].split(b"\n")
             if first and offset:
                 lines = lines[1:]
+            reads.append((path, mtime, first, lines))
+        return paths, reads
+
+    def _codex(self, home, paths, reads):
+        now = time.time()
+        if self.codex_usage[1] is None and paths:
+            for path in sorted(paths, key=lambda p: os.path.getmtime(p) if os.path.exists(p) else 0)[-6:]:
+                self._codex_last_limits(path)
+        for path, mtime, first, lines in reads:
             filename = os.path.basename(path).removesuffix(".jsonl")
             match = CODEX_ID.search(filename)
             key = ("codex", match.group().lower() if match else filename)
@@ -1290,21 +1324,27 @@ class Agents(Plugin):
         """Names Claude Code gives its sessions in ~/.claude/sessions/<pid>.json. A derived name (project-xx) says nothing, so it is skipped."""
         folder = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "sessions"
         try:
-            files = [f for f in folder.glob("*.json") if f.stat().st_mtime != self.session_files.get(f)]
+            stamps = {f: f.stat().st_mtime for f in folder.glob("*.json")}
         except OSError:
             return
-        for file in files:
-            try:
-                info = json.loads(file.read_text("utf-8"))
-                mtime = file.stat().st_mtime
-            except (OSError, ValueError):
+        for file, mtime in stamps.items():
+            if self.session_files.get(file) == mtime:
                 continue
+            if self.session_infos.get(file, (None,))[0] != mtime:
+                try:
+                    info = json.loads(file.read_text("utf-8"))
+                except (OSError, ValueError):
+                    continue
+                self.session_infos[file] = (mtime, info)
+            info = self.session_infos[file][1]
             s = self.sessions.get(("claude", str(info.get("sessionId") or "")))
             if s:
                 self.session_files[file] = mtime
             name = info.get("name")
             if s and isinstance(name, str) and name.strip() and info.get("nameSource") not in ("derived", "default"):
                 s["pname"] = s["title"] = " ".join(name.split())[:120]
+        for file in self.session_infos.keys() - stamps.keys():
+            del self.session_infos[file]
 
     def _ponytail(self):
         changed = False
@@ -1343,13 +1383,14 @@ class Agents(Plugin):
                 self._codex_limits(found, time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime()))
             elif name == "gemini":
                 self.gemini_usage = found
-        self._emit()
+        self._emit(soon=True)
 
     async def poll(self):
         accounts_on = self.config.get("account_usage", True)
         if self.config.get("codex", True):
-            self._codex()
-            if time.time() - self.codex_read_at > 1800 and codex_app.executable() and not accounts_on:
+            home = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
+            self._codex(home, *await asyncio.to_thread(self._codex_scan, home))
+            if not accounts_on and time.time() - self.codex_read_at > 1800 and codex_app.executable():
                 self.codex_read_at = time.time()
                 self.codex_task = asyncio.create_task(self._codex_refresh())
         await asyncio.to_thread(self._claude_names)
@@ -1363,7 +1404,7 @@ class Agents(Plugin):
                 await asyncio.to_thread(self._gemini, key, s)
         if not (self.account_task and not self.account_task.done()):
             self.account_task = asyncio.create_task(self._accounts())
-        self._emit()
+        self._emit(soon=True)
 
 
 def _git(cwd, *args):

@@ -51,6 +51,7 @@ class Spotify(Plugin):
     description = "spotify.description"
     icon = "music"
     interval = 5
+    on_demand = True
     settings = [field("client_id", "spotify.client_id", help="spotify.client_id_help")]
     presets = [slider("spotify.spotify_volume", "volume", "spotify.volume")]
     widgets = [player("spotify.player", "spotify.player", may=["spotify.toggle", "spotify.next", "spotify.prev", "spotify.seek", "spotify.like"])]

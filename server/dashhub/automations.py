@@ -11,6 +11,7 @@ from .vision_studio import (MAX_CONDITIONS, VisionAutomationLoop, choice, grante
                             reference_folder, source, synthetic_plugin)
 
 START_DELAY = 3
+WATCHED = {"when", "change", "interval", "timer"}
 HISTORY = 60
 
 
@@ -35,6 +36,7 @@ class Automations:
         self.history = deque(maxlen=HISTORY)
         self.last = {}
         self.armed, self.since, self.seen, self.due, self.rang = {}, {}, {}, {}, {}
+        self.wake = asyncio.Event()
 
     def start(self):
         self.task = asyncio.create_task(self._loop())
@@ -172,7 +174,22 @@ class Automations:
                     self._check(auto, now, new_minute, time.monotonic())
                 except Exception as e:
                     print(f"Automation \"{auto.get('name')}\" is unreadable: {e!r}", flush=True)
-            await asyncio.sleep(checks(self.host.deck)["automations"])
+            await self._rest(now)
+
+    async def _rest(self, now):
+        autos = [a for a in self.host.deck.get("automations", []) if a.get("enabled", True)]
+        kinds = {a.get("trigger", {}).get("kind") for a in autos}
+        if kinds & WATCHED:
+            delay = checks(self.host.deck)["automations"]
+        else:
+            for tracked in (self.armed, self.since, self.seen, self.due, self.rang):
+                tracked.clear()
+            delay = 60.05 - now.second - now.microsecond / 1e6 if "time" in kinds else None
+        try:
+            await asyncio.wait_for(self.wake.wait(), delay)
+        except asyncio.TimeoutError:
+            pass
+        self.wake.clear()
 
     def _check(self, auto, now, new_minute, mono):
         trigger, on, aid = auto.get("trigger", {}), auto.get("enabled", True), auto["id"]

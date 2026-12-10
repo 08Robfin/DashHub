@@ -8,7 +8,6 @@ import sys
 import time
 from pathlib import Path
 
-from PIL import Image, UnidentifiedImageError
 
 from dashhub.api import Plugin, action, field
 from dashhub.logic import render
@@ -43,6 +42,8 @@ def _path(text):
 
 
 def _image(path, fmt):
+    from PIL import Image
+
     buf = io.BytesIO()
     with Image.open(path) as img:
         img.convert("RGB" if fmt == "BMP" else "RGBA").save(buf, fmt)
@@ -279,10 +280,8 @@ class Clipboard(Plugin):
             raise RuntimeError(self.t("clipboard.unsupported")) from None
         except FileNotFoundError:
             raise RuntimeError(self.t("clipboard.file_not_found")) from None
-        except UnidentifiedImageError:
-            raise RuntimeError(self.t("clipboard.not_an_image")) from None
-        except Exception:
-            raise RuntimeError(self.t("clipboard.failed")) from None
+        except Exception as e:
+            raise RuntimeError(self.t("clipboard.not_an_image" if type(e).__name__ == "UnidentifiedImageError" else "clipboard.failed")) from None
 
     def _info(self):
         b = self.backend

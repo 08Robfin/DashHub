@@ -8,12 +8,8 @@ from urllib.parse import quote
 
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
-import pychromecast  # noqa: E402
-from pychromecast.config import APP_BACKDROP  # noqa: E402
-from pychromecast.controllers.dashcast import DashCastController  # noqa: E402
-from pychromecast.discovery import discover_chromecasts  # noqa: E402
-
 DASHCAST_ID = "84912283"
+APP_BACKDROP = "E8C28D3C"
 CHECK_EVERY = 30
 PAGE_GRACE = 45
 LOST_AFTER = 75
@@ -37,6 +33,8 @@ def shown(query):
 
 
 def discover(timeout=5):
+    from pychromecast.discovery import discover_chromecasts
+
     devices, browser = discover_chromecasts(timeout=timeout)
     browser.stop_discovery()
     found = [{"name": d.friendly_name, "model": d.model_name or "", "ip": d.host,
@@ -122,6 +120,8 @@ class CastKeeper:
             # An address that doesn't answer would hold the lock through pychromecast's timeouts (half a minute).
             if not reachable(self.hub_ip):
                 raise Unreachable(f"Nothing answers at {self.hub_ip}")
+            import pychromecast
+
             dev = pychromecast.get_chromecast_from_host((self.hub_ip, 8009, None, None, None), tries=1, timeout=8)
             dev.wait(timeout=8)
             self.dev = dev
@@ -131,6 +131,8 @@ class CastKeeper:
         if quit_first:
             dev.quit_app()
             time.sleep(3)
+        from pychromecast.controllers.dashcast import DashCastController
+
         dash = DashCastController()
         dev.register_handler(dash)
         dash.load_url(self.hub_url, force=True)
