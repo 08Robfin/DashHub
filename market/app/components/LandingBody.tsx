@@ -280,7 +280,7 @@ function Try() {
 						</button>
 						<button type="button" aria-pressed={film} onClick={() => show(true)}>
 							<Icon name="play" size={16} />
-							The 40-second film
+							The 30-second film
 						</button>
 					</div>
 					<div className="jump" role="group" aria-label="Pages of the demo" hidden={film}>
@@ -304,8 +304,9 @@ function Try() {
 						/>
 					</div>
 				</div>
-				<video ref={video} hidden={!film} controls preload="none" playsInline poster="/home/film.webp" width="1280" height="720" aria-label="DashHub launch film, 41 seconds, with music">
+				<video ref={video} hidden={!film} controls preload="none" playsInline poster="/home/film.webp" width="1280" height="720" aria-label="DashHub film, 30 seconds, with music and a voice-over">
 					<source src="/home/film.mp4" type="video/mp4" />
+					<track kind="captions" src="/home/film.vtt" srcLang="en" label="English" />
 				</video>
 			</div>
 			<p className="fine reveal">
