@@ -13,7 +13,7 @@ import { Library } from "./Library";
 import { Profiles } from "./Profiles";
 import { Settings } from "./Settings";
 import {
-  addPage, carried, currentPage, dialog, duplicateWidget, findWidget, fits, movePage, mutate, patchWidget,
+  addPage, carried, copied, copyWidget, currentPage, dialog, duplicateWidget, findWidget, fits, menu, movePage, moveWidget, mutate, pasteWidget, patchWidget,
   panels, redo, removePage, removeWidget, saveNow, saving, selected, showPanel, spotUnder, steps, undo,
 } from "./model";
 import { AccessAsks } from "./Access";
@@ -69,6 +69,7 @@ function Stage({ page }: { page: Page }) {
 
   const begin = (e: PointerEvent, w: Widget, edge?: string) => {
     e.stopPropagation();
+    if (e.button === 2) return;
     e.preventDefault();
     selected.value = w.id;
     showPanel("right", true);
@@ -100,7 +101,7 @@ function Stage({ page }: { page: Page }) {
   };
 
   return (
-    <div class="stage" ref={wrap} onPointerDown={() => (selected.value = null)}>
+    <div class="stage" ref={wrap} onPointerDown={(e) => { if (e.button !== 2) selected.value = null; }}>
       <div class="hub-frame" style={{ width: `${HUB.w * scale}px`, height: `${HUB.h * scale}px` }}>
         <div class="hub" style={{ width: `${HUB.w}px`, height: `${HUB.h}px`, transform: `scale(${scale})`, "--k": scale }}>
           <div class="rail" aria-hidden="true">
@@ -109,7 +110,13 @@ function Stage({ page }: { page: Page }) {
             ))}
           </div>
           <div class="page">
-            <div class="grid ed-grid" ref={grid} style={{ "--cols": page.cols * 2, "--rows": page.rows * 2 }}>
+            <div class="grid ed-grid" ref={grid} style={{ "--cols": page.cols * 2, "--rows": page.rows * 2 }}
+              onContextMenu={(e) => {
+                if (!copied.value) return;
+                e.preventDefault();
+                selected.value = null;
+                menu.value = { x: e.clientX, y: e.clientY };
+              }}>
               {page.widgets.map((w) => {
                 const g = ghost?.id === w.id ? ghost : null;
                 const Component = widgetFor(w.type);
@@ -118,6 +125,13 @@ function Stage({ page }: { page: Page }) {
                     class={`tile ed-tile${selected.value === w.id ? " sel" : ""}${g && !g.ok ? " bad" : ""}${g ? " moving" : ""}${isShown(w) ? "" : " cond-off"}`}
                     style={{ ...place({ ...w, ...(g ?? {}) }), ...tileStyle(w) }}
                     onPointerDown={(e) => begin(e, w)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      selected.value = w.id;
+                      showPanel("right", true);
+                      menu.value = { x: e.clientX, y: e.clientY, id: w.id };
+                    }}
                     onFocus={() => { selected.value = w.id; showPanel("right", true); }}>
                     <div class="ed-inner">
                       {Component ? <Component w={w} /> : <div class="missing"><Icon name="alert" size={22} /><span>{t("editor.extension_turned_off")}</span></div>}
@@ -236,6 +250,57 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
   );
 }
 
+const SHORTCUTS = { duplicate: "Ctrl+D", copy: "Ctrl+C", paste: "Ctrl+V" };
+
+/** The menu of a tile (or of the page, with only Paste): opened by a right click, the Menu key or Shift+F10. */
+function TileMenu({ at }: { at: { x: number; y: number; id?: string } }) {
+  const el = useRef<HTMLDivElement>(null);
+  const pages = deck.value!.pages;
+  const close = () => (menu.value = null);
+  useLayoutEffect(() => {
+    const pop = el.current!;
+    pop.showPopover();
+    const r = pop.getBoundingClientRect();
+    pop.style.left = `${Math.max(8, Math.min(at.x, innerWidth - r.width - 8))}px`;
+    pop.style.top = `${Math.max(8, Math.min(at.y, innerHeight - r.height - 8))}px`;
+    pop.querySelector("button")?.focus();
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("wheel", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("wheel", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [at]);
+  const item = (icon: string, label: string, run: () => void, keys?: string, off?: boolean) => (
+    <button type="button" role="menuitem" class="select-opt" disabled={off} onClick={() => { close(); run(); }}>
+      <Icon name={icon} size={16} /><span class="select-text">{label}</span>{keys && <span class="select-hint">{keys}</span>}
+    </button>
+  );
+  const id = at.id;
+  return (
+    <div ref={el} popover="auto" role="menu" class="select-pop tile-menu" aria-label={t("editor.widget_menu")}
+      onToggle={(e) => { if (e.newState === "closed") close(); }}
+      onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={(e) => {
+        const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        const all = Array.from(el.current!.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));
+        all[(all.indexOf(document.activeElement as HTMLButtonElement) + step + all.length) % all.length]?.focus();
+      }}>
+      {id && item("copy", t("editor.duplicate"), () => duplicateWidget(id), SHORTCUTS.duplicate)}
+      {id && item("note", t("access.copy"), () => copyWidget(id), SHORTCUTS.copy)}
+      {item("download", t("editor.paste"), pasteWidget, SHORTCUTS.paste, !copied.value)}
+      {id && pages.length > 1 && <p class="select-group">{t("editor.move_to_page")}</p>}
+      {id && pages.map((p, i) => i !== pageIndex.value && item(p.icon, p.name, () => moveWidget(id, i)))}
+      {id && <hr />}
+      {id && item("trash", t("editor.delete"), () => removeWidget(id), t("editor.key_del"))}
+    </div>
+  );
+}
+
 function PagePanel({ page }: { page: Page }) {
   const index = pageIndex.value;
   const count = deck.value!.pages.length;
@@ -299,7 +364,13 @@ export function Editor() {
         else undo();
         return;
       }
-      if (el.closest("input, textarea, select, dialog, [popover]") || !selected.value || dialog.value === "automations") return;
+      if (el.closest("input, textarea, select, dialog, [popover]") || dialog.value) return;
+      const combo = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+      if (combo && key === "v" && copied.value) {
+        e.preventDefault();
+        return pasteWidget();
+      }
+      if (!selected.value) return;
       const page = currentPage();
       const w = page?.widgets.find((x) => x.id === selected.value);
       if (!page || !w) return;
@@ -310,9 +381,16 @@ export function Editor() {
         if (fits(page, box, w.id)) patchWidget(w.id, { x: box.x, y: box.y });
       } else if (e.key === "Delete") removeWidget(w.id);
       else if (e.key === "Escape") selected.value = null;
-      else if (key === "d" && (e.ctrlKey || e.metaKey)) {
+      else if (combo && key === "d") {
         e.preventDefault();
         duplicateWidget(w.id);
+      } else if (combo && key === "c" && !getSelection()?.toString()) {
+        e.preventDefault();
+        copyWidget(w.id);
+      } else if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
+        e.preventDefault();
+        const r = document.querySelector(".ed-tile.sel")?.getBoundingClientRect();
+        if (r) menu.value = { x: r.left + r.width / 2, y: r.top + r.height / 2, id: w.id };
       }
     };
     window.addEventListener("keydown", onKey);
@@ -337,6 +415,40 @@ export function Editor() {
     return () => observer.disconnect();
   }, [pageIndex.value, d?.pages.length, dialog.value === "automations", panels.value]);
 
+  // A tab dragged along the strip: `to` is the slot it would land in, shown by a line on that side of a tab.
+  const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
+  const grab = (e: PointerEvent, from: number) => {
+    const strip = tabs.current;
+    if (e.button || !strip) return;
+    const x0 = e.clientX;
+    let to = -1;
+    const onMove = (ev: PointerEvent) => {
+      if (to < 0 && Math.abs(ev.clientX - x0) < 6) return;
+      const edge = strip.getBoundingClientRect();
+      if (ev.clientX < edge.left + 28) strip.scrollLeft -= 14;
+      else if (ev.clientX > edge.right - 28) strip.scrollLeft += 14;
+      const all = Array.from(strip.querySelectorAll(".pagetab"));
+      to = all.findIndex((el) => { const r = el.getBoundingClientRect(); return ev.clientX < r.left + r.width / 2; });
+      if (to < 0) to = all.length;
+      setDrag({ from, to });
+    };
+    const onUp = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      setDrag(null);
+      if (to < 0) return;
+      // The click that ends a drag must not also select the tab under the pointer.
+      const swallow = (c: Event) => c.stopPropagation();
+      window.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener("click", swallow, true));
+      if (ev.type === "pointerup") movePage(from, (to > from ? to - 1 : to) - from);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
+
   document.title = t("editor.dashhub_editor");
   if (!d) return <Boot text={t("editor.loading_your_setup")} />;
   if (dialog.value === "automations") return <AutomationStudio onClose={() => (dialog.value = null)} />;
@@ -356,8 +468,9 @@ export function Editor() {
         <span class="brand"><Logo size={24} /><span>DashHub</span></span>
         <nav class="pagetabs" ref={tabs} aria-label={t("editor.pages")} onScroll={fade} onWheel={(e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }}>
           {d.pages.map((p, i) => (
-            <button type="button" key={p.id} class={`pagetab${i === pageIndex.value ? " on" : ""}`} aria-current={i === pageIndex.value ? "page" : undefined}
-              onClick={() => { pageIndex.value = i; selected.value = null; }}>
+            <button type="button" key={p.id} aria-current={i === pageIndex.value ? "page" : undefined}
+              class={`pagetab${i === pageIndex.value ? " on" : ""}${drag?.from === i ? " dragging" : ""}${drag?.to === i ? " drop" : ""}${drag?.to === d.pages.length && i === d.pages.length - 1 ? " drop-end" : ""}`}
+              onPointerDown={(e) => grab(e, i)} onClick={() => { pageIndex.value = i; selected.value = null; }}>
               <Icon name={p.icon} size={16} /><span>{p.name}</span>
             </button>
           ))}
@@ -396,6 +509,7 @@ export function Editor() {
       {!dialog.value && !install && <ExtensionUpdates />}
       {!dialog.value && !install && <WhatsNew />}
       {!dialog.value && <AccessAsks />}
+      {menu.value && <TileMenu at={menu.value} />}
       <Toast />
     </div>
   );

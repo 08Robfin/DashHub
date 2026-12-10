@@ -161,6 +161,35 @@ export function duplicateWidget(id: string) {
   selected.value = copy.id;
 }
 
+// The widget last copied, and the menu opened on a tile or on the page (no id).
+export const copied = signal<Widget | null>(null);
+export const menu = signal<{ x: number; y: number; id?: string } | null>(null);
+
+export function copyWidget(id: string) {
+  const source = deck.value && findWidget(deck.value, id);
+  if (!source) return;
+  copied.value = structuredClone(source);
+  say(t("editor.widget_copied"));
+}
+
+export function pasteWidget() {
+  if (copied.value) drop(copied.value);
+}
+
+export function moveWidget(id: string, to: number) {
+  const target = deck.value?.pages[to];
+  const source = deck.value && findWidget(deck.value, id);
+  if (!target || !source || target.widgets.includes(source)) return;
+  const spot = freeSpot(target, source.w, source.h);
+  if (!spot) return say(t("editor.that_page_is_full"));
+  mutate((d) => {
+    d.pages.forEach((p) => (p.widgets = p.widgets.filter((w) => w.id !== id)));
+    d.pages[to].widgets.push({ ...structuredClone(source), ...spot });
+  }, true);
+  selected.value = null;
+  say(t("editor.moved_to_page", { page: target.name }), { label: t("editor.undo"), run: undo });
+}
+
 export function addPage() {
   mutate((d) => d.pages.push({ id: uid(), name: t("editor.page_n", { n: d.pages.length + 1 }), icon: "grid", cols: 8, rows: 5, widgets: [] }));
   pageIndex.value = (deck.value?.pages.length ?? 1) - 1;
@@ -176,7 +205,7 @@ export function removePage(index: number) {
 
 export function movePage(index: number, by: number) {
   const target = index + by;
-  if (target < 0 || target >= (deck.value?.pages.length ?? 0)) return;
-  mutate((d) => d.pages.splice(target, 0, d.pages.splice(index, 1)[0]));
+  if (!by || target < 0 || target >= (deck.value?.pages.length ?? 0)) return;
+  mutate((d) => d.pages.splice(target, 0, d.pages.splice(index, 1)[0]), true);
   pageIndex.value = target;
 }
