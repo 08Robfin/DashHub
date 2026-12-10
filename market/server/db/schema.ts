@@ -47,6 +47,7 @@ export const extensions = pgTable("extensions", {
 	youtubeId: text("youtube_id"),
 	dependencies: jsonb("dependencies").$type<Dependency[]>().notNull().default([]),
 	repoUrl: text("repo_url").notNull(),
+	repoId: text("repo_id"),
 	builtin: boolean("builtin").notNull().default(false),
 	authorId: integer("author_id").references(() => users.id, { onDelete: "cascade" }),
 	status: status("status").notNull().default("pending"),
@@ -73,6 +74,7 @@ export const releases = pgTable(
 			.notNull()
 			.references(() => extensions.id, { onDelete: "cascade" }),
 		tag: text("tag").notNull(),
+		sha: text("sha"),
 		version: text("version").notNull(),
 		dashhub: text("dashhub").notNull(),
 		notes: text("notes").notNull().default(""),

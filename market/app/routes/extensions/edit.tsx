@@ -1,14 +1,15 @@
 import { eq } from "drizzle-orm";
+import { limitedKey } from "../../../server/cache";
 import { Form, Link, data, redirect, useFetcher, useNavigation } from "react-router";
 import { log } from "../../../server/audit";
 import { canModerate, requireUser } from "../../../server/auth";
 import { CATEGORIES } from "../../categories";
-import { db, extensions } from "../../../server/db";
+import { db, extensions, releases } from "../../../server/db";
 import { importSvgs, keepUploads, localSvg, purgeUploads, uploadsEnabled } from "../../../server/imgur";
 import { say, thread } from "../../../server/review";
 import { imageAllowed, rawImage, youtubeId } from "../../../server/markdown";
 import { dependencyOptions, readDependencies } from "../../../server/dependencies";
-import { SLUG, checkPublic, hasFile, listTags, parseRepo, readManifest } from "../../../server/repos";
+import { SLUG, describe, hasFile, listTags, parseRepo, readManifest } from "../../../server/repos";
 import { syncExtension } from "../../../server/sync";
 import { Icon } from "../../components/Icon";
 import { DependencyField } from "../../components/DependencyField";
@@ -69,6 +70,7 @@ async function save({ params, request }: Route.ActionArgs) {
 	if (ext && f.get("intent") === "reply") {
 		const body = s("body");
 		if (body.length < 2 || body.length > 4000) return data({ reply: "A message is 2 to 4,000 characters." }, { status: 400 });
+		if (!mod && limitedKey(`reply:${user.id}`, 10, 10 * 60_000)) return data({ reply: "That's a lot of messages. Wait a few minutes." }, { status: 429 });
 		await say(ext.id, user.id, "message", body);
 		return { replied: true };
 	}
@@ -121,9 +123,13 @@ async function save({ params, request }: Route.ActionArgs) {
 	if (typeof dependencies === "string") errors.dependencies = dependencies;
 
 	// The first submission has to show one valid release, so the review looks at something installable.
-	if (!Object.keys(errors).length && repo && (!ext || ext.repoUrl !== repo.url)) {
+	const moved = !!ext && !!repo && ext.repoUrl !== repo.url;
+	let repoId: string | undefined;
+	if (!Object.keys(errors).length && repo && (!ext || moved) && !mod && limitedKey(`submit:${user.id}`, 10, 10 * 60_000))
+		errors.repo = "That's a lot of tries. Wait a few minutes, then send it again.";
+	if (!Object.keys(errors).length && repo && (!ext || moved)) {
 		try {
-			await checkPublic(repo);
+			repoId = (await describe(repo)).id;
 			const tags = await listTags(repo);
 			if (!tags.length) errors.repo = "This repository has no version tag yet. Push a tag like v1.0.0 first.";
 			else {
@@ -153,17 +159,21 @@ async function save({ params, request }: Route.ActionArgs) {
 		repoUrl: repo!.url,
 		dependencies: dependencies as Dependency[],
 		updatedAt: new Date(),
+		...(repoId ? { repoId } : {}),
 	};
 	let saved;
 	if (ext) {
-		const back = ext.authorId === user.id && (ext.status === "rejected" || ext.status === "changes");
+		// The review covered one repository. Another one is new code, so an author's change goes back to the queue.
+		const again = moved && !mod && ext.status === "published";
+		const back = again || (ext.authorId === user.id && (ext.status === "rejected" || ext.status === "changes"));
+		if (moved) await db.delete(releases).where(eq(releases.extensionId, ext.id));
 		[saved] = await db
 			.update(extensions)
 			.set({ ...values, ...(back ? { status: "pending" as const, reviewNote: null } : {}) })
 			.where(eq(extensions.id, ext.id))
 			.returning();
 		if (back) {
-			await say(ext.id, user.id, "resubmit", s("note"));
+			await say(ext.id, user.id, "resubmit", again ? `Repository changed from ${ext.repoUrl} to ${repo!.url}.` : s("note"));
 			await log(user.id, "resubmit", target!);
 		} else await log(user.id, "edit", target!, ext.authorId === user.id ? null : "Edited by a moderator.");
 	} else {
@@ -216,7 +226,7 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
 					? "A moderator looks at the first submission. After that, every tag you push becomes a new version on its own, with no new review."
 					: back
 						? "Make the changes the moderators asked for, then send it back. It goes into the review queue again."
-						: "Changes show up right away. New versions don't go through here: push a tag to the repository."}
+						: "Changes show up right away, except a new repository, which a moderator reviews first. New versions don't go through here: push a tag to the repository."}
 			</p>
 
 			{ext && d.owner && (ext.status !== "published" || d.thread.length > 0) && <Review ext={ext} thread={d.thread} />}

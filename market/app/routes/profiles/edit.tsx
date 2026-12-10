@@ -1,7 +1,8 @@
-import { eq } from "drizzle-orm";
+import { and, count, eq, gt } from "drizzle-orm";
 import { Form, Link, data, redirect, useNavigation } from "react-router";
 import { log } from "../../../server/audit";
-import { requireUser } from "../../../server/auth";
+import { canModerate, requireUser } from "../../../server/auth";
+import { limitedKey } from "../../../server/cache";
 import { db, packs } from "../../../server/db";
 import { dependencyOptions, readDependencies } from "../../../server/dependencies";
 import { importSvgs, keepUploads, localSvg, purgeUploads, uploadsEnabled } from "../../../server/imgur";
@@ -69,7 +70,17 @@ export async function action({ params, request }: Route.ActionArgs) {
 	if (typeof dependencies === "string") errors.dependencies = dependencies;
 	if (!repoUrl) errors.repo = "Paste the link of the repository that holds the profile files.";
 
+	// A profile goes public and is announced with no review, so one account shares a few a day.
+	if (!pack && !canModerate(user) && !Object.keys(errors).length) {
+		const [{ today }] = await db
+			.select({ today: count() })
+			.from(packs)
+			.where(and(eq(packs.authorId, user.id), gt(packs.createdAt, new Date(Date.now() - 24 * 60 * 60_000))));
+		if (today >= 3) errors.repo = "You shared 3 profiles in the last day. Put the next ones in the same repository, or come back tomorrow.";
+	}
 	let read: Awaited<ReturnType<typeof readPack>> | null = null;
+	if (!Object.keys(errors).length && (!pack || pack.repoUrl !== repoUrl) && !canModerate(user) && limitedKey(`pack:${user.id}`, 10, 10 * 60_000))
+		errors.repo = "That's a lot of tries. Wait a few minutes, then send it again.";
 	if (!Object.keys(errors).length && (!pack || pack.repoUrl !== repoUrl)) {
 		try {
 			read = await readPack(repoUrl);

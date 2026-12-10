@@ -1,7 +1,8 @@
+import { type Repo, SHA, archiveUrl, bounded } from "./archive";
 import { VERSION } from "./compat";
 import { env } from "./env";
 
-export type Repo = { host: "github" | "gitlab"; path: string; url: string };
+export { type Repo, archiveUrl, bounded };
 export type Tag = { name: string; sha?: string; date?: string; notes?: string };
 export type Manifest = { id: string; dashhub: string };
 
@@ -60,11 +61,11 @@ export async function listTags(repo: Repo): Promise<Tag[]> {
 		const notes = new Map(rels.filter((r) => !r.draft).map((r) => [r.tag_name, r]));
 		tags = raw.map((t) => ({ name: t.name, sha: t.commit.sha, date: notes.get(t.name)?.published_at ?? undefined, notes: notes.get(t.name)?.body ?? "" }));
 	} else {
-		const raw = await json<{ name: string; commit: { committed_date: string }; release: { description: string } | null }[]>(
+		const raw = await json<{ name: string; commit: { id: string; committed_date: string }; release: { description: string } | null }[]>(
 			`https://gitlab.com/api/v4/projects/${encodeURIComponent(repo.path)}/repository/tags?per_page=100`,
 			env.gitlabToken
 		);
-		tags = raw.map((t) => ({ name: t.name, date: t.commit.committed_date, notes: t.release?.description ?? "" }));
+		tags = raw.map((t) => ({ name: t.name, sha: t.commit.id, date: t.commit.committed_date, notes: t.release?.description ?? "" }));
 	}
 	return tags.filter((t) => VERSION.test(t.name));
 }
@@ -79,10 +80,11 @@ export async function tagDate(repo: Repo, tag: Tag): Promise<Date> {
 	return new Date();
 }
 
-const raw = (repo: Repo, tag: string, file: string) =>
+// With the commit the tag pointed at, the file read is the one that commit holds, wherever the tag goes later.
+const raw = (repo: Repo, tag: string, file: string, sha?: string | null) =>
 	repo.host === "github"
-		? `https://raw.githubusercontent.com/${repo.path}/refs/tags/${encodeURIComponent(tag)}/${file}`
-		: `https://gitlab.com/${repo.path}/-/raw/${encodeURIComponent(tag)}/${file}`;
+		? `https://raw.githubusercontent.com/${repo.path}/${sha && SHA.test(sha) ? sha : `refs/tags/${encodeURIComponent(tag)}`}/${file}`
+		: `https://gitlab.com/${repo.path}/-/raw/${sha && SHA.test(sha) ? sha : encodeURIComponent(tag)}/${file}`;
 
 export async function hasFile(repo: Repo, tag: string, file: string) {
 	const res = await get(raw(repo, tag, file));
@@ -90,8 +92,8 @@ export async function hasFile(repo: Repo, tag: string, file: string) {
 }
 
 /** Reads dashhub.json at a tag. Returns the problem as a sentence when it is missing or wrong. */
-export async function readManifest(repo: Repo, tag: string, slug: string): Promise<Manifest | string> {
-	const res = await get(raw(repo, tag, "dashhub.json"));
+export async function readManifest(repo: Repo, tag: string, slug: string, sha?: string | null): Promise<Manifest | string> {
+	const res = await get(raw(repo, tag, "dashhub.json", sha));
 	if (!res.ok) return `${tag}: no dashhub.json at the root of the repository.`;
 	let data: Partial<Manifest>;
 	try {
@@ -104,17 +106,23 @@ export async function readManifest(repo: Repo, tag: string, slug: string): Promi
 	return { id: data.id, dashhub: data.dashhub.replace(/^v/, "") };
 }
 
-/** Throws a sentence when the repository is missing or not public. Returns its default branch. */
-export async function checkPublic(repo: Repo): Promise<string> {
+/** Throws a sentence when the repository is missing or not public. Returns its default branch and the id its host gave it,
+ * which stays the same through a rename and changes when someone else creates a repository at the same address. */
+export async function describe(repo: Repo): Promise<{ branch: string; id: string }> {
 	if (repo.host === "github") {
-		const r = await json<{ private: boolean; default_branch: string }>(`https://api.github.com/repos/${repo.path}`, env.githubToken);
+		const r = await json<{ id: number; private: boolean; default_branch: string }>(`https://api.github.com/repos/${repo.path}`, env.githubToken);
 		if (r.private) throw new Error("This repository is private. Make it public so DashHub can download from it.");
-		return r.default_branch;
+		return { branch: r.default_branch, id: `github:${r.id}` };
 	}
-	const r = await json<{ visibility?: string; default_branch: string }>(`https://gitlab.com/api/v4/projects/${encodeURIComponent(repo.path)}`, env.gitlabToken);
+	const r = await json<{ id: number; visibility?: string; default_branch: string }>(
+		`https://gitlab.com/api/v4/projects/${encodeURIComponent(repo.path)}`,
+		env.gitlabToken
+	);
 	if (r.visibility && r.visibility !== "public") throw new Error("This repository is private. Make it public so DashHub can download from it.");
-	return r.default_branch;
+	return { branch: r.default_branch, id: `gitlab:${r.id}` };
 }
+
+export const checkPublic = async (repo: Repo) => (await describe(repo)).branch;
 
 /** Every file path in the repository at a tag or branch. */
 export async function listFiles(repo: Repo, ref: string): Promise<string[]> {
@@ -140,13 +148,5 @@ export async function readText(repo: Repo, ref: string, file: string, limit: num
 			? `https://raw.githubusercontent.com/${repo.path}/${encodeURIComponent(ref)}/${path}`
 			: `https://gitlab.com/${repo.path}/-/raw/${encodeURIComponent(ref)}/${path}`;
 	const res = await get(url);
-	if (!res.ok || Number(res.headers.get("content-length") ?? 0) > limit) return null;
-	const text = await res.text();
-	return text.length > limit ? null : text;
-}
-
-export function archiveUrl(repo: Repo, tag: string) {
-	if (repo.host === "github") return `https://codeload.github.com/${repo.path}/zip/refs/tags/${encodeURIComponent(tag)}`;
-	const name = repo.path.split("/").pop()!;
-	return `https://gitlab.com/${repo.path}/-/archive/${encodeURIComponent(tag)}/${name}-${encodeURIComponent(tag)}.zip`;
+	return res.ok ? bounded(res, limit) : null;
 }

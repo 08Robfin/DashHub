@@ -4,6 +4,7 @@ import { activity, log } from "../../../server/audit";
 import { USERNAME, requireAdmin } from "../../../server/auth";
 import { comments, db, extensions, likes, sessions, users } from "../../../server/db";
 import { purgeUploads } from "../../../server/imgur";
+import { isOwner } from "../../../server/webhooks";
 import { ActivityLog } from "../../components/Activity";
 import { Ago, ExtCell, Figure, Flags, Head, ROLES, RoleBadge, StatusBadge, n } from "../../components/admin";
 import { Icon } from "../../components/Icon";
@@ -60,6 +61,7 @@ export async function action({ params, request }: Route.ActionArgs) {
 	const me = await requireAdmin(request);
 	const user = await find(params.id);
 	if (user.id === me.id) return data<Result>({ error: "Ask another admin to change your own account." }, { status: 403 });
+	if (isOwner(user) && !isOwner(me)) return data<Result>({ error: "This account runs the site. Only another account listed in ADMINS can change it." }, { status: 403 });
 	const f = await request.formData();
 	const intent = String(f.get("intent") ?? "");
 	const target = { type: "user" as const, id: user.id, label: user.username };

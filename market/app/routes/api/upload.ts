@@ -16,7 +16,16 @@ export async function action({ request }: Route.ActionArgs) {
 		.from(uploads)
 		.where(and(eq(uploads.userId, user.id), gt(uploads.createdAt, new Date(Date.now() - 60 * 60_000))));
 	if (recent >= 40) return reply({ error: "That's a lot of uploads in an hour. Try again later." }, 429);
-	const file = (await request.formData()).get("image");
+	// The size header can be missing, so the body is counted while it is read.
+	const chunks: Uint8Array[] = [];
+	let size = 0;
+	for await (const chunk of request.body ?? []) {
+		size += chunk.length;
+		if (size > MAX_UPLOAD + 64 * 1024) return reply({ error: "That file is over 5 MB." }, 413);
+		chunks.push(chunk);
+	}
+	const sent = new Request(request.url, { method: "POST", headers: { "content-type": request.headers.get("content-type") ?? "" }, body: Buffer.concat(chunks) });
+	const file = (await sent.formData().catch(() => null))?.get("image");
 	if (!(file instanceof File) || !file.size) return reply({ error: "Choose a picture to upload." }, 400);
 	if (file.type === "image/svg+xml" || /\.svg$/i.test(file.name)) {
 		if (file.size > MAX_SVG) return reply({ error: "An SVG file can be 512 KB at most." }, 413);

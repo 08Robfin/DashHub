@@ -48,6 +48,7 @@ export async function action({ params, request }: Route.ActionArgs) {
 	const user = await getUser(request);
 	const { pack } = await find(params.slug);
 	if (!user || (user.id !== pack.authorId && !canModerate(user))) return data({ error: "Not allowed." }, { status: 403 });
+	if (!canModerate(user) && pack.syncedAt && Date.now() - pack.syncedAt.getTime() < 60_000) return { ok: true };
 	await syncPack(pack);
 	if (user.id !== pack.authorId) await log(user.id, "sync", { type: "pack", id: pack.id, label: pack.slug });
 	return { ok: true };

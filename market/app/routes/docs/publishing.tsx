@@ -113,7 +113,9 @@ git push origin v1.0.0`}</code>
 					</pre>
 					<p>
 						Release notes are optional. Create a release for the tag on GitHub or GitLab, and its text appears under that version, in Markdown. Tags that don't qualify
-						are listed on your extension page with the reason, so you can fix them. Deleting a tag removes the version.
+						are listed on your extension page with the reason, so you can fix them. Deleting a tag removes the version. A version keeps the commit
+						its tag pointed at when the site first saw it: moving a tag changes nothing, so push a new tag to publish a fix. Changing the repository of a published
+						extension sends it back to review.
 					</p>
 					<p>
 						The site checks every repository about every 30 minutes. Right after you push, press <strong>Check for new versions</strong> on your extension page.

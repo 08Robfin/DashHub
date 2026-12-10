@@ -96,7 +96,9 @@ export async function action({ params, request }: Route.ActionArgs) {
 	}
 
 	if (intent === "sync" && (user.id === ext.authorId || canModerate(user))) {
-		await syncExtension(ext);
+		// An author's sync a minute after the last one finds nothing new and only spends the Git host's quota.
+		if (!canModerate(user) && ext.syncedAt && Date.now() - ext.syncedAt.getTime() < 60_000) return { ok: true };
+		await syncExtension(ext, { trust: canModerate(user) });
 		return { ok: true };
 	}
 	return data({ error: "Unknown action." }, { status: 400 });

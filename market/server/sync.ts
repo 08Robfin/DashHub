@@ -3,25 +3,47 @@ import { and, eq, inArray, max, notInArray } from "drizzle-orm";
 import { type Extension, db, extensions, packs, releases } from "./db";
 import { syncPack } from "./packs";
 import { env } from "./env";
-import { listTags, parseRepo, readManifest, tagDate } from "./repos";
+import { describe, listTags, parseRepo, readManifest, tagDate } from "./repos";
 
 async function setError(ext: Extension, message: string) {
 	await db.update(extensions).set({ syncedAt: new Date(), syncError: message }).where(eq(extensions.id, ext.id));
 }
 
-/** Reads the repository's tags and records every new one that carries a valid dashhub.json as a release. */
-export async function syncExtension(ext: Extension) {
+const REPLACED = "The repository at this address is not the one that was reviewed: it was deleted or renamed, and another one took its place.";
+
+/** Reads the repository's tags and records every new one that carries a valid dashhub.json as a release.
+ * A release keeps the commit its tag pointed at when it was first seen, and the listing keeps the repository it was reviewed with.
+ * With `trust`, a moderator accepts the repository that is at the address now. */
+export async function syncExtension(ext: Extension, { trust = false } = {}) {
 	if (ext.builtin) return;
 	const repo = parseRepo(ext.repoUrl);
 	if (!repo) return setError(ext, "The repository link is not a GitHub or GitLab link.");
 	const problems: string[] = [];
 	try {
+		const { id } = await describe(repo);
+		if (ext.repoId && ext.repoId !== id && !trust) {
+			await db
+				.update(extensions)
+				.set({ syncedAt: new Date(), syncError: `${REPLACED} Downloads are paused until a moderator checks it.`, ...(ext.blocked ? {} : { blocked: true, blockReason: REPLACED }) })
+				.where(eq(extensions.id, ext.id));
+			return;
+		}
+		if (ext.repoId !== id) {
+			await db.update(extensions).set({ repoId: id }).where(eq(extensions.id, ext.id));
+			if (ext.repoId) await db.delete(releases).where(eq(releases.extensionId, ext.id));
+		}
 		const tags = await listTags(repo);
-		const known = await db.select({ tag: releases.tag }).from(releases).where(eq(releases.extensionId, ext.id));
-		const have = new Set(known.map((k) => k.tag));
+		const known = await db.select({ tag: releases.tag, sha: releases.sha }).from(releases).where(eq(releases.extensionId, ext.id));
+		const have = new Map(known.map((k) => [k.tag, k.sha]));
 		for (const tag of tags) {
-			if (have.has(tag.name)) continue;
-			const manifest = await readManifest(repo, tag.name, ext.slug);
+			if (have.has(tag.name)) {
+				const sha = have.get(tag.name);
+				if (!sha && tag.sha) await db.update(releases).set({ sha: tag.sha }).where(and(eq(releases.extensionId, ext.id), eq(releases.tag, tag.name)));
+				else if (sha && tag.sha && sha !== tag.sha)
+					problems.push(`${tag.name}: this tag was moved to another commit. DashHub keeps installing the commit it first saw. Push a new tag to publish a change.`);
+				continue;
+			}
+			const manifest = await readManifest(repo, tag.name, ext.slug, tag.sha);
 			if (typeof manifest === "string") {
 				problems.push(manifest);
 				continue;
@@ -31,6 +53,7 @@ export async function syncExtension(ext: Extension) {
 				.values({
 					extensionId: ext.id,
 					tag: tag.name,
+					sha: tag.sha ?? null,
 					version: tag.name.replace(/^v/, ""),
 					dashhub: manifest.dashhub,
 					notes: (tag.notes ?? "").slice(0, 20_000),

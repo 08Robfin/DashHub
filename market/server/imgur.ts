@@ -3,6 +3,7 @@ import { and, eq, inArray, isNull, lt, notInArray, or } from "drizzle-orm";
 import { db, extensions, uploads } from "./db";
 import { env } from "./env";
 import { imageAllowed } from "./markdown";
+import { bounded } from "./repos";
 import { MAX_SVG, cleanSvg } from "./svg";
 
 export const MAX_UPLOAD = 5 * 1024 * 1024;
@@ -51,8 +52,9 @@ export async function importSvgs(urls: string[], userId: number) {
 		}
 		const res = await fetch(url, { signal: AbortSignal.timeout(15_000) }).catch(() => null);
 		if (!res?.ok || !imageAllowed(res.url)) throw new Error(`Couldn't download ${url}. Check that the link opens the SVG file.`);
-		if (Number(res.headers.get("content-length") ?? 0) > MAX_SVG) throw new Error(`${url} is over 512 KB.`);
-		out.push(await storeSvg(await res.text(), userId).catch((e: Error) => Promise.reject(new Error(`${url}: ${e.message}`))));
+		const svg = await bounded(res, MAX_SVG);
+		if (svg === null) throw new Error(`${url} is over 512 KB.`);
+		out.push(await storeSvg(svg, userId).catch((e: Error) => Promise.reject(new Error(`${url}: ${e.message}`))));
 	}
 	return out;
 }

@@ -16,8 +16,10 @@ const hits = new Map<string, { at: number; n: number }>();
 // The proxy appends the real address last, earlier entries come from the client.
 const ipOf = (request: Request) => request.headers.get("x-forwarded-for")?.split(",").pop()?.trim() || "local";
 
-export function limited(request: Request, bucket: string, max: number, ms = 60_000) {
-	const key = `${bucket}:${ipOf(request)}`;
+export const limited = (request: Request, bucket: string, max: number, ms = 60_000) => limitedKey(`${bucket}:${ipOf(request)}`, max, ms);
+
+/** The same counter for a key of your own, such as a signed-in user. */
+export function limitedKey(key: string, max: number, ms = 60_000) {
 	const now = Date.now();
 	const hit = hits.get(key);
 	if (!hit || now - hit.at > ms) {
