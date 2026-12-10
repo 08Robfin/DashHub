@@ -47,3 +47,13 @@ export async function restartAndOpen(path: string) {
   }
   throw new Error(t("hub.the_server_isnt_responding_on_port", { port }));
 }
+
+// The desktop window drops clicks on target="_blank" links but hands window.open to the system browser.
+export function openNewTabLinks() {
+  document.addEventListener("click", (e) => {
+    const link = e.composedPath().find((n): n is HTMLAnchorElement => n instanceof HTMLAnchorElement && n.target === "_blank");
+    if (!link || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    window.open(link.href, "_blank", "noopener");
+  });
+}
