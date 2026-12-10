@@ -7,23 +7,31 @@ import { Modal } from "./ui";
 
 const ENDPOINT = "/api/admin/whatsnew";
 const MAX = 1000;
+const DISCORD = "https://discord.gg/M5Wr5Np6JK";
 
 type News = { show: boolean; version: string; sections: { title: string; items: string[] }[]; repo: string; url: string };
 
-function Suggest() {
+/** The web engine and what it can do, since a list that will not open often comes down to an old engine. */
+function engine() {
+  const names = (navigator.userAgent.match(/(AppleWebKit|Chrome|Firefox|Version|Edg)\/[\d.]+/g) ?? []).map((part) => part.replace("/", " "));
+  const can = (ok: boolean, what: string) => (ok ? what : `no ${what}`);
+  return [...names, can("popover" in HTMLElement.prototype, "popover"), can(CSS.supports("top: anchor(bottom)"), "anchors")].join(", ");
+}
+
+export function Suggest({ plain }: { plain?: boolean }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
 
-  if (sent) return <p class="wn-sent" role="status"><Icon name="check" size={16} />{t("updates.suggest_sent")}</p>;
+  if (sent) return <p class={`wn-sent${plain ? " plain" : ""}`} role="status"><Icon name="check" size={16} />{t("updates.suggest_sent")}</p>;
 
   const send = async (e: Event) => {
     e.preventDefault();
     setBusy(true);
     setError("");
     try {
-      await api("POST", "/api/admin/feedback", { text });
+      await api("POST", "/api/admin/feedback", { text, web: engine() });
       setSent(true);
     } catch (err) {
       setError((err as Error).message);
@@ -33,7 +41,7 @@ function Suggest() {
   };
 
   return (
-    <form class="wn-form" onSubmit={send}>
+    <form class={`wn-form${plain ? " plain" : ""}`} onSubmit={send}>
       <label class="field">
         <span class="label">{t("updates.suggest_label")}</span>
         <textarea rows={4} maxLength={MAX} value={text} placeholder={t("updates.suggest_placeholder")}
@@ -41,9 +49,16 @@ function Suggest() {
       </label>
       <p class="hint">{t("updates.suggest_hint")}</p>
       {error && <p class="hint warn" role="alert">{error}</p>}
-      <button type="submit" class="btn primary" disabled={busy || !text.trim()}>
-        <Icon name="send" size={16} />{t("updates.suggest_send")}
-      </button>
+      <div class="wn-actions">
+        <button type="submit" class="btn primary" disabled={busy || !text.trim()}>
+          <Icon name="send" size={16} />{t("updates.suggest_send")}
+        </button>
+        {error && (
+          <a class="btn" href={DISCORD} target="_blank" rel="noreferrer">
+            <Icon name="discord" size={16} />{t("settings.open_discord")}<Icon name="external" size={14} />
+          </a>
+        )}
+      </div>
     </form>
   );
 }

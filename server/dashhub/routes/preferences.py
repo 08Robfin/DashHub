@@ -154,8 +154,12 @@ async def send_feedback(req):
     text = body["text"].strip() if isinstance(body, dict) and isinstance(body.get("text"), str) else ""
     if not text or len(text) > whatsnew.MAX_FEEDBACK:
         raise web.HTTPBadRequest()
+    web_engine = body.get("web")
+    payload = {"text": text, "version": _version(req.app), "os": sys.platform, "lang": i18n.current(), **whatsnew.system()}
+    if isinstance(web_engine, str) and web_engine:
+        payload["web"] = web_engine[:120]
     try:
-        status = await whatsnew.send_feedback({"text": text, "version": _version(req.app), "os": sys.platform, "lang": i18n.current()})
+        status = await whatsnew.send_feedback(payload)
     except (aiohttp.ClientError, asyncio.TimeoutError):
         status = 0
     if status == 429:

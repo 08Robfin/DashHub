@@ -55,7 +55,7 @@ export function withTextLinks({ components, links }: Message) {
 
 const box = (children: Component[], accent = ACCENT): Component[] => [{ type: 17, accent_color: accent, components: children }];
 
-export type Feedback = { text: string; version: string; os: string; lang: string };
+export type Feedback = { text: string; version: string; os: string; lang: string; details: string[] };
 
 export const MAX_FEEDBACK = 2000;
 const SYSTEMS = new Map([
@@ -69,12 +69,31 @@ export function parseFeedback(body: unknown): Feedback | null {
 	const message = typeof b.text === "string" ? b.text.trim() : "";
 	if (!message || message.length > MAX_FEEDBACK) return null;
 	const short = (v: unknown, ok: RegExp) => (typeof v === "string" && ok.test(v) ? v : "?");
-	return { text: message, version: short(b.version, /^[\w.+-]{1,20}$/), os: SYSTEMS.get(String(b.os)) ?? "?", lang: short(b.lang, /^[a-zA-Z-]{2,10}$/) };
+	return {
+		text: message,
+		version: short(b.version, /^[\w.+-]{1,20}$/),
+		os: SYSTEMS.get(String(b.os)) ?? "?",
+		lang: short(b.lang, /^[a-zA-Z-]{2,10}$/),
+		details: DETAILS.map((key) => tame(b[key])).filter(Boolean),
+	};
 }
+
+/** What the app says about the setup it runs on: the distribution, the package, the processor, the desktop and the web engine. */
+const DETAILS = ["system", "package", "arch", "desktop", "web"];
+
+/** Keeps letters, digits and plain punctuation, so a detail can't turn into a link, a mention or formatting. */
+const tame = (v: unknown) =>
+	typeof v === "string"
+		? v
+				.replace(/[^a-zA-Z0-9 .,()+-]/g, " ")
+				.replace(/\s+/g, " ")
+				.trim()
+				.slice(0, 80)
+		: "";
 
 /** The suggestion sits in a code block, so nothing in it renders as a link, a mention or formatting. */
 export const feedbackMessage = (f: Feedback): Message => ({
-	components: box([text("### Suggestion\n```\n" + f.text.replace(/`{3}/g, "'''") + "\n```"), text(`-# DashHub ${f.version} · ${f.os} · ${f.lang}`)]),
+	components: box([text("### Suggestion\n```\n" + f.text.replace(/`{3}/g, "'''") + "\n```"), text(`-# DashHub ${f.version} · ${f.os} · ${f.lang}` + (f.details.length ? `\n-# ${f.details.join(" · ")}` : ""))]),
 	links: [],
 });
 

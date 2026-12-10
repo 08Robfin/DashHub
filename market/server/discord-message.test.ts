@@ -7,14 +7,24 @@ test("a suggestion from the app is checked and posted as inert text", () => {
 	assert.equal(parseFeedback({ text: "   " }), null);
 	assert.equal(parseFeedback({ text: 5 }), null);
 	assert.equal(parseFeedback({ text: "x".repeat(MAX_FEEDBACK + 1) }), null);
-	assert.deepEqual(parseFeedback({ text: " More widgets ", version: "0.3.4", os: "win32", lang: "fr" }), { text: "More widgets", version: "0.3.4", os: "Windows", lang: "fr" });
-	assert.deepEqual(parseFeedback({ text: "Hi", version: "@everyone", os: "constructor", lang: ["fr"] }), { text: "Hi", version: "?", os: "?", lang: "?" });
+	assert.deepEqual(parseFeedback({ text: " More widgets ", version: "0.3.4", os: "win32", lang: "fr" }), { text: "More widgets", version: "0.3.4", os: "Windows", lang: "fr", details: [] });
+	assert.deepEqual(parseFeedback({ text: "Hi", version: "@everyone", os: "constructor", lang: ["fr"] }), { text: "Hi", version: "?", os: "?", lang: "?", details: [] });
 	const feedback = parseFeedback({ text: "```\n@everyone [x](https://evil.example)", version: "0.3.4", os: "linux", lang: "en" })!;
 	const sent = withButtons(feedbackMessage(feedback));
 	const body = JSON.stringify(sent);
 	assert.ok(fits(sent));
 	assert.equal(body.split("```").length, 3);
 	assert.ok(body.includes("DashHub 0.3.4 · Linux · en"));
+});
+
+test("a suggestion carries the setup it was sent from, in plain characters only", () => {
+	const from = { system: "Ubuntu 22.04.5 LTS", package: "AppImage", arch: "x86_64", desktop: "GNOME wayland", web: "AppleWebKit 605.1.15, no anchors" };
+	const feedback = parseFeedback({ text: "Menus stay shut", version: "0.3.4", os: "linux", lang: "en", ...from })!;
+	assert.deepEqual(feedback.details, ["Ubuntu 22.04.5 LTS", "AppImage", "x86 64", "GNOME wayland", "AppleWebKit 605.1.15, no anchors"]);
+	assert.ok(JSON.stringify(feedbackMessage(feedback)).includes("-# Ubuntu 22.04.5 LTS · AppImage · x86 64 · GNOME wayland"));
+	const odd = parseFeedback({ text: "Hi", system: "<@1> @everyone [x](https://evil.example) `a`", package: 5, arch: "y".repeat(200), web: "   " })!;
+	assert.deepEqual(odd.details, ["1 everyone x (https evil.example) a", "y".repeat(80)]);
+	assert.ok(fits(withButtons(feedbackMessage(odd))));
 });
 
 const SITE = "https://dashhub.example";

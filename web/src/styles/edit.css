@@ -5424,6 +5424,18 @@ a.btn {
   border-top: 1px solid var(--line);
 }
 
+.wn-form.plain,
+.wn-sent.plain {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.wn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .wn-form .field {
   align-self: stretch;
 }

@@ -6,6 +6,7 @@
   "settings.devices": "Devices",
   "settings.performance": "Performance",
   "settings.help": "Help",
+  "settings.suggest": "Suggestions",
   "settings.about_general": "The language, the keyboard and how DashHub starts.",
   "settings.about_appearance": "The colors of your pages, and what the screen does when you leave it alone.",
   "settings.about_sounds": "The sounds your screens play for a notification or an AI agent. Press play to hear one here.",
@@ -13,6 +14,7 @@
   "settings.about_performance": "How quickly DashHub reacts, and the limits that keep it light on this PC.",
   "settings.about_vision": "DashHub can watch part of your screen, a gauge or a number for example, and react to it.",
   "settings.about_updates": "Your version of DashHub and how new ones get installed.",
+  "settings.about_suggest": "Tell us what's missing or what gets in your way. It goes straight to the people who make DashHub.",
   "settings.about_help": "Ask the community, or look at what DashHub has been doing.",
   "settings.start_over": "Start over",
   "settings.restore": "Restore",
@@ -66,6 +68,7 @@
   "settings.kw_vision": "ocr screen capture read game hud detect",
   "settings.kw_updates": "version upgrade new release automatic download install",
   "settings.kw_discord": "help support question bug contact community problem",
+  "settings.kw_suggest": "suggestion feedback idea feature request bug report contact",
   "settings.kw_logs": "log error debug crash diagnostic problem report",
   "settings.kw_macos": "mac permission accessibility privacy security"
 }

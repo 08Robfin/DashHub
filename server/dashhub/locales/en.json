@@ -108,7 +108,7 @@
   "core.cpu_temperature": "CPU temperature",
   "core.gpu_temperature": "GPU temperature",
   "core.gpu_fan": "GPU fan",
-  "core.feedback_too_many": "You've already sent a few suggestions today. Try again tomorrow.",
+  "core.feedback_too_many": "You've already sent a few suggestions today. Try again tomorrow, or tell us on Discord right away.",
   "core.feedback_not_sent": "The suggestion couldn't be sent. Check your connection and try again.",
   "core.system_disk": "System disk",
   "core.network": "Network",

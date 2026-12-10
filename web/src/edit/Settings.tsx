@@ -11,6 +11,7 @@ import { fuzzy } from "./search";
 import { AccentPicker, Group, Modal, Select, Setting, Switch, ThemeField, Track } from "./ui";
 import { Updates } from "./Updates";
 import { Vision } from "./Vision";
+import { Suggest } from "./WhatsNew";
 
 const TABS = [
   { id: "general", icon: "settings", label: "editor.general" },
@@ -20,6 +21,7 @@ const TABS = [
   { id: "performance", icon: "speed", label: "settings.performance" },
   { id: "vision", icon: "eye", label: "vision.title" },
   { id: "updates", icon: "download", label: "updates.title" },
+  { id: "suggest", icon: "send", label: "settings.suggest" },
   { id: "help", icon: "help", label: "settings.help" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
@@ -40,6 +42,7 @@ const INDEX: [tab: Tab, id: string, label: string][] = [
   ["performance", "speed", "setup.check_speed"], ["performance", "limits", "settings.api_limits"],
   ["vision", "vision", "vision.title"],
   ["updates", "updates", "updates.title"],
+  ["suggest", "suggest", "updates.suggest_label"],
   ["help", "discord", "setup.help_on_discord"], ["help", "logs", "editor.app_logs"], ["help", "macos", "setup.mac_title"],
 ];
 
@@ -291,7 +294,7 @@ function SettingsBody() {
               <p>{t(`settings.about_${tab}`)}</p>
             </header>
             {tab === "general" ? <General /> : tab === "appearance" ? <Appearance /> : tab === "sounds" ? <Sounds /> : tab === "devices" ? <Devices />
-              : tab === "performance" ? <Performance /> : tab === "vision" ? <Vision /> : tab === "updates" ? <Updates /> : <Help mac={mac} />}
+              : tab === "performance" ? <Performance /> : tab === "vision" ? <Vision /> : tab === "updates" ? <Updates /> : tab === "suggest" ? <div id="set-suggest"><Suggest plain /></div> : <Help mac={mac} />}
           </>
         )}
       </div>

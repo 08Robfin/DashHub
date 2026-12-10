@@ -19,7 +19,7 @@
   "updates.star": "Star on GitHub",
   "updates.suggest_label": "Something to add or fix?",
   "updates.suggest_placeholder": "A missing feature, something that gets in your way…",
-  "updates.suggest_hint": "The message is anonymous. DashHub sends only this text, its version, your system (Windows, macOS or Linux) and your language.",
+  "updates.suggest_hint": "The message is anonymous. DashHub sends only this text, its version, your language and a few words about your setup: the system and its version (on Linux, the distribution and the desktop), the kind of package, the processor type and the web engine.",
   "updates.suggest_send": "Send",
   "updates.suggest_sent": "Sent, thank you.",
   "updates.full_notes": "Full release notes",

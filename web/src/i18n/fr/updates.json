@@ -19,7 +19,7 @@
   "updates.star": "Mettre une étoile sur GitHub",
   "updates.suggest_label": "Une idée, ou quelque chose à corriger ?",
   "updates.suggest_placeholder": "Une fonction qui manque, quelque chose qui te gêne…",
-  "updates.suggest_hint": "Le message est anonyme. DashHub envoie seulement ce texte, sa version, ton système (Windows, macOS ou Linux) et ta langue.",
+  "updates.suggest_hint": "Le message est anonyme. DashHub envoie seulement ce texte, sa version, ta langue et quelques mots sur ton installation : le système et sa version (sous Linux, la distribution et le bureau), le type de paquet, le type de processeur et le moteur web.",
   "updates.suggest_send": "Envoyer",
   "updates.suggest_sent": "Envoyé, merci.",
   "updates.full_notes": "Notes de version complètes",
