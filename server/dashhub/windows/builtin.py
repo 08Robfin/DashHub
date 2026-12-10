@@ -10,6 +10,7 @@ from .. import i18n
 from .. import elevate
 from . import input as winput
 from ..appwatch import AppWatch
+from ..capture import Capture
 from ..api import Plugin, action, button, control, field, slider
 
 
@@ -163,7 +164,7 @@ def master_volume(volume=None, mute=None, *, microphone=False):
         comtypes.CoUninitialize()
 
 
-class Windows(Plugin):
+class Windows(Capture, Plugin):
     id = "windows"
     name = "core.computer"
     icon = "monitor"

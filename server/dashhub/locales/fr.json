@@ -140,7 +140,7 @@
   "core.hibernate": "Veille prolongée",
   "core.turn_off_the_displays": "Éteindre les écrans",
   "core.screen_off": "Éteindre l'écran",
-  "core.capture_part_of_the_screen": "Capturer une zone de l'écran",
+  "core.capture_part_of_the_screen": "Ouvrir l'outil de capture d'écran",
   "core.screenshot_2": "Capture d'écran",
   "core.show_the_desktop": "Afficher le bureau",
   "core.close_the_active_window": "Fermer la fenêtre active",
@@ -298,5 +298,10 @@
   "core.spot_bottom_right": "En bas à droite",
   "core.spot_bottom_left": "En bas à gauche",
   "core.shown_for_seconds": "Secondes à l'écran",
-  "core.needs_the_dashhub_app": "Il faut l'application de bureau DashHub."
+  "core.needs_the_dashhub_app": "Il faut l'application de bureau DashHub.",
+  "core.take_a_screenshot_now": "Prendre une capture d'écran immédiate",
+  "core.which_pc_screen": "Écran",
+  "core.main_screen": "Écran principal",
+  "core.every_pc_screen": "Tous les écrans",
+  "core.saved_in_pictures_screenshots": "Enregistrée dans Images, Captures d'écran. Aucune fenêtre ne s'ouvre."
 }

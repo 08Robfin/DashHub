@@ -140,7 +140,7 @@
   "core.hibernate": "Hibernate",
   "core.turn_off_the_displays": "Turn off the displays",
   "core.screen_off": "Screen off",
-  "core.capture_part_of_the_screen": "Capture part of the screen",
+  "core.capture_part_of_the_screen": "Open the screen capture tool",
   "core.screenshot_2": "Screenshot",
   "core.show_the_desktop": "Show the desktop",
   "core.close_the_active_window": "Close the active window",
@@ -298,5 +298,10 @@
   "core.spot_bottom_right": "Bottom right",
   "core.spot_bottom_left": "Bottom left",
   "core.shown_for_seconds": "Seconds on screen",
-  "core.needs_the_dashhub_app": "This needs the DashHub desktop app."
+  "core.needs_the_dashhub_app": "This needs the DashHub desktop app.",
+  "core.take_a_screenshot_now": "Take a screenshot right away",
+  "core.which_pc_screen": "Screen",
+  "core.main_screen": "Main screen",
+  "core.every_pc_screen": "Every screen",
+  "core.saved_in_pictures_screenshots": "Saved in Pictures, Screenshots. No window opens."
 }

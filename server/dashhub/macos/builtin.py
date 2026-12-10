@@ -14,6 +14,7 @@ from .. import xdg
 from . import input as minput
 from ..api import Plugin, action, button, control, field, slider
 from ..appwatch import AppWatch
+from ..capture import Capture
 
 
 def _run(*args, timeout=5):
@@ -194,7 +195,7 @@ def _close(name):
                 raise RuntimeError("The application refused to quit")
 
 
-class MacOS(Plugin):
+class MacOS(Capture, Plugin):
     id = "windows"
     name = "core.computer"
     icon = "monitor"

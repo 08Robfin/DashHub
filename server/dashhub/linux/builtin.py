@@ -8,6 +8,7 @@ from .. import elevate, i18n, pulse, xdg
 from . import input as linput
 from .. import dbus
 from ..appwatch import AppWatch
+from ..capture import Capture
 from ..api import Plugin, action, button, control, field, slider
 
 SETTINGS_PAGES = [["", "core.home"], ["sound", "core.sound"], ["display", "core.display"], ["bluetooth", "core.bluetooth_devices"],
@@ -144,7 +145,7 @@ def _launch(*cmd):
     xdg.spawn(list(cmd))
 
 
-class Linux(Plugin):
+class Linux(Capture, Plugin):
     id = "windows"
     name = "core.computer"
     icon = "monitor"
