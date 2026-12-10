@@ -4,15 +4,15 @@
 	display: grid;
 	grid-template-columns: 232px minmax(0, 1fr);
 	gap: 0;
-	min-height: calc(100vh - 64px);
+	min-height: calc(100vh - var(--bar));
 	font-variant-numeric: tabular-nums;
 }
 
 .admin-side {
 	position: sticky;
-	top: 64px;
+	top: var(--bar);
 	align-self: start;
-	height: calc(100vh - 64px);
+	height: calc(100vh - var(--bar));
 	overflow-y: auto;
 	padding: 24px 14px;
 	border-right: 1px solid var(--line);

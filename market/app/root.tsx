@@ -71,8 +71,17 @@ function Header() {
 	const user = root?.user;
 	const { pathname, search } = useLocation();
 	const q = pathname === "/extensions" ? (new URLSearchParams(search).get("q") ?? "") : "";
+	const bar = useRef<HTMLElement>(null);
+	useEffect(() => {
+		const el = bar.current!;
+		// Stuck once the bar has scrolled as far as its sticky offset lets it, which on phones is after the rows above the links.
+		const onScroll = () => el.classList.toggle("stuck", scrollY > 0 && el.getBoundingClientRect().top <= parseFloat(getComputedStyle(el).top));
+		onScroll();
+		addEventListener("scroll", onScroll, { passive: true });
+		return () => removeEventListener("scroll", onScroll);
+	}, []);
 	return (
-		<header className="top">
+		<header className="top" ref={bar}>
 			<div className="top-in">
 				<Link className="brand" to="/" aria-label="DashHub home">
 					<img src="/logo.svg" width="30" height="30" alt="" />
@@ -120,7 +129,7 @@ function Header() {
 							Sign in
 						</NavLink>
 					)}
-					<NavLink className="get" to="/download">
+					<NavLink className="get" to="/download" aria-label="Download DashHub">
 						<Icon name="download" size={18} />
 						<span>Download</span>
 					</NavLink>

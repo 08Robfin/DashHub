@@ -1,106 +1,585 @@
-/* The landing page: the live Hub tour and what DashHub does. */
-/* Hero */
-.hero {
+/* The home page: what DashHub does, the apps it works with, how it compares, and a Hub to try. Scoped to .home so it wins over the store sheets whatever order they load in. */
+.home > section {
 	max-width: calc(var(--max) + 2 * var(--pad));
 	margin: 0 auto;
-	padding: clamp(32px, 6vh, 72px) var(--pad) 8px;
+	padding: clamp(72px, 11vh, 128px) var(--pad) 0;
+}
+
+.home img,
+.home video {
+	display: block;
+	max-width: 100%;
+	height: auto;
+}
+
+.home [hidden] {
+	display: none !important;
+}
+
+.home .head {
 	display: grid;
+	gap: 14px;
+	margin-bottom: clamp(28px, 4vh, 44px);
+}
+
+.home .head p {
+	max-width: 58ch;
+	color: var(--text-2);
+	font-size: clamp(17px, 1.4vw, 20px);
+}
+
+.home h3 {
+	font-size: clamp(1.4rem, 2.2vw, 2rem);
+	line-height: 1.15;
+	letter-spacing: -0.02em;
+}
+
+.home .fine a,
+.home .text-link {
+	color: var(--text);
+}
+
+.home .text-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 44px;
+	font-weight: 500;
+	text-decoration: none;
+}
+
+.home .text-link svg {
+	transition: transform 180ms var(--arrive);
+}
+
+.home .text-link:hover {
+	color: var(--on-accent);
+}
+
+.home .text-link:hover svg {
+	transform: translateX(3px);
+}
+
+/* Hero */
+.home .hero {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+	align-items: center;
+	gap: clamp(24px, 4vw, 64px);
+	padding-top: clamp(24px, 5vh, 56px);
+}
+
+.hero-copy {
+	display: grid;
+	justify-items: start;
 	gap: 20px;
 }
 
-.hero h1 {
-	font-size: clamp(2.5rem, 5vw, 4.75rem);
-	line-height: 1.02;
+.home .hero h1 {
+	font-size: clamp(2.4rem, 4.4vw, 4.4rem);
+	line-height: 1.03;
 	letter-spacing: -0.035em;
 }
 
-.hero h1 span {
+.home .hero h1 span {
 	display: block;
-}
-
-.hero h1 span + span {
 	color: var(--accent-hi);
 }
 
-.hero .lede {
-	max-width: 60ch;
-	font-size: clamp(18px, 1.5vw, 21px);
+.home .hero .lede {
+	max-width: 52ch;
 	color: var(--text-2);
+	font-size: clamp(17px, 1.45vw, 20px);
 }
 
-.hero .actions {
+.home .hero .actions {
 	margin-top: 8px;
 }
 
-/* The tour: the Hub stays put while the chapters scroll past. */
-.tour {
-	position: relative;
-	overflow-x: clip;
+.hero-shot img {
+	width: 100%;
+	aspect-ratio: 5 / 4;
+	object-fit: cover;
+	object-position: 20% 80%;
+	border-radius: 28px;
+	box-shadow:
+		0 40px 80px -36px rgb(0 0 0 / 0.9),
+		0 0 0 1px rgb(255 255 255 / 0.06);
 }
 
-.stage {
-	position: sticky;
-	top: 64px;
-	height: calc(100svh - 64px);
-	min-height: 520px;
-	max-width: calc(var(--max) + 2 * var(--pad));
-	margin: 0 auto;
-	padding: clamp(16px, 3vh, 32px) var(--pad) 24px;
+.js .home .rise {
+	animation: rise 900ms var(--arrive) both;
+}
+
+.js .hero-copy .rise:nth-child(2) {
+	animation-delay: 80ms;
+}
+
+.js .hero-copy .rise:nth-child(3) {
+	animation-delay: 160ms;
+}
+
+.js .hero-copy .rise:nth-child(4) {
+	animation-delay: 220ms;
+}
+
+.js .home .hero-shot {
+	animation-delay: 200ms;
+}
+
+/* Pages of the Hub: pick one, the render changes */
+.pages-stage {
 	display: grid;
-	align-items: start;
+	grid-template-columns: 280px minmax(0, 1fr);
+	grid-template-areas:
+		"picks view"
+		"say view";
+	gap: 16px 24px;
+	padding: 24px;
+	border-radius: 28px;
+	background: radial-gradient(110% 130% at 100% 0%, color-mix(in oklab, var(--accent) 50%, transparent), transparent 60%), var(--shell);
+}
+
+.picks {
+	grid-area: picks;
+	display: grid;
 	align-content: start;
-	--gap: clamp(24px, 4vw, 56px);
-	--caption: clamp(260px, 24vw, 320px);
-	grid-template-columns: minmax(0, 1fr) var(--caption);
-	gap: var(--gap);
-	transition: padding-top 700ms var(--arrive);
+	gap: 8px;
 }
 
-.dock {
-	position: absolute;
-	top: 0;
-	height: 1px;
+.picks button,
+.jump button,
+.switch button {
+	border: 0;
+	font: inherit;
+	font-weight: 500;
+	cursor: pointer;
+	transition:
+		background-color 180ms var(--arrive),
+		color 180ms var(--arrive);
 }
 
-.steps {
-	margin-top: calc(-100svh + 64px);
+.picks button {
+	height: 52px;
+	padding: 0 18px;
+	border-radius: 16px;
+	background: var(--tile);
+	color: var(--text-2);
+	font-size: 17px;
+	text-align: left;
 }
 
-.steps > div {
-	height: 90svh;
+.picks button:hover,
+.jump button:hover {
+	background: var(--raise);
+	color: var(--text);
 }
 
-.steps > div:last-child {
-	height: 100svh;
+.picks button[aria-pressed="true"],
+.jump button[aria-pressed="true"] {
+	background: var(--accent);
+	color: var(--on-accent);
 }
 
-.device {
+.pages-say {
+	grid-area: say;
+	align-self: end;
+	min-height: 7.8em;
+	font-size: 17px;
+}
+
+.pages-view,
+.themes-view {
 	position: relative;
-	margin: 0;
-	display: grid;
-	gap: 18px;
-	justify-items: center;
-	/* The bezel is as wide as the column allows, and never taller than the stage. */
-	--w: min(100%, calc((100svh - 64px - 110px) * 1.62));
+	overflow: hidden;
+	background: #0a0708;
 }
 
-.device::before {
-	content: "";
+.pages-view {
+	grid-area: view;
+	aspect-ratio: 16 / 9;
+	border-radius: 20px;
+}
+
+.pages-view img,
+.themes-view img {
 	position: absolute;
-	inset: -12% -8% 0;
-	z-index: -1;
-	background: radial-gradient(60% 55% at 50% 45%, color-mix(in oklab, var(--accent) 55%, transparent), transparent 70%);
-	filter: blur(30px);
-	opacity: 0.55;
-	pointer-events: none;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	opacity: 0;
+	transition: opacity 500ms var(--move);
+}
+
+.pages-view img.on,
+.themes-view img.on {
+	opacity: 1;
+}
+
+/* Two columns: a picture and what it shows */
+.home .duo {
+	display: grid;
+	grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+	align-items: center;
+	gap: clamp(24px, 4vw, 64px);
+}
+
+.duo > img {
+	border-radius: 28px;
+}
+
+.duo > div {
+	display: grid;
+	justify-items: start;
+	gap: 16px;
+}
+
+.duo p {
+	color: var(--text-2);
+}
+
+/* The editor */
+.editor-shot {
+	position: relative;
+	display: block;
+	overflow: hidden;
+	border-radius: 20px;
+	box-shadow:
+		0 40px 80px -40px rgb(0 0 0 / 0.9),
+		0 0 0 1px var(--line);
+	text-decoration: none;
+}
+
+.editor-shot img {
+	width: 100%;
+	transition: transform 600ms var(--arrive);
+}
+
+.editor-shot:hover img {
+	transform: scale(1.012);
+}
+
+.editor-shot span {
+	position: absolute;
+	right: 16px;
+	bottom: 16px;
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 48px;
+	padding: 0 20px;
+	border-radius: 14px;
+	background: var(--accent);
+	color: var(--on-accent);
+	font-size: 16px;
+	font-weight: 500;
+	box-shadow: 0 16px 32px -12px rgb(0 0 0 / 0.8);
+}
+
+.editor-shot span svg {
+	transition: transform 180ms var(--arrive);
+}
+
+.editor-shot:hover span svg {
+	transform: translateX(3px);
+}
+
+.notes {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 32px;
+	margin: 40px 0 0;
+}
+
+.notes div {
+	padding-top: 16px;
+	border-top: 1px solid var(--line);
+}
+
+.notes dt {
+	color: var(--on-accent);
+	font-size: 19px;
+	font-weight: 500;
+}
+
+.notes dd {
+	margin: 6px 0 0;
+	color: var(--text-2);
+	font-size: 16px;
+}
+
+.themes {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+	align-items: center;
+	gap: clamp(24px, 4vw, 64px);
+	margin-top: clamp(56px, 8vh, 88px);
+}
+
+.themes p {
+	max-width: 46ch;
+	margin-top: 12px;
+	color: var(--text-2);
+}
+
+.swatches {
+	display: flex;
+	gap: clamp(4px, 1vw, 10px);
+	margin-top: 22px;
+}
+
+.swatches button {
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: var(--c);
+	cursor: pointer;
+	transition:
+		transform 180ms var(--arrive),
+		box-shadow 180ms var(--arrive);
+}
+
+.swatches button:hover {
+	transform: scale(1.08);
+}
+
+.swatches button[aria-pressed="true"] {
+	outline: 2px solid var(--on-accent);
+	outline-offset: -2px;
+	box-shadow: inset 0 0 0 5px var(--ground);
+}
+
+.themes-view {
+	aspect-ratio: 1536 / 900;
+	border: 8px solid #141315;
+	border-radius: 22px;
+	box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.9);
+}
+
+/* Apps */
+.logos {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 12px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.logos a {
+	display: grid;
+	justify-items: center;
+	align-content: center;
+	gap: 14px;
+	height: 100%;
+	min-height: 140px;
+	padding: 22px 10px 18px;
+	border-radius: 20px;
+	background: var(--tile);
+	color: var(--text);
+	font-size: 16px;
+	text-align: center;
+	text-decoration: none;
+	transition:
+		background-color 240ms var(--arrive),
+		transform 240ms var(--arrive);
+}
+
+.logos svg {
+	color: var(--on-accent);
+	transition: color 240ms var(--arrive);
+}
+
+.logos a:hover {
+	background: var(--raise);
+	transform: translateY(-3px);
+}
+
+/* At rest the logos share one ink, so the wall stays calm. A hover shows the brand colour, unless it's too dark to read here. */
+.logos a:not(.mono):hover svg {
+	color: color-mix(in oklab, var(--brand) 85%, white);
+}
+
+.also {
+	max-width: 70ch;
+	margin-top: 20px;
+	color: var(--text-2);
+	font-size: 16px;
+}
+
+.more {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 24px 40px;
+	margin-top: 40px;
+	padding: clamp(24px, 3vw, 36px);
+	border-radius: 28px;
+	background: radial-gradient(100% 160% at 0% 0%, oklch(36% 0.1 15 / 0.9), transparent 70%), var(--tile);
+}
+
+.more > div:first-child {
+	flex: 1 1 420px;
+	max-width: 60ch;
+}
+
+.more p {
+	margin-top: 8px;
+	font-size: 16px;
+}
+
+/* Compared with the others */
+.versus table {
+	width: 100%;
+	border-spacing: 0;
+	font-size: 16px;
+}
+
+.versus th,
+.versus td {
+	padding: 16px 20px;
+	text-align: left;
+	vertical-align: top;
+}
+
+.versus thead th {
+	color: var(--on-accent);
+	font-size: 18px;
+	font-weight: 500;
+}
+
+.versus tbody th {
+	width: 15%;
+	padding-left: 0;
+	color: var(--text-2);
+	font-size: 15px;
+	font-weight: 500;
+}
+
+.versus tbody th,
+.versus tbody td {
+	border-top: 1px solid var(--line);
+}
+
+.versus tr > :nth-child(2) {
+	width: 31%;
+	background: color-mix(in oklab, var(--accent) 34%, var(--tile));
+	color: var(--on-accent);
+}
+
+.versus thead th:nth-child(2) {
+	border-radius: 18px 18px 0 0;
+}
+
+.versus tbody tr:last-child td:nth-child(2) {
+	border-radius: 0 0 18px 18px;
+}
+
+.versus .fine {
+	margin-top: 18px;
+}
+
+.versus .switch {
+	display: none;
+}
+
+/* The desk */
+.desk h2 {
+	max-width: 24ch;
+	margin-bottom: clamp(28px, 4vh, 44px);
+}
+
+.desk figure {
+	margin: 0;
+}
+
+.desk img {
+	border-radius: 28px;
+}
+
+.desk figcaption {
+	margin-top: 12px;
+}
+
+/* The live Hub, or the film */
+.try-stage {
+	display: grid;
+	justify-items: center;
+	gap: 18px;
+	padding: clamp(14px, 2.4vw, 28px);
+	border-radius: 28px;
+	background: var(--shell);
+}
+
+.try-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px 16px;
+	width: 100%;
+	min-width: 0;
+}
+
+.switch {
+	display: inline-flex;
+	padding: 4px;
+	border-radius: 999px;
+	background: var(--tile);
+}
+
+.switch button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 16px;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--text-2);
+	font-size: 15px;
+	white-space: nowrap;
+}
+
+.switch button:hover {
+	color: var(--text);
+}
+
+.switch button[aria-pressed="true"] {
+	background: var(--raise);
+	color: var(--on-accent);
+}
+
+.jump {
+	display: flex;
+	gap: 6px;
+	min-width: 0;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.jump button {
+	flex: none;
+	height: 40px;
+	padding: 0 14px;
+	border-radius: 999px;
+	background: var(--tile);
+	color: var(--text-2);
+	font-size: 15px;
 }
 
 .bezel {
-	width: var(--w);
+	/* As wide as the stage allows, and never taller than the window. */
+	width: min(100%, 980px, calc((100svh - var(--bar) - 200px) * 1.62));
+	min-width: min(100%, 300px);
 	padding: 2.1% 2.4%;
+	border: 1px solid var(--line);
 	border-radius: clamp(18px, 3.2cqw, 34px);
 	background: #141315;
-	border: 1px solid var(--line);
 	box-shadow: 0 40px 80px -24px rgb(0 0 0 / 0.75);
 	container-type: inline-size;
 }
@@ -108,8 +587,8 @@
 .screen {
 	position: relative;
 	aspect-ratio: 1024 / 600;
-	border-radius: clamp(6px, 1.2cqw, 12px);
 	overflow: hidden;
+	border-radius: clamp(6px, 1.2cqw, 12px);
 	background: #050506;
 	box-shadow: 0 0 0 clamp(3px, 0.9cqw, 9px) #0a0a0b;
 }
@@ -120,639 +599,333 @@
 	left: 0;
 	width: 1024px;
 	height: 600px;
+	max-width: none;
 	border: 0;
 	transform-origin: 0 0;
 	transform: scale(var(--s, 0.5));
 	background: #050506;
 }
 
-.device figcaption {
-	font-size: 15px;
-	color: var(--text-2);
+.try-stage video {
+	width: min(100%, 980px);
+	aspect-ratio: 16 / 9;
+	border-radius: 18px;
+	background: #050506;
+}
+
+.try > .fine {
+	margin-top: 16px;
 	text-align: center;
 }
 
-.device figcaption strong {
-	color: var(--text);
-	font-weight: 500;
-}
-
-.captions {
-	display: grid;
-	gap: 28px;
-	align-self: center;
-	min-width: 0;
-	transition:
-		opacity 600ms var(--arrive),
-		transform 600ms var(--arrive);
-}
-
-/* The captions arrive when the stage docks, so the first view is headline, actions, device. */
-/* Before that, the device sits in the middle; it slides over as they arrive. */
-.device {
-	transition: translate 700ms var(--arrive);
-}
-
-.js .stage:not(.docked) .device {
-	translate: calc((var(--caption) + var(--gap)) / 2) 0;
-}
-
-.js .stage:not(.docked) .captions {
-	opacity: 0;
-	transform: translateY(16px);
-	pointer-events: none;
-}
-
-.chapters {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px;
-}
-
-.chapters button {
-	height: 36px;
-	padding: 0 14px;
-	border: 0;
-	border-radius: 10px;
-	background: var(--tile);
-	color: var(--text-2);
-	font: inherit;
-	font-size: 14px;
-	cursor: pointer;
-	transition:
-		background-color 180ms var(--arrive),
-		color 180ms var(--arrive);
-}
-
-.chapters button:hover {
-	color: var(--text);
-	background: var(--raise);
-}
-
-.chapters button[aria-current="true"] {
-	background: var(--accent);
-	color: var(--on-accent);
-}
-
-.chapter-text {
-	display: grid;
-}
-
-.chapter {
-	grid-area: 1 / 1;
-	display: grid;
-	gap: 16px;
-	align-content: start;
-	transition:
-		opacity 420ms var(--arrive),
-		transform 420ms var(--arrive),
-		filter 420ms var(--arrive);
-}
-
-.chapter h2 {
-	font-size: clamp(1.75rem, 2.5vw, 2.5rem);
-}
-
-.chapter p {
-	color: var(--text-2);
-}
-
-.js .chapter:not(.on) {
-	opacity: 0;
-	transform: translateY(14px);
-	filter: blur(4px);
-	pointer-events: none;
-}
-
-/* Extensions */
-.apps {
-	max-width: calc(var(--max) + 2 * var(--pad));
-	margin: 0 auto;
-	padding: clamp(96px, 14vh, 160px) var(--pad) 0;
-	display: grid;
-	gap: clamp(36px, 5vh, 56px);
-}
-
-.apps-head {
-	display: grid;
-	gap: 20px;
-	max-width: 62ch;
-}
-
-.apps-head p,
-.also {
-	color: var(--text-2);
-}
-
-.logos {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-	display: grid;
-	grid-template-columns: repeat(6, minmax(0, 1fr));
-	gap: 12px;
-}
-
-.logos li {
-	position: relative;
-	display: grid;
-	justify-items: center;
-	align-content: center;
-	gap: 14px;
-	min-height: 150px;
-	padding: 24px 12px 20px;
-	border-radius: 20px;
-	background: var(--tile);
-	color: var(--text);
-	font-size: 16px;
-	text-align: center;
-	transition: background-color 240ms var(--arrive);
-}
-
-.logos svg {
-	color: var(--on-accent);
-	transition:
-		color 240ms var(--arrive),
-		transform 240ms var(--arrive);
-}
-
-.logos li:hover {
-	background: var(--raise);
-}
-
-/* At rest the logos share one ink, so the wall stays calm. A hover shows the brand color, unless it's too dark to read here. */
-.logos li:hover svg {
-	color: color-mix(in oklab, var(--brand) 85%, white);
-	transform: scale(1.06);
-}
-
-.logos li.mono:hover svg {
-	color: var(--on-accent);
-}
-
-.logos .new::after {
-	content: "New";
-	position: absolute;
-	top: 12px;
-	right: 12px;
-	padding: 2px 8px;
-	border-radius: 999px;
-	background: var(--accent);
-	color: var(--on-accent);
-	font-size: 12px;
-	font-weight: 500;
-}
-
-.also {
-	max-width: 70ch;
-	margin-top: -16px;
-	font-size: 16px;
-}
-
-.market {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 24px 40px;
-	padding: clamp(24px, 3vw, 36px);
-	border-radius: 24px;
-	border: 1px dashed var(--line);
-}
-
-.market > div {
-	display: grid;
-	gap: 10px;
-	max-width: 64ch;
-}
-
-.market h3 {
-	font-size: 22px;
-	letter-spacing: -0.01em;
-}
-
-.market p {
-	color: var(--text-2);
-	font-size: 17px;
-}
-
-/* The editor */
-.editor-part,
-.film,
-.every,
-.setup,
-.details,
-.close {
-	max-width: calc(var(--max) + 2 * var(--pad));
-	margin: 0 auto;
-	padding: clamp(96px, 14vh, 160px) var(--pad) 0;
-}
-
-.editor-head {
-	display: grid;
-	gap: 20px;
-	max-width: 62ch;
-}
-
-.editor-head > p {
-	color: var(--text-2);
-}
-
-.editor-head > p:first-of-type {
-	font-size: 20px;
-}
-
-.editor-head .actions {
-	margin-top: 8px;
-}
-
-.editor-shot {
-	display: block;
-	margin-top: clamp(40px, 6vh, 64px);
-	border-radius: 18px;
-	overflow: hidden;
-	box-shadow:
-		0 0 0 1px var(--line),
-		0 28px 70px rgb(0 0 0 / 0.55);
-	transition:
-		transform 420ms var(--arrive),
-		box-shadow 420ms var(--arrive);
-}
-
-.editor-shot:hover {
-	transform: translateY(-4px);
-	box-shadow:
-		0 0 0 1px color-mix(in oklab, var(--accent-hi) 40%, var(--line)),
-		0 36px 80px rgb(0 0 0 / 0.6);
-}
-
-.editor-shot img {
-	display: block;
-	width: 100%;
-	height: auto;
-}
-
-/* The film */
-.film h2 {
+/* Setup, screens and privacy */
+.setup > h2 {
 	margin-bottom: clamp(28px, 4vh, 44px);
-}
-
-.film-frame {
-	border-radius: 18px;
-	overflow: hidden;
-	background: #000;
-	box-shadow:
-		0 0 0 1px var(--line),
-		0 28px 70px rgb(0 0 0 / 0.55);
-}
-
-.film video {
-	display: block;
-	width: 100%;
-	height: auto;
-}
-
-.every h2 {
-	margin-bottom: clamp(28px, 4vh, 44px);
-}
-
-.every figure {
-	margin: 0;
-}
-
-.every img {
-	display: block;
-	width: 100%;
-	height: auto;
-}
-
-.every .fine {
-	margin-top: 14px;
-}
-
-/* Setup: an ordered track, because the order matters. */
-.setup h2 {
-	margin-bottom: clamp(36px, 5vh, 56px);
 }
 
 .track {
-	list-style: none;
-	margin: 0;
-	padding: 0;
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 40px;
+	gap: 16px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
 	counter-reset: step;
 }
 
 .track li {
-	position: relative;
-	display: grid;
-	gap: 12px;
-	align-content: start;
-	padding-top: 72px;
+	padding: 26px;
+	border-radius: 24px;
+	background: var(--tile);
 	counter-increment: step;
 }
 
 .track li::before {
 	content: counter(step);
-	position: absolute;
-	top: 0;
-	left: 0;
 	display: grid;
 	place-items: center;
-	width: 48px;
-	height: 48px;
-	border-radius: 14px;
-	background: var(--tile);
-	color: var(--accent-hi);
-	font-weight: 600;
-	font-size: 20px;
-}
-
-.track li:first-child::before {
+	width: 38px;
+	height: 38px;
+	margin-bottom: 18px;
+	border-radius: 12px;
 	background: var(--accent);
 	color: var(--on-accent);
+	font-weight: 600;
 }
 
-.track li::after {
-	content: "";
-	position: absolute;
-	top: 24px;
-	left: 64px;
-	right: -24px;
-	height: 1px;
-	background: var(--line);
-}
-
-.track li:last-child::after {
-	display: none;
-}
-
-.track h3 {
+.home .track h3 {
 	font-size: 22px;
-	letter-spacing: -0.01em;
 }
 
 .track p {
+	margin-top: 8px;
 	color: var(--text-2);
-	font-size: 17px;
+	font-size: 16px;
 }
 
-/* Screens and privacy */
 .details {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: clamp(40px, 6vw, 96px);
+	align-items: start;
+	gap: clamp(32px, 5vw, 80px);
+	margin-top: clamp(48px, 7vh, 80px);
 }
 
-.details > div {
-	display: grid;
-	gap: 20px;
-	align-content: start;
-}
-
-.details h2 {
-	font-size: clamp(1.75rem, 2.6vw, 2.4rem);
+.details img {
+	margin-bottom: 24px;
+	border-radius: 20px;
 }
 
 .details p {
+	margin-top: 12px;
 	color: var(--text-2);
 }
 
 .screens {
-	list-style: none;
-	margin: 0;
+	margin: 16px 0 0;
 	padding: 0;
+	list-style: none;
 }
 
 .screens li {
 	display: flex;
 	justify-content: space-between;
 	gap: 16px;
-	padding: 14px 0;
+	padding: 13px 0;
 	border-bottom: 1px solid var(--line);
-}
-
-.screens li span:first-child {
-	color: var(--text);
-}
-
-.screens li span:last-child {
-	white-space: nowrap;
-	color: var(--text-2);
-	text-align: right;
 	font-size: 16px;
 }
 
+.screens li span:last-child {
+	color: var(--text-2);
+	font-size: 15px;
+	text-align: right;
+}
+
 /* Close */
-.close {
+.home > .close {
 	display: grid;
 	justify-items: center;
-	gap: 32px;
+	gap: 28px;
+	width: min(var(--max), 100% - 2 * var(--pad));
+	margin-top: clamp(72px, 11vh, 128px);
+	padding: clamp(48px, 9vw, 104px) 24px;
+	border-radius: 28px;
+	background: radial-gradient(90% 150% at 50% 130%, color-mix(in oklab, var(--accent) 80%, transparent), transparent 70%), var(--shell);
 	text-align: center;
-	padding-bottom: clamp(96px, 14vh, 160px);
 }
 
 .close h2 {
-	font-size: clamp(2.5rem, 5.6vw, 5rem);
-	letter-spacing: -0.035em;
+	font-size: clamp(2.2rem, 5vw, 4rem);
 }
 
 .close .actions {
 	justify-content: center;
 }
 
-/* Motion: content is visible by default; with scripts on, it rises once as it arrives. */
-.js .rise {
-	animation: rise 900ms var(--arrive) both;
-}
-
-.js .hero .rise:nth-child(2) {
-	animation-delay: 90ms;
-}
-
-.js .hero .rise:nth-child(3) {
-	animation-delay: 180ms;
-}
-
-.js .device {
-	animation: device 1200ms var(--arrive) 240ms both;
-}
-
-@keyframes rise {
-	from {
-		opacity: 0;
-		transform: translateY(14px);
-	}
-}
-
-@keyframes device {
-	from {
-		opacity: 0;
-		transform: translateY(32px) scale(0.97);
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	:root {
-		scroll-behavior: auto;
-	}
-
-	.js .rise,
-	.js .device {
-		animation: none;
-	}
-
-	.js .reveal,
-	.captions,
-	.stage,
-	.device,
-	.chapter,
-	.js .chapter:not(.on) {
-		transform: none;
-		filter: none;
-		transition: opacity 1ms;
-	}
-}
-
-/* The top bar wraps into rows below 1000px and would cover the docked Hub, so on this page it scrolls away and the stage starts at the top. */
+/* Tablets */
 @media (max-width: 1000px) {
-	.top {
-		position: static;
-	}
-
-	.stage {
-		top: 0;
-		height: 100svh;
-	}
-
-	.steps {
-		margin-top: -100svh;
-	}
-}
-
-/* Narrow screens: the Hub on top, its chapter below. */
-@media (max-width: 960px) {
-	.stage {
-		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: auto 1fr;
-		align-items: start;
-		align-content: start;
-		gap: 20px;
-		padding-top: 12px;
-	}
-
-	.js .stage:not(.docked) .device {
-		translate: none;
-	}
-
-	.device {
-		--w: min(100%, calc((100svh - 330px) * 1.62));
-		gap: 10px;
-	}
-
-	.steps > div {
-		height: 65svh;
-	}
-
-	.steps > div:last-child {
-		height: 80svh;
-	}
-
-	.device figcaption {
-		font-size: 13px;
-	}
-
-	.captions {
-		gap: 16px;
-		align-content: start;
-	}
-
-	.chapters {
-		flex-wrap: nowrap;
-		overflow-x: auto;
-		scrollbar-width: none;
-		margin: 0 calc(-1 * var(--pad));
-		padding: 0 var(--pad);
-		mask-image: linear-gradient(90deg, transparent, #000 var(--pad), #000 calc(100% - var(--pad)), transparent);
-	}
-
-	.chapters button {
-		flex: none;
-		height: 44px;
-	}
-
-	.chapter p {
-		font-size: 16px;
-	}
-
-	.logos {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-	}
-
-	.track,
+	.home .hero,
+	.home .duo,
+	.themes,
 	.details {
 		grid-template-columns: minmax(0, 1fr);
 	}
 
-	.track li::after {
-		display: none;
+	.hero-shot img {
+		aspect-ratio: 16 / 9;
+		object-position: 20% 85%;
+	}
+
+	.pages-stage {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas:
+			"picks"
+			"view"
+			"say";
+		padding: 16px;
+	}
+
+	.picks,
+	.jump {
+		display: flex;
+		gap: 6px;
+		margin: 0 -16px;
+		padding: 0 16px;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.picks button {
+		flex: none;
+		height: 44px;
+		padding: 0 16px;
+		border-radius: 999px;
+		font-size: 16px;
+	}
+
+	.pages-say {
+		min-height: 4.8em;
+	}
+
+	.logos {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+
+	.try-bar {
+		justify-content: center;
+	}
+
+	.jump {
+		width: calc(100% + 32px);
+		margin: 0 calc(-1 * clamp(14px, 2.4vw, 28px));
+		padding: 0 clamp(14px, 2.4vw, 28px);
+	}
+
+	.jump button,
+	.switch button {
+		height: 44px;
 	}
 }
 
-@media (max-width: 640px) {
+/* On a phone the comparison shows DashHub beside one product at a time, picked with the switch. */
+@media (max-width: 820px) {
+	.versus .switch {
+		display: inline-flex;
+		margin-bottom: 8px;
+	}
+
+	.versus table,
+	.versus thead,
+	.versus tbody {
+		display: block;
+	}
+
+	.versus tr {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 8px;
+	}
+
+	.versus thead td,
+	.versus table[data-other="deck"] tr > :nth-child(4),
+	.versus table[data-other="macro"] tr > :nth-child(3) {
+		display: none;
+	}
+
+	.versus tr > :nth-child(n) {
+		width: auto;
+		padding: 10px 12px;
+		border: 0;
+		border-radius: 12px;
+		font-size: 15px;
+	}
+
+	.versus thead th {
+		font-size: 16px;
+	}
+
+	.versus tbody tr > th:first-child {
+		grid-column: 1 / -1;
+		padding: 18px 0 8px;
+		border-radius: 0;
+		font-size: 14px;
+	}
+
+	.versus tbody tr:last-child td:nth-child(2) {
+		border-radius: 12px;
+	}
+
+	.notes,
+	.track {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.notes {
+		gap: 20px;
+	}
+
+	.track li {
+		display: grid;
+		grid-template-columns: 38px minmax(0, 1fr);
+		column-gap: 14px;
+		padding: 20px;
+	}
+
+	.track li::before {
+		grid-row: span 2;
+		margin: 0;
+	}
+}
+
+/* Phones */
+@media (max-width: 700px) {
 	body {
 		font-size: 17px;
 	}
 
-	.actions .fine {
-		margin-left: 0;
-		flex-basis: 100%;
-	}
-
-	.editor-head > p:first-of-type {
-		font-size: 18px;
-	}
-
-	.logos {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
-	.logos li {
-		min-height: 128px;
-	}
-
-	.apps,
-	.editor-part,
-	.film,
-	.every,
-	.setup,
-	.details,
-	.close {
+	.home > section {
 		padding-top: 72px;
 	}
 
-	.close {
-		padding-bottom: 72px;
+	.home .hero {
+		padding-top: 24px;
 	}
 
-	.actions .button {
+	.hero-shot img {
+		aspect-ratio: 4 / 5;
+		object-position: 50% 100%;
+	}
+
+	.home .actions .button {
 		flex: 1 1 100%;
 		justify-content: center;
 	}
 
-	.market > div {
+	.hero-copy .actions {
 		width: 100%;
+	}
+
+	.pages-say {
+		min-height: 6.4em;
+		font-size: 16px;
+	}
+
+	.editor-shot span {
+		position: static;
+		justify-content: center;
+		border-radius: 0;
+		box-shadow: none;
+	}
+
+	.logos {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 8px;
+	}
+
+	.logos a {
+		min-height: 116px;
+		padding: 18px 6px 14px;
+		font-size: 14px;
 	}
 
 	.screens li {
 		flex-direction: column;
 		gap: 2px;
+		padding: 10px 0;
 	}
 
 	.screens li span:last-child {
-		white-space: normal;
 		text-align: left;
+	}
+
+	.home > .close {
+		margin-top: 72px;
+	}
+}
+
+@media (max-width: 340px) {
+	.logos {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }

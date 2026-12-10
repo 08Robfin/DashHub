@@ -1180,7 +1180,7 @@ dialog.lightbox form {
 
 .split aside {
 	position: sticky;
-	top: 88px;
+	top: calc(var(--bar) + 20px);
 }
 
 .steps-mini {
@@ -1350,7 +1350,7 @@ dialog.lightbox form {
 @media (max-width: 960px) {
 	.ext-layout,
 	.split {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.split aside {

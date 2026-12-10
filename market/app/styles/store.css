@@ -3,6 +3,12 @@
 	--glow: color-mix(in oklab, var(--accent-hi) 40%, transparent);
 	--lift: 0 18px 40px -18px rgb(0 0 0 / 0.8), 0 0 0 1px color-mix(in oklab, var(--line) 70%, transparent);
 	--spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+	/* How much of the top bar stays on screen once the page scrolls. */
+	--bar: 69px;
+}
+
+html {
+	scroll-padding-top: calc(var(--bar) + 16px);
 }
 
 /* Top bar */
@@ -13,6 +19,14 @@
 	background: color-mix(in oklab, var(--ground) 78%, transparent);
 	border-bottom: 1px solid color-mix(in oklab, var(--line) 55%, transparent);
 	backdrop-filter: blur(18px) saturate(1.4);
+	transition:
+		background-color 200ms var(--arrive),
+		box-shadow 200ms var(--arrive);
+}
+
+.top.stuck {
+	background: color-mix(in oklab, var(--ground) 94%, transparent);
+	box-shadow: 0 14px 30px -18px rgb(0 0 0 / 0.9);
 }
 
 .top-in {
@@ -310,19 +324,22 @@
 	}
 }
 
+/* Below 1000px the bar wraps into three rows: brand and account, search, links. Only the links stay stuck, the two rows above scroll away. */
 @media (max-width: 1000px) {
+	:root {
+		--bar: 61px;
+	}
+
+	.top {
+		top: -102px;
+	}
+
 	.top-in {
 		flex-wrap: wrap;
 		height: auto;
 		padding-top: 10px;
 		padding-bottom: 10px;
 		row-gap: 0;
-	}
-
-	.top-in::after {
-		content: "";
-		order: 2;
-		flex-basis: 100%;
 	}
 
 	.top-nav,
@@ -342,18 +359,21 @@
 		padding: 0 12px;
 	}
 
-	.top-nav {
-		order: 3;
-	}
-
 	.top-search {
-		order: 4;
-		flex: 1 1 160px;
+		order: 3;
+		flex: 1 1 100%;
 		max-width: none;
 	}
-}
 
-@media (max-width: 1000px) {
+	.top-nav {
+		order: 4;
+		flex: 1 1 100%;
+	}
+
+	.top.stuck .top-nav {
+		justify-content: center;
+	}
+
 	.top-menu-list {
 		left: auto;
 		right: 0;
@@ -370,18 +390,6 @@
 	.top-menu summary {
 		gap: 4px;
 		padding-right: 6px;
-	}
-}
-
-@media (max-width: 360px) {
-	.top-nav {
-		flex: 1 1 100%;
-		flex-wrap: wrap;
-	}
-
-	.top-menu-list {
-		position: static;
-		margin-top: 6px;
 	}
 }
 
@@ -1329,7 +1337,7 @@
 	top: -80px;
 	left: 50%;
 	z-index: -1;
-	width: 520px;
+	width: min(520px, 100%);
 	height: 360px;
 	translate: -50% 0;
 	border-radius: 50%;

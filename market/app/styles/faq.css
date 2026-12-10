@@ -17,7 +17,7 @@
 
 .faq-toc {
 	position: sticky;
-	top: 92px;
+	top: calc(var(--bar) + 24px);
 }
 
 .faq-toc ul {
@@ -50,11 +50,6 @@
 	max-width: 820px;
 }
 
-.faq-group,
-.compare {
-	scroll-margin-top: 92px;
-}
-
 .faq-group + .faq-group {
 	margin-top: 64px;
 }
@@ -65,7 +60,6 @@
 
 .faq-item {
 	border-bottom: 1px solid var(--line);
-	scroll-margin-top: 92px;
 }
 
 .faq-group h2 + .faq-item {
@@ -275,12 +269,6 @@
 
 	.faq-answer {
 		padding-right: 4px;
-	}
-
-	.faq-group,
-	.faq-item,
-	.compare {
-		scroll-margin-top: 180px;
 	}
 
 	.compare table {
