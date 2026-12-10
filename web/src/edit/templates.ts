@@ -7,6 +7,7 @@ export type Template = { id: string; name: string; desc: string; kind: "automati
 const notify = (title: string, body = ""): Action => ({ do: "flow.notify", title, body });
 const when = (path: string, op: string, then: Action[], value?: string): Action =>
   ({ do: "flow.if", branches: [{ join: "and", conds: [{ path, op, value }], then }], else: [] });
+const onDesktop = (title: string, body: string, position: string): Action => ({ do: "flow.desktop_message", title, body, position, seconds: 5 });
 const pauseMusic = when("media.playing", "true", [{ do: "media.toggle" }]);
 
 export const TEMPLATES: Template[] = [
@@ -65,6 +66,100 @@ export const TEMPLATES: Template[] = [
   {
     id: "counter", name: "automate.tpl_counter", desc: "automate.tpl_counter_desc", kind: "sequence", icon: "plus",
     make: () => ({ actions: [{ do: "flow.set", name: "count", op: "add", value: "1" }, notify(t("automate.tpl_counter_note"), "{vars.count}")] }),
+  },
+  {
+    id: "ram", name: "automate.tpl_ram", desc: "automate.tpl_ram_desc", kind: "automation", icon: "cpu",
+    make: () => ({
+      trigger: { kind: "when", conds: [{ path: "system.ram", op: ">", value: "90" }], join: "and", hold: 30 }, cooldown: 600,
+      actions: [notify(t("automate.tpl_ram_note"), t("automate.tpl_ram_body"))],
+    }),
+  },
+  {
+    id: "lunch", name: "automate.tpl_lunch", desc: "automate.tpl_lunch_desc", kind: "automation", icon: "clock",
+    make: () => ({ trigger: { kind: "time", at: "12:30", days: [1, 2, 3, 4, 5] }, actions: [pauseMusic, notify(t("automate.tpl_lunch_note"))] }),
+  },
+  {
+    id: "call", name: "automate.tpl_call", desc: "automate.tpl_call_desc", kind: "automation", icon: "headphones", needs: ["discord"],
+    make: () => ({ trigger: { kind: "when", conds: [{ path: "discord.channel", op: "true" }], join: "and", hold: 0 }, actions: [pauseMusic] }),
+  },
+  {
+    id: "focusquiet", name: "automate.tpl_focusquiet", desc: "automate.tpl_focusquiet_desc", kind: "automation", icon: "volume-off", needs: ["activity"],
+    make: () => ({
+      trigger: { kind: "when", conds: [{ path: "activity.focus_session", op: "true" }], join: "and", hold: 0 },
+      actions: [when("windows.muted", "false", [{ do: "windows.mute" }]), notify(t("automate.tpl_focusquiet_note"))],
+    }),
+  },
+  {
+    id: "twitchhello", name: "automate.tpl_twitchhello", desc: "automate.tpl_twitchhello_desc", kind: "automation", icon: "chat",
+    make: () => ({
+      trigger: { kind: "when", conds: [{ path: "twitch.live", op: "true" }], join: "and", hold: 0 },
+      actions: [{ do: "twitch.chat", text: t("automate.tpl_twitchhello_chat") }],
+    }),
+  },
+  {
+    id: "sllive", name: "automate.tpl_sllive", desc: "automate.tpl_sllive_desc", kind: "automation", icon: "broadcast", needs: ["streamlabs"],
+    make: () => ({ trigger: { kind: "when", conds: [{ path: "streamlabs.streaming", op: "true" }], join: "and", hold: 0 }, actions: [pauseMusic, notify(t("automate.tpl_live_note"))] }),
+  },
+  {
+    id: "micwarn", name: "automate.tpl_micwarn", desc: "automate.tpl_micwarn_desc", kind: "automation", icon: "mic-off",
+    make: () => ({
+      trigger: { kind: "when", conds: [{ path: "windows.mic_muted", op: "true" }], join: "and", hold: 0 },
+      actions: [onDesktop(t("automate.tpl_micwarn_note"), "", "bottom-right")],
+    }),
+  },
+  {
+    id: "songpc", name: "automate.tpl_songpc", desc: "automate.tpl_songpc_desc", kind: "automation", icon: "music", needs: ["media"],
+    make: () => ({
+      trigger: { kind: "change", path: "media.title" }, only: { conds: [{ path: "media.playing", op: "true" }], join: "and" },
+      actions: [onDesktop("{media.title}", "{media.artist}", "bottom-left")],
+    }),
+  },
+  {
+    id: "livepc", name: "automate.tpl_livepc", desc: "automate.tpl_livepc_desc", kind: "automation", icon: "broadcast", needs: ["obs"],
+    make: () => ({
+      trigger: { kind: "when", conds: [{ path: "obs.streaming", op: "true" }], join: "and", hold: 0 },
+      actions: [onDesktop(t("automate.tpl_live_note"), "", "top-right"), { do: "flow.pc_notify", title: t("automate.tpl_live_note"), body: "" }],
+    }),
+  },
+  {
+    id: "dayend", name: "automate.tpl_dayend", desc: "automate.tpl_dayend_desc", kind: "sequence", icon: "power",
+    make: () => ({ actions: [pauseMusic, notify(t("automate.tpl_dayend_note")), { do: "flow.delay", ms: 5000 }, { do: "windows.sleep" }] }),
+  },
+  {
+    id: "silence", name: "automate.tpl_silence", desc: "automate.tpl_silence_desc", kind: "sequence", icon: "mic-off",
+    make: () => ({ actions: [when("windows.muted", "false", [{ do: "windows.mute" }]), when("discord.mute", "false", [{ do: "discord.mute" }]), when("discord.deaf", "false", [{ do: "discord.deafen" }])] }),
+  },
+  {
+    id: "hangup", name: "automate.tpl_hangup", desc: "automate.tpl_hangup_desc", kind: "sequence", icon: "phone-off",
+    make: () => ({ actions: [{ do: "discord.leave" }, when("media.playing", "false", [{ do: "media.toggle" }])] }),
+  },
+  {
+    id: "focus", name: "automate.tpl_focus", desc: "automate.tpl_focus_desc", kind: "sequence", icon: "clock",
+    make: () => ({ actions: [{ do: "activity.start_focus" }, notify(t("automate.tpl_focus_note"))] }),
+  },
+  {
+    id: "clip", name: "automate.tpl_clip", desc: "automate.tpl_clip_desc", kind: "sequence", icon: "scissors",
+    make: () => ({ actions: [{ do: "twitch.clip" }, { do: "twitch.marker" }, notify(t("automate.tpl_clip_note"))] }),
+  },
+  {
+    id: "replay", name: "automate.tpl_replay", desc: "automate.tpl_replay_desc", kind: "sequence", icon: "download",
+    make: () => ({ actions: [{ do: "obs.save_replay" }, notify(t("automate.tpl_replay_note"))] }),
+  },
+  {
+    id: "brb", name: "automate.tpl_brb", desc: "automate.tpl_brb_desc", kind: "sequence", icon: "timer",
+    make: () => ({ actions: [when("obs.mic_muted", "false", [{ do: "obs.mic" }]), { do: "twitch.chat", text: t("automate.tpl_brb_chat") }] }),
+  },
+  {
+    id: "slgolive", name: "automate.tpl_slgolive", desc: "automate.tpl_slgolive_desc", kind: "sequence", icon: "rocket",
+    make: () => ({ actions: [{ do: "streamlabs.stream", mode: "start" }, { do: "streamlabs.record", mode: "start" }, notify(t("automate.tpl_golive_note"))] }),
+  },
+  {
+    id: "slendlive", name: "automate.tpl_slendlive", desc: "automate.tpl_slendlive_desc", kind: "sequence", icon: "stop",
+    make: () => ({ actions: [{ do: "streamlabs.stream", mode: "stop" }, { do: "streamlabs.record", mode: "stop" }, notify(t("automate.tpl_endlive_note"))] }),
+  },
+  {
+    id: "like", name: "automate.tpl_like", desc: "automate.tpl_like_desc", kind: "sequence", icon: "heart",
+    make: () => ({ actions: [{ do: "spotify.like" }, notify(t("automate.tpl_like_note"), "{media.title}")] }),
   },
 ];
 

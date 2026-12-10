@@ -365,7 +365,8 @@ export function Empty({ icon, title, text, children }: { icon: string; title: st
 
 function Templates({ onUse }: { onUse: (tpl: Template) => void }) {
   const [only, setOnly] = useState<"all" | Template["kind"]>("all");
-  const shown = TEMPLATES.filter((x) => only === "all" || x.kind === only);
+  const shown = TEMPLATES.filter((x) => only === "all" || x.kind === only).map((tpl) => ({ tpl, needs: missing(tpl) }))
+    .sort((a, b) => Math.sign(a.needs.length) - Math.sign(b.needs.length));
   return (
     <div class="studio-page">
       <header class="studio-page-head">
@@ -380,8 +381,7 @@ function Templates({ onUse }: { onUse: (tpl: Template) => void }) {
         </div>
       </header>
       <ul class="tpl-grid" role="list">
-        {shown.map((tpl) => {
-          const needs = missing(tpl);
+        {shown.map(({ tpl, needs }) => {
           return (
             <li key={tpl.id} class="tpl">
               <span class="tpl-icon"><Icon name={tpl.icon} size={20} /></span>
