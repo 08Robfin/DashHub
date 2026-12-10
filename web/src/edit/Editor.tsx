@@ -104,11 +104,14 @@ function Stage({ page }: { page: Page }) {
     <div class="stage" ref={wrap} onPointerDown={(e) => { if (e.button !== 2) selected.value = null; }}>
       <div class="hub-frame" style={{ width: `${HUB.w * scale}px`, height: `${HUB.h * scale}px` }}>
         <div class="hub" style={{ width: `${HUB.w}px`, height: `${HUB.h}px`, transform: `scale(${scale})`, "--k": scale }}>
-          <div class="rail" aria-hidden="true">
+          <nav class="rail" aria-label={t("editor.pages")}>
             {deck.value!.pages.map((p, i) => (
-              <span key={p.id} class={`rail-btn${i === pageIndex.value ? " on" : ""}`}><Icon name={p.icon} size={24} /></span>
+              <button type="button" key={p.id} class={`rail-btn${i === pageIndex.value ? " on" : ""}`} aria-label={p.name} title={p.name}
+                aria-current={i === pageIndex.value ? "page" : undefined} onClick={() => { pageIndex.value = i; selected.value = null; }}>
+                <Icon name={p.icon} size={24} />
+              </button>
             ))}
-          </div>
+          </nav>
           <div class="page">
             <div class="grid ed-grid" ref={grid} style={{ "--cols": page.cols * 2, "--rows": page.rows * 2 }}
               onContextMenu={(e) => {

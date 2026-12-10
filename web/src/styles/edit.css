@@ -6052,3 +6052,11 @@ a.btn {
     transition: none;
   }
 }
+
+.hub .rail-btn {
+  cursor: pointer;
+}
+
+.hub .rail-btn:hover:not(.on) {
+  color: var(--text);
+}
