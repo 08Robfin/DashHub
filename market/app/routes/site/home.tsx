@@ -14,7 +14,7 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
 	const description =
 		"Turn a Google Nest Hub, tablet or spare phone into a PC control deck for OBS, Discord and music. DashHub is free and open source for Windows, Linux and macOS.";
 	return seo({
-		title: "DashHub | PC Control Deck for Google Nest Hub & Tablets",
+		title: "DashHub | PC Control Deck for Nest Hub, Tablets and Phones",
 		description,
 		origin,
 		path: "/",

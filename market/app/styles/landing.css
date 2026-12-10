@@ -339,6 +339,7 @@
 /* The editor */
 .editor-part,
 .film,
+.every,
 .setup,
 .details,
 .close {
@@ -409,6 +410,24 @@
 	display: block;
 	width: 100%;
 	height: auto;
+}
+
+.every h2 {
+	margin-bottom: clamp(28px, 4vh, 44px);
+}
+
+.every figure {
+	margin: 0;
+}
+
+.every img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.every .fine {
+	margin-top: 14px;
 }
 
 /* Setup: an ordered track, because the order matters. */

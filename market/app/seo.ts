@@ -14,7 +14,7 @@ export function seo({ title, description, origin, path, image, noindex, type = "
 	// Discord, X and Facebook don't show SVG previews.
 	const own = image && !/\.svg(\?|$)/i.test(image) ? image : null;
 	const img = own ?? `${origin}/og.png`;
-	const alt = own ? title : "DashHub on a touch screen: a clock, a music player with lyrics, Discord and audio controls";
+	const alt = own ? title : "DashHub on a Nest Hub: a clock, a music player with lyrics, Discord and the mixer, labeled, next to the words: The screen on your desk is now a control deck for your PC.";
 	const tags: MetaDescriptor[] = [
 		{ title },
 		{ name: "description", content: description },

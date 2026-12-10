@@ -5,9 +5,16 @@
 <h1 align="center">DashHub</h1>
 
 <p align="center">
-  <strong>Turn a screen on your desk into a touch control deck for your PC.</strong><br>
-  Built for the Google Nest Hub, and it runs on other Cast displays and in any browser on your network.<br>
-  Music, Discord, audio mixing, apps, notifications and your AI coding agents, one tap away.
+  <strong>Turn a spare screen into a touch control deck for your PC.</strong><br>
+  An old phone, a tablet or a Google Nest Hub: anything with a browser on your network works.<br>
+  Music with synced lyrics, Discord, your audio mixer, OBS, your lights and your AI coding agents, one tap away.
+</p>
+
+<p align="center">
+  <a href="https://github.com/alexistb2904/DashHub/releases/latest"><strong>Download</strong></a> ·
+  <a href="https://dashhub.alexistb.com">Website</a> ·
+  <a href="https://dashhub.alexistb.com/demo/editor.html">Try the editor in your browser</a> ·
+  <a href="https://www.youtube.com/watch?v=jbH5P3Oc31g">Watch the demo</a>
 </p>
 
 <p align="center">
@@ -16,14 +23,19 @@
   <a href="https://github.com/alexistb2904/DashHub/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fdashhub.alexistb.com%2Fapi%2Fv1%2Fbadge%2Fdownloads" alt="Downloads"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-informational" alt="Platforms: Windows, macOS, Linux">
   <a href="https://github.com/alexistb2904/DashHub/commits/main"><img src="https://img.shields.io/github/last-commit/alexistb2904/DashHub" alt="Last commit"></a>
-  <a href="https://www.youtube.com/watch?v=jbH5P3Oc31g"><img src="https://img.shields.io/badge/demo-YouTube-FF0000?logo=youtube&logoColor=white" alt="Watch the demo on YouTube"></a>
 </p>
 
 <p align="center">
-  <img src="docs/media/hero.webp" alt="Two Nest Hub screens running DashHub: a home page with the clock, Discord voice, weather, a music player and synced lyrics, and a work page with AI agent sessions, usage quotas and notifications" width="100%">
+  <img src="docs/media/hero.webp" alt="A Nest Hub running DashHub with the clock, Discord voice, the weather, a music player with synced lyrics and the mic and headset keys" width="100%">
 </p>
 
-DashHub runs on your PC and shows a grid of widgets on another screen over your local network. That screen can be a Nest Hub or another Google Cast device, or a browser on a tablet, a phone or a second computer. You build the pages yourself in a desktop editor: drag a widget in, resize it, wire a button to a hotkey or an app, and the screen updates while you edit. Everything stays on your network, and no account is needed. The only data that leaves the PC is what an integration needs, listed under Privacy below.
+DashHub runs on your PC and shows a grid of widgets on another screen over your local network. That screen can be a Nest Hub or another Google Cast device, or a browser on a tablet, a phone or a second computer. You build the pages yourself in a desktop editor: drag a widget in, resize it, point a key at a hotkey or an app, and the screen updates while you edit. It's free and open source, needs no account, and everything stays on your network. The only data that leaves the PC is what an extension needs, listed under [Privacy and security](#privacy-and-security).
+
+<p align="center">
+  <img src="docs/media/every-screen.webp" alt="A desk at night: a game on the PC monitor, and DashHub on a Nest Hub, a phone and a tablet around the keyboard" width="100%">
+</p>
+
+Your game stays on the monitor while the music, the voice channel and the mixer sit on the screens around it. Each screen can show its own profile.
 
 ## What it does
 
@@ -45,7 +57,7 @@ Tap a session to open its log. Every file the agent touches shows up with a live
 
 ### Pages for everything else
 
-<img src="docs/media/pages.webp" alt="Four DashHub pages: Discord voice and text chat, a full cover player with synced lyrics, a SteelSeries Sonar mixer with vertical faders, and a PC page with power buttons, system load and batteries" width="100%">
+<img src="docs/media/pages.webp" alt="Six DashHub pages on a Nest Hub: Discord voice and chat, Spotify playlists, a SteelSeries Sonar mixer, OBS with its live view, Home Assistant rooms, and a PC page with power keys and system load" width="100%">
 
 - **Discord:** see who's in your voice channel and who's talking, mute, deafen or leave, and read a text channel.
 - **Now playing:** cover art, controls and lyrics synced word by word when they're available. Works with Spotify and your browser. Once the Spotify extension is signed in, the same player gets like, shuffle and repeat buttons while Spotify is playing.
@@ -87,7 +99,9 @@ On first launch, an assistant walks you through:
 
 The starter pages use the extensions you enabled. You can skip the app steps and connect them later in the editor's **Extensions** panel.
 
-You can choose Light or Dark mode during setup or in **Settings → Appearance**.
+<img src="docs/media/themes.webp" alt="The same DashHub page split in two: dark on the left, light on the right" width="100%">
+
+You can choose Light or Dark mode during setup or in **Settings → Appearance**, or switch between them at set hours or with sunrise and sunset.
 
 In **Settings → Appearance**, **Restore default pages and profiles** rebuilds the starter pages for your current extensions. It backs up the old deck in `deck.backup.json` and keeps your connections and credentials.
 
@@ -105,12 +119,14 @@ To uninstall DashHub on macOS, first turn off **Start DashHub when you sign in**
 | App actions, keyboard, mouse, system sound, clipboard | yes | yes | native backend (Accessibility/Automation may be required) |
 | Now playing | system | MPRIS | Apple Music and Spotify desktop apps, opt-in |
 | Notifications | desktop and extensions | desktop and extensions | DashHub extensions only |
-| Batteries | Bluetooth and supported devices | UPower and supported devices | MacBook; Logitech and DualSense best-effort |
+| Batteries | Bluetooth and supported devices | UPower and supported devices | MacBook, plus Logitech and DualSense (best effort) |
 | SteelSeries | Sonar, through SteelSeries GG | Arctis headsets, through Arctis Sound Manager or directly | not supported |
 
 On Linux, see [docs/LINUX.md](docs/LINUX.md). On macOS, see [docs/MACOS.md](docs/MACOS.md) for permissions, limitations and the validation checklist. The new native macOS backend must pass CI and manual testing before release.
 
 ### Screens
+
+<img src="docs/media/screens.webp" alt="DashHub on a tablet, a Nest Hub and a phone at the same time" width="100%">
 
 DashHub was designed on a first-generation Nest Hub: a 1024 × 600 touch screen. Any screen that can load a web page works too, and the grid stretches to fill it. Landscape works best.
 
@@ -150,6 +166,10 @@ When the PC sleeps or can't be reached, the screen switches to a dim clock. In *
 The server uses about 50 MB of memory and less than 0.2% of the CPU. The compiled interface is under 20 KB compressed.
 
 ## Link Discord
+
+<p align="center">
+  <img src="docs/media/discord.webp" alt="The Discord page on a Nest Hub: the voice channel with who's talking, the text channel, mic and output faders, and keys for mute, deafen and push to talk" width="480">
+</p>
 
 Discord only talks to apps you create yourself, so you make a small one for DashHub. It's free, takes about two minutes and needs no code. Open Discord on your PC and sign in first. The developer portal is only in English, so the button names below are in English.
 
@@ -393,3 +413,7 @@ data/                     your data in development, created on first launch (nev
 ```
 
 Writing an extension is covered in [docs/PLUGINS.md](docs/PLUGINS.md), with the full reference in [docs/PLUGIN_API.md](docs/PLUGIN_API.md). Button logic is documented in [docs/LOGIC.md](docs/LOGIC.md). [docs/](docs/README.md) lists everything.
+
+## Image credits
+
+The pictures in this README show real works under free licences. The songs are by Josh Woodward ("The Raven and the Swan", "Bloom" and "Golden Sunrise"), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), from [joshwoodward.com](https://www.joshwoodward.com/). The game on the monitor is *Chickenhare and the Treasure of Spiking Beard*, from [screenshots by Sbounzone](https://commons.wikimedia.org/wiki/File:Screenshot_of_Chickenhare_and_the_Treasure_of_Spiking_Beard_in_a_world.jpg) under CC0. The avatars and the camera picture are CC0 or public domain photos from Flickr and rawpixel. People, channels, messages and projects on screen are made up.

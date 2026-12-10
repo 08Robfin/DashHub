@@ -331,6 +331,22 @@ export function LandingBody() {
 				</ol>
 			</section>
 
+			<section className="every" aria-labelledby="every-title">
+				<h2 id="every-title" className="reveal">
+					Your game on the monitor. Everything else around it.
+				</h2>
+				<figure className="film-frame reveal">
+					<img
+						src="/shots/every-screen.webp"
+						width="1600"
+						height="900"
+						loading="lazy"
+						alt="A desk at night: a game on the PC monitor, and DashHub on a Nest Hub, a phone and a tablet around the keyboard, with music, the mixer and Discord."
+					/>
+				</figure>
+				<p className="fine reveal">Music on screen: Josh Woodward, CC BY 4.0. Game: Chickenhare and the Treasure of Spiking Beard, CC0.</p>
+			</section>
+
 			<section className="details" aria-label="Screens and privacy">
 				<div className="reveal">
 					<h2>Made for a Nest Hub. Happy on any screen.</h2>
