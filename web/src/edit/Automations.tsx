@@ -2,14 +2,14 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { api, deck, say, toast, type Action, type Sequence } from "../core/store";
+import { api, deck, say, type Action, type Sequence } from "../core/store";
 import { ActionList, CondList, condText, type Cond } from "./Logic";
 import { dialog, mutate, saving, uid } from "./model";
 import { variableOptions } from "./Fields";
 import { Apis } from "./Apis";
 import { Sequences } from "./Sequences";
 import { missing, TEMPLATES, type Template } from "./templates";
-import { Modal, Select, Switch } from "./ui";
+import { Modal, Select, Switch, Toast } from "./ui";
 import { VisionSourceContent } from "./Vision";
 import { describeVision, type VisionRole, type VisionSource } from "./VisionAutomation";
 
@@ -292,7 +292,7 @@ function AutomationsTab({ activity, reload, pick, setPick, onTemplates }: {
   const add = (base?: Automation) => {
     const a: Automation = base
       ? { ...structuredClone(base), id: uid(), name: t("logic.name_copy", { name: base.name }) }
-      : { id: uid(), name: t("logic.new_automation"), enabled: true, trigger: { kind: "time", at: "18:00", days: [] }, actions: [] };
+      : { id: uid(), name: t("logic.new_automation"), enabled: false, trigger: { kind: "time", at: "18:00", days: [] }, actions: [] };
     if (base?.trigger.kind === "vision" || base?.only?.conds.some(c => c.vision)) {
       say(t("vision.duplicate_reconfigure"));
       return;
@@ -470,7 +470,7 @@ export function AutomationStudio({ onClose }: { onClose: () => void }) {
         {tab === "templates" && <Templates onUse={use} />}
         {tab === "activity" && <ActivityTab activity={activity} onOpen={(id) => go("automations", id)} />}
       </main>
-      <div class={`toast${toast.value ? " show" : ""}`} role="status">{toast.value}</div>
+      <Toast />
     </div>
   );
 }

@@ -9,7 +9,7 @@ from aiohttp import web
 from . import i18n, power
 from .automations import Automations
 from .cast import shown
-from .host import Host
+from .host import Host, plain
 from .updates import Updates
 from .paths import ICONS, PLUGINS, WEB, free_port, load_settings, local_ip, raw_settings, save_settings
 from .routes import TABLES
@@ -195,7 +195,11 @@ async def control(req):
         raise web.HTTPNotFound()
     if widget.get("review"):
         raise web.HTTPForbidden()
-    await host.set_control(widget, (await req.json())["value"])
+    try:
+        await host.set_control(widget, (await req.json())["value"])
+    except OSError as e:
+        said = plain(e, widget.get("control"))
+        raise web.HTTPBadRequest(text=said[:1].upper() + said[1:]) from None
     return web.json_response({"ok": True})
 
 

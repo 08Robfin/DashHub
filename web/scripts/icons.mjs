@@ -35,6 +35,7 @@ const NAMES = {
   "arrow-up": "arrow-up-line", "arrow-down": "arrow-down-line", "line-chart": "line-chart-line", "pie-chart": "pie-chart-line",
   info: "information-line", devices: "device-line", help: "question-line", palette: "palette-line",
   funnel: "filter-3-line", calendar: "calendar-line", target: "focus-3-line", api: "code-s-slash-line", ranking: "bar-chart-horizontal-line",
+  undo: "arrow-go-back-line", redo: "arrow-go-forward-line",
 };
 
 const root = join(import.meta.dirname, "..", "node_modules", "remixicon", "icons");

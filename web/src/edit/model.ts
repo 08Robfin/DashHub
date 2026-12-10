@@ -34,7 +34,7 @@ export const carried = signal<Carried | null>(null);
 export const spotUnder: { find: ((x: number, y: number, w: number, h: number) => (Spot & { ok: boolean }) | null) | null } = { find: null };
 
 let timer = 0;
-function scheduleSave() {
+function scheduleSave(wait = 350) {
   saving.value = "saving";
   clearTimeout(timer);
   timer = window.setTimeout(async () => {
@@ -45,16 +45,47 @@ function scheduleSave() {
       saving.value = "error";
       say(t("editor.couldnt_save_error", { error: (e as Error).message }));
     }
-  }, 350);
+  }, wait);
 }
+export const saveNow = () => scheduleSave(0);
 
-export function mutate(change: (draft: Deck) => void) {
+// Undo: the decks before each change. Changes that follow one another closely (typing, a slider) count as one step.
+const STEPS = 50, SAME_STEP = 500;
+const past: Deck[] = [], future: Deck[] = [];
+let known: Deck | null = null, stamp = 0;
+export const steps = signal({ undo: 0, redo: 0 });
+const count = () => (steps.value = { undo: past.length, redo: future.length });
+
+export function mutate(change: (draft: Deck) => void, apart = false) {
   if (!deck.value) return;
+  // The deck was replaced from outside (an import, a restore): the older steps no longer lead to it.
+  if (deck.value !== known) past.length = 0;
+  const now = Date.now();
+  if (apart || !past.length || deck.value !== known || now - stamp > SAME_STEP) past.push(deck.value);
+  if (past.length > STEPS) past.shift();
+  stamp = apart ? 0 : now;
+  future.length = 0;
   const draft = structuredClone(deck.value);
   change(draft);
-  deck.value = draft;
+  known = deck.value = draft;
+  count();
   scheduleSave();
 }
+
+function step(from: Deck[], to: Deck[]) {
+  if (deck.value !== known) past.length = future.length = 0;
+  if (!deck.value || !from.length) return count(), false;
+  to.push(deck.value);
+  known = deck.value = from.pop()!;
+  stamp = 0;
+  if (!findWidget(known, selected.value)) selected.value = null;
+  pageIndex.value = Math.min(pageIndex.value, known.pages.length - 1);
+  count();
+  scheduleSave();
+  return true;
+}
+export const undo = () => step(past, future);
+export const redo = () => step(future, past);
 
 export const currentPage = () => deck.value?.pages[Math.min(pageIndex.value, (deck.value?.pages.length ?? 1) - 1)];
 
@@ -95,7 +126,7 @@ function drop(base: Record<string, any> & { type: string; w: number; h: number }
     return;
   }
   const size = [[base.w, base.h], [2, 2], [1, 1]].find(([w, h]) => freeSpot(page, w, h));
-  if (!size) return say(t("editor.this_page_is_full_free_up"));
+  if (!size) return say(t("editor.this_page_is_full_free_up"), { label: t("editor.add_to_a_new_page"), run: () => { addPage(); drop(base); } });
   const widget = { ...structuredClone(base), id: uid(), ...freeSpot(page, size[0], size[1])!, w: size[0], h: size[1] } as Widget;
   mutate((d) => d.pages[pageIndex.value].widgets.push(widget));
   selected.value = widget.id;
@@ -114,8 +145,9 @@ export function addPreset(widget: Record<string, any>, at?: Spot) {
 }
 
 export function removeWidget(id: string) {
-  mutate((d) => d.pages.forEach((p) => (p.widgets = p.widgets.filter((w) => w.id !== id))));
+  mutate((d) => d.pages.forEach((p) => (p.widgets = p.widgets.filter((w) => w.id !== id))), true);
   selected.value = null;
+  say(t("editor.widget_deleted"), { label: t("editor.undo"), run: () => { if (undo()) selected.value = id; } });
 }
 
 export function duplicateWidget(id: string) {

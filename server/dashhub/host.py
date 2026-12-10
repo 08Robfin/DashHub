@@ -434,7 +434,7 @@ class Host:
                 except Exception as e:
                     plugin = self.plugins.get(a["do"].split(".")[0])
                     loc = plugin.folder / "locales" if plugin and plugin.folder else None
-                    out["errors"].append(f"{i18n.t(meta['label'], loc)}: {e or type(e).__name__}")
+                    out["errors"].append(f"{i18n.t(meta['label'], loc)}: {plain(e, a['do'])}")
         finally:
             _depth.reset(token)
             if budget is not None:
@@ -466,3 +466,15 @@ class Host:
 
 def _dict(value):
     return value if isinstance(value, dict) else {}
+
+
+def plain(e, what=""):
+    """What a screen says when an action fails: the system's own wording goes to the log, not to the toast."""
+    if not isinstance(e, OSError):
+        return str(e) or type(e).__name__
+    print(f"{what}: {type(e).__name__}: {e}", flush=True)
+    if isinstance(e, (FileNotFoundError, PermissionError)):
+        return i18n.t("core.not_available_on_this_pc")
+    if isinstance(e, (ConnectionError, TimeoutError)) or type(e).__module__.startswith("aiohttp"):
+        return i18n.t("core.no_answer")
+    return i18n.t("core.didnt_work_on_this_pc")

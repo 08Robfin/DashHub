@@ -1,4 +1,5 @@
 import asyncio
+import html
 import ipaddress
 import json
 import re
@@ -67,6 +68,22 @@ def _refused(app, ip):
         refused.pop(next(iter(refused)))
 
 
+REFUSED_PAGE = """<!doctype html>
+<html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="5"><title>DashHub</title>
+<style>html{{color-scheme:dark}}body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#08070d;color:#d8d0cd;
+font:15px/1.35 "Google Sans","Segoe UI",Roboto,system-ui,sans-serif}}main{{max-width:420px;margin:24px;padding:24px;border-radius:14px;background:#1a191f}}
+h1{{margin:0 0 12px;font-size:22px;font-weight:500;line-height:1.15}}p{{margin:0 0 12px}}b{{font-weight:500}}
+code{{padding:2px 8px;border-radius:8px;background:#27252e;font:15px ui-monospace,"Cascadia Mono",Consolas,monospace}}small{{color:#a0978f;font-size:13px}}</style></head>
+<body><main><h1>{title}</h1><p>{how}</p><p><code>{ip}</code></p><small>{retry}</small></main></body></html>"""
+
+
+def refused_page(ip):
+    text = {"title": i18n.t("core.refused_title"), "how": i18n.t("core.refused_how"), "retry": i18n.t("core.refused_retry"), "ip": str(ip), "lang": i18n.current()}
+    return web.HTTPForbidden(text=REFUSED_PAGE.format(**{k: html.escape(v) for k, v in text.items()}), content_type="text/html",
+                             headers={"Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"})
+
+
 def guard(settings):
     hosts = {f"{h}:{settings['port']}" for h in ("127.0.0.1", "localhost", settings["pc_ip"])}
 
@@ -77,7 +94,7 @@ def guard(settings):
         if role == "none" and not (req.method == "GET" and req.path.startswith("/sounds/") and _private(req.remote)):
             _refused(req.app, req.remote)
             if req.method == "GET" and req.path == "/":
-                raise web.HTTPForbidden(text=i18n.t("core.this_device_ip_doesnt_have_access", ip=req.remote))
+                raise refused_page(req.remote)
             raise web.HTTPForbidden()
         if req.host not in hosts:
             raise web.HTTPForbidden()

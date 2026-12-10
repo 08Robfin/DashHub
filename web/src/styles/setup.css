@@ -5,6 +5,10 @@
   background: var(--panel);
 }
 
+.ed.su:where(.no-hub) {
+  grid-template: "rail main" minmax(0, 1fr) / 248px minmax(0, 1fr);
+}
+
 .su-rail {
   grid-area: rail;
   display: flex;
@@ -608,6 +612,10 @@ button.su-key:active:not(:disabled) {
     --screen: 236px;
     --s: 0.23046875;
     grid-template-columns: 216px minmax(0, 1fr) 296px;
+  }
+
+  .ed.su:where(.no-hub) {
+    grid-template-columns: 216px minmax(0, 1fr);
   }
 
   .su-step {

@@ -29,12 +29,23 @@
 }
 
 .pagetabs {
+  --fl: #000;
+  --fr: #000;
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
   gap: 4px;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
+  mask-image: linear-gradient(to right, var(--fl), #000 28px, #000 calc(100% - 28px), var(--fr));
+}
+
+.pagetabs.more-left {
+  --fl: transparent;
+}
+
+.pagetabs.more-right {
+  --fr: transparent;
 }
 
 .pagetab {
@@ -60,7 +71,18 @@
 }
 
 .pagetab.add {
+  margin: 0 auto 0 -8px;
   padding: 0 10px;
+}
+
+button.save {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+}
+
+button.save:hover {
+  background: var(--raise);
 }
 
 .save {
@@ -1546,9 +1568,84 @@ kbd {
   font-size: 13px;
 }
 
-.ed .toast {
+.ed .toast,
+.studio .toast {
   position: fixed;
+  top: auto;
+  bottom: 16px;
   z-index: 100;
+  font-size: 13px;
+}
+
+.toast.acts-on {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-right: 8px;
+}
+
+.toast.acts-on.show {
+  pointer-events: auto;
+}
+
+.toast-act {
+  flex: none;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--accent-hi);
+  font-weight: 500;
+}
+
+.toast-act:hover {
+  background: var(--line);
+}
+
+.access-ask {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 360px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--raise);
+  box-shadow: 0 10px 28px rgb(0 0 0 / calc(0.5 * var(--depth)));
+}
+
+.access-ask-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.access-ask b {
+  font-weight: 500;
+}
+
+.access-ask .btn {
+  background: var(--line);
+}
+
+.access-ask .mini {
+  margin-left: auto;
+}
+
+.access-cans {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.access-cans b {
+  color: var(--text);
+  font-weight: 500;
 }
 
 .advanced > summary {
@@ -2330,11 +2427,12 @@ input.act-note {
 
 .acts-foot {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .acts-foot .select {
-  flex: 1;
+  flex: 1 0 100%;
 }
 
 .mini.on {
@@ -3406,11 +3504,6 @@ input.auto-name {
   grid-area: main;
   min-height: 0;
   overflow: hidden;
-}
-
-.studio .toast {
-  position: fixed;
-  z-index: 100;
 }
 
 .studio-split {

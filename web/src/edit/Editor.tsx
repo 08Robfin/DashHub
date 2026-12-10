@@ -3,7 +3,7 @@ import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
 import { allWidgets, BACKGROUND, SHOW_WHEN, TEXT_SIZE, widgetFor } from "../core/registry";
-import { actionMeta, api, deck, pageIndex, plugins, say, state, toast, type Deck as DeckConfig, type Field, type Page, type Widget } from "../core/store";
+import { actionMeta, api, deck, pageIndex, plugins, say, state, type Deck as DeckConfig, type Field, type Page, type Widget } from "../core/store";
 import { isShown, place, tileStyle, useTheme } from "../deck/Deck";
 import { AutomationStudio } from "./Automations";
 import { Gestures, States } from "./Logic";
@@ -14,9 +14,10 @@ import { Profiles } from "./Profiles";
 import { Settings } from "./Settings";
 import {
   addPage, carried, currentPage, dialog, duplicateWidget, findWidget, fits, movePage, mutate, patchWidget,
-  panels, removePage, removeWidget, saving, selected, showPanel, spotUnder,
+  panels, redo, removePage, removeWidget, saveNow, saving, selected, showPanel, spotUnder, steps, undo,
 } from "./model";
-import { AccentPicker, Modal, Select, Switch, ThemeField, Track } from "./ui";
+import { AccessAsks } from "./Access";
+import { AccentPicker, Modal, Select, Switch, ThemeField, Toast, Track } from "./ui";
 import { ExtensionUpdates } from "./ExtensionUpdates";
 import { WhatsNew } from "./WhatsNew";
 
@@ -172,7 +173,7 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
   const owner = plugins.value.find((p) => p.id === w.type.split(".")[0] && p.settings?.some((f) => f.quick));
   const groups: [string, Field[]][] = [
     [t("editor.content"), fields.filter((f) => !APPEARANCE.has(f.key) && !BEHAVIOUR.has(f.key))],
-    [t("editor.behavior"), fields.filter((f) => BEHAVIOUR.has(f.key) && !(w.type === "button" && BUTTON_LOGIC.has(f.key)))],
+    [t("editor.behavior"), fields.filter((f) => BEHAVIOUR.has(f.key) && !(w.type === "button" && (BUTTON_LOGIC.has(f.key) || f.key === "holdTime")))],
     [t("editor.appearance"), fields.filter((f) => APPEARANCE.has(f.key))],
   ];
   const what = w.type === "button" ? actionMeta.value.get(w.actions?.[0]?.do)?.label ?? t("editor.button") : meta?.label ?? t("editor.extension_turned_off");
@@ -192,7 +193,8 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
       {groups.map(([title, list], i) => w.type === "button" && i === 1 ? (
         <>
           <Section key={title} title={title}>
-            <Gestures w={w} onChange={(patch) => patchWidget(w.id, patch)} />
+            <Gestures w={w} onChange={(patch) => patchWidget(w.id, patch)}
+              hold={<Fields fields={fields.filter((f) => f.key === "holdTime")} values={w} onChange={(patch) => patchWidget(w.id, patch)} />} />
             {list.length > 0 && <Fields fields={list} values={w} onChange={(patch) => patchWidget(w.id, patch)} />}
           </Section>
           <Section key="states" title={t("hub.states")} closed={!w.rules?.length}>
@@ -214,7 +216,7 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
         <Fields fields={[SHOW_WHEN]} values={w} onChange={(patch) => patchWidget(w.id, patch)} />
         <span class="hint">{t("logic.when_its_hidden_on_the_hub")}</span>
       </Section>
-      <Section title={t("editor.size_and_position")}>
+      <Section title={t("editor.size_and_position")} closed>
         <span class="chips">
           {SIZES.map(([sw, sh]) => (
             <button type="button" key={`${sw}-${sh}`} class={`chip${w.w === sw && w.h === sh ? " on" : ""}`} onClick={() => tryBox({ w: sw, h: sh })}>
@@ -289,6 +291,14 @@ export function Editor() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
+      const key = e.key.toLowerCase();
+      // Undo anywhere in the editor, except where the browser undoes the typing itself.
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === "z" || key === "y") && !el.closest("input, textarea, select, [contenteditable]")) {
+        e.preventDefault();
+        if (key === "y" || e.shiftKey) redo();
+        else undo();
+        return;
+      }
       if (el.closest("input, textarea, select, dialog, [popover]") || !selected.value || dialog.value === "automations") return;
       const page = currentPage();
       const w = page?.widgets.find((x) => x.id === selected.value);
@@ -298,9 +308,9 @@ export function Editor() {
         e.preventDefault();
         const box = { x: w.x + step[0], y: w.y + step[1], w: w.w, h: w.h };
         if (fits(page, box, w.id)) patchWidget(w.id, { x: box.x, y: box.y });
-      } else if (e.key === "Delete" || e.key === "Backspace") removeWidget(w.id);
+      } else if (e.key === "Delete") removeWidget(w.id);
       else if (e.key === "Escape") selected.value = null;
-      else if (e.key.toLowerCase() === "d" && (e.ctrlKey || e.metaKey)) {
+      else if (key === "d" && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
         duplicateWidget(w.id);
       }
@@ -308,6 +318,24 @@ export function Editor() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // The page tabs fade on the side that still has tabs to scroll to, and the current tab stays in sight.
+  const tabs = useRef<HTMLElement>(null);
+  const fade = () => {
+    const el = tabs.current;
+    if (!el) return;
+    el.classList.toggle("more-left", el.scrollLeft > 1);
+    el.classList.toggle("more-right", el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  };
+  useEffect(() => {
+    const el = tabs.current;
+    if (!el) return;
+    el.querySelector(".pagetab.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    fade();
+    const observer = new ResizeObserver(fade);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [pageIndex.value, d?.pages.length, dialog.value === "automations", panels.value]);
 
   document.title = t("editor.dashhub_editor");
   if (!d) return <Boot text={t("editor.loading_your_setup")} />;
@@ -326,16 +354,20 @@ export function Editor() {
           <Icon name="panel-left" size={18} />
         </button>
         <span class="brand"><Logo size={24} /><span>DashHub</span></span>
-        <nav class="pagetabs" aria-label={t("editor.pages")} onWheel={(e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }}>
+        <nav class="pagetabs" ref={tabs} aria-label={t("editor.pages")} onScroll={fade} onWheel={(e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }}>
           {d.pages.map((p, i) => (
             <button type="button" key={p.id} class={`pagetab${i === pageIndex.value ? " on" : ""}`} aria-current={i === pageIndex.value ? "page" : undefined}
               onClick={() => { pageIndex.value = i; selected.value = null; }}>
               <Icon name={p.icon} size={16} /><span>{p.name}</span>
             </button>
           ))}
-          <button type="button" class="pagetab add" aria-label={t("editor.new_page")} title={t("editor.new_page")} onClick={addPage}><Icon name="plus" size={16} /></button>
         </nav>
-        <span class={`save ${saving.value}`}><span class="save-dot" />{status}</span>
+        <button type="button" class="pagetab add" aria-label={t("editor.new_page")} title={t("editor.new_page")} onClick={addPage}><Icon name="plus" size={16} /></button>
+        <button type="button" class="mini" disabled={!steps.value.undo} aria-label={t("editor.undo")} title={t("editor.undo_ctrl_z")} onClick={undo}><Icon name="undo" size={16} /></button>
+        <button type="button" class="mini" disabled={!steps.value.redo} aria-label={t("editor.redo")} title={t("editor.redo_ctrl_y")} onClick={redo}><Icon name="redo" size={16} /></button>
+        {saving.value === "error"
+          ? <button type="button" class="save error" title={t("editor.retry")} onClick={saveNow}><span class="save-dot" />{status} · {t("editor.retry")}</button>
+          : <span class={`save ${saving.value}`}><span class="save-dot" />{status}</span>}
         <button type="button" class="btn" title={t("profiles.profiles")} onClick={() => openDialog("profiles")}><Icon name="layers" size={16} /><span>{t("profiles.profiles")}</span></button>
         <button type="button" class="btn" title={t("automate.studio_title")} onClick={() => openDialog("automations")}><Icon name="bolt" size={16} /><span>{t("automate.studio_title")}</span></button>
         <button type="button" class="btn" title={t("editor.extensions")} onClick={() => openDialog("plugins")}><Icon name="puzzle" size={16} /><span>{t("editor.extensions")}</span></button>
@@ -363,7 +395,8 @@ export function Editor() {
       {dialog.value === "settings" && <Settings onClose={() => (dialog.value = null)} />}
       {!dialog.value && !install && <ExtensionUpdates />}
       {!dialog.value && !install && <WhatsNew />}
-      <div class={`toast${toast.value ? " show" : ""}`} role="status">{toast.value}</div>
+      {!dialog.value && <AccessAsks />}
+      <Toast />
     </div>
   );
 }

@@ -18,7 +18,6 @@
   "access.allow_ip": "Autoriser {ip}",
   "access.device_address": "Adresse de l'appareil",
   "access.add": "Ajouter",
-  "access.view_the_device_sees_the_pages": "Afficher: l'appareil voit les pages, mais ses appuis ne font rien. Contrôler: il peut tout faire, lancer des applis et des commandes compris.",
   "access.every_other_device_on_the_network": "Les autres appareils du réseau",
   "access.other_devices_get_an_error_page": "Les autres appareils tombent sur une page d'erreur. C'est le réglage le plus sûr.",
   "access.any_device_on_your_network_can_see": "N'importe quel appareil de ton réseau local peut voir tes pages, notifications et messages compris, sans pouvoir appuyer sur quoi que ce soit.",
@@ -29,5 +28,14 @@
   "access.only_devices_you_allow": "Seul ce PC et les appareils de cette liste ont accès aux pages. Les réglages ne s'ouvrent jamais ailleurs que sur ce PC.",
   "access.dashhub_recognizes_devices_by_their_ip": "DashHub reconnaît les appareils à leur adresse IP. Donne-leur une adresse fixe dans les réglages de ta box, sinon il faudra les autoriser à nouveau si elle change.",
   "access.show_agent_commands": "Afficher les commandes des agents",
-  "access.show_agent_commands_hint": "L'écran affiche ce que chaque agent IA exécute. Désactivé : les commandes sont masquées et l'état reste visible. Ce réglage ne change pas ce que l'écran peut approuver."
+  "access.show_agent_commands_hint": "L'écran affiche ce que chaque agent IA exécute. Désactivé : les commandes sont masquées et l'état reste visible. Ce réglage ne change pas ce que l'écran peut approuver.",
+  "access.ip_wants_to_connect": "{ip} veut se connecter",
+  "access.view_or_control_short": "Afficher montre seulement les pages. Contrôler lui permet de lancer des applis et des commandes sur ce PC.",
+  "access.allow_view": "Autoriser (afficher)",
+  "access.allow_control": "Autoriser (contrôler)",
+  "access.not_now": "Pas maintenant",
+  "access.ip_can_now_view": "{ip} peut maintenant voir tes pages.",
+  "access.ip_can_now_control": "{ip} peut maintenant contrôler ce PC.",
+  "access.view_means": "l'appareil voit les pages, mais ses appuis ne font rien.",
+  "access.control_means": "il peut tout faire, y compris lancer des applis et des commandes sur ce PC."
 }

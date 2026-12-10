@@ -198,7 +198,9 @@
   "core.invalid_device_address_ip": "Adresse d'appareil invalide: {ip}.",
   "core.too_many_devices": "Trop d'appareils, 64 au maximum.",
   "core.unknown_access_level": "Niveau d'accès inconnu.",
-  "core.this_device_ip_doesnt_have_access": "DashHub: cet appareil ({ip}) n'a pas encore accès. Autorise-le sur le PC, dans les réglages de DashHub, puis recharge la page.",
+  "core.refused_title": "Cet appareil n'a pas encore accès",
+  "core.refused_how": "Sur le PC, ouvre l'éditeur DashHub, puis Réglages > Appareils, et autorise cette adresse :",
+  "core.refused_retry": "Cette page réessaie toutes les quelques secondes.",
   "core.profile": "Profil",
   "core.sequence": "Séquence",
   "core.sequence_calls_itself": "La séquence {name} finit par se relancer elle-même. Retire l'étape qui la rappelle.",
@@ -281,5 +283,8 @@
   "core.api_script_error": "Votre script a échoué : {error}",
   "core.api_needs_a_url": "Saisissez d'abord une adresse.",
   "core.run_an_api_request": "Envoyer une requête API",
-  "core.api_request_off": "La requête {name} est désactivée. Activez-la dans Automatisations et API."
+  "core.api_request_off": "La requête {name} est désactivée. Activez-la dans Automatisations et API.",
+  "core.not_available_on_this_pc": "indisponible sur ce PC.",
+  "core.no_answer": "pas de réponse.",
+  "core.didnt_work_on_this_pc": "ça n'a pas marché sur ce PC."
 }

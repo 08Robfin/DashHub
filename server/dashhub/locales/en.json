@@ -198,7 +198,9 @@
   "core.invalid_device_address_ip": "Invalid device address: {ip}.",
   "core.too_many_devices": "Too many devices, 64 at most.",
   "core.unknown_access_level": "Unknown access level.",
-  "core.this_device_ip_doesnt_have_access": "DashHub: this device ({ip}) doesn't have access yet. Allow it on the PC, in DashHub's settings, then reload the page.",
+  "core.refused_title": "This device doesn't have access yet",
+  "core.refused_how": "On the PC, open the DashHub editor, then Settings > Devices, and allow this address:",
+  "core.refused_retry": "This page checks again every few seconds.",
   "core.profile": "Profile",
   "core.sequence": "Sequence",
   "core.sequence_calls_itself": "The sequence {name} ends up running itself. Remove the step that calls it back.",
@@ -281,5 +283,8 @@
   "core.api_script_error": "Your script failed: {error}",
   "core.api_needs_a_url": "Enter an address first.",
   "core.run_an_api_request": "Send an API request",
-  "core.api_request_off": "The request {name} is turned off. Turn it on in Automations and APIs."
+  "core.api_request_off": "The request {name} is turned off. Turn it on in Automations and APIs.",
+  "core.not_available_on_this_pc": "not available on this PC.",
+  "core.no_answer": "no answer.",
+  "core.didnt_work_on_this_pc": "it didn't work on this PC."
 }

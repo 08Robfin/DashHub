@@ -279,5 +279,6 @@
   "hub.api_request_failed": "La requête API a échoué",
   "hub.n_h": "{h} h",
   "hub.n_min": "{m} min",
-  "hub.under_a_minute": "< 1 min"
+  "hub.under_a_minute": "< 1 min",
+  "hub.the_pc_didnt_answer": "Le PC n'a pas répondu. Vérifie qu'il est allumé et sur le réseau."
 }

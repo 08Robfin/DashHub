@@ -46,7 +46,7 @@
   "logic.paused": "En pause",
   "logic.paused_it_wont_run_on_its": "En pause: elle ne se lancera pas toute seule.",
   "logic.time": "Heure",
-  "logic.the_pcs_time_24_hour_clock": "Heure du PC, sur 24 heures.",
+  "logic.the_pcs_time_24_hour_clock": "Heure du PC.",
   "logic.days": "Jours",
   "logic.automation_name": "Nom de l'automatisation",
   "logic.new_automation": "Nouvelle automatisation",

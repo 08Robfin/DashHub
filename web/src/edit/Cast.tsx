@@ -324,13 +324,16 @@ export function CastScreens({ settings, onSave }: { settings: Settings; onSave: 
         </div>
       )}
       {devices?.length === 0 && <span class="hint">{t("setup.no_cast_device_found_check_that")}</span>}
-      <div class="row">
-        <input inputMode="decimal" placeholder="192.168.1.20" aria-label={t("setup.cast_device_address")} value={draft}
-          onInput={(e) => setDraft(e.currentTarget.value)} onKeyDown={(e) => e.key === "Enter" && void add(draft.trim()).then(() => setDraft(""))} />
-        <button type="button" class="btn" onClick={() => void add(draft.trim()).then(() => setDraft(""))}><Icon name="plus" size={16} />{t("setup.add_screen")}</button>
-        <button type="button" class="btn ghost" disabled={scanning} onClick={() => void scan()}>
-          <Icon name="broadcast" size={16} />{scanning ? t("setup.searching") : t("setup.search")}
-        </button>
+      <div class="field">
+        <label class="label" for="cast-ip">{t("setup.cast_device_address")}</label>
+        <div class="row">
+          <input id="cast-ip" inputMode="decimal" placeholder="192.168.1.20" value={draft}
+            onInput={(e) => setDraft(e.currentTarget.value)} onKeyDown={(e) => e.key === "Enter" && void add(draft.trim()).then(() => setDraft(""))} />
+          <button type="button" class="btn" onClick={() => void add(draft.trim()).then(() => setDraft(""))}><Icon name="plus" size={16} />{t("setup.add_screen")}</button>
+          <button type="button" class="btn ghost" disabled={scanning} onClick={() => void scan()}>
+            <Icon name="broadcast" size={16} />{scanning ? t("setup.searching") : t("setup.search")}
+          </button>
+        </div>
       </div>
       {editing && (
         <ScreenDialog key={editing.ip} cast={editing} screen={live.get(editing.ip)} url={cast?.url} check={check} onClose={() => setOpen(null)}

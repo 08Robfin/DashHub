@@ -46,6 +46,8 @@ export const plugins = signal<PluginInfo[]>([]);
 export const online = signal(false);
 export const banner = signal<Notif | null>(null);
 export const toast = signal<string | null>(null);
+export type ToastAction = { label: string; run: () => void };
+export const toastActions = signal<ToastAction[]>([]);
 export const pageIndex = signal(0);
 
 const CHOICE_KEY = "dashhub.profile";
@@ -109,16 +111,25 @@ export async function api<T = any>(method: string, url: string, body?: unknown, 
     signal,
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
+  }).catch((e) => {
+    // A fetch that never reached the PC: the browser's own wording ("Failed to fetch") says nothing to the owner.
+    throw e instanceof TypeError ? new Error(t("hub.the_pc_didnt_answer")) : e;
   });
   if (!res.ok) throw new Error((await res.text()) || t("hub.error_status", { status: res.status }));
   return res.json();
 }
 
 let toastTimer = 0;
-export function say(message: string) {
+export function say(message: string, ...actions: ToastAction[]) {
   toast.value = message;
+  toastActions.value = actions;
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => (toast.value = null), 4000);
+  toastTimer = window.setTimeout(hush, actions.length ? 7000 : 4000);
+}
+
+export function hush() {
+  clearTimeout(toastTimer);
+  toast.value = null;
 }
 
 /** Runs an action and says whether it went through, so an optimistic guess can be taken back. */

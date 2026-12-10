@@ -114,6 +114,14 @@ function AppList({ apps, onChange }: { apps: string[]; onChange: (apps: string[]
   );
 }
 
+// "steam.exe, steam, steam.app, discord.exe…" reads as "steam, discord +3": one name per app, the first two.
+function appsLine(apps: string[]) {
+  const names = [...new Set(apps.map(appName))];
+  return names.slice(0, 2).join(", ") + (names.length > 2 ? ` +${names.length - 2}` : "");
+}
+
+const pagesLine = (p: Profile) => t(p.pages.length === 1 ? "profiles.one_page" : "profiles.n_pages", { n: p.pages.length });
+
 function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) => void; onRemove: () => void }) {
   const pages = deck.value!.pages;
   const [confirm, setConfirm] = useState(false);
@@ -328,7 +336,7 @@ export function Profiles({ onClose }: { onClose: () => void }) {
                   <Icon name={p.icon} size={18} />
                   <span class="auto-row-text">
                     <span class="ext-name">{p.name || t("logic.untitled")}</span>
-                    <span class="auto-row-when">{modeOf(p) === "any" || modeOf(p) === "manual" ? t(TRIGGERS.find(([m]) => m === modeOf(p))![1]) : p.apps.length ? p.apps.join(", ") : t("profiles.n_pages", { n: p.pages.length })}</span>
+                    <span class="auto-row-when">{modeOf(p) === "any" || modeOf(p) === "manual" ? t(TRIGGERS.find(([m]) => m === modeOf(p))![1]) : pagesLine(p) + (p.apps.length ? ` · ${appsLine(p.apps)}` : "")}</span>
                   </span>
                 </button>
               </li>

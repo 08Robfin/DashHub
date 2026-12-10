@@ -359,5 +359,12 @@
   "editor.api_limits_reset": "Revenir aux valeurs par défaut",
   "editor.api_unit_mb": "Mo",
   "editor.api_unit_kb": "Ko",
-  "editor.api_unit_s": "s"
+  "editor.api_unit_s": "s",
+  "editor.undo": "Annuler",
+  "editor.redo": "Rétablir",
+  "editor.undo_ctrl_z": "Annuler (Ctrl+Z)",
+  "editor.redo_ctrl_y": "Rétablir (Ctrl+Y)",
+  "editor.widget_deleted": "Widget supprimé",
+  "editor.add_to_a_new_page": "Ajouter sur une nouvelle page",
+  "editor.retry": "Réessayer"
 }

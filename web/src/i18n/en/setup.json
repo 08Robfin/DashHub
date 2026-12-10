@@ -255,5 +255,6 @@
   "setup.mac_check_failed": "Could not check or request this permission. Open System Settings and check manually.",
   "setup.mac_media": "Apple Music / Spotify (desktop)",
   "setup.mac_login": "Login items and background activity",
-  "setup.mac_login_hint": "If you enable start at sign-in in DashHub, check that macOS allows DashHub to run in the background. Closing the window is not the same as quitting the app."
+  "setup.mac_login_hint": "If you enable start at sign-in in DashHub, check that macOS allows DashHub to run in the background. Closing the window is not the same as quitting the app.",
+  "setup.use_a_browser_instead": "Use a browser instead"
 }

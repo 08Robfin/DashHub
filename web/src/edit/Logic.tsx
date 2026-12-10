@@ -294,7 +294,7 @@ const GESTURES: [keyof Widget & string, string, string][] = [
   ["doubleActions", "logic.double_tap", "logic.two_quick_taps_when_this_list"],
 ];
 
-export function Gestures({ w, onChange }: { w: Widget; onChange: (patch: Values) => void }) {
+export function Gestures({ w, onChange, hold }: { w: Widget; onChange: (patch: Values) => void; hold?: ComponentChildren }) {
   const [tab, setTab] = useState(0);
   const [key, , hint] = GESTURES[tab];
   return (
@@ -308,6 +308,7 @@ export function Gestures({ w, onChange }: { w: Widget; onChange: (patch: Values)
       </div>
       {hint && <span class="hint">{t(hint)}</span>}
       <ActionList key={key} actions={w[key] ?? []} onChange={(v) => onChange({ [key]: v })} />
+      {key === "holdActions" && hold}
     </div>
   );
 }

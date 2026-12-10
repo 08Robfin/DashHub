@@ -359,5 +359,12 @@
   "editor.api_limits_reset": "Back to the defaults",
   "editor.api_unit_mb": "MB",
   "editor.api_unit_kb": "KB",
-  "editor.api_unit_s": "s"
+  "editor.api_unit_s": "s",
+  "editor.undo": "Undo",
+  "editor.redo": "Redo",
+  "editor.undo_ctrl_z": "Undo (Ctrl+Z)",
+  "editor.redo_ctrl_y": "Redo (Ctrl+Y)",
+  "editor.widget_deleted": "Widget deleted",
+  "editor.add_to_a_new_page": "Add to a new page",
+  "editor.retry": "Retry"
 }

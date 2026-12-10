@@ -3,6 +3,18 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
+import { hush, toast, toastActions } from "../core/store";
+
+export function Toast() {
+  const said = toast.value;
+  const actions = said ? toastActions.value : [];
+  return (
+    <div class={`toast${said ? " show" : ""}${actions.length ? " acts-on" : ""}`} role="status">
+      {said}
+      {actions.map((a) => <button type="button" key={a.label} class="toast-act" onClick={() => { hush(); a.run(); }}>{a.label}</button>)}
+    </div>
+  );
+}
 
 export type Option = { value: string; label: string; group?: string; icon?: string; hint?: string; full?: string };
 

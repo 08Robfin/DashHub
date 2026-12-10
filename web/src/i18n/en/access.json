@@ -18,7 +18,6 @@
   "access.allow_ip": "Allow {ip}",
   "access.device_address": "Device address",
   "access.add": "Add",
-  "access.view_the_device_sees_the_pages": "View: the device sees the pages, but its taps do nothing. Control: it can do everything, starting apps and commands included.",
   "access.every_other_device_on_the_network": "Every other device on the network",
   "access.other_devices_get_an_error_page": "Other devices get an error page. This is the safest setting.",
   "access.any_device_on_your_network_can_see": "Any device on your local network can see your pages, notifications and messages included, without being able to press anything.",
@@ -29,5 +28,14 @@
   "access.only_devices_you_allow": "Only this PC and the devices in this list can reach the pages. Settings never open anywhere but on this PC.",
   "access.dashhub_recognizes_devices_by_their_ip": "DashHub recognizes devices by their IP address. Give them a fixed address in your router's settings, or you'll have to allow them again if it changes.",
   "access.show_agent_commands": "Show agent commands",
-  "access.show_agent_commands_hint": "The screen shows what each AI agent is running. Off: the commands are hidden and the status stays visible. This doesn't change what the screen can approve."
+  "access.show_agent_commands_hint": "The screen shows what each AI agent is running. Off: the commands are hidden and the status stays visible. This doesn't change what the screen can approve.",
+  "access.ip_wants_to_connect": "{ip} wants to connect",
+  "access.view_or_control_short": "View shows the pages only. Control lets it start apps and commands on this PC.",
+  "access.allow_view": "Allow (view)",
+  "access.allow_control": "Allow (control)",
+  "access.not_now": "Not now",
+  "access.ip_can_now_view": "{ip} can now see your pages.",
+  "access.ip_can_now_control": "{ip} can now control this PC.",
+  "access.view_means": "the device sees the pages, but its taps do nothing.",
+  "access.control_means": "it can do everything, starting apps and commands on this PC included."
 }

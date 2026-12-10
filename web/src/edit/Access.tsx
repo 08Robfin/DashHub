@@ -1,17 +1,18 @@
 import { useEffect, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
+import { say } from "../core/store";
 import { Switch } from "./ui";
-import { getAccess, type AccessState, type Can, type Client, type Others, type Settings, type SettingsView } from "../core/server";
+import { getAccess, getSettings, saveSettings, type AccessState, type Can, type Client, type Others, type Settings, type SettingsView } from "../core/server";
 
 const OTHERS: { value: Others; label: string; hint: string }[] = [
   { value: "none", label: "access.no_one", hint: "access.other_devices_get_an_error_page" },
   { value: "view", label: "access.view", hint: "access.any_device_on_your_network_can_see" },
   { value: "control", label: "access.control", hint: "access.any_device_on_your_network_can_press" },
 ];
-const CANS: { value: Can; label: string }[] = [
-  { value: "view", label: "access.view" },
-  { value: "control", label: "access.control" },
+const CANS: { value: Can; label: string; hint: string }[] = [
+  { value: "view", label: "access.view", hint: "access.view_means" },
+  { value: "control", label: "access.control", hint: "access.control_means" },
 ];
 const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
 
@@ -25,6 +26,50 @@ export function useAccess(every = 2000) {
     return () => { alive = false; clearInterval(id); };
   }, [every]);
   return state;
+}
+
+// Devices the owner said "not now" to, until the editor is reloaded.
+const ignored = new Set<string>();
+
+/** A device that was refused asks here, so the owner can let it in without opening the settings. */
+export function AccessAsks() {
+  const [ip, setIp] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    const poll = () => {
+      if (document.visibilityState !== "visible") return;
+      getAccess().then((s) => alive && setIp(s.refused.find((x) => !ignored.has(x)) ?? null)).catch(() => {});
+    };
+    poll();
+    const id = setInterval(poll, 10000);
+    document.addEventListener("visibilitychange", poll);
+    return () => { alive = false; clearInterval(id); document.removeEventListener("visibilitychange", poll); };
+  }, []);
+  if (!ip) return null;
+  const allow = async (can: Can) => {
+    setBusy(true);
+    try {
+      const { settings } = await getSettings();
+      await saveSettings({ clients: [...settings.clients.filter((c) => c.ip !== ip), { ip, can }] });
+      say(t(can === "control" ? "access.ip_can_now_control" : "access.ip_can_now_view", { ip }));
+      setIp(null);
+    } catch (e) {
+      say((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div class="access-ask" role="alert">
+      <span class="access-ask-text"><b>{t("access.ip_wants_to_connect", { ip })}</b><span class="hint">{t("access.view_or_control_short")}</span></span>
+      <div class="row">
+        <button type="button" class="btn" disabled={busy} onClick={() => void allow("view")}>{t("access.allow_view")}</button>
+        <button type="button" class="btn" disabled={busy} onClick={() => void allow("control")}>{t("access.allow_control")}</button>
+        <button type="button" class="mini" aria-label={t("access.not_now")} title={t("access.not_now")} onClick={() => { ignored.add(ip); setIp(null); }}><Icon name="x" size={14} /></button>
+      </div>
+    </div>
+  );
 }
 
 export function pageAddress(view: SettingsView, detected?: string) {
@@ -97,7 +142,7 @@ export function AccessList({ settings, live, onSave, bare }: { settings: Setting
               <span class="access-ip">{c.ip}</span>
               <div class="segmented small" role="radiogroup" aria-label={t("access.what_ip_can_do", { ip: c.ip })}>
                 {CANS.map((o) => (
-                  <button type="button" key={o.value} role="radio" aria-checked={c.can === o.value} class={c.can === o.value ? "on" : ""} disabled={busy}
+                  <button type="button" key={o.value} role="radio" aria-checked={c.can === o.value} class={c.can === o.value ? "on" : ""} disabled={busy} title={t(o.hint)}
                     onClick={() => void put(clients.map((x) => (x.ip === c.ip ? { ...x, can: o.value } : x)))}>{t(o.label)}</button>
                 ))}
               </div>
@@ -127,12 +172,18 @@ export function AccessList({ settings, live, onSave, bare }: { settings: Setting
         </div>
       )}
 
-      <form class="row" onSubmit={(e) => { e.preventDefault(); void add(); }}>
-        <input inputMode="decimal" placeholder="192.168.1.30" aria-label={t("access.device_address")} value={draft}
-          onInput={(e) => setDraft(e.currentTarget.value)} />
-        <button type="submit" class="btn" disabled={busy || !IPV4.test(draft.trim())}><Icon name="plus" size={16} />{t("access.add")}</button>
-      </form>
-      <span class="hint">{t("access.view_the_device_sees_the_pages")}</span>
+      <div class="field">
+        <label class="label" for="access-ip">{t("access.device_address")}</label>
+        <form class="row" onSubmit={(e) => { e.preventDefault(); void add(); }}>
+          <input id="access-ip" inputMode="decimal" placeholder="192.168.1.30" value={draft}
+            onInput={(e) => setDraft(e.currentTarget.value)} />
+          <button type="submit" class="btn" disabled={busy || !IPV4.test(draft.trim())}><Icon name="plus" size={16} />{t("access.add")}</button>
+        </form>
+      </div>
+      <ul class="hint access-cans">
+        <li><b>{t("access.view")}:</b> {t("access.view_means")}</li>
+        <li><b>{t("access.control")}:</b> {t("access.control_means")}</li>
+      </ul>
 
       <div class="field" id="set-others">
         <span class="label">{t("access.every_other_device_on_the_network")}</span>

@@ -321,6 +321,16 @@ function Scanning() {
   );
 }
 
+/** Nothing answered the search: the two ways forward, instead of a button that can't be pressed. */
+function NoneFound({ ctx, scan }: { ctx: Ctx; scan: () => unknown }) {
+  return (
+    <div class="su-row">
+      <button type="button" class="btn primary" onClick={() => void scan()}><Icon name="refresh" size={16} />{t("setup.search_again")}</button>
+      <button type="button" class="btn" onClick={() => ctx.setMode("web")}><Icon name="globe" size={16} />{t("setup.use_a_browser_instead")}</button>
+    </div>
+  );
+}
+
 function CastPick({ ctx, ip, setIp, names }: { ctx: Ctx; ip: string; setIp: (ip: string) => void; names: Record<string, string> }) {
   const [manual, setManual] = useState(false);
   const [test, setTest] = useState<"idle" | "busy" | "ok" | "fail">("idle");
@@ -362,12 +372,14 @@ function CastPick({ ctx, ip, setIp, names }: { ctx: Ctx; ip: string; setIp: (ip:
             onInput={(e) => { setIp(e.currentTarget.value.trim()); setTest("idle"); }} />
         </div>
       )}
-      <div class="su-row">
-        <button type="button" class={`btn${ctx.hubLit ? "" : " primary"}`} disabled={!ip || test === "busy"} onClick={() => void show()}>
-          <Icon name="play" size={16} />{test === "busy" ? t("setup.showing") : t("setup.show_it_on_the_device")}
-        </button>
-        <button type="button" class="btn ghost" disabled={scanning} onClick={() => void scan()}>{scanning ? t("setup.searching") : t("setup.search_again")}</button>
-      </div>
+      {devices?.length === 0 && !scanning && !typed ? <NoneFound ctx={ctx} scan={scan} /> : (
+        <div class="su-row">
+          <button type="button" class={`btn${ctx.hubLit ? "" : " primary"}`} disabled={!ip || test === "busy"} onClick={() => void show()}>
+            <Icon name="play" size={16} />{test === "busy" ? t("setup.showing") : t("setup.show_it_on_the_device")}
+          </button>
+          <button type="button" class="btn ghost" disabled={scanning} onClick={() => void scan()}>{scanning ? t("setup.searching") : t("setup.search_again")}</button>
+        </div>
+      )}
       {test === "ok" && <p class="su-ok"><Icon name="check" size={16} />{t("setup.the_page_is_showing_on_your")}</p>}
       {test === "fail" && <CastFailed ip={ip} />}
       <FixedNote text={t("setup.do_the_same_for_the_cast")} />
@@ -428,12 +440,14 @@ function CastPickMany({ ctx, ips, setIps, names }: { ctx: Ctx; ips: string[]; se
           <button type="button" class="btn" onClick={add}><Icon name="plus" size={16} />{t("setup.add_screen")}</button>
         </div>
       )}
-      <div class="su-row">
-        <button type="button" class={`btn${ctx.hubLit ? "" : " primary"}`} disabled={!ips.length || busy} onClick={() => void show()}>
-          <Icon name="play" size={16} />{busy ? t("setup.showing") : t("setup.show_it_on_n_screens", { n: ips.length })}
-        </button>
-        <button type="button" class="btn ghost" disabled={scanning} onClick={() => void scan()}>{scanning ? t("setup.searching") : t("setup.search_again")}</button>
-      </div>
+      {devices?.length === 0 && !scanning && !ips.length && !manual ? <NoneFound ctx={ctx} scan={scan} /> : (
+        <div class="su-row">
+          <button type="button" class={`btn${ctx.hubLit ? "" : " primary"}`} disabled={!ips.length || busy} onClick={() => void show()}>
+            <Icon name="play" size={16} />{busy ? t("setup.showing") : t("setup.show_it_on_n_screens", { n: ips.length })}
+          </button>
+          <button type="button" class="btn ghost" disabled={scanning} onClick={() => void scan()}>{scanning ? t("setup.searching") : t("setup.search_again")}</button>
+        </div>
+      )}
       {failed && <CastFailed ip={failed} />}
       <p class="su-note"><Icon name="layers" size={16} /><span>{t("setup.each_screen_follows_the_pc_for_now")}</span></p>
       <FixedNote text={t("setup.do_the_same_for_the_cast")} />
@@ -803,7 +817,9 @@ export function Setup() {
   const configurable = configurableApps(apps.current);
   // Shown on Linux when a tool was missing at launch, and kept after an install so the result stays visible.
   const showLinux = !!linux?.linux && (linux.missing.length > 0 || linux.ok !== undefined);
-  const visibleSteps = STEPS.filter((s) => (s !== "configure" || configurable.length > 0) && (s !== "linux" || showLinux) && (s !== "macos" || mac.macos));
+  // The step that connects the apps stays in the list even when no chosen app needs it, so the count never changes on the way.
+  const visibleSteps = STEPS.filter((s) => (s !== "linux" || showLinux) && (s !== "macos" || mac.macos));
+  const onScreen = hubLit || !!seen;
   const go = (s: Step) => { setError(null); pending.current = null; setIndex(STEPS.indexOf(s)); };
   const ctx: Ctx = { view, setView, hubLit, setHubLit, seen, setSeen, mode, setMode };
   const finish = async () => {
@@ -846,7 +862,7 @@ export function Setup() {
     }
   };
   return (
-    <div class="ed su">
+    <div class={`ed su${onScreen ? "" : " no-hub"}`}>
       <nav class="su-rail" aria-label={t("setup.steps")}>
         <div class="su-brand"><Logo size={30} intro />DashHub</div>
         <ol ref={rail}>
@@ -855,7 +871,7 @@ export function Setup() {
             return (
             <li key={s}>
               <button type="button" class={`su-stepbtn${i === index ? " on" : ""}`} aria-current={i === index ? "step" : undefined}
-                disabled={busy || i > reached} onClick={() => go(s)}>
+                disabled={busy || i > reached || (s === "configure" && !configurable.length)} onClick={() => go(s)}>
                 <span class="su-num">{i < index ? <Icon name="check" size={14} /> : n + 1}</span>
                 {t(LABELS[s])}
               </button>
@@ -900,7 +916,7 @@ export function Setup() {
         </footer>
       </main>
 
-      <HubPreview ctx={ctx} step={step} />
+      {onScreen && <HubPreview ctx={ctx} step={step} />}
     </div>
   );
 }
