@@ -5,12 +5,14 @@ import shlex
 import subprocess
 
 import psutil
+from aiohttp import web
 
 from .. import i18n
 from .. import elevate
 from . import input as winput
 from ..appwatch import AppWatch
 from ..capture import Capture
+from ..deck import all_actions
 from ..api import Plugin, action, button, control, field, slider
 
 
@@ -164,6 +166,39 @@ def master_volume(volume=None, mute=None, *, microphone=False):
         comtypes.CoUninitialize()
 
 
+def audio_devices():
+    import comtypes
+    from pycaw.pycaw import AudioUtilities
+
+    comtypes.CoInitialize()
+    try:
+        return [[(d.id, d.FriendlyName) for d in AudioUtilities.GetAllDevices(flow, 1)] for flow in (0, 1)]
+    finally:
+        comtypes.CoUninitialize()
+
+
+def default_devices(switch=None):
+    import comtypes
+    from pycaw.constants import ERole
+    from pycaw.pycaw import AudioUtilities
+
+    comtypes.CoInitialize()
+    enumerator, found = None, set()
+    try:
+        if switch:
+            AudioUtilities.SetDefaultDevice(switch, [ERole.eConsole, ERole.eMultimedia])
+        enumerator = AudioUtilities.GetDeviceEnumerator()
+        for flow in (0, 1):
+            try:
+                found.add(enumerator.GetDefaultAudioEndpoint(flow, ERole.eMultimedia.value).GetId())
+            except comtypes.COMError:
+                pass
+        return found
+    finally:
+        enumerator = None
+        comtypes.CoUninitialize()
+
+
 class Windows(Capture, Plugin):
     id = "windows"
     name = "core.computer"
@@ -177,6 +212,7 @@ class Windows(Capture, Plugin):
         button("core.sign_out", "user", "windows.power", what="signout"),
         button("core.volume", "volume", "windows.volume_step", step=5),
         button("core.volume_2", "volume", "windows.volume_step", step=-5),
+        button("core.sound_output", "headphones", "windows.audio_device", device="", other=""),
         button("core.app", "app", "windows.app", mode="toggle", path="", process=""),
         button("core.folder_or_website", "folder", "windows.open", target=""),
         button("core.command", "terminal", "windows.command", cmd=""),
@@ -184,10 +220,14 @@ class Windows(Capture, Plugin):
 
     async def start(self):
         self.apps = AppWatch(process_of, running_processes)
+        self.audio_deck = self.audio_used = None
         elevate.watch(self.host.deck)
 
     async def poll(self):
         elevate.watch(self.host.deck)
+        if self.host.deck is not self.audio_deck:
+            self.audio_deck = self.host.deck
+            self.audio_used = any(a.get("do") == "windows.audio_device" for a in all_actions(self.audio_deck))
         out = {"running": await self.apps.state(self.host.deck)}
         try:
             out["volume"], out["muted"] = await asyncio.to_thread(master_volume)
@@ -197,7 +237,24 @@ class Windows(Capture, Plugin):
             _, out["mic_muted"] = await asyncio.to_thread(master_volume, microphone=True)
         except Exception:
             pass
+        if self.audio_used:
+            try:
+                out["audio"] = dict.fromkeys(await asyncio.to_thread(default_devices), True)
+            except Exception:
+                pass
         return out
+
+    def routes(self):
+        return [("GET", "audio_devices", self._audio_devices)]
+
+    async def _audio_devices(self, req):
+        return web.json_response(await self.audio_devices(req.query.get("kind")))
+
+    async def audio_devices(self, kind=None):
+        outputs, inputs = await asyncio.to_thread(audio_devices)
+        groups = (("output", outputs, "core.outputs", "speaker"), ("input", inputs, "core.microphones", "mic"))
+        return [{"value": value, "label": label, "group": i18n.t(group), "icon": icon}
+                for name, devices, group, icon in groups if kind in (None, name) for value, label in devices]
 
 
     @control("volume", "core.windows_master_volume", icon="volume", value="windows.volume", muted="windows.muted", tap="windows.mute")
@@ -213,6 +270,16 @@ class Windows(Capture, Plugin):
     async def mic_mute(self):
         _, muted = await asyncio.to_thread(master_volume, microphone=True)
         await asyncio.to_thread(master_volume, mute=not muted, microphone=True)
+
+    @action("audio_device", "core.switch_the_sound_device", icon="headphones", select=True, active="windows.audio.{device}", fields=[
+        field("device", "core.device", kind="remote", url="/p/windows/audio_devices"),
+        field("other", "core.second_device", kind="remote", url="/p/windows/audio_devices", help="core.a_second_press_switches_to_it"),
+    ])
+    async def audio_device(self, device="", other=""):
+        target = other if other and device in await asyncio.to_thread(default_devices) else device
+        if not target:
+            raise ValueError(i18n.t("core.pick_a_device"))
+        await asyncio.to_thread(default_devices, target)
 
     @action("volume_step", "core.turn_the_pc_volume_up_or", icon="volume", fields=[
         field("step", "core.by_how_much_in_negative_to", kind="number", default=5),

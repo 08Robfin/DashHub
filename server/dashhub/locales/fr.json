@@ -303,5 +303,13 @@
   "core.which_pc_screen": "Écran",
   "core.main_screen": "Écran principal",
   "core.every_pc_screen": "Tous les écrans",
-  "core.saved_in_pictures_screenshots": "Enregistrée dans Images, Captures d'écran. Aucune fenêtre ne s'ouvre."
+  "core.saved_in_pictures_screenshots": "Enregistrée dans Images, Captures d'écran. Aucune fenêtre ne s'ouvre.",
+  "core.switch_the_sound_device": "Changer la sortie audio ou le micro",
+  "core.device": "Appareil",
+  "core.second_device": "Deuxième appareil",
+  "core.a_second_press_switches_to_it": "Facultatif. Quand le premier appareil est déjà utilisé, le bouton passe à celui-ci. Un seul bouton fait donc l'aller-retour.",
+  "core.pick_a_device": "Choisis un appareil.",
+  "core.outputs": "Sorties",
+  "core.microphones": "Micros",
+  "core.sound_output": "Sortie audio"
 }

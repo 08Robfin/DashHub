@@ -303,5 +303,13 @@
   "core.which_pc_screen": "Screen",
   "core.main_screen": "Main screen",
   "core.every_pc_screen": "Every screen",
-  "core.saved_in_pictures_screenshots": "Saved in Pictures, Screenshots. No window opens."
+  "core.saved_in_pictures_screenshots": "Saved in Pictures, Screenshots. No window opens.",
+  "core.switch_the_sound_device": "Switch the sound output or the microphone",
+  "core.device": "Device",
+  "core.second_device": "Second device",
+  "core.a_second_press_switches_to_it": "Optional. When the first device is already in use, the button switches to this one, so one button goes back and forth.",
+  "core.pick_a_device": "Pick a device.",
+  "core.outputs": "Outputs",
+  "core.microphones": "Microphones",
+  "core.sound_output": "Sound output"
 }

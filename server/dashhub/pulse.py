@@ -85,6 +85,11 @@ async def set_volume(kind, name, value):
     _cache.clear()
 
 
+async def set_default(kind, name):
+    await arun("pactl", f"set-default-{kind}", name)
+    _cache.clear()
+
+
 async def set_mute(kind, name, muted):
     await arun("pactl", f"set-{kind}-mute", name, "1" if muted else "0")
     _cache.clear()
