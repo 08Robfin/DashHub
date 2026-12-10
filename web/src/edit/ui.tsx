@@ -35,6 +35,40 @@ function keepOnScreen(el: HTMLElement) {
   if (shift) el.style.setProperty("--shift", `${Math.round(shift)}px`);
 }
 
+// The Linux app runs on the WebKitGTK it was packaged with. Before 2.50 that engine opens a popover but cannot anchor it to its button,
+// so the list lands in a corner of the window or off it. There the place is worked out by hand.
+const ANCHORS = typeof CSS !== "undefined" && CSS.supports("position-anchor: --a") && CSS.supports("top: anchor(bottom)");
+
+function place(pop: HTMLElement) {
+  const from = document.querySelector<HTMLElement>(`[popovertarget="${pop.id}"]`);
+  if (!from) return;
+  const edge = 12, gap = 6;
+  const b = from.getBoundingClientRect();
+  const fit = pop.classList.contains("fit");
+  const own = pop.classList.contains("info-pop") || pop.classList.contains("color-pop");
+  const wide = `${Math.round(Math.max(b.width, 240))}px`;
+  if (fit) pop.style.minWidth = wide;
+  else if (!own) pop.style.width = wide;
+  pop.style.translate = "none";
+  const r = pop.getBoundingClientRect();
+  const below = b.bottom + gap;
+  const top = below + r.height > innerHeight - edge && b.top - gap - r.height >= edge ? b.top - gap - r.height : below;
+  pop.style.top = `${Math.round(Math.max(edge, top))}px`;
+  pop.style.left = `${Math.round(Math.max(edge, Math.min(b.left, innerWidth - edge - r.width)))}px`;
+}
+
+if (!ANCHORS && typeof document !== "undefined") {
+  const watch = (e: Event) => {
+    const pop = e.target as HTMLElement;
+    if (!(pop instanceof HTMLElement) || !pop.classList.contains("select-pop") || (e as ToggleEvent).newState !== "open") return;
+    place(pop);
+    // The list is drawn once the popover is open, so its real size comes a frame later.
+    if (e.type === "toggle") requestAnimationFrame(() => pop.matches(":popover-open") && place(pop));
+  };
+  document.addEventListener("beforetoggle", watch, true);
+  document.addEventListener("toggle", watch, true);
+}
+
 export function Select(props: SelectProps) {
   const { value, options, onChange } = props;
   const uid = useId().replace(/[^a-z0-9]/gi, "");
@@ -62,7 +96,9 @@ export function Select(props: SelectProps) {
   }, [open]);
   useEffect(() => setActive(0), [query]);
   useLayoutEffect(() => {
-    if (open && pop.current) keepOnScreen(pop.current);
+    if (!open || !pop.current) return;
+    if (ANCHORS) keepOnScreen(pop.current);
+    else place(pop.current);
   }, [open, shown]);
   useEffect(() => {
     list.current?.querySelector(".active")?.scrollIntoView({ block: "nearest" });
