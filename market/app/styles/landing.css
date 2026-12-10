@@ -616,6 +616,22 @@
 	}
 }
 
+/* The top bar wraps into rows below 1000px and would cover the docked Hub, so on this page it scrolls away and the stage starts at the top. */
+@media (max-width: 1000px) {
+	.top {
+		position: static;
+	}
+
+	.stage {
+		top: 0;
+		height: 100svh;
+	}
+
+	.steps {
+		margin-top: -100svh;
+	}
+}
+
 /* Narrow screens: the Hub on top, its chapter below. */
 @media (max-width: 960px) {
 	.stage {
@@ -632,8 +648,16 @@
 	}
 
 	.device {
-		--w: min(100%, calc((100svh - 64px - 330px) * 1.62));
+		--w: min(100%, calc((100svh - 330px) * 1.62));
 		gap: 10px;
+	}
+
+	.steps > div {
+		height: 65svh;
+	}
+
+	.steps > div:last-child {
+		height: 80svh;
 	}
 
 	.device figcaption {
@@ -656,6 +680,7 @@
 
 	.chapters button {
 		flex: none;
+		height: 44px;
 	}
 
 	.chapter p {
@@ -696,5 +721,38 @@
 
 	.logos li {
 		min-height: 128px;
+	}
+
+	.apps,
+	.editor-part,
+	.film,
+	.every,
+	.setup,
+	.details,
+	.close {
+		padding-top: 72px;
+	}
+
+	.close {
+		padding-bottom: 72px;
+	}
+
+	.actions .button {
+		flex: 1 1 100%;
+		justify-content: center;
+	}
+
+	.market > div {
+		width: 100%;
+	}
+
+	.screens li {
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.screens li span:last-child {
+		white-space: normal;
+		text-align: left;
 	}
 }

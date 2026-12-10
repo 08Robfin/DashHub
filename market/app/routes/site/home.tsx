@@ -75,7 +75,7 @@ function useTour() {
 				stage.classList.toggle("docked", !e.isIntersecting && e.boundingClientRect.top < innerHeight / 2);
 				settle();
 			},
-			{ rootMargin: "-64px 0px 0px 0px" }
+			{ rootMargin: `-${parseFloat(getComputedStyle(stage).top) || 0}px 0px 0px 0px` }
 		);
 		docking.observe(dock);
 		addEventListener("resize", settle);
