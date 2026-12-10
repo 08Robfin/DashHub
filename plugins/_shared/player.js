@@ -194,6 +194,7 @@ function Lines({ m, source, style }) {
 			playing=${m.playing}
 			withAudio=${withAudio}
 			track=${track}
+			whole=${Boolean(m.whole)}
 			credit=${html`<${Credit} c=${data.credit} />`} />`;
 	}
 	return html`<${ClassicLines} m=${m} data=${data} style=${style} />`;

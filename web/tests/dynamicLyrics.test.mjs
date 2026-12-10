@@ -173,3 +173,15 @@ test("phrases get seeded variations and repeated choruses keep their visual iden
   const repeated = planLyrics({ lines: [[0, "Go go go"]] }).cues[0].words;
   assert.ok(new Set(repeated.map((word) => word.effect)).size > 1);
 });
+
+test("a line without word timing comes in whole when asked, and timed lines keep their words", () => {
+  const lines = [[0, "Take me home tonight", []], [4, "Stay here", [[4, 4.5, "Stay "], [5, 5.6, "here"]]]];
+  const guessed = planLyrics({ lines }).cues[0].words;
+  assert.ok(guessed.at(-1).start > guessed[0].start + 0.5);
+  const plan = planLyrics({ lines }, true);
+  assert.ok(plan.cues[0].whole);
+  assert.ok(plan.cues[0].words.every((word) => word.start === 0 && word.end <= 0.2));
+  assert.ok(plan.cues[0].sungEnd > 2);
+  assert.ok(!plan.cues[1].whole);
+  assert.deepEqual(plan.cues[1].words.map((word) => word.start), [4, 5]);
+});
