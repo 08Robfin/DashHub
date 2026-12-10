@@ -169,5 +169,8 @@
   "automate.api_todo_url": "address",
   "automate.api_todo_headers": "headers",
   "automate.api_todo_body": "request body",
-  "automate.api_todo_script": "script"
+  "automate.api_todo_script": "script",
+  "automate.palette_triggers": "Triggers",
+  "automate.palette_title": "Triggers and actions",
+  "automate.palette_hint": "Click to add it, or drag it where you want it"
 }

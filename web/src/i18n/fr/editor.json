@@ -375,5 +375,7 @@
   "editor.widget_copied": "Widget copié. Colle-le sur n'importe quelle page avec Ctrl+V.",
   "editor.that_page_is_full": "Cette page est pleine. Libère d'abord de la place dessus.",
   "editor.moved_to_page": "Déplacé vers {page}",
+  "editor.search_an_action": "Chercher une action",
+  "editor.no_action_found": "Aucune action ne correspond à cette recherche.",
   "editor.keys_win_hint": "Windows garde pour lui les raccourcis avec la touche Windows. Enregistre les autres touches, puis active Win ici."
 }

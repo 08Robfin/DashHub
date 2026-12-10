@@ -3,7 +3,8 @@ import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { deck, type Action, type Sequence } from "../core/store";
 import { Empty, Step } from "./Automations";
-import { ActionList } from "./Logic";
+import { ActionList, root } from "./Logic";
+import { Palette } from "./Palette";
 import { mutate, uid } from "./model";
 
 const list = (): Sequence[] => deck.value?.sequences ?? [];
@@ -53,7 +54,7 @@ export function Sequences({ pick, setPick, onTemplates }: { pick?: string; setPi
   }
   const used = usesOf(selected.id);
   return (
-    <div class="studio-split">
+    <div class="studio-split has-palette">
       <div class="studio-list">
         <ul role="list">
           {items.map((s) => (
@@ -92,6 +93,9 @@ export function Sequences({ pick, setPick, onTemplates }: { pick?: string; setPi
           </Step>
         </div>
       </div>
+      <aside class="studio-palette" aria-label={t("editor.add_an_action")}>
+        <Palette onPick={(pick) => root.add?.(pick.id)} />
+      </aside>
     </div>
   );
 }

@@ -375,5 +375,7 @@
   "editor.widget_copied": "Widget copied. Paste it on any page with Ctrl+V.",
   "editor.that_page_is_full": "That page is full. Free up some space on it first.",
   "editor.moved_to_page": "Moved to {page}",
+  "editor.search_an_action": "Search for an action",
+  "editor.no_action_found": "No action matches this search.",
   "editor.keys_win_hint": "Windows keeps shortcuts with the Windows key for itself. Record the other keys, then turn Win on here."
 }

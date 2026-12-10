@@ -3,7 +3,8 @@ import { useEffect, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { api, deck, say, type Action, type Sequence } from "../core/store";
-import { ActionList, CondList, condText, type Cond } from "./Logic";
+import { ActionList, CondList, condText, root, type Cond } from "./Logic";
+import { carried, Palette, type PaletteItem } from "./Palette";
 import { dialog, mutate, saving, uid } from "./model";
 import { variableOptions } from "./Fields";
 import { Apis } from "./Apis";
@@ -32,6 +33,8 @@ const KINDS: { kind: Kind; icon: string; name: string; hint: string }[] = [
   { kind: "vision", icon: "eye", name: "vision.automation_trigger", hint: "vision.pick_trigger_hint" },
   { kind: "start", icon: "power", name: "automate.kind_start", hint: "automate.kind_start_hint" },
 ];
+const withKind = (tr: Trigger, kind: Kind): Partial<Trigger> => ({ kind, ...(kind === "interval" && !tr.every ? { every: 30 } : {}) });
+const triggerItems = (): PaletteItem[] => KINDS.filter((k) => k.kind !== "vision").map((k) => ({ id: k.kind, label: t(k.name), icon: k.icon, kind: "trigger" }));
 const kindIcon = (k: Kind) => KINDS.find((x) => x.kind === k)?.icon ?? "bolt";
 const visionSource = (tr: Trigger) => tr.kind === "vision" && tr.spec && tr.comparison && tr.aspect ? tr as VisionSource : undefined;
 
@@ -115,12 +118,15 @@ export function Step({ icon, title, hint, children, aside }: { icon: string; tit
 
 function TriggerStep({ tr, onChange, onVision }: { tr: Trigger; onChange: (p: Partial<Trigger>) => void; onVision: () => void }) {
   const vars = variableOptions();
+  const [hot, setHot] = useState(false);
   return (
     <Step icon={kindIcon(tr.kind)} title={t("automate.step_when")}>
-      <div class="kinds" role="radiogroup" aria-label={t("logic.trigger")}>
+      <div class={`kinds${hot ? " hot" : ""}`} role="radiogroup" aria-label={t("logic.trigger")}
+        onDragOver={(e) => { if (carried.pick?.kind === "trigger") { e.preventDefault(); setHot(true); } }} onDragLeave={() => setHot(false)}
+        onDrop={() => { if (carried.pick?.kind === "trigger") onChange(withKind(tr, carried.pick.id as Kind)); setHot(false); }}>
         {KINDS.map(({ kind, icon, name, hint }) => (
           <button type="button" key={kind} role="radio" aria-checked={tr.kind === kind} class={`kind${tr.kind === kind ? " on" : ""}`}
-            onClick={() => kind === "vision" ? onVision() : onChange({ kind, ...(kind === "interval" && !tr.every ? { every: 30 } : {}) })}>
+            onClick={() => kind === "vision" ? onVision() : onChange(withKind(tr, kind))}>
             <Icon name={icon} size={18} />
             <span class="kind-name">{t(name)}</span>
             <span class="kind-hint">{t(hint)}</span>
@@ -309,7 +315,7 @@ function AutomationsTab({ activity, reload, pick, setPick, onTemplates }: {
     );
   }
   return (
-    <div class="studio-split">
+    <div class="studio-split has-palette">
       <div class="studio-list">
         <ul role="list">
           {items.map((a) => {
@@ -335,6 +341,13 @@ function AutomationsTab({ activity, reload, pick, setPick, onTemplates }: {
       </div>
       <Flow key={selected.id} a={selected} run={activity.running.includes(selected.id)} last={lastOf(selected.id)} onChange={replace} onRan={reload}
         onDuplicate={() => add(selected)} onRemove={() => { save(items.filter((x) => x.id !== selected.id)); setPick(undefined); }} />
+      <aside class="studio-palette" aria-label={t("automate.palette_title")}>
+        <Palette triggers={triggerItems()} onPick={(pick) => {
+          if (pick.kind === "action") return root.add?.(pick.id);
+          const tr = selected.trigger;
+          replace({ ...selected, trigger: { ...(tr.kind === "vision" ? {} : tr), ...withKind(tr, pick.id as Kind) } as Trigger });
+        }} />
+      </aside>
     </div>
   );
 }

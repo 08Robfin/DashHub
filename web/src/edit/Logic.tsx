@@ -1,4 +1,4 @@
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { resolve } from "../core/logic";
@@ -6,7 +6,8 @@ import { actionMeta, api, deck, ink, plugins, say, state, type Action, type Fiel
 import { MAX_LABELS } from "../widgets/labels";
 import { saveAsSequence } from "./Sequences";
 import { Fields, variableOptions } from "./Fields";
-import { Select, Switch, type Option } from "./ui";
+import { carried, Palette } from "./Palette";
+import { Modal, Select, Switch } from "./ui";
 
 import type { ComponentChildren } from "preact";
 import type { VisionSource } from "./VisionAutomation";
@@ -63,14 +64,33 @@ export function summarize(a: Action): string {
 
 let dragging: { list: object; index: number } | null = null;
 
+// The main action list on screen, so the docked palette can add to it with a click.
+export const root: { add?: (id: string) => void } = {};
+
 export function ActionList({ actions, onChange, nested, inSequence }: { actions: Action[]; onChange: (v: Action[]) => void; nested?: boolean; inSequence?: string }) {
   const [naming, setNaming] = useState<string | null>(null);
   const list = useRef({}).current; 
   const [over, setOver] = useState<number | null>(null);
   const [fresh, setFresh] = useState<number | null>(null);
   const [version, setVersion] = useState(0); 
-  const options: Option[] = plugins.value.flatMap((p) =>
-    p.actions.filter((a) => !a.hidden).map((a) => ({ value: a.id, label: a.label, group: p.name, icon: a.icon ?? p.icon })));
+  const [picking, setPicking] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const add = (id: string, at = actions.length) => {
+    const meta = actionMeta.value.get(id);
+    if (!meta) return;
+    const next = [...actions];
+    next.splice(at, 0, { do: meta.id, ...defaultsOf(meta.fields) });
+    onChange(next);
+    setFresh(at);
+    if (at < actions.length) setVersion(version + 1);
+  };
+  useEffect(() => {
+    if (nested) return;
+    root.add = add;
+    return () => { if (root.add === add) root.add = undefined; };
+  });
+  // A palette item dragged over this list, and not over a list nested in one of its cards.
+  const offered = (e: DragEvent) => carried.pick?.kind === "action" && (e.target as Element).closest(".acts") === box.current;
   const patch = (i: number, a: Action) => onChange(actions.map((x, j) => (j === i ? a : x)));
   const drop = (to: number) => {
     if (!dragging || dragging.list !== list || dragging.index === to) return;
@@ -81,27 +101,24 @@ export function ActionList({ actions, onChange, nested, inSequence }: { actions:
     setVersion(version + 1);
   };
   return (
-    <div class={`acts${nested ? " nested" : ""}`}>
+    <div ref={box} class={`acts${nested ? " nested" : ""}`}
+      onDragOver={(e) => { if (offered(e) && !(e.target as Element).closest(".act, .acts")?.classList.contains("act")) { e.preventDefault(); setOver(actions.length); } }}
+      onDragLeave={(e) => { if (!box.current?.contains(e.relatedTarget as Node | null)) setOver(null); }}
+      onDrop={(e) => { if (offered(e) && over === actions.length) { add(carried.pick!.id); setOver(null); } }}>
       {actions.map((a, i) => (
         <ActionCard key={`${version}-${i}`} a={a} startOpen={fresh === i} over={over === i}
           onChange={(x) => patch(i, x)} onRemove={() => onChange(actions.filter((_, j) => j !== i))}
           onDragStart={() => (dragging = { list, index: i })} onDragEnd={() => { dragging = null; setOver(null); }}
-          onDragOver={(e) => { if (dragging?.list === list) { e.preventDefault(); setOver(i); } }}
-          onDrop={() => { drop(i); setOver(null); }} />
+          onDragOver={(e) => { if (dragging?.list === list || offered(e)) { e.preventDefault(); setOver(i); } }}
+          onDrop={(e) => { if (offered(e)) { e.stopPropagation(); add(carried.pick!.id, i); } else drop(i); setOver(null); }} />
       ))}
-      {actions.length > 1 && (
+      {(actions.length > 1 || over === actions.length) && (
         <div class={`acts-end${over === actions.length ? " drop" : ""}`}
           onDragOver={(e) => { if (dragging?.list === list) { e.preventDefault(); setOver(actions.length); } }}
           onDrop={() => { drop(actions.length); setOver(null); }} />
       )}
       <div class="acts-foot">
-        <Select value="" adder search options={options} placeholder={t("editor.add_an_action")}
-          onChange={(id) => {
-            const meta = actionMeta.value.get(id);
-            if (!meta) return;
-            onChange([...actions, { do: meta.id, ...defaultsOf(meta.fields) }]);
-            setFresh(actions.length);
-          }} />
+        <button type="button" class="btn dashed" onClick={() => setPicking(true)}><Icon name="plus" size={14} />{t("editor.add_an_action")}</button>
         {!nested && actions.length > 0 && (
           <button type="button" class="btn" onClick={async () => {
             const out = await api("POST", "/api/admin/run", { actions }).catch((e) => ({ errors: [e.message] }));
@@ -112,6 +129,11 @@ export function ActionList({ actions, onChange, nested, inSequence }: { actions:
           <button type="button" class="btn ghost" onClick={() => setNaming("")}><Icon name="copy" size={14} />{t("sequences.save_as_sequence")}</button>
         )}
       </div>
+      {picking && (
+        <Modal title={t("editor.add_an_action")} onClose={() => setPicking(false)}>
+          <Palette autofocus onPick={(pick) => { add(pick.id); setPicking(false); }} />
+        </Modal>
+      )}
       {naming !== null && (
         <form class="row seq-name" onSubmit={(e) => { e.preventDefault(); onChange(saveAsSequence(naming, actions)); setNaming(null); say(t("sequences.saved_reuse_it")); }}>
           <input autofocus value={naming} placeholder={t("sequences.sequence_name")} aria-label={t("sequences.sequence_name")} onInput={(e) => setNaming(e.currentTarget.value)} />
@@ -126,7 +148,7 @@ export function ActionList({ actions, onChange, nested, inSequence }: { actions:
 type CardProps = {
   a: Action; startOpen: boolean; over: boolean;
   onChange: (a: Action) => void; onRemove: () => void;
-  onDragStart: () => void; onDragEnd: () => void; onDragOver: (e: DragEvent) => void; onDrop: () => void;
+  onDragStart: () => void; onDragEnd: () => void; onDragOver: (e: DragEvent) => void; onDrop: (e: DragEvent) => void;
 };
 
 function ActionCard({ a, startOpen, over, onChange, onRemove, onDragStart, onDragEnd, onDragOver, onDrop }: CardProps) {
