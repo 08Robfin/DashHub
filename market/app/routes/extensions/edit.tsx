@@ -226,7 +226,7 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
 					? "A moderator looks at the first submission. After that, every tag you push becomes a new version on its own, with no new review."
 					: back
 						? "Make the changes the moderators asked for, then send it back. It goes into the review queue again."
-						: "Changes show up right away, except a new repository, which a moderator reviews first. New versions don't go through here: push a tag to the repository."}
+						: "Changes show up right away, except a new repository, which a moderator reviews first. New versions don't go through here: push a new tag to the repository."}
 			</p>
 
 			{ext && d.owner && (ext.status !== "published" || d.thread.length > 0) && <Review ext={ext} thread={d.thread} />}
@@ -478,6 +478,10 @@ export default function Edit({ loaderData: d, actionData }: Route.ComponentProps
 						</li>
 						<li>
 							<strong>Push a tag</strong> such as <code>v1.0.0</code>. Each tag that holds a valid dashhub.json becomes a version.
+						</li>
+						<li>
+							<strong>Push a new tag for every change</strong>, even a small fix. A version stays on the commit it was first seen with, so moving a tag changes
+							nothing.
 						</li>
 						<li>
 							<strong>Write release notes</strong> in a GitHub or GitLab release for that tag if you like. They show under the version.

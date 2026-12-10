@@ -416,6 +416,8 @@ The root of the repository is the plugin folder: `plugin.py` sits at the top, ne
 
 Each release is a Git tag, such as `v1.2.0`. The tag's content is what people install, so it must contain `dashhub.json`. A tag without one, or with an `id` that doesn't match, isn't listed. A GitHub or GitLab release on that tag adds its notes to the marketplace page.
 
+A release can't change once the marketplace has seen it. It keeps the commit its tag pointed at, so moving the tag or force-pushing over it changes nothing. To publish any change, even a one-line fix, push a new tag.
+
 ### Submitting
 
 1. Sign in on the marketplace with GitHub or Discord.

@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { env } from "../../../server/env";
 import { DocPage } from "../../components/DocPage";
+import { Icon } from "../../components/Icon";
 import { article, crumbs, howTo, seo } from "../../seo";
 import type { Route } from "./+types/publishing";
 
@@ -111,11 +112,17 @@ export default function Publishing() {
 						<code>{`git tag v1.0.0
 git push origin v1.0.0`}</code>
 					</pre>
+					<p className="note">
+						<Icon name="tag" size={18} />
+						<span>
+							<strong>A version can't change once the site has seen it.</strong> It stays on the commit its tag pointed at, so moving the tag or force-pushing
+							over it does nothing. To ship a fix, a new file or new dependencies, push a new tag such as <code>v1.0.1</code>.
+						</span>
+					</p>
 					<p>
 						Release notes are optional. Create a release for the tag on GitHub or GitLab, and its text appears under that version, in Markdown. Tags that don't qualify
-						are listed on your extension page with the reason, so you can fix them. Deleting a tag removes the version. A version keeps the commit
-						its tag pointed at when the site first saw it: moving a tag changes nothing, so push a new tag to publish a fix. Changing the repository of a published
-						extension sends it back to review.
+						are listed on your extension page with the reason, so you can fix them. Deleting a tag removes the version. Changing the repository of a published extension sends
+						it back to review.
 					</p>
 					<p>
 						The site checks every repository about every 30 minutes. Right after you push, press <strong>Check for new versions</strong> on your extension page.

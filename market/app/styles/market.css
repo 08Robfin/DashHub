@@ -368,6 +368,23 @@ a.tag:hover {
 	background: none;
 }
 
+.prose .note {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+	padding: 14px 16px;
+	border: 1px solid var(--line);
+	border-left: 3px solid var(--accent-hi);
+	border-radius: 10px;
+	background: var(--raise);
+}
+
+.prose .note .icon {
+	flex: none;
+	margin-top: 2px;
+	color: var(--accent-hi);
+}
+
 .prose blockquote {
 	margin-left: 0;
 	padding-left: 16px;
