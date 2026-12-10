@@ -21,7 +21,7 @@
   "access.every_other_device_on_the_network": "Every other device on the network",
   "access.other_devices_get_an_error_page": "Other devices get an error page. This is the safest setting.",
   "access.any_device_on_your_network_can_see": "Any device on your local network can see your pages, notifications and messages included, without being able to press anything.",
-  "access.any_device_on_your_network_can_press": "Any device on your local network will be able to press your keys, and so start apps and commands on this PC. Keep this for a network where you know everyone.",
+  "access.any_device_on_your_network_can_press": "Any device on your local network will be able to press your buttons, and so start apps and commands on this PC. Keep this for a network where you know everyone.",
   "access.let_every_device_control_this_pc": "Let the whole network control this PC",
   "access.cancel": "Cancel",
   "access.who_can_use_it": "Who can use it",

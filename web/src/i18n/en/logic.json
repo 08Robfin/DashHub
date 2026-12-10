@@ -56,5 +56,5 @@
   "logic.name_copy": "{name} (copy)",
   "logic.at_time_days": "At {time}, {days}",
   "logic.n_times_1_action": "{n} times, 1 action",
-  "logic.when_its_hidden_on_the_hub": "When it's hidden on the Hub, a neighbor with the same height (left or right) or the same width (above or below) takes its place."
+  "logic.when_its_hidden_on_the_hub": "When it's hidden on the screen, a neighbor with the same height (left or right) or the same width (above or below) takes its place."
 }

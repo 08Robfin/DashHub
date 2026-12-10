@@ -44,7 +44,7 @@
   "homeassistant.this_light_has_no_color": "This light can't show colors.",
   "homeassistant.any_device": "Home Assistant device",
   "homeassistant.device": "Device",
-  "homeassistant.sensitive_hint": "Locks, alarms, doors and gates work too. Anyone who can touch the screen can use the key, so think about where the screen is.",
+  "homeassistant.sensitive_hint": "Locks, alarms, doors and gates work too. Anyone who can touch the screen can use the button, so think about where the screen is.",
   "homeassistant.pick_a_device": "Pick a device.",
   "homeassistant.call_a_service": "Call a Home Assistant service",
   "homeassistant.service": "Service",

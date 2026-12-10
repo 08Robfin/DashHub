@@ -21,7 +21,7 @@
   "access.every_other_device_on_the_network": "Les autres appareils du réseau",
   "access.other_devices_get_an_error_page": "Les autres appareils tombent sur une page d'erreur. C'est le réglage le plus sûr.",
   "access.any_device_on_your_network_can_see": "N'importe quel appareil de ton réseau local peut voir tes pages, notifications et messages compris, sans pouvoir appuyer sur quoi que ce soit.",
-  "access.any_device_on_your_network_can_press": "N'importe quel appareil de ton réseau local pourra appuyer sur tes touches, et donc lancer des applis et des commandes sur ce PC. Garde ça pour un réseau où tu connais tout le monde.",
+  "access.any_device_on_your_network_can_press": "N'importe quel appareil de ton réseau local pourra appuyer sur tes boutons, et donc lancer des applis et des commandes sur ce PC. Garde ça pour un réseau où tu connais tout le monde.",
   "access.let_every_device_control_this_pc": "Laisser tout le réseau contrôler ce PC",
   "access.cancel": "Annuler",
   "access.who_can_use_it": "Qui peut s'en servir",

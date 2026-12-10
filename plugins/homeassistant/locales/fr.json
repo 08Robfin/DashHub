@@ -44,7 +44,7 @@
   "homeassistant.this_light_has_no_color": "Cette lumière ne peut pas afficher de couleurs.",
   "homeassistant.any_device": "Appareil Home Assistant",
   "homeassistant.device": "Appareil",
-  "homeassistant.sensitive_hint": "Les serrures, alarmes, portes et portails fonctionnent aussi. Toute personne qui touche l'écran peut utiliser la touche : pense à l'endroit où il se trouve.",
+  "homeassistant.sensitive_hint": "Les serrures, alarmes, portes et portails fonctionnent aussi. Toute personne qui touche l'écran peut utiliser le bouton : pense à l'endroit où il se trouve.",
   "homeassistant.pick_a_device": "Choisis un appareil.",
   "homeassistant.call_a_service": "Appeler un service Home Assistant",
   "homeassistant.service": "Service",
