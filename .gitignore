@@ -20,3 +20,6 @@ server/.venv/
 
 # Signing keys and GitHub Actions secrets (never commit)
 secrets/
+
+# Promo video tooling, generated locally only
+promo/

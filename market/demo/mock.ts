@@ -1,9 +1,9 @@
 // A fake DashHub server that lives in the page: the real Hub and editor bundles run unchanged,
 // and every request they make to the PC is answered here from the film's fictional data set.
-import manifestFile from "../../promo/capture/manifest.en.json";
-import deckFile from "../../promo/capture/deck.json";
+import manifestFile from "./capture/manifest.en.json";
+import deckFile from "./capture/deck.json";
 import sharedStrings from "../../plugins/_shared/locales/en.json";
-import { LYRICS, T0, avatar, cover, initialState } from "../../promo/capture/data.mjs";
+import { LYRICS, T0, avatar, cover, initialState } from "./capture/data.mjs";
 import { lookup } from "../../web/src/core/logic";
 import { actionMeta, controlMeta, now, type Deck, type Widget } from "../../web/src/core/store";
 
@@ -14,7 +14,7 @@ const channel = new BroadcastChannel("dashhub-demo");
 const files = import.meta.glob(["../../plugins/*/widget.{js,css}", "../../plugins/_shared/*.{js,css}"], { query: "?url", import: "default", eager: true }) as Record<string, string>;
 const ext = (url: string | null) => url && files[`../../plugins/${url.replace(/^\/ext\//, "")}`];
 const shared = Object.entries(files).filter(([path]) => path.includes("/_shared/"));
-// ?shot=obs shows only shots/obs.json: one page, the state it needs, answers to its /p/ requests and pictures for its <img> URLs (promo/capture/shots.mjs).
+// ?shot=obs shows only shots/obs.json: one page, the state it needs, answers to its /p/ requests and pictures for its <img> URLs (made by the local promo tooling).
 const shots = import.meta.glob("./shots/*.json", { eager: true, import: "default" }) as Record<string, { page: any; state?: Record<string, any>; routes?: Record<string, unknown>; images?: Record<string, string> }>;
 const shot = shots[`./shots/${new URLSearchParams(location.search).get("shot")}.json`];
 const manifest = {

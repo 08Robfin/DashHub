@@ -3,7 +3,6 @@
 !server
 !desktop/src-tauri/tauri.conf.json
 !plugins
-!promo/capture
 !market
 **/node_modules
 **/__pycache__

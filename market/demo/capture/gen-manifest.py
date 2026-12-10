@@ -6,7 +6,7 @@ The default settings and the app's version go along too, for the demo's Settings
 import json, os, sys, tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("manifest.en.json")
 
 if sys.platform != "win32":
