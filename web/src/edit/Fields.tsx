@@ -424,6 +424,8 @@ const KEY_NAMES: Record<string, string> = {
   MediaTrackNext: "medianext", MediaTrackPrevious: "mediaprev", MediaPlayPause: "mediaplay", MediaStop: "mediastop",
 };
 
+const MODIFIERS = ["ctrl", "shift", "alt", "win", "cmd"];
+
 function KeysField({ id, value, set }: { id: string; value: string; set: (v: string) => void }) {
   const [listening, setListening] = useState(false);
   useEffect(() => {
@@ -441,6 +443,9 @@ function KeysField({ id, value, set }: { id: string; value: string; set: (v: str
     return () => window.removeEventListener("keydown", onKey, true);
   }, [listening]);
   const keys = value.split("+").filter(Boolean);
+  const mac = /Mac/.test(navigator.platform);
+  const system = mac ? "cmd" : "win";
+  const toggle = (mod: string) => set((keys.includes(mod) ? keys.filter((k) => k !== mod) : [...MODIFIERS.filter((m) => m === mod || keys.includes(m)), ...keys.filter((k) => !MODIFIERS.includes(k))]).join("+"));
   return (
     <>
       <button type="button" class={`keys${listening ? " listening" : ""}`} onClick={() => setListening(!listening)}>
@@ -449,6 +454,12 @@ function KeysField({ id, value, set }: { id: string; value: string; set: (v: str
       </button>
       <input id={id} class="quiet" value={value} placeholder={t("editor.or_type_it_for_example_ctrl")} aria-label={t("editor.keyboard_shortcut")}
         onInput={(e) => set(e.currentTarget.value)} />
+      <span class="chips">
+        {["ctrl", "shift", "alt", system].map((mod) => (
+          <button type="button" key={mod} class={`chip${keys.includes(mod) ? " on" : ""}`} aria-pressed={keys.includes(mod)} onClick={() => toggle(mod)}>{mod}</button>
+        ))}
+      </span>
+      {!mac && <span class="hint">{t("editor.keys_win_hint")}</span>}
     </>
   );
 }

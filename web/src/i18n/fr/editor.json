@@ -374,5 +374,6 @@
   "editor.widget_menu": "Actions du widget",
   "editor.widget_copied": "Widget copié. Colle-le sur n'importe quelle page avec Ctrl+V.",
   "editor.that_page_is_full": "Cette page est pleine. Libère d'abord de la place dessus.",
-  "editor.moved_to_page": "Déplacé vers {page}"
+  "editor.moved_to_page": "Déplacé vers {page}",
+  "editor.keys_win_hint": "Windows garde pour lui les raccourcis avec la touche Windows. Enregistre les autres touches, puis active Win ici."
 }
