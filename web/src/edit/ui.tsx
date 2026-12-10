@@ -2,6 +2,7 @@ import type { Theme } from "../core/theme";
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
+import { ANCHORS } from "../core/engine";
 import { Icon } from "../core/icons";
 import { hush, toast, toastActions } from "../core/store";
 
@@ -37,7 +38,6 @@ function keepOnScreen(el: HTMLElement) {
 
 // The Linux app runs on the WebKitGTK it was packaged with. Before 2.50 that engine opens a popover but cannot anchor it to its button,
 // so the list lands in a corner of the window or off it. There the place is worked out by hand.
-const ANCHORS = typeof CSS !== "undefined" && CSS.supports("position-anchor: --a") && CSS.supports("top: anchor(bottom)");
 
 function place(pop: HTMLElement) {
   const from = document.querySelector<HTMLElement>(`[popovertarget="${pop.id}"]`);

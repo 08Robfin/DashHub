@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { ANCHORS, POPOVERS } from "../core/engine";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Logo } from "../core/logo";
@@ -15,7 +16,7 @@ type News = { show: boolean; version: string; sections: { title: string; items: 
 function engine() {
   const names = (navigator.userAgent.match(/(AppleWebKit|Chrome|Firefox|Version|Edg)\/[\d.]+/g) ?? []).map((part) => part.replace("/", " "));
   const can = (ok: boolean, what: string) => (ok ? what : `no ${what}`);
-  return [...names, can("popover" in HTMLElement.prototype, "popover"), can(CSS.supports("top: anchor(bottom)"), "anchors")].join(", ");
+  return [...names, can(POPOVERS, "popover"), can(ANCHORS, "anchors")].join(", ");
 }
 
 export function Suggest({ plain }: { plain?: boolean }) {

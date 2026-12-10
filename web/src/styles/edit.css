@@ -6072,3 +6072,16 @@ a.btn {
 .hub .rail-btn:hover:not(.on) {
   color: var(--text);
 }
+
+.old-engine {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 16px;
+  line-height: 1.45;
+}
+
+.old-engine svg {
+  flex: none;
+  margin-top: 2px;
+}

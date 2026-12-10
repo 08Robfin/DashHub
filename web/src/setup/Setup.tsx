@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { OldEngine } from "../core/engine";
 import { lang, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
@@ -71,6 +72,7 @@ function Welcome({ ctx }: { ctx: Ctx }) {
     <>
       <h1>{t("setup.welcome_to_dashhub")}</h1>
       <p class="su-lead">{t("setup.a_screen_near_you_becomes")}</p>
+      <OldEngine />
       <h2>{t("setup.language")}</h2>
       <div class="su-keys">
         <Choice on={s.language === "auto"} icon="globe" title={t("setup.system")} hint={ctx.view.languages[ctx.view.system_language]} onClick={() => void pick("auto")} />

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { OldEngine } from "../core/engine";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { actionMeta, api, deck, state } from "../core/store";
@@ -294,7 +295,7 @@ function SettingsBody() {
               <p>{t(`settings.about_${tab}`)}</p>
             </header>
             {tab === "general" ? <General /> : tab === "appearance" ? <Appearance /> : tab === "sounds" ? <Sounds /> : tab === "devices" ? <Devices />
-              : tab === "performance" ? <Performance /> : tab === "vision" ? <Vision /> : tab === "updates" ? <Updates /> : tab === "suggest" ? <div id="set-suggest"><Suggest plain /></div> : <Help mac={mac} />}
+              : tab === "performance" ? <Performance /> : tab === "vision" ? <Vision /> : tab === "updates" ? <><OldEngine /><Updates /></> : tab === "suggest" ? <div id="set-suggest"><Suggest plain /></div> : <Help mac={mac} />}
           </>
         )}
       </div>

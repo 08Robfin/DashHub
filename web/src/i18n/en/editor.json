@@ -82,6 +82,7 @@
   "editor.new_page": "New page",
   "editor.extensions": "Extensions",
   "editor.settings": "Settings",
+  "editor.old_engine_toast": "This web engine is too old to open the lists and menus. The Updates section of Settings says what to update.",
   "editor.selection_settings": "Selection settings",
   "editor.is_true": "is true",
   "editor.is_false": "is false",

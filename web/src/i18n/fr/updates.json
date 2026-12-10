@@ -22,6 +22,7 @@
   "updates.suggest_hint": "Le message est anonyme. DashHub envoie seulement ce texte, sa version, ta langue et quelques mots sur ton installation : le système et sa version (sous Linux, la distribution et le bureau), le type de paquet, le type de processeur et le moteur web.",
   "updates.suggest_send": "Envoyer",
   "updates.suggest_sent": "Envoyé, merci.",
+  "updates.old_engine": "Cette fenêtre tourne sur un vieux moteur web, donc certaines listes et certains menus peuvent s'ouvrir au mauvais endroit ou rester fermés. Dans l'application DashHub sous Linux, mets à jour le paquet WebKitGTK de ton système ou prends la dernière AppImage. Dans un navigateur, mets le navigateur à jour.",
   "updates.full_notes": "Notes de version complètes",
   "updates.notes_unavailable": "Les notes de version n'ont pas pu être chargées. Tu peux les lire sur GitHub.",
   "updates.automatic": "Mettre à jour automatiquement",

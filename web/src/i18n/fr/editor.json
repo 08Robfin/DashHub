@@ -82,6 +82,7 @@
   "editor.new_page": "Nouvelle page",
   "editor.extensions": "Extensions",
   "editor.settings": "Réglages",
+  "editor.old_engine_toast": "Ce moteur web est trop vieux pour ouvrir les listes et les menus. La section Mises à jour des Réglages dit quoi mettre à jour.",
   "editor.selection_settings": "Réglages de la sélection",
   "editor.is_true": "est vrai",
   "editor.is_false": "est faux",

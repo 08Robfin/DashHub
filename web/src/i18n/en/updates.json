@@ -22,6 +22,7 @@
   "updates.suggest_hint": "The message is anonymous. DashHub sends only this text, its version, your language and a few words about your setup: the system and its version (on Linux, the distribution and the desktop), the kind of package, the processor type and the web engine.",
   "updates.suggest_send": "Send",
   "updates.suggest_sent": "Sent, thank you.",
+  "updates.old_engine": "This window runs on an old web engine, so some lists and menus may open in the wrong place or stay shut. In the DashHub app on Linux, update the WebKitGTK package of your system or get the latest AppImage. In a browser, update the browser.",
   "updates.full_notes": "Full release notes",
   "updates.notes_unavailable": "The release notes couldn't be loaded. You can read them on GitHub.",
   "updates.automatic": "Update automatically",

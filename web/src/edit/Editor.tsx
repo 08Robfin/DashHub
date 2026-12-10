@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { POPOVERS } from "../core/engine";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
@@ -352,6 +353,8 @@ export function Editor() {
   const [install, setInstall] = useState(() => new URLSearchParams(location.search).get("install") ?? undefined);
   useEffect(() => {
     if (location.hash === "#automations") dialog.value = "automations";
+    // Without popovers no list can open, so the owner has to hear it before hunting for a setting.
+    if (!POPOVERS) say(t("editor.old_engine_toast"), { label: t("editor.settings"), run: () => openDialog("settings") });
     if (!install) return;
     history.replaceState(null, "", location.pathname);
     openDialog("plugins");
