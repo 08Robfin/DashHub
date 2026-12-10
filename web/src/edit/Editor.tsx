@@ -421,38 +421,52 @@ export function Editor() {
     return () => observer.disconnect();
   }, [pageIndex.value, d?.pages.length, dialog.value === "automations", panels.value]);
 
-  // A tab dragged along the strip: `to` is the slot it would land in, shown by a line on that side of a tab.
-  const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
+  // A tab dragged along the strip follows the pointer, and the others slide aside to show where it lands.
   const grab = (e: PointerEvent, from: number) => {
     const strip = tabs.current;
     if (e.button || !strip) return;
+    const all = Array.from(strip.querySelectorAll<HTMLElement>(".pagetab"));
+    const boxes = all.map((el) => el.getBoundingClientRect());
     const x0 = e.clientX;
+    const scroll0 = strip.scrollLeft;
+    const step = boxes[from].width + (parseFloat(getComputedStyle(strip).columnGap) || 0);
     let to = -1;
     const onMove = (ev: PointerEvent) => {
       if (to < 0 && Math.abs(ev.clientX - x0) < 6) return;
       const edge = strip.getBoundingClientRect();
       if (ev.clientX < edge.left + 28) strip.scrollLeft -= 14;
       else if (ev.clientX > edge.right - 28) strip.scrollLeft += 14;
-      const all = Array.from(strip.querySelectorAll(".pagetab"));
-      to = all.findIndex((el) => { const r = el.getBoundingClientRect(); return ev.clientX < r.left + r.width / 2; });
-      if (to < 0) to = all.length;
-      setDrag({ from, to });
+      const dx = ev.clientX - x0 + strip.scrollLeft - scroll0;
+      strip.classList.add("sorting");
+      all[from].classList.add("dragging");
+      to = from;
+      all.forEach((el, i) => {
+        const middle = boxes[i].left + boxes[i].width / 2;
+        const shift = i === from ? dx : i > from && boxes[from].right + dx > middle ? -step : i < from && boxes[from].left + dx < middle ? step : 0;
+        if (i !== from && shift) to += shift < 0 ? 1 : -1;
+        el.style.transform = shift ? `translateX(${shift}px)` : "";
+      });
     };
-    const onUp = (ev: PointerEvent) => {
+    const onUp = (ev: Event) => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
-      setDrag(null);
+      window.removeEventListener("keydown", onKey, true);
+      strip.classList.remove("sorting");
+      all[from].classList.remove("dragging");
+      for (const el of all) el.style.transform = "";
       if (to < 0) return;
       // The click that ends a drag must not also select the tab under the pointer.
       const swallow = (c: Event) => c.stopPropagation();
       window.addEventListener("click", swallow, { capture: true, once: true });
       setTimeout(() => window.removeEventListener("click", swallow, true));
-      if (ev.type === "pointerup") movePage(from, (to > from ? to - 1 : to) - from);
+      if (ev.type === "pointerup") movePage(from, to - from);
     };
+    const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") onUp(ev); };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
+    window.addEventListener("keydown", onKey, true);
   };
 
   document.title = t("editor.dashhub_editor");
@@ -475,7 +489,7 @@ export function Editor() {
         <nav class="pagetabs" ref={tabs} aria-label={t("editor.pages")} onScroll={fade} onWheel={(e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }}>
           {d.pages.map((p, i) => (
             <button type="button" key={p.id} aria-current={i === pageIndex.value ? "page" : undefined}
-              class={`pagetab${i === pageIndex.value ? " on" : ""}${drag?.from === i ? " dragging" : ""}${drag?.to === i ? " drop" : ""}${drag?.to === d.pages.length && i === d.pages.length - 1 ? " drop-end" : ""}`}
+              class={`pagetab${i === pageIndex.value ? " on" : ""}`}
               onPointerDown={(e) => grab(e, i)} onClick={() => { pageIndex.value = i; selected.value = null; }}>
               <Icon name={p.icon} size={16} /><span>{p.name}</span>
             </button>

@@ -70,16 +70,21 @@
   color: var(--on-accent);
 }
 
-.pagetab.dragging {
-  opacity: 0.5;
+.pagetabs.sorting .pagetab {
+  transition: transform 160ms var(--ease);
 }
 
-.pagetab.drop {
-  box-shadow: inset 3px 0 0 var(--accent-hi);
+.pagetabs.sorting .pagetab.dragging {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  cursor: grabbing;
+  transition: none;
 }
 
-.pagetab.drop-end {
-  box-shadow: inset -3px 0 0 var(--accent-hi);
+.pagetab.dragging:not(.on) {
+  background: var(--raise);
+  color: var(--text);
 }
 
 .pagetab.add {
