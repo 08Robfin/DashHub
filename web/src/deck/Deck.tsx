@@ -1,3 +1,4 @@
+import { signal } from "@preact/signals";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
@@ -8,6 +9,7 @@ import { resolve, test, testAll } from "../core/logic";
 import { openNotification, TEXT_SIZES, widgetFor } from "../core/registry";
 import { Approval } from "../widgets/Approval";
 import { LinkLayer } from "./Link";
+import { STACK_COLS, stack } from "./stack";
 import { activeProfile, eligible, follow, hidesNav, pick } from "../core/profiles";
 import {
   access, ambient, banner, ink, pinnedPages, closeSheet, effectiveProfile, enabledPlugins, openProfile, openSheet, profileChoice, say, shownPages, deck, editing, goToPage, online, pageIndex, sheet, state, toast,
@@ -28,6 +30,11 @@ function useFullscreen() {
 }
 
 type Box = { x: number; y: number; w: number; h: number };
+
+// A phone held upright: the pages stack into a few columns and scroll, and the rail lies along the bottom.
+const upright = matchMedia("(max-width: 499px) and (orientation: portrait)");
+const phone = signal(upright.matches);
+upright.addEventListener("change", () => (phone.value = upright.matches));
 
 const INTRO_MS = 1500;
 const RELEASE_MS = 180;
@@ -94,8 +101,9 @@ export function Tile({ w, box }: { w: Widget; box?: Box }) {
 }
 
 export function PageGrid({ page, live = true }: { page: Page; live?: boolean }) {
-  const boxes = arrange(page.widgets, isShown);
-  const key = page.widgets.map((w) => { const b = boxes.get(w.id)!; return `${w.id}:${b.x},${b.y},${b.w},${b.h}`; }).join("|");
+  const stacked = phone.value && !editing.value;
+  const boxes = stacked ? stack(page.widgets.filter(isShown)) : arrange(page.widgets, isShown);
+  const key = (stacked ? "s" : "") + page.widgets.map((w) => { const b = boxes.get(w.id) ?? w; return `${w.id}:${b.x},${b.y},${b.w},${b.h}`; }).join("|");
   const grid = useRef<HTMLDivElement>(null);
   const sizes = useRef(new Map<string, [number, number, number, number]>());
   useLayoutEffect(() => {
@@ -115,7 +123,7 @@ export function PageGrid({ page, live = true }: { page: Page; live?: boolean }) 
     sizes.current = next;
   }, [key, live]);
   return (
-    <div class="grid" ref={grid} style={{ "--cols": page.cols * 2, "--rows": page.rows * 2 }}>
+    <div class={`grid${stacked ? " stack" : ""}`} ref={grid} style={{ "--cols": stacked ? STACK_COLS : page.cols * 2, "--rows": page.rows * 2 }}>
       {page.widgets.map((w) => <Tile key={w.id} w={w} box={boxes.get(w.id)} />)}
     </div>
   );
@@ -394,7 +402,7 @@ export function Deck() {
   };
 
   return (
-    <div class={`deck deck-enter${immersive ? " immersive" : ""}`} style={{ "--slide": `${slideMs}ms` }}>
+    <div class={`deck deck-enter${immersive ? " immersive" : ""}${phone.value ? " phone" : ""}`} style={{ "--slide": `${slideMs}ms` }}>
       {immersive && (
         <button type="button" class="nav-show" data-noswipe aria-label={t("hub.show_navigation")} title={t("hub.show_navigation")}
           onClick={() => setNavFor(profile!.id)}>

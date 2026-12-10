@@ -234,6 +234,57 @@ button {
   display: none;
 }
 
+/* A phone held upright: the rail lies along the bottom, and each page stacks into four buttons across and scrolls. */
+.deck.phone {
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+
+.deck.phone > .rail {
+  grid-row: 2;
+  flex-direction: row;
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+  overflow: auto hidden;
+}
+
+.deck.phone > .rail > * {
+  margin-top: 0;
+}
+
+.deck.phone > .rail > :is(.rail-fs, .rail-editor, .rail-view, .rail-off, .rail-immersive) {
+  margin-left: auto;
+}
+
+.deck.phone > .rail > :is(.rail-fs, .rail-editor, .rail-view, .rail-off, .rail-immersive) ~ :is(.rail-fs, .rail-editor, .rail-view, .rail-off, .rail-immersive) {
+  margin-left: 0;
+}
+
+.deck.phone .rail-view {
+  right: 0;
+  bottom: auto;
+  box-shadow: 12px 0 0 var(--shell);
+}
+
+.deck.phone .pages {
+  touch-action: pan-y;
+}
+
+.deck.phone .page {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.grid.stack {
+  height: auto;
+  grid-template-rows: none;
+  /* Square half-buttons: the width left by the page's padding and the gaps, over the columns. */
+  grid-auto-rows: calc((100vw - 24px - (var(--cols) - 1) * 8px) / var(--cols));
+}
+
+.grid.stack > .tile.gone {
+  display: none;
+}
+
 .nav-show {
   position: absolute;
   top: 6px;
