@@ -377,5 +377,10 @@
   "editor.moved_to_page": "Déplacé vers {page}",
   "editor.search_an_action": "Chercher une action",
   "editor.no_action_found": "Aucune action ne correspond à cette recherche.",
-  "editor.keys_win_hint": "Windows garde pour lui les raccourcis avec la touche Windows. Enregistre les autres touches, puis active Win ici."
+  "editor.keys_win_hint": "Windows garde pour lui les raccourcis avec la touche Windows, ils ne peuvent donc pas être enregistrés au clavier. Ajoute leurs touches depuis la liste.",
+  "editor.add_a_key": "Ajouter une touche",
+  "editor.no_key_yet": "Aucune touche",
+  "editor.record_the_shortcut": "Enregistrer le raccourci au clavier",
+  "editor.keys_modifiers": "Touches de combinaison",
+  "editor.keys_others": "Touches"
 }

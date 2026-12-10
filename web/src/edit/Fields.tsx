@@ -424,41 +424,52 @@ const KEY_NAMES: Record<string, string> = {
   MediaTrackNext: "medianext", MediaTrackPrevious: "mediaprev", MediaPlayPause: "mediaplay", MediaStop: "mediastop",
 };
 
-const MODIFIERS = ["ctrl", "shift", "alt", "win", "cmd"];
+const MODIFIERS = ["win", "cmd", "ctrl", "alt", "shift"];
+const OTHER_KEYS = [
+  ..."abcdefghijklmnopqrstuvwxyz0123456789",
+  ...Array.from({ length: 12 }, (_, i) => `f${i + 1}`),
+  "enter", "esc", "space", "tab", "backspace", "delete", "insert", "home", "end", "pageup", "pagedown", "up", "down", "left", "right", "printscreen", "capslock",
+  ...Array.from({ length: 10 }, (_, i) => `numpad${i}`),
+  "volumeup", "volumedown", "volumemute", "mediaplay", "medianext", "mediaprev", "mediastop",
+];
+// Modifier keys first, in the order shortcuts are usually written, so the order they were added in never matters.
+const arrange = (keys: string[]) => [...new Set([...MODIFIERS.filter((m) => keys.includes(m)), ...keys.filter((k) => !MODIFIERS.includes(k))])].join("+");
 
 function KeysField({ id, value, set }: { id: string; value: string; set: (v: string) => void }) {
   const [listening, setListening] = useState(false);
+  const mac = /Mac/.test(navigator.platform);
   useEffect(() => {
     if (!listening) return;
     const onKey = (e: KeyboardEvent) => {
       e.preventDefault();
       e.stopPropagation();
       if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return; 
-      const mods = [e.ctrlKey && "ctrl", e.shiftKey && "shift", e.altKey && "alt", e.metaKey && "win"].filter(Boolean);
+      const mods = [e.ctrlKey && "ctrl", e.shiftKey && "shift", e.altKey && "alt", e.metaKey && (mac ? "cmd" : "win")].filter(Boolean) as string[];
       const code = e.code.startsWith("Numpad") && /\d$/.test(e.code) ? `numpad${e.code.slice(-1)}` : "";
-      set([...mods, code || KEY_NAMES[e.key] || e.key.toLowerCase()].join("+"));
+      set(arrange([...mods, code || KEY_NAMES[e.key] || e.key.toLowerCase()]));
       setListening(false);
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [listening]);
-  const keys = value.split("+").filter(Boolean);
-  const mac = /Mac/.test(navigator.platform);
-  const system = mac ? "cmd" : "win";
-  const toggle = (mod: string) => set((keys.includes(mod) ? keys.filter((k) => k !== mod) : [...MODIFIERS.filter((m) => m === mod || keys.includes(m)), ...keys.filter((k) => !MODIFIERS.includes(k))]).join("+"));
+  const keys = value.split("+").map((k) => k.trim().toLowerCase()).filter(Boolean);
+  const option = (key: string, group: string) => ({ value: key, label: key, group });
+  const options = [
+    ...MODIFIERS.filter((m) => m !== (mac ? "win" : "cmd")).map((m) => option(m, t("editor.keys_modifiers"))),
+    ...OTHER_KEYS.map((k) => option(k, t("editor.keys_others"))),
+  ].filter((o) => !keys.includes(o.value));
   return (
     <>
-      <button type="button" class={`keys${listening ? " listening" : ""}`} onClick={() => setListening(!listening)}>
+      <div class={`keys${listening ? " listening" : ""}`}>
         {listening ? <span class="keys-wait">{t("editor.press_the_shortcut")}</span>
-          : keys.length ? keys.map((k) => <kbd key={k}>{k}</kbd>) : <span class="keys-wait">{t("editor.click_to_record_a_shortcut")}</span>}
-      </button>
-      <input id={id} class="quiet" value={value} placeholder={t("editor.or_type_it_for_example_ctrl")} aria-label={t("editor.keyboard_shortcut")}
-        onInput={(e) => set(e.currentTarget.value)} />
-      <span class="chips">
-        {["ctrl", "shift", "alt", system].map((mod) => (
-          <button type="button" key={mod} class={`chip${keys.includes(mod) ? " on" : ""}`} aria-pressed={keys.includes(mod)} onClick={() => toggle(mod)}>{mod}</button>
-        ))}
-      </span>
+          : keys.length ? keys.map((k) => (
+            <button type="button" key={k} class="keycap" aria-label={t("editor.remove_name", { name: k })} title={t("editor.remove_name", { name: k })}
+              onClick={() => set(arrange(keys.filter((x) => x !== k)))}>{k}<Icon name="x" size={12} /></button>
+          )) : <span class="keys-wait">{t("editor.no_key_yet")}</span>}
+        <button type="button" class={`mini keys-record${listening ? " on" : ""}`} aria-pressed={listening} aria-label={t("editor.record_the_shortcut")} title={t("editor.record_the_shortcut")}
+          onClick={() => setListening(!listening)}><Icon name="keyboard" size={16} /></button>
+      </div>
+      <Select id={id} value="" adder search custom options={options} placeholder={t("editor.add_a_key")} onChange={(key) => key.trim() && set(arrange([...keys, key.trim().toLowerCase()]))} />
       {!mac && <span class="hint">{t("editor.keys_win_hint")}</span>}
     </>
   );

@@ -377,5 +377,10 @@
   "editor.moved_to_page": "Moved to {page}",
   "editor.search_an_action": "Search for an action",
   "editor.no_action_found": "No action matches this search.",
-  "editor.keys_win_hint": "Windows keeps shortcuts with the Windows key for itself. Record the other keys, then turn Win on here."
+  "editor.keys_win_hint": "Windows keeps shortcuts with the Windows key for itself, so they cannot be recorded. Add their keys from the list.",
+  "editor.add_a_key": "Add a key",
+  "editor.no_key_yet": "No key yet",
+  "editor.record_the_shortcut": "Record the shortcut on the keyboard",
+  "editor.keys_modifiers": "Modifier keys",
+  "editor.keys_others": "Keys"
 }

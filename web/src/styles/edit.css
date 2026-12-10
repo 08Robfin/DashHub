@@ -1038,6 +1038,31 @@ a.chip {
   color: var(--placeholder);
 }
 
+.keycap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px 3px 9px;
+  border-radius: 7px;
+  background: var(--raise);
+  font: 500 13px/1.5 inherit;
+  font-family: inherit;
+  text-transform: capitalize;
+  transition: background 140ms var(--ease);
+}
+
+.keycap:hover {
+  background: var(--line);
+}
+
+.keycap .icon {
+  color: var(--text-2);
+}
+
+.keys-record {
+  margin-left: auto;
+}
+
 kbd {
   padding: 3px 9px;
   border-radius: 7px;
