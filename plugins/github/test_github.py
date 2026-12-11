@@ -1,0 +1,289 @@
+import asyncio
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import stat
+import sys
+import tempfile
+import time
+from datetime import date
+from pathlib import Path
+
+import aiohttp
+from aiohttp import web
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[1] / "server"))
+os.environ["DASHHUB_DATA"] = tempfile.mkdtemp()
+spec = importlib.util.spec_from_file_location("github_plugin", HERE / "plugin.py")
+gh = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gh)
+
+TOKEN = "github_pat_SECRET0123456789abcdefABCDEF"
+CLI_TOKEN = "gho_CLISECRET0123456789abcdef"
+NEW_CLI_TOKEN = "gho_NEWCLISECRET0123456789abcd"
+SECRETS = (TOKEN, CLI_TOKEN, NEW_CLI_TOKEN)
+
+
+def pull(number, title, repo="me/app", **extra):
+    return {"number": number, "title": title, "url": f"https://127.0.0.1/{repo}/pull/{number}", "isDraft": False,
+            "updatedAt": "2026-12-11T10:00:00Z", "repository": {"nameWithOwner": repo}, **extra}
+
+
+class FakeGitHub:
+    def __init__(self):
+        self.valid = {TOKEN, CLI_TOKEN, NEW_CLI_TOKEN}
+        self.calls, self.notes, self.limit, self.low = [], 3, False, False
+        self.ci = {1: "SUCCESS", 2: "PENDING"}
+        self.reviews = [pull(7, "Fix the parser", "team/lib", author={"login": "ana"})]
+        self.stars = {"me/app": 120, "team/lib": 40}
+        self.modified = "Wed, 09 Dec 2026 10:00:00 GMT"
+
+    def auth(self, req):
+        self.calls.append((req.method, req.path, req.headers.get("Authorization"), req.headers.get("If-Modified-Since")))
+        return req.headers.get("Authorization", "")[7:] in self.valid
+
+    def headers(self):
+        return {"X-RateLimit-Remaining": "2" if self.low else "4999", "X-RateLimit-Reset": str(int(time.time()) + 600)}
+
+    async def graphql(self, req):
+        if not self.auth(req):
+            return web.json_response({"message": "Bad credentials"}, status=401)
+        if self.limit:
+            return web.json_response({"message": "rate"}, status=403, headers={"Retry-After": "120", "X-RateLimit-Remaining": "0"})
+        query = (await req.json())["query"]
+        assert "review-requested:@me" in query and "statusCheckRollup" in query and "reviewDecision" in query
+        mine = [
+            {**pull(1, "Add the GitHub widget"), "reviewDecision": "APPROVED",
+             "commits": {"nodes": [{"commit": {"statusCheckRollup": {"state": self.ci[1]}}}]}},
+            {**pull(2, "Draft: night mode", isDraft=True), "reviewDecision": "CHANGES_REQUESTED",
+             "commits": {"nodes": [{"commit": {"statusCheckRollup": {"state": self.ci[2]}}}]}},
+            {**pull(3, "Docs", url="https://evil.example/me/app/pull/3"), "reviewDecision": None,
+             "commits": {"nodes": [{"commit": {"statusCheckRollup": None}}]}},
+        ]
+        return web.json_response({"data": {
+            "viewer": {"pullRequests": {"totalCount": 3, "nodes": mine}},
+            "search": {"issueCount": len(self.reviews), "nodes": self.reviews + [{}]},
+        }}, headers=self.headers())
+
+    async def notifications(self, req):
+        if not self.auth(req):
+            return web.json_response({"message": "Bad credentials"}, status=401)
+        assert req.query.get("per_page") == "50"
+        if req.headers.get("If-Modified-Since") == self.modified:
+            return web.Response(status=304, headers=self.headers())
+        return web.json_response([{"id": str(i)} for i in range(self.notes)], headers={**self.headers(), "Last-Modified": self.modified})
+
+    async def repo(self, req):
+        self.auth(req)
+        name = f"{req.match_info['owner']}/{req.match_info['name']}"
+        if name not in self.stars:
+            return web.json_response({"message": "Not Found"}, status=404)
+        return web.json_response({"full_name": name, "stargazers_count": self.stars[name]})
+
+
+class Host:
+    def __init__(self, http):
+        self.state, self.data, self.http, self.plugins, self.banners = {}, Path(os.environ["DASHHUB_DATA"]), http, {}, []
+
+    def set_state(self, key, value):
+        self.state[key] = value
+
+    def kick(self, *_):
+        pass
+
+    def notify(self, app, title, body, sticky, **kw):
+        self.banners.append({"app": app, "title": title, "body": body, **kw})
+
+
+def script(text):
+    path = Path(tempfile.mkdtemp()) / "gh"
+    path.write_text("#!/bin/sh\n" + text + "\n")
+    path.chmod(path.stat().st_mode | stat.S_IEXEC)
+    return str(path)
+
+
+async def main():
+    fake = FakeGitHub()
+    app = web.Application()
+    app.router.add_post("/graphql", fake.graphql)
+    app.router.add_get("/notifications", fake.notifications)
+    app.router.add_get("/repos/{owner}/{name}", fake.repo)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "127.0.0.1", 0)
+    await site.start()
+    base = f"http://127.0.0.1:{site._server.sockets[0].getsockname()[1]}"
+    session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8))
+    host = Host(session)
+    opened = []
+    gh.open_url = opened.append
+
+    async def tick(plugin):
+        plugin.due = 0
+        s = await plugin.poll()
+        if s is not None:
+            host.set_state("github", s)
+        return host.state.get("github")
+
+    # helpers
+    assert gh.api_base("http://example.com") is None and gh.api_base("https://user:pw@ghe.local/api/v3") is None
+    assert gh.api_base("") == gh.API and gh.api_base(base) == base
+    assert gh.graphql_url("https://ghe.local/api/v3") == "https://ghe.local/api/graphql"
+    assert gh.graphql_url(gh.API) == "https://api.github.com/graphql" and gh.web_host(gh.API) == "github.com"
+    assert gh.repo_name("https://github.com/me/app.git") == "me/app" and gh.repo_name("me/../x") is None and gh.repo_name("a b/c") is None
+
+    # no CLI, no token: an actionable status, nothing sent
+    gh.gh_path = lambda: None
+    plugin = gh.GitHub(host, HERE)
+    plugin.config = {"api": base, "notify": True, "every": 30}
+    await plugin.start()
+    assert plugin.interval == gh.MIN_INTERVAL
+    s = await tick(plugin)
+    assert not s["connected"] and "gh auth login" in plugin.status() and not fake.calls
+
+    # the GitHub CLI, signed out, then too slow
+    gh.gh_path = lambda: script("echo 'no oauth token' >&2; exit 1")
+    await plugin.configure()
+    await tick(plugin)
+    assert plugin.problem == "gh_signed_out" and "isn't signed in" in plugin.status()
+    gh.GH_TIMEOUT, gh.gh_path = 0.3, lambda: script("sleep 5")
+    await plugin.configure()
+    await tick(plugin)
+    assert plugin.problem == "gh_timeout"
+    gh.GH_TIMEOUT = 10
+
+    # the CLI's token, read once
+    gh.gh_path = lambda: script(f"[ \"$1 $2\" = 'auth token' ] && [ \"$3 $4\" = '--hostname 127.0.0.1' ] && echo {CLI_TOKEN}")
+    await plugin.configure()
+    s = await tick(plugin)
+    assert plugin.status() is None, plugin.status()
+    assert s["connected"] and s["mine"] == 3 and s["failing"] == 0 and s["to_review"] == 1 and s["unread"] == 3 and not s["unread_more"]
+    a, b, c = s["prs"]
+    assert a == {"id": "me/app#1", "title": "Add the GitHub widget", "repo": "me/app", "number": 1, "url": "https://127.0.0.1/me/app/pull/1",
+                 "draft": False, "updated": 1796983200, "review": "approved", "ci": "success"}, a
+    assert b["draft"] and b["review"] == "changes" and b["ci"] == "pending"
+    assert c["url"] == "" and c["review"] == "none" and c["ci"] == "none"  # a link to another host is never kept
+    assert s["review_requests"] == [{"id": "team/lib#7", "title": "Fix the parser", "repo": "team/lib", "number": 7,
+                                     "url": "https://127.0.0.1/team/lib/pull/7", "draft": False, "updated": 1796983200, "author": "ana"}]
+    assert all(call[2] == f"Bearer {CLI_TOKEN}" for call in fake.calls)
+    assert not host.banners  # what is there at start gets no banner
+
+    # nothing changed: the notifications come from GitHub's cache
+    s = await tick(plugin)
+    assert fake.calls[-1][1] == "/notifications" and fake.calls[-1][3] == fake.modified and s["unread"] == 3
+
+    # CI turns red, a new review request: one banner each
+    fake.ci[1] = "FAILURE"
+    fake.reviews.append(pull(9, "Bump deps", "team/lib", author={"login": "bob"}))
+    s = await tick(plugin)
+    assert s["failing"] == 1 and s["to_review"] == 2
+    assert [(n["title"], n["body"], n["kind"]) for n in host.banners] == [
+        ("CI failed", "Add the GitHub widget · me/app #1", "error"), ("Review requested", "Bump deps · team/lib #9", "attention")]
+    assert host.banners[0]["actions"] == [{"do": "github.open_pr", "id": "me/app#1"}]
+    await tick(plugin)
+    assert len(host.banners) == 2  # still failing: no second banner
+    fake.ci[1] = "SUCCESS"
+    await tick(plugin)
+    fake.ci[1] = "ERROR"
+    plugin.config["notify"] = False
+    s = await tick(plugin)
+    assert s["failing"] == 1 and len(host.banners) == 2
+    plugin.config["notify"] = True
+
+    # tap on a row opens the pull request on the PC, through the hidden action only
+    await plugin.open_pr(id="team/lib#9")
+    assert opened == ["https://127.0.0.1/team/lib/pull/9"]
+    for bad in ("me/app#3", "https://evil.example", ""):
+        try:
+            await plugin.open_pr(id=bad)
+            raise AssertionError("opened " + bad)
+        except ValueError:
+            pass
+    meta = plugin.declared("action")["open_pr"][0]
+    assert meta["hidden"] and gh.GitHub.widgets[0]["may"] == ["github.open_pr"]
+
+    # view-only screens get no links
+    seen = plugin.redact("github", s)
+    assert all(p["url"] == "" for p in seen["prs"] + seen["review_requests"]) and s["prs"][0]["url"]
+
+    # rate limits: GitHub's wait is respected, nothing is asked meanwhile
+    fake.limit = True
+    count = len(fake.calls)
+    assert await tick(plugin) == s
+    assert plugin.problem == "rate" and "slow down" in plugin.status() and plugin.due - time.monotonic() > 100
+    assert await plugin.poll() is None and len(fake.calls) == count + 1
+    fake.limit = False
+    fake.low = True
+    await tick(plugin)
+    assert plugin.problem is None and plugin.due - time.monotonic() > 500  # 2 requests left: waits for the reset
+    fake.low = False
+
+    # offline
+    plugin.config["api"] = "http://127.0.0.1:9"
+    await tick(plugin)
+    assert plugin.problem == "offline" and "internet" in plugin.status()
+    plugin.config["api"] = "http://ghe.example.com/api/v3"
+    await plugin.configure()
+    await tick(plugin)
+    assert plugin.problem == "address"
+    plugin.config["api"] = base
+
+    # the CLI's token is refused: it is never sent again, a new one from gh auth login is picked up
+    await plugin.configure()
+    await tick(plugin)
+    fake.valid.discard(CLI_TOKEN)
+    s = await tick(plugin)
+    assert not s["connected"] and s["prs"] == [] and plugin.problem == "refused" and "gh auth login" in plugin.status()
+    count = len(fake.calls)
+    plugin.gh_due = 0
+    await tick(plugin)
+    assert len(fake.calls) == count and plugin.problem == "refused"
+    gh.gh_path = lambda: script(f"echo {NEW_CLI_TOKEN}")
+    plugin.gh_due = 0
+    s = await tick(plugin)
+    assert s["connected"] and fake.calls[-1][2] == f"Bearer {NEW_CLI_TOKEN}"
+
+    # a personal access token wins over the CLI
+    gh.gh_path = lambda: script("exit 1")
+    plugin.config["token"] = "not a token"
+    await plugin.configure()
+    await tick(plugin)
+    assert plugin.problem == "bad_token"
+    plugin.config["token"] = TOKEN
+    await plugin.configure()
+    s = await tick(plugin)
+    assert s["connected"] and fake.calls[-1][2] == f"Bearer {TOKEN}"
+
+    # stars, with the change since yesterday from storage
+    yesterday = date.fromordinal(date.today().toordinal() - 1).isoformat()
+    await plugin.storage.set("stars", {"me/app": {yesterday: 100, "2020-01-01": 1}})
+    plugin.config["stars"] = ["https://github.com/me/app", "me/app", "nobody/here", "bad repo"]
+    await plugin.configure()
+    s = await tick(plugin)
+    assert s["stars"] == [{"repo": "me/app", "stars": 120, "today": 20, "error": None},
+                          {"repo": "nobody/here", "stars": None, "today": None, "error": "missing"}], s["stars"]
+    history = await plugin.storage.get("stars")
+    assert history == {"me/app": {yesterday: 100, date.today().isoformat(): 120}}
+    count = len([c for c in fake.calls if c[1].startswith("/repos/")])
+    await tick(plugin)
+    assert len([c for c in fake.calls if c[1].startswith("/repos/")]) == count  # every 20 minutes only
+
+    # presets and state paths the core widgets can use
+    texts = {p["widget"].get("text") for p in gh.GitHub.presets}
+    assert {"{github.failing}", "{github.to_review}", "{github.unread}"} <= texts
+
+    await plugin.stop()
+    assert not any(secret in json.dumps(host.state) + json.dumps(host.banners) for secret in SECRETS)
+    await session.close()
+    await runner.cleanup()
+
+
+out = io.StringIO()
+with contextlib.redirect_stdout(out):
+    asyncio.run(main())
+assert not any(secret in out.getvalue() for secret in SECRETS), "a secret reached stdout"
+sys.stdout.write(out.getvalue())
+print("github: ok")

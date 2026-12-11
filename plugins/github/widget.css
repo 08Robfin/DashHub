@@ -1,0 +1,314 @@
+/* One hue on the Hub: a failing check or a review waiting for the owner is --accent-hi, everything else stays neutral. */
+
+.github {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 14px 4px;
+}
+
+.github-top {
+  display: flex;
+  justify-content: flex-end;
+  padding-bottom: 2px;
+}
+
+.github-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.github-sheet .github-body {
+  min-height: 300px;
+}
+
+.github-sheet-counts .github-counts {
+  justify-content: flex-start;
+  margin-bottom: 8px;
+}
+
+.github-list {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+
+.github-section ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.github-head {
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 0 0;
+  padding: 4px 0;
+  color: var(--text-2);
+  font-size: calc(13px * var(--ts, 1));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.github-none {
+  margin: 2px 0 8px;
+  color: var(--text-2);
+  font-size: calc(13px * var(--ts, 1));
+}
+
+.github-row {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease);
+}
+
+.github-row > svg {
+  justify-self: center;
+  color: var(--accent-hi);
+}
+
+.github-section li:last-child .github-row {
+  border-bottom: 0;
+}
+
+.github-row:disabled {
+  cursor: default;
+}
+
+.github-row:not(:disabled):active {
+  background: var(--raise);
+}
+
+/* CI mark: hollow while running, filled when done, --accent-hi only when it failed */
+.github-dot {
+  justify-self: center;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+}
+
+.github-dot.github-success {
+  border-color: var(--text-2);
+  background: var(--text-2);
+}
+
+.github-dot.github-pending {
+  border-color: var(--text-2);
+}
+
+.github-dot.github-failure {
+  border-color: var(--accent-hi);
+  background: var(--accent-hi);
+}
+
+.github-title,
+.github-where,
+.github-badge {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.github-title {
+  font-size: calc(14px * var(--ts, 1));
+}
+
+.github-where {
+  grid-column: 2 / -1;
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts, 1));
+  font-variant-numeric: tabular-nums;
+}
+
+.github-badge {
+  max-width: 140px;
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts, 1));
+}
+
+.github-badge.github-changes {
+  color: var(--accent-hi);
+}
+
+.github-counts {
+  display: flex;
+  justify-content: center;
+  gap: 4px 14px;
+}
+
+.github-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-2);
+}
+
+.github-count b {
+  color: var(--text);
+  font-size: calc(15px * var(--ts, 1));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.github-count.lit,
+.github-count.lit b {
+  color: var(--accent-hi);
+}
+
+/* Compact tile: the counts are the figure, icon above each number */
+.github-compact {
+  gap: 6px;
+}
+
+.github-compact > svg {
+  color: var(--text-2);
+}
+
+.github-compact .github-counts {
+  width: 100%;
+  gap: 0 10px;
+}
+
+.github-compact .github-count {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.github-compact .github-count b {
+  font-size: calc(clamp(16px, min(28cqh, 18cqw), 40px) * var(--ts, 1));
+  line-height: 1;
+}
+
+.github-stars {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 6px 14px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+
+.github-star {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  border-bottom: 1px solid var(--line);
+}
+
+.github-star:last-child {
+  border-bottom: 0;
+}
+
+.github-star-repo {
+  overflow: hidden;
+  color: var(--text);
+  font-size: calc(14px * var(--ts, 1));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.github-star-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-2);
+}
+
+.github-star-count b {
+  color: var(--text);
+  font-size: calc(15px * var(--ts, 1));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.github-star-delta,
+.github-star-note {
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts, 1));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.github-star-note {
+  grid-column: 2 / -1;
+}
+
+.github-star-delta.up {
+  color: var(--accent-hi);
+}
+
+@container (max-width: 300px) {
+  .github-where,
+  .github-star-delta {
+    display: none;
+  }
+
+  .github-badge {
+    max-width: 72px;
+  }
+}
+
+@container (max-width: 150px) {
+  .github,
+  .github-stars {
+    padding: 6px 10px;
+  }
+
+  .github-badge,
+  .github-top {
+    display: none;
+  }
+
+  .github-compact .github-counts {
+    gap: 0 6px;
+  }
+}
+
+@container (max-height: 200px) {
+  .github-top {
+    display: none;
+  }
+}
+
+/* Half-button tile: one line of counts, no icon on top */
+@container (max-height: 74px) {
+  .github-compact > svg {
+    display: none;
+  }
+
+  .github-compact .github-count {
+    flex-direction: row;
+    gap: 4px;
+  }
+
+  .github-compact .github-count b {
+    font-size: calc(18px * var(--ts, 1));
+  }
+
+  .github-star {
+    min-height: 30px;
+  }
+}
