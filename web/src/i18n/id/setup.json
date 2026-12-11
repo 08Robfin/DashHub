@@ -8,16 +8,7 @@
   "setup.configure_apps": "Hubungkan aplikasi Anda",
   "setup.configure_intro": "Atur aplikasi yang dipilih sekarang, atau lewati dan hubungkan nanti di Ekstensi.",
   "setup.sign_in_spotify": "Masuk ke Spotify",
-  "setup.deck_intro": "Pilih cara DashHub dimulai di layar Anda.",
-  "setup.ready_profiles": "Profil siap pakai",
-  "setup.ready_profiles_hint": "Empat profil dengan halaman yang disesuaikan dengan aplikasi Anda.",
   "setup.blank_page": "Mulai dari nol",
-  "setup.blank_hint": "Satu halaman kosong, siap diedit.",
-  "setup.opening_profile": "Profil yang dibuka pertama",
-  "setup.profile_general": "Game dan kontrol audio",
-  "setup.profile_dev": "Fokus dan pemantauan PC",
-  "setup.profile_stream": "Alat siaran dan hitung mundur",
-  "setup.profile_record": "Stopwatch dan tangkapan",
   "setup.open_dashboard": "Buka halaman Anda",
   "setup.this_pcs_address": "Alamat PC ini",
   "setup.cast_device_address": "Alamat perangkat Cast",
@@ -128,7 +119,6 @@
   "setup.check_again": "Periksa lagi",
   "setup.your_deck": "Halaman Anda",
   "setup.keep_my_pages": "Pertahankan halaman saya",
-  "setup.preview": "Pratinjau",
   "setup.your_current_pages_are_kept_in": "Halaman ini menggantikan halaman Anda saat Anda melanjutkan. DashHub menyimpan salinan halaman lama di deck.backup.json.",
   "setup.the_deck_you_pick_shows_here": "Halaman yang Anda pilih muncul di sini setelah Anda melanjutkan.",
   "setup.cast_screens": "Layar Cast",
@@ -256,7 +246,5 @@
   "setup.mac_media": "Apple Music / Spotify (desktop)",
   "setup.mac_login": "Item login dan aktivitas latar belakang",
   "setup.mac_login_hint": "Jika Anda mengaktifkan mulai saat masuk di DashHub, pastikan macOS mengizinkan DashHub berjalan di latar belakang. Menutup jendela tidak sama dengan keluar dari aplikasi.",
-  "setup.use_a_browser_instead": "Gunakan browser saja",
-  "setup.page_template_choose": "Pilih",
-  "setup.page_template_selected": "Dipilih"
+  "setup.use_a_browser_instead": "Gunakan browser saja"
 }

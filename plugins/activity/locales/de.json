@@ -1,11 +1,6 @@
 {
   "activity.name": "Aktivität",
   "activity.description": "Sieh, wofür du deine Zeit am Computer verwendest. Die Erfassung bleibt auf diesem PC und startet erst, wenn du sie einschaltest.",
-  "activity.profile_general": "Allgemeine Aktivität",
-  "activity.profile_developer": "Entwicklung im Blick",
-  "activity.profile_gaming": "Gaming im Blick",
-  "activity.profiles": "Startprofile für Aktivität",
-  "activity.profile_help": "Füge ein fertiges Aktivitätsprofil hinzu, ohne deine Seiten zu ändern.",
   "activity.screen": "Bildschirmzeit",
   "activity.categories": "Aufteilung der Aktivität",
   "activity.applications": "Top-Apps",

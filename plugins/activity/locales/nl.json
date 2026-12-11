@@ -1,11 +1,6 @@
 {
   "activity.name": "Activiteit",
   "activity.description": "Zie waar je computertijd naartoe gaat. Het bijhouden blijft op deze pc en begint pas als je het aanzet.",
-  "activity.profile_general": "Algemene activiteit",
-  "activity.profile_developer": "Inzicht in ontwikkelen",
-  "activity.profile_gaming": "Inzicht in gamen",
-  "activity.profiles": "Startprofielen voor Activiteit",
-  "activity.profile_help": "Voeg een kant-en-klaar Activiteit-profiel toe zonder je pagina's te wijzigen.",
   "activity.screen": "Schermtijd",
   "activity.categories": "Verdeling van activiteit",
   "activity.applications": "Meestgebruikte apps",

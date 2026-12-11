@@ -1,11 +1,6 @@
 {
   "activity.name": "Aktywność",
   "activity.description": "Zobacz, na co idzie twój czas przy komputerze. Śledzenie zostaje na tym komputerze i zaczyna się dopiero po włączeniu.",
-  "activity.profile_general": "Ogólna aktywność",
-  "activity.profile_developer": "Statystyki programowania",
-  "activity.profile_gaming": "Statystyki gier",
-  "activity.profiles": "Startowe profile Aktywności",
-  "activity.profile_help": "Dodaj gotowy profil Aktywności bez zmieniania swoich stron.",
   "activity.screen": "Czas przed ekranem",
   "activity.categories": "Podział aktywności",
   "activity.applications": "Najczęstsze aplikacje",

@@ -12,7 +12,7 @@ import { Extensions, QuickSettings } from "./Extensions";
 import { Fields } from "./Fields";
 import { Library } from "./Library";
 import { actionLabels } from "./catalog";
-import { PageTemplates } from "./PageTemplates";
+import { PagesFromCatalogue } from "./Catalogue";
 import { missingFields, WidgetSetup } from "./WidgetSetup";
 import { Profiles } from "./Profiles";
 import { Settings } from "./Settings";
@@ -405,7 +405,7 @@ function PagePanel({ page }: { page: Page }) {
 
 
 export function Editor() {
-  const [pageTemplates, setPageTemplates] = useState(false);
+  const [catalogueOpen, setCatalogueOpen] = useState(false);
   const [panelWidths, setPanelWidths] = useState(readPanelWidths);
   const resizePanel = (side: Side, width: number) => {
     const max = Math.min(800, window.innerWidth < 1180 ? Math.max(0, window.innerWidth - 40) : (window.innerWidth - 280) / 2);
@@ -586,12 +586,9 @@ export function Editor() {
           ))}
         </nav>
         <button type="button" class="pagetab add" aria-label={t("editor.new_page")} title={t("editor.new_page")} onClick={() => addPage()}><Icon name="plus" size={16} /></button>
-        <button type="button" class="pagetab add" aria-label={t("editor.page_templates")} title={t("editor.page_templates")}
-          onClick={() => setPageTemplates(true)}><Icon name="sparkle" size={16} /></button>
-        {pageTemplates && <PageTemplates close={() => setPageTemplates(false)} onPick={(_, page) => {
-          addPage(page);
-          setPageTemplates(false);
-        }} />}
+        <button type="button" class="pagetab add" aria-label={t("editor.catalogue_open")} title={t("editor.catalogue_open")}
+          onClick={() => setCatalogueOpen(true)}><Icon name="sparkle" size={16} /></button>
+        {catalogueOpen && <PagesFromCatalogue onClose={() => setCatalogueOpen(false)} />}
         <button type="button" class="mini" disabled={!steps.value.undo} aria-label={t("editor.undo")} title={t("editor.undo_ctrl_z")} onClick={undo}><Icon name="undo" size={16} /></button>
         <button type="button" class="mini" disabled={!steps.value.redo} aria-label={t("editor.redo")} title={t("editor.redo_ctrl_y")} onClick={redo}><Icon name="redo" size={16} /></button>
         {saving.value === "error"

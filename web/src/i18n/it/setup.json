@@ -8,16 +8,7 @@
   "setup.configure_apps": "Collega le tue app",
   "setup.configure_intro": "Configura ora una delle app selezionate, oppure salta e collegale più tardi in Estensioni.",
   "setup.sign_in_spotify": "Accedi a Spotify",
-  "setup.deck_intro": "Scegli come si avvia DashHub sullo schermo.",
-  "setup.ready_profiles": "Profili pronti all'uso",
-  "setup.ready_profiles_hint": "Quattro profili con pagine adatte alle tue app.",
   "setup.blank_page": "Parti da zero",
-  "setup.blank_hint": "Una pagina vuota, pronta da modificare.",
-  "setup.opening_profile": "Profilo da aprire per primo",
-  "setup.profile_general": "Giochi e controlli audio",
-  "setup.profile_dev": "Concentrazione e monitoraggio del PC",
-  "setup.profile_stream": "Strumenti per la diretta e conto alla rovescia",
-  "setup.profile_record": "Cronometro e catture",
   "setup.open_dashboard": "Apri le tue pagine",
   "setup.this_pcs_address": "Indirizzo di questo PC",
   "setup.cast_device_address": "Indirizzo del dispositivo Cast",
@@ -128,7 +119,6 @@
   "setup.check_again": "Controlla di nuovo",
   "setup.your_deck": "Le tue pagine",
   "setup.keep_my_pages": "Mantieni le mie pagine",
-  "setup.preview": "Anteprima",
   "setup.your_current_pages_are_kept_in": "Queste pagine sostituiscono le tue quando continui. DashHub conserva una copia delle vecchie in deck.backup.json.",
   "setup.the_deck_you_pick_shows_here": "Le pagine che scegli compaiono qui quando continui.",
   "setup.cast_screens": "Schermi Cast",
@@ -256,7 +246,5 @@
   "setup.mac_media": "Apple Music / Spotify (desktop)",
   "setup.mac_login": "Elementi di login e attività in background",
   "setup.mac_login_hint": "Se attivi l'avvio all'accesso in DashHub, controlla che macOS consenta a DashHub di funzionare in background. Chiudere la finestra non equivale a uscire dall'app.",
-  "setup.use_a_browser_instead": "Usa invece un browser",
-  "setup.page_template_choose": "Scegli",
-  "setup.page_template_selected": "Selezionato"
+  "setup.use_a_browser_instead": "Usa invece un browser"
 }

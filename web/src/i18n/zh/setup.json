@@ -8,16 +8,7 @@
   "setup.configure_apps": "连接你的应用",
   "setup.configure_intro": "现在设置任意已选应用，或跳过并稍后在“扩展”中连接。",
   "setup.sign_in_spotify": "登录 Spotify",
-  "setup.deck_intro": "选择 DashHub 在屏幕上的初始内容。",
-  "setup.ready_profiles": "现成的配置文件",
-  "setup.ready_profiles_hint": "四个配置文件，页面已根据你的应用定制。",
   "setup.blank_page": "从零开始",
-  "setup.blank_hint": "一个空白页面，可直接编辑。",
-  "setup.opening_profile": "首先打开的配置文件",
-  "setup.profile_general": "游戏和音频控制",
-  "setup.profile_dev": "专注和电脑监控",
-  "setup.profile_stream": "直播工具和倒计时",
-  "setup.profile_record": "秒表和录制",
   "setup.open_dashboard": "打开你的页面",
   "setup.this_pcs_address": "这台电脑的地址",
   "setup.cast_device_address": "Cast 设备地址",
@@ -128,7 +119,6 @@
   "setup.check_again": "重新检查",
   "setup.your_deck": "你的页面",
   "setup.keep_my_pages": "保留我的页面",
-  "setup.preview": "预览",
   "setup.your_current_pages_are_kept_in": "继续后，这些页面会替换你现有的页面。DashHub 会在 deck.backup.json 中保留旧页面的副本。",
   "setup.the_deck_you_pick_shows_here": "继续后，你选择的页面会显示在这里。",
   "setup.cast_screens": "Cast 屏幕",
@@ -256,7 +246,5 @@
   "setup.mac_media": "Apple Music / Spotify（桌面版）",
   "setup.mac_login": "登录项和后台活动",
   "setup.mac_login_hint": "如果你在 DashHub 中开启了登录时启动，请确认 macOS 允许 DashHub 在后台运行。关闭窗口并不等于退出应用。",
-  "setup.use_a_browser_instead": "改用浏览器",
-  "setup.page_template_choose": "选择",
-  "setup.page_template_selected": "已选择"
+  "setup.use_a_browser_instead": "改用浏览器"
 }

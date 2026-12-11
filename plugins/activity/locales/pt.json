@@ -1,11 +1,6 @@
 {
   "activity.name": "Atividade",
   "activity.description": "Veja para onde vai seu tempo no computador. O registro fica neste PC e só começa quando você o ativa.",
-  "activity.profile_general": "Atividade geral",
-  "activity.profile_developer": "Desenvolvimento",
-  "activity.profile_gaming": "Jogos",
-  "activity.profiles": "Perfis iniciais da Atividade",
-  "activity.profile_help": "Adicione um perfil pronto da Atividade sem alterar suas páginas.",
   "activity.screen": "Tempo de tela",
   "activity.categories": "Distribuição da atividade",
   "activity.applications": "Apps mais usados",

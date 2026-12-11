@@ -1,11 +1,6 @@
 {
   "activity.name": "Etkinlik",
   "activity.description": "Bilgisayarda zamanının nereye gittiğini gör. İzleme bu PC'de kalır ve yalnızca sen açtığında başlar.",
-  "activity.profile_general": "Genel etkinlik",
-  "activity.profile_developer": "Geliştirme analizi",
-  "activity.profile_gaming": "Oyun analizi",
-  "activity.profiles": "Etkinlik başlangıç profilleri",
-  "activity.profile_help": "Sayfalarını değiştirmeden kullanıma hazır bir Etkinlik profili ekle.",
   "activity.screen": "Ekran süresi",
   "activity.categories": "Etkinlik dağılımı",
   "activity.applications": "En çok kullanılan uygulamalar",

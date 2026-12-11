@@ -1,11 +1,6 @@
 {
   "activity.name": "Actividad",
   "activity.description": "Descubre en qué se te va el tiempo en el equipo. El seguimiento se queda en este PC y solo empieza cuando lo activas.",
-  "activity.profile_general": "Actividad general",
-  "activity.profile_developer": "Datos de desarrollo",
-  "activity.profile_gaming": "Datos de juego",
-  "activity.profiles": "Perfiles iniciales de Actividad",
-  "activity.profile_help": "Añade un perfil de Actividad listo para usar sin cambiar tus páginas.",
   "activity.screen": "Tiempo de pantalla",
   "activity.categories": "Reparto de la actividad",
   "activity.applications": "Apps más usadas",

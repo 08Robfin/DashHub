@@ -1,11 +1,6 @@
 {
   "activity.name": "Aktivitas",
   "activity.description": "Lihat ke mana waktu Anda di komputer terpakai. Pelacakan tetap di PC ini dan hanya dimulai saat Anda mengaktifkannya.",
-  "activity.profile_general": "Aktivitas umum",
-  "activity.profile_developer": "Wawasan pengembangan",
-  "activity.profile_gaming": "Wawasan game",
-  "activity.profiles": "Profil awal Aktivitas",
-  "activity.profile_help": "Tambahkan profil Aktivitas siap pakai tanpa mengubah halaman Anda.",
   "activity.screen": "Waktu layar",
   "activity.categories": "Rincian aktivitas",
   "activity.applications": "Aplikasi teratas",

@@ -9,14 +9,13 @@ import {
   castTo, checkPort, discoverDevices, getNetwork, getSettings, restartAndOpen, saveSettings,
   type CastDevice, type Network, type SettingsView,
 } from "../core/server";
-import { allWidgets } from "../core/registry";
 import { lightAt, type Theme } from "../core/theme";
-import { api, applyMode, deck, loadPlugins, plugins, state, type Deck, type Page, type PluginInfo } from "../core/store";
+import { api, applyMode, deck, loadPlugins, plugins, state, type Deck, type PluginInfo } from "../core/store";
 import { AccessList, useAccess, WebAddress } from "../edit/Access";
 import { PageCode, useCast } from "../edit/Cast";
 import { AgentHooks } from "../edit/AgentHooks";
 import { Fields } from "../edit/Fields";
-import { PageTemplates } from "../edit/PageTemplates";
+import { Catalogue, CatalogueState, forYou, pickedLine, useCatalogue, type CatalogueData, type Pack, type Pick } from "../edit/Catalogue";
 import { AccentPicker, ACCENTS, Switch, ThemeField } from "../edit/ui";
 import { ember } from "../widgets/core";
 
@@ -524,11 +523,7 @@ function Hub({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) 
   );
 }
 
-type Starter = "keep" | "default" | "blank" | "template";
-
-const PROFILE_NAMES = ["general", "dev", "stream", "record"] as const;
-const PROFILE_HINTS = ["setup.profile_general", "setup.profile_dev", "setup.profile_stream", "setup.profile_record"];
-type Landing = (typeof PROFILE_NAMES)[number];
+type Starter = "keep" | "blank" | "catalogue";
 
 const APPS: Record<string, string> = {
   discord: "discord", agents: "bot", obs: "record", streamlabs: "video", twitch: "twitch", youtube: "youtube",
@@ -671,73 +666,52 @@ function ConfigureApps({ apps, onReady }: { apps: string[]; onReady: Ready }) {
   );
 }
 
-const WIDGET_ICONS: Record<string, string> = {
-  "media.player": "music", "media.lyrics": "note", clock: "clock", timer: "clock", pomodoro: "timer", slider: "sliders",
-  rings: "cpu", graph: "pulse", "agents.sessions": "bot", "agents.usage": "battery", "notifications.list": "bell",
-};
-
-function PagePlan({ page }: { page: Page }) {
-  const metas = allWidgets();
-  return (
-    <figure class="su-plan">
-      <div class="su-plan-screen" style={{ "--cols": page.cols * 2, "--rows": page.rows * 2 }} aria-hidden="true">
-        {page.widgets.map((w) => (
-          <span key={w.id} class={`su-plan-tile${w.type === "button" ? "" : " wide"}`}
-            style={{ gridColumn: `${w.x + 1} / span ${w.w}`, gridRow: `${w.y + 1} / span ${w.h}` }}>
-            <Icon name={w.icon || WIDGET_ICONS[w.type] || metas.find((m) => m.type === w.type)?.icon || "grid"} size={14} />
-          </span>
-        ))}
-      </div>
-      <figcaption>{page.name}</figcaption>
-    </figure>
-  );
-}
-
-function DeckStep({ ctx, pick, setPick, landing, setLanding, model, setModel, accent, setAccent, theme, setTheme }: {
-  ctx: Ctx; pick: Starter; setPick: (mode: Starter) => void; landing: Landing; setLanding: (landing: Landing) => void;
-  model: { id: string; page: Page } | null; setModel: (model: { id: string; page: Page }) => void;
-  accent: string; setAccent: (c: string) => void; theme: Theme; setTheme: (next: Theme) => void;
+function DeckStep({ ctx, starter, setStarter, pick, setPick, onData, accent, setAccent, theme, setTheme }: {
+  ctx: Ctx; starter: Starter; setStarter: (mode: Starter) => void; pick: Pick; setPick: (pick: Pick) => void;
+  onData: (data: CatalogueData | null) => void; accent: string; setAccent: (c: string) => void; theme: Theme; setTheme: (next: Theme) => void;
 }) {
-  const [preview, setPreview] = useState<Deck | null>(null);
-  useEffect(() => { void api<Deck>("GET", "/api/admin/starters").then(setPreview).catch(() => {}); }, []);
-  const profiles = preview?.profiles ?? [];
-  const selected = profiles[PROFILE_NAMES.indexOf(landing)];
+  const { data, error, retry } = useCatalogue();
+  const onboarded = ctx.view.settings.onboarded;
+  useEffect(() => onData(data), [data]);
+  // A first run starts on the profile that best fits the apps found, its pages already picked.
+  useEffect(() => {
+    if (!data || onboarded || pick.templates.length || starter !== "catalogue") return;
+    const best = forYou(data)[0];
+    if (best) setPick({ templates: best.pages, pack: best.id });
+  }, [data]);
+  const choose = (next: Pick) => { setPick(next); setStarter("catalogue"); };
+  const usePack = (pack: Pack) => {
+    const before = data?.profiles.find((p) => p.id === pick.pack);
+    const kept = pick.templates.filter((id) => !before?.pages.includes(id));
+    if (starter === "catalogue" && pick.pack === pack.id) return choose({ templates: kept });
+    choose({ templates: [...pack.pages, ...kept.filter((id) => !pack.pages.includes(id))], pack: pack.id });
+  };
   return (
     <>
       <h1>{t("setup.your_deck")}</h1>
-      <p class="su-lead">{t("setup.deck_intro")}</p>
-      <div class="su-choices su-deck-modes">
-        <Choice on={pick === "default"} icon="layers" title={t("setup.ready_profiles")} hint={t("setup.ready_profiles_hint")} onClick={() => setPick("default")} />
-        <Choice on={pick === "template"} icon="sparkle" title={t("editor.page_templates")} onClick={() => setPick("template")} />
-        <Choice on={pick === "blank"} icon="plus" title={t("setup.blank_page")} hint={t("setup.blank_hint")} onClick={() => setPick("blank")} />
-        {ctx.view.settings.onboarded && <Choice on={pick === "keep"} icon="grid" title={t("setup.keep_my_pages")} onClick={() => setPick("keep")} />}
+      <p class="su-lead">{t("setup.catalogue_intro")}</p>
+      <div class="su-alts" role="group" aria-label={t("setup.other_starts")}>
+        {onboarded && (
+          <button type="button" class={`su-alt${starter === "keep" ? " on" : ""}`} aria-pressed={starter === "keep"} onClick={() => setStarter("keep")}>
+            <Icon name="grid" size={18} />{t("setup.keep_my_pages")}
+          </button>
+        )}
+        <button type="button" class={`su-alt${starter === "blank" ? " on" : ""}`} aria-pressed={starter === "blank"} onClick={() => setStarter("blank")}>
+          <Icon name="plus" size={18} />{t("setup.blank_page")}
+        </button>
       </div>
-      {pick === "template" && <>
-        <PageTemplates picked={model?.id} onPick={(id, page) => setModel({ id, page })} />
-        {model && <><h2>{t("setup.preview")}</h2><div class="su-plans"><PagePlan page={model.page} /></div></>}
-      </>}
-      {pick === "default" && (
-        <>
-          <h2>{t("setup.opening_profile")}</h2>
-          <div class="su-choices su-profiles">
-            {profiles.map((p, i) => <Choice key={p.id} on={landing === PROFILE_NAMES[i]} icon={p.icon} title={p.name}
-              hint={t(PROFILE_HINTS[i])} onClick={() => setLanding(PROFILE_NAMES[i])} />)}
-          </div>
-          {selected && (
-            <>
-              <h2>{t("setup.preview")}</h2>
-              <div class="su-plans">
-                {preview?.pages.filter((p) => selected.pages.includes(p.id)).map((p) => <PagePlan key={p.id} page={p} />)}
-              </div>
-            </>
-          )}
-        </>
-      )}
+      {data ? (
+        <Catalogue data={data} pick={starter === "catalogue" ? pick : { templates: [] }} onPick={choose} start={pick.pack}
+          packAction={{
+            label: (p) => t(starter === "catalogue" && pick.pack === p.id ? "editor.catalogue_profile_chosen" : "editor.catalogue_use_profile"),
+            on: (p) => starter === "catalogue" && pick.pack === p.id, run: usePack,
+          }} />
+      ) : <CatalogueState error={error} retry={retry} />}
       <h2>{t("editor.theme")}</h2>
       <ThemeField theme={theme} set={setTheme} />
       <h2>{t("editor.accent_color")}</h2>
       <AccentPicker value={accent} onChange={setAccent} />
-      {ctx.view.settings.onboarded && pick !== "keep" && <p class="su-hint">{t("setup.your_current_pages_are_kept_in")}</p>}
+      {onboarded && starter !== "keep" && <p class="su-hint">{t("setup.your_current_pages_are_kept_in")}</p>}
       {ctx.view.managed && (
         <label class="su-switch">
           <Switch checked={ctx.view.settings.autostart} label={t("setup.start_dashhub_when_you_sign_in")}
@@ -786,9 +760,9 @@ export function Setup() {
   const [mode, setMode] = useState<Mode>("cast");
   const [selections, setSelections] = useState<Record<string, boolean>>({});
   const apps = useRef<string[]>([]);
-  const [starter, setStarter] = useState<Starter>("default");
-  const [model, setModel] = useState<{ id: string; page: Page } | null>(null);
-  const [landing, setLanding] = useState<Landing>("general");
+  const [starter, setStarter] = useState<Starter>("catalogue");
+  const [pick, setPick] = useState<Pick>({ templates: [] });
+  const [catalogue, setCatalogue] = useState<CatalogueData | null>(null);
   const [picked, setAccent] = useState<string | null>(null);
   const accent = picked ?? deck.value?.theme.accent ?? ACCENTS[0];
   useEffect(() => document.documentElement.style.setProperty("--accent-raw", accent), [accent]);
@@ -841,13 +815,18 @@ export function Setup() {
   const onScreen = hubLit || !!seen;
   const go = (s: Step) => { setError(null); pending.current = null; setIndex(STEPS.indexOf(s)); };
   const ctx: Ctx = { view, setView, hubLit, setHubLit, seen, setSeen, mode, setMode };
+  const chosen = starter === "catalogue" && pick.templates.length > 0;
   const finish = async () => {
     setBusy(true);
     setError(null);
     try {
-      const choice = `${starter}:${landing}:${model?.id ?? ""}`;
+      const choice = JSON.stringify([starter, pick]);
       if (starter !== "keep" && applied.current !== choice) {
-        deck.value = (await api<{ deck: Deck }>("POST", "/api/admin/starter", { kind: starter, landing, template: model?.id })).deck;
+        deck.value = (starter === "blank"
+          ? await api<{ deck: Deck }>("POST", "/api/admin/starter", { kind: "blank" })
+          : await api<{ deck: Deck }>("POST", "/api/admin/catalogue/apply", {
+            templates: pick.templates, profile: pick.pack ? { pack: pick.pack } : undefined, mode: "replace",
+          })).deck;
         applied.current = choice;
       }
       const d = deck.value;
@@ -918,14 +897,23 @@ export function Setup() {
             onApply={(selected) => { apps.current = selected; }} />}
           {step === "market" && <Market onInstalled={() => sessionStorage.setItem("dashhub.setup.marketRestart", "1")} />}
           {step === "configure" && <ConfigureApps apps={configurable} onReady={onReady} />}
-          {step === "done" && <DeckStep ctx={ctx} pick={starter} setPick={setStarter} landing={landing} setLanding={setLanding}
-            model={model} setModel={setModel} accent={accent} setAccent={setAccent} theme={theme} setTheme={setTheme} />}
+          {step === "done" && <DeckStep ctx={ctx} starter={starter} setStarter={setStarter} pick={pick} setPick={setPick}
+            onData={setCatalogue} accent={accent} setAccent={setAccent} theme={theme} setTheme={setTheme} />}
         </div>
         <footer class="su-foot">
-          <span class="su-count">{t("setup.step_n_of_total", { n: visibleSteps.indexOf(step) + 1, total: visibleSteps.length })}</span>
+          {step === "done" ? (
+            <span class={`su-count su-picked${chosen ? " on" : ""}`} role="status">
+              <Icon name={starter === "keep" ? "grid" : starter === "blank" ? "plus" : "layers"} size={16} />
+              {starter === "keep" ? t("setup.starts_keep") : starter === "blank" ? t("setup.starts_blank")
+                : chosen ? pickedLine(pick, catalogue) : t("setup.pick_something")}
+            </span>
+          ) : <span class="su-count">{t("setup.step_n_of_total", { n: visibleSteps.indexOf(step) + 1, total: visibleSteps.length })}</span>}
+          {step === "done" && chosen && (
+            <button type="button" class="btn ghost" disabled={busy} onClick={() => setPick({ templates: [] })}>{t("editor.catalogue_clear")}</button>
+          )}
           {error && <span class="su-error" role="alert">{error}</span>}
           {step === "done" ? (
-            <button type="button" class="btn primary" disabled={busy || (starter === "template" && !model)} onClick={() => void finish()}>
+            <button type="button" class="btn primary" disabled={busy || (starter === "catalogue" && !pick.templates.length)} onClick={() => void finish()}>
               {busy ? t("setup.opening") : t("setup.open_the_editor")}<Icon name="chevron-right" size={16} />
             </button>
           ) : (

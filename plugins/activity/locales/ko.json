@@ -1,11 +1,6 @@
 {
   "activity.name": "활동",
   "activity.description": "컴퓨터 사용 시간이 어디에 쓰이는지 확인하세요. 추적 데이터는 이 PC에만 저장되고 직접 켤 때만 시작돼요.",
-  "activity.profile_general": "일반 활동",
-  "activity.profile_developer": "개발 분석",
-  "activity.profile_gaming": "게임 분석",
-  "activity.profiles": "활동 시작 프로필",
-  "activity.profile_help": "페이지를 바꾸지 않고 바로 쓸 수 있는 활동 프로필을 추가해요.",
   "activity.screen": "화면 사용 시간",
   "activity.categories": "활동 분류",
   "activity.applications": "가장 많이 쓴 앱",

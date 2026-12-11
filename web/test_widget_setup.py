@@ -1,4 +1,4 @@
-"""Browser coverage for extension setup, the template picker and onboarding."""
+"""Browser coverage for extension setup, the page catalogue and onboarding."""
 import json
 import os
 import tempfile
@@ -122,9 +122,14 @@ def main():
             assert tile["repository"] == "owner/repo"
             assert "fixture-not-a-valid-key" not in json.dumps(doc)
 
-            page.get_by_role("button", name="Page templates", exact=True).click()
-            expect(modal.locator(".tpl")).to_have_count(11)
-            modal.locator(".tpl").filter(has_text="Evening controls").get_by_role("button", name="Add").click()
+            page.get_by_role("button", name="Add pages from the catalogue", exact=True).click()
+            expect(modal.get_by_role("radio")).to_have_count(16)
+            expect(modal.get_by_role("radio", name="For you", exact=True)).to_have_attribute("aria-checked", "true")
+            modal.get_by_role("searchbox", name="Search pages").fill("Evening controls")
+            modal.locator(".cat-card").filter(has_text="Evening controls").click()
+            expect(modal.locator(".cat-card.on")).to_have_count(1)
+            modal.get_by_role("button", name="Add 1 page", exact=True).click()
+            expect(modal).to_have_count(0)
             expect(page.locator(".pagetab.on")).to_contain_text("Evening controls")
             expect(page.locator(".ed-tile")).to_have_count(3)
             page.locator(".ed-tile").first.click()
@@ -188,9 +193,14 @@ def main():
             page.get_by_role("button", name="Skip", exact=True).click()
             expect(page.get_by_role("heading", name="Connect your apps", exact=True)).to_be_visible()
             page.get_by_role("button", name="Skip", exact=True).click()
-            page.get_by_role("button", name="Page templates", exact=True).click()
-            page.locator(".tpl").filter(has_text="Focus").get_by_role("button", name="Choose").click()
-            expect(page.locator(".su-plans")).to_be_visible()
+            expect(page.get_by_role("button", name="Keep my pages", exact=True)).to_have_attribute("aria-pressed", "true")
+            page.get_by_role("radio", name="Focus and wellbeing", exact=True).click()
+            pack = page.locator(".cat-pack")
+            expect(pack).to_have_count(1)
+            if pack.get_by_role("button", name="Profile chosen", exact=True).count() == 0:
+                pack.get_by_role("button", name="Use this profile", exact=True).click()
+            expect(page.locator(".cat-card.on")).to_have_count(3)
+            expect(page.locator(".su-picked")).to_contain_text("3 pages selected")
             page.get_by_role("button", name="Open the editor", exact=True).click()
             page.wait_for_url("**/edit")
             expect(page.locator(".pagetab.on")).to_contain_text("Focus")
@@ -199,7 +209,7 @@ def main():
             assert next(p for p in manifest["plugins"] if p["id"] == "jellyfin")["enabled"]
             check_usage_refresh(page, base)
             assert not errors, errors
-            print("widget setup, page templates and onboarding: ok")
+            print("widget setup, page catalogue and onboarding: ok")
         finally:
             server.terminate()
             server.wait(10)

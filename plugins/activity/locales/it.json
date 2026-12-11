@@ -1,11 +1,6 @@
 {
   "activity.name": "Attività",
   "activity.description": "Scopri come passi il tempo al computer. Il monitoraggio resta su questo PC e parte solo quando lo attivi.",
-  "activity.profile_general": "Attività generale",
-  "activity.profile_developer": "Statistiche di sviluppo",
-  "activity.profile_gaming": "Statistiche di gioco",
-  "activity.profiles": "Profili iniziali di Attività",
-  "activity.profile_help": "Aggiungi un profilo Attività pronto all'uso senza cambiare le tue pagine.",
   "activity.screen": "Tempo di utilizzo",
   "activity.categories": "Ripartizione dell'attività",
   "activity.applications": "App più usate",

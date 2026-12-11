@@ -8,16 +8,7 @@
   "setup.configure_apps": "Uygulamalarını bağla",
   "setup.configure_intro": "Seçili uygulamalardan istediklerini şimdi ayarla ya da atla ve daha sonra Eklentiler bölümünden bağla.",
   "setup.sign_in_spotify": "Spotify'a giriş yap",
-  "setup.deck_intro": "DashHub'ın ekranında nasıl başlayacağını seç.",
-  "setup.ready_profiles": "Kullanıma hazır profiller",
-  "setup.ready_profiles_hint": "Uygulamalarına göre hazırlanmış sayfalarla dört profil.",
   "setup.blank_page": "Sıfırdan başla",
-  "setup.blank_hint": "Düzenlemeye hazır boş bir sayfa.",
-  "setup.opening_profile": "İlk açılacak profil",
-  "setup.profile_general": "Oyunlar ve ses kontrolleri",
-  "setup.profile_dev": "Odak ve PC izleme",
-  "setup.profile_stream": "Yayın araçları ve geri sayım",
-  "setup.profile_record": "Kronometre ve kayıtlar",
   "setup.open_dashboard": "Sayfalarını aç",
   "setup.this_pcs_address": "Bu PC'nin adresi",
   "setup.cast_device_address": "Cast cihazı adresi",
@@ -128,7 +119,6 @@
   "setup.check_again": "Yeniden denetle",
   "setup.your_deck": "Sayfaların",
   "setup.keep_my_pages": "Sayfalarımı koru",
-  "setup.preview": "Önizleme",
   "setup.your_current_pages_are_kept_in": "Devam ettiğinde bu sayfalar seninkilerin yerini alır. DashHub eskilerin bir kopyasını deck.backup.json dosyasında tutar.",
   "setup.the_deck_you_pick_shows_here": "Seçtiğin sayfalar devam ettiğinde burada görünür.",
   "setup.cast_screens": "Cast ekranları",
@@ -256,7 +246,5 @@
   "setup.mac_media": "Apple Music / Spotify (masaüstü)",
   "setup.mac_login": "Giriş öğeleri ve arka plan etkinliği",
   "setup.mac_login_hint": "DashHub'da oturum açılışında başlatmayı açarsan macOS'in DashHub'ın arka planda çalışmasına izin verdiğinden emin ol. Pencereyi kapatmak uygulamadan çıkmakla aynı şey değildir.",
-  "setup.use_a_browser_instead": "Bunun yerine tarayıcı kullan",
-  "setup.page_template_choose": "Seç",
-  "setup.page_template_selected": "Seçildi"
+  "setup.use_a_browser_instead": "Bunun yerine tarayıcı kullan"
 }

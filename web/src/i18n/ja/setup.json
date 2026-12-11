@@ -8,16 +8,7 @@
   "setup.configure_apps": "アプリを接続",
   "setup.configure_intro": "選んだアプリを今すぐ設定するか、スキップして後で [拡張機能] から接続できます。",
   "setup.sign_in_spotify": "Spotify にサインイン",
-  "setup.deck_intro": "画面での DashHub の始め方を選んでください。",
-  "setup.ready_profiles": "すぐに使えるプロファイル",
-  "setup.ready_profiles_hint": "アプリに合わせたページを持つ 4 つのプロファイルです。",
   "setup.blank_page": "ゼロから始める",
-  "setup.blank_hint": "編集できる空のページが 1 つ。",
-  "setup.opening_profile": "最初に開くプロファイル",
-  "setup.profile_general": "ゲームとオーディオの操作",
-  "setup.profile_dev": "集中と PC のモニタリング",
-  "setup.profile_stream": "配信ツールとカウントダウン",
-  "setup.profile_record": "ストップウォッチとキャプチャ",
   "setup.open_dashboard": "ページを開く",
   "setup.this_pcs_address": "この PC のアドレス",
   "setup.cast_device_address": "Cast デバイスのアドレス",
@@ -128,7 +119,6 @@
   "setup.check_again": "再確認",
   "setup.your_deck": "ページ",
   "setup.keep_my_pages": "今のページを残す",
-  "setup.preview": "プレビュー",
   "setup.your_current_pages_are_kept_in": "続行すると、これらのページで現在のページが置き換えられます。古いページのコピーは deck.backup.json に保存されます。",
   "setup.the_deck_you_pick_shows_here": "続行すると、選んだページがここに表示されます。",
   "setup.cast_screens": "Cast 画面",
@@ -256,7 +246,5 @@
   "setup.mac_media": "Apple Music / Spotify (デスクトップ)",
   "setup.mac_login": "ログイン項目とバックグラウンドアクティビティ",
   "setup.mac_login_hint": "DashHub でサインイン時の起動を有効にする場合は、macOS で DashHub のバックグラウンド実行が許可されているか確認してください。ウィンドウを閉じても、アプリは終了しません。",
-  "setup.use_a_browser_instead": "代わりにブラウザーを使う",
-  "setup.page_template_choose": "選ぶ",
-  "setup.page_template_selected": "選択済み"
+  "setup.use_a_browser_instead": "代わりにブラウザーを使う"
 }

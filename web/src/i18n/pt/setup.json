@@ -8,16 +8,7 @@
   "setup.configure_apps": "Conectar seus apps",
   "setup.configure_intro": "Configure agora qualquer um dos apps selecionados ou pule e conecte depois em Extensões.",
   "setup.sign_in_spotify": "Entrar no Spotify",
-  "setup.deck_intro": "Escolha como o DashHub começa na sua tela.",
-  "setup.ready_profiles": "Perfis prontos para usar",
-  "setup.ready_profiles_hint": "Quatro perfis com páginas feitas para seus apps.",
   "setup.blank_page": "Começar do zero",
-  "setup.blank_hint": "Uma página vazia, pronta para editar.",
-  "setup.opening_profile": "Perfil a abrir primeiro",
-  "setup.profile_general": "Jogos e controles de áudio",
-  "setup.profile_dev": "Foco e monitoramento do PC",
-  "setup.profile_stream": "Ferramentas de live e contagem regressiva",
-  "setup.profile_record": "Cronômetro e capturas",
   "setup.open_dashboard": "Abrir suas páginas",
   "setup.this_pcs_address": "Endereço deste PC",
   "setup.cast_device_address": "Endereço do dispositivo Cast",
@@ -128,7 +119,6 @@
   "setup.check_again": "Verificar de novo",
   "setup.your_deck": "Suas páginas",
   "setup.keep_my_pages": "Manter minhas páginas",
-  "setup.preview": "Prévia",
   "setup.your_current_pages_are_kept_in": "Estas páginas substituem as suas quando você continuar. O DashHub guarda uma cópia das antigas em deck.backup.json.",
   "setup.the_deck_you_pick_shows_here": "As páginas que você escolher aparecem aqui quando você continuar.",
   "setup.cast_screens": "Telas Cast",
@@ -256,7 +246,5 @@
   "setup.mac_media": "Apple Music / Spotify (desktop)",
   "setup.mac_login": "Itens de início e atividade em segundo plano",
   "setup.mac_login_hint": "Se você ativar a inicialização ao entrar no DashHub, confira se o macOS permite que o DashHub rode em segundo plano. Fechar a janela não é o mesmo que sair do app.",
-  "setup.use_a_browser_instead": "Usar um navegador",
-  "setup.page_template_choose": "Escolher",
-  "setup.page_template_selected": "Selecionado"
+  "setup.use_a_browser_instead": "Usar um navegador"
 }

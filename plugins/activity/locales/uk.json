@@ -1,11 +1,6 @@
 {
   "activity.name": "Активність",
   "activity.description": "Дізнайтеся, на що йде ваш час за комп'ютером. Відстеження залишається на цьому ПК і починається, лише коли ви його ввімкнете.",
-  "activity.profile_general": "Загальна активність",
-  "activity.profile_developer": "Аналітика розробки",
-  "activity.profile_gaming": "Аналітика ігор",
-  "activity.profiles": "Стартові профілі активності",
-  "activity.profile_help": "Додати готовий профіль активності, не змінюючи ваші сторінки.",
   "activity.screen": "Екранний час",
   "activity.categories": "Розподіл активності",
   "activity.applications": "Найчастіші програми",

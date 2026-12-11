@@ -8,16 +8,7 @@
   "setup.configure_apps": "Apps verbinden",
   "setup.configure_intro": "Richte die ausgewählten Apps jetzt ein oder überspring das und verbinde sie später unter „Erweiterungen“.",
   "setup.sign_in_spotify": "Bei Spotify anmelden",
-  "setup.deck_intro": "Wähle, wie DashHub auf deinem Bildschirm startet.",
-  "setup.ready_profiles": "Fertige Profile",
-  "setup.ready_profiles_hint": "Vier Profile mit Seiten, die auf deine Apps zugeschnitten sind.",
   "setup.blank_page": "Bei null anfangen",
-  "setup.blank_hint": "Eine leere Seite, bereit zum Bearbeiten.",
-  "setup.opening_profile": "Zuerst geöffnetes Profil",
-  "setup.profile_general": "Spiele und Audiosteuerung",
-  "setup.profile_dev": "Fokus und PC-Überwachung",
-  "setup.profile_stream": "Live-Tools und Countdown",
-  "setup.profile_record": "Stoppuhr und Aufnahmen",
   "setup.open_dashboard": "Deine Seiten öffnen",
   "setup.this_pcs_address": "Adresse dieses PCs",
   "setup.cast_device_address": "Adresse des Cast-Geräts",
@@ -128,7 +119,6 @@
   "setup.check_again": "Erneut prüfen",
   "setup.your_deck": "Deine Seiten",
   "setup.keep_my_pages": "Meine Seiten behalten",
-  "setup.preview": "Vorschau",
   "setup.your_current_pages_are_kept_in": "Diese Seiten ersetzen deine, wenn du fortfährst. DashHub bewahrt eine Kopie der alten in deck.backup.json auf.",
   "setup.the_deck_you_pick_shows_here": "Die gewählten Seiten erscheinen hier, sobald du fortfährst.",
   "setup.cast_screens": "Cast-Bildschirme",
@@ -256,7 +246,5 @@
   "setup.mac_media": "Apple Music / Spotify (Desktop)",
   "setup.mac_login": "Anmeldeobjekte und Hintergrundaktivität",
   "setup.mac_login_hint": "Wenn du in DashHub den Start bei der Anmeldung aktivierst, prüfe, ob macOS DashHub im Hintergrund laufen lässt. Das Fenster zu schließen ist nicht dasselbe, wie die App zu beenden.",
-  "setup.use_a_browser_instead": "Stattdessen einen Browser verwenden",
-  "setup.page_template_choose": "Auswählen",
-  "setup.page_template_selected": "Ausgewählt"
+  "setup.use_a_browser_instead": "Stattdessen einen Browser verwenden"
 }

@@ -8,16 +8,7 @@
   "setup.configure_apps": "Conecta tus apps",
   "setup.configure_intro": "Configura ahora cualquiera de las apps elegidas, o sáltatelo y conéctalas más tarde en Extensiones.",
   "setup.sign_in_spotify": "Iniciar sesión en Spotify",
-  "setup.deck_intro": "Elige cómo empieza DashHub en tu pantalla.",
-  "setup.ready_profiles": "Perfiles listos para usar",
-  "setup.ready_profiles_hint": "Cuatro perfiles con páginas adaptadas a tus apps.",
   "setup.blank_page": "Empezar desde cero",
-  "setup.blank_hint": "Una página vacía, lista para editar.",
-  "setup.opening_profile": "Perfil que se abre primero",
-  "setup.profile_general": "Juegos y controles de audio",
-  "setup.profile_dev": "Concentración y monitorización del PC",
-  "setup.profile_stream": "Herramientas de directo y cuenta atrás",
-  "setup.profile_record": "Cronómetro y capturas",
   "setup.open_dashboard": "Abrir tus páginas",
   "setup.this_pcs_address": "Dirección de este PC",
   "setup.cast_device_address": "Dirección del dispositivo Cast",
@@ -128,7 +119,6 @@
   "setup.check_again": "Volver a comprobar",
   "setup.your_deck": "Tus páginas",
   "setup.keep_my_pages": "Conservar mis páginas",
-  "setup.preview": "Vista previa",
   "setup.your_current_pages_are_kept_in": "Estas páginas reemplazan las tuyas cuando continúes. DashHub guarda una copia de las anteriores en deck.backup.json.",
   "setup.the_deck_you_pick_shows_here": "Las páginas que elijas aparecen aquí cuando continúes.",
   "setup.cast_screens": "Pantallas Cast",
@@ -256,7 +246,5 @@
   "setup.mac_media": "Apple Music / Spotify (escritorio)",
   "setup.mac_login": "Ítems de inicio y actividad en segundo plano",
   "setup.mac_login_hint": "Si activas el inicio con la sesión en DashHub, comprueba que macOS permite a DashHub ejecutarse en segundo plano. Cerrar la ventana no es lo mismo que salir de la app.",
-  "setup.use_a_browser_instead": "Usar un navegador",
-  "setup.page_template_choose": "Elegir",
-  "setup.page_template_selected": "Seleccionada"
+  "setup.use_a_browser_instead": "Usar un navegador"
 }

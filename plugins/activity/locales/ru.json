@@ -1,11 +1,6 @@
 {
   "activity.name": "Активность",
   "activity.description": "Показывает, на что уходит время за компьютером. Данные хранятся на этом ПК, а отслеживание начинается, только когда вы его включите.",
-  "activity.profile_general": "Общая активность",
-  "activity.profile_developer": "Статистика разработки",
-  "activity.profile_gaming": "Игровая статистика",
-  "activity.profiles": "Готовые профили «Активности»",
-  "activity.profile_help": "Добавьте готовый профиль «Активности», не меняя свои страницы.",
   "activity.screen": "Экранное время",
   "activity.categories": "Распределение активности",
   "activity.applications": "Топ приложений",

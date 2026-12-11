@@ -1,11 +1,6 @@
 {
   "activity.name": "アクティビティ",
   "activity.description": "PC の使用時間の内訳を確認できます。記録はこの PC 内にとどまり、オンにしたときだけ開始されます。",
-  "activity.profile_general": "一般のアクティビティ",
-  "activity.profile_developer": "開発の分析",
-  "activity.profile_gaming": "ゲームの分析",
-  "activity.profiles": "アクティビティのスタータープロファイル",
-  "activity.profile_help": "ページを変えずに、すぐに使えるアクティビティのプロファイルを追加します。",
   "activity.screen": "スクリーンタイム",
   "activity.categories": "アクティビティの内訳",
   "activity.applications": "よく使うアプリ",

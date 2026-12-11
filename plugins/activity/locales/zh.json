@@ -1,11 +1,6 @@
 {
   "activity.name": "活动",
   "activity.description": "了解你的电脑时间花在哪里。记录只保存在这台电脑上，且只有在你开启后才开始。",
-  "activity.profile_general": "常规活动",
-  "activity.profile_developer": "开发洞察",
-  "activity.profile_gaming": "游戏洞察",
-  "activity.profiles": "活动入门配置文件",
-  "activity.profile_help": "添加一个现成的活动配置文件，不会改动你的页面。",
   "activity.screen": "屏幕使用时间",
   "activity.categories": "活动分布",
   "activity.applications": "常用应用",
