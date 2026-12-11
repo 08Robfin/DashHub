@@ -1,0 +1,257 @@
+"""Values, notifications and page changes pushed to the Hub by other programs.
+
+Anything that can send an HTTP request (a script, Home Assistant, a CI job, a game add-on) can put a value on the
+screens without writing an extension:
+
+    curl -X POST http://127.0.0.1:<port>/api/push/temperature -d 21.5
+    curl -X POST http://127.0.0.1:<port>/api/push/build -H "Content-Type: application/json" -d '{"value":"passed","sub":"main"}'
+    curl -X POST http://127.0.0.1:<port>/api/notify -H "Content-Type: application/json" -d '{"title":"Deploy","text":"Live"}'
+
+The routes live in server/dashhub/routes/push.py; this plugin keeps the values, publishes them under `push.<key>`
+and draws the Pushed value and Custom HTML widgets.
+"""
+
+import re
+import secrets
+import time
+
+from dashhub.api import Plugin, action, field, preset
+from dashhub.paths import DATA, write_json
+
+KEY = re.compile(r"[A-Za-z0-9_-]{1,64}")
+MAX_KEYS = 200
+MAX_TEXT = 500
+MAX_ITEMS = 50
+LEVELS = {"ok", "warn", "error", "info"}
+AUTO_LEVEL = {
+    "ok": "ok", "passed": "ok", "pass": "ok", "success": "ok", "succeeded": "ok", "up": "ok", "online": "ok", "done": "ok", "on": "ok",
+    "warn": "warn", "warning": "warn", "running": "info", "pending": "info", "queued": "info", "in_progress": "info",
+    "error": "error", "failed": "error", "failure": "error", "fail": "error", "down": "error", "offline": "error", "crashed": "error",
+}
+FIELDS = ("value", "title", "sub", "unit", "icon", "color", "level", "progress", "items", "ttl")
+
+
+def _text(value, limit=MAX_TEXT):
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value
+    return str(value)[:limit]
+
+
+def _number(text):
+    try:
+        number = float(text)
+    except (TypeError, ValueError):
+        return None
+    if number != number or number in (float("inf"), float("-inf")):
+        return None
+    return int(number) if number.is_integer() and "." not in str(text) and "e" not in str(text).lower() else number
+
+
+def normalize(body):
+    """A pushed body as the state keeps it. Plain text or a number is the value; an object can carry the other fields."""
+    if not isinstance(body, dict):
+        if isinstance(body, str):
+            raw = body.strip()
+            number = _number(raw)
+            body = {"value": number if number is not None else raw}
+        else:
+            body = {"value": body}
+    out = {}
+    for key in FIELDS:
+        if key not in body or body[key] is None:
+            continue
+        value = body[key]
+        if key == "items":
+            if isinstance(value, list):
+                items = []
+                for item in value[:MAX_ITEMS]:
+                    if isinstance(item, dict):
+                        entry = {k: _text(item.get(k), 120) for k in ("label", "value", "level") if item.get(k) is not None}
+                        if entry.get("level") not in LEVELS:
+                            entry.pop("level", None)
+                        items.append(entry)
+                    else:
+                        items.append({"label": _text(item, 120)})
+                out["items"] = items
+        elif key == "progress":
+            number = value if isinstance(value, (int, float)) and not isinstance(value, bool) else _number(value)
+            if number is not None:
+                out["progress"] = max(0.0, min(1.0, number / 100 if number > 1 else number))
+        elif key == "ttl":
+            number = _number(value) if not isinstance(value, (int, float)) else value
+            if number and number > 0:
+                out["ttl"] = min(float(number), 365 * 86400)
+        elif key == "value":
+            out["value"] = value if isinstance(value, (bool, int, float)) else _text(value)
+        else:
+            out[key] = _text(value, 120 if key != "sub" else 200)
+    level = out.get("level")
+    if level not in LEVELS:
+        out.pop("level", None)
+        guess = AUTO_LEVEL.get(str(out.get("value", "")).strip().lower())
+        if guess:
+            out["level"] = guess
+    return out
+
+
+class Push(Plugin):
+    id = "push"
+    name = "push.name"
+    description = "push.description"
+    icon = "send"
+    interval = 5
+    always = True
+
+    settings = [
+        field("lan", "push.allow_other_machines", kind="bool", default=False, help="push.allow_other_machines_help"),
+        field("key", "push.webhook_key", default="", when="lan", help="push.webhook_key_help"),
+        field("notify_sound", "push.notifications_chime", kind="bool", default=True, help="push.notifications_chime_help", advanced=True),
+    ]
+
+    widgets = [
+        dict(type="push.value", label="push.pushed_value", icon="send", w=4, h=2, fields=[
+            field("key", "push.key", kind="remote", url="/p/push/keys", custom=True, help="push.key_help"),
+            field("caption", "push.caption", help="push.caption_help"),
+            field("style", "push.style", kind="select", default="value", choices=[
+                ["value", "push.style_value"], ["gauge", "push.style_gauge"], ["list", "push.style_list"]]),
+            field("stale", "push.show_age", kind="bool", default=True),
+        ]),
+        dict(type="push.html", label="push.custom_html", icon="window", w=4, h=4, fields=[
+            field("mode", "push.html_mode", kind="select", default="html", choices=[["html", "push.html_mode_html"], ["url", "push.html_mode_url"]]),
+            field("html", "push.html_code", kind="textarea", default="", help="push.html_code_help"),
+            field("url", "push.html_url", default="", help="push.html_url_help"),
+            field("paths", "push.html_paths", kind="list", default=[], help="push.html_paths_help"),
+            field("actions", "push.html_actions", kind="actions", help="push.html_actions_help"),
+            field("transparent", "push.html_transparent", kind="bool", default=False),
+        ]),
+    ]
+
+    presets = [
+        preset("push.pushed_value", "send", "push.value", w=4, h=2),
+        preset("push.custom_html", "window", "push.html", w=4, h=4, html=(
+            "<div style=\"display:grid;place-items:center;height:100%;font:600 28px system-ui;color:#ddd\">\n"
+            "  <span id=\"t\">Hello</span>\n</div>\n<script>\n"
+            "  dashhub.on(s => document.getElementById('t').textContent = s['clock.time'] ?? 'Hello');\n</script>"),
+            paths=["clock.time"]),
+    ]
+
+    async def start(self):
+        self.values = {}
+        stored = await self.storage.get("values", {}) or {}
+        now = time.time()
+        for key, entry in stored.items():
+            if KEY.fullmatch(key) and isinstance(entry, dict) and (not entry.get("expires") or entry["expires"] > now):
+                self.values[key] = entry
+        self._ensure_key()
+        self._publish()
+
+    async def configure(self):
+        self._ensure_key()
+        self._publish()
+
+    def _ensure_key(self):
+        """A webhook key is made once and kept in the plugin's settings, where the owner can read or replace it."""
+        if len(str(self.config.get("key") or "")) >= 16:
+            return
+        self.config["key"] = secrets.token_urlsafe(24)
+        write_json(DATA / "plugins" / f"{self.id}.json", self.config)
+
+    async def poll(self):
+        now = time.time()
+        gone = [k for k, v in self.values.items() if v.get("expires") and v["expires"] <= now]
+        if gone:
+            for key in gone:
+                self.values.pop(key, None)
+            await self._save()
+            return self._state()
+        return None
+
+    def _state(self):
+        return {key: {k: v for k, v in entry.items() if k != "expires"} for key, entry in self.values.items()}
+
+    def _publish(self):
+        self.publish(self._state())
+
+    async def _save(self):
+        await self.storage.set("values", self.values)
+
+    # Used by server/dashhub/routes/push.py.
+
+    def webhook_key(self):
+        return self.config.get("key") or ""
+
+    def accepts_lan(self):
+        return bool(self.config.get("lan")) and bool(self.webhook_key())
+
+    async def put(self, key, body, ttl=None):
+        if not KEY.fullmatch(key or ""):
+            raise ValueError(self.t("push.bad_key"))
+        if key not in self.values and len(self.values) >= MAX_KEYS:
+            raise ValueError(self.t("push.too_many_keys", max=MAX_KEYS))
+        entry = normalize(body)
+        ttl = _number(ttl) if ttl is not None else entry.get("ttl")
+        entry.pop("ttl", None)
+        now = time.time()
+        entry["at"] = now
+        if ttl and ttl > 0:
+            entry["expires"] = now + min(float(ttl), 365 * 86400)
+        self.values[key] = entry
+        await self._save()
+        self._publish()
+        return {k: v for k, v in entry.items() if k != "expires"}
+
+    async def remove(self, key):
+        if self.values.pop(key, None) is None:
+            return False
+        await self._save()
+        self._publish()
+        return True
+
+    def listing(self):
+        return self._state()
+
+    def notify_from(self, body):
+        if not isinstance(body, dict):
+            body = {"title": str(body)[:120]}
+        title = _text(body.get("title"), 120) or self.t("push.name")
+        text = _text(body.get("text") or body.get("body"), MAX_TEXT) or ""
+        level = body.get("level") if body.get("level") in LEVELS else None
+        page = _text(body.get("page"), 64) or None
+        sound = body.get("sound")
+        kind = "error" if level == "error" else ("attention" if level == "warn" else None)
+        silent = sound is False or (sound is None and not self.config.get("notify_sound", True))
+        self.notify(str(title), str(text), app=_text(body.get("app"), 60) or None, sticky=bool(body.get("sticky")), page=page,
+                    kind=None if silent else kind)
+        return {"ok": True}
+
+    # Actions, for buttons and automations.
+
+    @action("set", "push.set_a_value", icon="send", fields=[
+        field("key", "push.key", kind="remote", url="/p/push/keys", custom=True),
+        field("value", "push.value"),
+    ])
+    async def set_value(self, key="", value=""):
+        await self.put(str(key), str(value))
+
+    @action("clear", "push.clear_a_value", icon="x", fields=[
+        field("key", "push.key", kind="remote", url="/p/push/keys", custom=True),
+    ])
+    async def clear(self, key=""):
+        await self.remove(str(key))
+
+    def routes(self):
+        return [("GET", "keys", self._keys)]
+
+    async def _keys(self, req):
+        from aiohttp import web
+
+        return web.json_response([{"value": k, "label": k} for k in sorted(self.values)])
+
+    def status(self):
+        if self.error:
+            return self.t("push.error", error=self.error)
+        return None

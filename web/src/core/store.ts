@@ -301,6 +301,11 @@ export function connect(sounds = false) {
     show();
   });
   source.addEventListener("notify", (e) => (banner.value = JSON.parse((e as MessageEvent).data)));
+  // Steps the PC asks every screen to take, such as a webhook that shows a page (POST /api/goto/<page>).
+  source.addEventListener("client", (e) => {
+    if (editing.value) return;
+    for (const a of JSON.parse((e as MessageEvent).data) ?? []) if (a?.do === "flow.page") goToPage(a.page);
+  });
   source.addEventListener("power", (e) => {
     if (JSON.parse((e as MessageEvent).data).state === "sleep" && !editing.value) goToSleep();
   });

@@ -1,4 +1,5 @@
 import asyncio
+import hmac
 import html
 import ipaddress
 import json
@@ -85,12 +86,42 @@ def refused_page(ip):
                              headers={"Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"})
 
 
+TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
+
+
+def _webhook_path(path):
+    return path in ("/api/push", "/api/notify") or path.startswith(("/api/push/", "/api/goto/"))
+
+
+def webhook(req):
+    """True for a request from another machine that carries the Pushed values extension's webhook key.
+    The key opens the webhook endpoints only, and only while the owner accepts webhooks from other machines."""
+    if not _webhook_path(req.path):
+        return False
+    try:
+        address = ipaddress.ip_address(req.remote or "")
+    except ValueError:
+        return False
+    if not (_private(req.remote) or address in TAILSCALE):
+        return False
+    plugin = req.app["host"].plugins.get("push") if "host" in req.app else None
+    if not plugin or not getattr(plugin, "accepts_lan", lambda: False)():
+        return False
+    given = req.headers.get("Authorization", "").removeprefix("Bearer ").strip() or req.query.get("token", "")
+    return bool(given) and hmac.compare_digest(given.encode(), plugin.webhook_key().encode())
+
+
 def guard(settings):
     hosts = {f"{h}:{settings['port']}" for h in ("127.0.0.1", "localhost", settings["pc_ip"])}
 
     @web.middleware
     async def middleware(req, handler):
         role = access(settings, req.remote)
+        if role != "admin" and _webhook_path(req.path) and webhook(req):
+            # A webhook sender is a program, not a screen: no Host or Origin of ours to check, the key is the proof.
+            req["role"] = req["see"] = "webhook"
+            req["commands"] = False
+            return await handler(req)
         # Speakers on the network fetch the built-in sounds without being allowed as screens.
         if role == "none" and not (req.method == "GET" and req.path.startswith("/sounds/") and _private(req.remote)):
             _refused(req.app, req.remote)
@@ -146,6 +177,10 @@ async def _installed(app):
     return app["apps"]
 
 
+# The desktop app's tray menu items, translated here so the app needs no catalog of its own.
+TRAY = ("open", "recast", "uncast", "restart", "log", "update_install", "update_check", "update_force", "quit")
+
+
 def _managed_event(event, **details):
     print("DASHHUB " + json.dumps({"event": event, **details}), file=sys.__stdout__, flush=True)
 
@@ -155,5 +190,6 @@ def _announce(app, event):
         return
     running = app["settings"]
     line = {"event": event, "port": running["port"], "url": f"http://127.0.0.1:{running['port']}/app",
-            "hub_url": running["hub_url"], "lang": i18n.current(), "autostart": raw_settings()["autostart"]}
+            "hub_url": running["hub_url"], "lang": i18n.current(), "autostart": raw_settings()["autostart"],
+            "tray": {item: i18n.t(f"core.tray_{item}") for item in TRAY}}
     _managed_event(**line)

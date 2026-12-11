@@ -1,0 +1,27 @@
+.push { height: 100%; display: flex; gap: 12px; padding: 14px 16px; box-sizing: border-box; color: var(--text); --push-color: var(--accent-hi); }
+.push-body { display: flex; flex-direction: column; min-width: 0; flex: 1; justify-content: center; gap: 2px; }
+.push-head { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 14px; min-width: 0; }
+.push-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.push-big { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+.push-num { font-size: 34px; font-weight: 600; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.push-unit { font-size: 16px; color: var(--text-2); }
+.push-sub { font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.push-age { font-size: 12px; color: var(--text-2); opacity: .7; }
+.push-bar { height: 6px; border-radius: 3px; background: var(--raise); overflow: hidden; margin-top: 6px; }
+.push-bar i { display: block; height: 100%; background: var(--push-color); border-radius: inherit; }
+.push-ring { width: 72px; height: 72px; flex: none; align-self: center; }
+.push-ring-track { fill: none; stroke: var(--raise); stroke-width: 10; }
+.push-ring-fill { fill: none; stroke: var(--push-color); stroke-width: 10; stroke-linecap: round; }
+.push-ok { --push-color: #3f9d6a; } .push-ok .push-num { color: #6cc596; }
+.push-warn { --push-color: #c89534; } .push-warn .push-num { color: #e0b25c; }
+.push-error { --push-color: #c4493f; } .push-error .push-num { color: #e8776d; }
+.push-info { --push-color: var(--accent-hi); }
+.push-list { flex-direction: column; gap: 8px; }
+.push-list ul { list-style: none; margin: 0; padding: 0; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+.push-list li { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; padding: 6px 8px; border-radius: 8px; background: var(--raise); }
+.push-list li.push-error b { color: #e8776d; } .push-list li.push-ok b { color: #6cc596; } .push-list li.push-warn b { color: #e0b25c; }
+.push-frame { width: 100%; height: 100%; border: 0; display: block; border-radius: inherit; background: var(--tile); }
+.push-frame.push-clear { background: transparent; }
+@container (max-width: 200px) {
+  .push { padding: 10px; } .push-num { font-size: 24px; } .push-ring { width: 48px; height: 48px; } .push-age { display: none; }
+}
