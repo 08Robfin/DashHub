@@ -91,6 +91,7 @@ class Plugin:
     vision_zones = {}  # Optional named zones; the owner calibrates rectangles separately.
     on_demand = False  # True: the extension only publishes state, so it stops polling while no widget, automation or sequence reads it
     reads = None  # ids of the extensions whose state this one reads, ("*",) for any. None means none for a bundled extension and any for an installed one
+    setup_help = None  # locale key: what to do before the extension works (where to get a token...), shown when a widget is added
 
     def __init__(self, host, folder):
         self.host = host
@@ -113,6 +114,27 @@ class Plugin:
 
     def wanted(self):
         return False
+
+    def deck_widgets(self, *types):
+        """The widgets of this extension placed on the deck, optionally only the given types (with or without the id prefix)."""
+        wanted = {t if "." in t else f"{self.id}.{t}" for t in types}
+        for page in (getattr(self.host, "deck", None) or {}).get("pages", []):
+            for widget in page.get("widgets", []):
+                kind = widget.get("type")
+                if isinstance(kind, str) and kind.startswith(self.id + ".") and (not wanted or kind in wanted):
+                    yield widget
+
+    def missing(self):
+        """Keys of the settings marked required=True, or named by a widget's needs, that are still empty."""
+        named = {k for w in self.widgets for k in w.get("needs", ())}
+        out = []
+        for f in self.settings:
+            if not (f.get("required") or f["key"] in named):
+                continue
+            value = self.config.get(f["key"], f.get("default"))
+            if value is None or value == "" or value == [] or value == {}:
+                out.append(f["key"])
+        return out
 
     def status(self):
         return self.error

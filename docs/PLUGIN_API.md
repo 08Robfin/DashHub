@@ -29,6 +29,7 @@ Subclass `Plugin` in `plugin.py`. Every subclass defined in that file is loaded 
 | `widgets` | `()` | Widgets drawn by `widget.js`. See [Widget declarations](#widget-declarations). |
 | `presets` | `()` | Ready-made library items, made with `button()`, `slider()` and `preset()`. |
 | `private_storage` | `False` | `True` stops other plugins from reading this plugin's keys with `storage.of()`. See [Storage](#storage). |
+| `setup_help` | `None` | Translation key of a short text that says what to do before the plugin works, for example where to create a token. It is shown, with the settings the widget still needs, when someone adds one of the plugin's widgets. |
 | `private_state` | `False` | `True` keeps this plugin's published state out of remote screen events, including paired devices with control. If adding a separate route for aggregate data, authorize and redact it separately. |
 
 ### Methods to override
@@ -297,6 +298,7 @@ Describes one form field, for settings, actions, controls and widgets. The edito
 | `quick=True` | Settings only: also show the field in the settings of the plugin's widgets. |
 | `when="key"` | Show the field only while the switch with that key is on. |
 | `advanced=True` | Fold the field into an **Advanced options** section. |
+| `required=True` | Settings only: the plugin does nothing useful while this is empty. The editor asks for it when a widget of the plugin is added. |
 
 ### Kinds
 
@@ -397,6 +399,9 @@ widgets = [dict(type="counter.big", may=["counter.add"], label="counter.big_coun
 | `w`, `h` | Default size, in half buttons. `w=2, h=2` is one button. |
 | `fields` | Settings of the widget, shown when it's selected. Values arrive as `w.<key>`. |
 | `may` | The actions `run()` may call from this widget, as full ids. The server refuses any other. Without `may`, the widget can call every action of its plugin. Declare it. |
+| `needs` | Keys of plugin settings this widget can't work without, for example `["token"]`. When one is empty, adding the widget opens a short setup window with those settings. |
+
+A plugin that reads what its widgets ask for (a repository, a calendar, a board) iterates them with `self.deck_widgets("repo")`, which yields the widget dicts of that type placed on any page.
 
 ## The widget API
 

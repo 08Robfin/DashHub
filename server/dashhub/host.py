@@ -259,6 +259,7 @@ class Host:
                 "script": f"/ext/{p.id}/widget.js" if on and p.folder and (p.folder / "widget.js").exists() else None,
                 "style": f"/ext/{p.id}/widget.css" if on and p.folder and (p.folder / "widget.css").exists() else None,
                 "credits": [{"name": name, "url": url} for name, url in p.credits],
+                "setup_help": i18n.t(p.setup_help, loc) if p.setup_help else None,
                 "adds": {
                     "widgets": len(p.widgets),
                     "presets": sum(not x.get("hidden") for x in self._presets(p)),
@@ -271,6 +272,7 @@ class Host:
                 entry["settings"] = [i18n.translate_field(f, loc) for f in p.settings]
                 entry["config"] = {f["key"]: ("" if f["kind"] == "secret" else p.config.get(f["key"])) for f in p.settings}
                 entry["secrets_set"] = [f["key"] for f in p.settings if f["kind"] == "secret" and p.config.get(f["key"])]
+                entry["missing"] = p.missing()
             out.append(entry)
         if admin:
             for pid, error in self.extension_errors.items():
