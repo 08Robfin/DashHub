@@ -116,5 +116,6 @@
   "twitch.no_messages_yet": "Повідомлень поки немає",
   "twitch.chat_messages_show_up_here": "Тут з'являються повідомлення чату, щойно надходять.",
   "twitch.sign_in_from_extensions": "Увійдіть через «Розширення» в редакторі.",
-  "twitch.connecting_to_events": "Під'єднання до подій Twitch…"
+  "twitch.connecting_to_events": "Під'єднання до подій Twitch…",
+  "twitch.setup_help": "DashHub входить у Twitch через програму, яку ви реєструєте на https://dev.twitch.tv/console. Після збереження її Client ID рядок стану покаже код, який треба ввести на Twitch."
 }

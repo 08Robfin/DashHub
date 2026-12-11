@@ -67,6 +67,7 @@
   "streamlabs.mixer": "Mikser Streamlabs",
   "streamlabs.sources_to_show": "Widoczne źródła",
   "streamlabs.sources_to_show_help": "Zostaw puste, aby pokazać źródła audio bieżącej sceny.",
+  "streamlabs.streamlabs_alerts": "Alerty Streamlabs",
   "streamlabs.stream_time": "Czas streamu",
   "streamlabs.record_time": "Czas nagrania",
   "streamlabs.dropped_frames": "Utracone klatki",
@@ -120,5 +121,6 @@
   "streamlabs.api_token_refused": "Streamlabs odrzucił token API",
   "streamlabs.check_the_api_token": "Sprawdź go w sekcji Rozszerzenia, Streamlabs Desktop.",
   "streamlabs.api_token_missing": "Brak tokenu API",
-  "streamlabs.add_the_api_token": "Dodaj go w sekcji Rozszerzenia, Streamlabs Desktop."
+  "streamlabs.add_the_api_token": "Dodaj go w sekcji Rozszerzenia, Streamlabs Desktop.",
+  "streamlabs.setup_help": "Streamlabs Desktop musi działać z włączonym zdalnym sterowaniem: Ustawienia, Zdalne sterowanie, Pokaż szczegóły. Skopiuj pokazany tam token API. Widżet zdarzeń streamu potrzebuje też tokenu Socket API ze streamlabs.com."
 }

@@ -212,5 +212,6 @@
   "googlehome.via_cast": "Локальный Cast в вашей сети. Состояние показывается в реальном времени.",
   "googlehome.via_nest": "Nest через Device Access. Показано состояние, которое сообщает устройство.",
   "googlehome.sent_x": "Отправлено: {what}",
-  "googlehome.state_unknown": "Состояние неизвестно"
+  "googlehome.state_unknown": "Состояние неизвестно",
+  "googlehome.setup_help": "Колонки, Nest Hub и Chromecast работают без входа. Для света, розеток, комнат и ассистента нужен клиент OAuth из вашего собственного проекта Google Cloud на https://console.cloud.google.com. После сохранения в строке состояния появится ссылка для входа."
 }

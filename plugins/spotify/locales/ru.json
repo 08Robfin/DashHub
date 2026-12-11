@@ -37,5 +37,6 @@
   "spotify.repeat": "Повтор",
   "spotify.play_something_on_spotify": "Включите что-нибудь в Spotify на этом ПК или другом устройстве.",
   "spotify.go_to_a_position": "Перейти к позиции",
-  "spotify.position_in_seconds": "Позиция в секундах"
+  "spotify.position_in_seconds": "Позиция в секундах",
+  "spotify.setup_help": "DashHub управляет Spotify через приложение, которое вы создаёте на https://developer.spotify.com/dashboard. Строка состояния покажет URI перенаправления, который нужно добавить в это приложение, а после сохранения Client ID — ссылку для входа."
 }

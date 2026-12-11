@@ -20,5 +20,6 @@
   "youtube.send_a_chat_message": "Надіслати повідомлення в чат трансляції YouTube",
   "youtube.message": "Повідомлення",
   "youtube.type_a_message": "Введіть повідомлення.",
-  "youtube.youre_not_live": "Ви не в ефірі на YouTube."
+  "youtube.youre_not_live": "Ви не в ефірі на YouTube.",
+  "youtube.setup_help": "DashHub підключається до YouTube через клієнт OAuth із вашого власного проєкту Google Cloud на https://console.cloud.google.com. Після збереження ідентифікатора й секрету клієнта рядок стану покаже код, який треба ввести в Google."
 }

@@ -67,6 +67,7 @@
   "streamlabs.mixer": "Микшер Streamlabs",
   "streamlabs.sources_to_show": "Показываемые источники",
   "streamlabs.sources_to_show_help": "Оставьте пустым, чтобы показывать источники звука текущей сцены.",
+  "streamlabs.streamlabs_alerts": "Оповещения Streamlabs",
   "streamlabs.stream_time": "Время трансляции",
   "streamlabs.record_time": "Время записи",
   "streamlabs.dropped_frames": "Пропущенные кадры",
@@ -120,5 +121,6 @@
   "streamlabs.api_token_refused": "Streamlabs отклонил токен API",
   "streamlabs.check_the_api_token": "Проверьте его в разделе «Расширения», Streamlabs Desktop.",
   "streamlabs.api_token_missing": "Нет токена API",
-  "streamlabs.add_the_api_token": "Добавьте его в разделе «Расширения», Streamlabs Desktop."
+  "streamlabs.add_the_api_token": "Добавьте его в разделе «Расширения», Streamlabs Desktop.",
+  "streamlabs.setup_help": "Streamlabs Desktop должен работать с включённым удалённым управлением: «Настройки», «Удалённое управление», «Показать подробности». Скопируйте показанный там токен API. Виджету событий трансляции также нужен ваш токен Socket API с streamlabs.com."
 }

@@ -20,5 +20,6 @@
   "youtube.send_a_chat_message": "Wyślij wiadomość na czacie transmisji YouTube",
   "youtube.message": "Wiadomość",
   "youtube.type_a_message": "Wpisz wiadomość.",
-  "youtube.youre_not_live": "Nie nadajesz na żywo w YouTube."
+  "youtube.youre_not_live": "Nie nadajesz na żywo w YouTube.",
+  "youtube.setup_help": "DashHub łączy się z YouTube przez klienta OAuth z twojego własnego projektu Google Cloud na https://console.cloud.google.com. Po zapisaniu identyfikatora klienta i klucza tajnego wiersz stanu pokaże kod do wpisania w Google."
 }

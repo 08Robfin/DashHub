@@ -67,6 +67,7 @@
   "streamlabs.mixer": "Мікшер Streamlabs",
   "streamlabs.sources_to_show": "Джерела для показу",
   "streamlabs.sources_to_show_help": "Залиште порожнім, щоб показувати джерела звуку поточної сцени.",
+  "streamlabs.streamlabs_alerts": "Сповіщення Streamlabs",
   "streamlabs.stream_time": "Час трансляції",
   "streamlabs.record_time": "Час запису",
   "streamlabs.dropped_frames": "Пропущені кадри",
@@ -120,5 +121,6 @@
   "streamlabs.api_token_refused": "Streamlabs відхилив API-токен",
   "streamlabs.check_the_api_token": "Перевірте його в «Розширення», Streamlabs Desktop.",
   "streamlabs.api_token_missing": "Бракує API-токена",
-  "streamlabs.add_the_api_token": "Додайте його в «Розширення», Streamlabs Desktop."
+  "streamlabs.add_the_api_token": "Додайте його в «Розширення», Streamlabs Desktop.",
+  "streamlabs.setup_help": "Streamlabs Desktop має працювати з увімкненим віддаленим керуванням: «Налаштування», «Віддалене керування», «Показати подробиці». Скопіюйте показаний там API-токен. Віджету подій трансляції також потрібен ваш токен Socket API зі streamlabs.com."
 }
