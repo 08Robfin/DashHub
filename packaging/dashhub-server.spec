@@ -62,6 +62,11 @@ if sys.platform.startswith("linux"):
     datas.append((str(ROOT / "packaging" / "linux" / "70-dashhub.rules"), "linux"))
 if (SERVER / "dashhub" / "locales").exists():
     datas += tree(SERVER / "dashhub" / "locales", "dashhub/locales")
+# Time zone data for the calendar extension: dateutil's own copy everywhere, tzdata where the OS has none (Windows).
+from PyInstaller.utils.hooks import collect_data_files
+datas += collect_data_files("dateutil.zoneinfo")
+if sys.platform == "win32":
+    datas += collect_data_files("tzdata")
 
 release_conf = json.loads((ROOT / "desktop" / "src-tauri" / "tauri.conf.json").read_text("utf-8"))
 trust_config = Path(CONF["workpath"]) / "vision-release.json"
