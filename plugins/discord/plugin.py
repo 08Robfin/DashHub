@@ -7,7 +7,7 @@ import time
 from aiohttp import web
 
 from dashhub import xdg
-from dashhub.api import Plugin, action, control, field, preset, slider
+from dashhub.api import Plugin, action, control, field, slider
 
 from .rpc import MESSAGES, NOTIFS, TEXT_TYPES, VOICE_TYPES, Discord as Rpc
 
@@ -37,10 +37,11 @@ class Discord(Plugin):
     name = "discord.discord"
     icon = "discord"
     description = "discord.mic_deafen_voice_channel_per_person"
+    setup_help = "discord.setup_help"
     interval = 5
     settings = [
-        field("client_id", "discord.application_id_client_id", help=HELP),
-        field("client_secret", "discord.application_secret_client_secret", kind="secret"),
+        field("client_id", "discord.application_id_client_id", help=HELP, required=True),
+        field("client_secret", "discord.application_secret_client_secret", kind="secret", required=True),
         field("hide_self", "discord.hide_me_from_the_voice_channel_list", kind="bool", default=False, quick=True),
         field("notifications", "discord.show_discord_notifications", kind="bool", default=True, help="discord.show_discord_notifications_help"),
         field("chat", "discord.read_channel_messages", kind="bool", default=True, help="discord.read_channel_messages_help"),
@@ -48,7 +49,6 @@ class Discord(Plugin):
     presets = [
         slider("discord.discord_mic", "mic", "discord.input"),
         slider("discord.discord_output", "headphones", "discord.output"),
-        preset("discord.soundboard", "music", "discord.soundboard", w=6, h=4),
     ]
     widgets = [
         dict(type="discord.voice", may=["discord.mute", "discord.deafen", "discord.ptt", "discord.set_volume", "discord.user_volume", "discord.user_mute", "discord.open_call"], label="discord.voice_channel", icon="discord", w=6, h=6, fields=[

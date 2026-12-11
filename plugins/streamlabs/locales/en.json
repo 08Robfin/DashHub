@@ -121,5 +121,6 @@
   "streamlabs.api_token_refused": "Streamlabs refused the API token",
   "streamlabs.check_the_api_token": "Check it in Extensions, Streamlabs Desktop.",
   "streamlabs.api_token_missing": "The API token is missing",
-  "streamlabs.add_the_api_token": "Add it in Extensions, Streamlabs Desktop."
+  "streamlabs.add_the_api_token": "Add it in Extensions, Streamlabs Desktop.",
+  "streamlabs.setup_help": "Streamlabs Desktop must run with its remote control turned on: Settings, Remote Control, Show details. Copy the API token shown there. The stream events widget also needs your Socket API token from streamlabs.com."
 }

@@ -153,5 +153,6 @@
   "discord.loading_sounds": "Loading sounds…",
   "discord.soundboard_unavailable": "Soundboard unavailable",
   "discord.no_sounds": "No sounds",
-  "discord.pick_sounds_in_the_editor": "Pick sounds in the editor, or leave the list empty."
+  "discord.pick_sounds_in_the_editor": "Pick sounds in the editor, or leave the list empty.",
+  "discord.setup_help": "Discord needs a small app of your own before DashHub can reach it. It's free and takes about two minutes: follow the steps under the first field below."
 }

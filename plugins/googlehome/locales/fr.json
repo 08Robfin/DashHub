@@ -81,7 +81,6 @@
   "googlehome.degrees": "Degrés",
   "googlehome.change_the_heating_mode": "Changer le mode d'un thermostat Nest",
   "googlehome.mode": "Mode",
-  "googlehome.device_toggle": "Appareil Google Home",
   "googlehome.speaker_play_pause": "Lecture ou pause d'une enceinte",
   "googlehome.speaker_volume": "Volume d'une enceinte",
   "googlehome.mute": "Couper le son",
@@ -213,5 +212,6 @@
   "googlehome.via_cast": "Cast local, sur ton réseau. L'état affiché est en direct.",
   "googlehome.via_nest": "Nest, par Device Access. L'état affiché est celui que donne l'appareil.",
   "googlehome.sent_x": "Envoyé : {what}",
-  "googlehome.state_unknown": "État inconnu"
+  "googlehome.state_unknown": "État inconnu",
+  "googlehome.setup_help": "Les enceintes, les Nest Hub et les Chromecast marchent sans connexion. Les lumières, les prises, les pièces et l'assistant demandent un client OAuth de ton propre projet Google Cloud, sur https://console.cloud.google.com. Une fois enregistré, la ligne d'état affiche le lien de connexion."
 }

@@ -49,10 +49,11 @@ class Spotify(Plugin):
     opt_in = True
     name = "spotify.name"
     description = "spotify.description"
+    setup_help = "spotify.setup_help"
     icon = "music"
     interval = 5
     on_demand = True
-    settings = [field("client_id", "spotify.client_id", help="spotify.client_id_help")]
+    settings = [field("client_id", "spotify.client_id", help="spotify.client_id_help", required=True)]
     presets = [slider("spotify.spotify_volume", "volume", "spotify.volume")]
     widgets = [player("spotify.player", "spotify.player", may=["spotify.toggle", "spotify.next", "spotify.prev", "spotify.seek", "spotify.like"])]
     extends = ["media.player"]

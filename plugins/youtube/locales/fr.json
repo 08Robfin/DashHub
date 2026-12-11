@@ -20,5 +20,6 @@
   "youtube.send_a_chat_message": "Envoyer un message dans le chat du direct YouTube",
   "youtube.message": "Message",
   "youtube.type_a_message": "Saisis un message.",
-  "youtube.youre_not_live": "Tu n'es pas en direct sur YouTube."
+  "youtube.youre_not_live": "Tu n'es pas en direct sur YouTube.",
+  "youtube.setup_help": "DashHub accède à YouTube avec un client OAuth de ton propre projet Google Cloud, sur https://console.cloud.google.com. Une fois l'ID client et le secret enregistrés, la ligne d'état affiche un code à saisir chez Google."
 }

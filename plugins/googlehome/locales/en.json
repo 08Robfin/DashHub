@@ -81,7 +81,6 @@
   "googlehome.degrees": "Degrees",
   "googlehome.change_the_heating_mode": "Change a Nest thermostat's mode",
   "googlehome.mode": "Mode",
-  "googlehome.device_toggle": "Google Home device",
   "googlehome.speaker_play_pause": "Play or pause a speaker",
   "googlehome.speaker_volume": "Speaker volume",
   "googlehome.mute": "Mute",
@@ -213,5 +212,6 @@
   "googlehome.via_cast": "Local Cast on your network. The state shown is live.",
   "googlehome.via_nest": "Nest, through Device Access. The state shown is the one the device reports.",
   "googlehome.sent_x": "Sent: {what}",
-  "googlehome.state_unknown": "State unknown"
+  "googlehome.state_unknown": "State unknown",
+  "googlehome.setup_help": "Speakers, Nest Hubs and Chromecasts work without signing in. Lights, plugs, rooms and the assistant need an OAuth client from your own Google Cloud project, at https://console.cloud.google.com. Once it's saved, the status line shows the link to sign in."
 }

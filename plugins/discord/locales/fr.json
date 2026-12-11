@@ -153,5 +153,6 @@
   "discord.loading_sounds": "Chargement des sons…",
   "discord.soundboard_unavailable": "Soundboard indisponible",
   "discord.no_sounds": "Aucun son",
-  "discord.pick_sounds_in_the_editor": "Choisis des sons dans l'éditeur, ou laisse la liste vide."
+  "discord.pick_sounds_in_the_editor": "Choisis des sons dans l'éditeur, ou laisse la liste vide.",
+  "discord.setup_help": "Discord a besoin d'une petite appli à toi pour que DashHub puisse s'y connecter. C'est gratuit et ça prend environ deux minutes : suis les étapes sous le premier champ ci-dessous."
 }

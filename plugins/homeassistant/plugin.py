@@ -188,10 +188,11 @@ class HomeAssistant(Plugin):
     always = True
     name = "homeassistant.name"
     description = "homeassistant.description"
+    setup_help = "homeassistant.setup_help"
     icon = "home"
     settings = [
-        field("url", "homeassistant.address", default="http://homeassistant.local:8123", help="homeassistant.address_help"),
-        field("token", "homeassistant.token", kind="secret", help="homeassistant.token_help"),
+        field("url", "homeassistant.address", default="http://homeassistant.local:8123", help="homeassistant.address_help", required=True),
+        field("token", "homeassistant.token", kind="secret", help="homeassistant.token_help", required=True),
         field("event", "homeassistant.banner_event", default="dashhub_notify", help="homeassistant.banner_event_help"),
         field("persistent", "homeassistant.show_notifications", kind="bool", default=False, help="homeassistant.show_notifications_help"),
         field("alarm_code", "homeassistant.alarm_code", kind="secret", help="homeassistant.alarm_code_help", advanced=True),
