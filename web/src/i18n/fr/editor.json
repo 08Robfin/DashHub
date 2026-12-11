@@ -382,5 +382,7 @@
   "editor.no_key_yet": "Aucune touche",
   "editor.record_the_shortcut": "Enregistrer le raccourci au clavier",
   "editor.keys_modifiers": "Touches de combinaison",
-  "editor.keys_others": "Touches"
+  "editor.keys_others": "Touches",
+  "editor.search_extensions": "Chercher une extension",
+  "editor.no_extension_matches": "Aucune extension installée ne correspond. Cherche dans la boutique."
 }

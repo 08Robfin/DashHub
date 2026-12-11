@@ -7,6 +7,7 @@ import { AgentHooks } from "./AgentHooks";
 import { ActivityHistory } from "./ActivityHistory";
 import type { ExtensionUpdate } from "./ExtensionUpdates";
 import { Fields } from "./Fields";
+import { fuzzy } from "./search";
 import { Market } from "./Market";
 import { Modal, Switch } from "./ui";
 import { ExtensionVision } from "./Vision";
@@ -166,28 +167,54 @@ const MARKET = "@market";
 
 export function Extensions({ onClose, install }: { onClose: () => void; install?: string }) {
   const [current, setCurrent] = useState(install ? MARKET : plugins.value.find((p) => !p.builtin)?.id ?? plugins.value[0]?.id);
+  const [query, setQuery] = useState("");
+  const search = useRef<HTMLInputElement>(null);
   const selected = current === MARKET ? null : plugins.value.find((p) => p.id === current) ?? plugins.value[0];
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); search.current?.focus(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const searching = query.trim() !== "";
+  const shown = searching
+    ? plugins.value.map((p) => ({ p, score: fuzzy(query, `${p.name} ${p.description ?? ""} ${p.id}`) + fuzzy(query, p.name) })).filter((r) => r.score > 0).sort((a, b) => b.score - a.score).map((r) => r.p)
+    : plugins.value;
   return (
     <Modal title={t("editor.extensions")} wide onClose={onClose}>
       <div class="ext">
-        <ul class="ext-list" role="tablist" aria-label={t("editor.extensions")}>
-          {plugins.value.map((p) => (
-            <li key={p.id}>
-              <button type="button" role="tab" aria-selected={p.id === selected?.id} class={`ext-row${p.id === selected?.id ? " on" : ""}${p.enabled ? "" : " off"}`}
-                onClick={() => setCurrent(p.id)}>
-                <Icon name={p.icon} size={18} />
-                <span class="ext-name">{p.name}</span>
-                {!p.enabled && <span class="tag">{t(p.load_error ? "editor.ext_error" : "editor.off_2")}</span>}
+        <div class="settings-side ext-side">
+          <label class="settings-search">
+            <Icon name="search" size={16} />
+            <input ref={search} type="search" value={query} placeholder={t("editor.search_extensions")} aria-label={t("editor.search_extensions")}
+              onInput={(e) => setQuery(e.currentTarget.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && shown[0]) { setCurrent(shown[0].id); setQuery(""); }
+                else if (e.key === "Escape" && query) { e.preventDefault(); e.stopPropagation(); setQuery(""); }
+              }} />
+            {!query && <kbd>Ctrl K</kbd>}
+          </label>
+          <ul class="ext-list" role="tablist" aria-label={t("editor.extensions")}>
+            {shown.map((p) => (
+              <li key={p.id}>
+                <button type="button" role="tab" aria-selected={p.id === selected?.id} class={`ext-row${p.id === selected?.id ? " on" : ""}${p.enabled ? "" : " off"}`}
+                  onClick={() => setCurrent(p.id)}>
+                  <Icon name={p.icon} size={18} />
+                  <span class="ext-name">{p.name}</span>
+                  {!p.enabled && <span class="tag">{t(p.load_error ? "editor.ext_error" : "editor.off_2")}</span>}
+                </button>
+              </li>
+            ))}
+            {searching && !shown.length && <li class="hint ext-none" role="status">{t("editor.no_extension_matches")}</li>}
+            <li>
+              <button type="button" role="tab" aria-selected={current === MARKET} class={`ext-row${current === MARKET ? " on" : ""}`} onClick={() => setCurrent(MARKET)}>
+                <Icon name="download" size={18} />
+                <span class="ext-name">{t("editor.market_get")}</span>
               </button>
             </li>
-          ))}
-          <li>
-            <button type="button" role="tab" aria-selected={current === MARKET} class={`ext-row${current === MARKET ? " on" : ""}`} onClick={() => setCurrent(MARKET)}>
-              <Icon name="download" size={18} />
-              <span class="ext-name">{t("editor.market_get")}</span>
-            </button>
-          </li>
-        </ul>
+          </ul>
+        </div>
         {current === MARKET ? <Market initial={install} /> : selected && <Detail key={`${selected.id}-${JSON.stringify(selected.config)}`} p={selected} />}
       </div>
     </Modal>

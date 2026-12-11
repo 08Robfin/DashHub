@@ -6255,3 +6255,18 @@ a.btn {
   flex: none;
   margin-top: 2px;
 }
+
+.ext-side {
+  padding-right: 0;
+  border-right: 0;
+}
+
+.ext-side .ext-list {
+  flex: 1;
+  min-height: 0;
+  padding-right: 12px;
+}
+
+.ext-none {
+  padding: 8px 10px;
+}

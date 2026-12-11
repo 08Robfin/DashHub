@@ -382,5 +382,7 @@
   "editor.no_key_yet": "No key yet",
   "editor.record_the_shortcut": "Record the shortcut on the keyboard",
   "editor.keys_modifiers": "Modifier keys",
-  "editor.keys_others": "Keys"
+  "editor.keys_others": "Keys",
+  "editor.search_extensions": "Search extensions",
+  "editor.no_extension_matches": "No installed extension matches. Look in the marketplace."
 }
