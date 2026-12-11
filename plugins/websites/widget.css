@@ -1,0 +1,245 @@
+.websites {
+  --websites-up: oklch(64% 0.11 150);
+  padding: 0;
+}
+
+.websites-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: clamp(8px, 5cqmin, 14px);
+  text-align: left;
+}
+
+.websites-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.websites-led,
+.websites-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--websites-up, oklch(64% 0.11 150));
+}
+
+.websites-led {
+  align-self: center;
+}
+
+.websites.is-bad .websites-led {
+  background: var(--bad);
+}
+
+.websites-big {
+  overflow: hidden;
+  font-size: calc(22px * var(--ts, 1));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.websites.is-bad .websites-big {
+  color: var(--bad);
+}
+
+.websites-small {
+  flex: none;
+  color: var(--text-2);
+  font-size: calc(13px * var(--ts, 1));
+}
+
+.websites-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+.websites-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: calc(14px * var(--ts, 1));
+}
+
+.websites-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.websites-ms {
+  flex: none;
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts, 1));
+  font-variant-numeric: tabular-nums;
+}
+
+.is-down .websites-dot {
+  background: var(--bad);
+}
+
+.is-down .websites-ms {
+  color: var(--bad);
+}
+
+.is-shaky .websites-dot {
+  background: var(--warn);
+}
+
+.is-wait .websites-dot {
+  background: var(--line);
+}
+
+.websites-cert,
+.websites-warn {
+  color: var(--warn);
+  font-size: calc(12px * var(--ts, 1));
+}
+
+.websites-spark {
+  flex: none;
+  width: 60px;
+  height: 16px;
+  overflow: visible;
+}
+
+.websites-spark path {
+  fill: none;
+  stroke: var(--accent-hi);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.8;
+}
+
+.websites-tick {
+  fill: var(--bad);
+}
+
+.websites-calm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: calc(13px * var(--ts, 1));
+}
+
+/* Small tile: the summary only, centered. */
+@container (max-width: 220px) or (max-height: 130px) {
+  .websites-list,
+  .websites-calm {
+    display: none;
+  }
+
+  .websites-in {
+    justify-content: center;
+    align-items: center;
+  }
+
+  .websites-head {
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    text-align: center;
+  }
+
+  .websites-big {
+    max-width: 100%;
+    font-size: calc(clamp(20px, 22cqmin, 34px) * var(--ts, 1));
+  }
+}
+
+@container (max-width: 300px) {
+  .websites-spark {
+    display: none;
+  }
+}
+
+/* Sheet */
+.websites-sheet {
+  --websites-up: oklch(64% 0.11 150);
+}
+
+.websites-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.key.websites-refresh {
+  position: relative;
+  inset: auto;
+  flex: none;
+  flex-direction: row;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: var(--r);
+  background: var(--raise);
+}
+
+.websites-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.websites-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  background: var(--raise);
+}
+
+.websites-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.websites-card .websites-spark {
+  width: 100%;
+  height: 28px;
+}
+
+.websites-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.websites-reason {
+  margin: 0;
+  color: var(--bad);
+  font-size: 13px;
+}
