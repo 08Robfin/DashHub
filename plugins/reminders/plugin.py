@@ -84,6 +84,7 @@ def daily_lines(lines):
 class Reminders(Plugin):
     id = "reminders"
     name = "reminders.name"
+    category = "calendar"
     description = "reminders.description"
     icon = "bell"
     private_storage = True
@@ -104,6 +105,7 @@ class Reminders(Plugin):
              may=["reminders.add", "reminders.done", "reminders.snooze", "reminders.delete"], fields=[
                  field("done", "reminders.show_done", kind="bool", default=False),
                  field("add", "reminders.show_the_add_button", kind="bool", default=True),
+                 field("snooze", "reminders.snooze_minutes", kind="number", min=1, max=1440),
              ]),
     ]
 
@@ -185,7 +187,7 @@ class Reminders(Plugin):
         self.items.append(self._new("r" + secrets.token_hex(4), str(text or "").strip()[:200], due, repeat))
         await self._save()
 
-    @action("done_next", "reminders.mark_the_due_reminder_done", icon="check", short="reminders.done")
+    @action("done_next", "reminders.mark_the_due_reminder_done", icon="check", short="reminders.mark_the_due_reminder_done")
     async def done_next(self):
         target = self._pick()
         if not target:
@@ -204,7 +206,7 @@ class Reminders(Plugin):
             r["snoozed"] = now + self._minutes(minutes) * 60
         await self._save()
 
-    @action("clear_done", "reminders.clear_done_reminders", icon="trash", short="reminders.clear_done")
+    @action("clear_done", "reminders.clear_done_reminders", icon="trash", short="reminders.clear_done_reminders")
     async def clear_done(self):
         self.items = [r for r in self.items if not r["done"]]
         await self._save()

@@ -265,5 +265,7 @@
 	"agents.included_left": "Included credit left",
 	"agents.prepaid_balance": "Prepaid balance",
 	"agents.purchased_balance": "Purchased credit",
-	"agents.pay_as_you_go_is_on": "Pay-as-you-go is on."
+	"agents.pay_as_you_go_is_on": "Pay-as-you-go is on.",
+	"agents.refresh_usage": "Refresh usage",
+	"agents.usage_refresh_cooldown": "Wait a minute between manual usage checks."
 }

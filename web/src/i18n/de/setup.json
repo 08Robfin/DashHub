@@ -256,5 +256,7 @@
   "setup.mac_media": "Apple Music / Spotify (Desktop)",
   "setup.mac_login": "Anmeldeobjekte und Hintergrundaktivität",
   "setup.mac_login_hint": "Wenn du in DashHub den Start bei der Anmeldung aktivierst, prüfe, ob macOS DashHub im Hintergrund laufen lässt. Das Fenster zu schließen ist nicht dasselbe, wie die App zu beenden.",
-  "setup.use_a_browser_instead": "Stattdessen einen Browser verwenden"
+  "setup.use_a_browser_instead": "Stattdessen einen Browser verwenden",
+  "setup.page_template_choose": "Auswählen",
+  "setup.page_template_selected": "Ausgewählt"
 }

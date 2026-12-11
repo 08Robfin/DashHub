@@ -36,5 +36,9 @@
   "slack.mention_one": "wzmianka",
   "slack.mention_many": "wzmianki",
   "slack.message_one": "wiadomość",
-  "slack.message_many": "wiadomości"
+  "slack.message_many": "wiadomości",
+  "slack.channel_filter": "Kanał",
+  "slack.channel_filter_help": "Zostaw puste, aby wyświetlić wszystkie. Wpisz nazwę kanału, aby filtrować ostatnie wiadomości.",
+  "slack.mention_few": "wzmianki",
+  "slack.message_few": "wiadomości"
 }

@@ -265,5 +265,7 @@
   "agents.included_left": "Kalan dahil kredi",
   "agents.prepaid_balance": "Ön ödemeli bakiye",
   "agents.purchased_balance": "Satın alınan kredi",
-  "agents.pay_as_you_go_is_on": "Kullandıkça öde açık."
+  "agents.pay_as_you_go_is_on": "Kullandıkça öde açık.",
+  "agents.refresh_usage": "Kullanımı yenile",
+  "agents.usage_refresh_cooldown": "Elle yapılan kontroller arasında bir dakika bekle."
 }

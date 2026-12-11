@@ -265,5 +265,7 @@
   "agents.included_left": "Залишок включеного кредиту",
   "agents.prepaid_balance": "Передплачений баланс",
   "agents.purchased_balance": "Придбаний кредит",
-  "agents.pay_as_you_go_is_on": "Оплату за використання ввімкнено."
+  "agents.pay_as_you_go_is_on": "Оплату за використання ввімкнено.",
+  "agents.refresh_usage": "Оновити дані про використання",
+  "agents.usage_refresh_cooldown": "Зачекайте хвилину між ручними перевірками."
 }

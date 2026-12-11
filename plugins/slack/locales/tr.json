@@ -36,5 +36,9 @@
   "slack.mention_one": "bahsetme",
   "slack.mention_many": "bahsetme",
   "slack.message_one": "mesaj",
-  "slack.message_many": "mesaj"
+  "slack.message_many": "mesaj",
+  "slack.channel_filter": "Kanal",
+  "slack.channel_filter_help": "Tümü için boş bırak. Son mesajları filtrelemek için kanal adını gir.",
+  "slack.mention_few": "bahsetme",
+  "slack.message_few": "mesaj"
 }

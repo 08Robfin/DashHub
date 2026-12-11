@@ -161,7 +161,68 @@ export const TEMPLATES: Template[] = [
     id: "like", name: "automate.tpl_like", desc: "automate.tpl_like_desc", kind: "sequence", icon: "heart",
     make: () => ({ actions: [{ do: "spotify.like" }, notify(t("automate.tpl_like_note"), "{media.title}")] }),
   },
+  {
+    id: "battery", name: "automate.tpl_battery", desc: "automate.tpl_battery_desc", kind: "automation", icon: "battery", needs: ["battery"],
+    make: () => ({
+      trigger: { kind: "when", conds: [{ path: "battery.lowest", op: ">", value: "0" }, { path: "battery.lowest", op: "<", value: "20" }], join: "and", hold: 60 },
+      cooldown: 1800, actions: [notify(t("automate.tpl_battery"), "{battery.lowest}%")],
+    }),
+  },
+  {
+    id: "build", name: "automate.tpl_build", desc: "automate.tpl_build_desc", kind: "automation", icon: "branch", needs: ["github"],
+    make: () => ({
+      trigger: { kind: "when", conds: [{ path: "github.failing", op: ">", value: "0" }], join: "and", hold: 0 },
+      actions: [notify(t("automate.tpl_build"), "{github.failing}")],
+    }),
+  },
+  {
+    id: "site", name: "automate.tpl_site", desc: "automate.tpl_site_desc", kind: "automation", icon: "globe", needs: ["websites"],
+    make: () => ({
+      trigger: { kind: "when", conds: [{ path: "websites.down", op: ">", value: "0" }], join: "and", hold: 30 },
+      actions: [notify(t("automate.tpl_site"), "{websites.down}")],
+    }),
+  },
+  {
+    id: "duedate", name: "automate.tpl_duedate", desc: "automate.tpl_duedate_desc", kind: "automation", icon: "list", needs: ["trello"],
+    make: () => ({
+      trigger: { kind: "time", at: "09:00", days: [1, 2, 3, 4, 5] },
+      only: { conds: [{ path: "trello.due_today", op: ">", value: "0" }], join: "and" },
+      actions: [notify(t("automate.tpl_duedate"), "{trello.due_today}")],
+    }),
+  },
+  {
+    id: "sunset", name: "automate.tpl_sunset", desc: "automate.tpl_sunset_desc", kind: "automation", icon: "moon",
+    make: () => ({ trigger: { kind: "time", at: "21:30", days: [] }, actions: [{ do: "brightness.set", percent: 30 }] }),
+  },
+  {
+    id: "theatre", name: "automate.tpl_theatre", desc: "automate.tpl_theatre_desc", kind: "sequence", icon: "film",
+    make: () => ({ actions: [{ do: "brightness.set", percent: 25 }, { do: "windows.volume_step", step: 10 }] }),
+  },
+  {
+    id: "daylight", name: "automate.tpl_daylight", desc: "automate.tpl_daylight_desc", kind: "sequence", icon: "sun",
+    make: () => ({ actions: [{ do: "brightness.set", percent: 70 }, notify(t("automate.tpl_daylight"))] }),
+  },
+  {
+    id: "inbox", name: "automate.tpl_inbox", desc: "automate.tpl_inbox_desc", kind: "sequence", icon: "send",
+    make: () => ({ actions: [{ do: "mail.check" }, notify(t("automate.tpl_inbox"), "{mail.unread}")] }),
+  },
+  {
+    id: "health", name: "automate.tpl_health", desc: "automate.tpl_health_desc", kind: "sequence", icon: "globe",
+    make: () => ({ actions: [{ do: "websites.check" }, notify(t("automate.tpl_health"), "{websites.up}/{websites.total}")] }),
+  },
+  {
+    id: "reminder", name: "automate.tpl_reminder", desc: "automate.tpl_reminder_desc", kind: "sequence", icon: "bell",
+    make: () => ({ actions: [{ do: "reminders.snooze_next", minutes: 15 }, notify(t("automate.tpl_reminder"))] }),
+  },
 ];
+
+export const TEMPLATE_GROUPS = {
+  productivity: ["break", "morning", "lunch", "meeting", "focusquiet", "focus", "micwarn", "duedate", "inbox", "reminder"],
+  media: ["song", "call", "hangup", "songpc", "like", "theatre"],
+  streaming: ["live", "golive", "endlive", "twitchhello", "sllive", "livepc", "clip", "replay", "brb", "slgolive", "slendlive"],
+  monitoring: ["cpu", "ram", "battery", "build", "site", "health"],
+  computer: ["night", "afk", "counter", "dayend", "silence", "sunset", "daylight"],
+};
 
 function* walk(actions?: Action[]): Generator<Action> {
   for (const a of actions ?? []) {

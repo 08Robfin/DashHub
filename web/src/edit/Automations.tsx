@@ -9,7 +9,7 @@ import { dialog, mutate, saving, uid } from "./model";
 import { variableOptions } from "./Fields";
 import { Apis } from "./Apis";
 import { Sequences } from "./Sequences";
-import { missing, TEMPLATES, type Template } from "./templates";
+import { missing, TEMPLATE_GROUPS, TEMPLATES, type Template } from "./templates";
 import { Modal, Select, Switch, Toast } from "./ui";
 import { VisionSourceContent } from "./Vision";
 import { describeVision, type VisionRole, type VisionSource } from "./VisionAutomation";
@@ -365,7 +365,12 @@ export function Empty({ icon, title, text, children }: { icon: string; title: st
 
 function Templates({ onUse }: { onUse: (tpl: Template) => void }) {
   const [only, setOnly] = useState<"all" | Template["kind"]>("all");
-  const shown = TEMPLATES.filter((x) => only === "all" || x.kind === only).map((tpl) => ({ tpl, needs: missing(tpl) }))
+  const [query, setQuery] = useState("");
+  const [group, setGroup] = useState("all");
+  const needle = query.trim().toLocaleLowerCase(locale());
+  const shown = TEMPLATES.filter((x) => (only === "all" || x.kind === only) &&
+    (group === "all" || TEMPLATE_GROUPS[group as keyof typeof TEMPLATE_GROUPS]?.includes(x.id)) &&
+    `${t(x.name)} ${t(x.desc)}`.toLocaleLowerCase(locale()).includes(needle)).map((tpl) => ({ tpl, needs: missing(tpl) }))
     .sort((a, b) => Math.sign(a.needs.length) - Math.sign(b.needs.length));
   return (
     <div class="studio-page">
@@ -380,6 +385,14 @@ function Templates({ onUse }: { onUse: (tpl: Template) => void }) {
           ))}
         </div>
       </header>
+      <div class="row">
+        <input type="search" class="search" aria-label={t("automate.search_templates")} placeholder={t("automate.search_templates")}
+          value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
+        <Select value={group} onChange={setGroup} label={t("automate.template_category")}
+          options={[{ value: "all", label: t("automate.show_all") },
+            ...Object.keys(TEMPLATE_GROUPS).map((value) => ({ value, label: t(`automate.tpl_group_${value}`) }))]} />
+      </div>
+      {!shown.length && <p class="hint" role="status">{t("automate.no_matching_templates")}</p>}
       <ul class="tpl-grid" role="list">
         {shown.map(({ tpl, needs }) => {
           return (

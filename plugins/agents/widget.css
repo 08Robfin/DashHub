@@ -694,6 +694,11 @@
   padding-right: 60px;
 }
 
+.us > .empty-state {
+  position: static;
+  flex: 1;
+}
+
 .us-grid {
   display: grid;
   flex: 1;
@@ -841,6 +846,13 @@
 .us-btn.primary {
   background: var(--accent);
   color: var(--on-accent);
+}
+
+.us-refresh {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 8px;
 }
 
 .us-btn:active {
@@ -1283,7 +1295,7 @@
     overflow: hidden;
   }
 
-  .au > :not(.au-top) {
+  .au > :not(.au-top, .empty-state) {
     display: none;
   }
 

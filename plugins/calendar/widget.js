@@ -1,7 +1,8 @@
 const { html, hooks, state, registerWidget, registerOpener, Icon, Key, Empty, openSheet, t, locale, now } = window.DashHub;
 
 const cal = () => state.value.calendar ?? {};
-const events = () => state.value.calendar_events ?? cal().events ?? [];
+const events = (w) => (state.value.calendar_events ?? cal().events ?? [])
+  .filter((e) => !w?.calendar || e.calendar_id === w.calendar);
 
 // Times are shown in the PC's time zone: each event carries the PC's UTC offset at its start.
 const clock = (ts, offset) => new Date((ts + (offset ?? 0)) * 1000).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
@@ -53,7 +54,7 @@ const ready = () => cal().configured === true;
 
 function frame(w, cls, label, body) {
   if (w.expand === false) return html`<div class=${cls} role="group" aria-label=${label}>${body}</div>`;
-  return html`<${Key} class=${cls} label=${t("calendar.open_label", { label })} onPress=${() => openSheet(AgendaSheet)}>${body}<//>`;
+  return html`<${Key} class=${cls} label=${t("calendar.open_label", { label })} onPress=${() => openSheet(AgendaSheet, { w })}>${body}<//>`;
 }
 
 function Row({ e, where, full }) {
@@ -74,9 +75,9 @@ function Days({ list, where, full }) {
     </li>`);
 }
 
-function AgendaSheet() {
+function AgendaSheet({ w }) {
   const c = cal();
-  const list = events();
+  const list = events(w);
   return html`
     <div class="sheet-body cal-sheet">
       <h2 class="sheet-title">${t("calendar.agenda")}</h2>
@@ -90,7 +91,7 @@ function AgendaSheet() {
 
 function Agenda({ w }) {
   if (!ready()) return notSetUp();
-  const list = events();
+  const list = events(w);
   const body = html`
     <span class="cal-head"><${Icon} name="calendar" size=${18} /><span>${t("calendar.agenda")}</span>
       ${cal().offline && html`<${Icon} name="wifi-off" size=${15} />`}</span>
@@ -102,7 +103,9 @@ function Next({ w }) {
   useTick(15000);
   if (!ready()) return notSetUp();
   const c = cal();
-  const cur = c.current, next = c.next;
+  const at = now(), timed = w.calendar ? events(w).filter((e) => !e.all_day) : [];
+  const cur = w.calendar ? timed.filter((e) => e.start <= at && e.end > at && !e.free).at(-1) : c.current;
+  const next = w.calendar ? timed.find((e) => e.start > at) : c.next;
   if (!cur && !next) return frame(w, "cal-next", t("calendar.next_up"), nothing());
   const e = cur ?? next;
   const left = cur ? cur.end - now() : next.start - now();
@@ -138,7 +141,8 @@ function Month({ w }) {
   const names = [...Array(7)].map((_, i) => new Date(Date.UTC(2026, 0, 4 + ((start + i) % 7))).toLocaleDateString(locale(), { weekday: "narrow", timeZone: "UTC" }));
   const cells = [...Array(lead).fill(null), ...[...Array(count)].map((_, i) => i + 1)];
   const day = Number(today.slice(8));
-  const todays = c.today_count ?? 0;
+  const todays = (w.calendar ? c.today_counts?.[w.calendar] : c.today_count) ?? 0;
+  const month = w.calendar ? c.months?.[w.calendar] : c.month;
   const body = html`
     <span class="cal-head"><${Icon} name="calendar" size=${18} />
       <span>${first.toLocaleDateString(locale(), { month: "long", year: "numeric", timeZone: "UTC" })}</span></span>
@@ -152,7 +156,7 @@ function Month({ w }) {
       ${cells.map((d, i) => {
         if (!d) return html`<span key=${`b${i}`}></span>`;
         const iso = `${today.slice(0, 8)}${String(d).padStart(2, "0")}`;
-        const n = Math.min(c.month?.[iso] ?? 0, 3);
+        const n = Math.min(month?.[iso] ?? 0, 3);
         return html`<span key=${iso} class=${`cal-cell${iso === today ? " cal-today" : ""}${iso < today ? " cal-past" : ""}`}>
           <b>${d}</b><span class="cal-dots">${[...Array(n)].map((_, k) => html`<i key=${k}></i>`)}</span></span>`;
       })}

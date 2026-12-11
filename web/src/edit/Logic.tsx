@@ -7,6 +7,7 @@ import { MAX_LABELS } from "../widgets/labels";
 import { saveAsSequence } from "./Sequences";
 import { Fields, variableOptions } from "./Fields";
 import { carried, Palette } from "./Palette";
+import { actionLabels } from "./catalog";
 import { Modal, Select, Switch } from "./ui";
 
 import type { ComponentChildren } from "preact";
@@ -153,6 +154,7 @@ type CardProps = {
 
 function ActionCard({ a, startOpen, over, onChange, onRemove, onDragStart, onDragEnd, onDragOver, onDrop }: CardProps) {
   const meta = actionMeta.value.get(a.do);
+  const label = actionLabels.value.get(a.do) ?? meta?.label;
   const block = a.do === "flow.if" || a.do === "flow.repeat";
   const [open, setOpen] = useState(startOpen || block);
   const [noting, setNoting] = useState(Boolean(a.note));
@@ -184,7 +186,7 @@ function ActionCard({ a, startOpen, over, onChange, onRemove, onDragStart, onDra
         <Switch checked={!a.off} label={t("logic.action_on")} onChange={(on) => onChange({ ...a, off: on ? undefined : true, review: on ? undefined : a.review, todo: on ? undefined : a.todo })} />
         <button type="button" class="act-main" aria-expanded={open} disabled={!body} onClick={() => setOpen(!open)}>
           <Icon name={meta?.icon ?? "alert"} size={16} />
-          <span class="act-name" title={meta?.label}>{meta?.label ?? t("editor.action_unavailable_id", { id: a.do })}</span>
+          <span class="act-name" title={label}>{label ?? t("editor.action_unavailable_id", { id: a.do })}</span>
           {a.review ? <span class="act-review" title={t("sequences.imported_review_hint")}>{t("sequences.imported_check_it")}</span>
             : <span class="act-sum" title={sum}>{sum}</span>}
           {body && <span class={`act-chev${open ? " open" : ""}`}><Icon name="chevron-right" size={14} /></span>}

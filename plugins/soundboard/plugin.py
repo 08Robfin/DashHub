@@ -70,6 +70,7 @@ else:
 class Soundboard(Plugin):
     id = "soundboard"
     name = "soundboard.name"
+    category = "sound"
     icon = "megaphone"
     description = "soundboard.description"
     settings = [

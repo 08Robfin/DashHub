@@ -265,5 +265,7 @@
   "agents.included_left": "Pozostały kredyt w pakiecie",
   "agents.prepaid_balance": "Saldo przedpłacone",
   "agents.purchased_balance": "Kupiony kredyt",
-  "agents.pay_as_you_go_is_on": "Płatność za użycie jest włączona."
+  "agents.pay_as_you_go_is_on": "Płatność za użycie jest włączona.",
+  "agents.refresh_usage": "Odśwież użycie",
+  "agents.usage_refresh_cooldown": "Odczekaj minutę między ręcznymi odświeżeniami."
 }

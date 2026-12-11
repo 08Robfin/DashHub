@@ -54,5 +54,6 @@
   "push.pick_a_key_hint": "Bu widget'ın hangi gönderilen değeri göstereceğini ayarlarından seç.",
   "push.waiting_for_key": "/api/push/{key} üzerinde değer bekleniyor",
   "push.give_an_address": "Widget'ın ayarlarında sayfanın adresini ver.",
-  "push.write_some_html": "HTML'ini widget'ın ayarlarına yaz."
+  "push.write_some_html": "HTML'ini widget'ın ayarlarına yaz.",
+  "push.html_clock": "HTML saat örneği"
 }

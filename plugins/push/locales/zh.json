@@ -54,5 +54,6 @@
   "push.pick_a_key_hint": "请在小组件设置中选择要显示的推送值。",
   "push.waiting_for_key": "正在等待 /api/push/{key} 上的值",
   "push.give_an_address": "请在小组件设置中填写页面地址。",
-  "push.write_some_html": "请在小组件设置中编写 HTML。"
+  "push.write_some_html": "请在小组件设置中编写 HTML。",
+  "push.html_clock": "HTML 时钟示例"
 }

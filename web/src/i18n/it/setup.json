@@ -256,5 +256,7 @@
   "setup.mac_media": "Apple Music / Spotify (desktop)",
   "setup.mac_login": "Elementi di login e attività in background",
   "setup.mac_login_hint": "Se attivi l'avvio all'accesso in DashHub, controlla che macOS consenta a DashHub di funzionare in background. Chiudere la finestra non equivale a uscire dall'app.",
-  "setup.use_a_browser_instead": "Usa invece un browser"
+  "setup.use_a_browser_instead": "Usa invece un browser",
+  "setup.page_template_choose": "Scegli",
+  "setup.page_template_selected": "Selezionato"
 }

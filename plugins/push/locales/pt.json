@@ -54,5 +54,6 @@
   "push.pick_a_key_hint": "Escolha, nas configurações, qual valor enviado este widget mostra.",
   "push.waiting_for_key": "Aguardando um valor em /api/push/{key}",
   "push.give_an_address": "Informe o endereço da página nas configurações do widget.",
-  "push.write_some_html": "Escreva seu HTML nas configurações do widget."
+  "push.write_some_html": "Escreva seu HTML nas configurações do widget.",
+  "push.html_clock": "Exemplo de relógio HTML"
 }

@@ -160,6 +160,18 @@
   gap: 10px;
 }
 
+.su-step > .search {
+  margin-bottom: 12px;
+}
+
+.su-step > .tpl-grid {
+  margin-top: 16px;
+}
+
+.su-step .mode-view {
+  height: 136px;
+}
+
 .su-choices .su-key {
   width: 100%;
   min-height: 106px;

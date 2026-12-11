@@ -265,5 +265,7 @@
   "agents.included_left": "Crédito incluido restante",
   "agents.prepaid_balance": "Saldo prepago",
   "agents.purchased_balance": "Crédito comprado",
-  "agents.pay_as_you_go_is_on": "El pago por uso está activado."
+  "agents.pay_as_you_go_is_on": "El pago por uso está activado.",
+  "agents.refresh_usage": "Actualizar el uso",
+  "agents.usage_refresh_cooldown": "Espera un minuto entre comprobaciones manuales."
 }

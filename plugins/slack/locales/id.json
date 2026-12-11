@@ -36,5 +36,9 @@
   "slack.mention_one": "mention",
   "slack.mention_many": "mention",
   "slack.message_one": "pesan",
-  "slack.message_many": "pesan"
+  "slack.message_many": "pesan",
+  "slack.channel_filter": "Kanal",
+  "slack.channel_filter_help": "Kosongkan untuk semua kanal. Masukkan nama kanal untuk menyaring pesan terbaru.",
+  "slack.mention_few": "sebutan",
+  "slack.message_few": "pesan"
 }

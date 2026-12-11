@@ -366,21 +366,26 @@ class Printers(Plugin):
     icon = "layers"
     interval = 10
     opt_in = True
+    on_demand = True
+    setup_help = "printers.type_help"
     printers = ()  # the configured slots, set up by start()
     _flush_handle = None
+
+    def wanted(self):
+        return bool(self.config.get("notify", True))
 
     settings = [
         field("notify", "printers.notify", kind="bool", default=True, help="printers.notify_help"),
         *[f for n in SLOTS for f in (
             field(f"p{n}_type", LABELS[n], kind="select", default="", choices=TYPES,
                   help="printers.type_help" if n == 1 else None, advanced=n > 1),
-            field(f"p{n}_name", "printers.printer_name", when=f"p{n}_type", advanced=n > 1),
+            field(f"p{n}_name", "printers.printer_name", when=f"p{n}_type", advanced=n > 1, setup=n == 1),
             field(f"p{n}_host", "printers.address", when=f"p{n}_type", help="printers.address_help", advanced=n > 1),
-            field(f"p{n}_serial", "printers.serial", when=f"p{n}_type", help="printers.serial_help", advanced=n > 1),
-            field(f"p{n}_secret", "printers.key", kind="secret", when=f"p{n}_type", help="printers.key_help", advanced=n > 1),
+            field(f"p{n}_serial", "printers.serial", when=f"p{n}_type", help="printers.serial_help", advanced=n > 1, setup=n == 1),
+            field(f"p{n}_secret", "printers.key", kind="secret", when=f"p{n}_type", help="printers.key_help", advanced=n > 1, setup=n == 1),
         )],
     ]
-    widgets = [dict(type="printers.status", may=[], label="printers.printer_status", icon="layers", w=4, h=4, fields=[
+    widgets = [dict(type="printers.status", may=[], needs=["p1_type", "p1_host"], label="printers.printer_status", icon="layers", w=4, h=4, fields=[
         field("printer", "printers.show", kind="select", default="",
               choices=[["", "printers.every_printer"], *[[str(n), LABELS[n]] for n in SLOTS]]),
         field("file", "printers.show_the_file_name", kind="bool", default=True),

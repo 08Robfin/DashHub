@@ -256,5 +256,7 @@
   "setup.mac_media": "Apple Music / Spotify (aplikacja)",
   "setup.mac_login": "Rzeczy otwierane podczas logowania i działanie w tle",
   "setup.mac_login_hint": "Jeśli włączysz w DashHub uruchamianie po zalogowaniu, sprawdź, czy macOS pozwala DashHub działać w tle. Zamknięcie okna to nie to samo co zakończenie aplikacji.",
-  "setup.use_a_browser_instead": "Użyj przeglądarki"
+  "setup.use_a_browser_instead": "Użyj przeglądarki",
+  "setup.page_template_choose": "Wybierz",
+  "setup.page_template_selected": "Wybrano"
 }

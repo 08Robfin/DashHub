@@ -124,7 +124,7 @@ class Plugin:
                 if isinstance(kind, str) and kind.startswith(self.id + ".") and (not wanted or kind in wanted):
                     yield widget
 
-    def missing(self):
+    def missing_settings(self):
         """Keys of the settings marked required=True, or named by a widget's needs, that are still empty."""
         named = {k for w in self.widgets for k in w.get("needs", ())}
         out = []
@@ -132,7 +132,7 @@ class Plugin:
             if not (f.get("required") or f["key"] in named):
                 continue
             value = self.config.get(f["key"], f.get("default"))
-            if value is None or value == "" or value == [] or value == {}:
+            if value is None or (isinstance(value, str) and not value.strip()) or value == [] or value == {}:
                 out.append(f["key"])
         return out
 

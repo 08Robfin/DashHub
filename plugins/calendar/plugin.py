@@ -13,6 +13,7 @@ from urllib.parse import urlparse
 from urllib.request import url2pathname
 
 import aiohttp
+from aiohttp import web
 from dateutil import tz
 from dateutil.rrule import rrulestr
 
@@ -375,7 +376,7 @@ def expand(calendars, lo, hi, local, hide_all_day=False):
                     "id": ident, "title": ev["title"], "start": a, "end": b, "all_day": ev["all_day"],
                     "day": (s if ev["all_day"] else begins.date()).isoformat(),
                     "days": (end - s).days if ev["all_day"] else None,
-                    "location": ev["location"], "calendar": meta["name"] or parsed["name"],
+                    "location": ev["location"], "calendar": meta["name"] or parsed["name"], "calendar_id": meta["key"],
                     "offset": int(begins.utcoffset().total_seconds()), "free": ev["transparent"],
                 })
     out.sort(key=lambda e: (e["start"] if not e["all_day"] else e["start"] - 1, not e["all_day"], e["title"]))
@@ -434,13 +435,14 @@ class Calendar(Plugin):
     description = "calendar.description"
     icon = "calendar"
     opt_in = True
+    setup_help = "calendar.calendars_help"
     # Checked every minute, with no screen too, so "calendar.now" drives automations and the banner
     # before an event reaches the notification list. The calendars are downloaded every `refresh` minutes only.
     interval = 60
     always = True
 
     settings = [
-        field("calendars", "calendar.calendars", kind="list", default=[], help="calendar.calendars_help"),
+        field("calendars", "calendar.calendars", kind="list", default=[], quick=True, required=True, help="calendar.calendars_help"),
         field("days", "calendar.days_ahead", kind="number", default=7, quick=True, min=1, max=31),
         field("hide_all_day", "calendar.hide_all_day", kind="bool", default=False, quick=True),
         field("notify", "calendar.notify_before", kind="number", default=10, min=0, max=120, help="calendar.notify_before_help"),
@@ -448,16 +450,17 @@ class Calendar(Plugin):
               help="calendar.refresh_help"),
     ]
 
+    calendar_field = field("calendar", "calendar.calendars", kind="remote", url="/p/calendar/calendars")
     widgets = [
         dict(type="calendar.agenda", may=[], label="calendar.agenda", icon="list", w=4, h=4, fields=[
-            field("expand", "calendar.open_the_agenda_on_tap", kind="bool", default=True),
+            calendar_field, field("expand", "calendar.open_the_agenda_on_tap", kind="bool", default=True),
             field("location", "calendar.show_the_location", kind="bool", default=True),
         ]),
         dict(type="calendar.next", may=[], label="calendar.next_up", icon="clock", w=4, h=2, fields=[
-            field("expand", "calendar.open_the_agenda_on_tap", kind="bool", default=True),
+            calendar_field, field("expand", "calendar.open_the_agenda_on_tap", kind="bool", default=True),
         ]),
         dict(type="calendar.month", may=[], label="calendar.month", icon="calendar", w=4, h=4, fields=[
-            field("expand", "calendar.open_the_agenda_on_tap", kind="bool", default=True),
+            calendar_field, field("expand", "calendar.open_the_agenda_on_tap", kind="bool", default=True),
         ]),
     ]
 
@@ -489,6 +492,16 @@ class Calendar(Plugin):
     async def configure(self):
         self.fetched = 0.0
         self.expanded = None
+
+    def routes(self):
+        return [("GET", "calendars", self._calendars_route)]
+
+    async def _calendars_route(self, _):
+        out = [{"value": "", "label": self.t("calendar.calendars")}]
+        out.extend({"value": s["key"], "label": s["name"] or
+                    self.parsed.get(s["key"], {}).get("name") or self.t("calendar.calendar_n", n=i + 1)}
+                   for i, s in enumerate(sources(self.config.get("calendars"))))
+        return web.json_response(out)
 
     def status(self):
         if not sources(self.config.get("calendars")):
@@ -629,26 +642,31 @@ class Calendar(Plugin):
         upcoming = [e for e in timed if e["start"] > now]
         ongoing = [e for e in timed if e["now"] and not e["free"]]
         nxt = upcoming[0] if upcoming else None
-        month = {}
+        month, months, today_counts = {}, {}, {}
+        today_iso = today.isoformat()
         for e in self.occ:
             month[e["day"]] = month.get(e["day"], 0) + 1
+            days = months.setdefault(e["calendar_id"], {})
+            days[e["day"]] = days.get(e["day"], 0) + 1
+            if e["day"] == today_iso or (e["all_day"] and e["start"] <= now < e["end"]):
+                today_counts[e["calendar_id"]] = today_counts.get(e["calendar_id"], 0) + 1
         self.publish(events, part="events")
         self._arm(now, timed)
         self.upcoming = upcoming
-        today_iso = today.isoformat()
         return {
             "configured": True,
             "events": events[:SHOWN],
             "next": nxt,
             "current": ongoing[-1] if ongoing else None,
             "now": bool(ongoing),
-            "today_count": sum(1 for e in self.occ if e["day"] == today_iso or (e["all_day"] and e["start"] <= now < e["end"])),
+            "today_count": sum(today_counts.values()),
             "minutes_to_next": math.ceil((nxt["start"] - now) / 60) if nxt else None,
             "count": len(events),
             "days": (hi.date() - lo.date()).days,
             "today": today_iso,
             "offset": int(dt.datetime.fromtimestamp(now, self.zone).utcoffset().total_seconds()),
             "month": month,
+            "months": months, "today_counts": today_counts,
             "updated": int(self.fetched),
             "offline": bool(self.offline),
             "calendars": [{"name": s["name"] or self.parsed.get(s["key"], {}).get("name") or self.t("calendar.calendar_n", n=i + 1),

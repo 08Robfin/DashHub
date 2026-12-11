@@ -265,5 +265,7 @@
   "agents.included_left": "Verbleibendes Inklusivguthaben",
   "agents.prepaid_balance": "Prepaid-Guthaben",
   "agents.purchased_balance": "Gekauftes Guthaben",
-  "agents.pay_as_you_go_is_on": "Nutzungsbasierte Abrechnung ist aktiv."
+  "agents.pay_as_you_go_is_on": "Nutzungsbasierte Abrechnung ist aktiv.",
+  "agents.refresh_usage": "Nutzung aktualisieren",
+  "agents.usage_refresh_cooldown": "Warte zwischen manuellen Abfragen eine Minute."
 }

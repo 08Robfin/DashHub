@@ -384,5 +384,10 @@
   "editor.keys_modifiers": "Klawisze modyfikujące",
   "editor.keys_others": "Klawisze",
   "editor.search_extensions": "Szukaj rozszerzeń",
-  "editor.no_extension_matches": "Żadne zainstalowane rozszerzenie nie pasuje. Poszukaj w katalogu."
+  "editor.no_extension_matches": "Żadne zainstalowane rozszerzenie nie pasuje. Poszukaj w katalogu.",
+  "editor.widget_configure_later": "Skonfiguruj później",
+  "editor.widget_turn_on_hint": "Włącz {name}, aby użyć tego elementu.",
+  "editor.widget_setup_required": "Wymagana konfiguracja",
+  "editor.page_templates": "Szablony stron",
+  "editor.page_template_optional": "Z następującymi włączonymi rozszerzeniami: {names}"
 }

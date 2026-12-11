@@ -256,5 +256,7 @@
   "setup.mac_media": "Apple Music / Spotify (desktop)",
   "setup.mac_login": "Item login dan aktivitas latar belakang",
   "setup.mac_login_hint": "Jika Anda mengaktifkan mulai saat masuk di DashHub, pastikan macOS mengizinkan DashHub berjalan di latar belakang. Menutup jendela tidak sama dengan keluar dari aplikasi.",
-  "setup.use_a_browser_instead": "Gunakan browser saja"
+  "setup.use_a_browser_instead": "Gunakan browser saja",
+  "setup.page_template_choose": "Pilih",
+  "setup.page_template_selected": "Dipilih"
 }

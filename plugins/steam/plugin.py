@@ -378,21 +378,23 @@ class Steam(Plugin):
     icon = "steam"
     interval = 30
     on_demand = True
+    setup_help = "steam.api_key_help"
     settings = [
         field("key", "steam.api_key", kind="secret", help="steam.api_key_help"),
-        field("account", "steam.account", help="steam.account_help"),
+        field("account", "steam.account", setup=True, help="steam.account_help"),
         field("notify", "steam.banner_when_a_friend_starts_a_game", kind="bool", default=False, help="steam.banner_help"),
         field("cdn", "steam.covers_from_steam", kind="bool", default=False, help="steam.covers_from_steam_help"),
         field("folder", "steam.steam_folder", help="steam.steam_folder_help", advanced=True),
     ]
     widgets = [
-        dict(type="steam.library", may=["steam.launch"], label="steam.library", icon="steam", w=8, h=4, fields=[
+        dict(type="steam.library", may=["steam.launch"], needs=[], label="steam.library", icon="steam", w=8, h=4, fields=[
             field("tap", "steam.on_tap", kind="select", default="sheet", choices=[
                 ["sheet", "steam.show_the_game"], ["launch", "steam.start_the_game"], ["none", "steam.nothing"]], help="steam.on_tap_help"),
             field("count", "steam.games_shown", kind="range", default=12, min=1, max=60, step=1),
             field("names", "steam.show_names", kind="bool", default=False),
+            field("games", "steam.game", kind="remote", url="/p/steam/games", multi=True, default=[]),
         ]),
-        dict(type="steam.friends", may=[], label="steam.friends", icon="group", w=4, h=4, fields=[
+        dict(type="steam.friends", may=[], needs=["key"], label="steam.friends", icon="group", w=4, h=4, fields=[
             field("offline", "steam.show_offline_friends", kind="bool", default=False),
         ]),
     ]

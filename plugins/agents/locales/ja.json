@@ -265,5 +265,7 @@
   "agents.included_left": "付属クレジットの残り",
   "agents.prepaid_balance": "プリペイド残高",
   "agents.purchased_balance": "購入済みクレジット",
-  "agents.pay_as_you_go_is_on": "従量課金がオンです。"
+  "agents.pay_as_you_go_is_on": "従量課金がオンです。",
+  "agents.refresh_usage": "使用状況を更新",
+  "agents.usage_refresh_cooldown": "手動で再確認するには 1 分待ってください。"
 }

@@ -54,5 +54,6 @@
   "push.pick_a_key_hint": "Pilih nilai kiriman yang ditampilkan widget ini, di pengaturannya.",
   "push.waiting_for_key": "Menunggu nilai di /api/push/{key}",
   "push.give_an_address": "Masukkan alamat halaman di pengaturan widget.",
-  "push.write_some_html": "Tulis HTML Anda di pengaturan widget."
+  "push.write_some_html": "Tulis HTML Anda di pengaturan widget.",
+  "push.html_clock": "Contoh jam HTML"
 }

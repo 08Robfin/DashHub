@@ -61,5 +61,19 @@
   "github.no_stars_hint": "Cantumkan repositori publik di Ekstensi, GitHub, Jumlah bintang.",
   "github.stars_missing": "Tidak ditemukan, atau bukan publik",
   "github.stars_waiting": "Belum dibaca",
-  "github.stars_today": "{n} hari ini"
+  "github.stars_today": "{n} hari ini",
+  "github.repository": "Repositori",
+  "github.repository_help": "Masukkan pemilik/repositori atau tempel URL GitHub.",
+  "github.repository_widget": "Repositori GitHub",
+  "github.feed": "Tampilkan",
+  "github.feed_actions": "Actions dan CI",
+  "github.feed_commits": "Commit",
+  "github.feed_pulls": "Pull request",
+  "github.feed_issues": "Issue",
+  "github.feed_releases": "Rilis",
+  "github.active_only": "Tampilkan hanya eksekusi terbaru yang masih aktif",
+  "github.feed_unavailable": "Feed tidak dapat dibaca. Periksa repositori dan izin token.",
+  "github.feed_empty": "Tidak ada item di feed ini.",
+  "github.open_item": "Buka item di PC",
+  "github.repository_permissions": "Untuk feed repositori, beri akses baca ke Actions, Contents, Pull requests, atau Issues sesuai tampilan yang digunakan."
 }

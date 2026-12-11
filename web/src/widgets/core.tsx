@@ -185,7 +185,10 @@ function Button({ w }: WidgetProps) {
 function Slider({ w }: WidgetProps) {
   const meta = controlMeta.value.get(w.control);
   const s = state.value;
-  const remote = meta?.value ? Number(lookup(s, meta.value, w) ?? 0) : 0;
+  const brightness = w.control === "brightness.level";
+  const display = w.display || "all";
+  const level = brightness ? s.brightness?.levels?.[display] : meta?.value ? lookup(s, meta.value, w) : 0;
+  const remote = Number(level ?? 0);
   const muted = meta?.muted ? Boolean(lookup(s, meta.muted, w)) : false;
   const [local, setLocal] = useState<number | null>(null);
   const drag = useRef<{ from: number; value: number; moved: boolean } | null>(null);
@@ -226,6 +229,11 @@ function Slider({ w }: WidgetProps) {
     if (local !== null && !drag.current && Math.abs(remote - local) < 0.02) setLocal(null);
   }, [remote, local]);
   useEffect(() => () => clearTimeout(hold.current), []);
+  if (brightness && level == null) {
+    const reason = s.brightness?.displays?.find((item: { id: string }) => item.id === display)?.reason ??
+      s.brightness?.displays?.[0]?.reason;
+    return <Empty icon="sun" title={w.label || meta?.label || ""} hint={reason || s.brightness?.unavailable} />;
+  }
 
   const at = (e: PointerEvent) => (vertical ? -e.clientY : e.clientX);
   const design = w.design || "fill";

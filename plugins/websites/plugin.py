@@ -1,11 +1,13 @@
 """Website status monitor: asks each site for its home page and tells whether it answers well."""
 
 import asyncio
+import hashlib
 import ssl
 import time
 from urllib.parse import urlsplit
 
 import aiohttp
+from aiohttp import web
 
 from dashhub.api import Plugin, action, button, field, preset
 
@@ -55,7 +57,7 @@ def parse(lines):
         while name in names:
             name, n = f"{base} {n}", n + 1
         names.add(name)
-        sites.append({"name": name, "url": url, "host": shown, "hostname": host, "port": port or (443 if scheme == "https" else 80),
+        sites.append({"id": hashlib.sha256(url.encode()).hexdigest()[:16], "name": name, "url": url, "host": shown, "hostname": host, "port": port or (443 if scheme == "https" else 80),
                       "tls": scheme == "https", "keyword": keyword})
     return sites, bad
 
@@ -81,9 +83,14 @@ class Websites(Plugin):
     description = "websites.description"
     icon = "globe"
     opt_in = True
+    on_demand = True
+    setup_help = "websites.sites_help"
     interval = 15
+    def wanted(self):
+        return bool(self.config.get("notify", True))
+
     settings = [
-        field("sites", "websites.sites", kind="list", help="websites.sites_help"),
+        field("sites", "websites.sites", kind="list", quick=True, required=True, help="websites.sites_help"),
         field("every", "websites.every", kind="number", default=60, min=15, max=3600, help="websites.every_help"),
         field("timeout", "websites.timeout", kind="number", default=8, min=1, max=30, help="websites.timeout_help"),
         field("accept", "websites.accept", kind="select", default="ok", help="websites.accept_help", choices=[
@@ -93,6 +100,7 @@ class Websites(Plugin):
     ]
     widgets = [
         dict(type="websites.status", may=["websites.check"], label="websites.status", icon="globe", w=4, h=4, fields=[
+            field("site", "websites.sites", kind="remote", url="/p/websites/sites"),
             field("only_down", "websites.only_down", kind="bool", default=False, help="websites.only_down_help"),
             field("graph", "websites.graph", kind="bool", default=True),
         ]),
@@ -115,6 +123,14 @@ class Websites(Plugin):
     async def configure(self):
         self._load()
         self.publish(self._state())
+
+    def routes(self):
+        return [("GET", "sites", self._sites_route)]
+
+    async def _sites_route(self, _):
+        return web.json_response([{"value": "", "label": self.t("websites.sites")}, *(
+            {"value": r["site"]["id"], "label": r["site"]["name"]} for r in self.runs.values()
+        )])
 
     def _load(self):
         sites, self.bad = parse(self.config.get("sites"))
@@ -231,7 +247,7 @@ class Websites(Plugin):
         sites = []
         for run in self.runs.values():
             site = run["site"]
-            sites.append({"name": site["name"], "host": site["host"], "up": run["up"], "failing": run["fails"] > 0 and run["up"] is not False,
+            sites.append({"id": site["id"], "name": site["name"], "host": site["host"], "up": run["up"], "failing": run["fails"] > 0 and run["up"] is not False,
                           "status": run["status"], "ms": run["ms"], "since": run["since"], "reason": run["reason"],
                           "cert_days": run["cert"], "history": list(run["history"])})
         down = sum(s["up"] is False for s in sites)

@@ -194,6 +194,16 @@ Local reminders and alarms. Nothing leaves the PC.
 
 Add one from the Reminders widget (+, then a quick time), with an **Add a reminder** button or automation step (in N minutes, or at a time such as 18:30, repeating daily, on weekdays, weekly or monthly), or list daily ones as `08:30 Take my pills` under **Extensions → Reminders**. When a reminder is due, a banner stays on the screens until you tap it, which marks the reminder done. In the widget, tap a reminder to mark it done and hold it to snooze it. `reminders.due_count` counts the reminders waiting.
 
+## Screen brightness
+
+Add **Screen brightness** from **Computer** in the widget library. In the slider settings, choose one display or **All displays**. The same display selector is available on the **Set brightness**, **Increase brightness**, and **Decrease brightness** actions. The last two change each selected display by 10 percentage points.
+
+- Windows uses WMI for built-in displays and DDC/CI for external monitors. Enable DDC/CI in the monitor menu if it is available.
+- Linux uses `brightnessctl` for the built-in panel and `ddcutil` for external monitors whose kernel driver exposes the DDC bus. Install the tools with your package manager and give your normal user access to the backlight or I²C devices.
+- macOS uses the optional `brightness` command, available with `brew install brightness`. It can control displays that expose a brightness setting in macOS.
+
+The display picker gives a reason when DashHub detects a display it cannot adjust.
+
 ## GitHub
 
 Shows your open pull requests with their review state and CI, the pull requests waiting for your review and the number of unread notifications. Read-only.
@@ -203,7 +213,8 @@ Shows your open pull requests with their review state and CI, the pull requests 
    - **GitHub CLI** (simplest): install it from https://cli.github.com and run `gh auth login` once. Leave the token field empty. DashHub reads the CLI's token with `gh auth token` when it starts and after you save the settings.
    - **Personal access token**: at https://github.com/settings/personal-access-tokens make a fine-grained token with read-only access to Pull requests, Commit statuses and Metadata, and paste it. Fine-grained tokens can't read notifications. For the unread count, use the CLI or a classic token with the `repo` and `notifications` scopes.
 3. Add the **GitHub pull requests** widget. At one button it shows the counts and opens the full list. A tap on a pull request opens it in the PC's browser.
-4. Optional: list public repositories under **Star counts** for the **GitHub stars** widget (8 at most).
+4. Add **GitHub stars** and enter a repository in the widget settings. The existing **Star counts** list remains the default for widgets without a repository.
+5. Add **GitHub repository**, enter a repository, then choose Actions and CI, commits, pull requests, issues, or releases. For a fine-grained token, enable read access to Actions, Contents, Pull requests or Issues for the views you use.
 
 What leaves the PC: every 3 minutes (60 s at least, under Advanced), DashHub asks `api.github.com` for your open pull requests, the review requests and the unread notifications. The token goes in the Authorization header only. Star counts are read every 20 minutes. For GitHub Enterprise, set the API address to `https://your-server/api/v3`. The token is only sent there, over https. Banners for a failing CI or a new review request can be turned off. Screens that can only view get no links.
 

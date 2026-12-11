@@ -61,5 +61,19 @@
   "github.no_stars_hint": "확장 프로그램 > GitHub > 별 수에 공개 저장소를 추가하세요.",
   "github.stars_missing": "없거나 공개 저장소가 아님",
   "github.stars_waiting": "아직 읽지 않음",
-  "github.stars_today": "오늘 {n}"
+  "github.stars_today": "오늘 {n}",
+  "github.repository": "저장소",
+  "github.repository_help": "소유자/저장소를 입력하거나 GitHub URL을 붙여 넣으세요.",
+  "github.repository_widget": "GitHub 저장소",
+  "github.feed": "표시",
+  "github.feed_actions": "Actions 및 CI",
+  "github.feed_commits": "커밋",
+  "github.feed_pulls": "풀 리퀘스트",
+  "github.feed_issues": "이슈",
+  "github.feed_releases": "릴리스",
+  "github.active_only": "최근 실행 중 진행 중인 항목만 표시",
+  "github.feed_unavailable": "피드를 읽을 수 없습니다. 저장소와 토큰 권한을 확인하세요.",
+  "github.feed_empty": "피드에 표시할 항목이 없습니다.",
+  "github.open_item": "PC에서 항목 열기",
+  "github.repository_permissions": "저장소 피드에는 사용하는 보기에 따라 Actions, Contents, Pull requests 또는 Issues 읽기 권한을 부여하세요."
 }

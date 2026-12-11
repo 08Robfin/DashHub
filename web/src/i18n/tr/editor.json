@@ -384,5 +384,10 @@
   "editor.keys_modifiers": "Değiştirici tuşlar",
   "editor.keys_others": "Tuşlar",
   "editor.search_extensions": "Eklenti ara",
-  "editor.no_extension_matches": "Eşleşen yüklü eklenti yok. Mağazaya bak."
+  "editor.no_extension_matches": "Eşleşen yüklü eklenti yok. Mağazaya bak.",
+  "editor.widget_configure_later": "Daha sonra yapılandır",
+  "editor.widget_turn_on_hint": "Bu öğeyi kullanmak için {name} uzantısını etkinleştir.",
+  "editor.widget_setup_required": "Yapılandırma gerekli",
+  "editor.page_templates": "Sayfa şablonları",
+  "editor.page_template_optional": "Bu uzantılar etkinken: {names}"
 }

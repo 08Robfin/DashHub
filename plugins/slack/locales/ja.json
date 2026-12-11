@@ -36,5 +36,9 @@
   "slack.mention_one": "メンション",
   "slack.mention_many": "メンション",
   "slack.message_one": "メッセージ",
-  "slack.message_many": "メッセージ"
+  "slack.message_many": "メッセージ",
+  "slack.channel_filter": "チャンネル",
+  "slack.channel_filter_help": "すべて表示する場合は空欄のままにします。チャンネル名を入力すると最近のメッセージを絞り込めます。",
+  "slack.mention_few": "メンション",
+  "slack.message_few": "メッセージ"
 }

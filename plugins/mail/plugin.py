@@ -140,9 +140,9 @@ def fetch(host, port, user, password, folders):
 def account_fields(n):
     when = {"when": f"account{n}"} if n > 1 else {}
     return [
-        field(f"account{n}_provider", "mail.provider", kind="select", default="gmail", help="mail.provider_help",
+        field(f"account{n}_provider", "mail.provider", kind="select", default="gmail", setup=n == 1, help="mail.provider_help",
               choices=[[key, label] for key, (_, label) in PROVIDERS.items()], **when),
-        field(f"account{n}_host", "mail.server", help="mail.server_help", **when),
+        field(f"account{n}_host", "mail.server", setup=n == 1, help="mail.server_help", **when),
         field(f"account{n}_user", "mail.user", help="mail.user_help", **when),
         field(f"account{n}_password", "mail.password", kind="secret", help="mail.password_help", **when),
         field(f"account{n}_folders", "mail.folders", kind="list", default=["INBOX"], help="mail.folders_help", **when),
@@ -163,6 +163,7 @@ class Mail(Plugin):
     description = "mail.description"
     icon = "send"
     opt_in = True
+    setup_help = "mail.password_help"
     on_demand = True
     interval = 30
     settings = [
@@ -175,7 +176,8 @@ class Mail(Plugin):
         field("notify", "mail.notify", kind="bool", default=False, help="mail.notify_help"),
     ]
     widgets = [
-        dict(type="mail.unread", may=["mail.check"], label="mail.unread_mail", icon="send", w=2, h=2, fields=[
+        dict(type="mail.unread", may=["mail.check"], needs=["account1_user", "account1_password"],
+             label="mail.unread_mail", icon="send", w=2, h=2, fields=[
             field("account", "mail.show", kind="select", default="all", choices=[
                 ["all", "mail.all_accounts"], ["1", "mail.account_1"], ["2", "mail.account_2"], ["3", "mail.account_3"]]),
             field("breakdown", "mail.breakdown", kind="bool", default=True, help="mail.breakdown_help"),
@@ -197,6 +199,9 @@ class Mail(Plugin):
         self.next_at = 0
         self.checked = None
         self.publish(self._state())
+
+    def missing_settings(self):
+        return [] if self._accounts() else super().missing_settings()
 
     async def configure(self):
         # A save is the signal to try an account again after its password was refused.

@@ -85,7 +85,7 @@ function List({ w }) {
           return html`
             <li key=${i.id}>
               <${Key} class=${`rm-item${i.overdue ? " rm-late" : ""}${i.done ? " rm-done" : ""}`} label=${label} active=${i.overdue}
-                onPress=${done} onHold=${() => !editing.value && !i.done && run(w, "reminders.snooze", { id: i.id, minutes: s.snooze ?? 10 })}>
+                onPress=${done} onHold=${() => !editing.value && !i.done && run(w, "reminders.snooze", { id: i.id, minutes: w.snooze || s.snooze || 10 })}>
                 <span class="rm-tick">${i.done && html`<${Icon} name="check" size=${16} />`}</span>
                 <span class="rm-text">${i.text}</span>
                 <span class="rm-when">${i.repeat !== "none" && html`<${Icon} name="repeat" size=${13} />`}${when(i, s)}</span>

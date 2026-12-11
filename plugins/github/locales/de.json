@@ -61,5 +61,19 @@
   "github.no_stars_hint": "Liste öffentliche Repositorys unter „Erweiterungen“, „GitHub“, „Sterne“ auf.",
   "github.stars_missing": "Nicht gefunden oder nicht öffentlich",
   "github.stars_waiting": "Noch nicht gelesen",
-  "github.stars_today": "{n} heute"
+  "github.stars_today": "{n} heute",
+  "github.repository": "Repository",
+  "github.repository_help": "Gib Besitzer/Repository ein oder füge die GitHub-URL ein.",
+  "github.repository_widget": "GitHub-Repository",
+  "github.feed": "Anzeigen",
+  "github.feed_actions": "Actions und CI",
+  "github.feed_commits": "Commits",
+  "github.feed_pulls": "Pull Requests",
+  "github.feed_issues": "Issues",
+  "github.feed_releases": "Releases",
+  "github.active_only": "Nur aktive Läufe aus dem jüngsten Verlauf anzeigen",
+  "github.feed_unavailable": "Der Feed ist nicht lesbar. Prüfe Repository und Token-Berechtigungen.",
+  "github.feed_empty": "Dieser Feed enthält keine Einträge.",
+  "github.open_item": "Eintrag auf dem PC öffnen",
+  "github.repository_permissions": "Erlaube für Repository-Feeds je nach Ansicht Lesezugriff auf Actions, Contents, Pull requests oder Issues."
 }

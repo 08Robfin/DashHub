@@ -61,5 +61,19 @@
   "github.no_stars_hint": "Перечислите публичные репозитории в разделе «Расширения», GitHub, «Звёзды публичных репозиториев».",
   "github.stars_missing": "Не найден или не публичный",
   "github.stars_waiting": "Ещё не прочитано",
-  "github.stars_today": "{n} сегодня"
+  "github.stars_today": "{n} сегодня",
+  "github.repository": "Репозиторий",
+  "github.repository_help": "Введите владелец/репозиторий или вставьте ссылку GitHub.",
+  "github.repository_widget": "Репозиторий GitHub",
+  "github.feed": "Показать",
+  "github.feed_actions": "Actions и CI",
+  "github.feed_commits": "Коммиты",
+  "github.feed_pulls": "Пул-реквесты",
+  "github.feed_issues": "Задачи",
+  "github.feed_releases": "Релизы",
+  "github.active_only": "Показывать только активные запуски из недавних",
+  "github.feed_unavailable": "Не удалось прочитать ленту. Проверьте репозиторий и разрешения токена.",
+  "github.feed_empty": "В этой ленте пока ничего нет.",
+  "github.open_item": "Открыть элемент на ПК",
+  "github.repository_permissions": "Для лент репозитория разрешите чтение Actions, Contents, Pull requests или Issues в зависимости от выбранного представления."
 }

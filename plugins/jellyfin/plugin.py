@@ -133,11 +133,12 @@ class Jellyfin(Plugin):
     description = "jellyfin.description"
     icon = "film"
     opt_in = True
+    setup_help = "jellyfin.api_key_help"
     on_demand = True
     interval = 10
     settings = [
-        field("url", "jellyfin.address", default="http://localhost:8096", help="jellyfin.address_help"),
-        field("key", "jellyfin.api_key", kind="secret", help="jellyfin.api_key_help"),
+        field("url", "jellyfin.address", setup=True, default="http://localhost:8096", help="jellyfin.address_help"),
+        field("key", "jellyfin.api_key", kind="secret", required=True, help="jellyfin.api_key_help"),
         field("user", "jellyfin.user", kind="remote", url="/p/jellyfin/users", custom=True, help="jellyfin.user_help"),
         field("notify", "jellyfin.banner_when_playback_starts", kind="bool", default=False, help="jellyfin.banner_help"),
     ]

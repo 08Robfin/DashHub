@@ -43,7 +43,9 @@ function Library({ w }) {
   const s = steam();
   if (!s) return html`<${Empty} icon="gamepad" title=${t("steam.steam_is_off")} hint=${t("steam.turn_it_on_in_extensions")} />`;
   if (!s.found) return html`<${Empty} icon="gamepad" title=${t("steam.no_steam_here")} hint=${t("steam.see_extensions")} />`;
-  const games = (state.value.steam_library ?? []).slice(0, Math.max(1, Number(w.count) || 12));
+  const picked = new Set((w.games ?? []).map((g) => String(g.value ?? g)));
+  const games = (state.value.steam_library ?? []).filter((g) => !picked.size || picked.has(String(g.id)))
+    .slice(0, Math.max(1, Number(w.count) || 12));
   if (!games.length) return html`<${Empty} icon="gamepad" title=${t("steam.no_games_installed")} />`;
   const tap = (g) => {
     if (editing.value || w.tap === "none") return;

@@ -61,5 +61,19 @@
   "github.no_stars_hint": "Indica repositorios públicos en Extensiones, GitHub, Estrellas de repositorios públicos.",
   "github.stars_missing": "No encontrado o no público",
   "github.stars_waiting": "Todavía sin leer",
-  "github.stars_today": "{n} hoy"
+  "github.stars_today": "{n} hoy",
+  "github.repository": "Repositorio",
+  "github.repository_help": "Escribe propietario/repositorio o pega su URL de GitHub.",
+  "github.repository_widget": "Repositorio de GitHub",
+  "github.feed": "Mostrar",
+  "github.feed_actions": "Actions y CI",
+  "github.feed_commits": "Commits",
+  "github.feed_pulls": "Pull requests",
+  "github.feed_issues": "Incidencias",
+  "github.feed_releases": "Versiones",
+  "github.active_only": "Mostrar solo las ejecuciones recientes activas",
+  "github.feed_unavailable": "No se puede leer este feed. Comprueba el repositorio y los permisos del token.",
+  "github.feed_empty": "Este feed no tiene elementos.",
+  "github.open_item": "Abrir el elemento en el PC",
+  "github.repository_permissions": "Para los feeds de repositorio, concede acceso de lectura a Actions, Contents, Pull requests o Issues según las vistas que uses."
 }

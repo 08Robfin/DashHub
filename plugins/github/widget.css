@@ -43,6 +43,10 @@
   list-style: none;
 }
 
+.github-feed-tile { padding: 4px 14px; }
+.github-feed .github-head { gap: 8px; }
+.github-feed .github-head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .github-head {
   display: flex;
   justify-content: space-between;

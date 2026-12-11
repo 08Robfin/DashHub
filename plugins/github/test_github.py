@@ -83,6 +83,19 @@ class FakeGitHub:
             return web.json_response({"message": "Not Found"}, status=404)
         return web.json_response({"full_name": name, "stargazers_count": self.stars[name]})
 
+    async def runs(self, req):
+        assert self.auth(req)
+        assert req.query["per_page"] == "15"
+        if req.headers.get("If-None-Match") == '"runs"':
+            return web.Response(status=304)
+        body = {"workflow_runs": [
+            {"id": 4, "name": "Build", "status": "in_progress", "head_branch": "main",
+             "html_url": "https://127.0.0.1/team/lib/actions/runs/4"},
+            {"id": 5, "name": "Lint", "status": "completed", "conclusion": "failure",
+             "html_url": "https://example.com/team/lib/actions/runs/5"},
+        ]}
+        return web.json_response(body, headers={"ETag": '"runs"'})
+
 
 class Host:
     def __init__(self, http):
@@ -111,6 +124,7 @@ async def main():
     app.router.add_post("/graphql", fake.graphql)
     app.router.add_get("/notifications", fake.notifications)
     app.router.add_get("/repos/{owner}/{name}", fake.repo)
+    app.router.add_get("/repos/team/lib/actions/runs", fake.runs)
     runner = web.AppRunner(app)
     await runner.setup()
     site = web.TCPSite(runner, "127.0.0.1", 0)
@@ -270,6 +284,21 @@ async def main():
     count = len([c for c in fake.calls if c[1].startswith("/repos/")])
     await tick(plugin)
     assert len([c for c in fake.calls if c[1].startswith("/repos/")]) == count  # every 20 minutes only
+
+    host.deck = {"pages": [{"widgets": [
+        {"type": "github.repository", "repository": "team/lib"},
+        {"type": "github.repository", "repository": "https://github.com/team/lib.git"},
+        {"type": "github.stars", "repository": "team/lib"},
+    ]}]}
+    s = await tick(plugin)
+    rows = s["repos"]["team/lib/actions"]["items"]
+    assert [r["status"] for r in rows] == ["pending", "failure"] and not rows[1]["url"]
+    assert len([c for c in fake.calls if c[1].endswith("/runs")]) == 1
+    assert next(r for r in s["stars"] if r["repo"] == "team/lib")["stars"] == 40
+    await plugin.open_item(id=rows[0]["id"])
+    assert opened[-1].endswith("/team/lib/actions/runs/4")
+    assert plugin.redact("github", s)["repos"]["team/lib/actions"]["items"][0]["url"] == ""
+    assert (await tick(plugin))["repos"]["team/lib/actions"]["items"] == rows
 
     # presets and state paths the core widgets can use
     texts = {p["widget"].get("text") for p in gh.GitHub.presets}

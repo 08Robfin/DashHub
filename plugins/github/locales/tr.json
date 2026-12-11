@@ -61,5 +61,19 @@
   "github.no_stars_hint": "Herkese açık depoları Eklentiler, GitHub, Yıldız sayıları bölümünde listele.",
   "github.stars_missing": "Bulunamadı veya herkese açık değil",
   "github.stars_waiting": "Henüz okunmadı",
-  "github.stars_today": "Bugün {n}"
+  "github.stars_today": "Bugün {n}",
+  "github.repository": "Depo",
+  "github.repository_help": "sahip/depo yaz veya GitHub adresini yapıştır.",
+  "github.repository_widget": "GitHub deposu",
+  "github.feed": "Göster",
+  "github.feed_actions": "Actions ve CI",
+  "github.feed_commits": "Commit’ler",
+  "github.feed_pulls": "Pull request’ler",
+  "github.feed_issues": "Sorunlar",
+  "github.feed_releases": "Sürümler",
+  "github.active_only": "Yalnızca yakın geçmişteki etkin çalıştırmaları göster",
+  "github.feed_unavailable": "Bu akış okunamadı. Depoyu ve belirteç izinlerini kontrol et.",
+  "github.feed_empty": "Bu akışta gösterilecek öğe yok.",
+  "github.open_item": "Öğeyi bilgisayarda aç",
+  "github.repository_permissions": "Depo akışları için kullandığın görünümlere göre Actions, Contents, Pull requests veya Issues okuma izni ver."
 }

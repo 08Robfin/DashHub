@@ -36,5 +36,9 @@
   "slack.mention_one": "vermelding",
   "slack.mention_many": "vermeldingen",
   "slack.message_one": "bericht",
-  "slack.message_many": "berichten"
+  "slack.message_many": "berichten",
+  "slack.channel_filter": "Kanaal",
+  "slack.channel_filter_help": "Laat leeg voor alle kanalen. Voer een kanaalnaam in om recente berichten te filteren.",
+  "slack.mention_few": "vermeldingen",
+  "slack.message_few": "berichten"
 }

@@ -36,5 +36,9 @@
   "slack.mention_one": "条提及",
   "slack.mention_many": "条提及",
   "slack.message_one": "条消息",
-  "slack.message_many": "条消息"
+  "slack.message_many": "条消息",
+  "slack.channel_filter": "频道",
+  "slack.channel_filter_help": "留空以显示所有频道。输入频道名称可筛选近期消息。",
+  "slack.mention_few": "次提及",
+  "slack.message_few": "条消息"
 }

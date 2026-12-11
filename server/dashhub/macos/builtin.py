@@ -312,7 +312,7 @@ class MacOS(Capture, Plugin):
         _, muted = await master_volume()
         await master_volume(mute=not muted)
 
-    @action("mic_mute","core.mute_or_unmute_the_pc_mic",icon="mic",icon_on="mic-off",short="core.mic",active="windows.mic_muted")
+    @action("mic_mute","core.mute_or_unmute_the_pc_mic",icon="mic",icon_on="mic-off",short="core.mute_or_unmute_the_pc_mic",active="windows.mic_muted")
     async def mic_mute(self):
         _, muted = await master_volume(microphone=True)
         await master_volume(mute=not muted, microphone=True)
@@ -379,7 +379,7 @@ class MacOS(Capture, Plugin):
     async def screen_off(self):
         await asyncio.to_thread(_run,"/usr/bin/pmset","displaysleepnow")
 
-    @action("screenshot","core.capture_part_of_the_screen",icon="camera",short="core.screenshot_2")
+    @action("screenshot","core.capture_part_of_the_screen",icon="camera",short="core.capture_part_of_the_screen")
     async def screenshot(self):
         await asyncio.to_thread(minput.hotkey,"cmd+shift+4")
 

@@ -265,5 +265,7 @@
   "agents.included_left": "Остаток включённого кредита",
   "agents.prepaid_balance": "Предоплаченный баланс",
   "agents.purchased_balance": "Купленный кредит",
-  "agents.pay_as_you_go_is_on": "Оплата по факту включена."
+  "agents.pay_as_you_go_is_on": "Оплата по факту включена.",
+  "agents.refresh_usage": "Обновить данные об использовании",
+  "agents.usage_refresh_cooldown": "Подождите минуту между ручными проверками."
 }

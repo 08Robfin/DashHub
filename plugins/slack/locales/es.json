@@ -36,5 +36,9 @@
   "slack.mention_one": "mención",
   "slack.mention_many": "menciones",
   "slack.message_one": "mensaje",
-  "slack.message_many": "mensajes"
+  "slack.message_many": "mensajes",
+  "slack.channel_filter": "Canal",
+  "slack.channel_filter_help": "Déjalo vacío para ver todos. Escribe el nombre del canal para filtrar los mensajes recientes.",
+  "slack.mention_few": "menciones",
+  "slack.message_few": "mensajes"
 }

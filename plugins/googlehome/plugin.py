@@ -363,7 +363,7 @@ class GoogleHome(Plugin):
         ]),
     ]
     presets = [
-        button("googlehome.device_toggle", "lightbulb", "googlehome.device", command="toggle"),
+        button("googlehome.control_a_device", "lightbulb", "googlehome.device", command="toggle"),
         button("googlehome.speaker_play_pause", "play", "googlehome.media", command="toggle"),
         slider("googlehome.speaker_volume", "speaker", "googlehome.volume"),
     ]

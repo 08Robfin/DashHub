@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { plugins } from "../core/store";
+import { actionLabels, editorPlugins } from "./catalog";
 import { fuzzy } from "./search";
 
 export type Pick = { kind: "action" | "trigger"; id: string };
@@ -15,9 +15,11 @@ export function Palette({ triggers, onPick, autofocus }: { triggers?: PaletteIte
   const [query, setQuery] = useState("");
   const groups: Group[] = [
     ...(triggers?.length ? [{ name: t("automate.palette_triggers"), icon: "bolt", items: triggers }] : []),
-    ...plugins.value.map((p) => ({
+    ...editorPlugins.value.map((p) => ({
       name: p.name, icon: p.icon,
-      items: p.actions.filter((a) => !a.hidden).map((a): PaletteItem => ({ id: a.id, label: a.label, icon: a.icon ?? p.icon, kind: "action" })),
+      items: p.actions.filter((a) => !a.hidden).map((a): PaletteItem => ({
+        id: a.id, label: actionLabels.value.get(a.id) ?? a.label, icon: a.icon ?? p.icon, kind: "action",
+      })),
     })).filter((g) => g.items.length),
   ];
   const q = query.trim();

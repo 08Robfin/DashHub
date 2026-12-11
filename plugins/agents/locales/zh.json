@@ -265,5 +265,7 @@
   "agents.included_left": "剩余套餐额度",
   "agents.prepaid_balance": "预付余额",
   "agents.purchased_balance": "已购额度",
-  "agents.pay_as_you_go_is_on": "已开启按量付费。"
+  "agents.pay_as_you_go_is_on": "已开启按量付费。",
+  "agents.refresh_usage": "刷新用量",
+  "agents.usage_refresh_cooldown": "请间隔一分钟再手动刷新。"
 }

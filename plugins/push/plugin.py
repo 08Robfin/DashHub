@@ -139,7 +139,7 @@ class Push(Plugin):
 
     presets = [
         preset("push.pushed_value", "send", "push.value", w=4, h=2),
-        preset("push.custom_html", "window", "push.html", w=4, h=4, html=(
+        preset("push.html_clock", "window", "push.html", w=4, h=4, html=(
             "<div style=\"display:grid;place-items:center;height:100%;font:500 26px system-ui;color:var(--text)\">\n"
             "  <span id=\"t\">Hello</span>\n</div>\n<script>\n"
             "  dashhub.on(s => document.getElementById('t').textContent = s['clock.time'] ?? 'Hello');\n</script>"),

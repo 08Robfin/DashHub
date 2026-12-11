@@ -36,5 +36,9 @@
   "slack.mention_one": "Erwähnung",
   "slack.mention_many": "Erwähnungen",
   "slack.message_one": "Nachricht",
-  "slack.message_many": "Nachrichten"
+  "slack.message_many": "Nachrichten",
+  "slack.channel_filter": "Kanal",
+  "slack.channel_filter_help": "Leer lassen, um alle anzuzeigen. Gib den Kanalnamen ein, um aktuelle Nachrichten zu filtern.",
+  "slack.mention_few": "Erwähnungen",
+  "slack.message_few": "Nachrichten"
 }

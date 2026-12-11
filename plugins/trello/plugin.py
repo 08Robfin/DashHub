@@ -1,7 +1,7 @@
 """Trello: open cards by due date, read-only, with the user's API key and a read-only token.
 
-Each read (every 5 minutes at most) makes one request for the boards and their open lists, then one per board shown
-(at most MAX_BOARDS). The key and the token go in the Authorization header, never in an address.
+Each read (every 5 minutes at most) makes one request for the boards and their open lists, then one per board shown.
+The key and the token go in the Authorization header, never in an address.
 """
 
 import asyncio
@@ -92,11 +92,13 @@ class Trello(Plugin):
     description = "trello.description"
     icon = "list"
     opt_in = True
+    on_demand = True
+    setup_help = "trello.token_help"
     interval = INTERVAL
     problem = None
     settings = [
-        field("key", "trello.api_key", kind="secret", help="trello.api_key_help"),
-        field("token", "trello.token", kind="secret", help="trello.token_help"),
+        field("key", "trello.api_key", kind="secret", required=True, help="trello.api_key_help"),
+        field("token", "trello.token", kind="secret", required=True, help="trello.token_help"),
         field("boards", "trello.boards", kind="remote", url="/p/trello/boards", multi=True, quick=True, help="trello.boards_help"),
         field("mine", "trello.only_mine", kind="bool", default=True, quick=True),
         field("days", "trello.days_ahead", kind="number", default=14, quick=True, help="trello.days_ahead_help"),
@@ -104,6 +106,7 @@ class Trello(Plugin):
     ]
     widgets = [
         dict(type="trello.board", may=["trello.open_card"], label="trello.board_widget", icon="list", w=4, h=4, fields=[
+            field("board", "trello.boards", kind="remote", url="/p/trello/widget-boards"),
             field("labels", "trello.show_labels", kind="bool", default=True),
             field("where", "trello.show_board_and_list", kind="bool", default=True),
         ]),
@@ -134,6 +137,9 @@ class Trello(Plugin):
     def _auth(self):
         return str(self.config.get("key") or "").strip(), str(self.config.get("token") or "").strip()
 
+    def wanted(self):
+        return bool(self.config.get("notify", True))
+
     def status(self):
         key, token = self._auth()
         if not key:
@@ -149,24 +155,31 @@ class Trello(Plugin):
     def redact(self, key, value):
         # View-only screens can't open a card: they get no links.
         if key == "trello" and isinstance(value, dict):
-            return {**value, "cards": [{**c, "url": ""} for c in value.get("cards", [])]}
+            return {**value, "cards": [{**c, "url": ""} for c in value.get("cards", [])],
+                    "by_board": {bid: [{**c, "url": ""} for c in rows] for bid, rows in value.get("by_board", {}).items()}}
         return value
 
     def routes(self):
-        return [("GET", "boards", self._boards_route)]
+        return [("GET", "boards", self._boards_route), ("GET", "widget-boards", self._widget_boards_route)]
+
+    async def _widget_boards_route(self, req):
+        return web.json_response([{"value": "", "label": self.t("trello.boards")}, *await self._board_choices(req)])
 
     async def _boards_route(self, req):
+        return web.json_response(await self._board_choices(req))
+
+    async def _board_choices(self, req):
         if req.remote not in LOCAL:
             raise web.HTTPForbidden()
         key, token = self._auth()
         if not (KEY.fullmatch(key) and TOKEN.fullmatch(token)):
-            return web.json_response([])
+            return []
         try:
             boards = await self._get(key, token, "/members/me/boards", filter="open", fields="name,closed")
         except (TrelloError, aiohttp.ClientError, asyncio.TimeoutError, ValueError):
             raise web.HTTPServiceUnavailable(text=self.t("trello.status_offline"))
-        return web.json_response(sorted(({"value": b["id"], "label": fold(b.get("name"), 80) or "…"} for b in boards if isinstance(b, dict) and b.get("id") and not b.get("closed")),
-                                        key=lambda b: b["label"].lower()))
+        return sorted(({"value": b["id"], "label": fold(b.get("name"), 80) or "…"} for b in boards
+                       if isinstance(b, dict) and b.get("id") and not b.get("closed")), key=lambda b: b["label"].lower())
 
     # Polling
 
@@ -230,11 +243,14 @@ class Trello(Plugin):
         boards = {b["id"]: b for b in boards or [] if isinstance(b, dict) and b.get("id") and not b.get("closed")}
         picked = [b.get("value") if isinstance(b, dict) else b for b in self.config.get("boards") or []]
         ids = [i for i in picked if i in boards] if picked else list(boards)
+        default_ids = set(ids[:MAX_BOARDS])
+        placed = [w.get("board") for w in self.deck_widgets("board")]
+        ids = list(dict.fromkeys(ids[:MAX_BOARDS] + [i for i in placed if isinstance(i, str) and i in boards][:MAX_BOARDS]))
         now = clock()
         horizon = datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1 + self._days())
         mine = self.config.get("mine", True)
         cards, links = [], {}
-        for board_id in ids[:MAX_BOARDS]:
+        for board_id in ids:
             board = boards[board_id]
             lists = {l["id"]: fold(l.get("name")) or "…" for l in board.get("lists") or [] if isinstance(l, dict) and l.get("id") and not l.get("closed")}
             for c in await self._get(key, token, f"/boards/{quote(board_id, safe='')}/cards", fields=CARD_FIELDS) or []:
@@ -250,18 +266,20 @@ class Trello(Plugin):
                 if link:
                     links[c["id"]] = link
                 cards.append({
-                    "id": c["id"], "name": fold(c.get("name")) or "…", "board": fold(board.get("name")) or "…", "list": lists[c["idList"]],
+                    "id": c["id"], "name": fold(c.get("name")) or "…", "board_id": board_id,
+                    "board": fold(board.get("name")) or "…", "list": lists[c["idList"]],
                     "due": int(due), "group": group, "overdue": group == "overdue",
                     "labels": [{"name": fold(label.get("name"), 40), "color": label.get("color") if COLOR.fullmatch(str(label.get("color") or "")) else None}
                                for label in (c.get("labels") or [])[:6] if isinstance(label, dict)],
                     "url": link or "",
                 })
         cards.sort(key=lambda c: c["due"])
-        cards = cards[:MAX_CARDS]
-        self.links = {c["id"]: links[c["id"]] for c in cards if c["id"] in links}
+        by_board = {bid: [c for c in cards if c["board_id"] == bid][:MAX_CARDS] for bid in ids if bid in placed}
+        cards = [c for c in cards if c["board_id"] in default_ids][:MAX_CARDS]
+        self.links = {c["id"]: links[c["id"]] for c in cards + [c for rows in by_board.values() for c in rows] if c["id"] in links}
         self._announce(cards)
         return {
-            "connected": True, "cards": cards, "count": len(cards),
+            "connected": True, "cards": cards, "by_board": by_board, "count": len(cards),
             "overdue": sum(c["group"] == "overdue" for c in cards),
             "due_today": sum(c["group"] == "today" for c in cards),
             "this_week": sum(c["group"] == "week" for c in cards),

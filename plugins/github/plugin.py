@@ -52,7 +52,9 @@ QUERY = """query {
   }
 }""" % (PULL, PULL)
 PR_BLANK = {"connected": False, "prs": [], "review_requests": [], "mine": 0, "failing": 0, "to_review": 0, "unread": None, "unread_more": False}
-BLANK = {**PR_BLANK, "stars": []}
+BLANK = {**PR_BLANK, "stars": [], "repos": {}}
+FEEDS = {"actions": "actions/runs", "commits": "commits", "pulls": "pulls", "issues": "issues", "releases": "releases"}
+REPOSITORY = field("repository", "github.repository", help="github.repository_help")
 PROBLEMS = {
     "address": "github.status_bad_address", "no_auth": "github.status_setup", "gh_signed_out": "github.status_gh_signed_out",
     "gh_timeout": "github.status_gh_timeout", "bad_token": "github.status_bad_token", "refused": "github.status_refused",
@@ -179,7 +181,9 @@ class GitHub(Plugin):
     description = "github.description"
     icon = "branch"
     opt_in = True
+    on_demand = True
     interval = INTERVAL
+    setup_help = "github.repository_permissions"
     settings = [
         field("token", "github.token", kind="secret", help="github.token_help"),
         field("notify", "github.notify", kind="bool", default=True, help="github.notify_help"),
@@ -188,13 +192,19 @@ class GitHub(Plugin):
         field("api", "github.api", default=API, advanced=True, help="github.api_help"),
     ]
     widgets = [
-        dict(type="github.prs", may=["github.open_pr"], label="github.prs_widget", icon="branch", w=4, h=4, fields=[
+        dict(type="github.prs", may=["github.open_pr"], needs=["token"], label="github.prs_widget", icon="branch", w=4, h=4, fields=[
             field("show", "github.show", kind="select", default="both", choices=[
                 ["both", "github.show_both"], ["mine", "github.section_mine"], ["review", "github.section_review"]]),
             field("drafts", "github.show_drafts", kind="bool", default=True),
             field("repo", "github.show_repo", kind="bool", default=True),
         ]),
-        dict(type="github.stars", may=[], label="github.stars_widget", icon="star", w=4, h=2, fields=[]),
+        dict(type="github.stars", may=[], needs=[], label="github.stars_widget", icon="star", w=4, h=2, fields=[REPOSITORY]),
+        dict(type="github.repository", may=["github.open_item"], needs=["token"], label="github.repository_widget",
+             icon="branch", w=6, h=4, fields=[
+                 REPOSITORY, field("feed", "github.feed", kind="select", default="actions",
+                                   choices=[[key, f"github.feed_{key}"] for key in FEEDS]),
+                 field("active_only", "github.active_only", kind="bool", default=False),
+             ]),
     ]
     presets = [
         preset("github.prs_widget", "branch", "github.prs", w=4, h=4),
@@ -213,12 +223,22 @@ class GitHub(Plugin):
         self._reset()
         self.publish(dict(self.view))
 
+    def missing_settings(self):
+        return [] if getattr(self, "token", None) or (not getattr(self, "problem", None) and gh_path()) else super().missing_settings()
+
+    def wanted(self):
+        return bool(self.config.get("notify", True))
+
     def _reset(self):
         self.view = dict(BLANK)
         self.view["stars"] = [{"repo": r, "stars": None, "today": None, "error": None} for r in self._repos()]
         self.token, self.refused_token = None, None
         self.problem, self.failures, self.due, self.gh_due, self.stars_due = None, 0, 0, 0, 0
+        self.rate_until = 0
         self.links, self.seen_ci, self.seen_reviews = {}, None, set()
+        self.repo_cache = {}
+        self.repo_targets = {}
+        self.star_targets = self._repos()
         self.modified = None
         try:
             self.interval = max(MIN_INTERVAL, int(float(self.config.get("every") or INTERVAL)))
@@ -235,16 +255,86 @@ class GitHub(Plugin):
         if key == "github" and isinstance(value, dict):
             def strip(items):
                 return [{**p, "url": ""} for p in items or []]
-            return {**value, "prs": strip(value.get("prs")), "review_requests": strip(value.get("review_requests"))}
+            return {**value, "prs": strip(value.get("prs")), "review_requests": strip(value.get("review_requests")),
+                    "repos": {k: {**feed, "items": strip(feed["items"])} for k, feed in value.get("repos", {}).items()}}
         return value
 
-    def _repos(self):
-        out = []
-        for item in self.config.get("stars") or []:
+    @staticmethod
+    def _star_names(items):
+        names = {}
+        for item in items:
             name = repo_name(item)
-            if name and name.lower() not in (r.lower() for r in out):
-                out.append(name)
-        return out[:MAX_STARS]
+            if name:
+                names.setdefault(name.lower(), name)
+                if len(names) == MAX_STARS:
+                    break
+        return names
+
+    def _repos(self):
+        defaults = self._star_names(self.config.get("stars") or [])
+        picked = self._star_names(w.get("repository") for w in self.deck_widgets("stars"))
+        return list({**picked, **defaults}.values())
+
+    def _feeds(self):
+        targets = {}
+        for w in self.deck_widgets("repository"):
+            repo = repo_name(w.get("repository"))
+            feed = w.get("feed", "actions")
+            if repo and isinstance(feed, str) and feed in FEEDS:
+                targets[(repo.lower(), feed)] = repo
+        return dict(list(targets.items())[:12])
+
+    async def _repository(self, base, token, targets):
+        results = {}
+        self.repo_cache = {k: v for k, v in self.repo_cache.items() if k in targets}
+        for key, repo in targets.items():
+            path = FEEDS[key[1]]
+            query = "per_page=15" + ("&state=open" if path in ("issues", "pulls") else "&exclude_pull_requests=true" if path == "actions/runs" else "")
+            etag, items = self.repo_cache.get(key, (None, []))
+            try:
+                status, headers, body = await self._request("GET", f"{base}/repos/{quote(repo, safe='/')}/{path}?{query}",
+                                                            token, headers={"If-None-Match": etag} if etag else {})
+                if status == 200:
+                    rows = body.get("workflow_runs", []) if path == "actions/runs" and isinstance(body, dict) else body
+                    items = [row for item in (rows if isinstance(rows, list) else [])
+                             if (row := self._item(item, key[1], repo, web_host(base)))]
+                    self.repo_cache[key] = headers.get("ETag"), items
+                elif status != 304:
+                    self.repo_cache.pop(key, None)
+                    results["/".join(key)] = {"items": [], "error": True}
+                    continue
+            except (aiohttp.ClientError, asyncio.TimeoutError, OSError, ValueError):
+                results["/".join(key)] = {"items": items, "error": True}
+                continue
+            results["/".join(key)] = {"items": items, "error": False}
+        self.view["repos"] = results
+
+    def _item(self, item, feed, repo, host):
+        if not isinstance(item, dict) or (feed == "issues" and "pull_request" in item):
+            return None
+        identifier = item.get("sha") if feed == "commits" else item.get("id")
+        if not identifier:
+            return None
+        title = item.get("display_title") or item.get("title") or item.get("name") or item.get("tag_name")
+        detail = item.get("head_branch") or ""
+        status = "none"
+        if feed == "commits":
+            message = (item.get("commit") or {}).get("message") or ""
+            title, detail = message.splitlines()[0] if message else identifier, identifier[:7]
+        elif feed == "actions":
+            status = ("pending" if item.get("status") != "completed" else
+                      "success" if item.get("conclusion") == "success" else
+                      "failure" if item.get("conclusion") in ("failure", "timed_out", "action_required") else "none")
+        url = str(item.get("html_url") or "")
+        try:
+            parts = urlsplit(url)
+            prefix = {"actions": "actions/runs", "commits": "commit", "pulls": "pull", "issues": "issues", "releases": "releases/tag"}[feed]
+            allowed = (parts.scheme == "https" and parts.hostname == host and parts.port is None and not parts.username and
+                       not parts.query and not parts.fragment and parts.path.lower().startswith(f"/{repo.lower()}/{prefix}/"))
+        except ValueError:
+            allowed = False
+        return {"id": f"{repo.lower()}/{feed}/{identifier}", "title": fold(title) or "…",
+                "detail": fold(detail, 80), "status": status, "url": url if allowed else ""}
 
     # Sign-in
 
@@ -305,7 +395,8 @@ class GitHub(Plugin):
             raise GitHubError("rate", wait)
         if wait is not None:
             # still answered, but nearly out of requests: the next read waits for GitHub's reset
-            self.due = max(self.due, time.monotonic() + min(wait, 3600))
+            self.rate_until = time.monotonic() + min(wait, 3600)
+            self.due = max(self.due, self.rate_until)
         return status, h, body
 
     async def _graphql(self, base, token):
@@ -319,6 +410,8 @@ class GitHub(Plugin):
 
     async def _unread(self, base, token):
         """(count, more), from GitHub's cache when nothing changed. Fine-grained tokens can't read notifications: (None, False)."""
+        if time.monotonic() < self.rate_until:
+            return self.view.get("unread"), self.view.get("unread_more", False)
         headers = {"If-Modified-Since": self.modified} if self.modified else {}
         try:
             status, h, body = await self._request("GET", base + "/notifications?per_page=50", token, headers=headers)
@@ -407,16 +500,19 @@ class GitHub(Plugin):
 
     async def _stars(self, base, token, now):
         repos = self._repos()
-        old = {s["repo"]: s for s in self.view.get("stars") or []}
+        self.view["star_defaults"] = list(self._star_names(self.config.get("stars") or []))
+        old = {s["repo"].lower(): s for s in self.view.get("stars") or []}
+        if repos != self.star_targets:
+            self.stars_due, self.star_targets = 0, repos
         if not repos or now < self.stars_due:
-            self.view["stars"] = [old.get(r) or {"repo": r, "stars": None, "today": None, "error": None} for r in repos]
+            self.view["stars"] = [old.get(r.lower()) or {"repo": r, "stars": None, "today": None, "error": None} for r in repos]
             return
         self.stars_due = now + STARS_EVERY
         history = await self.storage.get("stars", {})
         day = today().isoformat()
         out = []
         for repo in repos:
-            entry = dict(old.get(repo) or {"repo": repo, "stars": None, "today": None, "error": None})
+            entry = dict(old.get(repo.lower()) or {"repo": repo, "stars": None, "today": None, "error": None})
             try:
                 status, _, body = await self._request("GET", f"{base}/repos/{quote(repo, safe='/')}", token)
                 if status == 200 and isinstance(body, dict) and isinstance(body.get("stargazers_count"), int):
@@ -431,6 +527,10 @@ class GitHub(Plugin):
                 entry["error"] = "rate" if e.code == "rate" else "error"
                 if e.code == "rate":
                     self.stars_due = now + max(STARS_EVERY, e.retry or 0)
+                    out.append(entry)
+                    out.extend(old.get(r.lower()) or {"repo": r, "stars": None, "today": None, "error": "rate"}
+                               for r in repos[len(out):])
+                    break
             except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
                 entry["error"] = "offline"
             out.append(entry)
@@ -443,13 +543,19 @@ class GitHub(Plugin):
 
     async def poll(self):
         now = time.monotonic()
-        if now < self.due:
+        targets = self._feeds()
+        feeds_changed = targets != self.repo_targets
+        stars_changed = self._repos() != self.star_targets
+        full = now >= self.due
+        if not full and (not (feeds_changed or stars_changed) or now < self.rate_until
+                         or self.problem in ("rate", "refused", "offline")):
             return None
         # poll() also runs after every button press: one read per interval is enough
-        self.due = now + self.interval - 5
+        if full:
+            self.due = now + self.interval - 5
         token = await self._auth(now)
         base = api_base(self.config.get("api"))
-        if token:
+        if token and full:
             try:
                 self.view.update(await self._read(base, token))
                 self.problem, self.failures = None, 0
@@ -465,10 +571,20 @@ class GitHub(Plugin):
             except (aiohttp.ClientError, asyncio.TimeoutError, OSError, ValueError):
                 self._back_off()
                 self.problem = "offline"
-        elif self.view.get("connected"):
+        if base and (full or feeds_changed) and self.problem not in ("rate", "refused") and now >= self.rate_until:
+            try:
+                await self._repository(base, token, targets)
+                self.repo_targets = targets
+            except GitHubError as e:
+                if e.code == "auth":
+                    self._refused()
+                else:
+                    self._back_off(min(e.retry or 0, 3600))
+                    self.problem = "rate"
+        if not token and self.view.get("connected"):
             self.view.update(PR_BLANK)
-        if base:
-            await self._stars(base, token, now)
+        if base and self.problem != "rate" and now >= self.rate_until:
+            await self._stars(base, self.token, now)
         return dict(self.view)
 
     def _refused(self):
@@ -477,6 +593,7 @@ class GitHub(Plugin):
         self.token, self.links, self.seen_ci, self.seen_reviews = None, {}, None, set()
         self.problem = "refused"
         self.view.update(PR_BLANK)
+        self.view["repos"], self.repo_cache = {}, {}
 
     def _back_off(self, at_least=0):
         self.due = time.monotonic() + max(at_least, self.interval, BACKOFF[min(self.failures, len(BACKOFF) - 1)])
@@ -490,3 +607,12 @@ class GitHub(Plugin):
         if not link:
             raise ValueError(self.t("github.pr_gone"))
         await asyncio.to_thread(open_url, link)
+
+    @action("open_item", "github.open_item", hidden=True, fields=[field("id", "github.repository")])
+    async def open_item(self, id=""):
+        for feed in self.view["repos"].values():
+            for item in feed["items"]:
+                if item["id"] == id and item["url"]:
+                    await asyncio.to_thread(open_url, item["url"])
+                    return
+        raise ValueError(self.t("github.pr_gone"))

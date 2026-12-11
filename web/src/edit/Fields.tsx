@@ -6,6 +6,7 @@ import { Icon, ICONS } from "../core/icons";
 import { paths, resolve } from "../core/logic";
 import { actionMeta, api, controlMeta, deck, paint, playSound, plugins, say, state, type Field } from "../core/store";
 import { LABEL_SPOTS, MAX_LABELS, keyLabels, storeLabels, type KeyLabel } from "../widgets/labels";
+import { editorPlugins } from "./catalog";
 import { ActionList, States } from "./Logic";
 import { ColorPop, Modal, Select, Switch, Track, type Option } from "./ui";
 
@@ -135,7 +136,9 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
       control = <input id={id} type="number" value={value ?? ""} onInput={(e) => set(e.currentTarget.value === "" ? null : Number(e.currentTarget.value))} />;
       break;
     case "secret":
-      control = <input id={id} type="password" autocomplete="off" placeholder={t("editor.leave_empty_to_keep_the_current")} value={value ?? ""} onInput={(e) => set(e.currentTarget.value)} />;
+      control = <input id={id} type="password" autocomplete="off"
+        placeholder={f.required ? undefined : t("editor.leave_empty_to_keep_the_current")}
+        value={value ?? ""} onInput={(e) => set(e.currentTarget.value)} />;
       break;
     case "select":
       control = <Select id={id} value={String(value ?? "")} options={toOptions(f.choices)} onChange={set} />;
@@ -709,7 +712,7 @@ function IconField({ value, set }: { value: string; set: (v: string) => void }) 
 
 function ControlField({ value, values, onChange }: { value: string; values: Values; onChange: Change }) {
   const meta = controlMeta.value.get(value);
-  const options = plugins.value.flatMap((p) => p.controls.map((c) => ({ value: c.id, label: c.label, group: p.name, icon: c.icon ?? p.icon })));
+  const options = editorPlugins.value.flatMap((p) => p.controls.map((c) => ({ value: c.id, label: c.label, group: p.name, icon: c.icon ?? p.icon })));
   return (
     <>
       <div class="field">

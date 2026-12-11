@@ -74,9 +74,16 @@ function headline(s) {
   return { bad: false, big: `${s.up}/${s.total}`, small: t("websites.up") };
 }
 
+function statusFor(w) {
+  const stateOfSites = state.value.websites;
+  if (!stateOfSites || !w.site) return stateOfSites;
+  const sites = stateOfSites.sites.filter((s) => s.id === w.site);
+  return { ...stateOfSites, sites, total: sites.length, up: sites.filter((s) => s.up === true).length };
+}
+
 function Status({ w }) {
   useTick(30000);
-  const s = state.value.websites;
+  const s = statusFor(w);
   if (!s) return html`<${Empty} icon="globe" title=${t("websites.monitor_is_off")} hint=${t("websites.turn_it_on")} />`;
   if (!s.total) return html`<${Empty} icon="globe" title=${t("websites.no_site_yet")} hint=${t("websites.add_sites_hint")} />`;
   const head = headline(s);
@@ -100,7 +107,7 @@ function Status({ w }) {
 
 function Sheet({ w }) {
   useTick(10000);
-  const s = state.value.websites;
+  const s = statusFor(w);
   const sites = s?.sites ?? [];
   return html`
     <div class="sheet-body websites-sheet">

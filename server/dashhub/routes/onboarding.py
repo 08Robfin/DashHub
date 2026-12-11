@@ -3,7 +3,7 @@ import sys
 
 from aiohttp import web
 
-from .. import deck, focus, starters
+from .. import deck, focus, page_templates, starters
 from ..linux import deps as linuxdeps
 from ..apps import app_icon
 from .base import NO_CACHE, _host, _installed
@@ -172,6 +172,11 @@ async def _starter(req, landing="general", *, save_icons=False):
 async def preview_starter(req):
     return web.json_response(await _starter(req))
 
+@routes.get("/api/admin/page-templates")
+async def list_templates(req):
+    host = _host(req)
+    return web.json_response([page_templates.build(key, host) for key in page_templates.TEMPLATES])
+
 
 @routes.post("/api/admin/starter")
 async def use_starter(req):
@@ -181,9 +186,17 @@ async def use_starter(req):
         raise web.HTTPBadRequest() from None
     kind = body.get("kind") if isinstance(body, dict) else None
     landing = body.get("landing", "general") if isinstance(body, dict) else None
-    if kind not in ("blank", "default") or not isinstance(landing, str) or landing not in starters.PROFILES:
+    template = body.get("template") if isinstance(body, dict) else None
+    if kind == "template":
+        if not isinstance(template, str) or template not in page_templates.TEMPLATES:
+            raise web.HTTPBadRequest()
+        cfg = page_templates.starter(template, _host(req))
+    elif kind == "blank":
+        cfg = deck.empty()
+    elif kind == "default" and isinstance(landing, str) and landing in starters.PROFILES:
+        cfg = await _starter(req, landing, save_icons=True)
+    else:
         raise web.HTTPBadRequest()
-    cfg = deck.empty() if kind == "blank" else await _starter(req, landing, save_icons=True)
     host = _host(req)
     deck.backup(host.deck)
     host.set_deck(starters.restore(host.deck, cfg))

@@ -36,5 +36,9 @@
   "slack.mention_one": "згадка",
   "slack.mention_many": "згадок",
   "slack.message_one": "повідомлення",
-  "slack.message_many": "повідомлень"
+  "slack.message_many": "повідомлень",
+  "slack.channel_filter": "Канал",
+  "slack.channel_filter_help": "Залиште порожнім, щоб показати всі канали. Введіть назву каналу, щоб відфільтрувати недавні повідомлення.",
+  "slack.mention_few": "згадки",
+  "slack.message_few": "повідомлення"
 }

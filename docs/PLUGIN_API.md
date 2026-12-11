@@ -299,6 +299,7 @@ Describes one form field, for settings, actions, controls and widgets. The edito
 | `when="key"` | Show the field only while the switch with that key is on. |
 | `advanced=True` | Fold the field into an **Advanced options** section. |
 | `required=True` | Settings only: the plugin does nothing useful while this is empty. The editor asks for it when a widget of the plugin is added. |
+| `setup=True` | Settings only: also show this optional field alongside the missing settings in the widget setup dialog. |
 
 ### Kinds
 

@@ -1,4 +1,4 @@
-const { html, hooks, state, editing, registerWidget, registerOpener, Icon, openSheet, closeSheet, Approval, Markdown, TextField, t, locale, Empty } = window.DashHub;
+const { html, hooks, state, editing, access, run, registerWidget, registerOpener, Icon, openSheet, closeSheet, Approval, Markdown, TextField, t, locale, Empty } = window.DashHub;
 
 const STATUS = {
   approval: "agents.who_is_waiting_for_permission",
@@ -613,20 +613,17 @@ function Usage({ w = {} }) {
       rows.push({ label: `${p.name}, ${windowLabel(key, w)}`, pct: Math.round(w.pct), note: w.resets_at ? when(w.resets_at, now) : "", full: fullAt(w), pace: w.pace });
     }
   }
-  if (!rows.length) {
-    return html`<${Empty} icon="battery" title=${t("agents.usage_not_known_yet")} hint=${t("agents.it_will_show_up_after_your")} />`;
-  }
-  const top = rows.reduce((a, b) => (b.pct > a.pct ? b : a));
+  const top = rows.reduce((highest, row) => (!highest || row.pct > highest.pct ? row : highest), null);
   const stored = [...(a.codex?.resets ?? []).map((c) => ({ ...c, who: "Codex" })), ...(a.claude?.resets ?? []).map((c) => ({ ...c, who: "Claude" }))];
   const resets = stored.length;
   const soon = expiring(stored, now)[0];
-  const open = () => !editing.value && openSheet(UsageSheet);
+  const open = () => !editing.value && openSheet(UsageSheet, { w });
   return html`
     <div class="au" role="button" tabIndex="0" aria-label=${t("agents.open_agent_usage")} onClick=${open}
       onKeyDown=${(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } }}>
-      <span class=${`au-top${top.pct >= 80 ? " high" : ""}`} aria-hidden="true">
+      ${top ? html`<span class=${`au-top${top.pct >= 80 ? " high" : ""}`} aria-hidden="true">
         <b>${top.pct}<small> %</small>${soon && html`<i class="au-alert" />`}</b><span>${top.label}</span>
-      </span>
+      </span>` : html`<${Empty} icon="battery" title=${t("agents.usage_not_known_yet")} hint=${t("agents.it_will_show_up_after_your")} />`}
       ${rows.map((r) => html`
         <div key=${r.label} class=${`au-row${r.pct >= 80 ? " high" : ""}`}>
           <span class="au-label">${r.label}</span>
@@ -784,10 +781,11 @@ function Cost({ cost }) {
     </section>`;
 }
 
-function UsageSheet() {
+function UsageSheet({ w }) {
   const a = state.value.agents ?? {};
   const [reading, setReading] = hooks.useState(true);
   const [failed, setFailed] = hooks.useState(false);
+  const [refreshing, setRefreshing] = hooks.useState(false);
   const [now, setNow] = hooks.useState(Date.now());
   hooks.useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 30000);
@@ -796,17 +794,26 @@ function UsageSheet() {
   }, []);
   const agents = ["claude", "codex", "gemini"].filter((agent) => windowsOf(a[agent]).length || a[agent]?.resets);
   const providers = Object.entries(a.providers ?? {});
+  const refresh = async () => {
+    setRefreshing(true);
+    try { await run(w, "agents.refresh_usage"); }
+    finally { setRefreshing(false); }
+  };
   return html`
     <div class="sheet-body us">
       <h2 class="sheet-title">${t("agents.agent_usage")}</h2>
       <p class="sheet-sub">${t("agents.quotas_go_back_to_zero_on")}</p>
+      ${access.value !== "view" && html`
+        <button type="button" class="us-btn us-refresh" disabled=${refreshing} onClick=${refresh}>
+          <${Icon} name="refresh" size=${16} />${t(refreshing ? "agents.checking_usage" : "agents.refresh_usage")}
+        </button>`}
       ${agents.length || providers.length ? html`
         <div class="us-grid">
           ${agents.map((agent) => html`<${UsageCard} key=${agent} agent=${agent} usage=${a[agent]} now=${now} reading=${reading} failed=${failed} />`)}
           ${providers.map(([id, p]) => html`<${UsageCard} key=${id} agent=${id} usage=${p} now=${now} />`)}
           ${a.cost && html`<${Cost} cost=${a.cost} />`}
         </div>`
-        : reading ? html`<${Empty} icon="battery" title=${t("agents.checking_usage")} />`
+        : reading || refreshing ? html`<${Empty} icon="battery" title=${t("agents.checking_usage")} />`
         : html`<${Empty} icon="battery" title=${t("agents.usage_not_known_yet")} hint=${t("agents.it_will_show_up_after_your")} />`}
     </div>`;
 }

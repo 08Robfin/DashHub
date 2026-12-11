@@ -265,5 +265,7 @@
   "agents.included_left": "Resterend inbegrepen tegoed",
   "agents.prepaid_balance": "Vooraf betaald saldo",
   "agents.purchased_balance": "Gekocht tegoed",
-  "agents.pay_as_you_go_is_on": "Betalen naar gebruik staat aan."
+  "agents.pay_as_you_go_is_on": "Betalen naar gebruik staat aan.",
+  "agents.refresh_usage": "Gebruik vernieuwen",
+  "agents.usage_refresh_cooldown": "Wacht een minuut tussen handmatige controles."
 }

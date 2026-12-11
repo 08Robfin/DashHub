@@ -36,5 +36,9 @@
   "slack.mention_one": "упоминание",
   "slack.mention_many": "упоминания",
   "slack.message_one": "сообщение",
-  "slack.message_many": "сообщения"
+  "slack.message_many": "сообщения",
+  "slack.channel_filter": "Канал",
+  "slack.channel_filter_help": "Оставьте пустым, чтобы показать все каналы. Введите название канала, чтобы отфильтровать недавние сообщения.",
+  "slack.mention_few": "упоминания",
+  "slack.message_few": "сообщения"
 }

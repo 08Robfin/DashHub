@@ -61,5 +61,19 @@
   "github.no_stars_hint": "Vermeld openbare repository's bij Extensies, GitHub, Aantal sterren.",
   "github.stars_missing": "Niet gevonden of niet openbaar",
   "github.stars_waiting": "Nog niet gelezen",
-  "github.stars_today": "{n} vandaag"
+  "github.stars_today": "{n} vandaag",
+  "github.repository": "Repository",
+  "github.repository_help": "Voer eigenaar/repository in of plak de GitHub-URL.",
+  "github.repository_widget": "GitHub-repository",
+  "github.feed": "Tonen",
+  "github.feed_actions": "Actions en CI",
+  "github.feed_commits": "Commits",
+  "github.feed_pulls": "Pull requests",
+  "github.feed_issues": "Issues",
+  "github.feed_releases": "Releases",
+  "github.active_only": "Toon alleen recente uitvoeringen die nog actief zijn",
+  "github.feed_unavailable": "Deze feed kan niet worden gelezen. Controleer de repository en de tokenrechten.",
+  "github.feed_empty": "Er staan geen items in deze feed.",
+  "github.open_item": "Item op de pc openen",
+  "github.repository_permissions": "Geef voor repositoryfeeds leesrechten voor Actions, Contents, Pull requests of Issues, afhankelijk van de weergave."
 }

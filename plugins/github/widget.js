@@ -89,9 +89,19 @@ function PullRequests({ w }) {
     </div>`;
 }
 
-function Stars() {
-  const list = github()?.stars ?? [];
-  if (!list.length) return html`<${Empty} icon="star" title=${t("github.no_stars")} hint=${t("github.no_stars_hint")} />`;
+function repoKey(name) {
+  const key = String(name || "").trim().replace(/^(?:https?:\/\/)?github\.com\//i, "")
+    .replace(/\/+$/, "").replace(/\.git$/i, "").toLowerCase();
+  return /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,38}\/(?!\.{1,2}$)[a-z0-9._-]{1,100}$/.test(key) ? key : "";
+}
+
+function Stars({ w }) {
+  const repo = repoKey(w.repository);
+  const defaults = github()?.star_defaults;
+  const list = (github()?.stars ?? []).filter((item) => repo ? item.repo.toLowerCase() === repo
+    : !w.repository && (!defaults || defaults.includes(item.repo.toLowerCase())));
+  if (repo && !list.length) return html`<${Empty} icon="star" title=${repo} hint=${t("github.stars_waiting")} />`;
+  if (!list.length) return html`<${Empty} icon="star" title=${t("github.no_stars")} hint=${t("github.repository_help")} />`;
   return html`
     <ul class="github-stars">
       ${list.map((r) => html`
@@ -109,5 +119,42 @@ function Stars() {
     </ul>`;
 }
 
+function Feed({ w }) {
+  const name = w.feed || "actions";
+  const repo = repoKey(w.repository);
+  const data = github()?.repos?.[`${repo}/${name}`];
+  const items = (data?.items ?? []).filter((r) => name !== "actions" || !w.active_only || r.status === "pending");
+  items.sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
+  const title = t(`github.feed_${name}`);
+  const hint = !repo ? t("github.repository_help") : !data ? t("github.stars_waiting")
+    : data.error ? t("github.feed_unavailable") : t("github.feed_empty");
+  return html`
+    <div class="github-section github-feed">
+      <h3 class="github-head">${title}<span title=${repo}>${repo}</span></h3>
+      ${items.length ? html`<ul>${items.map((item) => html`
+        <li key=${item.id}>
+          <button type="button" class="github-row" disabled=${!item.url}
+            onClick=${() => !editing.value && run(w, "github.open_item", { id: item.id })}>
+            <i class=${`github-dot github-${item.status}`} aria-hidden="true"></i>
+            <span class="github-title">${item.title}</span>
+            ${name === "actions" && html`<span class="github-badge">${t(CI[item.status] ?? CI.none)}</span>`}
+            ${item.detail && html`<span class="github-where">${item.detail}</span>`}
+          </button>
+        </li>` )}</ul>` : html`<p class="github-none">${hint}</p>`}
+    </div>`;
+}
+
+function FeedSheet({ w }) {
+  return html`<div class="sheet-body"><${Feed} w=${w} /></div>`;
+}
+
+function Repository({ w }) {
+  return w.w <= 2 || w.h <= 2
+    ? html`<${Key} label=${t("github.repository_widget")} onPress=${() => openSheet(FeedSheet, { w })}>
+        <${Icon} name="branch" size=${22} /><span>${t(`github.feed_${w.feed || "actions"}`)}</span><//>`
+    : html`<div class="github"><div class="github-list github-feed-tile"><${Feed} w=${w} /></div></div>`;
+}
+
 registerWidget("github.prs", PullRequests);
 registerWidget("github.stars", Stars);
+registerWidget("github.repository", Repository);

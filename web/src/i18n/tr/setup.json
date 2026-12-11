@@ -256,5 +256,7 @@
   "setup.mac_media": "Apple Music / Spotify (masaüstü)",
   "setup.mac_login": "Giriş öğeleri ve arka plan etkinliği",
   "setup.mac_login_hint": "DashHub'da oturum açılışında başlatmayı açarsan macOS'in DashHub'ın arka planda çalışmasına izin verdiğinden emin ol. Pencereyi kapatmak uygulamadan çıkmakla aynı şey değildir.",
-  "setup.use_a_browser_instead": "Bunun yerine tarayıcı kullan"
+  "setup.use_a_browser_instead": "Bunun yerine tarayıcı kullan",
+  "setup.page_template_choose": "Seç",
+  "setup.page_template_selected": "Seçildi"
 }

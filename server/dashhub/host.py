@@ -253,8 +253,8 @@ class Host:
                 "version": None if p.builtin or not p.folder else market.installed_tag(p.folder),
                 "actions": [{**self._meta(m, loc), "id": f"{p.id}.{k}"} for k, (m, _) in p.declared("action").items()] if on else [],
                 "controls": [{**self._meta(m, loc), "id": f"{p.id}.{k}"} for k, (m, _) in p.declared("control").items()] if on else [],
-                "widgets": [{"fields": [], **i18n.translate_widget(w, loc)} for w in p.widgets] if on else [],
-                "presets": [i18n.translate_widget(x, loc) for x in self._presets(p)] if on else [],
+                "widgets": [{"fields": [], **i18n.translate_widget(w, loc)} for w in p.widgets] if on or admin else [],
+                "presets": [i18n.translate_widget(x, loc) for x in self._presets(p)] if on or admin else [],
                 "strings": i18n.catalog(loc) if on and loc else {},
                 "script": f"/ext/{p.id}/widget.js" if on and p.folder and (p.folder / "widget.js").exists() else None,
                 "style": f"/ext/{p.id}/widget.css" if on and p.folder and (p.folder / "widget.css").exists() else None,
@@ -272,7 +272,7 @@ class Host:
                 entry["settings"] = [i18n.translate_field(f, loc) for f in p.settings]
                 entry["config"] = {f["key"]: ("" if f["kind"] == "secret" else p.config.get(f["key"])) for f in p.settings}
                 entry["secrets_set"] = [f["key"] for f in p.settings if f["kind"] == "secret" and p.config.get(f["key"])]
-                entry["missing"] = p.missing()
+                entry["missing"] = p.missing_settings()
             out.append(entry)
         if admin:
             for pid, error in self.extension_errors.items():

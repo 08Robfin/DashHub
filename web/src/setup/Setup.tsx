@@ -1,7 +1,8 @@
 import type { ComponentChildren } from "preact";
+import { Market } from "../edit/Market";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { OldEngine } from "../core/engine";
-import { lang, t } from "../core/i18n";
+import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
 import {
@@ -15,13 +16,14 @@ import { AccessList, useAccess, WebAddress } from "../edit/Access";
 import { PageCode, useCast } from "../edit/Cast";
 import { AgentHooks } from "../edit/AgentHooks";
 import { Fields } from "../edit/Fields";
+import { PageTemplates } from "../edit/PageTemplates";
 import { AccentPicker, ACCENTS, Switch, ThemeField } from "../edit/ui";
 import { ember } from "../widgets/core";
 
-const STEPS = ["welcome", "linux", "macos", "pc", "hub", "apps", "configure", "done"] as const;
+const STEPS = ["welcome", "linux", "macos", "pc", "hub", "apps", "market", "configure", "done"] as const;
 type Step = (typeof STEPS)[number];
 const LABELS: Record<Step, string> = {
-  welcome: "setup.welcome", linux: "setup.linux", macos: "setup.mac_title", pc: "setup.this_pc", hub: "setup.screen", apps: "setup.apps", configure: "setup.configure_apps", done: "setup.your_deck",
+  welcome: "setup.welcome", linux: "setup.linux", macos: "setup.mac_title", pc: "setup.this_pc", hub: "setup.screen", apps: "editor.extensions", market: "editor.market_get", configure: "setup.configure_apps", done: "setup.your_deck",
 };
 
 type Mode = "cast" | "web";
@@ -522,7 +524,7 @@ function Hub({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) 
   );
 }
 
-type Starter = "keep" | "default" | "blank";
+type Starter = "keep" | "default" | "blank" | "template";
 
 const PROFILE_NAMES = ["general", "dev", "stream", "record"] as const;
 const PROFILE_HINTS = ["setup.profile_general", "setup.profile_dev", "setup.profile_stream", "setup.profile_record"];
@@ -548,6 +550,7 @@ function AppSelection({ ctx, onReady, onApply, selections, setSelection }: {
   setSelection: (id: string, selected: boolean) => void;
 }) {
   const [results, setResults] = useState<Detection | null>(null);
+  const [query, setQuery] = useState("");
   useEffect(() => {
     let live = true;
     api<Detection>("GET", "/api/admin/setup/apps").then(
@@ -556,9 +559,12 @@ function AppSelection({ ctx, onReady, onApply, selections, setSelection }: {
     );
     return () => { live = false; };
   }, []);
-  const available = Object.keys(APPS).flatMap((id) => plugins.value.filter((p) => p.id === id && (id !== "media" || results?.media !== undefined)));
-  const checked = (p: PluginInfo) => selections[p.id] ?? (ctx.view.settings.onboarded ? p.enabled :
-    (results?.[p.id]?.configured || (p.id !== "media" && !ctx.view.settings.disabled.includes(p.id) && !!results?.[p.id]?.detected)));
+  const available = plugins.value.filter((p) => !p.builtin && !p.removable && !p.load_error).sort((a, b) =>
+    Number(!!results?.[b.id]?.detected) - Number(!!results?.[a.id]?.detected) || a.name.localeCompare(b.name, locale()));
+  const checked = (p: PluginInfo) => selections[p.id] ?? (p.enabled || (!ctx.view.settings.onboarded &&
+    !ctx.view.settings.disabled.includes(p.id) && !!results?.[p.id]?.detected));
+  const needle = query.trim().toLocaleLowerCase(locale());
+  const shown = available.filter((p) => `${p.name} ${p.description}`.toLocaleLowerCase(locale()).includes(needle));
   onReady(async () => {
     const chosen = available.filter(checked).map((p) => p.id);
     for (const p of available) {
@@ -568,14 +574,16 @@ function AppSelection({ ctx, onReady, onApply, selections, setSelection }: {
       if (p.enabled !== enabled) await api("PUT", `/api/admin/plugin/${p.id}`, { enabled });
     }
     await loadPlugins();
-    onApply(chosen);
+    onApply(chosen.filter((id) => id in APPS || selections[id] === true || plugins.value.find((p) => p.id === id)?.missing?.length));
   });
   return (
     <>
-      <h1>{t("setup.which_apps")}</h1>
+      <h1>{t("editor.extensions")}</h1>
       <p class="su-lead">{t("setup.apps_intro")}</p>
+      <input type="search" class="search" value={query} aria-label={t("editor.search_extensions")}
+        placeholder={t("editor.search_extensions")} onInput={(e) => setQuery(e.currentTarget.value)} />
       <div class="su-choices">
-        {available.map((p) => {
+        {shown.map((p) => {
           const result = results?.[p.id];
           const image = result?.app && `/api/admin/app-icon?${new URLSearchParams(result.app)}`;
           return <Choice key={p.id} on={!!checked(p)} icon={iconFor(p)} image={image} title={p.id === "media" ? t("setup.mac_media") : p.name}
@@ -583,6 +591,7 @@ function AppSelection({ ctx, onReady, onApply, selections, setSelection }: {
             onClick={() => setSelection(p.id, !checked(p))} />;
         })}
       </div>
+      {!shown.length && <p class="su-hint">{t("editor.nothing_matches_query", { query })}</p>}
       {!results && <p class="su-hint" role="status">{t("setup.detecting_apps")}</p>}
     </>
   );
@@ -641,6 +650,7 @@ function ConfigureApps({ apps, onReady }: { apps: string[]; onReady: Ready }) {
           <header><Icon name={iconFor(p)} size={23} /><h2>{p.name}</h2></header>
           {p.id === "discord" && <DiscordGuide />}
           {p.id === "media" && <p class="su-hint">{t("setup.mac_automation_hint")}</p>}
+          {p.setup_help && <p class="su-hint">{p.setup_help}</p>}
           {p.settings?.length ? <Fields fields={p.settings} values={{ ...p.config, ...drafts[p.id] }}
             onChange={(patch) => setDrafts((value) => ({ ...value, [p.id]: { ...value[p.id], ...patch } }))} /> : null}
           {p.secrets_set?.length ? <p class="su-hint">{t("editor.a_secret_is_already_saved_its")}</p> : null}
@@ -683,8 +693,9 @@ function PagePlan({ page }: { page: Page }) {
   );
 }
 
-function DeckStep({ ctx, pick, setPick, landing, setLanding, accent, setAccent, theme, setTheme }: {
+function DeckStep({ ctx, pick, setPick, landing, setLanding, model, setModel, accent, setAccent, theme, setTheme }: {
   ctx: Ctx; pick: Starter; setPick: (mode: Starter) => void; landing: Landing; setLanding: (landing: Landing) => void;
+  model: { id: string; page: Page } | null; setModel: (model: { id: string; page: Page }) => void;
   accent: string; setAccent: (c: string) => void; theme: Theme; setTheme: (next: Theme) => void;
 }) {
   const [preview, setPreview] = useState<Deck | null>(null);
@@ -697,9 +708,14 @@ function DeckStep({ ctx, pick, setPick, landing, setLanding, accent, setAccent, 
       <p class="su-lead">{t("setup.deck_intro")}</p>
       <div class="su-choices su-deck-modes">
         <Choice on={pick === "default"} icon="layers" title={t("setup.ready_profiles")} hint={t("setup.ready_profiles_hint")} onClick={() => setPick("default")} />
+        <Choice on={pick === "template"} icon="sparkle" title={t("editor.page_templates")} onClick={() => setPick("template")} />
         <Choice on={pick === "blank"} icon="plus" title={t("setup.blank_page")} hint={t("setup.blank_hint")} onClick={() => setPick("blank")} />
         {ctx.view.settings.onboarded && <Choice on={pick === "keep"} icon="grid" title={t("setup.keep_my_pages")} onClick={() => setPick("keep")} />}
       </div>
+      {pick === "template" && <>
+        <PageTemplates picked={model?.id} onPick={(id, page) => setModel({ id, page })} />
+        {model && <><h2>{t("setup.preview")}</h2><div class="su-plans"><PagePlan page={model.page} /></div></>}
+      </>}
       {pick === "default" && (
         <>
           <h2>{t("setup.opening_profile")}</h2>
@@ -771,6 +787,7 @@ export function Setup() {
   const [selections, setSelections] = useState<Record<string, boolean>>({});
   const apps = useRef<string[]>([]);
   const [starter, setStarter] = useState<Starter>("default");
+  const [model, setModel] = useState<{ id: string; page: Page } | null>(null);
   const [landing, setLanding] = useState<Landing>("general");
   const [picked, setAccent] = useState<string | null>(null);
   const accent = picked ?? deck.value?.theme.accent ?? ACCENTS[0];
@@ -828,9 +845,9 @@ export function Setup() {
     setBusy(true);
     setError(null);
     try {
-      const choice = `${starter}:${landing}`;
+      const choice = `${starter}:${landing}:${model?.id ?? ""}`;
       if (starter !== "keep" && applied.current !== choice) {
-        deck.value = (await api<{ deck: Deck }>("POST", "/api/admin/starter", { kind: starter, landing })).deck;
+        deck.value = (await api<{ deck: Deck }>("POST", "/api/admin/starter", { kind: starter, landing, template: model?.id })).deck;
         applied.current = choice;
       }
       const d = deck.value;
@@ -839,8 +856,10 @@ export function Setup() {
         deck.value = { ...d, theme };
       }
       const v = await saveSettings({ onboarded: true });
-      if (v.restart || view.restart) await restartAndOpen("/edit");
-      else location.href = "/edit";
+      if (v.restart || view.restart || sessionStorage.getItem("dashhub.setup.marketRestart")) {
+        await restartAndOpen("/edit");
+        sessionStorage.removeItem("dashhub.setup.marketRestart");
+      } else location.href = "/edit";
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -853,7 +872,7 @@ export function Setup() {
       if (keep && pending.current) await pending.current();
       if (!keep && step === "apps") apps.current = [];
       pending.current = null;
-      let nextIndex = step === "apps" && configurableApps(apps.current).length === 0 ? STEPS.indexOf("done") : index + 1;
+      let nextIndex = step === "market" && configurableApps(apps.current).length === 0 ? STEPS.indexOf("done") : index + 1;
       while (nextIndex < STEPS.length - 1 && ((STEPS[nextIndex] === "linux" && !showLinux) || (STEPS[nextIndex] === "macos" && !mac.macos))) nextIndex++;
       setIndex(nextIndex);
       setReached(Math.max(reached, nextIndex));
@@ -897,14 +916,16 @@ export function Setup() {
           {step === "apps" && <AppSelection ctx={ctx} onReady={onReady}
             selections={selections} setSelection={(id, on) => setSelections((choices) => ({ ...choices, [id]: on }))}
             onApply={(selected) => { apps.current = selected; }} />}
+          {step === "market" && <Market onInstalled={() => sessionStorage.setItem("dashhub.setup.marketRestart", "1")} />}
           {step === "configure" && <ConfigureApps apps={configurable} onReady={onReady} />}
-          {step === "done" && <DeckStep ctx={ctx} pick={starter} setPick={setStarter} landing={landing} setLanding={setLanding} accent={accent} setAccent={setAccent} theme={theme} setTheme={setTheme} />}
+          {step === "done" && <DeckStep ctx={ctx} pick={starter} setPick={setStarter} landing={landing} setLanding={setLanding}
+            model={model} setModel={setModel} accent={accent} setAccent={setAccent} theme={theme} setTheme={setTheme} />}
         </div>
         <footer class="su-foot">
           <span class="su-count">{t("setup.step_n_of_total", { n: visibleSteps.indexOf(step) + 1, total: visibleSteps.length })}</span>
           {error && <span class="su-error" role="alert">{error}</span>}
           {step === "done" ? (
-            <button type="button" class="btn primary" disabled={busy} onClick={() => void finish()}>
+            <button type="button" class="btn primary" disabled={busy || (starter === "template" && !model)} onClick={() => void finish()}>
               {busy ? t("setup.opening") : t("setup.open_the_editor")}<Icon name="chevron-right" size={16} />
             </button>
           ) : (

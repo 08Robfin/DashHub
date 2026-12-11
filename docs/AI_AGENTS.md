@@ -59,6 +59,8 @@ The session sheet shows the model, tokens in and out, cache use, the last turn's
 
 Each usage bar has a thin mark at the time already elapsed in the window. The card says whether you are calm, on pace, fast or over, and when you would run out at the current rate.
 
+Open the usage tile and select **Refresh usage** to check configured accounts. DashHub waits at least a minute between manual checks and honors provider rate limits.
+
 ## More quotas
 
 With **Read quotas from your agent accounts** on, the Hub also reads:

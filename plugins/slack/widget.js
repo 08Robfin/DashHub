@@ -10,7 +10,9 @@ function when(ts) {
     : d.toLocaleDateString(locale(), { day: "numeric", month: "short" });
 }
 
-const shown = (w) => (slack()?.recent ?? []).filter((m) => w.dms !== false || m.kind === "mention");
+const channel = (name) => String(name ?? "").trim().replace(/^#/, "").toLowerCase();
+const shown = (w) => (slack()?.recent ?? []).filter((m) =>
+  (w.dms !== false || m.kind === "mention") && (!channel(w.channel) || channel(m.channel) === channel(w.channel)));
 
 function Row({ w, m }) {
   const open = m.permalink && !editing.value;
@@ -31,14 +33,25 @@ function Row({ w, m }) {
 }
 
 function Counts({ s, w }) {
+  const rows = channel(w.channel) && shown(w);
+  const mentions = rows ? rows.filter((m) => m.kind === "mention").length : s.mentions;
+  const messages = rows ? rows.filter((m) => m.kind !== "mention").length : s.unread_dms;
+  const plural = new Intl.PluralRules(locale());
+  const word = (kind, n) => {
+    const form = plural.select(n);
+    if (["pl", "ru", "uk"].includes(locale().split("-")[0]) && form === "few") {
+      return t(kind === "mention" ? "slack.mention_few" : "slack.message_few");
+    }
+    return t(`slack.${kind}_${form === "one" ? "one" : "many"}`);
+  };
   return html`
     <div class="slack-counts">
-      <span class=${`slack-count${s.mentions ? " on" : ""}`}>
-        <b>${s.mentions}</b><span class="slack-word">${t(s.mentions === 1 ? "slack.mention_one" : "slack.mention_many")}</span>
+      <span class=${`slack-count${mentions ? " on" : ""}`}>
+        <b>${mentions}</b><span class="slack-word">${word("mention", mentions)}</span>
       </span>
       ${w.dms !== false && html`
         <span class=${`slack-count${s.unread_dms ? " on" : ""}`}>
-          <b>${s.unread_dms}</b><span class="slack-word">${t(s.unread_dms === 1 ? "slack.message_one" : "slack.message_many")}</span>
+          <b>${messages}</b><span class="slack-word">${word("message", messages)}</span>
         </span>`}
     </div>`;
 }
@@ -62,7 +75,7 @@ function Mentions({ w }) {
   const s = slack();
   if (!s?.connected) return html`<${Empty} icon="chat" title=${t("slack.not_connected")} hint=${t("slack.not_connected_hint")} />`;
   if (w.w <= 2 || w.h <= 2) {
-    const total = s.mentions + (w.dms !== false ? s.unread_dms : 0);
+    const total = channel(w.channel) ? shown(w).length : s.mentions + (w.dms !== false ? s.unread_dms : 0);
     return html`
       <${Key} class="slack-compact" active=${total > 0} label=${t("slack.open_the_list")} onPress=${() => openSheet(Sheet, { w })}>
         <${Icon} name="chat" size=${22} />

@@ -162,7 +162,7 @@ export function Select(props: SelectProps) {
   );
 }
 
-export function Modal(props: { title: string; onClose: () => void; wide?: boolean; children: ComponentChildren; footer?: ComponentChildren }) {
+export function Modal(props: { title: string; onClose: () => void; wide?: boolean; locked?: boolean; children: ComponentChildren; footer?: ComponentChildren }) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -175,10 +175,11 @@ export function Modal(props: { title: string; onClose: () => void; wide?: boolea
   }, []);
   return (
     <dialog ref={ref} class={`modal${props.wide ? " wide" : ""}`} aria-label={props.title} onClose={props.onClose}
-      onClick={(e) => e.target === ref.current && ref.current?.close() }>
+      onCancel={(e) => { if (props.locked) e.preventDefault(); }}
+      onClick={(e) => !props.locked && e.target === ref.current && ref.current?.close() }>
       <header class="modal-head">
         <h2>{props.title}</h2>
-        <button type="button" class="mini" aria-label={t("editor.close")} onClick={() => ref.current?.close()}><Icon name="x" size={16} /></button>
+        <button type="button" class="mini" disabled={props.locked} aria-label={t("editor.close")} onClick={() => ref.current?.close()}><Icon name="x" size={16} /></button>
       </header>
       <div class="modal-body">{props.children}</div>
       {props.footer && <footer class="modal-foot">{props.footer}</footer>}

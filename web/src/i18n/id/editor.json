@@ -384,5 +384,10 @@
   "editor.keys_modifiers": "Tuts pengubah",
   "editor.keys_others": "Tuts",
   "editor.search_extensions": "Cari ekstensi",
-  "editor.no_extension_matches": "Tidak ada ekstensi terpasang yang cocok. Cari di marketplace."
+  "editor.no_extension_matches": "Tidak ada ekstensi terpasang yang cocok. Cari di marketplace.",
+  "editor.widget_configure_later": "Konfigurasi nanti",
+  "editor.widget_turn_on_hint": "Aktifkan {name} untuk menggunakan item ini.",
+  "editor.widget_setup_required": "Perlu konfigurasi",
+  "editor.page_templates": "Templat halaman",
+  "editor.page_template_optional": "Bisa digunakan dengan ekstensi ini: {names}"
 }

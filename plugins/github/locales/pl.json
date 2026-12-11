@@ -61,5 +61,19 @@
   "github.no_stars_hint": "Podaj publiczne repozytoria w Rozszerzenia, GitHub, Gwiazdki publicznych repozytoriów.",
   "github.stars_missing": "Nie znaleziono lub nie jest publiczne",
   "github.stars_waiting": "Jeszcze nie odczytano",
-  "github.stars_today": "Dziś: {n}"
+  "github.stars_today": "Dziś: {n}",
+  "github.repository": "Repozytorium",
+  "github.repository_help": "Wpisz właściciel/repozytorium lub wklej adres GitHub.",
+  "github.repository_widget": "Repozytorium GitHub",
+  "github.feed": "Pokaż",
+  "github.feed_actions": "Actions i CI",
+  "github.feed_commits": "Commity",
+  "github.feed_pulls": "Pull requesty",
+  "github.feed_issues": "Zgłoszenia",
+  "github.feed_releases": "Wydania",
+  "github.active_only": "Pokaż tylko aktywne ostatnie uruchomienia",
+  "github.feed_unavailable": "Nie można odczytać tego kanału. Sprawdź repozytorium i uprawnienia tokenu.",
+  "github.feed_empty": "Brak elementów w tym kanale.",
+  "github.open_item": "Otwórz element na komputerze",
+  "github.repository_permissions": "Dla kanałów repozytorium nadaj dostęp do odczytu Actions, Contents, Pull requests lub Issues w zależności od widoku."
 }

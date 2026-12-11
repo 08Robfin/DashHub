@@ -61,5 +61,19 @@
   "github.no_stars_hint": "请在“扩展 > GitHub > 星标数”中列出公开仓库。",
   "github.stars_missing": "未找到或非公开",
   "github.stars_waiting": "尚未读取",
-  "github.stars_today": "今天 {n}"
+  "github.stars_today": "今天 {n}",
+  "github.repository": "仓库",
+  "github.repository_help": "输入所有者/仓库，或粘贴 GitHub 链接。",
+  "github.repository_widget": "GitHub 仓库",
+  "github.feed": "显示",
+  "github.feed_actions": "Actions 和 CI",
+  "github.feed_commits": "提交",
+  "github.feed_pulls": "拉取请求",
+  "github.feed_issues": "议题",
+  "github.feed_releases": "发布版本",
+  "github.active_only": "仅显示近期仍在运行的任务",
+  "github.feed_unavailable": "无法读取此动态。请检查仓库和令牌权限。",
+  "github.feed_empty": "此动态暂无内容。",
+  "github.open_item": "在电脑上打开项目",
+  "github.repository_permissions": "使用仓库动态时，请按所选视图授予 Actions、Contents、Pull requests 或 Issues 的读取权限。"
 }

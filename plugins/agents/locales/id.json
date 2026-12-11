@@ -265,5 +265,7 @@
   "agents.included_left": "Sisa kredit termasuk",
   "agents.prepaid_balance": "Saldo prabayar",
   "agents.purchased_balance": "Kredit yang dibeli",
-  "agents.pay_as_you_go_is_on": "Bayar sesuai pemakaian aktif."
+  "agents.pay_as_you_go_is_on": "Bayar sesuai pemakaian aktif.",
+  "agents.refresh_usage": "Segarkan penggunaan",
+  "agents.usage_refresh_cooldown": "Tunggu satu menit di antara pemeriksaan manual."
 }

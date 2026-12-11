@@ -54,5 +54,6 @@
   "push.pick_a_key_hint": "Выберите в настройках виджета, какое внешнее значение он показывает.",
   "push.waiting_for_key": "Ожидание значения на /api/push/{key}",
   "push.give_an_address": "Укажите адрес страницы в настройках виджета.",
-  "push.write_some_html": "Напишите свой HTML в настройках виджета."
+  "push.write_some_html": "Напишите свой HTML в настройках виджета.",
+  "push.html_clock": "Пример часов HTML"
 }

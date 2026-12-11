@@ -14,7 +14,7 @@ from datetime import datetime
 
 from aiohttp import web
 
-from dashhub.api import Plugin, field
+from dashhub.api import Plugin, action, field
 from dashhub.paths import read_json, write_json
 from collections import OrderedDict
 
@@ -38,6 +38,7 @@ AWAY_AFTER = 60
 SCREEN_GRACE = 3
 QUOTA_EVERY = 180
 QUOTA_LONGEST = 900
+USAGE_REFRESH_EVERY = 60
 COST_EVERY = 900
 READING = {"read", "glob", "grep", "ls", "notebookread", "read_file", "view", "list_directory", "search_file_content"}
 SEARCHING = {"websearch", "webfetch", "google_web_search", "web_fetch"}
@@ -190,7 +191,7 @@ class Agents(Plugin):
                   choices=[["all", "agents.all_agents"], *[[agent, name] for agent, name in NAMES.items()]]),
             field("expand", "agents.open_details_on_tap", kind="bool", default=True),
         ]),
-        dict(type="agents.usage", may=[], label="agents.ai_agent_usage", icon="battery", w=4, h=4, fields=[
+        dict(type="agents.usage", may=["agents.refresh_usage"], label="agents.ai_agent_usage", icon="battery", w=4, h=4, fields=[
             field("cost", "agents.show_cost", kind="bool", default=False, help="agents.show_cost_hint"),
         ]),
     ]
@@ -221,6 +222,9 @@ class Agents(Plugin):
         self.claude_version = ""
         self.gemini_usage = {}
         self.account_next, self.account_task = {}, None
+        self.usage_backoff = set()
+        self.usage_read_at = {}
+        self.usage_refresh_task, self.usage_refresh_at = None, float("-inf")
         self.quota_seen, self.started, self.session_files, self.reset_seen = {}, time.time(), {}, set()
         self.hooked = set()
         self.armed = {}
@@ -239,6 +243,12 @@ class Agents(Plugin):
     async def stop(self):
         if self.emit_timer:
             self.emit_timer.cancel()
+        tasks = [task for name in ("usage_refresh_task", "account_task", "quota_task", "codex_task")
+                 if (task := getattr(self, name, None)) and not task.done()]
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
         self.defer_pending_approvals()
         if getattr(self, "probe", None):
             self.probe.close()
@@ -1632,24 +1642,31 @@ class Agents(Plugin):
                 changed = True
         return changed
 
-    async def _accounts(self):
+    async def _accounts(self, force=False):
         """Account usage read with the agents' sign-in tokens. Claude is read anyway once its status line has been silent for a while (the VS Code extension never runs it)."""
         now = time.time()
         silent = now - self.claude_usage.get("at", 0) > USAGE_SILENT
         for name, every in ACCOUNTS.items():
-            if now < self.account_next.get(name, 0) or not (self.config.get("account_usage", True) or name == "claude" and silent):
+            if not (self.config.get("account_usage", True) or name == "claude" and silent):
+                continue
+            if now < self.account_next.get(name, 0) and not self._can_refresh(name, now, force):
                 continue
             self.account_next[name] = now + every
+            self.usage_backoff.discard(name)
+            self.usage_read_at[name] = now
             try:
                 found = await asyncio.to_thread(getattr(accounts, name), self.claude_version)
             except accounts.Later as wait:
                 self.account_next[name] = now + wait.seconds
+                self.usage_backoff.add(name)
                 continue
             except accounts.Stale:
+                self.usage_backoff.add(name)
                 if name == "claude" and self.claude_usage:
                     self.claude_usage["stale"] = True
                 continue
             except (OSError, ValueError, KeyError, AttributeError, TypeError):
+                self.usage_backoff.add(name)
                 continue
             if name == "claude" and found:
                 self.claude_usage = {**self.claude_usage, **found, "stale": False, "at": int(time.time())}
@@ -1677,29 +1694,59 @@ class Agents(Plugin):
                 await asyncio.to_thread(self._copilot, s)
             elif key[0] == "gemini":
                 await asyncio.to_thread(self._gemini, key, s)
-        if not (self.account_task and not self.account_task.done()):
-            self.account_task = asyncio.create_task(self._accounts())
-        if accounts_on and not (self.quota_task and not self.quota_task.done()):
-            self.quota_task = asyncio.create_task(self._quotas())
+        if not (self.usage_refresh_task and not self.usage_refresh_task.done()):
+            if not (self.account_task and not self.account_task.done()):
+                self.account_task = asyncio.create_task(self._accounts())
+            if accounts_on and not (self.quota_task and not self.quota_task.done()):
+                self.quota_task = asyncio.create_task(self._quotas())
         self._emit(soon=True)
+
+    @action("refresh_usage", "agents.refresh_usage", icon="refresh", hidden=True)
+    async def refresh_usage(self):
+        if self.usage_refresh_task and not self.usage_refresh_task.done():
+            return await asyncio.shield(self.usage_refresh_task)
+        now = time.monotonic()
+        if now - self.usage_refresh_at < USAGE_REFRESH_EVERY:
+            raise ValueError(self.t("agents.usage_refresh_cooldown"))
+        self.usage_refresh_at = now
+        self.usage_refresh_task = asyncio.create_task(self._refresh_usage())
+        await asyncio.shield(self.usage_refresh_task)
+
+    async def _refresh_usage(self):
+        running = [task for task in (self.account_task, self.quota_task) if task and not task.done()]
+        if running:
+            await asyncio.gather(*running, return_exceptions=True)
+        if self.config.get("account_usage", True):
+            await asyncio.gather(self._accounts(force=True), self._quotas(force=True))
+        elif self.config.get("codex", True) and codex_app.executable():
+            await self._codex_refresh()
+        self._emit()
+
+    def _can_refresh(self, name, now, force):
+        return (force and name not in self.usage_backoff and not self.quota_fails.get(name)
+                and now - self.usage_read_at.get(name, 0) >= USAGE_REFRESH_EVERY)
 
     def _later(self, name, now, failed):
         """Every 3 min while it works; after a failure 3, 6, 12 then 15 min."""
         fails = self.quota_fails[name] = self.quota_fails.get(name, 0) + 1 if failed else 0
         self.quota_next[name] = now + (min(QUOTA_LONGEST, QUOTA_EVERY * 2 ** (fails - 1)) if fails else QUOTA_EVERY)
 
-    async def _quotas(self):
+    async def _quotas(self, force=False):
         """Grok, Mistral Vibe, Z.ai and Ollama Cloud quotas, then CodexBar's providers when it is installed."""
         now = time.time()
         for name, read in quotas.READERS.items():
-            if now < self.quota_next.get(name, 0):
+            if now < self.quota_next.get(name, 0) and not self._can_refresh(name, now, force):
                 continue
+            self.usage_backoff.discard(name)
+            self.usage_read_at[name] = now
             try:
                 found = await asyncio.to_thread(read, now)
             except accounts.Later as wait:
                 self.quota_next[name] = now + wait.seconds
+                self.usage_backoff.add(name)
                 continue
             except accounts.Stale:
+                self.usage_backoff.add(name)
                 if name in self.providers:
                     self.providers[name]["stale"] = True
                 self._later(name, now, False)
@@ -1717,7 +1764,8 @@ class Agents(Plugin):
         path = await asyncio.to_thread(quotas.codexbar_path)
         if not path:
             self.codexbar, self.cost = {}, None
-        if path and now >= self.quota_next.get("codexbar", 0):
+        if path and (now >= self.quota_next.get("codexbar", 0) or self._can_refresh("codexbar", now, force)):
+            self.usage_read_at["codexbar"] = now
             try:
                 text, _ = await asyncio.to_thread(quotas.codexbar_run, path, "usage", "--json")
                 self.codexbar = quotas.codexbar_parse(text)

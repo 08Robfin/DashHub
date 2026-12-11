@@ -54,5 +54,6 @@
   "push.pick_a_key_hint": "Wybierz w ustawieniach widżetu, którą wysłaną wartość ma pokazywać.",
   "push.waiting_for_key": "Oczekiwanie na wartość w /api/push/{key}",
   "push.give_an_address": "Podaj adres strony w ustawieniach widżetu.",
-  "push.write_some_html": "Wpisz swój HTML w ustawieniach widżetu."
+  "push.write_some_html": "Wpisz swój HTML w ustawieniach widżetu.",
+  "push.html_clock": "Przykładowy zegar HTML"
 }

@@ -3,7 +3,7 @@
   --field: color-mix(in oklab, var(--accent) 6%, var(--well));
   --placeholder: color-mix(in oklab, var(--text-2) 80%, var(--tile));
   display: grid;
-  grid-template: "top top top" 56px "left stage right" minmax(0, 1fr) / 372px minmax(0, 1fr) 388px;
+  grid-template: "top top top" 56px "left stage right" minmax(0, 1fr) / min(var(--left-width, clamp(372px, 24vw, 480px)), (100vw - 280px) / 2) minmax(0, 1fr) min(var(--right-width, 388px), (100vw - 280px) / 2);
   height: 100vh;
   font-size: 14px;
 }
@@ -154,11 +154,11 @@ button.save:hover {
 }
 
 .ed.no-left {
-  grid-template-columns: 0 minmax(0, 1fr) 388px;
+  grid-template-columns: 0 minmax(0, 1fr) min(var(--right-width, 388px), (100vw - 280px) / 2);
 }
 
 .ed.no-right {
-  grid-template-columns: 372px minmax(0, 1fr) 0;
+  grid-template-columns: min(var(--left-width, clamp(372px, 24vw, 480px)), (100vw - 280px) / 2) minmax(0, 1fr) 0;
 }
 
 .ed.no-left.no-right {
@@ -178,6 +178,17 @@ button.save:hover {
 .ed-toggle[aria-pressed="false"] {
   color: var(--text-2);
 }
+
+.ed-resize {
+  z-index: 31;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.ed-resize.left { grid-area: left; justify-self: end; margin-right: -5px; }
+.ed-resize.right { grid-area: right; justify-self: start; margin-left: -5px; }
+.ed-resize:hover, .ed-resize:focus-visible { background: var(--accent-hi); outline: none; }
 
 /* Not enough room for both panels beside the page: they float over it instead, one at a time. */
 @media (max-width: 1179px) {
@@ -200,11 +211,17 @@ button.save:hover {
 
   .ed-left {
     left: 0;
+    width: min(var(--left-width, 380px), calc(100vw - 40px));
   }
 
   .ed-right {
     right: 0;
+    width: min(var(--right-width, 380px), calc(100vw - 40px));
   }
+
+  .ed-resize { position: absolute; top: 56px; bottom: 0; }
+  .ed-resize.left { left: min(var(--left-width, 380px), calc(100vw - 40px)); transform: translateX(-50%); margin: 0; }
+  .ed-resize.right { right: min(var(--right-width, 380px), calc(100vw - 40px)); transform: translateX(50%); margin: 0; }
 
   .ed-top {
     gap: 8px;
@@ -1861,9 +1878,15 @@ kbd {
 .lib-body {
   display: grid;
   flex: 1;
-  grid-template-columns: 136px minmax(0, 1fr);
+  grid-template-columns: 43% minmax(0, 1fr);
   min-height: 0;
   border-top: 1px solid var(--line);
+}
+
+@media (max-width: 480px) {
+  .lib-body {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
 }
 
 .lib-cats,
@@ -2139,7 +2162,7 @@ kbd {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
   gap: 18px;
-  height: min(520px, calc(100vh - 180px));
+  height: min(790px, calc(100dvh - 140px));
 }
 
 .ext-list {
@@ -3993,7 +4016,7 @@ input.auto-name {
 
 .tpl-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
   gap: 14px;
   margin: 0;
   padding: 0;
@@ -5718,7 +5741,8 @@ a.btn {
   font-weight: 600;
 }
 
-.modal:has(.settings) {
+.modal:has(.settings),
+.modal:has(.ext) {
   width: min(1180px, calc(100vw - 96px));
   max-height: min(900px, calc(100dvh - 56px));
 }
@@ -6175,8 +6199,14 @@ a.btn {
 }
 
 @media (max-width: 760px) {
-  .modal:has(.settings) {
+  .modal:has(.settings),
+  .modal:has(.ext) {
     width: calc(100vw - 24px);
+  }
+
+  .ext:not(.settings) {
+    grid-template-columns: minmax(0, 35%) minmax(0, 1fr);
+    gap: 10px;
   }
 
   .ext.settings {

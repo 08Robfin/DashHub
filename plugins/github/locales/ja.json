@@ -61,5 +61,19 @@
   "github.no_stars_hint": "[拡張機能] の [GitHub] の [スター数] に公開リポジトリを登録してください。",
   "github.stars_missing": "見つからないか非公開です",
   "github.stars_waiting": "未取得",
-  "github.stars_today": "今日 {n}"
+  "github.stars_today": "今日 {n}",
+  "github.repository": "リポジトリ",
+  "github.repository_help": "所有者/リポジトリを入力するか、GitHub URL を貼り付けてください。",
+  "github.repository_widget": "GitHub リポジトリ",
+  "github.feed": "表示",
+  "github.feed_actions": "Actions と CI",
+  "github.feed_commits": "コミット",
+  "github.feed_pulls": "プルリクエスト",
+  "github.feed_issues": "Issue",
+  "github.feed_releases": "リリース",
+  "github.active_only": "最近の実行のうち進行中のものだけを表示",
+  "github.feed_unavailable": "フィードを読み込めません。リポジトリとトークンの権限を確認してください。",
+  "github.feed_empty": "このフィードに表示する項目がありません。",
+  "github.open_item": "PC で項目を開く",
+  "github.repository_permissions": "リポジトリのフィードには、使う表示に応じて Actions、Contents、Pull requests、Issues の読み取り権限を付与してください。"
 }

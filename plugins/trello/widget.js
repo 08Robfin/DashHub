@@ -42,8 +42,10 @@ function Card({ w, c, group }) {
     </li>`;
 }
 
+const cardsFor = (w) => (w.board ? trello()?.by_board?.[w.board] : trello()?.cards) ?? [];
+
 function Groups({ w }) {
-  const cards = trello()?.cards ?? [];
+  const cards = cardsFor(w);
   if (!cards.length) return html`<${Empty} icon="check" title=${t("trello.nothing_due")} hint=${t("trello.nothing_due_hint")} />`;
   const by = Object.fromEntries(GROUPS.map((g) => [g, []]));
   for (const c of cards) by[groupOf(c.due)].push(c);
@@ -57,8 +59,8 @@ function Groups({ w }) {
     </div>`;
 }
 
-function Counts() {
-  const cards = trello()?.cards ?? [];
+function Counts({ w }) {
+  const cards = cardsFor(w);
   const late = cards.filter((c) => groupOf(c.due) === "overdue").length;
   const today = cards.filter((c) => groupOf(c.due) === "today").length;
   return html`
@@ -83,7 +85,7 @@ function Board({ w }) {
     return html`
       <${Key} class="trello-compact" label=${t("trello.open_the_list")} onPress=${() => openSheet(Sheet, { w })}>
         <${Icon} name="list" size=${22} />
-        <${Counts} />
+        <${Counts} w=${w} />
       <//>`;
   }
   return html`<div class="trello"><div class="trello-body"><${Groups} w=${w} /></div></div>`;

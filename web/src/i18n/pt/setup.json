@@ -256,5 +256,7 @@
   "setup.mac_media": "Apple Music / Spotify (desktop)",
   "setup.mac_login": "Itens de início e atividade em segundo plano",
   "setup.mac_login_hint": "Se você ativar a inicialização ao entrar no DashHub, confira se o macOS permite que o DashHub rode em segundo plano. Fechar a janela não é o mesmo que sair do app.",
-  "setup.use_a_browser_instead": "Usar um navegador"
+  "setup.use_a_browser_instead": "Usar um navegador",
+  "setup.page_template_choose": "Escolher",
+  "setup.page_template_selected": "Selecionado"
 }

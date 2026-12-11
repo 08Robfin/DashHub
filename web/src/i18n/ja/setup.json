@@ -256,5 +256,7 @@
   "setup.mac_media": "Apple Music / Spotify (デスクトップ)",
   "setup.mac_login": "ログイン項目とバックグラウンドアクティビティ",
   "setup.mac_login_hint": "DashHub でサインイン時の起動を有効にする場合は、macOS で DashHub のバックグラウンド実行が許可されているか確認してください。ウィンドウを閉じても、アプリは終了しません。",
-  "setup.use_a_browser_instead": "代わりにブラウザーを使う"
+  "setup.use_a_browser_instead": "代わりにブラウザーを使う",
+  "setup.page_template_choose": "選ぶ",
+  "setup.page_template_selected": "選択済み"
 }

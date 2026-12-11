@@ -256,5 +256,7 @@
   "setup.mac_media": "Apple Music / Spotify (приложение)",
   "setup.mac_login": "Объекты входа и фоновая активность",
   "setup.mac_login_hint": "Если вы включили запуск DashHub при входе, проверьте, что macOS разрешает DashHub работать в фоне. Закрыть окно — не то же самое, что выйти из приложения.",
-  "setup.use_a_browser_instead": "Открыть в браузере"
+  "setup.use_a_browser_instead": "Открыть в браузере",
+  "setup.page_template_choose": "Выбрать",
+  "setup.page_template_selected": "Выбрано"
 }

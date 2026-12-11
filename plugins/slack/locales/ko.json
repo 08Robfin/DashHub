@@ -36,5 +36,9 @@
   "slack.mention_one": "멘션",
   "slack.mention_many": "멘션",
   "slack.message_one": "메시지",
-  "slack.message_many": "메시지"
+  "slack.message_many": "메시지",
+  "slack.channel_filter": "채널",
+  "slack.channel_filter_help": "모두 표시하려면 비워 두세요. 최근 메시지를 필터링하려면 채널 이름을 입력하세요.",
+  "slack.mention_few": "멘션",
+  "slack.message_few": "메시지"
 }

@@ -123,17 +123,23 @@ class Slack(Plugin):
     description = "slack.description"
     icon = "chat"
     opt_in = True
+    on_demand = True
+    setup_help = "slack.token_help"
     interval = INTERVAL
     problem = None
     extra_scopes = ()
+    def wanted(self):
+        return bool(self.config.get("notify", True))
+
     settings = [
-        field("token", "slack.token", kind="secret", help="slack.token_help"),
+        field("token", "slack.token", kind="secret", required=True, help="slack.token_help"),
         field("notify", "slack.notify", kind="bool", default=True, quick=True, help="slack.notify_help"),
     ]
     widgets = [
         dict(type="slack.mentions", may=["slack.open_message"], label="slack.mentions_widget", icon="chat", w=4, h=4, fields=[
             field("dms", "slack.show_dms", kind="bool", default=True),
             field("text", "slack.show_text", kind="bool", default=True, help="slack.show_text_help"),
+            field("channel", "slack.channel_filter", help="slack.channel_filter_help"),
         ]),
     ]
     presets = [

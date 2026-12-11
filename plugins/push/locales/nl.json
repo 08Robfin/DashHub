@@ -54,5 +54,6 @@
   "push.pick_a_key_hint": "Kies in de instellingen van deze widget welke gepushte waarde hij toont.",
   "push.waiting_for_key": "Wacht op een waarde op /api/push/{key}",
   "push.give_an_address": "Vul het adres van de pagina in bij de instellingen van de widget.",
-  "push.write_some_html": "Schrijf je HTML in de instellingen van de widget."
+  "push.write_some_html": "Schrijf je HTML in de instellingen van de widget.",
+  "push.html_clock": "Voorbeeld van een HTML-klok"
 }

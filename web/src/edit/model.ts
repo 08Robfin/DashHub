@@ -190,8 +190,10 @@ export function moveWidget(id: string, to: number) {
   say(t("editor.moved_to_page", { page: target.name }), { label: t("editor.undo"), run: undo });
 }
 
-export function addPage() {
-  mutate((d) => d.pages.push({ id: uid(), name: t("editor.page_n", { n: d.pages.length + 1 }), icon: "grid", cols: 8, rows: 5, widgets: [] }));
+export function addPage(template?: Page) {
+  mutate((d) => d.pages.push(template
+    ? { ...template, id: uid(), widgets: template.widgets.map((w) => ({ ...w, id: uid() })) }
+    : { id: uid(), name: t("editor.page_n", { n: d.pages.length + 1 }), icon: "grid", cols: 8, rows: 5, widgets: [] }));
   pageIndex.value = (deck.value?.pages.length ?? 1) - 1;
   selected.value = null;
 }

@@ -54,5 +54,6 @@
   "push.pick_a_key_hint": "このウィジェットに表示するプッシュ値を、設定で選んでください。",
   "push.waiting_for_key": "/api/push/{key} の値を待っています",
   "push.give_an_address": "ウィジェットの設定でページのアドレスを指定してください。",
-  "push.write_some_html": "ウィジェットの設定で HTML を書いてください。"
+  "push.write_some_html": "ウィジェットの設定で HTML を書いてください。",
+  "push.html_clock": "HTML 時計のサンプル"
 }

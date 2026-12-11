@@ -384,5 +384,10 @@
   "editor.keys_modifiers": "Touches de combinaison",
   "editor.keys_others": "Touches",
   "editor.search_extensions": "Chercher une extension",
-  "editor.no_extension_matches": "Aucune extension installée ne correspond. Cherche dans la boutique."
+  "editor.no_extension_matches": "Aucune extension installée ne correspond. Cherche dans la boutique.",
+  "editor.widget_configure_later": "Configurer plus tard",
+  "editor.widget_turn_on_hint": "Active {name} pour utiliser cet élément.",
+  "editor.widget_setup_required": "Configuration requise",
+  "editor.page_templates": "Modèles de pages",
+  "editor.page_template_optional": "Avec ces extensions activées : {names}"
 }

@@ -256,5 +256,7 @@
   "setup.mac_media": "Apple Music / Spotify（桌面版）",
   "setup.mac_login": "登录项和后台活动",
   "setup.mac_login_hint": "如果你在 DashHub 中开启了登录时启动，请确认 macOS 允许 DashHub 在后台运行。关闭窗口并不等于退出应用。",
-  "setup.use_a_browser_instead": "改用浏览器"
+  "setup.use_a_browser_instead": "改用浏览器",
+  "setup.page_template_choose": "选择",
+  "setup.page_template_selected": "已选择"
 }

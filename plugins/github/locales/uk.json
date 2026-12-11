@@ -61,5 +61,19 @@
   "github.no_stars_hint": "Додайте публічні репозиторії в «Розширення», GitHub, «Кількість зірок».",
   "github.stars_missing": "Не знайдено або не публічний",
   "github.stars_waiting": "Ще не прочитано",
-  "github.stars_today": "{n} сьогодні"
+  "github.stars_today": "{n} сьогодні",
+  "github.repository": "Репозиторій",
+  "github.repository_help": "Введіть власник/репозиторій або вставте посилання GitHub.",
+  "github.repository_widget": "Репозиторій GitHub",
+  "github.feed": "Показати",
+  "github.feed_actions": "Actions і CI",
+  "github.feed_commits": "Коміти",
+  "github.feed_pulls": "Пул-реквести",
+  "github.feed_issues": "Задачі",
+  "github.feed_releases": "Випуски",
+  "github.active_only": "Показувати лише недавні запуски, які ще тривають",
+  "github.feed_unavailable": "Не вдалося прочитати стрічку. Перевірте репозиторій і дозволи токена.",
+  "github.feed_empty": "У цій стрічці ще нічого немає.",
+  "github.open_item": "Відкрити елемент на ПК",
+  "github.repository_permissions": "Для стрічок репозиторію дозвольте читання Actions, Contents, Pull requests або Issues залежно від вибраних подань."
 }

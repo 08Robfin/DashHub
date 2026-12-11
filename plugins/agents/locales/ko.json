@@ -265,5 +265,7 @@
   "agents.included_left": "남은 포함 크레딧",
   "agents.prepaid_balance": "선불 잔액",
   "agents.purchased_balance": "구매한 크레딧",
-  "agents.pay_as_you_go_is_on": "종량제가 켜져 있어요."
+  "agents.pay_as_you_go_is_on": "종량제가 켜져 있어요.",
+  "agents.refresh_usage": "사용량 새로 고침",
+  "agents.usage_refresh_cooldown": "1분 후에 다시 수동으로 확인하세요."
 }
