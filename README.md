@@ -89,9 +89,21 @@ Only the PC and the screens you allow can connect, each one as view only or with
 
 ## Get started
 
-Download the latest installer from the [Releases page](https://github.com/alexistb2904/DashHub/releases/latest): `DashHub_x.y.z_x64-setup.exe` for Windows, or a `.deb`, a `.rpm` or an AppImage for Linux. A macOS build exists too, with fewer integrations.
+On Windows, in PowerShell:
 
-On first launch, an assistant finds your screen, connects the apps you pick and builds your first pages. [Install and first launch](docs/SETUP.md) walks through it.
+```powershell
+irm https://raw.githubusercontent.com/alexistb2904/DashHub/main/install.ps1 | iex
+```
+
+On Linux or macOS, in a terminal:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/alexistb2904/DashHub/main/install.sh | bash
+```
+
+The script downloads the latest release, checks its SHA-256 checksum and installs it for your account. Run it again to update. You can also download an installer from the [Releases page](https://github.com/alexistb2904/DashHub/releases/latest): `DashHub_x.y.z_x64-setup.exe` for Windows, or a `.deb`, a `.rpm` or an AppImage for Linux. A macOS build exists too, with fewer integrations.
+
+On first launch, an assistant finds your screen, connects the apps you pick and builds your first pages. [Install and first launch](docs/SETUP.md) walks through it and lists the install script's options.
 
 ## Documentation
 
