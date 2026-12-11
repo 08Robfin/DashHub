@@ -41,6 +41,7 @@
   "settings.reconnect_hint": "Arrête ce qui est à l'écran et réaffiche tes pages.",
   "settings.manage_name": "Réglages de {name}",
   "settings.more_about_this": "En savoir plus sur ce réglage",
+  "settings.kw_soundboard": "soundboard micro myinstants télécharger sons mèmes gestionnaire renommer supprimer",
   "settings.kw_language": "français anglais traduction langage",
   "settings.kw_keyboard": "azerty qwerty qwertz disposition taper écrire touches",
   "settings.kw_autostart": "démarrage lancement windows session automatique ouvrir allumage",

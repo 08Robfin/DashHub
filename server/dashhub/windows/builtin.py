@@ -179,6 +179,31 @@ def audio_devices():
         comtypes.CoUninitialize()
 
 
+def audio_defaults():
+    import comtypes
+    from pycaw.constants import ERole
+    from pycaw.pycaw import AudioUtilities
+
+    instance = "{B3F8FA53-0004-438E-9003-51A46E139BFC} 2"
+    comtypes.CoInitialize()
+    try:
+        enumerator = AudioUtilities.GetDeviceEnumerator()
+        ids = []
+        for flow in (0, 1):
+            try:
+                ids.append(enumerator.GetDefaultAudioEndpoint(flow, ERole.eMultimedia.value).GetId())
+            except comtypes.COMError:
+                ids.append(None)
+        outputs, inputs = ([(d.id, d.FriendlyName, d.properties.get(instance)) for d in AudioUtilities.GetAllDevices(flow, 1)] for flow in (0, 1))
+        speaker = next(((i, n) for i, n, _ in outputs if i == ids[0]), None)
+        mic = next((m for m in inputs if m[0] == ids[1]), None)
+        twin = mic and next(((i, n) for i, n, k in outputs if n == mic[1] and k == mic[2]), None)
+        return {"pc": speaker, "mic": twin or None}
+    finally:
+        enumerator = None
+        comtypes.CoUninitialize()
+
+
 def default_devices(switch=None):
     import comtypes
     from pycaw.constants import ERole
@@ -261,6 +286,9 @@ class Windows(Capture, Plugin):
         return [{"value": value, "label": label, "group": i18n.t(group), "icon": icon}
                 for name, devices, group, icon in groups if kind in (None, name) for value, label in devices]
 
+
+    async def audio_defaults(self):
+        return await asyncio.to_thread(audio_defaults)
 
     @control("volume", "core.windows_master_volume", icon="volume", value="windows.volume", muted="windows.muted", tap="windows.mute")
     async def volume(self, value):

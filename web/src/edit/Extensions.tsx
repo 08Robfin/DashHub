@@ -9,6 +9,7 @@ import type { ExtensionUpdate } from "./ExtensionUpdates";
 import { Fields } from "./Fields";
 import { fuzzy } from "./search";
 import { Market } from "./Market";
+import { SoundManager } from "./SoundManager";
 import { Modal, Switch } from "./ui";
 import { ExtensionVision } from "./Vision";
 
@@ -112,6 +113,13 @@ function Detail({ p }: { p: PluginInfo }) {
             </>
           )}
       </section>
+      {p.id === "soundboard" && p.enabled && (
+        <section>
+          <h4>{t("sounds.manager")}</h4>
+          <p class="hint">{t("sounds.manage_hint")}</p>
+          <ManageSounds />
+        </section>
+      )}
       <ExtensionVision key={p.id} plugin={p.id} />
       {p.credits?.length ? (
         <section>
@@ -221,8 +229,18 @@ export function Extensions({ onClose, install }: { onClose: () => void; install?
   );
 }
 
-export function QuickSettings({ p }: { p: PluginInfo }) {
-  const fields = (p.settings ?? []).filter((f) => f.quick);
+export function ManageSounds() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" class="btn" onClick={() => setOpen(true)}><Icon name="music" size={16} />{t("sounds.manage")}</button>
+      {open && <SoundManager onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+export function QuickSettings({ p, only }: { p: PluginInfo; only?: string[] }) {
+  const fields = (p.settings ?? []).filter((f) => (only ? only.includes(f.key) : f.quick));
   const [draft, setDraft] = useState<Record<string, any>>(p.config ?? {});
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);

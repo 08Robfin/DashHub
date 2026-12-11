@@ -2,11 +2,12 @@
   "soundboard.name": "Soundboard",
   "soundboard.description": "Play your own sounds on the PC from a button, on the output you pick: your headset, your speakers, or a virtual cable that Discord or OBS listens to.",
   "soundboard.output": "Output",
-  "soundboard.output_help": "Where the sounds play. To let your friends or your stream hear them, pick a virtual input such as Voicemeeter or VB-Cable.",
+  "soundboard.output_help": "Where the sounds play. By default it is the PC's microphone, so your friends and your stream hear it. If the microphone has no virtual twin output, the sound goes to the PC's sound output. You can also pick a specific output.",
   "soundboard.also_play_on": "Also play on",
-  "soundboard.also_play_on_help": "A second output that plays every sound too, your headset for example, so you hear what the others hear.",
+  "soundboard.also_play_on_help": "A second output that plays every sound too. By default, the PC's sound output (your headset), so you hear what the others hear.",
   "soundboard.folder": "Sounds folder",
   "soundboard.folder_help": "Leave it empty to use DashHub's own folder. The Sounds folder button opens it, drop your files there: MP3, WAV, OGG, FLAC, M4A.",
+  "soundboard.the_pcs_microphone": "The PC's default microphone",
   "soundboard.the_pcs_sound_output": "The PC's sound output",
   "soundboard.nowhere_else": "Nowhere else",
   "soundboard.the_output_of_the_extension": "The output set in the extension",
@@ -24,5 +25,8 @@
   "soundboard.open_the_sounds_folder": "Open the soundboard's sounds folder",
   "soundboard.sounds_folder": "Sounds folder",
   "soundboard.this_sound_is_missing": "Pick a sound. If you did, its file is gone.",
-  "soundboard.cant_play_this_file": "The soundboard can't play {name}."
+  "soundboard.cant_play_this_file": "The soundboard can't play {name}.",
+  "soundboard.myinstants_unreachable": "MyInstants isn't answering. Try again in a moment.",
+  "soundboard.too_big": "This sound is too big (10 MB at most).",
+  "soundboard.name_taken": "A sound already has this name."
 }

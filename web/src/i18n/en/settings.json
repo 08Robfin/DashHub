@@ -41,6 +41,7 @@
   "settings.reconnect_hint": "Stops whatever is on the screen and shows your pages again.",
   "settings.manage_name": "Settings for {name}",
   "settings.more_about_this": "More about this setting",
+  "settings.kw_soundboard": "soundboard microphone mic myinstants download sounds memes manager rename delete",
   "settings.kw_language": "french english translate locale",
   "settings.kw_keyboard": "azerty qwerty qwertz layout typing type keys",
   "settings.kw_autostart": "startup boot launch windows login automatic open",

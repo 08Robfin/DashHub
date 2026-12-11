@@ -1,14 +1,30 @@
 import asyncio
+import html
+import re
 import sys
 from pathlib import Path
 from subprocess import DEVNULL
+from urllib.parse import quote
 
+import aiohttp
 from aiohttp import web
 
 from dashhub.api import Plugin, action, button, field
 
 TYPES = {".mp3", ".wav", ".ogg", ".flac", ".m4a", ".aac", ".wma", ".opus"}
 OUTPUTS = "/p/soundboard/outputs?first="
+LOCAL = {"127.0.0.1", "::1"}
+SITE = "https://www.myinstants.com"
+HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; DashHub soundboard)"}
+MAX_SIZE = 10 * 1024 * 1024
+SOUND_PATH = re.compile(r"/media/sounds/[\w.\-]+\.(?:mp3|wav|ogg)")
+RESULT = re.compile(r"""onclick="play\('(/media/sounds/[\w.\-]+\.(?:mp3|wav|ogg))'[^>]*>.*?class="instant-link[^>]*>([^<]+)</a>""", re.S)
+RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"{kind}{n}" for kind in ("COM", "LPT") for n in range(1, 10))}
+
+
+def clean(name):
+    name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "", html.unescape(str(name or ""))).strip(" .")[:80].strip(" .") or "sound"
+    return name + "_" if name.upper() in RESERVED else name
 
 if sys.platform == "win32":
     from winsdk.windows.devices.enumeration import DeviceInformation
@@ -57,8 +73,8 @@ class Soundboard(Plugin):
     icon = "megaphone"
     description = "soundboard.description"
     settings = [
-        field("device", "soundboard.output", kind="remote", url=OUTPUTS + "pc", default="", help="soundboard.output_help"),
-        field("monitor", "soundboard.also_play_on", kind="remote", url=OUTPUTS + "none", default="", help="soundboard.also_play_on_help"),
+        field("device", "soundboard.output", kind="remote", url=OUTPUTS + "mic", default="mic", help="soundboard.output_help"),
+        field("monitor", "soundboard.also_play_on", kind="remote", url=OUTPUTS + "pc", default="pc", help="soundboard.also_play_on_help"),
         field("folder", "soundboard.folder", default="", help="soundboard.folder_help"),
     ]
     presets = [button("soundboard.sound", "megaphone", "soundboard.play", sound="", device="", volume=100, again="stop")]
@@ -78,16 +94,112 @@ class Soundboard(Plugin):
         self.publish({"busy": bool(self.playing), "playing": dict.fromkeys(self.playing, True)})
 
     def routes(self):
-        return [("GET", "sounds", self._sounds), ("GET", "outputs", self._outputs)]
+        return [("GET", "sounds", self._sounds), ("GET", "outputs", self._outputs), ("GET", "library", self._library), ("GET", "file", self._file),
+                ("GET", "find", self._find), ("POST", "get", self._get), ("POST", "rename", self._rename), ("POST", "remove", self._remove)]
+
+    def _files(self):
+        folder = self.folder_path()
+        return sorted((f for f in folder.iterdir() if f.is_file() and f.suffix.lower() in TYPES), key=lambda f: f.name.lower()) if folder.is_dir() else []
+
+    def _sound(self, name):
+        path = self.folder_path() / Path(str(name or "")).name
+        if path.suffix.lower() not in TYPES or not path.is_file():
+            raise web.HTTPNotFound(text=self.t("soundboard.this_sound_is_missing"))
+        return path
+
+    def _free(self, stem, suffix):
+        path, n = self.folder_path() / (stem + suffix), 1
+        while path.exists():
+            n += 1
+            path = self.folder_path() / f"{stem} ({n}){suffix}"
+        return path
+
+    @staticmethod
+    def _pc_only(req):
+        if req.remote not in LOCAL:
+            raise web.HTTPForbidden()
 
     async def _sounds(self, _req):
-        folder = self.folder_path()
-        files = sorted((f for f in folder.iterdir() if f.is_file() and f.suffix.lower() in TYPES), key=lambda f: f.name.lower()) if folder.is_dir() else []
-        return web.json_response([{"value": f.name, "label": f.stem, "icon": "music"} for f in files])
+        return web.json_response([{"value": f.name, "label": f.stem, "icon": "music"} for f in self._files()])
+
+    async def _library(self, _req):
+        return web.json_response([{"name": f.name, "label": f.stem, "size": f.stat().st_size} for f in self._files()])
+
+    async def _file(self, req):
+        return web.FileResponse(self._sound(req.query.get("name")))
+
+    async def _find(self, req):
+        self._pc_only(req)
+        query, page = req.query.get("q", "").strip(), min(max(int(req.query.get("page") or 1), 1), 50)
+        url = f"{SITE}/en/search/?name={quote(query)}&page={page}" if query else f"{SITE}/en/index/us/?page={page}"
+        try:
+            async with self.http.get(url, headers=HEADERS) as res:
+                res.raise_for_status()
+                page_html = await res.text()
+        except (aiohttp.ClientError, asyncio.TimeoutError):
+            raise web.HTTPBadGateway(text=self.t("soundboard.myinstants_unreachable"))
+        found = [{"path": path, "title": html.unescape(title).strip(), "url": SITE + path} for path, title in RESULT.findall(page_html)]
+        return web.json_response({"results": found, "more": len(found) >= 30})
+
+    async def _get(self, req):
+        self._pc_only(req)
+        body = await req.json()
+        path = str(body.get("path") or "")
+        if not SOUND_PATH.fullmatch(path):
+            raise web.HTTPBadRequest(text=self.t("soundboard.this_sound_is_missing"))
+        suffix = Path(path).suffix.lower()
+        target = self._free(clean(body.get("title") or Path(path).stem), suffix)
+        data = bytearray()
+        try:
+            async with self.http.get(SITE + path, headers=HEADERS) as res:
+                res.raise_for_status()
+                async for chunk in res.content.iter_chunked(65536):
+                    data += chunk
+                    if len(data) > MAX_SIZE:
+                        raise web.HTTPRequestEntityTooLarge(max_size=MAX_SIZE, actual_size=len(data), text=self.t("soundboard.too_big"))
+        except (aiohttp.ClientError, asyncio.TimeoutError):
+            raise web.HTTPBadGateway(text=self.t("soundboard.myinstants_unreachable"))
+        self.folder_path().mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        return web.json_response({"name": target.name})
+
+    async def _rename(self, req):
+        self._pc_only(req)
+        body = await req.json()
+        path = self._sound(body.get("name"))
+        target = path.with_name(clean(body.get("to")) + path.suffix)
+        if target.exists() and not target.samefile(path):
+            raise web.HTTPConflict(text=self.t("soundboard.name_taken"))
+        if target != path:
+            self._stop(path.name)
+            path.rename(target)
+        return web.json_response({"name": target.name})
+
+    async def _remove(self, req):
+        self._pc_only(req)
+        paths = [self._sound(name) for name in (await req.json()).get("names") or []]
+        for path in paths:
+            self._stop(path.name)
+            path.unlink()
+        return web.json_response({"removed": len(paths)})
+
+    async def _defaults(self):
+        found = getattr(self.host.plugins["windows"], "audio_defaults", None)
+        return await found() if found else {}
 
     async def _outputs(self, req):
-        first = {"pc": "soundboard.the_pcs_sound_output", "none": "soundboard.nowhere_else"}.get(req.query.get("first"), "soundboard.the_output_of_the_extension")
-        return web.json_response([{"value": "", "label": self.t(first)}, *await self.host.plugins["windows"].audio_devices("output")])
+        first, defaults = req.query.get("first"), await self._defaults()
+        named = lambda key, value: {"value": value, "label": self.t(key) + (f" ({defaults[value][1]})" if defaults.get(value) else "")}
+        entries = {"mic": named("soundboard.the_pcs_microphone", "mic"), "pc": named("soundboard.the_pcs_sound_output", "pc")}
+        head = {"same": [{"value": "", "label": self.t("soundboard.the_output_of_the_extension")}, *entries.values()],
+                "mic": [entries["mic"], entries["pc"]],
+                "pc": [entries["pc"], {"value": "none", "label": self.t("soundboard.nowhere_else")}]}[first]
+        return web.json_response([*head, *await self.host.plugins["windows"].audio_devices("output")])
+
+    async def _target(self, value):
+        if value == "mic":
+            return ((await self._defaults()).get("mic") or ("",))[0]
+        return "" if value in ("pc", "none") else value
 
     @action("play", "soundboard.play_a_sound_on_the_pc", icon="megaphone", active="soundboard.playing.{sound}", fields=[
         field("sound", "soundboard.sound", kind="remote", url="/p/soundboard/sounds", custom=True, help="soundboard.sound_help"),
@@ -106,7 +218,8 @@ class Soundboard(Plugin):
             if again == "stop":
                 return
         monitor = self.config.get("monitor")
-        outputs = dict.fromkeys([device or self.config.get("device") or "", *([monitor] if monitor else [])])
+        main = await self._target(device or self.config.get("device") or "pc")
+        outputs = dict.fromkeys([main, *([await self._target(monitor)] if monitor and monitor != "none" else [])])
         level = min(max(float(volume if volume not in (None, "") else 100) / 100, 0), 1)
         handles = self.playing.setdefault(sound, [])
         try:

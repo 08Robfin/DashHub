@@ -37,6 +37,9 @@ class Computer:
     async def audio_devices(self, kind=None):
         return [{"value": "cable", "label": "Virtual cable"}]
 
+    async def audio_defaults(self):
+        return {"pc": ("speakers", "Headset"), "mic": ("cable", "Virtual cable")}
+
 
 class Host:
     def __init__(self):
@@ -68,11 +71,17 @@ async def main():
     state = lambda: host.state["soundboard"]
 
     class Req:
-        query = {"first": "none"}
+        query = {"first": "pc"}
 
     assert [s["value"] for s in __import__("json").loads((await plugin._sounds(Req)).text)] == ["Clap.wav", "horn.mp3"]
     outputs = __import__("json").loads((await plugin._outputs(Req)).text)
-    assert outputs[0] == {"value": "", "label": "Nowhere else"} and outputs[1]["value"] == "cable"
+    assert outputs[0] == {"value": "pc", "label": "The PC's sound output (Headset)"}
+    assert outputs[1] == {"value": "none", "label": "Nowhere else"} and outputs[2]["value"] == "cable"
+    Req.query = {"first": "mic"}
+    outputs = __import__("json").loads((await plugin._outputs(Req)).text)
+    assert outputs[0] == {"value": "mic", "label": "The PC's default microphone (Virtual cable)"}
+    Req.query = {"first": "same"}
+    assert __import__("json").loads((await plugin._outputs(Req)).text)[0]["value"] == ""
 
     await plugin.play("horn.mp3", 50)
     assert [(s["device"], s["volume"]) for s in started] == [("cable", 0.5), ("headset", 0.5)]
@@ -90,7 +99,17 @@ async def main():
     assert len(started) == 2 and all(s["stopped"] == 1 for s in started) and not state()["busy"]
 
     started.clear()
-    plugin.config["monitor"] = ""
+    plugin.config.update(device="mic", monitor="pc")
+    await plugin.play("horn.mp3")
+    assert [s["device"] for s in started] == ["cable", ""]
+    await plugin.stop_all()
+    started.clear()
+    plugin.config.update(device="", monitor="none")
+    await plugin.play("horn.mp3")
+    assert [s["device"] for s in started] == [""]
+    await plugin.stop_all()
+    plugin.config.update(device="cable", monitor="")
+    started.clear()
     await plugin.play("horn.mp3", again="restart")
     await plugin.play("horn.mp3", again="restart")
     assert len(started) == 2 and started[0]["stopped"] == 1 and started[1]["stopped"] == 0
@@ -131,8 +150,85 @@ async def main():
     except FileNotFoundError:
         assert not plugin.playing and not state()["busy"]
 
-    for call in (plugin.play(""), plugin.play("missing.mp3"), plugin.play("sub/none.mp3")):
-        assert await refused(call)
+    plugin.config["folder"] = str(folder := Path(tempfile.mkdtemp()))
+    (folder / "a.mp3").write_bytes(b"x")
+    (folder / "b.wav").write_bytes(b"x")
+
+    class Req:
+        remote = "127.0.0.1"
+        query = {}
+
+        def __init__(self, body=None, remote="127.0.0.1"):
+            self.body, self.remote = body, remote
+
+        async def json(self):
+            return self.body
+
+    call = lambda handler, body=None, **kw: handler(Req(body, **kw))
+    body = lambda res: __import__("json").loads(res.text)
+    assert [s["name"] for s in body(await call(plugin._library))] == ["a.mp3", "b.wav"]
+    (folder / "c.mp3").write_bytes(b"x")
+    assert body(await call(plugin._rename, {"name": "a.mp3", "to": 'new/na:me?'})) == {"name": "newname.mp3"}
+    for bad in ({"name": "c.mp3", "to": "newname"}, {"name": "../a.mp3", "to": "x"}, {"name": "missing.mp3", "to": "x"}):
+        try:
+            await call(plugin._rename, bad)
+            raise AssertionError("rename must be refused")
+        except soundboard.web.HTTPException as refused_error:
+            assert refused_error.status in (404, 409)
+    assert body(await call(plugin._rename, {"name": "b.wav", "to": "CON"})) == {"name": "CON_.wav"}
+    try:
+        await call(plugin._remove, {"names": ["newname.mp3"]}, remote="192.168.1.5")
+        raise AssertionError("other screens must not delete")
+    except soundboard.web.HTTPForbidden:
+        pass
+    assert body(await call(plugin._remove, {"names": ["newname.mp3", "CON_.wav", "c.mp3"]})) == {"removed": 3} and not list(folder.iterdir())
+
+    class Page:
+        status = 200
+
+        def __init__(self, text="", data=b""):
+            self.page, self.data = text, data
+            self.content = self
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_):
+            return False
+
+        def raise_for_status(self):
+            pass
+
+        async def text(self):
+            return self.page
+
+        async def iter_chunked(self, _n):
+            yield self.data
+
+    page = """<button onclick="play('/media/sounds/horn_1.mp3', 'loader-1', 'horn')" type="button"></button><a href="/en/instant/horn/" class="instant-link link-secondary">Big &amp; Loud</a>"""
+    asked = []
+
+    class Web:
+        def get(self, url, **_):
+            asked.append(url)
+            return Page(page, b"mp3") if "/search/" in url or "/index/" in url else Page(data=b"mp3")
+
+    host.http = Web()
+    Req.query = {"q": "big horn", "page": "2"}
+    found = body(await call(plugin._find))
+    assert found["results"] == [{"path": "/media/sounds/horn_1.mp3", "title": "Big & Loud", "url": "https://www.myinstants.com/media/sounds/horn_1.mp3"}] and not found["more"]
+    assert asked[0].endswith("/en/search/?name=big%20horn&page=2")
+    assert body(await call(plugin._get, {"path": "/media/sounds/horn_1.mp3", "title": "Big & Loud"})) == {"name": "Big & Loud.mp3"}
+    assert body(await call(plugin._get, {"path": "/media/sounds/horn_1.mp3", "title": "Big & Loud"})) == {"name": "Big & Loud (2).mp3"}
+    for path in ("/media/../a.mp3", "http://evil.example/a.mp3", "/media/sounds/a.exe"):
+        try:
+            await call(plugin._get, {"path": path})
+            raise AssertionError("only sounds of the site may be downloaded")
+        except soundboard.web.HTTPBadRequest:
+            pass
+
+    for call_ in (plugin.play(""), plugin.play("missing.mp3"), plugin.play("sub/none.mp3")):
+        assert await refused(call_)
     print("soundboard ok")
 
 

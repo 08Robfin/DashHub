@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { OldEngine } from "../core/engine";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { actionMeta, api, deck, state } from "../core/store";
+import { actionMeta, api, deck, plugins, state } from "../core/store";
 import { SLEEP_SHOWS, SleepFace, sleepShows } from "../deck/Link";
 import { ApiLimits } from "./Apis";
 import { CheckSpeed, Devices, General } from "./Connection";
+import { ManageSounds, QuickSettings } from "./Extensions";
 import { Fields } from "./Fields";
 import { mutate } from "./model";
 import { fuzzy } from "./search";
@@ -37,7 +38,7 @@ const INDEX: [tab: Tab, id: string, label: string][] = [
   ["appearance", "wake", "editor.first_tap_only_wakes"], ["appearance", "sleep", "editor.sleep_screen_shows"],
   ["sounds", "sound-where", "editor.where_sounds_play"], ["sounds", "sound-notify", "editor.sound_for_notifications"],
   ["sounds", "sound-attention", "editor.sound_when_an_agent_needs_you"], ["sounds", "sound-done", "editor.sound_when_an_agent_is_done"],
-  ["sounds", "sound-error", "editor.sound_when_an_agent_hits_an_error"],
+  ["sounds", "sound-error", "editor.sound_when_an_agent_hits_an_error"], ["sounds", "soundboard", "sounds.manager"],
   ["devices", "screens", "setup.cast_screens"], ["devices", "browsers", "settings.browsers"], ["devices", "address", "access.address_to_open"],
   ["devices", "others", "access.every_other_device_on_the_network"], ["devices", "network", "settings.network"],
   ["performance", "speed", "setup.check_speed"], ["performance", "limits", "settings.api_limits"],
@@ -136,6 +137,17 @@ function Sounds() {
           </Setting>
         );
       })}
+    </Group>
+  );
+}
+
+function Soundboard() {
+  const board = plugins.value.find((p) => p.id === "soundboard" && p.enabled);
+  if (!board) return null;
+  return (
+    <Group id="soundboard" title={board.name} hint={t("sounds.manage_hint")}>
+      <QuickSettings p={board} only={["device", "monitor"]} />
+      <div class="row"><ManageSounds /></div>
     </Group>
   );
 }
@@ -294,7 +306,7 @@ function SettingsBody() {
               <h3>{t(current.label)}</h3>
               <p>{t(`settings.about_${tab}`)}</p>
             </header>
-            {tab === "general" ? <General /> : tab === "appearance" ? <Appearance /> : tab === "sounds" ? <Sounds /> : tab === "devices" ? <Devices />
+            {tab === "general" ? <General /> : tab === "appearance" ? <Appearance /> : tab === "sounds" ? <><Sounds /><Soundboard /></> : tab === "devices" ? <Devices />
               : tab === "performance" ? <Performance /> : tab === "vision" ? <Vision /> : tab === "updates" ? <><OldEngine /><Updates /></> : tab === "suggest" ? <div id="set-suggest"><Suggest plain /></div> : <Help mac={mac} />}
           </>
         )}
