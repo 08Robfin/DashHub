@@ -247,7 +247,10 @@ async def _installed(app):
 
 
 # The desktop app's tray menu items, translated here so the app needs no catalog of its own.
-TRAY = ("open", "recast", "uncast", "restart", "log", "update_install", "update_check", "update_force", "quit")
+# Tray menu items and their texts, written out so the i18n test sees each key in use.
+TRAY = {"open": "core.tray_open", "recast": "core.tray_recast", "uncast": "core.tray_uncast", "restart": "core.tray_restart",
+        "log": "core.tray_log", "update_install": "core.tray_update_install", "update_check": "core.tray_update_check",
+        "update_force": "core.tray_update_force", "quit": "core.tray_quit"}
 
 
 def _managed_event(event, **details):
@@ -260,5 +263,5 @@ def _announce(app, event):
     running = app["settings"]
     line = {"event": event, "port": running["port"], "url": f"http://127.0.0.1:{running['port']}/app",
             "hub_url": running["hub_url"], "lang": i18n.current(), "autostart": raw_settings()["autostart"],
-            "tray": {item: i18n.t(f"core.tray_{item}") for item in TRAY}}
+            "tray": {item: i18n.t(key) for item, key in TRAY.items()}}
     _managed_event(**line)

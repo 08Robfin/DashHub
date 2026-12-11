@@ -366,6 +366,10 @@ async def screens():
     assert await status("GET", "192.168.1.99", "/sounds/chime.wav") == "none"
     assert await status("GET", "8.8.8.8", "/sounds/chime.wav") == 403
     assert await status("POST", "192.168.1.99", "/sounds/chime.wav") == 403
+    # Adding the Hub to a home screen opens nothing new: the manifest and the offline page follow the same rule as the Hub page.
+    for path in ("/manifest.webmanifest", "/app-icons/icon-192.png", "/sw.js", "/offline.html"):
+        assert await status("GET", "192.168.1.30", path) == "view"
+        assert await status("GET", "192.168.1.99", path) == 403 and await status("GET", "8.8.8.8", path) == 403
 
 
 asyncio.run(screens())
@@ -578,6 +582,30 @@ async def notification_tap():
 
 
 asyncio.run(notification_tap())
+
+
+async def web_app_manifest():
+    """The Hub's web app manifest: a full screen app on the dark ground, opening the profile or pages its screen is pinned to."""
+    from aiohttp.test_utils import TestClient, TestServer
+
+    from dashhub import web as hub
+
+    app = web.Application()
+    app.add_routes(hub.routes)
+    async with TestClient(TestServer(app)) as client:
+        resp = await client.get("/manifest.webmanifest")
+        assert resp.status == 200 and resp.content_type == "application/manifest+json"
+        plain = await resp.json(content_type=None)
+        assert plain["start_url"] == plain["id"] == "/" and plain["scope"] == "/" and plain["display"] == "fullscreen"
+        assert plain["theme_color"] == plain["background_color"] == "#08070d"
+        assert {i["purpose"] for i in plain["icons"]} == {"any", "maskable"} and all(i["src"].startswith("/app-icons/") for i in plain["icons"])
+        pinned = await (await client.get("/manifest.webmanifest", params={"pages": "a,b", "x": "javascript:1"})).json(content_type=None)
+        assert pinned["start_url"] == pinned["id"] == "/?pages=a,b"
+        profile = await (await client.get("/manifest.webmanifest", params={"profile": "p1&x=<y>"})).json(content_type=None)
+        assert profile["start_url"] == "/?profile=p1%26x%3D%3Cy%3E"
+
+
+asyncio.run(web_app_manifest())
 
 
 async def sounds():
