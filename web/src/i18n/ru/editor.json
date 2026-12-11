@@ -175,6 +175,7 @@
   "editor.show_the_settings_panel": "Показать панель настроек",
   "editor.hide_the_settings_panel": "Скрыть панель настроек",
   "editor.nothing_matches_query": "Ничего не найдено по запросу «{query}».",
+  "editor.type_to_search": "Введите минимум {n} симв. для поиска.",
   "editor.n_widgets": "Виджетов: {n}",
   "editor.n_widget": "Виджетов: {n}",
   "editor.n_ready_made_items": "Готовых элементов: {n}",

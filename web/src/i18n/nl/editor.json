@@ -175,6 +175,7 @@
   "editor.show_the_settings_panel": "Instellingenpaneel tonen",
   "editor.hide_the_settings_panel": "Instellingenpaneel verbergen",
   "editor.nothing_matches_query": "Niets gevonden voor \"{query}\".",
+  "editor.type_to_search": "Typ minstens {n} tekens om te zoeken.",
   "editor.n_widgets": "{n} widgets",
   "editor.n_widget": "{n} widget",
   "editor.n_ready_made_items": "{n} kant-en-klare items",

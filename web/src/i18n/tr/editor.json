@@ -175,6 +175,7 @@
   "editor.show_the_settings_panel": "Ayarlar panelini göster",
   "editor.hide_the_settings_panel": "Ayarlar panelini gizle",
   "editor.nothing_matches_query": "\"{query}\" ile eşleşen bir şey yok.",
+  "editor.type_to_search": "Aramak için en az {n} karakter yazın.",
   "editor.n_widgets": "{n} widget",
   "editor.n_widget": "{n} widget",
   "editor.n_ready_made_items": "{n} hazır öğe",

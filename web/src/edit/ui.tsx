@@ -26,6 +26,9 @@ type SelectProps = {
   custom?: boolean;
   adder?: boolean;
   loading?: boolean;
+  onQuery?: (query: string) => void;
+  note?: string;
+  selected?: Option;
 };
 
 function keepOnScreen(el: HTMLElement) {
@@ -79,13 +82,17 @@ export function Select(props: SelectProps) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const searchable = props.search ?? (props.custom || options.length > 8);
-  const current = options.find((o) => o.value === value);
+  const current = options.find((o) => o.value === value) ?? (value ? props.selected : undefined);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? options.filter((o) => `${o.label} ${o.group ?? ""} ${o.value}`.toLowerCase().includes(q)) : options;
+    return q && !props.onQuery ? options.filter((o) => `${o.label} ${o.group ?? ""} ${o.value}`.toLowerCase().includes(q)) : options;
   }, [options, query]);
   const extra = props.custom && query.trim() && !options.some((o) => o.value === query.trim()) ? query.trim() : null;
 
+  const ask = (q: string) => {
+    setQuery(q);
+    props.onQuery?.(q);
+  };
   const pick = (v: string) => {
     onChange(v);
     pop.current?.hidePopover();
@@ -124,11 +131,11 @@ export function Select(props: SelectProps) {
         onToggle={(e) => {
           const on = e.newState === "open";
           setOpen(on);
-          if (!on) setQuery("");
+          if (!on) ask("");
         }}>
         {open && searchable && (
           <input ref={search} class="select-search" placeholder={props.custom ? t("editor.search_or_type") : t("editor.search")} value={query}
-            aria-label={t("editor.search_the_list")} onInput={(e) => setQuery(e.currentTarget.value)} />
+            aria-label={t("editor.search_the_list")} onInput={(e) => ask(e.currentTarget.value)} />
         )}
         {open && (
           <div class="select-list" role="listbox" ref={list}>
@@ -154,7 +161,7 @@ export function Select(props: SelectProps) {
                 <Icon name="plus" size={16} /><span class="select-text">{t("editor.use_value", { value: extra })}</span>
               </button>
             )}
-            {!props.loading && !shown.length && !extra && <p class="select-empty">{t("editor.nothing_matches")}</p>}
+            {!props.loading && !shown.length && !extra && <p class="select-empty">{props.note ?? t("editor.nothing_matches")}</p>}
           </div>
         )}
       </div>
