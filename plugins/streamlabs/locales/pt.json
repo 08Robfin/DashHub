@@ -67,6 +67,7 @@
   "streamlabs.mixer": "Mixer do Streamlabs",
   "streamlabs.sources_to_show": "Fontes a exibir",
   "streamlabs.sources_to_show_help": "Deixe vazio para mostrar as fontes de áudio da cena atual.",
+  "streamlabs.streamlabs_alerts": "Alertas do Streamlabs",
   "streamlabs.stream_time": "Tempo de transmissão",
   "streamlabs.record_time": "Tempo de gravação",
   "streamlabs.dropped_frames": "Quadros perdidos",
@@ -120,5 +121,6 @@
   "streamlabs.api_token_refused": "O Streamlabs recusou o token de API",
   "streamlabs.check_the_api_token": "Verifique em Extensões, Streamlabs Desktop.",
   "streamlabs.api_token_missing": "O token de API está faltando",
-  "streamlabs.add_the_api_token": "Adicione em Extensões, Streamlabs Desktop."
+  "streamlabs.add_the_api_token": "Adicione em Extensões, Streamlabs Desktop.",
+  "streamlabs.setup_help": "O Streamlabs Desktop precisa estar aberto com o controle remoto ativado: Configurações, Controle remoto, Mostrar detalhes. Copie o token de API exibido lá. O widget de eventos da live também precisa do seu token da Socket API, de streamlabs.com."
 }

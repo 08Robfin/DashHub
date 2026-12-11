@@ -116,5 +116,6 @@
   "twitch.no_messages_yet": "Nenhuma mensagem ainda",
   "twitch.chat_messages_show_up_here": "As mensagens do chat aparecem aqui conforme chegam.",
   "twitch.sign_in_from_extensions": "Entre pela seção Extensões no editor.",
-  "twitch.connecting_to_events": "Conectando aos eventos da Twitch…"
+  "twitch.connecting_to_events": "Conectando aos eventos da Twitch…",
+  "twitch.setup_help": "O DashHub entra na Twitch por um app que você registra em https://dev.twitch.tv/console. Depois que o Client ID for salvo, a linha de status mostra um código para digitar na Twitch."
 }

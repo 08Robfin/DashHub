@@ -37,5 +37,6 @@
   "spotify.repeat": "Ripeti",
   "spotify.play_something_on_spotify": "Riproduci qualcosa su Spotify, su questo PC o su un altro dispositivo.",
   "spotify.go_to_a_position": "Vai a una posizione",
-  "spotify.position_in_seconds": "Posizione in secondi"
+  "spotify.position_in_seconds": "Posizione in secondi",
+  "spotify.setup_help": "DashHub controlla Spotify tramite un'app che crei su https://developer.spotify.com/dashboard. La riga di stato mostra l'URI di reindirizzamento da aggiungere a quell'app, poi un link per accedere quando il Client ID è salvato."
 }

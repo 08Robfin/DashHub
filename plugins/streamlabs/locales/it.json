@@ -67,6 +67,7 @@
   "streamlabs.mixer": "Mixer Streamlabs",
   "streamlabs.sources_to_show": "Fonti da mostrare",
   "streamlabs.sources_to_show_help": "Lascia vuoto per mostrare le fonti audio della scena attuale.",
+  "streamlabs.streamlabs_alerts": "Avvisi Streamlabs",
   "streamlabs.stream_time": "Durata della diretta",
   "streamlabs.record_time": "Durata della registrazione",
   "streamlabs.dropped_frames": "Fotogrammi persi",
@@ -120,5 +121,6 @@
   "streamlabs.api_token_refused": "Streamlabs ha rifiutato il token API",
   "streamlabs.check_the_api_token": "Controllalo in Estensioni, Streamlabs Desktop.",
   "streamlabs.api_token_missing": "Manca il token API",
-  "streamlabs.add_the_api_token": "Aggiungilo in Estensioni, Streamlabs Desktop."
+  "streamlabs.add_the_api_token": "Aggiungilo in Estensioni, Streamlabs Desktop.",
+  "streamlabs.setup_help": "Streamlabs Desktop deve essere in esecuzione con il controllo remoto attivo: Impostazioni, Remote Control, Mostra dettagli. Copia il token API indicato lì. Il widget degli eventi della diretta richiede anche il tuo token della Socket API da streamlabs.com."
 }

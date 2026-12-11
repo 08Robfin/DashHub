@@ -212,5 +212,6 @@
   "googlehome.via_cast": "Cast local en tu red. El estado mostrado es en tiempo real.",
   "googlehome.via_nest": "Nest, mediante Device Access. El estado mostrado es el que informa el dispositivo.",
   "googlehome.sent_x": "Enviado: {what}",
-  "googlehome.state_unknown": "Estado desconocido"
+  "googlehome.state_unknown": "Estado desconocido",
+  "googlehome.setup_help": "Los altavoces, los Nest Hub y los Chromecast funcionan sin iniciar sesión. Las luces, los enchufes, las habitaciones y el asistente necesitan un cliente OAuth de tu propio proyecto de Google Cloud, en https://console.cloud.google.com. Cuando lo guardes, la línea de estado muestra el enlace para iniciar sesión."
 }

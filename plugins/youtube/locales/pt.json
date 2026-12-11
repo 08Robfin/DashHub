@@ -20,5 +20,6 @@
   "youtube.send_a_chat_message": "Enviar uma mensagem no chat ao vivo do YouTube",
   "youtube.message": "Mensagem",
   "youtube.type_a_message": "Digite uma mensagem.",
-  "youtube.youre_not_live": "Você não está ao vivo no YouTube."
+  "youtube.youre_not_live": "Você não está ao vivo no YouTube.",
+  "youtube.setup_help": "O DashHub acessa o YouTube por um cliente OAuth do seu próprio projeto no Google Cloud, em https://console.cloud.google.com. Depois que o client ID e a chave secreta forem salvos, a linha de status mostra um código para digitar no Google."
 }
