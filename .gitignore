@@ -8,6 +8,8 @@ market/demo/dist/
 
 # Bundled server build output (packaging/build.py)
 packaging/build/
+# macOS Now Playing helper built from a source checkout (plugins/media/mediaremote.py build)
+plugins/media/native/*.dylib
 
 __pycache__/
 *.pyc

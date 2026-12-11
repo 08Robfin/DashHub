@@ -80,10 +80,10 @@ To uninstall DashHub on macOS, first turn off **Start DashHub when you sign in**
 | Feature | Windows | Linux | macOS |
 | --- | --- | --- | --- |
 | Hub, pages, editor, weather, API requests, Discord, AI agents | yes | yes | yes (agent/Discord integration needs testing) |
-| App actions, keyboard, mouse, system sound, clipboard | yes | yes | native backend (Accessibility/Automation may be required) |
-| Now playing | system | MPRIS | Apple Music and Spotify desktop apps, opt-in |
+| App actions, keyboard, mouse, system sound, clipboard | yes | yes | yes, with sound device switching (Accessibility, sometimes Automation) |
+| Now playing | system | MPRIS | opt-in: any app with the Now Playing helper or nowplaying-cli, else Apple Music and Spotify; media keys |
 | Notifications | desktop and extensions | desktop and extensions | DashHub extensions only |
-| Batteries | Bluetooth and supported devices | UPower and supported devices | MacBook, plus Logitech and DualSense (best effort) |
+| Batteries | Bluetooth and supported devices | UPower and supported devices | MacBook, Bluetooth devices and AirPods, game controllers, Logitech and DualSense (best effort) |
 | SteelSeries | Sonar, through SteelSeries GG | Arctis headsets, through Arctis Sound Manager or directly | not supported |
 
 On Linux, see [LINUX.md](LINUX.md). On macOS, see [MACOS.md](MACOS.md) for permissions, limitations and the validation checklist. The new native macOS backend must pass CI and manual testing before release.

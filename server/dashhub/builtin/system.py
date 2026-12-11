@@ -16,7 +16,7 @@ METRICS = [["cpu", "core.cpu"], ["ram", "core.memory"], ["gpu", "core.gpu"], ["v
            ["disk", "core.system_disk"], ["net", "core.network"], ["swap", "core.page_file"],
            ["cpu_temp", "core.cpu_temperature"], ["gpu_temp", "core.gpu_temperature"], ["gpu_fan", "core.gpu_fan"]]
 if sys.platform == "darwin":
-    METRICS = [metric for metric in METRICS if metric[0] not in ("vram", "cpu_temp", "gpu_temp", "gpu_fan")]
+    METRICS = [metric for metric in METRICS if metric[0] not in ("vram", "gpu_fan")]
 GB = 2 ** 30
 
 
@@ -288,8 +288,8 @@ class System(Plugin):
         preset("core.processes", "app", "value", label="core.processes", icon="app", text="{system.processes}"),
     ]
     if sys.platform == "darwin":
-        presets = [p for p in presets if p["widget"].get("path") not in ("system.vram", "system.gpu_temp")]
-    if not sys.platform.startswith("linux"):
+        presets = [p for p in presets if p["widget"].get("path") != "system.vram"]
+    if not sys.platform.startswith("linux") and sys.platform != "darwin":
         presets = [p for p in presets if p["widget"].get("path") != "system.cpu_temp"]
     widgets = [dict(type="system.stats", label="core.pc_load", icon="cpu", w=4, h=2, fields=[
         field("metrics", "core.metrics_shown", kind="multi", choices=METRICS, default=["cpu", "ram", "disk"] if sys.platform == "darwin" else ["cpu", "ram", "vram"]),
@@ -376,6 +376,10 @@ class System(Plugin):
             **board_sensors(),
         }
         usage = self.host.usage
+        if self.mac_gpu and usage.reads("system", "cpu_temp", "gpu_temp"):
+            # SMC temperatures (macos/smc.py); missing on Macs that do not expose them.
+            from ..macos.hardware import temperatures
+            out.update(await asyncio.to_thread(temperatures))
         gpu = usage.reads("system", *GPU_KEYS)
         if self.gpu and self.nvml is None and usage.reads("system", *SENSOR_KEYS, strict=True):
             self.nvml = await asyncio.to_thread(Nvml)

@@ -21,5 +21,7 @@
   "media.position_in_seconds": "Position en secondes",
   "media.play_something_on_spotify_or_in": "Lance un titre sur Spotify ou dans ton navigateur: il s'affichera ici, avec ses paroles.",
   "media.play_something_on_spotify_or_in_2": "Lance un titre sur Spotify ou dans ton navigateur.",
-  "media.look_up_lyrics_online": "Chercher les paroles en ligne"
+  "media.look_up_lyrics_online": "Chercher les paroles en ligne",
+  "media.system_now_playing_helper": "Lire la lecture en cours de toutes les applis",
+  "media.system_now_playing_helper_help": "Affiche ce que joue n'importe quelle appli, navigateurs et Podcasts compris, grâce à un petit assistant lancé dans le Perl fourni avec macOS. Il passe par une interface privée d'Apple qu'une mise à jour de macOS peut casser. DashHub se rabat alors sur nowplaying-cli s'il est installé, ou sur Musique et Spotify."
 }

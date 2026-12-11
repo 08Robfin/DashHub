@@ -261,6 +261,8 @@ class Media(Plugin):
     ]
     settings = [
         field("prefer", "media.preferred_app", default="Music", kind="select", choices=[["Music", "Apple Music"], ["Spotify", "Spotify"]], help="media.if_several_apps_are_playing_sound") if sys.platform == "darwin" else field("prefer", "media.preferred_app", default="Spotify", help="media.if_several_apps_are_playing_sound"),
+        *([field("mediaremote", "media.system_now_playing_helper", kind="bool", default=False,
+                 help="media.system_now_playing_helper_help")] if sys.platform == "darwin" else []),
         field("ambient", "media.tint_the_whole_interface_to_match", kind="bool", default=False, quick=True),
         field(
             "offset",
@@ -313,6 +315,8 @@ class Media(Plugin):
     def backend(self):
         if self._backend is None:
             self._backend = make_backend(self.http)
+            if hasattr(self._backend, "options"):
+                self._backend.options = lambda: self.config
         return self._backend
 
     @property
