@@ -177,6 +177,7 @@
   "editor.show_the_settings_panel": "Afficher le panneau de réglages",
   "editor.hide_the_settings_panel": "Masquer le panneau de réglages",
   "editor.nothing_matches_query": "Rien ne correspond à « {query} ».",
+  "editor.type_to_search": "Tapez au moins {n} caractères pour chercher.",
   "editor.n_widgets": "{n} widgets",
   "editor.n_widget": "{n} widget",
   "editor.n_ready_made_items": "{n} éléments préfaits",

@@ -177,6 +177,7 @@
   "editor.show_the_settings_panel": "Tampilkan panel pengaturan",
   "editor.hide_the_settings_panel": "Sembunyikan panel pengaturan",
   "editor.nothing_matches_query": "Tidak ada yang cocok dengan \"{query}\".",
+  "editor.type_to_search": "Ketik minimal {n} karakter untuk mencari.",
   "editor.n_widgets": "{n} widget",
   "editor.n_widget": "{n} widget",
   "editor.n_ready_made_items": "{n} item siap pakai",

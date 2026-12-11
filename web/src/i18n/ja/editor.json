@@ -177,6 +177,7 @@
   "editor.show_the_settings_panel": "設定パネルを表示",
   "editor.hide_the_settings_panel": "設定パネルを隠す",
   "editor.nothing_matches_query": "「{query}」に一致するものはありません。",
+  "editor.type_to_search": "検索するには{n}文字以上入力してください。",
   "editor.n_widgets": "{n} 個のウィジェット",
   "editor.n_widget": "{n} 個のウィジェット",
   "editor.n_ready_made_items": "{n} 個の既成アイテム",

@@ -177,6 +177,7 @@
   "editor.show_the_settings_panel": "显示设置面板",
   "editor.hide_the_settings_panel": "隐藏设置面板",
   "editor.nothing_matches_query": "没有与“{query}”匹配的结果。",
+  "editor.type_to_search": "请至少输入 {n} 个字符再搜索。",
   "editor.n_widgets": "{n} 个小组件",
   "editor.n_widget": "{n} 个小组件",
   "editor.n_ready_made_items": "{n} 个现成项目",

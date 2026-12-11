@@ -177,6 +177,7 @@
   "editor.show_the_settings_panel": "Показати панель налаштувань",
   "editor.hide_the_settings_panel": "Сховати панель налаштувань",
   "editor.nothing_matches_query": "Нічого не знайдено за запитом «{query}».",
+  "editor.type_to_search": "Введіть щонайменше {n} симв. для пошуку.",
   "editor.n_widgets": "Віджетів: {n}",
   "editor.n_widget": "Віджетів: {n}",
   "editor.n_ready_made_items": "Готових елементів: {n}",

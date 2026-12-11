@@ -177,6 +177,7 @@
   "editor.show_the_settings_panel": "Einstellungsbereich einblenden",
   "editor.hide_the_settings_panel": "Einstellungsbereich ausblenden",
   "editor.nothing_matches_query": "Keine Treffer für „{query}“.",
+  "editor.type_to_search": "Gib mindestens {n} Zeichen ein, um zu suchen.",
   "editor.n_widgets": "{n} Widgets",
   "editor.n_widget": "{n} Widget",
   "editor.n_ready_made_items": "{n} fertige Elemente",
