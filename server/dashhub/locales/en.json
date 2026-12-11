@@ -311,5 +311,14 @@
   "core.pick_a_device": "Pick a device.",
   "core.outputs": "Outputs",
   "core.microphones": "Microphones",
-  "core.sound_output": "Sound output"
+  "core.sound_output": "Sound output",
+  "core.tray_open": "Open DashHub",
+  "core.tray_recast": "Show on the Cast device",
+  "core.tray_uncast": "Remove from the Cast device",
+  "core.tray_restart": "Restart the server",
+  "core.tray_log": "Open the log",
+  "core.tray_update_install": "Restart to update",
+  "core.tray_update_check": "Check for updates",
+  "core.tray_update_force": "Force update",
+  "core.tray_quit": "Quit"
 }

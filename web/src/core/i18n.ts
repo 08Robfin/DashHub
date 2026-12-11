@@ -29,5 +29,6 @@ export function t(key: string, values?: Record<string, unknown>): string {
 }
 
 export function locale() {
-  return { fr: "fr-FR", en: "en-US" }[lang.value] ?? lang.value;
+  const regions: Record<string, string> = { fr: "fr-FR", en: "en-US", pt: "pt-BR", zh: "zh-CN", de: "de-DE", es: "es-ES", ja: "ja-JP", ko: "ko-KR" };
+  return regions[lang.value] ?? lang.value;
 }

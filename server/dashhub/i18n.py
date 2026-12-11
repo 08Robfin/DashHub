@@ -6,8 +6,14 @@ from pathlib import Path
 from .paths import PLUGINS, read_json
 
 SOURCE = "en"
-LANGUAGES = {"en": "English", "fr": "Français"}
+# The most used languages for apps, after English. A language is offered only when its core catalog exists.
+ALL_LANGUAGES = {
+    "en": "English", "fr": "Français", "de": "Deutsch", "es": "Español", "it": "Italiano", "pt": "Português (Brasil)",
+    "nl": "Nederlands", "pl": "Polski", "ru": "Русский", "uk": "Українська", "tr": "Türkçe", "ja": "日本語",
+    "zh": "中文 (简体)", "ko": "한국어", "id": "Bahasa Indonesia",
+}
 CORE = Path(__file__).resolve().parent / "locales"
+LANGUAGES = {code: label for code, label in ALL_LANGUAGES.items() if code == "en" or (CORE / f"{code}.json").exists()}
 SHARED = PLUGINS / "_shared" / "locales"
 
 _lang = SOURCE

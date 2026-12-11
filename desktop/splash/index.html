@@ -232,11 +232,14 @@
     </section>
   </main>
   <script>
-    const fr = (navigator.language || "").toLowerCase().startsWith("fr");
-    const text = fr
-      ? { starting: "Démarrage…", title: "Le serveur n'a pas pu démarrer", body: "DashHub a essayé de le lancer trois fois. Le journal indique peut-être pourquoi :", retry: "Réessayer" }
-      : { starting: "Starting…", title: "The server couldn't start", body: "DashHub tried to start it three times. The log may say why:", retry: "Retry" };
-    document.documentElement.lang = fr ? "fr" : "en";
+    // One entry per language DashHub speaks (server/dashhub/i18n.py); the system language picks it, English otherwise.
+    const TEXT = {
+      en: { starting: "Starting…", title: "The server couldn't start", body: "DashHub tried to start it three times. The log may say why:", retry: "Retry" },
+      fr: { starting: "Démarrage…", title: "Le serveur n'a pas pu démarrer", body: "DashHub a essayé de le lancer trois fois. Le journal indique peut-être pourquoi :", retry: "Réessayer" },
+    };
+    const code = (navigator.language || "en").toLowerCase().split("-")[0];
+    const text = TEXT[code] || TEXT.en;
+    document.documentElement.lang = TEXT[code] ? code : "en";
     const query = new URLSearchParams(location.search);
     const $ = (id) => document.getElementById(id);
     $("starting").textContent = text.starting;
