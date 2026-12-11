@@ -236,6 +236,7 @@
     const TEXT = {
       en: { starting: "Starting…", title: "The server couldn't start", body: "DashHub tried to start it three times. The log may say why:", retry: "Retry" },
       fr: { starting: "Démarrage…", title: "Le serveur n'a pas pu démarrer", body: "DashHub a essayé de le lancer trois fois. Le journal indique peut-être pourquoi :", retry: "Réessayer" },
+      zh: { starting: "正在启动…", title: "服务器无法启动", body: "DashHub 已尝试启动三次。日志中可能有原因：", retry: "重试" },
     };
     const code = (navigator.language || "en").toLowerCase().split("-")[0];
     const text = TEXT[code] || TEXT.en;
