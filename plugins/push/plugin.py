@@ -5,6 +5,8 @@ screens without writing an extension:
 
     curl -X POST http://127.0.0.1:<port>/api/push/temperature -d 21.5
     curl -X POST http://127.0.0.1:<port>/api/push/build -H "Content-Type: application/json" -d '{"value":"passed","sub":"main"}'
+    curl -X POST http://127.0.0.1:<port>/api/push/visitors -H "Content-Type: application/json" -d '{"add":1}'
+    curl -X POST http://127.0.0.1:<port>/api/push -H "Content-Type: application/json" -d '{"cpu":41,"ram":63}'
     curl -X POST http://127.0.0.1:<port>/api/notify -H "Content-Type: application/json" -d '{"title":"Deploy","text":"Live"}'
 
 The routes live in server/dashhub/routes/push.py; this plugin keeps the values, publishes them under `push.<key>`
@@ -22,13 +24,15 @@ KEY = re.compile(r"[A-Za-z0-9_-]{1,64}")
 MAX_KEYS = 200
 MAX_TEXT = 500
 MAX_ITEMS = 50
+MAX_BATCH = 50
+SERIES = 48
 LEVELS = {"ok", "warn", "error", "info"}
 AUTO_LEVEL = {
     "ok": "ok", "passed": "ok", "pass": "ok", "success": "ok", "succeeded": "ok", "up": "ok", "online": "ok", "done": "ok", "on": "ok",
     "warn": "warn", "warning": "warn", "running": "info", "pending": "info", "queued": "info", "in_progress": "info",
     "error": "error", "failed": "error", "failure": "error", "fail": "error", "down": "error", "offline": "error", "crashed": "error",
 }
-FIELDS = ("value", "title", "sub", "unit", "icon", "color", "level", "progress", "items", "ttl")
+FIELDS = ("value", "title", "sub", "unit", "icon", "level", "progress", "items", "ttl")
 
 
 def _text(value, limit=MAX_TEXT):
@@ -109,6 +113,9 @@ class Push(Plugin):
     settings = [
         field("lan", "push.allow_other_machines", kind="bool", default=False, help="push.allow_other_machines_help"),
         field("key", "push.webhook_key", default="", when="lan", help="push.webhook_key_help"),
+        field("read_key", "push.read_key", default="", when="lan", help="push.read_key_help"),
+        field("sequences", "push.runnable_sequences", kind="remote", url="/api/admin/sequences", multi=True, default=[],
+              help="push.runnable_sequences_help"),
         field("notify_sound", "push.notifications_chime", kind="bool", default=True, help="push.notifications_chime_help", advanced=True),
     ]
 
@@ -117,7 +124,7 @@ class Push(Plugin):
             field("key", "push.key", kind="remote", url="/p/push/keys", custom=True, help="push.key_help"),
             field("caption", "push.caption", help="push.caption_help"),
             field("style", "push.style", kind="select", default="value", choices=[
-                ["value", "push.style_value"], ["gauge", "push.style_gauge"], ["list", "push.style_list"]]),
+                ["value", "push.style_value"], ["gauge", "push.style_gauge"], ["chart", "push.style_chart"], ["list", "push.style_list"]]),
             field("stale", "push.show_age", kind="bool", default=True),
         ]),
         dict(type="push.html", label="push.custom_html", icon="window", w=4, h=4, fields=[
@@ -133,7 +140,7 @@ class Push(Plugin):
     presets = [
         preset("push.pushed_value", "send", "push.value", w=4, h=2),
         preset("push.custom_html", "window", "push.html", w=4, h=4, html=(
-            "<div style=\"display:grid;place-items:center;height:100%;font:600 28px system-ui;color:#ddd\">\n"
+            "<div style=\"display:grid;place-items:center;height:100%;font:500 26px system-ui;color:var(--text)\">\n"
             "  <span id=\"t\">Hello</span>\n</div>\n<script>\n"
             "  dashhub.on(s => document.getElementById('t').textContent = s['clock.time'] ?? 'Hello');\n</script>"),
             paths=["clock.time"]),
@@ -154,11 +161,18 @@ class Push(Plugin):
         self._publish()
 
     def _ensure_key(self):
-        """A webhook key is made once and kept in the plugin's settings, where the owner can read or replace it."""
-        if len(str(self.config.get("key") or "")) >= 16:
-            return
-        self.config["key"] = secrets.token_urlsafe(24)
-        write_json(DATA / "plugins" / f"{self.id}.json", self.config)
+        """The two keys are made once and kept in the plugin's settings, where the owner can read or replace them.
+        A key shorter than 16 characters is replaced: it would be too easy to guess."""
+        changed = False
+        for name in ("key", "read_key"):
+            if len(str(self.config.get(name) or "")) < 16:
+                self.config[name] = secrets.token_urlsafe(24)
+                changed = True
+        if self.config["key"] == self.config["read_key"]:
+            self.config["read_key"] = secrets.token_urlsafe(24)
+            changed = True
+        if changed:
+            write_json(DATA / "plugins" / f"{self.id}.json", self.config)
 
     async def poll(self):
         now = time.time()
@@ -184,25 +198,73 @@ class Push(Plugin):
     def webhook_key(self):
         return self.config.get("key") or ""
 
+    def read_key(self):
+        return self.config.get("read_key") or ""
+
+    def runnable(self, sequence):
+        """The id of a sequence the owner lets other machines run, found by id or name, or None."""
+        allowed = set(self.config.get("sequences") or [])
+        for seq in self.host.deck.get("sequences", []) or []:
+            if seq.get("id") in allowed and sequence in (seq.get("id"), seq.get("name")):
+                return seq["id"]
+        return None
+
     def accepts_lan(self):
         return bool(self.config.get("lan")) and bool(self.webhook_key())
 
-    async def put(self, key, body, ttl=None):
+    def _check(self, key, adding=0):
         if not KEY.fullmatch(key or ""):
             raise ValueError(self.t("push.bad_key"))
-        if key not in self.values and len(self.values) >= MAX_KEYS:
+        if key not in self.values and len(self.values) + adding >= MAX_KEYS:
             raise ValueError(self.t("push.too_many_keys", max=MAX_KEYS))
+
+    def _entry(self, key, body, ttl=None):
+        """The stored entry for a pushed body. {"add": n} adds to the current number; numbers keep a short series."""
+        previous = self.values.get(key) or {}
+        add = body.get("add") if isinstance(body, dict) else None
+        if add is not None:
+            step = _number(add) if not isinstance(add, (int, float)) or isinstance(add, bool) else add
+            if step is None:
+                raise ValueError(self.t("push.bad_number"))
+            base = previous.get("value")
+            base = base if isinstance(base, (int, float)) and not isinstance(base, bool) else 0
+            total = base + step
+            body = {**{k: v for k, v in body.items() if k != "add"}, "value": round(total, 6) if isinstance(total, float) else total}
         entry = normalize(body)
         ttl = _number(ttl) if ttl is not None else entry.get("ttl")
         entry.pop("ttl", None)
+        value = entry.get("value")
+        history = not (isinstance(body, dict) and body.get("history") is False)
+        if history and isinstance(value, (int, float)) and not isinstance(value, bool):
+            entry["series"] = ([v for v in previous.get("series") or [] if isinstance(v, (int, float))] + [value])[-SERIES:]
         now = time.time()
         entry["at"] = now
         if ttl and ttl > 0:
             entry["expires"] = now + min(float(ttl), 365 * 86400)
+        return entry
+
+    async def put(self, key, body, ttl=None):
+        self._check(key)
+        entry = self._entry(key, body, ttl)
         self.values[key] = entry
         await self._save()
         self._publish()
         return {k: v for k, v in entry.items() if k != "expires"}
+
+    async def put_many(self, bodies, ttl=None):
+        """Several values in one request, as {key: body}. Nothing is kept if one key or body is refused."""
+        if not isinstance(bodies, dict) or not bodies:
+            raise ValueError(self.t("push.bad_batch"))
+        if len(bodies) > MAX_BATCH:
+            raise ValueError(self.t("push.batch_too_big", max=MAX_BATCH))
+        new = [k for k in bodies if k not in self.values]
+        for key in bodies:
+            self._check(str(key), adding=len(new) - 1 if key in new else 0)
+        entries = {key: self._entry(key, body, ttl) for key, body in bodies.items()}
+        self.values.update(entries)
+        await self._save()
+        self._publish()
+        return {key: {k: v for k, v in e.items() if k != "expires"} for key, e in entries.items()}
 
     async def remove(self, key):
         if self.values.pop(key, None) is None:

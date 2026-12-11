@@ -38,7 +38,9 @@ assert n(True) == {"value": True}
 class FakeHost:
     def __init__(self):
         self.state, self.notes, self.published = {}, [], []
-        self.plugins, self.deck = {}, {"pages": [{"id": "home"}, {"id": "music"}]}
+        self.plugins, self.ran = {}, []
+        self.deck = {"pages": [{"id": "home"}, {"id": "music"}],
+                     "sequences": [{"id": "s1", "name": "Lights off"}, {"id": "s2", "name": "Shutdown"}]}
         self.data = Path(os.environ["DASHHUB_DATA"])
 
     def set_state(self, key, value):
@@ -49,6 +51,10 @@ class FakeHost:
 
     def enabled(self, plugin):
         return True
+
+    async def run(self, actions):
+        self.ran.append(actions)
+        return {"client": [], "errors": []}
 
     def publish(self, event, data, ips=None):
         self.published.append((event, data))
@@ -70,7 +76,7 @@ class Store:
 
 def make_plugin(host):
     plugin = push.Push(host, HERE)
-    plugin.config = {"lan": False, "key": "", "notify_sound": True}
+    plugin.config = {"lan": False, "key": "", "read_key": "", "sequences": [], "notify_sound": True}
     plugin._storage = Store()
     type(plugin).storage = property(lambda self: self._storage)
     plugin.publish = lambda state, part=None: host.set_state("push", state)
@@ -108,6 +114,46 @@ async def plugin_flow():
     again._storage = plugin._storage
     await again.start()
     assert "kept" in host.state["push"]
+    # Two different keys, both long enough.
+    assert len(again.read_key()) >= 16 and again.read_key() != again.webhook_key()
+    # Counters and series.
+    await again.put("visits", {"add": 1})
+    await again.put("visits", {"add": 2.5})
+    assert host.state["push"]["visits"]["value"] == 3.5 and host.state["push"]["visits"]["series"] == [1, 3.5]
+    for bad in ({"add": "x"}, {"add": "nan"}, {"add": [1]}):
+        try:
+            await again.put("visits", bad)
+            raise AssertionError("accepted a bad add")
+        except ValueError:
+            pass
+    await again.put("visits", {"value": 9, "history": False})
+    assert "series" not in host.state["push"]["visits"]
+    for i in range(push.SERIES + 5):
+        await again.put("cpu", str(i))
+    assert host.state["push"]["cpu"]["series"] == list(range(5, push.SERIES + 5))
+    await again.put("cpu", "idle")
+    assert "series" not in host.state["push"]["cpu"], "text ends the series"
+    # Batch: all or nothing.
+    out = await again.put_many({"a": 1, "b": {"value": "failed"}})
+    assert out["b"]["level"] == "error" and host.state["push"]["a"]["value"] == 1
+    for bad in ({}, [], {"ok": 1, "bad.key": 2}, {f"k{i}": i for i in range(push.MAX_BATCH + 1)}):
+        try:
+            await again.put_many(bad)
+            raise AssertionError(f"accepted batch {bad!r}"[:80])
+        except ValueError:
+            pass
+    assert "ok" not in host.state["push"], "a refused batch keeps nothing"
+    again.values = {f"k{i}": {"value": i, "at": 0} for i in range(push.MAX_KEYS - 1)}
+    try:
+        await again.put_many({"new1": 1, "new2": 2})
+        raise AssertionError("went over MAX_KEYS")
+    except ValueError:
+        pass
+    await again.put_many({"new1": 1, "k0": 5})
+    # Sequences: only the listed ones, by id or name.
+    assert again.runnable("s1") is None
+    again.config["sequences"] = ["s1"]
+    assert again.runnable("s1") == "s1" and again.runnable("Lights off") == "s1" and again.runnable("Shutdown") is None
 
 
 asyncio.run(plugin_flow())
@@ -149,6 +195,38 @@ async def middleware_flow():
     assert await status("POST", "8.8.8.8", "/api/push/x", bearer) == 403, "never from the internet"
     assert await status("POST", "127.0.0.1", "/api/push/x", host_header="127.0.0.1:4000") == "admin", "the PC needs no key"
     assert await status("POST", "192.168.1.31", "/api/goto/music") == "control", "a screen with control may push too"
+    # The read key reads and nothing more.
+    reader = {"Authorization": f"Bearer {plugin.read_key()}"}
+    assert await status("GET", "192.168.1.50", "/api/push", reader) == "webhook"
+    assert await status("GET", "192.168.1.50", "/api/push/temp", reader) == "webhook"
+    for method, path in (("POST", "/api/push/x"), ("POST", "/api/push"), ("DELETE", "/api/push/x"), ("POST", "/api/notify"),
+                         ("POST", "/api/goto/1"), ("POST", "/api/run/s1"), ("GET", "/api/admin/deck")):
+        assert await status(method, "192.168.1.51", path, reader) == 403, (method, path)
+    assert await status("POST", "192.168.1.50", "/api/run/s1", bearer) == "webhook"
+    # Wrong keys lock the address out, even with the right key afterwards; other addresses are not affected.
+    base.LIMITS.__init__()
+    for _ in range(base.WebhookLimits.FAILS):
+        assert await status("POST", "192.168.1.60", "/api/push/x", {"Authorization": "Bearer guess"}) == 403
+    try:
+        await status("POST", "192.168.1.60", "/api/push/x", bearer)
+        raise AssertionError("not locked out")
+    except web.HTTPTooManyRequests:
+        pass
+    assert await status("POST", "192.168.1.61", "/api/push/x", bearer) == "webhook"
+    # A sender with a key gets a burst budget.
+    base.LIMITS.__init__()
+    for _ in range(base.WebhookLimits.BURST):
+        assert await status("POST", "192.168.1.62", "/api/push/x", bearer) == "webhook"
+    try:
+        await status("POST", "192.168.1.62", "/api/push/x", bearer)
+        raise AssertionError("no burst limit")
+    except web.HTTPTooManyRequests:
+        pass
+    limits = base.WebhookLimits()
+    for i in range(limits.FAILS):
+        limits.failed("ip", now=100.0 + i)
+    assert limits.blocked("ip", now=150.0) and not limits.blocked("ip", now=100.0 + limits.LOCKOUT + 10)
+    base.LIMITS.__init__()
 
 
 asyncio.run(middleware_flow())
@@ -181,6 +259,28 @@ async def routes_flow():
         assert (await r.json())["page"] == "music" and host.published[-1] == ("client", [{"do": "flow.page", "page": "music"}])
         assert (await client.post("/api/goto/next")).status == 200
         assert (await client.post("/api/goto/nowhere")).status == 404
+        r = await client.post("/api/push", json={"cpu": 41, "ram": {"value": 63, "unit": "%"}})
+        assert r.status == 200 and (await r.json())["values"]["ram"]["unit"] == "%"
+        assert (await client.post("/api/push", json=["x"])).status == 400
+        r = await client.post("/api/push/count", json={"add": 2})
+        assert (await r.json())["value"] == 2
+        # The PC runs any sequence; another sender only the listed ones, and an unknown name looks the same as a refused one.
+        @web.middleware
+        async def as_role(req, handler):
+            req["role"] = req.headers.get("X-Test-Role", "admin")
+            return await handler(req)
+        app2 = web.Application(middlewares=[as_role])
+        app2["host"] = host
+        app2.add_routes(push_routes.routes)
+        async with TestClient(TestServer(app2)) as c2:
+            r = await c2.post("/api/run/Shutdown")
+            assert r.status == 200 and host.ran[-1] == [{"do": "flow.call", "sequence": "s2"}]
+            plugin.config["sequences"] = ["s1"]
+            ran = len(host.ran)
+            assert (await c2.post("/api/run/Shutdown", headers={"X-Test-Role": "webhook"})).status == 404
+            assert (await c2.post("/api/run/nothing", headers={"X-Test-Role": "webhook"})).status == 404
+            assert len(host.ran) == ran
+            assert (await c2.post("/api/run/s1", headers={"X-Test-Role": "webhook"})).status == 200
         host.enabled = lambda plugin: False
         assert (await client.post("/api/push/x", data="1")).status == 503
 

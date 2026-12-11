@@ -90,25 +90,93 @@ TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
 
 
 def _webhook_path(path):
-    return path in ("/api/push", "/api/notify") or path.startswith(("/api/push/", "/api/goto/"))
+    return path in ("/api/push", "/api/notify") or path.startswith(("/api/push/", "/api/goto/", "/api/run/"))
+
+
+class WebhookLimits:
+    """Per-address limits for webhook senders on the network. Ten wrong keys in a minute shut the address out for five
+    minutes, right key or not, so a key can't be guessed. A sender with a key gets 60 requests per 10 seconds."""
+
+    FAILS, FAIL_WINDOW, LOCKOUT = 10, 60.0, 300.0
+    BURST, BURST_WINDOW = 60, 10.0
+
+    def __init__(self):
+        self.fails, self.locked, self.hits = {}, {}, {}
+
+    def _trim(self, table, ip, window, now):
+        times = [t for t in table.get(ip, ()) if now - t < window]
+        if times:
+            table[ip] = times
+        else:
+            table.pop(ip, None)
+        return times
+
+    def blocked(self, ip, now=None):
+        now = time.monotonic() if now is None else now
+        until = self.locked.get(ip)
+        if until and until > now:
+            return True
+        self.locked.pop(ip, None)
+        return False
+
+    def failed(self, ip, now=None):
+        now = time.monotonic() if now is None else now
+        times = self._trim(self.fails, ip, self.FAIL_WINDOW, now) + [now]
+        self.fails[ip] = times
+        if len(times) >= self.FAILS:
+            self.locked[ip] = now + self.LOCKOUT
+            self.fails.pop(ip, None)
+        if len(self.fails) > 1024:
+            self.fails.pop(next(iter(self.fails)))
+
+    def allow(self, ip, now=None):
+        now = time.monotonic() if now is None else now
+        times = self._trim(self.hits, ip, self.BURST_WINDOW, now)
+        if len(times) >= self.BURST:
+            return False
+        self.hits[ip] = times + [now]
+        if len(self.hits) > 1024:
+            self.hits.pop(next(iter(self.hits)))
+        return True
+
+
+LIMITS = WebhookLimits()
+READ_PATH = re.compile(r"/api/push(/[A-Za-z0-9_-]{1,64})?")
 
 
 def webhook(req):
-    """True for a request from another machine that carries the Pushed values extension's webhook key.
-    The key opens the webhook endpoints only, and only while the owner accepts webhooks from other machines."""
+    """The access a request from another machine gets with a key of the Pushed values extension: "write" with the
+    webhook key, "read" with the read key on the GET endpoints, otherwise None. Keys work only from the local network
+    or Tailscale, only while the owner accepts webhooks from other machines, and only on the webhook endpoints."""
     if not _webhook_path(req.path):
-        return False
+        return None
     try:
         address = ipaddress.ip_address(req.remote or "")
     except ValueError:
-        return False
+        return None
     if not (_private(req.remote) or address in TAILSCALE):
-        return False
+        return None
     plugin = req.app["host"].plugins.get("push") if "host" in req.app else None
     if not plugin or not getattr(plugin, "accepts_lan", lambda: False)():
-        return False
+        return None
     given = req.headers.get("Authorization", "").removeprefix("Bearer ").strip() or req.query.get("token", "")
-    return bool(given) and hmac.compare_digest(given.encode(), plugin.webhook_key().encode())
+    if not given:
+        return None
+    if LIMITS.blocked(req.remote):
+        raise web.HTTPTooManyRequests(text="Too many wrong keys from this address. Try again in five minutes.\n",
+                                      headers={"Retry-After": str(int(LIMITS.LOCKOUT))})
+    given = given.encode()
+    write = hmac.compare_digest(given, plugin.webhook_key().encode())
+    read_key = getattr(plugin, "read_key", lambda: "")().encode()
+    read = bool(read_key) and hmac.compare_digest(given, read_key)
+    if not (write or read):
+        LIMITS.failed(req.remote)
+        return None
+    if not LIMITS.allow(req.remote):
+        raise web.HTTPTooManyRequests(text="Slow down: 60 requests per 10 seconds at most.\n", headers={"Retry-After": "10"})
+    if write:
+        return "write"
+    return "read" if req.method in ("GET", "HEAD") and READ_PATH.fullmatch(req.path) else None
 
 
 def guard(settings):
@@ -117,9 +185,10 @@ def guard(settings):
     @web.middleware
     async def middleware(req, handler):
         role = access(settings, req.remote)
-        if role != "admin" and _webhook_path(req.path) and webhook(req):
+        if role != "admin" and _webhook_path(req.path) and (level := webhook(req)):
             # A webhook sender is a program, not a screen: no Host or Origin of ours to check, the key is the proof.
             req["role"] = req["see"] = "webhook"
+            req["webhook"] = level
             req["commands"] = False
             return await handler(req)
         # Speakers on the network fetch the built-in sounds without being allowed as screens.
