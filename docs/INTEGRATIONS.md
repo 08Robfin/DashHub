@@ -9,7 +9,7 @@ What the pages can show, and how to connect each app or device. Discord has [its
 - **Discord:** see who's in your voice channel and who's talking, mute, deafen or leave, and read a text channel.
 - **Now playing:** cover art, controls and lyrics synced word by word when they're available. Works with Spotify and your browser. Once the Spotify extension is signed in, the same player gets like, shuffle and repeat buttons while Spotify is playing.
 - **Mixing:** SteelSeries Sonar channel volumes and mutes, Windows volume and Discord output, as faders or buttons.
-- **Your PC:** open and close apps, lock, sleep, turn the screen off, run commands, and watch CPU, RAM, GPU, disk and network load. It also shows the graphics card's temperature and fan speed (NVIDIA on Windows and Linux, AMD on Linux) and the CPU temperature on Linux. Windows doesn't give the CPU temperature to apps without a driver, so DashHub doesn't show one there.
+- **Your PC:** open and close apps, lock, sleep, turn the screen off, run commands, and watch CPU, RAM, GPU, disk and network load. It also shows the graphics card's temperature and fan speed (NVIDIA on Windows and Linux, AMD on Linux) and the CPU temperature on Linux and macOS. Windows doesn't give the CPU temperature to apps without a driver, so DashHub doesn't show one there.
 - **Notifications:** Windows or Linux desktop notifications, with a short banner and a list you can filter by app.
 - **Batteries:** Bluetooth devices, Logitech G HUB, Xbox controllers and PS5 controllers.
 - **Weather:** current conditions and an hourly forecast.
@@ -18,6 +18,12 @@ What the pages can show, and how to connect each app or device. Discord has [its
 - **Twitch and YouTube:** viewers, followers or subscribers, the Twitch chat on screen, stream markers, clips, polls, raids, ads, chat messages and chat modes.
 - **Spotify:** like the current song, start a playlist, shuffle, repeat, volume, move playback to another device, and a player that follows your account even when the music plays on a phone or a speaker.
 - **Lights and home:** Home Assistant devices of any kind with their own controls, a view of the whole home with its rooms and what needs a look, cards for lights, blinds, sensors, scenes, a TV remote, the alarm and power use, thermostats, cameras, speakers, to-do lists and banners sent by your automations. Google Home gets the same cards, with Google speakers and Nest thermostats. Philips Hue and Elgato lights too.
+- **Calendar and reminders:** your agenda from Google Calendar, Outlook or iCloud, a "next up" key with a countdown, a month view, and local reminders that stay on screen until you tap them.
+- **Work:** GitHub pull requests with their CI and reviews, Slack mentions and direct messages, Trello cards by due date, and unread counts for up to three mail accounts.
+- **Games and films:** the Steam library with one-tap launch and friends in game, and what plays on a Jellyfin server.
+- **3D printers:** progress, time left and temperatures from Klipper, OctoPrint and Bambu Lab printers, with a banner when a print ends.
+- **Websites:** whether your sites answer, how fast, and when their certificate expires.
+- **Your own values:** anything a script, Home Assistant or a CI job sends to DashHub, see [Pushed values and webhooks](WEBHOOKS.md).
 
 ## Connect an extension
 
@@ -171,6 +177,115 @@ The **Clipboard** extension copies text (variables included), an image or files 
 ## Web pages on a tile
 
 The **Web page** widget shows a site inside a tile, with a zoom and an optional reload every few minutes. Some sites refuse to be shown inside another page and stay blank.
+
+## Calendar
+
+Shows your agenda from Google Calendar, Outlook or iCloud. It reads the calendar's private ICS address, so there is no sign-in and the access is read-only.
+
+1. Get the address. Google Calendar: Settings, pick the calendar, Integrate calendar, Secret address in iCal format. Outlook: Settings, Calendar, Shared calendars, Publish a calendar, ICS link. iCloud: share the calendar as a Public Calendar and copy its link (`webcal://` works).
+2. In **Editor → Extensions → Calendar**, turn it on and add one line per calendar: the address, or `Name | address`. A `.ics` file on the PC works too.
+3. Add the Agenda, Next up or Month widget from the library.
+
+What leaves the PC: DashHub downloads each address from its calendar service every 15 minutes (you can change this). The addresses stay on the PC and never reach the screens. Treat them like passwords; you can reset them in the calendar's settings. A banner shows 10 minutes before an event (set 0 to turn it off). `calendar.now`, `calendar.minutes_to_next` and `calendar.today_count` can drive buttons and automations.
+
+## Reminders
+
+Local reminders and alarms. Nothing leaves the PC.
+
+Add one from the Reminders widget (+, then a quick time), with an **Add a reminder** button or automation step (in N minutes, or at a time such as 18:30, repeating daily, on weekdays, weekly or monthly), or list daily ones as `08:30 Take my pills` under **Extensions → Reminders**. When a reminder is due, a banner stays on the screens until you tap it, which marks the reminder done. In the widget, tap a reminder to mark it done and hold it to snooze it. `reminders.due_count` counts the reminders waiting.
+
+## GitHub
+
+Shows your open pull requests with their review state and CI, the pull requests waiting for your review and the number of unread notifications. Read-only.
+
+1. Turn on **GitHub** in **Editor → Extensions**.
+2. Sign in one of two ways:
+   - **GitHub CLI** (simplest): install it from https://cli.github.com and run `gh auth login` once. Leave the token field empty. DashHub reads the CLI's token with `gh auth token` when it starts and after you save the settings.
+   - **Personal access token**: at https://github.com/settings/personal-access-tokens make a fine-grained token with read-only access to Pull requests, Commit statuses and Metadata, and paste it. Fine-grained tokens can't read notifications. For the unread count, use the CLI or a classic token with the `repo` and `notifications` scopes.
+3. Add the **GitHub pull requests** widget. At one button it shows the counts and opens the full list. A tap on a pull request opens it in the PC's browser.
+4. Optional: list public repositories under **Star counts** for the **GitHub stars** widget (8 at most).
+
+What leaves the PC: every 3 minutes (60 s at least, under Advanced), DashHub asks `api.github.com` for your open pull requests, the review requests and the unread notifications. The token goes in the Authorization header only. Star counts are read every 20 minutes. For GitHub Enterprise, set the API address to `https://your-server/api/v3`. The token is only sent there, over https. Banners for a failing CI or a new review request can be turned off. Screens that can only view get no links.
+
+## Slack
+
+Shows your unread Slack mentions and direct messages, read-only, through a Slack app you create in your own workspace (free, about 3 minutes).
+
+1. Open https://api.slack.com/apps → **Create New App** → **From a manifest**, pick your workspace, choose **JSON** and paste the manifest shown under **User OAuth Token** in **Extensions → Slack** (the YAML version is at `/p/slack/manifest`). It asks only for read scopes: `search:read`, `users:read`, `channels:read`, `groups:read`, `im:read`, `mpim:read` and the four `*:history` scopes.
+2. **Install to Workspace** → **Allow**, then copy the **User OAuth Token** (`xoxp-…`, not the `xoxb-` bot token) into DashHub. Some workspaces need an admin to approve the app first.
+3. Add the **Slack mentions** widget. Tapping a message opens it on the PC.
+
+What leaves the PC: every minute DashHub calls `slack.com/api` with the token in a header: two searches (`<@you>` and `to:me`), names of new senders (`users.info`) and your read positions (`conversations.info`, `conversations.replies`). The token stays on the PC. View-only screens see who wrote and where, never the text or links, and banners never include message text. The token can read every message you can see, so revoke it in Slack when you stop using it.
+
+## Trello
+
+Shows your Trello cards by due date (overdue, today, this week, later), read-only.
+
+1. At https://trello.com/power-ups/admin create a Power-Up (any name), open **API key** → **Generate a new API key**, and paste the **API key** (not the secret) into **Extensions → Trello**. Save.
+2. The extension's status line then shows a link like `https://trello.com/1/authorize?expiration=never&scope=read&response_type=token&name=DashHub&key=…`. Open it, click **Allow** and paste the token.
+3. Optionally pick boards, "only cards assigned to me" and how many days ahead, then add the **Trello cards** widget. Tapping a card opens it on the PC.
+
+What leaves the PC: every 5 minutes DashHub asks `api.trello.com` for your open boards and their lists, then each shown board's open cards. The key and the token go in a header, never in an address, and stay on the PC. View-only screens get no card links.
+
+## Websites
+
+Shows whether your websites answer, how fast, and warns you when one goes down.
+
+1. Editor → Extensions → **Websites**, turn it on.
+2. In **Sites to watch**, add one site per line: `https://example.com`, `Shop | shop.example.com`, or `Shop | shop.example.com | Add to cart` to also require a word in the page.
+3. Add the **Website status** widget (or **Websites up** for one button, or **Website alert**, which only appears while a site is down).
+
+DashHub asks each address for its page (HEAD, or GET when needed) from your PC, and reads the HTTPS certificate twice a day. A site counts as down after two failed checks in a row. Nothing else leaves the PC, and only the host name of each site is shown on the screens.
+
+## Mail
+
+Shows how many unread emails wait in up to three IMAP accounts. Counts only: DashHub never opens a message and never marks anything as read (it only sends IMAP `STATUS`).
+
+1. Editor → Extensions → **Mail**, turn it on.
+2. Pick the service (Gmail, Outlook/Hotmail, iCloud, Yahoo, Fastmail or Other), then enter your address and an **app password**: Gmail (myaccount.google.com/apppasswords, needs 2-Step Verification), iCloud (account.apple.com → App-Specific Passwords), Yahoo and Fastmail (app passwords in their security settings). Microsoft has turned off IMAP password sign-in for most Outlook.com/Hotmail accounts, and DashHub doesn't support Microsoft's sign-in, so it may not work there.
+3. Add the **Unread mail** widget or the **Unread mail button**. To open your mailbox on the PC from a button, add the core action **Open a file, folder or website** with your webmail address.
+
+DashHub connects from your PC to the mail server over TLS (port 993, or STARTTLS on 143) and checks the certificate. The password stays on the PC. Screens only get the account's display name and its counts, never the address or the server. After a refused password, DashHub stops trying until you save the settings again.
+
+## Jellyfin
+
+Shows what plays on a Jellyfin server, with play/pause/next for players that accept remote control, and posters of one user's Continue watching and Latest additions.
+
+1. In Jellyfin, open **Dashboard > API Keys** and add a key named DashHub. Anyone with this key can control the server, so treat it like a password.
+2. In **Editor > Extensions > Jellyfin**, turn it on, enter the server address (`http://192.168.1.10:8096`, `https://jellyfin.example.com`, or with a path) and the key, then save.
+3. Pick the **User** whose lists to show (or type a name).
+4. Add the **Now playing** or **Jellyfin posters** widget.
+
+What leaves the PC: requests to your Jellyfin server only, with the key in a header. Redirects are not followed. Use https for a server outside your network. Screens get posters through DashHub and never see the address or the key. View-only screens don't see who watches or on which device.
+
+## Steam
+
+Lists the Steam games installed on this PC and starts them in one tap. With a Web API key, it also shows which friends are online and what they play.
+
+1. Turn on **Steam** in **Editor > Extensions**. Steam is found on its own (set **Steam folder** under the advanced settings if it isn't).
+2. Add the **Steam library** widget, or a ready-made button for a recently played game.
+3. For friends: get a key at steamcommunity.com/dev/apikey (domain `localhost`), enter it with your SteamID64, profile link or custom name, and make your friends list public. Then add **Steam friends**.
+
+What leaves the PC: nothing for the library, which is read from Steam's files and its local cover cache. With a key, DashHub asks api.steampowered.com for your friends list, their names, status and current game, and your recently played games, about once a minute while a Steam widget is shown. Avatars come from Steam's image servers through DashHub. Missing covers are downloaded from cdn.cloudflare.steamstatic.com only if **Get missing covers from Steam** is on.
+
+## 3D printers (Klipper, OctoPrint, Bambu Lab)
+
+Shows up to three printers: state, progress, time left and finish time, layer, file name, nozzle and bed temperatures. It only reads; it never starts, pauses or stops a print.
+
+1. Turn on **3D printers** in **Editor → Extensions**.
+2. For **Printer 1** pick the type and enter a name and the printer's local IP address (add `:port` if it isn't the usual one). Printers 2 and 3 are under **Advanced options**.
+   - **Klipper**: Moonraker's address, port 7125 by default. An API key is only needed if Moonraker asks for one.
+   - **OctoPrint**: create an application key in OctoPrint → Settings → Application Keys and paste it as the key. Port 80 on OctoPi, 5000 otherwise.
+   - **Bambu Lab**: enter the serial number and the LAN access code shown in the printer's network settings.
+3. Add the **3D printer** widget (or a ready-made preset) to a page.
+
+What leaves the PC: nothing goes to the internet. DashHub asks Klipper (`/printer/objects/query`, `/server/files/metadata`) and OctoPrint (`/api/job`, `/api/printer`) over HTTP on your network every 10 seconds while a screen is on, sending the API key in `X-Api-Key`. For a Bambu printer it keeps one MQTT connection open on port 8883 (TLS, user `bblp`, the access code as password) and asks once for a full report. The printer's self-signed certificate can't be checked, so the connection stays encrypted but unverified. DashHub only opens it to an address on the local network. Screens get the printer's name and job, never its address, serial number or key.
+
+A banner shows when a print finishes or fails (switch **Tell me when a print ends** off to stop it). State for buttons and automations: `printers.printing`, `printers.any_printing`, `printers.list.0.state`, `printers.list.0.progress`…
+
+## Pushed values
+
+Scripts, Home Assistant, a CI job or any program that can send an HTTP request can put values, banners and page changes on the screens, and run the sequences you allow. [Pushed values and webhooks](WEBHOOKS.md) explains how.
 
 ## What stays on the PC
 
