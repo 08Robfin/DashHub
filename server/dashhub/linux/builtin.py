@@ -208,7 +208,7 @@ class Linux(Capture, Plugin):
         _, muted = await master_volume()
         await master_volume(None, not muted)
 
-    @action("mic_mute", "core.mute_or_unmute_the_pc_mic", icon="mic", icon_on="mic-off", short="core.mute_or_unmute_the_pc_mic", active="windows.mic_muted")
+    @action("mic_mute", "core.mute_or_unmute_the_pc_mic", icon="mic", icon_on="mic-off", short="core.pc_microphone", active="windows.mic_muted")
     async def mic_mute(self):
         _, muted = await master_volume(microphone=True)
         await master_volume(mute=not muted, microphone=True)

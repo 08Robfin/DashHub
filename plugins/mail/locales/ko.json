@@ -28,8 +28,6 @@
   "mail.notify_help": "배너에 새 메시지 수만 표시하고 보낸 사람은 표시하지 않아요. 켜져 있으면 개수를 표시하는 버튼이 없어도 DashHub가 계속 확인해요.",
   "mail.unread_mail": "읽지 않은 메일",
   "mail.mail_by_account": "계정별 메일",
-  "mail.unread_button": "읽지 않은 메일 버튼",
-  "mail.unread_button_label": "읽지 않음 {mail.unread}",
   "mail.show": "표시",
   "mail.all_accounts": "모든 계정",
   "mail.account_1": "계정 1",

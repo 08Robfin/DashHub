@@ -387,7 +387,5 @@
   "editor.no_extension_matches": "Nessuna estensione installata corrisponde. Cerca nel marketplace.",
   "editor.widget_configure_later": "Configura più tardi",
   "editor.widget_turn_on_hint": "Attiva {name} per usare questo elemento.",
-  "editor.widget_setup_required": "Configurazione necessaria",
-  "editor.page_templates": "Modelli di pagina",
-  "editor.page_template_optional": "Con queste estensioni attive: {names}"
+  "editor.widget_setup_required": "Configurazione necessaria"
 }

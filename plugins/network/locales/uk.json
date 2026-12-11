@@ -17,7 +17,6 @@
   "network.is_down": "{name} недоступний",
   "network.is_back": "{name} знову доступний",
   "network.wake_a_device": "Пробудити пристрій",
-  "network.wake": "Пробудити",
   "network.device": "Пристрій",
   "network.device_help": "Виберіть пристрій із налаштувань розширення або введіть нову назву й заповніть його MAC-адресу нижче.",
   "network.pick_a_device": "Виберіть пристрій для пробудження.",

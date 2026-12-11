@@ -117,7 +117,6 @@
   "core.gpu_graph": "График видеокарты",
   "core.uptime": "Время работы",
   "core.processes": "Процессы",
-  "core.pc_load": "Нагрузка на ПК",
   "core.metrics_shown": "Показатели",
   "core.days_d_hours_h": "{days} д {hours} ч",
   "core.hours_h_minutes_02d_min": "{hours} ч {minutes:02d} мин",
@@ -335,16 +334,5 @@
   "core.brightness_permissions": "Система отклонила изменение подсветки.",
   "core.brightness_needs_ddcutil": "Установите ddcutil для управления внешними экранами.",
   "core.brightness_ddc_unavailable": "DDC/CI недоступен. Проверьте настройки монитора и разрешения системы.",
-  "core.brightness_needs_mac_tool": "Установите утилиту brightness через Homebrew.",
-  "core.page_template_focus": "Концентрация",
-  "core.page_template_agenda": "План на день",
-  "core.page_template_code": "Разработка",
-  "core.page_template_team": "Командная почта",
-  "core.page_template_games": "Игры",
-  "core.page_template_music": "Музыка",
-  "core.page_template_cinema": "Домашний кинотеатр",
-  "core.page_template_status": "Состояние сервисов",
-  "core.page_template_maker": "3D-печать",
-  "core.page_template_home": "Умный дом",
-  "core.page_template_low_light": "Вечерние настройки"
+  "core.brightness_needs_mac_tool": "Установите утилиту brightness через Homebrew."
 }

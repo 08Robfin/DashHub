@@ -17,7 +17,6 @@
   "network.is_down": "{name} está offline",
   "network.is_back": "{name} voltou a ficar online",
   "network.wake_a_device": "Ligar um dispositivo",
-  "network.wake": "Ligar",
   "network.device": "Dispositivo",
   "network.device_help": "Escolha um dispositivo das configurações da extensão ou digite um nome novo e preencha o endereço MAC abaixo.",
   "network.pick_a_device": "Escolha um dispositivo para ligar.",

@@ -387,7 +387,5 @@
   "editor.no_extension_matches": "Geen geïnstalleerde extensie gevonden. Kijk in de winkel.",
   "editor.widget_configure_later": "Later instellen",
   "editor.widget_turn_on_hint": "Schakel {name} in om dit item te gebruiken.",
-  "editor.widget_setup_required": "Instelling vereist",
-  "editor.page_templates": "Paginasjablonen",
-  "editor.page_template_optional": "Met deze extensies ingeschakeld: {names}"
+  "editor.widget_setup_required": "Instelling vereist"
 }

@@ -53,7 +53,6 @@
   "homeassistant.service_data_help": "可选，JSON 格式，例如 {\"brightness_pct\": 40}。",
   "homeassistant.write_the_service_as": "请按 domain.service 的格式填写服务，例如 light.turn_on。",
   "homeassistant.service_data_isnt_json": "服务数据不是有效的 JSON。",
-  "homeassistant.activity": "动态",
   "homeassistant.add_an_item": "添加项目",
   "homeassistant.add_one": "添加",
   "homeassistant.add_to_a_list": "添加到待办清单",

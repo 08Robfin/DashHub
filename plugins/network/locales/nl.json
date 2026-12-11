@@ -17,7 +17,6 @@
   "network.is_down": "{name} is offline",
   "network.is_back": "{name} is weer online",
   "network.wake_a_device": "Apparaat wakker maken",
-  "network.wake": "Wakker maken",
   "network.device": "Apparaat",
   "network.device_help": "Kies een apparaat uit de instellingen van de extensie, of typ een nieuwe naam en vul hieronder het MAC-adres in.",
   "network.pick_a_device": "Kies een apparaat om wakker te maken.",

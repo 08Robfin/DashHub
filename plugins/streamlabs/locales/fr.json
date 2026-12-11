@@ -67,7 +67,7 @@
   "streamlabs.mixer": "Mixeur Streamlabs",
   "streamlabs.sources_to_show": "Sources à afficher",
   "streamlabs.sources_to_show_help": "Laisse vide pour afficher les sources audio de la scène actuelle.",
-  "streamlabs.stream_events": "Événements du direct",
+  "streamlabs.streamlabs_alerts": "Alertes Streamlabs",
   "streamlabs.stream_time": "Durée du direct",
   "streamlabs.record_time": "Durée de l'enregistrement",
   "streamlabs.dropped_frames": "Images perdues",

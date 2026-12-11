@@ -10,7 +10,7 @@ import time
 from dateutil import tz
 from dateutil.relativedelta import relativedelta
 
-from dashhub.api import Plugin, action, button, field, preset
+from dashhub.api import Plugin, action, button, field
 
 REPEATS = ("none", "daily", "weekdays", "weekly", "monthly")
 KEEP_DONE = 7 * 86400  # one-off reminders marked done stay listed this long
@@ -110,7 +110,6 @@ class Reminders(Plugin):
     ]
 
     presets = [
-        preset("reminders.reminders", "bell", "reminders.list", w=4, h=4),
         button("reminders.in_10_min", "timer", "reminders.add", minutes=10, repeat="none"),
         button("reminders.in_30_min", "timer", "reminders.add", minutes=30, repeat="none"),
     ]

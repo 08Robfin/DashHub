@@ -61,6 +61,9 @@ function deduplicate(categories: Category[]): Category[] {
   }) }));
 }
 
+// Core widgets that only show the PC's own figures sit with the computer's items, next to the item named here.
+const HOME: Record<string, [string, string]> = { rings: ["windows", "system.stats"] };
+
 function useCategories(): Category[] {
   return useMemo(() => {
     const essentials = t("editor.essentials");
@@ -81,6 +84,14 @@ function useCategories(): Category[] {
       const [name, icon] = id === "windows" ? [t("editor.computer"), "monitor"] : [head.name, head.icon];
       return { id, name, icon, items: members.flatMap((p) => itemsOf(p, name)) };
     }).filter((c) => c.items.length);
+    for (const item of core.items.filter((i) => HOME[i.key])) {
+      const [id, after] = HOME[item.key];
+      const home = rest.find((c) => c.id === id);
+      if (!home) continue;
+      const at = home.items.findIndex((i) => i.key === after);
+      home.items.splice(at < 0 ? home.items.length : at + 1, 0, { ...item, from: home.name, source: home.name });
+      core.items = core.items.filter((i) => i !== item);
+    }
     return deduplicate([core, ...rest]);
   }, [plugins.value, lang.value]);
 }

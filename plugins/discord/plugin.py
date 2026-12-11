@@ -72,7 +72,7 @@ class Discord(Plugin):
                   help="discord.pinned_channels_help"),
             field("hide_empty", "discord.hide_empty_channels", kind="bool", default=False),
         ]),
-        dict(type="discord.soundboard", may=["discord.play_sound"], label="discord.soundboard", icon="music", w=6, h=4, fields=[
+        dict(type="discord.soundboard", may=["discord.play_sound"], label="discord.discord_soundboard", icon="music", w=6, h=4, fields=[
             field("sounds", "discord.sounds_shown", kind="remote", multi=True, url="/p/discord/sounds", help="discord.sounds_shown_help"),
         ]),
     ]
@@ -266,7 +266,7 @@ class Discord(Plugin):
             raise ValueError(self.t("discord.pick_a_voice_channel_in_the"))
         await self.rpc.join(channel)
 
-    @action("play_sound", "discord.play_a_soundboard_sound", icon="music", short="discord.play_a_sound", fields=[SOUND])
+    @action("play_sound", "discord.play_a_soundboard_sound", icon="music", short="discord.discord_sound", fields=[SOUND])
     async def soundboard_play(self, sound=""):
         guild, _, sound_id = str(sound or "").rpartition(":")
         if not sound_id.isdigit():

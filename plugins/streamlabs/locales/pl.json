@@ -67,7 +67,6 @@
   "streamlabs.mixer": "Mikser Streamlabs",
   "streamlabs.sources_to_show": "Widoczne źródła",
   "streamlabs.sources_to_show_help": "Zostaw puste, aby pokazać źródła audio bieżącej sceny.",
-  "streamlabs.stream_events": "Zdarzenia streamu",
   "streamlabs.stream_time": "Czas streamu",
   "streamlabs.record_time": "Czas nagrania",
   "streamlabs.dropped_frames": "Utracone klatki",

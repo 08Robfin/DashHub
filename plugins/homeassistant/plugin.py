@@ -266,12 +266,12 @@ class HomeAssistant(Plugin):
             field("add", "homeassistant.allow_adding", kind="bool", default=True),
             field("done", "homeassistant.show_ticked_items", kind="bool", default=False),
         ]),
-        dict(type="homeassistant.activity", may=[], label="homeassistant.activity", icon="bell", w=4, h=4, fields=[]),
+        dict(type="homeassistant.activity", may=[], label="homeassistant.messages", icon="bell", w=4, h=4, fields=[]),
     ]
     presets = [
         button("homeassistant.light_action", "lightbulb", "homeassistant.light", mode="toggle"),
-        slider("homeassistant.brightness", "lightbulb", "homeassistant.brightness"),
-        slider("homeassistant.level", "sliders", "homeassistant.level"),
+        slider("homeassistant.light_brightness", "lightbulb", "homeassistant.brightness"),
+        slider("homeassistant.device_level", "sliders", "homeassistant.level"),
         button("homeassistant.scene_action", "star", "homeassistant.scene"),
         button("homeassistant.script", "play", "homeassistant.script"),
         button("homeassistant.lights_off", "lightbulb", "homeassistant.area", what="lights", mode="off"),

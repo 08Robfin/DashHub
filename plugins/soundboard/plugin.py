@@ -78,7 +78,7 @@ class Soundboard(Plugin):
         field("monitor", "soundboard.also_play_on", kind="remote", url=OUTPUTS + "pc", default="pc", help="soundboard.also_play_on_help"),
         field("folder", "soundboard.folder", default="", help="soundboard.folder_help"),
     ]
-    presets = [button("soundboard.sound", "megaphone", "soundboard.play", sound="", device="", volume=100, again="stop")]
+    presets = [button("soundboard.soundboard_sound", "megaphone", "soundboard.play", sound="", device="", volume=100, again="stop")]
 
     async def start(self):
         self.playing = {}

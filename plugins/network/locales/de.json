@@ -17,7 +17,6 @@
   "network.is_down": "{name} ist offline",
   "network.is_back": "{name} ist wieder online",
   "network.wake_a_device": "Gerät wecken",
-  "network.wake": "Wecken",
   "network.device": "Gerät",
   "network.device_help": "Wähle ein Gerät aus den Einstellungen der Erweiterung oder gib einen neuen Namen ein und trag unten seine MAC-Adresse ein.",
   "network.pick_a_device": "Wähle ein Gerät zum Wecken.",

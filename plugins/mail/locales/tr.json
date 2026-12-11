@@ -28,8 +28,6 @@
   "mail.notify_help": "Bir afiş kaç yeni mesaj geldiğini gösterir, gönderenleri asla göstermez. Bu açıkken, sayıyı gösteren bir tuş olmasa bile DashHub denetlemeye devam eder.",
   "mail.unread_mail": "Okunmamış posta",
   "mail.mail_by_account": "Hesaba göre posta",
-  "mail.unread_button": "Okunmamış posta tuşu",
-  "mail.unread_button_label": "{mail.unread} okunmamış",
   "mail.show": "Göster",
   "mail.all_accounts": "Tüm hesaplar",
   "mail.account_1": "Hesap 1",

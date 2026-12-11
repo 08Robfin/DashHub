@@ -28,8 +28,6 @@
   "mail.notify_help": "バナーには届いたメッセージの数だけが表示され、送信者は表示されません。オンの間は、件数を表示するタイルがなくても確認を続けます。",
   "mail.unread_mail": "未読メール",
   "mail.mail_by_account": "アカウント別のメール",
-  "mail.unread_button": "未読メールのボタン",
-  "mail.unread_button_label": "未読 {mail.unread} 件",
   "mail.show": "表示",
   "mail.all_accounts": "すべてのアカウント",
   "mail.account_1": "アカウント 1",

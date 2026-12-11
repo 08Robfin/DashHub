@@ -17,7 +17,6 @@
   "network.is_down": "{name} is down",
   "network.is_back": "{name} is back up",
   "network.wake_a_device": "Wake a device",
-  "network.wake": "Wake",
   "network.device": "Device",
   "network.device_help": "Pick a device from the extension settings, or type a new name and fill in its MAC address below.",
   "network.pick_a_device": "Pick a device to wake.",

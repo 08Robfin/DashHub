@@ -385,7 +385,7 @@ class Printers(Plugin):
             field(f"p{n}_secret", "printers.key", kind="secret", when=f"p{n}_type", help="printers.key_help", advanced=n > 1, setup=n == 1),
         )],
     ]
-    widgets = [dict(type="printers.status", may=[], needs=["p1_type", "p1_host"], label="printers.printer_status", icon="layers", w=4, h=4, fields=[
+    widgets = [dict(type="printers.status", may=[], needs=["p1_type", "p1_host"], label="printers.all_printers", icon="layers", w=4, h=4, fields=[
         field("printer", "printers.show", kind="select", default="",
               choices=[["", "printers.every_printer"], *[[str(n), LABELS[n]] for n in SLOTS]]),
         field("file", "printers.show_the_file_name", kind="bool", default=True),
@@ -393,9 +393,7 @@ class Printers(Plugin):
         field("expand", "printers.open_details_on_tap", kind="bool", default=True),
     ])]
     presets = [
-        preset("printers.all_printers", "layers", "printers.status", w=4, h=4),
-        preset("printers.first_printer", "layers", "printers.status", w=2, h=2, printer="1"),
-        preset("printers.first_printer_wide", "layers", "printers.status", w=4, h=2, printer="1"),
+        preset("printers.one_printer", "layers", "printers.status", w=4, h=2, printer="1"),
     ]
 
     async def start(self):

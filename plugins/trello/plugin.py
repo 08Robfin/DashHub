@@ -112,7 +112,6 @@ class Trello(Plugin):
         ]),
     ]
     presets = [
-        preset("trello.board_widget", "list", "trello.board", w=4, h=4),
         preset("trello.overdue_cards", "alert", "value", w=2, h=2, label="trello.overdue_cards", icon="alert", text="{trello.overdue}"),
         preset("trello.due_today_cards", "clock", "value", w=2, h=2, label="trello.due_today_cards", icon="clock", text="{trello.due_today}"),
     ]

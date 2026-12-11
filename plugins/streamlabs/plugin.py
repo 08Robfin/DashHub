@@ -85,7 +85,7 @@ class Streamlabs(Plugin):
         dict(type="streamlabs.mixer", may=["streamlabs.set_volume", "streamlabs.mute"], label="streamlabs.mixer", icon="sliders", w=8, h=6, fields=[
             field("inputs", "streamlabs.sources_to_show", kind="remote", url="/p/streamlabs/inputs", multi=True, help="streamlabs.sources_to_show_help"),
         ]),
-        dict(type="streamlabs.events", may=[], label="streamlabs.stream_events", icon="bell", w=6, h=6, fields=[], needs=["socket_token"]),
+        dict(type="streamlabs.events", may=[], label="streamlabs.streamlabs_alerts", icon="bell", w=6, h=6, fields=[], needs=["socket_token"]),
     ]
     presets = [
         preset("streamlabs.current_scene", "video", "value", w=4, h=2, label="streamlabs.scene", icon="video", text="{streamlabs.scene}"),

@@ -17,7 +17,6 @@
   "network.is_down": "{name} non è raggiungibile",
   "network.is_back": "{name} è di nuovo raggiungibile",
   "network.wake_a_device": "Riattiva un dispositivo",
-  "network.wake": "Riattiva",
   "network.device": "Dispositivo",
   "network.device_help": "Scegli un dispositivo dalle impostazioni dell'estensione, oppure scrivi un nuovo nome e inserisci il suo indirizzo MAC qui sotto.",
   "network.pick_a_device": "Scegli un dispositivo da riattivare.",

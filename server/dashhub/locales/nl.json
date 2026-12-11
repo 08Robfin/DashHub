@@ -117,7 +117,6 @@
   "core.gpu_graph": "GPU-grafiek",
   "core.uptime": "Aan sinds",
   "core.processes": "Processen",
-  "core.pc_load": "Pc-belasting",
   "core.metrics_shown": "Getoonde waarden",
   "core.days_d_hours_h": "{days} d {hours} u",
   "core.hours_h_minutes_02d_min": "{hours} u {minutes:02d} min",
@@ -335,16 +334,5 @@
   "core.brightness_permissions": "Het systeem heeft de wijziging van de achtergrondverlichting geweigerd.",
   "core.brightness_needs_ddcutil": "Installeer ddcutil voor externe schermen.",
   "core.brightness_ddc_unavailable": "DDC/CI is niet beschikbaar. Controleer de monitorinstellingen en systeemrechten.",
-  "core.brightness_needs_mac_tool": "Installeer het commando brightness via Homebrew.",
-  "core.page_template_focus": "Focus",
-  "core.page_template_agenda": "Dagagenda",
-  "core.page_template_code": "Ontwikkeling",
-  "core.page_template_team": "Team-inbox",
-  "core.page_template_games": "Gamen",
-  "core.page_template_music": "Muziek",
-  "core.page_template_cinema": "Thuisbioscoop",
-  "core.page_template_status": "Servicestatus",
-  "core.page_template_maker": "3D-printen",
-  "core.page_template_home": "Slim huis",
-  "core.page_template_low_light": "Avondbediening"
+  "core.brightness_needs_mac_tool": "Installeer het commando brightness via Homebrew."
 }

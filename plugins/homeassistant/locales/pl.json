@@ -53,7 +53,6 @@
   "homeassistant.service_data_help": "Opcjonalne, w JSON, np. {\"brightness_pct\": 40}.",
   "homeassistant.write_the_service_as": "Wpisz usługę jako domena.usługa, np. light.turn_on.",
   "homeassistant.service_data_isnt_json": "Dane usługi nie są poprawnym JSON-em.",
-  "homeassistant.activity": "Aktywność",
   "homeassistant.add_an_item": "Dodaj element",
   "homeassistant.add_one": "Dodaj",
   "homeassistant.add_to_a_list": "Dodaj do listy zadań",

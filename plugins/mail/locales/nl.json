@@ -28,8 +28,6 @@
   "mail.notify_help": "Een banner toont hoeveel nieuwe berichten er zijn binnengekomen, nooit van wie. Zolang dit aan staat, blijft DashHub controleren, ook als geen tegel het aantal toont.",
   "mail.unread_mail": "Ongelezen mail",
   "mail.mail_by_account": "Mail per account",
-  "mail.unread_button": "Knop ongelezen mail",
-  "mail.unread_button_label": "{mail.unread} ongelezen",
   "mail.show": "Tonen",
   "mail.all_accounts": "Alle accounts",
   "mail.account_1": "Account 1",

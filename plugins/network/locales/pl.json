@@ -17,7 +17,6 @@
   "network.is_down": "{name} jest niedostępny",
   "network.is_back": "{name} znów jest dostępny",
   "network.wake_a_device": "Wybudź urządzenie",
-  "network.wake": "Wybudź",
   "network.device": "Urządzenie",
   "network.device_help": "Wybierz urządzenie z ustawień rozszerzenia lub wpisz nową nazwę i podaj jej adres MAC poniżej.",
   "network.pick_a_device": "Wybierz urządzenie do wybudzenia.",

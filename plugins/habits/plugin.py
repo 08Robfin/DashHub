@@ -46,7 +46,7 @@ class Habits(Plugin):
 
     widgets = [
         dict(type="habits.calendar", may=[], label="habits.streaks", icon="fire", w=11, h=6, fields=[]),
-        dict(type="habits.today", may=["habits.tick"], label="habits.today", icon="check", w=5, h=6, fields=[]),
+        dict(type="habits.today", may=["habits.tick"], label="habits.todays_habits", icon="check", w=5, h=6, fields=[]),
         dict(type="habits.habit", may=["habits.tick"], label="habits.habit", icon="check", w=4, h=4, fields=[
             field("habit", "habits.habit", kind="remote", url="/p/habits/list"),
             field("icon", "habits.icon", kind="icon", default="check"),

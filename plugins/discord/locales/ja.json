@@ -139,7 +139,6 @@
   "discord.open_a_channel_in_discord": "Discord でチャンネルを開く",
   "discord.pick_a_channel": "チャンネルを選んでください",
   "discord.play_a_soundboard_sound": "Discord のサウンドボードを再生",
-  "discord.play_a_sound": "サウンドを再生",
   "discord.pick_a_sound_in_the_button_settings": "ボタンの設定でサウンドを選んでください",
   "discord.discord_login_refused": "Discord のログインが拒否されました",
   "discord.see_the_discord_extension_on_the_pc": "理由を確認するには、PC のエディターで [拡張機能] の [Discord] を開いてください。",

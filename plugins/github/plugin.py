@@ -207,12 +207,10 @@ class GitHub(Plugin):
              ]),
     ]
     presets = [
-        preset("github.prs_widget", "branch", "github.prs", w=4, h=4),
         preset("github.counts_tile", "branch", "github.prs", w=2, h=2),
         preset("github.failing_ci", "alert", "value", w=2, h=2, label="github.failing_ci", icon="alert", text="{github.failing}"),
         preset("github.reviews_waiting", "eye", "value", w=2, h=2, label="github.reviews_waiting", icon="eye", text="{github.to_review}"),
         preset("github.unread_notifications", "bell", "value", w=2, h=2, label="github.unread_notifications", icon="bell", text="{github.unread}"),
-        preset("github.stars_widget", "star", "github.stars", w=4, h=2),
     ]
 
     async def start(self):

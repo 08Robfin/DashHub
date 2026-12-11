@@ -67,7 +67,6 @@
   "streamlabs.mixer": "Mixer Streamlabs",
   "streamlabs.sources_to_show": "Fonti da mostrare",
   "streamlabs.sources_to_show_help": "Lascia vuoto per mostrare le fonti audio della scena attuale.",
-  "streamlabs.stream_events": "Eventi della diretta",
   "streamlabs.stream_time": "Durata della diretta",
   "streamlabs.record_time": "Durata della registrazione",
   "streamlabs.dropped_frames": "Fotogrammi persi",

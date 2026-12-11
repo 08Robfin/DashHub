@@ -28,8 +28,6 @@
   "mail.notify_help": "Un banner muestra cuántos mensajes nuevos llegaron, nunca quién los envió. Mientras esté activado, DashHub sigue comprobando aunque ningún botón muestre el número.",
   "mail.unread_mail": "Correo sin leer",
   "mail.mail_by_account": "Correo por cuenta",
-  "mail.unread_button": "Botón de correo sin leer",
-  "mail.unread_button_label": "{mail.unread} sin leer",
   "mail.show": "Mostrar",
   "mail.all_accounts": "Todas las cuentas",
   "mail.account_1": "Cuenta 1",

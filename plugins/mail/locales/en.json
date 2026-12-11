@@ -28,8 +28,6 @@
   "mail.notify_help": "A banner shows how many new messages arrived, never who sent them. While this is on, DashHub keeps checking even when no tile shows the count.",
   "mail.unread_mail": "Unread mail",
   "mail.mail_by_account": "Mail by account",
-  "mail.unread_button": "Unread mail button",
-  "mail.unread_button_label": "{mail.unread} unread",
   "mail.show": "Show",
   "mail.all_accounts": "All accounts",
   "mail.account_1": "Account 1",

@@ -53,7 +53,6 @@
   "homeassistant.service_data_help": "任意、JSON 形式。例: {\"brightness_pct\": 40}",
   "homeassistant.write_the_service_as": "サービスは domain.service の形式で入力してください。例: light.turn_on",
   "homeassistant.service_data_isnt_json": "サービスデータが有効な JSON ではありません。",
-  "homeassistant.activity": "アクティビティ",
   "homeassistant.add_an_item": "アイテムを追加",
   "homeassistant.add_one": "1 つ追加",
   "homeassistant.add_to_a_list": "To-Do リストに追加",

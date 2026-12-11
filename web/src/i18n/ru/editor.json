@@ -387,7 +387,5 @@
   "editor.no_extension_matches": "Нет подходящих установленных расширений. Поищите в каталоге.",
   "editor.widget_configure_later": "Настроить позже",
   "editor.widget_turn_on_hint": "Включите {name}, чтобы использовать этот элемент.",
-  "editor.widget_setup_required": "Требуется настройка",
-  "editor.page_templates": "Шаблоны страниц",
-  "editor.page_template_optional": "С включёнными расширениями: {names}"
+  "editor.widget_setup_required": "Требуется настройка"
 }

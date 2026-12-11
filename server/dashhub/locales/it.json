@@ -117,7 +117,6 @@
   "core.gpu_graph": "Grafico GPU",
   "core.uptime": "Acceso da",
   "core.processes": "Processi",
-  "core.pc_load": "Carico del PC",
   "core.metrics_shown": "Valori mostrati",
   "core.days_d_hours_h": "{days} g {hours} h",
   "core.hours_h_minutes_02d_min": "{hours} h {minutes:02d} min",
@@ -335,16 +334,5 @@
   "core.brightness_permissions": "Il sistema ha rifiutato la modifica della retroilluminazione.",
   "core.brightness_needs_ddcutil": "Installa ddcutil per controllare gli schermi esterni.",
   "core.brightness_ddc_unavailable": "DDC/CI non è disponibile. Controlla le impostazioni dello schermo e i permessi di sistema.",
-  "core.brightness_needs_mac_tool": "Installa il comando brightness con Homebrew.",
-  "core.page_template_focus": "Concentrazione",
-  "core.page_template_agenda": "Agenda giornaliera",
-  "core.page_template_code": "Sviluppo",
-  "core.page_template_team": "Posta del team",
-  "core.page_template_games": "Giochi",
-  "core.page_template_music": "Musica",
-  "core.page_template_cinema": "Home cinema",
-  "core.page_template_status": "Stato dei servizi",
-  "core.page_template_maker": "Stampa 3D",
-  "core.page_template_home": "Casa intelligente",
-  "core.page_template_low_light": "Controlli serali"
+  "core.brightness_needs_mac_tool": "Installa il comando brightness con Homebrew."
 }

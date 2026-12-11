@@ -67,7 +67,7 @@
   "streamlabs.mixer": "Streamlabs mixer",
   "streamlabs.sources_to_show": "Sources to show",
   "streamlabs.sources_to_show_help": "Leave empty to show the audio sources of the current scene.",
-  "streamlabs.stream_events": "Stream events",
+  "streamlabs.streamlabs_alerts": "Streamlabs alerts",
   "streamlabs.stream_time": "Stream time",
   "streamlabs.record_time": "Recording time",
   "streamlabs.dropped_frames": "Dropped frames",

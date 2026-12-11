@@ -508,6 +508,21 @@ assert not real.enabled(real.plugins["weather"]) and real.enabled(real.plugins["
 for p in real.plugins.values():
     shadowed = [a for a in ("id", "name", "icon", "description", "category", "presets", "settings", "widgets", "extends", "credits") if callable(getattr(p, a))]
     assert not shadowed, (p.id, shadowed)
+    # The library lists each thing once: a preset changes something about the widget it places,
+    # and no two library items (short buttons included) place the same thing.
+    defaults = {w["type"]: {"w": w["w"], "h": w["h"], **{f["key"]: f["default"] for f in w.get("fields", []) if "default" in f}}
+                for w in p.widgets}
+    acts = {f"{p.id}.{k}": {f["key"]: f["default"] for f in m["fields"] if "default" in f} for k, (m, _) in p.declared("action").items()}
+    seen = {}
+    for x in RealHost._presets(p):
+        if x.get("hidden"):
+            continue
+        widget = {k: v for k, v in x["widget"].items() if k not in ("label", "icon", "iconOn")}
+        if widget["type"] in defaults:
+            assert any(defaults[widget["type"]].get(k) != v for k, v in widget.items() if k != "type"), (p.id, x["label"], "repeats its widget")
+        widget["actions"] = [{**acts.get(a["do"], {}), **a} for a in widget.get("actions", [])]
+        same = seen.setdefault(json.dumps(widget, sort_keys=True), x["label"])
+        assert same == x["label"], (p.id, x["label"], "repeats", same)
 real.opted.add("hue")
 assert real.enabled(real.plugins["hue"]) and not real.enabled(real.plugins["elgato"])
 later = RealHost({"disabled": ["weather"], "opted": []})

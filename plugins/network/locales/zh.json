@@ -17,7 +17,6 @@
   "network.is_down": "{name} 已离线",
   "network.is_back": "{name} 已恢复在线",
   "network.wake_a_device": "唤醒设备",
-  "network.wake": "唤醒",
   "network.device": "设备",
   "network.device_help": "从扩展设置中选择设备，或输入新名称并在下方填写其 MAC 地址。",
   "network.pick_a_device": "请选择要唤醒的设备。",

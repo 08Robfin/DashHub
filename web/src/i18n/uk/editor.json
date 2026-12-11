@@ -387,7 +387,5 @@
   "editor.no_extension_matches": "Немає відповідних установлених розширень. Пошукайте в каталозі.",
   "editor.widget_configure_later": "Налаштувати пізніше",
   "editor.widget_turn_on_hint": "Увімкніть {name}, щоб використовувати цей елемент.",
-  "editor.widget_setup_required": "Потрібне налаштування",
-  "editor.page_templates": "Шаблони сторінок",
-  "editor.page_template_optional": "З увімкненими розширеннями: {names}"
+  "editor.widget_setup_required": "Потрібне налаштування"
 }

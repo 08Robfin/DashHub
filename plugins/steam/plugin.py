@@ -399,8 +399,6 @@ class Steam(Plugin):
         ]),
     ]
     base_presets = [
-        preset("steam.library", "steam", "steam.library", w=8, h=4),
-        preset("steam.friends", "group", "steam.friends", w=4, h=4),
         preset("steam.friends_online", "group", "value", text="{steam.friends_online}", label="steam.friends_online", icon="group"),
     ]
 

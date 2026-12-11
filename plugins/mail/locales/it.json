@@ -28,8 +28,6 @@
   "mail.notify_help": "Un banner mostra quanti nuovi messaggi sono arrivati, mai chi li ha inviati. Finché è attivo, DashHub continua a controllare anche quando nessun riquadro mostra il conteggio.",
   "mail.unread_mail": "Email non lette",
   "mail.mail_by_account": "Email per account",
-  "mail.unread_button": "Pulsante email non lette",
-  "mail.unread_button_label": "{mail.unread} non lette",
   "mail.show": "Mostra",
   "mail.all_accounts": "Tutti gli account",
   "mail.account_1": "Account 1",

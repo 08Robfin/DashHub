@@ -28,8 +28,6 @@
   "mail.notify_help": "Banner menampilkan berapa banyak pesan baru yang masuk, tidak pernah pengirimnya. Selama ini aktif, DashHub terus memeriksa meskipun tidak ada tombol yang menampilkan jumlahnya.",
   "mail.unread_mail": "Email belum dibaca",
   "mail.mail_by_account": "Email per akun",
-  "mail.unread_button": "Tombol email belum dibaca",
-  "mail.unread_button_label": "{mail.unread} belum dibaca",
   "mail.show": "Tampilkan",
   "mail.all_accounts": "Semua akun",
   "mail.account_1": "Akun 1",

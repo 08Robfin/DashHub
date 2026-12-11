@@ -143,20 +143,19 @@ class Jellyfin(Plugin):
         field("notify", "jellyfin.banner_when_playback_starts", kind="bool", default=False, help="jellyfin.banner_help"),
     ]
     widgets = [
-        dict(type="jellyfin.now", may=["jellyfin.command"], label="jellyfin.now_playing", icon="film", w=6, h=3, fields=[
+        dict(type="jellyfin.now", may=["jellyfin.command"], label="jellyfin.playing_on_jellyfin", icon="film", w=6, h=3, fields=[
             field("controls", "jellyfin.show_controls", kind="bool", default=True),
             field("poster", "jellyfin.show_the_poster", kind="bool", default=True),
         ]),
-        dict(type="jellyfin.shelf", may=["jellyfin.play_item"], label="jellyfin.posters", icon="film", w=8, h=4, fields=[
+        dict(type="jellyfin.shelf", may=["jellyfin.play_item"], label="jellyfin.continue_watching", icon="film", w=8, h=4, fields=[
             field("list", "jellyfin.list", kind="select", default="resume", choices=[
                 ["resume", "jellyfin.continue_watching"], ["latest", "jellyfin.latest_additions"]]),
             field("titles", "jellyfin.show_titles", kind="bool", default=True),
         ]),
     ]
     presets = [
-        preset("jellyfin.continue_watching", "film", "jellyfin.shelf", w=8, h=4, list="resume"),
         preset("jellyfin.latest_additions", "film", "jellyfin.shelf", w=8, h=4, list="latest"),
-        button("jellyfin.next_episode", "next", "jellyfin.command", command="next", session=""),
+        button("jellyfin.next_on_jellyfin", "next", "jellyfin.command", command="next", session=""),
         preset("jellyfin.streams", "film", "value", text="{jellyfin.count}", label="jellyfin.streams", icon="film"),
     ]
 
@@ -428,7 +427,7 @@ class Jellyfin(Plugin):
         return RuntimeError(self.t({"auth": "jellyfin.key_refused", "off": "jellyfin.isnt_answering", "setup": "jellyfin.enter_the_address_and_key"}
                                    .get(e.kind, "jellyfin.the_server_refused")))
 
-    @action("command", "jellyfin.control_playback", icon="play", icon_on="pause", active="jellyfin.playing", short="jellyfin.play_pause", fields=[
+    @action("command", "jellyfin.control_playback", icon="play", icon_on="pause", active="jellyfin.playing", short="jellyfin.play_or_pause_jellyfin", fields=[
         field("command", "jellyfin.what_to_do", kind="select", default="play_pause", choices=COMMAND_CHOICES),
         SESSION,
     ])

@@ -117,7 +117,6 @@
   "core.gpu_graph": "Ekran kartı grafiği",
   "core.uptime": "Açık kalma süresi",
   "core.processes": "İşlemler",
-  "core.pc_load": "PC yükü",
   "core.metrics_shown": "Gösterilen ölçümler",
   "core.days_d_hours_h": "{days} g {hours} sa",
   "core.hours_h_minutes_02d_min": "{hours} sa {minutes:02d} dk",
@@ -335,16 +334,5 @@
   "core.brightness_permissions": "Sistem arka ışık değişikliğini reddetti.",
   "core.brightness_needs_ddcutil": "Harici ekranları kontrol etmek için ddcutil kur.",
   "core.brightness_ddc_unavailable": "DDC/CI kullanılamıyor. Monitör ayarlarını ve sistem izinlerini kontrol et.",
-  "core.brightness_needs_mac_tool": "brightness komutunu Homebrew ile kur.",
-  "core.page_template_focus": "Odaklanma",
-  "core.page_template_agenda": "Günlük ajanda",
-  "core.page_template_code": "Geliştirme",
-  "core.page_template_team": "Ekip gelen kutusu",
-  "core.page_template_games": "Oyun",
-  "core.page_template_music": "Müzik",
-  "core.page_template_cinema": "Ev sineması",
-  "core.page_template_status": "Hizmet durumu",
-  "core.page_template_maker": "3B baskı",
-  "core.page_template_home": "Akıllı ev",
-  "core.page_template_low_light": "Akşam denetimleri"
+  "core.brightness_needs_mac_tool": "brightness komutunu Homebrew ile kur."
 }

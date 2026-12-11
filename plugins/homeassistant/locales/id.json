@@ -53,7 +53,6 @@
   "homeassistant.service_data_help": "Opsional, dalam JSON, misalnya {\"brightness_pct\": 40}.",
   "homeassistant.write_the_service_as": "Tulis layanan sebagai domain.service, misalnya light.turn_on.",
   "homeassistant.service_data_isnt_json": "Data layanan bukan JSON yang valid.",
-  "homeassistant.activity": "Aktivitas",
   "homeassistant.add_an_item": "Tambah item",
   "homeassistant.add_one": "Tambah",
   "homeassistant.add_to_a_list": "Tambahkan ke daftar tugas",

@@ -17,7 +17,6 @@
   "network.is_down": "{name} çevrimdışı",
   "network.is_back": "{name} yeniden çevrimiçi",
   "network.wake_a_device": "Cihaz uyandır",
-  "network.wake": "Uyandır",
   "network.device": "Cihaz",
   "network.device_help": "Eklenti ayarlarından bir cihaz seç veya yeni bir ad yazıp MAC adresini aşağıya gir.",
   "network.pick_a_device": "Uyandırılacak bir cihaz seç.",

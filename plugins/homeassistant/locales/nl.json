@@ -53,7 +53,6 @@
   "homeassistant.service_data_help": "Optioneel, in JSON, bijvoorbeeld {\"brightness_pct\": 40}.",
   "homeassistant.write_the_service_as": "Schrijf de service als domein.service, bijvoorbeeld light.turn_on.",
   "homeassistant.service_data_isnt_json": "De servicegegevens zijn geen geldige JSON.",
-  "homeassistant.activity": "Activiteit",
   "homeassistant.add_an_item": "Item toevoegen",
   "homeassistant.add_one": "Toevoegen",
   "homeassistant.add_to_a_list": "Toevoegen aan een takenlijst",

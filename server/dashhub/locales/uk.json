@@ -117,7 +117,6 @@
   "core.gpu_graph": "Графік відеокарти",
   "core.uptime": "Час роботи",
   "core.processes": "Процеси",
-  "core.pc_load": "Навантаження ПК",
   "core.metrics_shown": "Показники",
   "core.days_d_hours_h": "{days} д {hours} год",
   "core.hours_h_minutes_02d_min": "{hours} год {minutes:02d} хв",
@@ -335,16 +334,5 @@
   "core.brightness_permissions": "Система відхилила зміну підсвічування.",
   "core.brightness_needs_ddcutil": "Установіть ddcutil для керування зовнішніми екранами.",
   "core.brightness_ddc_unavailable": "DDC/CI недоступний. Перевірте налаштування монітора й дозволи системи.",
-  "core.brightness_needs_mac_tool": "Установіть команду brightness через Homebrew.",
-  "core.page_template_focus": "Зосередженість",
-  "core.page_template_agenda": "План на день",
-  "core.page_template_code": "Розробка",
-  "core.page_template_team": "Командна скринька",
-  "core.page_template_games": "Ігри",
-  "core.page_template_music": "Музика",
-  "core.page_template_cinema": "Домашній кінотеатр",
-  "core.page_template_status": "Стан служб",
-  "core.page_template_maker": "3D-друк",
-  "core.page_template_home": "Розумний дім",
-  "core.page_template_low_light": "Вечірнє керування"
+  "core.brightness_needs_mac_tool": "Установіть команду brightness через Homebrew."
 }

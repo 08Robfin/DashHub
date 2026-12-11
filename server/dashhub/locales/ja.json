@@ -117,7 +117,6 @@
   "core.gpu_graph": "GPU グラフ",
   "core.uptime": "稼働時間",
   "core.processes": "プロセス",
-  "core.pc_load": "PC の負荷",
   "core.metrics_shown": "表示する項目",
   "core.days_d_hours_h": "{days} 日 {hours} 時間",
   "core.hours_h_minutes_02d_min": "{hours} 時間 {minutes:02d} 分",
@@ -335,16 +334,5 @@
   "core.brightness_permissions": "システムがバックライトの変更を拒否しました。",
   "core.brightness_needs_ddcutil": "外部画面を調整するには ddcutil をインストールしてください。",
   "core.brightness_ddc_unavailable": "DDC/CI を使用できません。画面の設定とシステム権限を確認してください。",
-  "core.brightness_needs_mac_tool": "Homebrew で brightness コマンドをインストールしてください。",
-  "core.page_template_focus": "集中",
-  "core.page_template_agenda": "今日の予定",
-  "core.page_template_code": "開発",
-  "core.page_template_team": "チーム受信箱",
-  "core.page_template_games": "ゲーム",
-  "core.page_template_music": "音楽",
-  "core.page_template_cinema": "ホームシアター",
-  "core.page_template_status": "サービスの状態",
-  "core.page_template_maker": "3D プリント",
-  "core.page_template_home": "スマートホーム",
-  "core.page_template_low_light": "夜間コントロール"
+  "core.brightness_needs_mac_tool": "Homebrew で brightness コマンドをインストールしてください。"
 }

@@ -17,7 +17,6 @@
   "network.is_down": "{name} est hors ligne",
   "network.is_back": "{name} est de nouveau en ligne",
   "network.wake_a_device": "Réveiller un appareil",
-  "network.wake": "Réveiller",
   "network.device": "Appareil",
   "network.device_help": "Choisis un appareil des réglages de l'extension, ou tape un nouveau nom et renseigne son adresse MAC ci-dessous.",
   "network.pick_a_device": "Choisis un appareil à réveiller.",

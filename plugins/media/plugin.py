@@ -298,7 +298,7 @@ class Media(Plugin):
         ),
     ]
     widgets = [
-        player("media.player", "media.player_text", may=["media.toggle", "media.next", "media.prev", "media.seek"]),
+        player("media.player", "media.now_playing_any_app", may=["media.toggle", "media.next", "media.prev", "media.seek"]),
         dict(type="media.lyrics", may=[], label="media.lyrics_text", icon="type", w=6, h=4, fields=[LYRICS_STYLE]),
     ]
 
@@ -502,7 +502,7 @@ class Media(Plugin):
     def routes(self):
         return [("GET", "art", self.art), ("GET", "lyrics", self.lyrics)]
 
-    @action("toggle", "shared.player_play_or_pause", icon="play", icon_on="pause", short="shared.player_play", active="media.playing")
+    @action("toggle", "shared.player_play_or_pause", icon="play", icon_on="pause", short="shared.player_play_or_pause", active="media.playing")
     async def toggle(self):
         await self.backend.toggle(self.prefer)
 

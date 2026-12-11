@@ -28,8 +28,6 @@
   "mail.notify_help": "横幅只显示收到了几封新邮件，绝不显示发件人。开启后，即使没有按键显示数量，DashHub 也会持续检查。",
   "mail.unread_mail": "未读邮件",
   "mail.mail_by_account": "按账户显示邮件",
-  "mail.unread_button": "未读邮件按键",
-  "mail.unread_button_label": "{mail.unread} 封未读",
   "mail.show": "显示",
   "mail.all_accounts": "所有账户",
   "mail.account_1": "账户 1",

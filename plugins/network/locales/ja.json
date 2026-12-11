@@ -17,7 +17,6 @@
   "network.is_down": "{name} がオフラインです",
   "network.is_back": "{name} がオンラインに戻りました",
   "network.wake_a_device": "デバイスを起動",
-  "network.wake": "起動",
   "network.device": "デバイス",
   "network.device_help": "拡張機能の設定からデバイスを選ぶか、新しい名前を入力して下に MAC アドレスを入力してください。",
   "network.pick_a_device": "起動するデバイスを選んでください。",

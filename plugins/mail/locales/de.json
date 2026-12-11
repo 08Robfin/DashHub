@@ -28,8 +28,6 @@
   "mail.notify_help": "Ein Banner zeigt, wie viele neue Nachrichten angekommen sind, nie, wer sie gesendet hat. Solange das an ist, prüft DashHub weiter, auch wenn keine Kachel die Anzahl zeigt.",
   "mail.unread_mail": "Ungelesene E-Mails",
   "mail.mail_by_account": "E-Mails nach Konto",
-  "mail.unread_button": "Taste für ungelesene E-Mails",
-  "mail.unread_button_label": "{mail.unread} ungelesen",
   "mail.show": "Anzeigen",
   "mail.all_accounts": "Alle Konten",
   "mail.account_1": "Konto 1",

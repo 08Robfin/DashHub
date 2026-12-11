@@ -117,7 +117,6 @@
   "core.gpu_graph": "Wykres karty graficznej",
   "core.uptime": "Czas działania",
   "core.processes": "Procesy",
-  "core.pc_load": "Obciążenie komputera",
   "core.metrics_shown": "Widoczne pomiary",
   "core.days_d_hours_h": "{days} d {hours} h",
   "core.hours_h_minutes_02d_min": "{hours} h {minutes:02d} min",
@@ -335,16 +334,5 @@
   "core.brightness_permissions": "System odmówił zmiany podświetlenia.",
   "core.brightness_needs_ddcutil": "Zainstaluj ddcutil, aby sterować ekranami zewnętrznymi.",
   "core.brightness_ddc_unavailable": "DDC/CI jest niedostępne. Sprawdź ustawienia monitora i uprawnienia systemowe.",
-  "core.brightness_needs_mac_tool": "Zainstaluj polecenie brightness przez Homebrew.",
-  "core.page_template_focus": "Skupienie",
-  "core.page_template_agenda": "Plan dnia",
-  "core.page_template_code": "Programowanie",
-  "core.page_template_team": "Skrzynka zespołu",
-  "core.page_template_games": "Gry",
-  "core.page_template_music": "Muzyka",
-  "core.page_template_cinema": "Kino domowe",
-  "core.page_template_status": "Stan usług",
-  "core.page_template_maker": "Druk 3D",
-  "core.page_template_home": "Inteligentny dom",
-  "core.page_template_low_light": "Sterowanie wieczorne"
+  "core.brightness_needs_mac_tool": "Zainstaluj polecenie brightness przez Homebrew."
 }

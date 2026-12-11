@@ -138,7 +138,6 @@ class Push(Plugin):
     ]
 
     presets = [
-        preset("push.pushed_value", "send", "push.value", w=4, h=2),
         preset("push.html_clock", "window", "push.html", w=4, h=4, html=(
             "<div style=\"display:grid;place-items:center;height:100%;font:500 26px system-ui;color:var(--text)\">\n"
             "  <span id=\"t\">Hello</span>\n</div>\n<script>\n"

@@ -28,8 +28,6 @@
   "mail.notify_help": "Baner pokazuje, ile nowych wiadomości przyszło, nigdy od kogo. Gdy ta opcja jest włączona, DashHub sprawdza pocztę nawet wtedy, gdy żaden przycisk nie pokazuje liczby.",
   "mail.unread_mail": "Nieprzeczytana poczta",
   "mail.mail_by_account": "Poczta według kont",
-  "mail.unread_button": "Przycisk nieprzeczytanej poczty",
-  "mail.unread_button_label": "Nieprzeczytane: {mail.unread}",
   "mail.show": "Pokaż",
   "mail.all_accounts": "Wszystkie konta",
   "mail.account_1": "Konto 1",

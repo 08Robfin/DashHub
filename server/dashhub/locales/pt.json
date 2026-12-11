@@ -117,7 +117,6 @@
   "core.gpu_graph": "Gráfico da GPU",
   "core.uptime": "Tempo ligado",
   "core.processes": "Processos",
-  "core.pc_load": "Carga do PC",
   "core.metrics_shown": "Métricas exibidas",
   "core.days_d_hours_h": "{days} d {hours} h",
   "core.hours_h_minutes_02d_min": "{hours} h {minutes:02d} min",
@@ -335,16 +334,5 @@
   "core.brightness_permissions": "O sistema recusou a alteração da luz de fundo.",
   "core.brightness_needs_ddcutil": "Instale ddcutil para controlar telas externas.",
   "core.brightness_ddc_unavailable": "DDC/CI indisponível. Verifique as configurações do monitor e as permissões do sistema.",
-  "core.brightness_needs_mac_tool": "Instale o comando brightness com Homebrew.",
-  "core.page_template_focus": "Foco",
-  "core.page_template_agenda": "Agenda do dia",
-  "core.page_template_code": "Desenvolvimento",
-  "core.page_template_team": "Caixa de entrada da equipe",
-  "core.page_template_games": "Jogos",
-  "core.page_template_music": "Música",
-  "core.page_template_cinema": "Cinema em casa",
-  "core.page_template_status": "Status dos serviços",
-  "core.page_template_maker": "Impressão 3D",
-  "core.page_template_home": "Casa inteligente",
-  "core.page_template_low_light": "Controles noturnos"
+  "core.brightness_needs_mac_tool": "Instale o comando brightness com Homebrew."
 }

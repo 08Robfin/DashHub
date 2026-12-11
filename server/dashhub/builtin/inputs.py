@@ -17,7 +17,7 @@ class Keyboard(Plugin):
     description = "core.shortcuts_and_text_typing"
     presets = [
         button("core.shortcut", "keyboard", "keyboard.hotkey", keys=""),
-        button("core.text", "type", "keyboard.text", text=""),
+        button("core.type_some_text", "type", "keyboard.text", text=""),
         button("core.copy", "copy", "keyboard.hotkey", keys="cmd+c" if sys.platform == "darwin" else "ctrl+c"),
         button("core.paste", "layers", "keyboard.hotkey", keys="cmd+v" if sys.platform == "darwin" else "ctrl+v"),
     ]

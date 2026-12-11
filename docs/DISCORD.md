@@ -27,7 +27,7 @@ If you decline one of these in Discord's window, DashHub keeps the login you alr
 
 ## Soundboard
 
-While you are in a voice channel, the **Soundboard** widget shows the sounds Discord lets you play there, Discord's own first and then your server's, each with its emoji. A tap plays the sound in your call, as Discord's soundboard button does. A **Play a sound** button does the same from any page or automation; pick its sound while you are in a voice channel. Discord's limits still apply: its cooldown, Nitro for another server's sounds, and channels where the soundboard is off. When Discord refuses, DashHub shows Discord's message.
+While you are in a voice channel, the **Discord soundboard** widget shows the sounds Discord lets you play there, Discord's own first and then your server's, each with its emoji. A tap plays the sound in your call, as Discord's soundboard button does. A **Discord sound** button does the same from any page or automation; pick its sound while you are in a voice channel. Discord's limits still apply: its cooldown, Nitro for another server's sounds, and channels where the soundboard is off. When Discord refuses, DashHub shows Discord's message.
 
 ## Troubleshooting
 

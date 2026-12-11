@@ -143,7 +143,6 @@ class Slack(Plugin):
         ]),
     ]
     presets = [
-        preset("slack.mentions_widget", "chat", "slack.mentions", w=4, h=4),
         preset("slack.unread_mentions", "chat", "value", w=2, h=2, label="slack.unread_mentions", icon="chat", text="{slack.mentions}"),
         preset("slack.unread_dms", "send", "value", w=2, h=2, label="slack.unread_dms", icon="send", text="{slack.unread_dms}"),
     ]

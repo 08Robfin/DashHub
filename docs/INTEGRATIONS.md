@@ -46,7 +46,7 @@ Both also come with four widgets:
 
 OBS adds: pausing a recording, the virtual camera, the preview scene, filters, the transition and its duration, profiles, audio monitoring, media sources (play, pause, restart, stop, next, previous), chapter markers, splitting the recording file, screenshots, OBS hotkeys by name and projectors. Its **Monitor** widget shows the program, the preview or one source, refreshed every 0.5 to 5 seconds. Its mixer can show live level meters, off by default.
 
-**Stream alerts from Streamlabs.** The local connection to Streamlabs Desktop carries no follows or subs. To get them, paste your **Socket API token** in the extension's settings (on streamlabs.com: **Settings → API Settings → API Tokens**). DashHub then connects to sockets.streamlabs.com and receives follows, subscriptions, gifted subs, bits, tips, raids, hosts, Super Chats and YouTube members. Each one goes to the **Stream events** widget, and the kinds you tick in the settings also show as a banner on every screen. The **Send a test event** action adds a made-up one, so you can see how it looks before going live.
+**Stream alerts from Streamlabs.** The local connection to Streamlabs Desktop carries no follows or subs. To get them, paste your **Socket API token** in the extension's settings (on streamlabs.com: **Settings → API Settings → API Tokens**). DashHub then connects to sockets.streamlabs.com and receives follows, subscriptions, gifted subs, bits, tips, raids, hosts, Super Chats and YouTube members. Each one goes to the **Streamlabs alerts** widget, and the kinds you tick in the settings also show as a banner on every screen. The **Send a test event** action adds a made-up one, so you can see how it looks before going live.
 
 - The ready-made keys switch scenes, mute the mic, toggle recording, save a replay and show the timers and dropped frames. None of them starts a stream: add a **Stream** action yourself if you want one.
 - DashHub warns you when dropped frames go above the threshold you set (2% by default). OBS also warns when the stream reconnects or stops by itself. You get one warning a minute at most for each kind, and you can turn the banners off and keep the history.
@@ -254,7 +254,7 @@ Shows how many unread emails wait in up to three IMAP accounts. Counts only: Das
 
 1. Editor → Extensions → **Mail**, turn it on.
 2. Pick the service (Gmail, Outlook/Hotmail, iCloud, Yahoo, Fastmail or Other), then enter your address and an **app password**: Gmail (myaccount.google.com/apppasswords, needs 2-Step Verification), iCloud (account.apple.com → App-Specific Passwords), Yahoo and Fastmail (app passwords in their security settings). Microsoft has turned off IMAP password sign-in for most Outlook.com/Hotmail accounts, and DashHub doesn't support Microsoft's sign-in, so it may not work there.
-3. Add the **Unread mail** widget or the **Unread mail button**. To open your mailbox on the PC from a button, add the core action **Open a file, folder or website** with your webmail address.
+3. Add the **Unread mail** widget (or **Mail by account** for one count per account). To open your mailbox on the PC from a button, add the core action **Open a file, folder or website** with your webmail address.
 
 DashHub connects from your PC to the mail server over TLS (port 993, or STARTTLS on 143) and checks the certificate. The password stays on the PC. Screens only get the account's display name and its counts, never the address or the server. After a refused password, DashHub stops trying until you save the settings again.
 
@@ -265,7 +265,7 @@ Shows what plays on a Jellyfin server, with play/pause/next for players that acc
 1. In Jellyfin, open **Dashboard > API Keys** and add a key named DashHub. Anyone with this key can control the server, so treat it like a password.
 2. In **Editor > Extensions > Jellyfin**, turn it on, enter the server address (`http://192.168.1.10:8096`, `https://jellyfin.example.com`, or with a path) and the key, then save.
 3. Pick the **User** whose lists to show (or type a name).
-4. Add the **Now playing** or **Jellyfin posters** widget.
+4. Add the **Playing on Jellyfin**, **Continue watching** or **Latest additions** widget.
 
 What leaves the PC: requests to your Jellyfin server only, with the key in a header. Redirects are not followed. Use https for a server outside your network. Screens get posters through DashHub and never see the address or the key. View-only screens don't see who watches or on which device.
 
@@ -288,7 +288,7 @@ Shows up to three printers: state, progress, time left and finish time, layer, f
    - **Klipper**: Moonraker's address, port 7125 by default. An API key is only needed if Moonraker asks for one.
    - **OctoPrint**: create an application key in OctoPrint → Settings → Application Keys and paste it as the key. Port 80 on OctoPi, 5000 otherwise.
    - **Bambu Lab**: enter the serial number and the LAN access code shown in the printer's network settings.
-3. Add the **3D printer** widget (or a ready-made preset) to a page.
+3. Add the **3D printers** widget (or **One 3D printer**) to a page.
 
 What leaves the PC: nothing goes to the internet. DashHub asks Klipper (`/printer/objects/query`, `/server/files/metadata`) and OctoPrint (`/api/job`, `/api/printer`) over HTTP on your network every 10 seconds while a screen is on, sending the API key in `X-Api-Key`. For a Bambu printer it keeps one MQTT connection open on port 8883 (TLS, user `bblp`, the access code as password) and asks once for a full report. The printer's self-signed certificate can't be checked, so the connection stays encrypted but unverified. DashHub only opens it to an address on the local network. Screens get the printer's name and job, never its address, serial number or key.
 

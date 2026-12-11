@@ -117,7 +117,6 @@
   "core.gpu_graph": "GPU 그래프",
   "core.uptime": "가동 시간",
   "core.processes": "프로세스",
-  "core.pc_load": "PC 부하",
   "core.metrics_shown": "표시할 항목",
   "core.days_d_hours_h": "{days}일 {hours}시간",
   "core.hours_h_minutes_02d_min": "{hours}시간 {minutes:02d}분",
@@ -335,16 +334,5 @@
   "core.brightness_permissions": "시스템이 백라이트 변경을 거부했습니다.",
   "core.brightness_needs_ddcutil": "외부 화면을 제어하려면 ddcutil을 설치하세요.",
   "core.brightness_ddc_unavailable": "DDC/CI를 사용할 수 없습니다. 모니터 설정과 시스템 권한을 확인하세요.",
-  "core.brightness_needs_mac_tool": "Homebrew로 brightness 명령을 설치하세요.",
-  "core.page_template_focus": "집중",
-  "core.page_template_agenda": "오늘 일정",
-  "core.page_template_code": "개발",
-  "core.page_template_team": "팀 받은 편지함",
-  "core.page_template_games": "게임",
-  "core.page_template_music": "음악",
-  "core.page_template_cinema": "홈 시네마",
-  "core.page_template_status": "서비스 상태",
-  "core.page_template_maker": "3D 프린팅",
-  "core.page_template_home": "스마트 홈",
-  "core.page_template_low_light": "야간 제어"
+  "core.brightness_needs_mac_tool": "Homebrew로 brightness 명령을 설치하세요."
 }

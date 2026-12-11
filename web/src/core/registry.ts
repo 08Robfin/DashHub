@@ -232,7 +232,7 @@ export const CORE_WIDGETS: WidgetMeta[] = [
       bool("share", "hub.show_the_share", true), FORMAT, UNIT],
   },
   {
-    type: "heatmap", label: "hub.calendar_heatmap", icon: "calendar", w: 8, h: 3,
+    type: "heatmap", label: "editor.calendar_heatmap", icon: "calendar", w: 8, h: 3,
     fields: [
       text("label", "hub.title"),
       { key: "icon", label: "editor.icon", kind: "icon" },
@@ -254,7 +254,7 @@ export const CORE_WIDGETS: WidgetMeta[] = [
     ],
   },
   {
-    type: "rings", label: "hub.ring_gauges", icon: "cpu", w: 4, h: 2,
+    type: "rings", label: "editor.pc_load_rings", icon: "cpu", w: 4, h: 2,
     fields: [
       { key: "metrics", label: "hub.metrics_shown", kind: "multi", default: DEFAULT_METRICS, choicesFrom: choices,
         help: "hub.each_graphics_card_each_disk_and" },

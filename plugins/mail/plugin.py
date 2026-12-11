@@ -184,12 +184,7 @@ class Mail(Plugin):
         ]),
     ]
     presets = [
-        preset("mail.unread_mail", "send", "mail.unread", w=2, h=2),
         preset("mail.mail_by_account", "send", "mail.unread", w=4, h=4),
-        {"label": "mail.unread_button", "icon": "send", "kind": "button", "widget": {
-            "type": "button", "w": 2, "h": 2, "label": "mail.unread_button_label", "icon": "send",
-            "actions": [{"do": "mail.check"}],
-            "rules": [{"path": "mail.unread", "op": ">", "value": "0", "active": True}]}},
     ]
 
     async def start(self):

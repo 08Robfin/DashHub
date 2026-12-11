@@ -17,7 +17,7 @@ from aiohttp import web
 from dateutil import tz
 from dateutil.rrule import rrulestr
 
-from dashhub.api import Plugin, field, preset
+from dashhub.api import Plugin, field
 
 try:
     from zoneinfo import ZoneInfo
@@ -462,12 +462,6 @@ class Calendar(Plugin):
         dict(type="calendar.month", may=[], label="calendar.month", icon="calendar", w=4, h=4, fields=[
             calendar_field, field("expand", "calendar.open_the_agenda_on_tap", kind="bool", default=True),
         ]),
-    ]
-
-    presets = [
-        preset("calendar.agenda", "list", "calendar.agenda", w=4, h=4),
-        preset("calendar.next_up", "clock", "calendar.next", w=4, h=2),
-        preset("calendar.month", "calendar", "calendar.month", w=4, h=4),
     ]
 
     clock = staticmethod(time.time)

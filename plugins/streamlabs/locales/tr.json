@@ -67,7 +67,6 @@
   "streamlabs.mixer": "Streamlabs mikseri",
   "streamlabs.sources_to_show": "Gösterilecek kaynaklar",
   "streamlabs.sources_to_show_help": "Geçerli sahnenin ses kaynaklarını göstermek için boş bırak.",
-  "streamlabs.stream_events": "Yayın olayları",
   "streamlabs.stream_time": "Yayın süresi",
   "streamlabs.record_time": "Kayıt süresi",
   "streamlabs.dropped_frames": "Kaybedilen kareler",

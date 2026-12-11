@@ -17,7 +17,6 @@
   "network.is_down": "{name} está caído",
   "network.is_back": "{name} vuelve a estar activo",
   "network.wake_a_device": "Encender un dispositivo",
-  "network.wake": "Encender",
   "network.device": "Dispositivo",
   "network.device_help": "Elige un dispositivo de los ajustes de la extensión o escribe un nombre nuevo y completa su dirección MAC abajo.",
   "network.pick_a_device": "Elige un dispositivo que encender.",

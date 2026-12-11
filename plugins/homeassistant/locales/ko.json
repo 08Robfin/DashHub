@@ -53,7 +53,6 @@
   "homeassistant.service_data_help": "선택 사항, JSON 형식. 예: {\"brightness_pct\": 40}.",
   "homeassistant.write_the_service_as": "서비스는 domain.service 형식으로 입력하세요. 예: light.turn_on.",
   "homeassistant.service_data_isnt_json": "서비스 데이터가 올바른 JSON이 아니에요.",
-  "homeassistant.activity": "활동",
   "homeassistant.add_an_item": "항목 추가",
   "homeassistant.add_one": "하나 추가",
   "homeassistant.add_to_a_list": "할 일 목록에 추가",

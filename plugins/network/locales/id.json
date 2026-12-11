@@ -17,7 +17,6 @@
   "network.is_down": "{name} mati",
   "network.is_back": "{name} aktif kembali",
   "network.wake_a_device": "Bangunkan perangkat",
-  "network.wake": "Bangunkan",
   "network.device": "Perangkat",
   "network.device_help": "Pilih perangkat dari pengaturan ekstensi, atau ketik nama baru dan isi alamat MAC-nya di bawah.",
   "network.pick_a_device": "Pilih perangkat yang akan dibangunkan.",

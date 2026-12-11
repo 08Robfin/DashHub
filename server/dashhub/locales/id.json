@@ -117,7 +117,6 @@
   "core.gpu_graph": "Grafik GPU",
   "core.uptime": "Waktu aktif",
   "core.processes": "Proses",
-  "core.pc_load": "Beban PC",
   "core.metrics_shown": "Metrik yang ditampilkan",
   "core.days_d_hours_h": "{days} h {hours} j",
   "core.hours_h_minutes_02d_min": "{hours} j {minutes:02d} mnt",
@@ -335,16 +334,5 @@
   "core.brightness_permissions": "Sistem menolak perubahan lampu latar.",
   "core.brightness_needs_ddcutil": "Instal ddcutil untuk mengontrol layar eksternal.",
   "core.brightness_ddc_unavailable": "DDC/CI tidak tersedia. Periksa setelan monitor dan izin sistem.",
-  "core.brightness_needs_mac_tool": "Instal perintah brightness lewat Homebrew.",
-  "core.page_template_focus": "Fokus",
-  "core.page_template_agenda": "Agenda hari ini",
-  "core.page_template_code": "Pengembangan",
-  "core.page_template_team": "Kotak masuk tim",
-  "core.page_template_games": "Gim",
-  "core.page_template_music": "Musik",
-  "core.page_template_cinema": "Bioskop rumah",
-  "core.page_template_status": "Status layanan",
-  "core.page_template_maker": "Pencetakan 3D",
-  "core.page_template_home": "Rumah pintar",
-  "core.page_template_low_light": "Kontrol malam"
+  "core.brightness_needs_mac_tool": "Instal perintah brightness lewat Homebrew."
 }

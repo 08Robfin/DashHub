@@ -28,8 +28,6 @@
   "mail.notify_help": "Une bannière indique combien de nouveaux messages sont arrivés, jamais qui les envoie. Tant que c'est activé, DashHub continue de vérifier même si aucune tuile n'affiche le nombre.",
   "mail.unread_mail": "E-mails non lus",
   "mail.mail_by_account": "E-mails par compte",
-  "mail.unread_button": "Bouton e-mails non lus",
-  "mail.unread_button_label": "{mail.unread} non lus",
   "mail.show": "Afficher",
   "mail.all_accounts": "Tous les comptes",
   "mail.account_1": "Compte 1",
