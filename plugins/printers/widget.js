@@ -1,6 +1,6 @@
 const { html, hooks, state, registerWidget, Icon, Key, Empty, openSheet, t, locale, now } = window.DashHub;
 
-const ICONS = { idle: "layers", finished: "check", error: "alert", offline: "wifi" };
+const ICONS = { idle: "layers", finished: "check", error: "alert", offline: "wifi-off" };
 
 function useTick(ms) {
   const [, setTick] = hooks.useState(0);
@@ -86,11 +86,11 @@ function Card({ p, w }) {
   const layer = p.layer != null && p.layers ? t("printers.layer_of", { layer: p.layer, layers: p.layers }) : null;
   const [main, at] = timeLine(p);
   return html`
-    <div class=${`printers-card printers-${k}`}>
+    <div class="printers-cell"><div class=${`printers-card printers-${k}`}>
       <span class="printers-name">${p.name}</span>
       <span class="printers-state">${stateText(p)}</span>
       <${Ring} p=${p} />
-      <span class="printers-big">${n != null && (k === "printing" || k === "paused") ? `${n}%` : ""}</span>
+      <span class="printers-big" data-state=${k === "offline" ? t("printers.offline") : t(`printers.state_${p.state}`)}>${n != null && (k === "printing" || k === "paused") ? `${n}%` : ""}</span>
       <span class="printers-time">${main}${at && html`<span class="printers-at">${at}</span>`}</span>
       ${w.file !== false && p.file && k !== "idle" && html`<span class="printers-file">${p.file}</span>`}
       ${layer && k !== "idle" && html`<span class="printers-layer">${layer}</span>`}
@@ -100,7 +100,7 @@ function Card({ p, w }) {
           <span><${Icon} name="thermometer" size=${14} />${t("printers.temp_of", { now: deg(p.bed), target: deg(p.bed_target) })}</span>
         </span>`}
       <span class="printers-bar" aria-hidden="true"><i style=${{ width: `${k === "finished" ? 100 : n ?? 0}%` }} /></span>
-    </div>`;
+    </div></div>`;
 }
 
 function chosen(w) {

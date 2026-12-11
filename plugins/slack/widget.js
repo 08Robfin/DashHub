@@ -34,11 +34,11 @@ function Counts({ s, w }) {
   return html`
     <div class="slack-counts">
       <span class=${`slack-count${s.mentions ? " on" : ""}`}>
-        <b>${s.mentions}</b>${t(s.mentions === 1 ? "slack.mention_one" : "slack.mention_many")}
+        <b>${s.mentions}</b><span class="slack-word">${t(s.mentions === 1 ? "slack.mention_one" : "slack.mention_many")}</span>
       </span>
       ${w.dms !== false && html`
         <span class=${`slack-count${s.unread_dms ? " on" : ""}`}>
-          <b>${s.unread_dms}</b>${t(s.unread_dms === 1 ? "slack.message_one" : "slack.message_many")}
+          <b>${s.unread_dms}</b><span class="slack-word">${t(s.unread_dms === 1 ? "slack.message_one" : "slack.message_many")}</span>
         </span>`}
     </div>`;
 }
@@ -67,6 +67,7 @@ function Mentions({ w }) {
       <${Key} class="slack-compact" active=${total > 0} label=${t("slack.open_the_list")} onPress=${() => openSheet(Sheet, { w })}>
         <${Icon} name="chat" size=${22} />
         <${Counts} s=${s} w=${w} />
+        <b class="slack-total">${total}</b>
       <//>`;
   }
   return html`

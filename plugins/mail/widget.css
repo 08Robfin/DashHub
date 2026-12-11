@@ -31,35 +31,30 @@
 }
 
 .mail-envelope {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  display: block;
+  transition: color 180ms var(--ease);
 }
 
+/* An account that failed: a small mark on the envelope. */
 .mail-alert {
   position: absolute;
-  top: -4px;
-  right: -6px;
-  display: grid;
-  place-items: center;
-  width: 14px;
-  height: 14px;
+  top: -2px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--bad);
-  color: var(--tile);
-  font-size: 10px;
-  font-weight: 700;
+  background: var(--accent-hi);
+  box-shadow: 0 0 0 2px var(--tile);
 }
 
 .mail-count {
-  font-size: calc(clamp(22px, 30cqh, 40px) * var(--ts, 1));
+  flex: none;
+  color: var(--text-2);
+  font-size: calc(clamp(22px, min(30cqh, 24cqw), 40px) * var(--ts, 1));
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   line-height: 1;
-  color: var(--text-2);
 }
 
 .mail.has-mail .mail-count {
@@ -79,7 +74,9 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 2px 24px;
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -87,12 +84,14 @@
   list-style: none;
 }
 
+/* A row that does not fit whole wraps out of view instead of being cut. */
 .mail-list li {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 28px;
+  width: 100%;
+  min-height: 30px;
   border-top: 1px solid var(--line);
   color: var(--text-2);
   font-size: calc(14px * var(--ts, 1));
@@ -104,7 +103,7 @@
 
 .mail-list li.is-error .mail-n,
 .mail-error {
-  color: var(--bad);
+  color: var(--accent-hi);
   font-size: calc(12px * var(--ts, 1));
 }
 
@@ -128,6 +127,7 @@
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* One button: the envelope over the count, nothing else. */
@@ -149,12 +149,39 @@
   }
 
   .mail-count {
-    font-size: calc(clamp(22px, 26cqmin, 40px) * var(--ts, 1));
+    font-size: calc(clamp(22px, min(26cqh, 26cqw), 40px) * var(--ts, 1));
   }
 }
 
 @container (max-height: 130px) and (min-width: 221px) {
   .mail-head {
     flex-direction: row;
+  }
+}
+
+@container (max-width: 150px) {
+  .mail-in {
+    padding: 8px 10px;
+  }
+}
+
+/* Half-button tile: the envelope beside the count. */
+@container (max-height: 74px) {
+  .mail-in {
+    padding: 0 10px;
+  }
+
+  .mail-head {
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .mail-envelope {
+    width: 20px;
+    height: 20px;
+  }
+
+  .mail-count {
+    font-size: calc(clamp(15px, 40cqh, 22px) * var(--ts, 1));
   }
 }

@@ -1,5 +1,6 @@
-/* 3D printers: one card per printer. Each card is a container, so it picks its look from its own size:
-   a ring with the percentage on a small square, a ring beside the details on a larger tile, a bar on a flat one. */
+/* 3D printers: one card per printer. Each card sits in its own size container (the cell), so it picks its look
+   from its own size: a ring with the percentage on a small square, a ring beside the details on a larger tile,
+   a bar on a flat one. */
 
 .printers {
   position: absolute;
@@ -20,9 +21,16 @@ div.printers {
   padding: 10px 12px;
 }
 
-.printers-card {
-  container-type: size;
+.printers-cell {
   position: relative;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+}
+
+.printers-card {
+  position: absolute;
+  inset: 0;
   display: grid;
   grid-template: "name" auto "ring" minmax(0, 1fr) "time" auto / minmax(0, 1fr);
   justify-items: center;
@@ -34,11 +42,17 @@ div.printers {
   text-align: center;
 }
 
+@container (max-height: 74px) or (max-width: 150px) {
+  .printers-list {
+    padding: 6px 10px;
+  }
+}
+
 /* Several printers: each on a raised panel of its own. */
 .printers-list.multi .printers-card {
   padding: 6px 10px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--raise) 55%, transparent);
+  border-radius: 10px;
+  background: var(--raise);
 }
 
 .printers-list.multi .printers-track {
@@ -47,6 +61,7 @@ div.printers {
 
 .printers-name,
 .printers-state,
+.printers-big,
 .printers-time,
 .printers-file,
 .printers-layer {
@@ -59,13 +74,13 @@ div.printers {
 .printers-name {
   grid-area: name;
   color: var(--text);
-  font-size: calc(clamp(11px, 10cqmin, 15px) * var(--ts, 1));
+  font-size: calc(clamp(12px, 10cqmin, 15px) * var(--ts, 1));
   font-weight: 500;
 }
 
 .printers-time {
   grid-area: time;
-  font-size: calc(clamp(11px, 10cqmin, 14px) * var(--ts, 1));
+  font-size: calc(clamp(12px, 10cqmin, 14px) * var(--ts, 1));
   font-variant-numeric: tabular-nums;
 }
 
@@ -92,7 +107,7 @@ div.printers {
   min-height: 0;
 }
 
-.printers-ring svg {
+.printers-ring > svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -107,13 +122,14 @@ div.printers {
   stroke: var(--raise);
 }
 
+/* Progress is a meter: neutral while all is well, --accent-hi when the printer needs the owner. */
 .printers-arc {
-  stroke: var(--accent-hi);
-  transition: stroke-dasharray 600ms var(--ease);
+  stroke: var(--text-2);
+  transition: stroke-dasharray 600ms var(--ease), stroke 300ms var(--ease);
 }
 
-.printers-finished .printers-arc {
-  stroke: var(--text-2);
+.printers-error .printers-arc {
+  stroke: var(--accent-hi);
 }
 
 .printers-mid {
@@ -126,7 +142,7 @@ div.printers {
 
 .printers-pct {
   color: var(--text);
-  font-size: calc(clamp(14px, 16cqmin, 40px) * var(--ts, 1));
+  font-size: calc(clamp(14px, min(18cqh, 16cqw), 40px) * var(--ts, 1));
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
@@ -136,7 +152,7 @@ div.printers {
 .printers-pct small {
   margin-left: 1px;
   color: var(--text-2);
-  font-size: 0.5em;
+  font-size: calc(12px * var(--ts, 1));
   font-weight: 400;
 }
 
@@ -146,7 +162,8 @@ div.printers {
 }
 
 .printers-error .printers-mid,
-.printers-error .printers-time {
+.printers-error .printers-time,
+.printers-error .printers-big {
   color: var(--accent-hi);
 }
 
@@ -169,18 +186,18 @@ div.printers {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--accent-hi);
+  background: var(--text-2);
   transition: width 600ms var(--ease);
 }
 
-.printers-finished .printers-bar i {
-  background: var(--text-2);
+.printers-error .printers-bar i {
+  background: var(--accent-hi);
 }
 
 .printers-temps {
   grid-area: temps;
   gap: 12px;
-  font-size: calc(clamp(11px, 8cqh, 14px) * var(--ts, 1));
+  font-size: calc(clamp(12px, 8cqh, 14px) * var(--ts, 1));
   font-variant-numeric: tabular-nums;
 }
 
@@ -190,9 +207,9 @@ div.printers {
   gap: 3px;
 }
 
-/* Beside: the ring on the left, the details on the right. */
 
-@container (min-width: 220px) and (min-height: 96px) {
+/* Wide enough, or large: the ring beside the details. */
+@container (min-width: 180px) and (min-height: 96px) and ((min-aspect-ratio: 3/2) or (min-width: 300px)) {
   .printers-card {
     grid-template:
       "ring name" auto
@@ -214,7 +231,7 @@ div.printers {
   }
 
   .printers-pct {
-    font-size: calc(clamp(16px, 13cqh, 36px) * var(--ts, 1));
+    font-size: calc(clamp(16px, min(13cqh, 9cqw), 36px) * var(--ts, 1));
   }
 
   .printers-name {
@@ -230,25 +247,27 @@ div.printers {
     display: inline;
     margin-left: 8px;
     color: var(--text-2);
-    font-size: 0.85em;
+    font-size: calc(13px * var(--ts, 1));
   }
 
   .printers-offline .printers-state {
-    display: block;
-    font-size: calc(clamp(11px, 9cqh, 13px) * var(--ts, 1));
+    display: -webkit-box;
+    font-size: calc(clamp(12px, 9cqh, 13px) * var(--ts, 1));
     white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 }
 
-@container (min-width: 220px) and (min-height: 130px) {
+@container (min-width: 180px) and (min-height: 130px) and ((min-aspect-ratio: 3/2) or (min-width: 300px)) {
   .printers-file,
   .printers-layer {
     display: block;
-    font-size: calc(clamp(11px, 8cqh, 14px) * var(--ts, 1));
+    font-size: calc(clamp(12px, 8cqh, 14px) * var(--ts, 1));
   }
 }
 
-@container (min-width: 220px) and (min-height: 160px) {
+@container (min-width: 180px) and (min-height: 160px) and ((min-aspect-ratio: 3/2) or (min-width: 300px)) {
   .printers-temps {
     display: flex;
   }
@@ -289,20 +308,72 @@ div.printers {
   }
 }
 
+/* Half-button tile, narrow: the percentage over its bar, nothing else. */
+@container (max-width: 159px) and (max-height: 74px) {
+  .printers-card {
+    grid-template: "big" auto "bar" auto / minmax(0, 1fr);
+    align-content: center;
+    row-gap: 5px;
+  }
+
+  .printers-name,
+  .printers-time,
+  .printers-ring {
+    display: none;
+  }
+
+  .printers-big,
+  .printers-bar {
+    display: block;
+  }
+
+  .printers-big {
+    grid-area: big;
+    color: var(--text);
+    font-size: calc(clamp(14px, 34cqh, 22px) * var(--ts, 1));
+    font-weight: 500;
+    line-height: 1.1;
+  }
+
+}
+
+/* Half-button tile, wide: drop the time line so name, figure and bar fit. */
+@container (min-width: 160px) and (max-height: 60px) {
+  .printers-time {
+    display: none;
+  }
+}
+
+/* Flat and half-button faces: no percentage to show, so the state in its place, and no empty bar. */
+.printers-big:empty::before {
+  content: attr(data-state);
+  color: var(--text-2);
+  font-size: calc(13px * var(--ts, 1));
+  font-weight: 400;
+}
+
+:is(.printers-idle, .printers-offline) .printers-bar {
+  visibility: hidden;
+}
+
 /* Details sheet */
 
 .printers-sheet {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  touch-action: pan-y;
 }
 
 .printers-detail {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  flex: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 16px;
   padding: 14px;
-  border-radius: 18px;
+  border-radius: var(--r);
   background: var(--tile);
 }
 
@@ -311,7 +382,7 @@ div.printers {
   min-height: 180px;
 }
 
-.printers-detail-card .printers-card {
+.printers-detail-card .printers-cell {
   position: absolute;
   inset: 0;
 }
@@ -331,13 +402,16 @@ div.printers {
   gap: 12px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--line);
+  font-size: calc(15px * var(--ts, 1));
 }
 
 .printers-fact-label {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 6px;
   color: var(--text-2);
+  white-space: nowrap;
 }
 
 .printers-fact-value {
@@ -347,12 +421,6 @@ div.printers {
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-@media (max-width: 640px) {
-  .printers-detail {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

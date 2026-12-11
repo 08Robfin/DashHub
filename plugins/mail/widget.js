@@ -1,10 +1,10 @@
 const { html, state, registerWidget, run, Key, Empty, t, locale } = window.DashHub;
 
-// The core icon set has no envelope, so the widget draws its own.
+// The core icon set has no envelope, so the widget carries Remix Icon's mail-line glyph, drawn like the others.
+const MAIL = "M3 3H21C21.5523 3 22 3.44772 22 4V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V4C2 3.44772 2.44772 3 3 3ZM20 7.23792L12.0718 14.338L4 7.21594V19H20V7.23792ZM4.51146 5L12.0619 11.662L19.501 5H4.51146Z";
 const Envelope = ({ size = 24 }) => html`
-  <svg class="mail-envelope" width=${size} height=${size} viewBox="0 0 24 24" aria-hidden="true">
-    <rect x="3" y="5" width="18" height="14" rx="2.5" />
-    <path d="M4 7.5 L12 13 L20 7.5" />
+  <svg class="icon mail-envelope" width=${size} height=${size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d=${MAIL} />
   </svg>`;
 
 const fmt = (n) => (n == null ? "–" : Number(n).toLocaleString(locale()));
@@ -33,7 +33,7 @@ function Unread({ w }) {
     <${Key} class=${`mail${count ? " has-mail" : ""}${failed ? " has-error" : ""}`} label=${label} onPress=${() => run(w, "mail.check")}>
       <div class="mail-in">
         <div class="mail-head">
-          <span class="mail-icon"><${Envelope} size=${26} />${failed && html`<span class="mail-alert" aria-hidden="true">!</span>`}</span>
+          <span class="mail-icon"><${Envelope} size=${26} />${failed && html`<span class="mail-alert" aria-hidden="true"></span>`}</span>
           <span class="mail-count">${fmt(count)}</span>
           <span class="mail-title">${title}</span>
         </div>

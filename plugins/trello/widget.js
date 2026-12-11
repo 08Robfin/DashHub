@@ -63,8 +63,8 @@ function Counts() {
   const today = cards.filter((c) => groupOf(c.due) === "today").length;
   return html`
     <div class="trello-counts">
-      <span class=${`trello-count${late ? " late" : ""}`}><b>${late}</b>${t("trello.group_overdue")}</span>
-      <span class=${`trello-count${today ? " soon" : ""}`}><b>${today}</b>${t("trello.group_today")}</span>
+      <span class=${`trello-count${late ? " late" : ""}`}><b>${late}</b><span class="trello-word">${t("trello.group_overdue")}</span></span>
+      <span class=${`trello-count${today ? " soon" : ""}`}><b>${today}</b><span class="trello-word">${t("trello.group_today")}</span></span>
     </div>`;
 }
 
