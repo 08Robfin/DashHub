@@ -37,5 +37,6 @@
   "spotify.repeat": "Tekrarla",
   "spotify.play_something_on_spotify": "Bu PC'de veya başka bir cihazda Spotify'da bir şey çal.",
   "spotify.go_to_a_position": "Bir konuma git",
-  "spotify.position_in_seconds": "Saniye cinsinden konum"
+  "spotify.position_in_seconds": "Saniye cinsinden konum",
+  "spotify.setup_help": "DashHub, Spotify'ı https://developer.spotify.com/dashboard adresinde oluşturduğun bir uygulama üzerinden kontrol eder. Durum satırı bu uygulamaya eklenecek yönlendirme URI'sini, Client ID kaydedildikten sonra da oturum açma bağlantısını gösterir."
 }

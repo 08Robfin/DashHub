@@ -20,5 +20,6 @@
   "youtube.send_a_chat_message": "YouTube canlı sohbetine mesaj gönder",
   "youtube.message": "Mesaj",
   "youtube.type_a_message": "Bir mesaj yaz.",
-  "youtube.youre_not_live": "YouTube'da canlı yayında değilsin."
+  "youtube.youre_not_live": "YouTube'da canlı yayında değilsin.",
+  "youtube.setup_help": "DashHub, YouTube'a kendi Google Cloud projendeki bir OAuth istemcisi üzerinden erişir: https://console.cloud.google.com. İstemci kimliği ve gizli anahtar kaydedildikten sonra durum satırı Google'da girilecek bir kod gösterir."
 }

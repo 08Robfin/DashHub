@@ -37,5 +37,6 @@
   "spotify.repeat": "循环",
   "spotify.play_something_on_spotify": "在 Spotify 上播放内容，这台电脑或其他设备均可。",
   "spotify.go_to_a_position": "跳到指定位置",
-  "spotify.position_in_seconds": "位置（秒）"
+  "spotify.position_in_seconds": "位置（秒）",
+  "spotify.setup_help": "DashHub 通过你在 https://developer.spotify.com/dashboard 创建的应用控制 Spotify。状态行会显示要添加到该应用的重定向 URI，保存 Client ID 后再显示登录链接。"
 }

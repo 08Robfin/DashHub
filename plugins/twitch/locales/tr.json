@@ -116,5 +116,6 @@
   "twitch.no_messages_yet": "Henüz mesaj yok",
   "twitch.chat_messages_show_up_here": "Sohbet mesajları geldikçe burada görünür.",
   "twitch.sign_in_from_extensions": "Düzenleyicideki Eklentiler'den giriş yap.",
-  "twitch.connecting_to_events": "Twitch olaylarına bağlanılıyor…"
+  "twitch.connecting_to_events": "Twitch olaylarına bağlanılıyor…",
+  "twitch.setup_help": "DashHub, Twitch'e https://dev.twitch.tv/console adresinde kaydettiğin bir uygulama üzerinden giriş yapar. Client ID'si kaydedildikten sonra durum satırı Twitch'te girilecek bir kod gösterir."
 }

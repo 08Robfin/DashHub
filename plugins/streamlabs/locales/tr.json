@@ -67,6 +67,7 @@
   "streamlabs.mixer": "Streamlabs mikseri",
   "streamlabs.sources_to_show": "Gösterilecek kaynaklar",
   "streamlabs.sources_to_show_help": "Geçerli sahnenin ses kaynaklarını göstermek için boş bırak.",
+  "streamlabs.streamlabs_alerts": "Streamlabs uyarıları",
   "streamlabs.stream_time": "Yayın süresi",
   "streamlabs.record_time": "Kayıt süresi",
   "streamlabs.dropped_frames": "Kaybedilen kareler",
@@ -120,5 +121,6 @@
   "streamlabs.api_token_refused": "Streamlabs API token'ını reddetti",
   "streamlabs.check_the_api_token": "Eklentiler, Streamlabs Desktop bölümünden kontrol et.",
   "streamlabs.api_token_missing": "API token'ı eksik",
-  "streamlabs.add_the_api_token": "Eklentiler, Streamlabs Desktop bölümüne ekle."
+  "streamlabs.add_the_api_token": "Eklentiler, Streamlabs Desktop bölümüne ekle.",
+  "streamlabs.setup_help": "Streamlabs Desktop uzaktan kontrolü açık şekilde çalışmalı: Ayarlar, Uzaktan Kontrol, Ayrıntıları göster. Orada gösterilen API token'ını kopyala. Yayın olayları widget'ı için streamlabs.com'daki Socket API token'ın da gerekir."
 }

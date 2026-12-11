@@ -116,5 +116,6 @@
   "twitch.no_messages_yet": "还没有消息",
   "twitch.chat_messages_show_up_here": "聊天消息到达后会显示在这里。",
   "twitch.sign_in_from_extensions": "请在编辑器的“扩展”中登录。",
-  "twitch.connecting_to_events": "正在连接 Twitch 事件…"
+  "twitch.connecting_to_events": "正在连接 Twitch 事件…",
+  "twitch.setup_help": "DashHub 通过你在 https://dev.twitch.tv/console 注册的应用登录 Twitch。保存其 Client ID 后，状态行会显示一个要在 Twitch 上输入的代码。"
 }

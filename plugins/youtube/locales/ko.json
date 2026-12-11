@@ -20,5 +20,6 @@
   "youtube.send_a_chat_message": "YouTube 라이브 채팅 메시지 보내기",
   "youtube.message": "메시지",
   "youtube.type_a_message": "메시지를 입력하세요.",
-  "youtube.youre_not_live": "YouTube에서 방송 중이 아니에요."
+  "youtube.youre_not_live": "YouTube에서 방송 중이 아니에요.",
+  "youtube.setup_help": "DashHub는 내 Google Cloud 프로젝트의 OAuth 클라이언트로 YouTube에 연결해요(https://console.cloud.google.com). 클라이언트 ID와 시크릿을 저장하면 상태 줄에 Google에서 입력할 코드가 표시돼요."
 }

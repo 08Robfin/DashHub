@@ -37,5 +37,6 @@
   "spotify.repeat": "반복",
   "spotify.play_something_on_spotify": "이 PC나 다른 기기의 Spotify에서 무언가를 재생하세요.",
   "spotify.go_to_a_position": "위치로 이동",
-  "spotify.position_in_seconds": "위치(초)"
+  "spotify.position_in_seconds": "위치(초)",
+  "spotify.setup_help": "DashHub는 https://developer.spotify.com/dashboard 에서 만든 앱으로 Spotify를 제어해요. 상태 줄에 그 앱에 추가할 리디렉션 URI가 표시되고, Client ID를 저장하면 로그인 링크가 표시돼요."
 }

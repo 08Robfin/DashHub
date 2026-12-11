@@ -67,6 +67,7 @@
   "streamlabs.mixer": "Streamlabs 混音器",
   "streamlabs.sources_to_show": "要显示的来源",
   "streamlabs.sources_to_show_help": "留空则显示当前场景的音频来源。",
+  "streamlabs.streamlabs_alerts": "Streamlabs 提醒",
   "streamlabs.stream_time": "推流时长",
   "streamlabs.record_time": "录制时长",
   "streamlabs.dropped_frames": "丢帧",
@@ -120,5 +121,6 @@
   "streamlabs.api_token_refused": "Streamlabs 拒绝了 API 令牌",
   "streamlabs.check_the_api_token": "请在“扩展 > Streamlabs Desktop”中检查。",
   "streamlabs.api_token_missing": "缺少 API 令牌",
-  "streamlabs.add_the_api_token": "请在“扩展 > Streamlabs Desktop”中添加。"
+  "streamlabs.add_the_api_token": "请在“扩展 > Streamlabs Desktop”中添加。",
+  "streamlabs.setup_help": "Streamlabs Desktop 必须在开启远程控制的状态下运行：Settings > Remote Control > Show details。复制那里显示的 API 令牌。直播事件小组件还需要你在 streamlabs.com 获取的 Socket API 令牌。"
 }

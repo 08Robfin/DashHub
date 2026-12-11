@@ -67,6 +67,7 @@
   "streamlabs.mixer": "Streamlabs 믹서",
   "streamlabs.sources_to_show": "표시할 소스",
   "streamlabs.sources_to_show_help": "비워 두면 현재 장면의 오디오 소스를 표시해요.",
+  "streamlabs.streamlabs_alerts": "Streamlabs 알림",
   "streamlabs.stream_time": "방송 시간",
   "streamlabs.record_time": "녹화 시간",
   "streamlabs.dropped_frames": "손실된 프레임",
@@ -120,5 +121,6 @@
   "streamlabs.api_token_refused": "Streamlabs가 API 토큰을 거부했어요",
   "streamlabs.check_the_api_token": "확장 프로그램 > Streamlabs Desktop에서 확인하세요.",
   "streamlabs.api_token_missing": "API 토큰이 없어요",
-  "streamlabs.add_the_api_token": "확장 프로그램 > Streamlabs Desktop에서 추가하세요."
+  "streamlabs.add_the_api_token": "확장 프로그램 > Streamlabs Desktop에서 추가하세요.",
+  "streamlabs.setup_help": "Streamlabs Desktop을 원격 제어가 켜진 상태로 실행해야 해요: 설정 > Remote Control > 세부 정보 표시. 그곳에 표시된 API 토큰을 복사하세요. 방송 이벤트 위젯에는 streamlabs.com의 Socket API 토큰도 필요해요."
 }

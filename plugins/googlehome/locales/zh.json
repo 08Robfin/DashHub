@@ -212,5 +212,6 @@
   "googlehome.via_cast": "通过你网络中的本地 Cast。显示的是实时状态。",
   "googlehome.via_nest": "通过 Device Access 连接 Nest。显示的是设备报告的状态。",
   "googlehome.sent_x": "已发送：{what}",
-  "googlehome.state_unknown": "状态未知"
+  "googlehome.state_unknown": "状态未知",
+  "googlehome.setup_help": "音箱、Nest Hub 和 Chromecast 无需登录即可使用。灯、插座、房间和助理需要你自己的 Google Cloud 项目中的 OAuth 客户端，网址为 https://console.cloud.google.com。保存后，状态行会显示登录链接。"
 }

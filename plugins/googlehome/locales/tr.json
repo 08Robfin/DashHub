@@ -212,5 +212,6 @@
   "googlehome.via_cast": "Ağındaki yerel Cast. Gösterilen durum canlı.",
   "googlehome.via_nest": "Device Access üzerinden Nest. Gösterilen durum, cihazın bildirdiği durumdur.",
   "googlehome.sent_x": "Gönderildi: {what}",
-  "googlehome.state_unknown": "Durum bilinmiyor"
+  "googlehome.state_unknown": "Durum bilinmiyor",
+  "googlehome.setup_help": "Hoparlörler, Nest Hub'lar ve Chromecast'ler oturum açmadan çalışır. Işıklar, prizler, odalar ve asistan için kendi Google Cloud projenden bir OAuth istemcisi gerekir: https://console.cloud.google.com. Kaydedildikten sonra durum satırında oturum açma bağlantısı görünür."
 }

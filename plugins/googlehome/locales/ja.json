@@ -212,5 +212,6 @@
   "googlehome.via_cast": "ネットワーク上のローカル Cast。表示中の状態はリアルタイムです。",
   "googlehome.via_nest": "Device Access 経由の Nest。表示中の状態はデバイスが報告したものです。",
   "googlehome.sent_x": "送信済み: {what}",
-  "googlehome.state_unknown": "状態不明"
+  "googlehome.state_unknown": "状態不明",
+  "googlehome.setup_help": "スピーカー、Nest Hub、Chromecast はサインインなしで使えます。照明、プラグ、部屋、アシスタントには、自分の Google Cloud プロジェクトの OAuth クライアントが必要です (https://console.cloud.google.com)。保存すると、ステータス行にサインイン用のリンクが表示されます。"
 }

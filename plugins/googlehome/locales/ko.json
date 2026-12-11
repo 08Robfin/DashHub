@@ -212,5 +212,6 @@
   "googlehome.via_cast": "네트워크의 로컬 Cast예요. 표시되는 상태는 실시간이에요.",
   "googlehome.via_nest": "Device Access를 통한 Nest예요. 표시되는 상태는 기기가 알려 준 상태예요.",
   "googlehome.sent_x": "보냄: {what}",
-  "googlehome.state_unknown": "상태 알 수 없음"
+  "googlehome.state_unknown": "상태 알 수 없음",
+  "googlehome.setup_help": "스피커, Nest Hub, Chromecast는 로그인 없이 작동해요. 조명, 플러그, 방, 어시스턴트에는 내 Google Cloud 프로젝트의 OAuth 클라이언트가 필요해요(https://console.cloud.google.com). 저장하면 상태 줄에 로그인 링크가 표시돼요."
 }

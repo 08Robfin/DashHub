@@ -20,5 +20,6 @@
   "youtube.send_a_chat_message": "发送 YouTube 直播聊天消息",
   "youtube.message": "消息",
   "youtube.type_a_message": "请输入消息。",
-  "youtube.youre_not_live": "你当前没有在 YouTube 上直播。"
+  "youtube.youre_not_live": "你当前没有在 YouTube 上直播。",
+  "youtube.setup_help": "DashHub 通过你自己的 Google Cloud 项目中的 OAuth 客户端访问 YouTube，网址为 https://console.cloud.google.com。保存客户端 ID 和密钥后，状态行会显示一个要在 Google 上输入的代码。"
 }

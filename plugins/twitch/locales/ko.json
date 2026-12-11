@@ -116,5 +116,6 @@
   "twitch.no_messages_yet": "아직 메시지가 없어요",
   "twitch.chat_messages_show_up_here": "채팅 메시지가 도착하면 여기에 표시돼요.",
   "twitch.sign_in_from_extensions": "편집기의 확장 프로그램에서 로그인하세요.",
-  "twitch.connecting_to_events": "Twitch 이벤트에 연결 중…"
+  "twitch.connecting_to_events": "Twitch 이벤트에 연결 중…",
+  "twitch.setup_help": "DashHub는 https://dev.twitch.tv/console 에서 등록한 앱으로 Twitch에 로그인해요. Client ID를 저장하면 상태 줄에 Twitch에서 입력할 코드가 표시돼요."
 }

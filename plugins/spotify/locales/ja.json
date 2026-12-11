@@ -37,5 +37,6 @@
   "spotify.repeat": "リピート",
   "spotify.play_something_on_spotify": "この PC かほかのデバイスの Spotify で何か再生してください。",
   "spotify.go_to_a_position": "指定位置に移動",
-  "spotify.position_in_seconds": "位置 (秒)"
+  "spotify.position_in_seconds": "位置 (秒)",
+  "spotify.setup_help": "DashHub は、https://developer.spotify.com/dashboard で作成したアプリを通じて Spotify を操作します。ステータス行に、そのアプリに追加するリダイレクト URI が表示され、Client ID を保存するとサインイン用のリンクが表示されます。"
 }

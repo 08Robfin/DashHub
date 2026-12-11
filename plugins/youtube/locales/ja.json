@@ -20,5 +20,6 @@
   "youtube.send_a_chat_message": "YouTube のライブチャットにメッセージを送信",
   "youtube.message": "メッセージ",
   "youtube.type_a_message": "メッセージを入力してください。",
-  "youtube.youre_not_live": "YouTube で配信中ではありません。"
+  "youtube.youre_not_live": "YouTube で配信中ではありません。",
+  "youtube.setup_help": "DashHub は、自分の Google Cloud プロジェクトの OAuth クライアントを通じて YouTube に接続します (https://console.cloud.google.com)。クライアント ID とシークレットを保存すると、Google で入力するコードがステータス行に表示されます。"
 }

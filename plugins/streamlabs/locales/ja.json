@@ -67,6 +67,7 @@
   "streamlabs.mixer": "Streamlabs ミキサー",
   "streamlabs.sources_to_show": "表示するソース",
   "streamlabs.sources_to_show_help": "空欄にすると、現在のシーンの音声ソースを表示します。",
+  "streamlabs.streamlabs_alerts": "Streamlabs のアラート",
   "streamlabs.stream_time": "配信時間",
   "streamlabs.record_time": "録画時間",
   "streamlabs.dropped_frames": "ドロップフレーム",
@@ -120,5 +121,6 @@
   "streamlabs.api_token_refused": "Streamlabs が API トークンを拒否しました",
   "streamlabs.check_the_api_token": "[拡張機能] の [Streamlabs Desktop] で確認してください。",
   "streamlabs.api_token_missing": "API トークンがありません",
-  "streamlabs.add_the_api_token": "[拡張機能] の [Streamlabs Desktop] で追加してください。"
+  "streamlabs.add_the_api_token": "[拡張機能] の [Streamlabs Desktop] で追加してください。",
+  "streamlabs.setup_help": "Streamlabs Desktop をリモートコントロールをオンにして起動しておく必要があります: [Settings] > [Remote Control] > [Show details]。そこに表示される API トークンをコピーしてください。配信イベントのウィジェットには、streamlabs.com の Socket API トークンも必要です。"
 }
