@@ -20,5 +20,6 @@
   "youtube.send_a_chat_message": "Kirim pesan chat live YouTube",
   "youtube.message": "Pesan",
   "youtube.type_a_message": "Ketik pesan.",
-  "youtube.youre_not_live": "Anda tidak sedang live di YouTube."
+  "youtube.youre_not_live": "Anda tidak sedang live di YouTube.",
+  "youtube.setup_help": "DashHub terhubung ke YouTube melalui klien OAuth dari proyek Google Cloud Anda sendiri, di https://console.cloud.google.com. Setelah client ID dan secret disimpan, baris status menampilkan kode untuk dimasukkan di Google."
 }

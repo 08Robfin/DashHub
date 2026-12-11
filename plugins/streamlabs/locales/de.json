@@ -67,6 +67,7 @@
   "streamlabs.mixer": "Streamlabs-Mixer",
   "streamlabs.sources_to_show": "Angezeigte Quellen",
   "streamlabs.sources_to_show_help": "Leer lassen, um die Audioquellen der aktuellen Szene anzuzeigen.",
+  "streamlabs.streamlabs_alerts": "Streamlabs-Alerts",
   "streamlabs.stream_time": "Streamdauer",
   "streamlabs.record_time": "Aufnahmedauer",
   "streamlabs.dropped_frames": "Verlorene Frames",
@@ -120,5 +121,6 @@
   "streamlabs.api_token_refused": "Streamlabs hat das API-Token abgelehnt",
   "streamlabs.check_the_api_token": "Prüfe es unter „Erweiterungen“, „Streamlabs Desktop“.",
   "streamlabs.api_token_missing": "Das API-Token fehlt",
-  "streamlabs.add_the_api_token": "Füge es unter „Erweiterungen“, „Streamlabs Desktop“ hinzu."
+  "streamlabs.add_the_api_token": "Füge es unter „Erweiterungen“, „Streamlabs Desktop“ hinzu.",
+  "streamlabs.setup_help": "Streamlabs Desktop muss mit eingeschalteter Fernsteuerung laufen: Einstellungen, Remote Control, Details anzeigen. Kopiere das dort angezeigte API-Token. Das Widget für Stream-Events braucht außerdem dein Socket-API-Token von streamlabs.com."
 }

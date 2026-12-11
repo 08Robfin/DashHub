@@ -67,6 +67,7 @@
   "streamlabs.mixer": "Streamlabs-mixer",
   "streamlabs.sources_to_show": "Te tonen bronnen",
   "streamlabs.sources_to_show_help": "Laat leeg om de audiobronnen van de huidige scène te tonen.",
+  "streamlabs.streamlabs_alerts": "Streamlabs-alerts",
   "streamlabs.stream_time": "Streamtijd",
   "streamlabs.record_time": "Opnametijd",
   "streamlabs.dropped_frames": "Overgeslagen frames",
@@ -120,5 +121,6 @@
   "streamlabs.api_token_refused": "Streamlabs heeft het API-token geweigerd",
   "streamlabs.check_the_api_token": "Controleer het bij Extensies, Streamlabs Desktop.",
   "streamlabs.api_token_missing": "Het API-token ontbreekt",
-  "streamlabs.add_the_api_token": "Voeg het toe bij Extensies, Streamlabs Desktop."
+  "streamlabs.add_the_api_token": "Voeg het toe bij Extensies, Streamlabs Desktop.",
+  "streamlabs.setup_help": "Streamlabs Desktop moet draaien met de afstandsbediening aan: Settings, Remote Control, Show details. Kopieer het API-token dat daar staat. De widget voor streamevents heeft ook je Socket API-token van streamlabs.com nodig."
 }

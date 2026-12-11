@@ -212,5 +212,6 @@
   "googlehome.via_cast": "Lokale Cast op je netwerk. De getoonde status is live.",
   "googlehome.via_nest": "Nest, via Device Access. De getoonde status is wat het apparaat doorgeeft.",
   "googlehome.sent_x": "Verstuurd: {what}",
-  "googlehome.state_unknown": "Status onbekend"
+  "googlehome.state_unknown": "Status onbekend",
+  "googlehome.setup_help": "Speakers, Nest Hubs en Chromecasts werken zonder inloggen. Voor lampen, stekkers, ruimtes en de assistent is een OAuth-client nodig uit je eigen Google Cloud-project, op https://console.cloud.google.com. Zodra die is opgeslagen, toont de statusregel de link om in te loggen."
 }

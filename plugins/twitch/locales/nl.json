@@ -116,5 +116,6 @@
   "twitch.no_messages_yet": "Nog geen berichten",
   "twitch.chat_messages_show_up_here": "Chatberichten verschijnen hier zodra ze binnenkomen.",
   "twitch.sign_in_from_extensions": "Log in via Extensies in de editor.",
-  "twitch.connecting_to_events": "Verbinden met Twitch-gebeurtenissen…"
+  "twitch.connecting_to_events": "Verbinden met Twitch-gebeurtenissen…",
+  "twitch.setup_help": "DashHub logt in bij Twitch via een app die je registreert op https://dev.twitch.tv/console. Zodra de Client ID is opgeslagen, toont de statusregel een code om op Twitch in te voeren."
 }

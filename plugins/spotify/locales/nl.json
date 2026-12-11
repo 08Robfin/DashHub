@@ -37,5 +37,6 @@
   "spotify.repeat": "Herhalen",
   "spotify.play_something_on_spotify": "Speel iets af op Spotify, op deze pc of een ander apparaat.",
   "spotify.go_to_a_position": "Naar een positie",
-  "spotify.position_in_seconds": "Positie in seconden"
+  "spotify.position_in_seconds": "Positie in seconden",
+  "spotify.setup_help": "DashHub bedient Spotify via een app die je maakt op https://developer.spotify.com/dashboard. De statusregel toont de redirect-URI die je aan die app toevoegt, en daarna een link om in te loggen zodra de Client ID is opgeslagen."
 }

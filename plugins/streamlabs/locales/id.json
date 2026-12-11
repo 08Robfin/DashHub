@@ -67,6 +67,7 @@
   "streamlabs.mixer": "Mixer Streamlabs",
   "streamlabs.sources_to_show": "Sumber yang ditampilkan",
   "streamlabs.sources_to_show_help": "Kosongkan untuk menampilkan sumber audio dari adegan saat ini.",
+  "streamlabs.streamlabs_alerts": "Alert Streamlabs",
   "streamlabs.stream_time": "Durasi siaran",
   "streamlabs.record_time": "Durasi rekaman",
   "streamlabs.dropped_frames": "Frame hilang",
@@ -120,5 +121,6 @@
   "streamlabs.api_token_refused": "Streamlabs menolak token API",
   "streamlabs.check_the_api_token": "Periksa di Ekstensi, Streamlabs Desktop.",
   "streamlabs.api_token_missing": "Token API belum diisi",
-  "streamlabs.add_the_api_token": "Tambahkan di Ekstensi, Streamlabs Desktop."
+  "streamlabs.add_the_api_token": "Tambahkan di Ekstensi, Streamlabs Desktop.",
+  "streamlabs.setup_help": "Streamlabs Desktop harus berjalan dengan kontrol jarak jauh aktif: Settings, Remote Control, Show details. Salin token API yang ditampilkan di sana. Widget event siaran juga memerlukan token Socket API Anda dari streamlabs.com."
 }

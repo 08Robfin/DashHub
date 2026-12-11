@@ -212,5 +212,6 @@
   "googlehome.via_cast": "Cast lokal di jaringan Anda. Status yang ditampilkan langsung.",
   "googlehome.via_nest": "Nest, melalui Device Access. Status yang ditampilkan adalah yang dilaporkan perangkat.",
   "googlehome.sent_x": "Terkirim: {what}",
-  "googlehome.state_unknown": "Status tidak diketahui"
+  "googlehome.state_unknown": "Status tidak diketahui",
+  "googlehome.setup_help": "Speaker, Nest Hub, dan Chromecast berfungsi tanpa masuk. Lampu, colokan, ruangan, dan asisten memerlukan klien OAuth dari proyek Google Cloud Anda sendiri, di https://console.cloud.google.com. Setelah disimpan, baris status menampilkan tautan untuk masuk."
 }

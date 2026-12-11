@@ -37,5 +37,6 @@
   "spotify.repeat": "Ulangi",
   "spotify.play_something_on_spotify": "Putar sesuatu di Spotify, di PC ini atau perangkat lain.",
   "spotify.go_to_a_position": "Pindah ke posisi",
-  "spotify.position_in_seconds": "Posisi dalam detik"
+  "spotify.position_in_seconds": "Posisi dalam detik",
+  "spotify.setup_help": "DashHub mengontrol Spotify melalui aplikasi yang Anda buat di https://developer.spotify.com/dashboard. Baris status menampilkan redirect URI yang perlu ditambahkan ke aplikasi itu, lalu tautan untuk masuk setelah Client ID disimpan."
 }

@@ -212,5 +212,6 @@
   "googlehome.via_cast": "Lokales Cast in deinem Netzwerk. Der angezeigte Zustand ist live.",
   "googlehome.via_nest": "Nest, über Device Access. Der angezeigte Zustand ist der, den das Gerät meldet.",
   "googlehome.sent_x": "Gesendet: {what}",
-  "googlehome.state_unknown": "Zustand unbekannt"
+  "googlehome.state_unknown": "Zustand unbekannt",
+  "googlehome.setup_help": "Lautsprecher, Nest Hubs und Chromecasts funktionieren ohne Anmeldung. Für Lampen, Steckdosen, Räume und den Assistant brauchst du einen OAuth-Client aus deinem eigenen Google Cloud-Projekt, unter https://console.cloud.google.com. Sobald er gespeichert ist, zeigt die Statuszeile den Link zur Anmeldung."
 }
