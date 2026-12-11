@@ -26,7 +26,7 @@ Install the hooks in the **AI agents** step of the first run, or later in **Edit
 | Muse Code          | `~/.config/muse/settings.json`                  | yes                      |
 | OpenCode           | `~/.config/opencode/plugins/dashhub.js`         | yes                      |
 | Gemini CLI         | `~/.gemini/settings.json`                       | no, tracking only        |
-| Cursor             | `~/.cursor/hooks.json`                          | no, tracking only        |
+| Cursor             | `~/.cursor/hooks.json`                          | with **Cursor approvals** on |
 | Antigravity        | `~/.gemini/config/hooks.json` (group `dashhub`) | no, tracking only        |
 | Amp                | `~/.config/amp/plugins/dashhub.ts`              | no, tracking only        |
 | Hermes Agent       | `~/.hermes/plugins/dashhub/`                    | no, tracking only        |
@@ -38,3 +38,34 @@ The banner, the **Notifications** widget and the **AI agent sessions** widget ca
 DashHub reads Codex session files for task state and usage levels, and asks the Codex app for your stored resets. The **Show Claude usage limits** switch on the Claude card adds a small Claude Code status line that passes your quotas to DashHub. It works when your plan exposes those quotas. If you already have a status line, DashHub runs it right after reading the quotas, so it looks the same, and removing the hooks puts it back as it was.
 
 The **Read quotas from your agent accounts** option in the AI Agents settings is off by default. It reads Claude, Codex and Gemini quotas with the sign-in each agent saved on the PC, even when no session is open. These services don't document the addresses it calls, so it may stop working. DashHub never refreshes a sign-in itself: when one expires, the quota waits until the agent renews it.
+
+## Reply when Claude Code finishes
+
+Turn on **Reply when Claude finishes** to answer Claude Code from the Hub at the end of a turn. The card shows Claude's last message. Type a reply and tap **Send**, and Claude carries on with it. Tap **Done** to let the turn end. If you type at the PC, the card closes.
+
+## Cursor commands
+
+Turn on **Cursor approvals** to allow or deny Cursor's shell and MCP commands from the Hub. When it's off, Cursor asks you itself, as before.
+
+## When the Hub asks
+
+- **Confirm risky actions** (on by default): allowing a file write, a shell command or an MCP tool takes a second tap. Risky requests can't be made into lasting rules from the Hub.
+- **Only when I'm away**: if you used the PC in the last minute, requests stay in the agent's own prompt.
+- **Only with a screen on** (on by default): if no Hub screen is connected, requests stay in the agent's own prompt.
+
+## Session details and pace
+
+The session sheet shows the model, tokens in and out, cache use, the last turn's length and the last tool. Session rows show when an agent is reading, searching or running tests, and whether the last test run passed.
+
+Each usage bar has a thin mark at the time already elapsed in the window. The card says whether you are calm, on pace, fast or over, and when you would run out at the current rate.
+
+## More quotas
+
+With **Read quotas from your agent accounts** on, the Hub also reads:
+
+- Grok, from the sign-in in `~/.grok/auth.json` (or `$GROK_HOME`)
+- Mistral Vibe, with `MISTRAL_API_KEY` or `~/.vibe/.env`
+- Z.ai, with `ZAI_API_KEY`
+- Ollama, with `OLLAMA_API_KEY`
+
+Each is read every 3 minutes, and less often after errors. Keys stay on the PC. If CodexBar is installed, the Hub uses its readings for any provider it can't read itself. Turn on **Cost** in the Usage widget to see the last 30 days of spend.

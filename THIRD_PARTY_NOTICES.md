@@ -2,9 +2,9 @@
 
 Parts of DashHub are adapted from software published under the MIT License. Its notice is reproduced below as that license asks.
 
-## Install scripts
+## Install scripts and AI agents
 
-Used in `install.sh`, `install.ps1` and `.github/workflows/install.yml`.
+Used in `install.sh`, `install.ps1` and `.github/workflows/install.yml`, and in the AI agents extension (`plugins/agents/`: the risky tool list, test result patterns, quota readers for Grok, Mistral Vibe, Z.ai, Ollama and CodexBar, and the pace rule).
 
 ```
 MIT License
