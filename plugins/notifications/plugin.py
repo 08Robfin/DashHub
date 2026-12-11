@@ -42,7 +42,7 @@ class Notifications(Plugin):
     icon = "bell"
     description = ("notifications.mac_extension_only" if sys.platform == "darwin"
                    else "notifications.shows_windows_and_extension_notifications_as")
-    interval = 1
+    interval = 1 if sys.platform == "win32" else 2
     always = True
     settings = [
         field("banner", "notifications.show_a_banner_when_one_arrives", kind="bool", default=True, quick=True),
