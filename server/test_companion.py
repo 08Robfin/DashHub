@@ -186,7 +186,36 @@ async def run(path):
         await runner.cleanup()
 
 
+def repairing(path):
+    service = Companions(path)
+    first = service.pair(service.issue()["ticket"], "Tab", "Tab", "", "192.168.10.42")
+    service.patch(first["id"], {}, {"can": "control"})
+    again = service.pair(service.issue()["ticket"], "Tab", "Tab", "", "192.168.10.50", first["token"])
+    assert again["id"] == first["id"] and len(service.devices) == 1, "pairing again with the old token keeps the device"
+    assert service.screen(again["id"])["can"] == "control" and service.authenticate(first["token"], "") is None
+    other = service.pair(service.issue()["ticket"], "Tab", "Tab", "", "192.168.10.51", "not-a-token")
+    assert other["id"] != first["id"] and len(service.devices) == 2
+
+
+def moving(path):
+    now = [1000.0]
+    service = Companions(path, clock=lambda: now[0])
+    a = service.pair(service.issue()["ticket"], "A", "A", "", "192.168.10.42")
+    b = service.pair(service.issue()["ticket"], "B", "B", "", "192.168.10.43")
+    now[0] += 10
+    service.sync(b["id"], {}, "", "192.168.10.42")
+    assert service.wifi_devices()["192.168.10.42"] == b["id"], "the newest check-in owns an address"
+    service.patch(a["id"], {"mediaVolume": 100, "idleMinutes": 5})
+    assert service.sync(a["id"], {}, "", "192.168.10.44")["settings"]["mediaVolume"] == 100
+    now[0] += 601
+    late = service.sync(a["id"], {}, "", "192.168.10.44")["settings"]
+    assert "mediaVolume" not in late and late["idleMinutes"] == 5, "an old volume change is dropped, display settings stay"
+
+
 if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()):
+        repairing(Path(tmp) / "again.json")
+        moving(Path(tmp) / "moving.json")
     with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()) as log:
         asyncio.run(run(Path(tmp) / "devices.json"))
         contents = log.getvalue()

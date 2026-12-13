@@ -45,7 +45,8 @@ def _link(req):
 async def pair(req):
     body = await json_body(req)
     try:
-        result = req.app["companion"].pair(body.get("ticket"), body.get("name"), body.get("model"), _link(req), req.remote)
+        result = req.app["companion"].pair(body.get("ticket"), body.get("name"), body.get("model"), _link(req), req.remote,
+                                           req.headers.get("Authorization", "").removeprefix("Bearer "))
     except PermissionError:
         req.app["companion"].rejected("invalid_or_expired_ticket", _link(req))
         return reply({"error": "ticket"}, 403)

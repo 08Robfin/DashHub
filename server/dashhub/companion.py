@@ -12,6 +12,7 @@ from .paths import read_json, write_json
 TICKET_TTL = 120
 ONLINE_TTL = 45
 ACTION_TTL = 20
+AUDIO_TTL = 600
 ACTIONS = ("open_companion_settings", "open_android_settings")
 MAX_DEVICES = 24
 TOKEN = re.compile(r"[A-Za-z0-9_-]{32,64}", re.ASCII)
@@ -192,12 +193,13 @@ class Companions:
                      and hmac.compare_digest(fingerprint, device.get("hash", ""))
                      and (not link or self.live.get(uid, {}).get("link") == link)), None)
 
-    def pair(self, key, name, model, link, ip):
+    def pair(self, key, name, model, link, ip, previous=""):
         entry = self.tickets.get(link)
         if not isinstance(key, str) or not TOKEN.fullmatch(key) or not entry or entry["expires"] <= self.clock() or not hmac.compare_digest(key, entry["ticket"]):
             raise PermissionError
         binding = entry["binding"]
-        uid = next((uid for uid, d in self.devices.items() if binding and d.get("binding") == binding), None)
+        # A phone that pairs again stays the same device, with its rights and settings, instead of adding a twin.
+        uid = next((uid for uid, d in self.devices.items() if binding and d.get("binding") == binding), None) or self.authenticate(previous, link)
         if uid is None and len(self.devices) >= MAX_DEVICES:
             raise OverflowError
         uid = uid or secrets.token_hex(12)
@@ -206,7 +208,8 @@ class Companions:
         self.devices[uid] = {"name": clean_text(name) or "Android", "model": clean_text(model),
                              "transport": entry["transport"], "binding": binding, "hash": digest(token),
                              "revision": old.get("revision", 0), "settings": old.get("settings", {}),
-                             "pendingAudio": old.get("pendingAudio", []), "screen": old.get("screen", {})}
+                             "pendingAudio": old.get("pendingAudio", []), "audioAt": old.get("audioAt", 0),
+                             "screen": old.get("screen", {})}
         self.tickets.pop(link)
         self.actions.pop(uid, None)
         now = self.clock()
@@ -219,7 +222,8 @@ class Companions:
         """Only authenticated, current Wi-Fi addresses can link an IP policy to a device."""
         now = self.clock()
         devices = {}
-        for uid, record in self.live.items():
+        # Newest check-in first: an address that moved to another phone belongs to that phone.
+        for uid, record in sorted(self.live.items(), key=lambda item: -item[1]["lastSeen"]):
             if uid in self.devices and not record.get("link") and record.get("ip") and now - record["lastSeen"] <= ONLINE_TTL:
                 devices.setdefault(record["ip"], uid)
         return devices
@@ -309,6 +313,10 @@ class Companions:
             action["status"] = action_ack["result"]
             self.log("settings shortcut handled", uid, reason=action["status"])
         changed = False
+        # A ringer or volume change is for now: a phone that comes back later keeps its own.
+        if device.get("pendingAudio") and now - device.get("audioAt", now) > AUDIO_TTL:
+            device["pendingAudio"] = []
+            changed = True
         if (ack == current or current == 0) and isinstance(body.get("settings"), dict):
             # Display preferences are persistent; ringer and media changes are one-shot.
             reported = clean_settings(body["settings"])
@@ -350,6 +358,8 @@ class Companions:
             device["settings"] = {**device["settings"], **patch}
             device["revision"] += 1
             device["pendingAudio"] = sorted(set(device.get("pendingAudio", ())) | (patch.keys() & {"ringer", "mediaVolume"}))
+            if patch.keys() & {"ringer", "mediaVolume"}:
+                device["audioAt"] = self.clock()
         self.save()
         self.notify(uid)
 
