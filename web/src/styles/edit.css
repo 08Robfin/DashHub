@@ -1348,6 +1348,10 @@ kbd {
   justify-content: space-between;
 }
 
+.modal-head .btn {
+  margin-left: auto;
+}
+
 .modal-foot {
   justify-content: flex-end;
   border-top: 1px solid var(--line);

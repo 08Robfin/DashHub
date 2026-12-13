@@ -296,7 +296,9 @@ export function SoundManager({ onClose }: { onClose: () => void }) {
   useEffect(() => void reload(), []);
   const tabs: [View, string, string][] = [["mine", "sounds.mine", "music"], ["get", "sounds.get", "download"]];
   return (
-    <Modal title={t("sounds.manager")} wide onClose={onClose} footer={<span class="hint">{t(view === "mine" ? "sounds.buttons_hint" : "sounds.source")}</span>}>
+    <Modal title={t("sounds.manager")} wide onClose={onClose}
+      actions={<a class="btn ghost small" href="https://www.myinstants.com" target="_blank" rel="noopener noreferrer"><Icon name="external" size={15} />MyInstants</a>}
+      footer={<span class="hint">{t(view === "mine" ? "sounds.buttons_hint" : "sounds.source")}</span>}>
       <div class="sm">
         <nav class="ext-list sm-nav" role="tablist" aria-orientation="vertical" aria-label={t("sounds.manager")}>
           {tabs.map(([id, label, icon]) => (
