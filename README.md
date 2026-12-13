@@ -88,7 +88,7 @@ Spotify, Twitch, YouTube, OBS, Streamlabs, Streamer.bot, Home Assistant, Google 
 
 <img src="docs/media/showcase-editor.webp" alt="Build every page yourself. The DashHub editor with the music player selected, and a Nest Hub showing the same page" width="100%">
 
-Drag a widget in, resize it, point a key at a hotkey or an app, and the screen updates while you edit. A key can run several actions in a row and branch on a condition. Automations run on their own at a set time or when a condition turns true. See [The editor](docs/EDITOR.md) and [Button logic](docs/LOGIC.md).
+Drag a widget in, resize it, point a key at a hotkey or an app, and the screen updates while you edit. A key can run several actions in a row and branch on a condition. Automations run on their own at a set time, when a condition turns true, or when you press a keyboard shortcut or click a mouse button in any app. See [The editor](docs/EDITOR.md) and [Button logic](docs/LOGIC.md).
 
 ### Dark at night, light by day
 
