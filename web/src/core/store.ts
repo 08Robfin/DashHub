@@ -398,7 +398,9 @@ export function connect(sounds = false) {
 	};
 	source.onerror = () => {
 		online.value = false;
-		if (source.readyState === EventSource.CLOSED) setTimeout(() => location.reload(), 5000);
+		// A hidden screen waits to be shown again: reloading in the background only gets it refused over and over.
+		const reload = (): void => (document.hidden ? document.addEventListener("visibilitychange", reload, { once: true }) : location.reload());
+		if (source.readyState === EventSource.CLOSED) setTimeout(reload, 5000);
 	};
 	let build: string | null = null;
 	source.addEventListener("build", (e) => {
