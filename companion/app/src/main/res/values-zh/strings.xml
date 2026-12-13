@@ -124,8 +124,11 @@
     <string name="permission_dnd_hint">让电脑可以将此设备切换为静音，再切换回来。</string>
     <string name="permission_granted">已允许</string>
     <string name="permission_allow">允许</string>
-    <string name="permissions_title">两项权限</string>
-    <string name="permissions_intro">DashHub 使用相机扫描电脑上的配对二维码，并使用勿扰模式访问权限，让电脑可以将此设备切换为静音。两者之后都可以在应用设置中更改。</string>
+    <string name="permissions_title">权限</string>
+    <string name="permission_screen">点亮屏幕</string>
+    <string name="permission_screen_hint">电脑恢复连接后，让专用屏幕重新亮起。</string>
+    <string name="permission_background">在后台运行</string>
+    <string name="permission_background_hint">屏幕熄灭时，让专用屏幕继续等待电脑。</string>
     <string name="not_now">以后再说</string>
     <string name="thermal_protection">自适应降温</string>
     <string name="thermal_protection_hint">电池或 Android 变热时降低屏幕亮度。严重过热时的降温保护始终生效。</string>

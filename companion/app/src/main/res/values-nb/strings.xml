@@ -124,8 +124,11 @@
     <string name="permission_dnd_hint">Lar PC-en sette enheten på lydløs og tilbake.</string>
     <string name="permission_granted">Tillatt</string>
     <string name="permission_allow">Tillat</string>
-    <string name="permissions_title">To tillatelser</string>
-    <string name="permissions_intro">DashHub bruker kameraet til å skanne tilkoblingskoden på PC-en, og tilgang til Ikke forstyrr så PC-en kan sette enheten på lydløs. Du kan endre begge senere i appinnstillingene.</string>
+    <string name="permissions_title">Tillatelser</string>
+    <string name="permission_screen">Slå på skjermen</string>
+    <string name="permission_screen_hint">Lar en dedikert skjerm slå seg på igjen når PC-en er tilbake.</string>
+    <string name="permission_background">Kjøre i bakgrunnen</string>
+    <string name="permission_background_hint">Lar en dedikert skjerm vente på PC-en mens skjermen er av.</string>
     <string name="not_now">Ikke nå</string>
     <string name="thermal_protection">Adaptiv kjøling</string>
     <string name="thermal_protection_hint">Reduserer lysstyrken når batteriet eller Android blir varmt. Kritisk kjøling gjelder alltid.</string>

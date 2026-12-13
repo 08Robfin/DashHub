@@ -124,8 +124,11 @@
     <string name="permission_dnd_hint">Позволяет ПК включать на этом устройстве беззвучный режим и выключать его.</string>
     <string name="permission_granted">Разрешено</string>
     <string name="permission_allow">Разрешить</string>
-    <string name="permissions_title">Два разрешения</string>
-    <string name="permissions_intro">DashHub использует камеру, чтобы сканировать код сопряжения на ПК, и доступ к режиму «Не беспокоить», чтобы ПК мог включать на устройстве беззвучный режим. Оба разрешения можно изменить позже в настройках приложения.</string>
+    <string name="permissions_title">Разрешения</string>
+    <string name="permission_screen">Включение экрана</string>
+    <string name="permission_screen_hint">Позволяет отдельному экрану снова включиться, когда ПК вернётся в сеть.</string>
+    <string name="permission_background">Работа в фоне</string>
+    <string name="permission_background_hint">Позволяет отдельному экрану ждать ПК, пока дисплей выключен.</string>
     <string name="not_now">Не сейчас</string>
     <string name="thermal_protection">Адаптивное охлаждение</string>
     <string name="thermal_protection_hint">Снижает яркость экрана, когда батарея или Android нагреваются. Критическая защита от перегрева работает всегда.</string>

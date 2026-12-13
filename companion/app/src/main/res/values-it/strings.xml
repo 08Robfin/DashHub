@@ -124,8 +124,11 @@
     <string name="permission_dnd_hint">Permette al tuo PC di mettere questo dispositivo in silenzioso e di riattivare l’audio.</string>
     <string name="permission_granted">Consentito</string>
     <string name="permission_allow">Consenti</string>
-    <string name="permissions_title">Due autorizzazioni</string>
-    <string name="permissions_intro">DashHub usa la fotocamera per scansionare il codice di associazione sul tuo PC e l’accesso a Non disturbare perché il tuo PC possa mettere questo dispositivo in silenzioso. Puoi cambiare entrambe in seguito nelle impostazioni dell’app.</string>
+    <string name="permissions_title">Autorizzazioni</string>
+    <string name="permission_screen">Accendere lo schermo</string>
+    <string name="permission_screen_hint">Permette a uno schermo dedicato di riaccendersi quando il tuo PC torna disponibile.</string>
+    <string name="permission_background">Funzionare in background</string>
+    <string name="permission_background_hint">Tiene uno schermo dedicato in attesa del tuo PC mentre il display è spento.</string>
     <string name="not_now">Non ora</string>
     <string name="thermal_protection">Raffreddamento adattivo</string>
     <string name="thermal_protection_hint">Riduce la luminosità dello schermo quando la batteria o Android si scaldano. Il raffreddamento critico resta sempre attivo.</string>

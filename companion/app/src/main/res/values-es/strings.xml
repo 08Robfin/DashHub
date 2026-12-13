@@ -124,8 +124,11 @@
     <string name="permission_dnd_hint">Permite que tu PC ponga este dispositivo en silencio y lo vuelva a activar.</string>
     <string name="permission_granted">Permitido</string>
     <string name="permission_allow">Permitir</string>
-    <string name="permissions_title">Dos permisos</string>
-    <string name="permissions_intro">DashHub usa la cámara para escanear el código de vinculación de tu PC, y el acceso a No molestar para que tu PC pueda poner este dispositivo en silencio. Puedes cambiar ambos más tarde en los ajustes de la app.</string>
+    <string name="permissions_title">Permisos</string>
+    <string name="permission_screen">Encender la pantalla</string>
+    <string name="permission_screen_hint">Permite que una pantalla dedicada se vuelva a encender cuando tu PC vuelve.</string>
+    <string name="permission_background">Funcionar en segundo plano</string>
+    <string name="permission_background_hint">Mantiene una pantalla dedicada a la espera de tu PC mientras está apagada.</string>
     <string name="not_now">Ahora no</string>
     <string name="thermal_protection">Refrigeración adaptativa</string>
     <string name="thermal_protection_hint">Reduce el brillo de la pantalla cuando la batería o Android se calientan. La refrigeración crítica se aplica siempre.</string>

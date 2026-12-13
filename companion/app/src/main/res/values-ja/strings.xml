@@ -124,8 +124,11 @@
     <string name="permission_dnd_hint">PC からこのデバイスを消音にしたり、元に戻したりできます。</string>
     <string name="permission_granted">許可済み</string>
     <string name="permission_allow">許可</string>
-    <string name="permissions_title">2 つの権限</string>
-    <string name="permissions_intro">DashHub は、PC のペアリングコードをスキャンするためにカメラを使い、PC からこのデバイスを消音にできるようにサイレント モードへのアクセスを使います。どちらも後からアプリの設定で変更できます。</string>
+    <string name="permissions_title">権限</string>
+    <string name="permission_screen">画面をオンにする</string>
+    <string name="permission_screen_hint">PC が戻ったときに、専用の画面を再び点灯できます。</string>
+    <string name="permission_background">バックグラウンドで実行</string>
+    <string name="permission_background_hint">画面が消えている間も、専用の画面が PC を待ち続けます。</string>
     <string name="not_now">後で</string>
     <string name="thermal_protection">適応冷却</string>
     <string name="thermal_protection_hint">バッテリーや Android が熱くなると画面の明るさを下げます。危険な温度での冷却は常に働きます。</string>

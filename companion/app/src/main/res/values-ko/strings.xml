@@ -124,8 +124,11 @@
     <string name="permission_dnd_hint">PC에서 이 기기를 무음으로 바꾸거나 다시 되돌릴 수 있어요.</string>
     <string name="permission_granted">허용됨</string>
     <string name="permission_allow">허용</string>
-    <string name="permissions_title">두 가지 권한</string>
-    <string name="permissions_intro">DashHub는 PC의 페어링 코드를 스캔하기 위해 카메라를 사용하고, PC에서 이 기기를 무음으로 바꿀 수 있도록 방해 금지 모드 접근 권한을 사용해요. 둘 다 나중에 앱 설정에서 바꿀 수 있어요.</string>
+    <string name="permissions_title">권한</string>
+    <string name="permission_screen">화면 켜기</string>
+    <string name="permission_screen_hint">PC가 다시 켜지면 전용 화면도 다시 켜져요.</string>
+    <string name="permission_background">백그라운드에서 실행</string>
+    <string name="permission_background_hint">화면이 꺼져 있는 동안에도 전용 화면이 PC를 기다려요.</string>
     <string name="not_now">나중에</string>
     <string name="thermal_protection">적응형 냉각</string>
     <string name="thermal_protection_hint">배터리나 Android가 뜨거워지면 화면 밝기를 낮춰요. 위험한 온도에서는 냉각이 항상 작동해요.</string>

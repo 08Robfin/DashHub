@@ -124,8 +124,11 @@
     <string name="permission_dnd_hint">Pozwala komputerowi wyciszać to urządzenie i przywracać dźwięk.</string>
     <string name="permission_granted">Dozwolone</string>
     <string name="permission_allow">Zezwól</string>
-    <string name="permissions_title">Dwa uprawnienia</string>
-    <string name="permissions_intro">DashHub używa aparatu, aby skanować kod parowania na komputerze, oraz dostępu do trybu Nie przeszkadzać, aby komputer mógł wyciszać to urządzenie. Oba możesz później zmienić w ustawieniach aplikacji.</string>
+    <string name="permissions_title">Uprawnienia</string>
+    <string name="permission_screen">Włączanie ekranu</string>
+    <string name="permission_screen_hint">Pozwala stałemu ekranowi włączyć się ponownie, gdy komputer wróci.</string>
+    <string name="permission_background">Działanie w tle</string>
+    <string name="permission_background_hint">Pozwala stałemu ekranowi czekać na komputer przy wyłączonym wyświetlaczu.</string>
     <string name="not_now">Nie teraz</string>
     <string name="thermal_protection">Adaptacyjne chłodzenie</string>
     <string name="thermal_protection_hint">Zmniejsza jasność ekranu, gdy bateria lub Android się nagrzewa. Chłodzenie krytyczne działa zawsze.</string>

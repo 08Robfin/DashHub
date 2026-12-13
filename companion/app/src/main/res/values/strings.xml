@@ -124,8 +124,11 @@
     <string name="permission_dnd_hint">Lets your PC switch this device to silent and back.</string>
     <string name="permission_granted">Allowed</string>
     <string name="permission_allow">Allow</string>
-    <string name="permissions_title">Two permissions</string>
-    <string name="permissions_intro">DashHub uses the camera to scan the pairing code on your PC, and Do Not Disturb access so your PC can switch this device to silent. You can change both later in the app settings.</string>
+    <string name="permissions_title">Permissions</string>
+    <string name="permission_screen">Turn the screen on</string>
+    <string name="permission_screen_hint">Lets a dedicated screen light up again when your PC comes back.</string>
+    <string name="permission_background">Run in the background</string>
+    <string name="permission_background_hint">Keeps a dedicated screen waiting for your PC while its display is off.</string>
     <string name="not_now">Not now</string>
     <string name="thermal_protection">Adaptive cooling</string>
     <string name="thermal_protection_hint">Reduces screen brightness when the battery or Android gets hot. Critical cooling always applies.</string>

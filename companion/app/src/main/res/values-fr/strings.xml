@@ -124,8 +124,11 @@
     <string name="permission_dnd_hint">Permet à votre PC de passer cet appareil en silencieux, puis de rétablir la sonnerie.</string>
     <string name="permission_granted">Autorisé</string>
     <string name="permission_allow">Autoriser</string>
-    <string name="permissions_title">Deux autorisations</string>
-    <string name="permissions_intro">DashHub utilise la caméra pour scanner le code d’association sur votre PC, et l’accès Ne pas déranger pour que votre PC puisse passer cet appareil en silencieux. Vous pourrez changer les deux plus tard dans les réglages de l’appli.</string>
+    <string name="permissions_title">Autorisations</string>
+    <string name="permission_screen">Allumer l’écran</string>
+    <string name="permission_screen_hint">Permet à un écran dédié de se rallumer quand votre PC revient.</string>
+    <string name="permission_background">Fonctionner en arrière-plan</string>
+    <string name="permission_background_hint">Permet à un écran dédié d’attendre votre PC pendant que son affichage est éteint.</string>
     <string name="not_now">Plus tard</string>
     <string name="thermal_protection">Refroidissement adaptatif</string>
     <string name="thermal_protection_hint">Réduit la luminosité quand la batterie ou Android chauffe. La protection critique reste toujours active.</string>

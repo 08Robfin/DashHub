@@ -11,6 +11,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import org.json.JSONObject
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
 import kotlin.math.roundToInt
 
@@ -24,8 +25,25 @@ internal object CompanionClient {
         receipts.execute { runCatching { sync(session, state, settings, ack, action) } }
     }
 
-    fun pair(link: PairingLink): CompanionSession {
-        val result = post(link.origin, "/api/companion/pair", null, JSONObject().apply {
+    /** The status of the PC's ping, 0 when it cannot be reached. */
+    fun ping(address: URI, cookie: String? = null): Int = runCatching {
+        val conn = URL(address.resolve("/api/ping").toString()).openConnection() as HttpURLConnection
+        try {
+            conn.requestMethod = "HEAD"
+            conn.instanceFollowRedirects = false
+            conn.connectTimeout = 1800
+            conn.readTimeout = 1800
+            conn.useCaches = false
+            if (cookie != null) conn.setRequestProperty("Cookie", cookie)
+            conn.responseCode
+        } finally {
+            conn.disconnect()
+        }
+    }.getOrDefault(0)
+
+    /** [previous] is this phone's token for the same PC: pairing again then keeps its place there. */
+    fun pair(link: PairingLink, previous: String? = null): CompanionSession {
+        val result = post(link.origin, "/api/companion/pair", previous, JSONObject().apply {
             put("ticket", link.ticket)
             val model = Build.MODEL.take(80).ifBlank { "Android" }
             put("name", model)

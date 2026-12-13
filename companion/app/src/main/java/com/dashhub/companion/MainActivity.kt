@@ -2,6 +2,7 @@ package com.dashhub.companion
 
 import android.Manifest
 import android.app.ActivityManager
+import android.app.AppOpsManager
 import android.app.role.RoleManager
 import android.content.ComponentName
 import android.content.Context
@@ -16,6 +17,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
+import android.os.Process
 import android.provider.Settings
 import android.text.InputType
 import android.util.Log
@@ -94,12 +97,9 @@ class MainActivity : AppCompatActivity() {
     private val scan = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) result.data?.getStringExtra("qr")?.let(::pairingLink)?.let(::confirmPairing)
     }
-    private var dndNext = false
-    private val camera = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        if (dndNext && !device.dndAllowed()) device.askDndAccess()
-        dndNext = false
-        render()
-    }
+    private var toGrant = listOf<Permission>()
+    private var openAfterGrants = false
+    private val camera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { render() }
 
     private val homeRole = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (!homeEnabled()) disableDedicated(false) else store.dismissHome()
@@ -123,8 +123,11 @@ class MainActivity : AppCompatActivity() {
         focusSettings = savedInstanceState == null && intent.action == SETTINGS_ACTION
         render()
         if (savedInstanceState != null || routeUsb(intent) || intent.action == SETTINGS_ACTION) return
+        if (!askPermissions(thenOpen = true)) openOnLaunch()
+    }
+
+    private fun openOnLaunch() {
         if (configured() && (intent.hasCategory(Intent.CATEGORY_HOME) || autoOpen())) restorePanel()
-        else askPermissionsOnce()
     }
 
     private fun autoOpen() = store.read().optBoolean("autoOpen") && store.usageMode() != null
@@ -150,6 +153,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         resumed = true
         render()
+        grantNext()
         startLive()
         updates.check { if (resumed) paintUpdate() }
         paintUpdate()
@@ -209,7 +213,8 @@ class MainActivity : AppCompatActivity() {
                 val response = result.getOrNull()
                 if (response == null) {
                     val status = (result.exceptionOrNull() as? CompanionHttpError)?.status
-                    if (status in setOf(401, 403, 404, 410)) return@runOnUiThread showLink(Link.REVOKED)
+                    // Over Wi-Fi a 403 is the PC refusing this address (a VPN, another network), not the pairing.
+                    if (status in setOf(401, 404, 410) || (status == 403 && usb)) return@runOnUiThread showLink(Link.REVOKED)
                     showLink(Link.OFFLINE)
                     handler.postDelayed({ poll(generation) }, 5_000)
                     return@runOnUiThread
@@ -487,6 +492,7 @@ class MainActivity : AppCompatActivity() {
         if (!store.applyMode(mode)) return snack(R.string.settings_error)
         push()
         render()
+        askPermissions()
     }
 
     // Settings, saved as soon as they change
@@ -570,8 +576,7 @@ class MainActivity : AppCompatActivity() {
         val languages = listOf("") + LANGUAGES
         choiceRow(app, R.string.language, languages.map { if (it.isEmpty()) getString(R.string.language_device) else languageName(it) },
             languages.indexOf(appLanguage()).coerceAtLeast(0), { R.string.language_hint }) { setAppLanguage(languages[it]) }
-        permissionRow(app, R.string.permission_camera, R.string.permission_camera_hint, cameraAllowed()) { askCamera(false) }
-        permissionRow(app, R.string.permission_dnd, R.string.permission_dnd_hint, device.dndAllowed()) { device.askDndAccess() }
+        permissions().forEach { permissionRow(app, it.title, it.hint, it.granted, it.grant) }
         val update = row(app)
         val details = column()
         updateStatus = text("", M.style.TextAppearance_Material3_BodySmall, muted = true).apply {
@@ -898,27 +903,79 @@ class MainActivity : AppCompatActivity() {
 
     private fun cameraAllowed() = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
-    private fun askCamera(thenDnd: Boolean) {
+    private fun appDetails() {
+        runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) }
+    }
+
+    private fun askCamera() {
         val appPrefs = getSharedPreferences(APP_PREFS, MODE_PRIVATE)
         // Once refused for good, Android no longer shows its prompt: only the app's own settings page can grant it.
-        if (appPrefs.getBoolean("cameraAsked", false) && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) {
-            runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) }
-            return
-        }
+        if (appPrefs.getBoolean("cameraAsked", false) && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) return appDetails()
         appPrefs.edit().putBoolean("cameraAsked", true).apply()
-        dndNext = thenDnd
         camera.launch(Manifest.permission.CAMERA)
     }
 
-    private fun askPermissionsOnce() {
+    // Android lets an app turn the screen on unless its owner switched that off under Special app access.
+    private fun screenOnAllowed(): Boolean {
+        if (Build.VERSION.SDK_INT < 34) return true
+        val mode = runCatching {
+            getSystemService(AppOpsManager::class.java).unsafeCheckOpNoThrow("android:turn_screen_on", Process.myUid(), packageName)
+        }.getOrDefault(AppOpsManager.MODE_ALLOWED)
+        return mode == AppOpsManager.MODE_ALLOWED || (mode == AppOpsManager.MODE_DEFAULT &&
+            checkSelfPermission(Manifest.permission.TURN_SCREEN_ON) == PackageManager.PERMISSION_GRANTED)
+    }
+
+    private fun backgroundAllowed() = getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) != false
+
+    @Suppress("BatteryLife")
+    private fun askBackground() {
+        listOf(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", packageName, null)),
+            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)).firstOrNull { runCatching { startActivity(it) }.isSuccess }
+    }
+
+    private class Permission(val key: String, @StringRes val title: Int, @StringRes val hint: Int, val granted: Boolean, val grant: () -> Unit)
+
+    // What the current way of using this device needs. A dedicated screen also waits for the PC with its display off.
+    private fun permissions(): List<Permission> {
+        val dedicated = store.usageMode() == UsageMode.DEDICATED
+        return listOfNotNull(
+            Permission("camera", R.string.permission_camera, R.string.permission_camera_hint, cameraAllowed()) { askCamera() },
+            Permission("dnd", R.string.permission_dnd, R.string.permission_dnd_hint, device.dndAllowed()) { device.askDndAccess() },
+            Permission("screen", R.string.permission_screen, R.string.permission_screen_hint, screenOnAllowed()) { appDetails() }.takeIf { dedicated },
+            Permission("background", R.string.permission_background, R.string.permission_background_hint, backgroundAllowed()) { askBackground() }.takeIf { dedicated },
+        )
+    }
+
+    // Each Android screen brings the app back to the front, which opens the next one.
+    private fun grantNext() {
+        val next = toGrant.firstOrNull()
+        if (next == null) {
+            if (openAfterGrants) openOnLaunch()
+            openAfterGrants = false
+            return
+        }
+        toGrant = toGrant.drop(1)
+        if (!next.granted) next.grant() else grantNext()
+    }
+
+    /** Asks once for each missing permission: one that was refused is not asked again, its row stays in the settings. */
+    private fun askPermissions(thenOpen: Boolean = false): Boolean {
         val appPrefs = getSharedPreferences(APP_PREFS, MODE_PRIVATE)
-        if (appPrefs.getBoolean("permissionsAsked", false) || (cameraAllowed() && device.dndAllowed())) return
-        appPrefs.edit().putBoolean("permissionsAsked", true).apply()
-        MaterialAlertDialogBuilder(this).setTitle(R.string.permissions_title).setMessage(R.string.permissions_intro)
-            .setNegativeButton(R.string.not_now, null)
+        val asked = appPrefs.getStringSet("askedPermissions", null)
+            ?: if (appPrefs.getBoolean("permissionsAsked", false)) setOf("camera", "dnd") else emptySet()
+        val missing = permissions().filter { !it.granted && it.key !in asked }
+        if (missing.isEmpty()) return false
+        appPrefs.edit().putStringSet("askedPermissions", asked + missing.map { it.key }).apply()
+        MaterialAlertDialogBuilder(this).setTitle(R.string.permissions_title)
+            .setMessage(missing.joinToString("\n\n") { getString(it.title) + "\n" + getString(it.hint) })
+            .setNegativeButton(R.string.not_now) { _, _ -> if (thenOpen) openOnLaunch() }
+            .setOnCancelListener { if (thenOpen) openOnLaunch() }
             .setPositiveButton(R.string.permission_allow) { _, _ ->
-                if (!cameraAllowed()) askCamera(true) else device.askDndAccess()
+                toGrant = missing
+                openAfterGrants = thenOpen
+                grantNext()
             }.show()
+        return true
     }
 
     private fun permissionRow(rows: LinearLayout, @StringRes title: Int, @StringRes hint: Int, granted: Boolean, grant: () -> Unit) {
@@ -1026,8 +1083,9 @@ class MainActivity : AppCompatActivity() {
         pairing = true
         pairingError = 0
         render()
+        val previous = store.session()?.takeIf { it.origin == target.origin }?.token
         worker.execute {
-            val result = runCatching { CompanionClient.pair(target) }
+            val result = runCatching { CompanionClient.pair(target, previous) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 pairing = false

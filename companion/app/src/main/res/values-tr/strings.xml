@@ -124,8 +124,11 @@
     <string name="permission_dnd_hint">PC’nin bu cihazı sessize alıp geri açmasını sağlar.</string>
     <string name="permission_granted">İzin verildi</string>
     <string name="permission_allow">İzin ver</string>
-    <string name="permissions_title">İki izin</string>
-    <string name="permissions_intro">DashHub, PC’ndeki eşleme kodunu taramak için kamerayı, PC’nin bu cihazı sessize alabilmesi için de Rahatsız Etmeyin erişimini kullanır. İkisini de daha sonra uygulama ayarlarından değiştirebilirsin.</string>
+    <string name="permissions_title">İzinler</string>
+    <string name="permission_screen">Ekranı açma</string>
+    <string name="permission_screen_hint">PC’n geri geldiğinde özel ekranın yeniden açılmasını sağlar.</string>
+    <string name="permission_background">Arka planda çalışma</string>
+    <string name="permission_background_hint">Ekranı kapalıyken özel ekranın PC’ni beklemesini sağlar.</string>
     <string name="not_now">Şimdi değil</string>
     <string name="thermal_protection">Uyarlanabilir soğutma</string>
     <string name="thermal_protection_hint">Pil veya Android ısındığında ekran parlaklığını düşürür. Kritik soğutma her zaman devrededir.</string>

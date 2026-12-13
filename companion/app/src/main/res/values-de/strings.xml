@@ -124,8 +124,11 @@
     <string name="permission_dnd_hint">Damit kann dein PC dieses Gerät stumm schalten und wieder zurück.</string>
     <string name="permission_granted">Erlaubt</string>
     <string name="permission_allow">Erlauben</string>
-    <string name="permissions_title">Zwei Berechtigungen</string>
-    <string name="permissions_intro">DashHub nutzt die Kamera, um den Kopplungscode auf deinem PC zu scannen, und den Zugriff auf „Bitte nicht stören“, damit dein PC dieses Gerät stumm schalten kann. Beides kannst du später in den App-Einstellungen ändern.</string>
+    <string name="permissions_title">Berechtigungen</string>
+    <string name="permission_screen">Bildschirm einschalten</string>
+    <string name="permission_screen_hint">Damit geht ein fester Bildschirm wieder an, sobald dein PC zurück ist.</string>
+    <string name="permission_background">Im Hintergrund laufen</string>
+    <string name="permission_background_hint">Damit wartet ein fester Bildschirm auch bei ausgeschaltetem Display auf deinen PC.</string>
     <string name="not_now">Nicht jetzt</string>
     <string name="thermal_protection">Adaptive Kühlung</string>
     <string name="thermal_protection_hint">Verringert die Bildschirmhelligkeit, wenn der Akku oder Android heiß wird. Die Kühlung im kritischen Bereich greift immer.</string>

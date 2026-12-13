@@ -124,8 +124,11 @@
     <string name="permission_dnd_hint">Hiermee kan je pc dit apparaat op stil zetten en weer terug.</string>
     <string name="permission_granted">Toegestaan</string>
     <string name="permission_allow">Toestaan</string>
-    <string name="permissions_title">Twee rechten</string>
-    <string name="permissions_intro">DashHub gebruikt de camera om de koppelingscode op je pc te scannen, en toegang tot Niet storen zodat je pc dit apparaat op stil kan zetten. Je kunt beide later wijzigen in de app-instellingen.</string>
+    <string name="permissions_title">Rechten</string>
+    <string name="permission_screen">Scherm aanzetten</string>
+    <string name="permission_screen_hint">Hiermee gaat een vast scherm weer aan zodra je pc terug is.</string>
+    <string name="permission_background">Op de achtergrond draaien</string>
+    <string name="permission_background_hint">Hiermee blijft een vast scherm op je pc wachten terwijl het scherm uit staat.</string>
     <string name="not_now">Niet nu</string>
     <string name="thermal_protection">Adaptieve koeling</string>
     <string name="thermal_protection_hint">Verlaagt de schermhelderheid als de batterij of Android warm wordt. Kritieke koeling blijft altijd actief.</string>

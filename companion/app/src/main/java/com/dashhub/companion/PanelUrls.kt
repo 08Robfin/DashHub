@@ -35,6 +35,15 @@ internal fun usbScreenUrl(value: String): String? {
     return uri.toASCIIString()
 }
 
+/** The PC accepts requests made to its address only, so a name of any kind is looked up here. Null when it has no address. */
+internal fun resolvePc(named: URI): URI? {
+    val host = named.host
+    if (named.scheme != "http" || host.startsWith("[") || host.matches(Regex("[0-9.]+"))) return named
+    val ip = runCatching { java.net.InetAddress.getAllByName(host).firstOrNull { it is java.net.Inet4Address }?.hostAddress }.getOrNull()
+        ?: return null
+    return URI("http://$ip${if (named.port == -1) "" else ":${named.port}"}/")
+}
+
 internal fun dashboardUrl(address: URI): String {
     val profile = address.rawQuery.orEmpty().split('&').firstOrNull { it.startsWith("profile=") }
     return "${address.scheme}://${address.rawAuthority}/" + if (profile == null) "" else "?$profile"

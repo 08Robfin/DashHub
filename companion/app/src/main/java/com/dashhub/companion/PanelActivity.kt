@@ -2,6 +2,7 @@ package com.dashhub.companion
 
 import android.app.Activity
 import android.app.ActivityManager
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.BroadcastReceiver
 import android.content.Intent
@@ -10,11 +11,13 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.net.http.SslError
 import android.net.ConnectivityManager
+import android.net.LinkProperties
 import android.net.Network
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
@@ -38,9 +41,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.widget.TextViewCompat
 import com.google.android.material.button.MaterialButton
-import java.net.HttpURLConnection
 import java.net.URI
-import java.net.URL
 import java.text.DateFormat
 import java.util.Date
 import java.util.concurrent.Executors
@@ -55,6 +56,7 @@ class PanelActivity : Activity() {
     private lateinit var connectionHint: TextView
     private lateinit var retryButton: MaterialButton
     private lateinit var address: URI
+    private lateinit var named: URI
     private lateinit var resumeUrl: String
     private val handler = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
@@ -86,7 +88,7 @@ class PanelActivity : Activity() {
     private var pinPrompted = false
     private var suppressUntil = 0L
     private var swallowWakeGesture = false
-    private var synced = false
+    private var pageHeld = false
     private val health by lazy { BatteryHealth.get(this) }
     private val cooling = CoolingPolicy()
     private val chargeStore by lazy { ChargeControlStore(this) }
@@ -143,6 +145,7 @@ class PanelActivity : Activity() {
             return
         }
         address = startAddress
+        named = startAddress
         reportPanel("connecting")
         resumeUrl = companionDashboardUrl(address)
         if (usbSession) {
@@ -203,8 +206,10 @@ class PanelActivity : Activity() {
         idle.addView(heatNotice, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
         root.addView(idle, FrameLayout.LayoutParams(-1, -1))
         applyImmersive()
+        applyLockScreen()
         setBrightness(false)
-        panel.loadUrl(if (usbSession) startUrl else resumeUrl)
+        // Over Wi-Fi the first probe opens the page, once the PC knows this address.
+        if (usbSession) panel.loadUrl(startUrl) else shouldReload = true
     }
 
     @Suppress("SetJavaScriptEnabled")
@@ -462,6 +467,7 @@ class PanelActivity : Activity() {
         if (!connected && retries >= 2) connection.visibility = View.VISIBLE
         setBrightness(false)
         applyAwake()
+        if (!connected) probeNow()
     }
 
     private fun dim(reason: String) {
@@ -544,6 +550,11 @@ class PanelActivity : Activity() {
         override fun onAvailable(network: Network) {
             handler.post { probeNow() }
         }
+
+        // The same network can hand this phone a new address.
+        override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) {
+            handler.post { probeNow() }
+        }
     }
 
     private fun checkConnection() {
@@ -555,26 +566,31 @@ class PanelActivity : Activity() {
         }
         val generation = probeGeneration
         val round = probeRound
-        val probeUrl = address.resolve("/api/ping").toString()
+        val saved = named
         val sessionCookie = if (usbSession) CookieManager.getInstance().getCookie(resumeUrl) else null
+        val session = wifiSession()
         worker.execute {
-            val status = runCatching {
-                val conn = URL(probeUrl).openConnection() as HttpURLConnection
-                try {
-                    conn.requestMethod = "HEAD"
-                    conn.instanceFollowRedirects = false
-                    conn.connectTimeout = 1800
-                    conn.readTimeout = 1800
-                    conn.useCaches = false
-                    if (sessionCookie != null) conn.setRequestProperty("Cookie", sessionCookie)
-                    conn.responseCode
-                } finally {
-                    conn.disconnect()
-                }
-            }.getOrDefault(0)
+            val target = resolvePc(saved)
+            fun ping() = target?.let { CompanionClient.ping(it, sessionCookie) } ?: 0
+            var status = ping()
+            // The PC lets a paired screen in by the address of its last check-in:
+            // at a new address, or after a long pause, check in and ask again.
+            if (status == 403 && session != null && runCatching {
+                    CompanionClient.sync(session.copy(origin = target.toString()), device.snapshot(), org.json.JSONObject(), storage.ack())
+                }.isSuccess) status = ping()
             val reachable = status in 200..299 || (!usbSession && status == 403)
             handler.post {
                 if (!active || isDestroyed || generation != probeGeneration || round != probeRound || usbExpired) return@post
+                // The PC's name points to another address now: follow it.
+                if (target != null && !sameOrigin(target, address)) {
+                    address = target
+                    resumeUrl = companionDashboardUrl(address)
+                    shouldReload = true
+                }
+                if (pageHeld) {
+                    pageHeld = false
+                    if (dimReason.isEmpty()) panel.onResume()
+                }
                 if (usbSession && status in setOf(401, 403)) {
                     expireUsbSession()
                     return@post
@@ -584,8 +600,7 @@ class PanelActivity : Activity() {
                     retries = 0
                     connected = true
                     if (dimReason == "offline") wake()
-                    // Right after a resume the PC may not know this address again until the first sync lands.
-                    val accessChanged = !usbSession && synced && waitingAccess == (status in 200..299)
+                    val accessChanged = !usbSession && waitingAccess == (status in 200..299)
                     if (accessChanged) waitingAccess = status == 403
                     if (shouldReload || (loaded && accessChanged)) reloadPanel()
                 } else {
@@ -624,12 +639,14 @@ class PanelActivity : Activity() {
 
     private val sync = Runnable { syncPreferences() }
 
+    private fun wifiSession() = if (usbSession || syncFailed) null else storage.session()?.takeIf {
+        parseHttp(it.origin)?.let { remote -> sameOrigin(named, remote) } == true
+    }?.copy(origin = "${address.scheme}://${address.rawAuthority}/")
+
     private fun syncPreferences() {
         if (!active || isDestroyed || syncFailed) return
         val ticket = usbTicket
-        val current = if (usbSession) usbManagement else storage.session()?.takeIf {
-            parseHttp(it.origin)?.let { remote -> sameOrigin(address, remote) } == true
-        }
+        val current = if (usbSession) usbManagement else wifiSession()
         if (current == null && ticket == null) return
         val revision = if (usbSession) usbAck else storage.ack()
         val actions = if (usbSession) LiveUsbPanel.actions else wifiActions
@@ -658,7 +675,8 @@ class PanelActivity : Activity() {
                 val response = result.getOrNull()
                 if (response == null) {
                     val status = (result.exceptionOrNull() as? CompanionHttpError)?.status
-                    if (status in setOf(401, 403, 404, 410)) {
+                    // Over Wi-Fi a 403 is the PC refusing this address (a VPN, another network), not the pairing.
+                    if (status in setOf(401, 404, 410) || (status == 403 && usbSession)) {
                         reportSync("device authorization ended")
                         syncFailed = true
                         usbTicket = null
@@ -669,7 +687,6 @@ class PanelActivity : Activity() {
                     return@post
                 }
                 reportSync("sync connected")
-                synced = true
                 val nextRevision = response.optLong("revision", -1L)
                 val remote = response.optJSONObject("settings")
                 val oldPin = prefs.optBoolean("pinScreen")
@@ -735,19 +752,24 @@ class PanelActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (!::panel.isInitialized) return
+        if (!::panel.isInitialized || active) return
         active = true
+        stopService(Intent(this, PcWatchService::class.java))
+        applyLockScreen()
         chargeController.running = true
         lastChargeCheck = -60_000L
-        synced = false
         probeGeneration++
         prefs = storage.read()
         lastTouch = SystemClock.elapsedRealtime()
+        // Wi-Fi often needs a few seconds once the screen is back on: don't go dark for being offline at once.
+        suppressUntil = lastTouch + 15_000
         if (dimReason.isNotEmpty()) wake()
         applyImmersive()
         refreshBatteryGuard()
-        if (dimReason.isEmpty()) panel.onResume()
-        else pausePanelWork()
+        // A loaded Wi-Fi page stays paused until the first probe: the PC may have to learn this address again first.
+        pageHeld = !usbSession && loaded && dimReason.isEmpty()
+        if (dimReason.isNotEmpty()) pausePanelWork()
+        else if (!pageHeld) panel.onResume()
         runCatching { getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(network, handler) }
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_POWER_CONNECTED)
@@ -765,12 +787,24 @@ class PanelActivity : Activity() {
         handler.post(idleTick)
         handler.post(batteryTick)
         handler.post(updateTick)
-        handler.post(probe)
+        probeNow()
         handler.post(sync)
         handler.postDelayed(pixelShift, 60_000)
     }
 
+    // In split screen on Android 9 and older, the window without focus is paused but still on screen: it stays live.
     override fun onPause() {
+        if (!isInMultiWindowMode) stopWork()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        stopWork()
+        super.onStop()
+    }
+
+    private fun stopWork() {
+        if (!active) return
         active = false
         chargeController.running = false
         chargeWorker.execute { chargeController.stop() }
@@ -789,8 +823,26 @@ class PanelActivity : Activity() {
             unregisterReceiver(power)
             powerRegistered = false
         }
-        if (::panel.isInitialized) panel.onPause()
-        super.onPause()
+        panel.onPause()
+        // A dedicated screen that goes dark on power is turned back on when the PC returns.
+        if (!usbSession && storage.usageMode() == UsageMode.DEDICATED && health.read().plugged == true &&
+            getSystemService(PowerManager::class.java)?.isInteractive == false)
+            runCatching { startForegroundService(Intent(this, PcWatchService::class.java).putExtra(PANEL_URL, named.toString())) }
+    }
+
+    // A dedicated screen with no PIN or pattern skips Android's swipe screen. A secure lock is never bypassed.
+    @Suppress("DEPRECATION")
+    private fun applyLockScreen() {
+        val open = storage.usageMode() == UsageMode.DEDICATED &&
+            getSystemService(KeyguardManager::class.java)?.isKeyguardSecure == false
+        val flags = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+        if (open) window.addFlags(flags) else window.clearFlags(flags)
+    }
+
+    // Back leaves the app with the dashboard still in front, so coming back shows it again.
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        moveTaskToBack(true)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

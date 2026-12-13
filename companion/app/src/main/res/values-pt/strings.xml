@@ -124,8 +124,11 @@
     <string name="permission_dnd_hint">Permite que seu PC coloque este dispositivo no silencioso e tire depois.</string>
     <string name="permission_granted">Permitido</string>
     <string name="permission_allow">Permitir</string>
-    <string name="permissions_title">Duas permissões</string>
-    <string name="permissions_intro">O DashHub usa a câmera para escanear o código de pareamento no seu PC, e o acesso ao Não perturbe para que seu PC possa colocar este dispositivo no silencioso. Você pode mudar as duas depois nas configurações do app.</string>
+    <string name="permissions_title">Permissões</string>
+    <string name="permission_screen">Ligar a tela</string>
+    <string name="permission_screen_hint">Permite que uma tela dedicada volte a ligar quando seu PC voltar.</string>
+    <string name="permission_background">Funcionar em segundo plano</string>
+    <string name="permission_background_hint">Mantém uma tela dedicada à espera do seu PC enquanto ela está desligada.</string>
     <string name="not_now">Agora não</string>
     <string name="thermal_protection">Resfriamento adaptativo</string>
     <string name="thermal_protection_hint">Reduz o brilho da tela quando a bateria ou o Android esquenta. O resfriamento crítico vale sempre.</string>

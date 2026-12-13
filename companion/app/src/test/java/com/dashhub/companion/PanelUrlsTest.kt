@@ -6,6 +6,14 @@ import java.net.URI
 
 class PanelUrlsTest {
     @Test
+    fun looksUpThePcByName() {
+        assertEquals(URI("http://127.0.0.1:8137/"), resolvePc(URI("http://localhost:8137/")))
+        assertEquals(URI("http://192.168.1.55:8765/"), resolvePc(URI("http://192.168.1.55:8765/")))
+        assertNull(resolvePc(URI("http://no-such-pc.invalid:8137/")))
+        assertTrue(pcAnswers(403) && pcAnswers(200) && !pcAnswers(0) && !pcAnswers(500))
+    }
+
+    @Test
     fun acceptsOrdinaryLanAddress() {
         assertEquals("http://192.168.1.55:8765/", lanScreenUrl("http://192.168.1.55:8765"))
         assertEquals("https://dashhub.local/", lanScreenUrl("https://dashhub.local/"))

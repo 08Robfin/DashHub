@@ -124,8 +124,11 @@
     <string name="permission_dnd_hint">Memungkinkan PC Anda mengalihkan perangkat ini ke mode senyap dan kembali lagi.</string>
     <string name="permission_granted">Diizinkan</string>
     <string name="permission_allow">Izinkan</string>
-    <string name="permissions_title">Dua izin</string>
-    <string name="permissions_intro">DashHub menggunakan kamera untuk memindai kode penyambungan di PC Anda, dan akses Jangan Ganggu agar PC Anda dapat mengalihkan perangkat ini ke mode senyap. Anda dapat mengubah keduanya nanti di pengaturan aplikasi.</string>
+    <string name="permissions_title">Izin</string>
+    <string name="permission_screen">Menyalakan layar</string>
+    <string name="permission_screen_hint">Memungkinkan layar khusus menyala lagi saat PC Anda kembali aktif.</string>
+    <string name="permission_background">Berjalan di latar belakang</string>
+    <string name="permission_background_hint">Membuat layar khusus tetap menunggu PC Anda saat layarnya mati.</string>
     <string name="not_now">Lain kali</string>
     <string name="thermal_protection">Pendinginan adaptif</string>
     <string name="thermal_protection_hint">Mengurangi kecerahan layar saat baterai atau Android panas. Pendinginan kritis selalu berlaku.</string>
