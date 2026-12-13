@@ -1,7 +1,9 @@
 """Keyboard and mouse triggers: the engine, then this OS's listener fed by hand. No real key or click is sent."""
 import asyncio
 import ctypes
+import errno
 import os
+import queue
 import struct
 import sys
 import tempfile
@@ -144,20 +146,38 @@ elif sys.platform.startswith("linux"):
 
     with tempfile.TemporaryDirectory() as folder:
         native.DEVICES, native.RESCAN = folder, 0.05
-        seen, failed = [], []
-        watch = native.Watch(lambda held, main: seen.append((sorted(held), main)), lambda: failed.append(1), True)
-        time.sleep(0.2)
-        assert failed == [1], "no readable device is reported once"
-        os.mkfifo(f"{folder}/event0")
-        out = os.open(f"{folder}/event0", os.O_WRONLY)
-        events = [(1, 29, 1), (1, 59, 1), (0, 0, 0), (1, 59, 2), (1, 59, 0), (1, 29, 0), (2, 0, 5), (1, 0x112, 1), (1, 0x112, 0),
-                  (1, 54, 1), (1, 30, 1), (1, 54, 0), (1, 82, 1), (1, 0x113, 1), (1, 0x115, 1), (1, 0x11F, 1)]
-        os.write(out, b"".join(native.EVENT.pack(0, 0, *event) for event in events))
-        time.sleep(0.3)
-        assert seen == [(["ctrl"], "f1"), ([], "mouse:middle"), (["shift"], "a"), ([], "numpad0"),
-                        ([], "mouse:back"), ([], "mouse:button6"), ([], "mouse:button16")], seen
-        assert failed == [1]
-        watch.stop()
-        os.close(out)
+        native._layout = {}  # Use a fixed QWERTY mapping, independent of the runner's desktop.
+        failed, seen = [], queue.Queue()
+
+        def no_device():
+            failed.append(1)
+            seen.put(("no device",))
+
+        watch = native.Watch(lambda held, main: seen.put((sorted(held), main)), no_device, True)
+        out = None
+        try:
+            assert seen.get(timeout=5) == ("no device",), "report a missing readable device first"
+            fifo = f"{folder}/event0"
+            os.mkfifo(fifo)
+            deadline = time.monotonic() + 5
+            while out is None:
+                try:
+                    out = os.open(fifo, os.O_WRONLY | os.O_NONBLOCK)
+                except OSError as exc:
+                    if exc.errno != errno.ENXIO or time.monotonic() >= deadline:
+                        raise
+                    time.sleep(0.01)
+            events = [(1, 29, 1), (1, 59, 1), (0, 0, 0), (1, 59, 2), (1, 59, 0), (1, 29, 0), (2, 0, 5), (1, 0x112, 1), (1, 0x112, 0),
+                      (1, 54, 1), (1, 30, 1), (1, 54, 0), (1, 82, 1), (1, 0x113, 1), (1, 0x115, 1), (1, 0x11F, 1)]
+            expected = [(["ctrl"], "f1"), ([], "mouse:middle"), (["shift"], "a"), ([], "numpad0"),
+                        ([], "mouse:back"), ([], "mouse:button6"), ([], "mouse:button16")]
+            os.write(out, b"".join(native.EVENT.pack(0, 0, *event) for event in events))
+            actual = [seen.get(timeout=5) for _ in expected]
+            assert actual == expected and seen.empty(), actual
+            assert failed == [1], "no readable device is reported once"
+        finally:
+            watch.stop()
+            if out is not None:
+                os.close(out)
 
 print("hotkeys: ok")
