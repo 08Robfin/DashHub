@@ -5,6 +5,7 @@ import traceback
 from collections import deque
 
 from .deck import checks
+from .hotkeys import KINDS as PRESSED, Hotkeys
 from .logic import resolve, test_all
 
 from .vision_studio import (MAX_CONDITIONS, VisionAutomationLoop, choice, granted, grants_for,
@@ -37,12 +38,20 @@ class Automations:
         self.last = {}
         self.armed, self.since, self.seen, self.due, self.rang = {}, {}, {}, {}, {}
         self.wake = asyncio.Event()
+        self.hotkeys = Hotkeys(self.launch, self._cannot_listen)
+
+    def _cannot_listen(self):
+        for auto in self.host.deck.get("automations", []):
+            if auto.get("enabled", True) and auto.get("trigger", {}).get("kind") in PRESSED:
+                self.history.append({"id": auto["id"], "name": auto.get("name", auto["id"]), "at": time.time(), "ms": 0,
+                                     "source": "trigger", "errors": ["input_unavailable"]})
 
     def start(self):
         self.task = asyncio.create_task(self._loop())
         self.vision_task = asyncio.create_task(VisionAutomationLoop(self.host, self).run())
 
     async def stop(self):
+        self.hotkeys.stop()
         for task in [self.task, self.vision_task, *self.running.values()]:
             if task:
                 task.cancel()
@@ -164,8 +173,11 @@ class Automations:
         for auto in self.host.deck.get("automations", []):
             if auto.get("enabled", True) and auto.get("trigger", {}).get("kind") == "start":
                 self.launch(auto)
-        minute = None
+        minute = synced = None
         while True:
+            if synced is not self.host.deck:
+                synced = self.host.deck
+                self.hotkeys.sync(synced.get("automations", []))
             now = datetime.datetime.now()
             new_minute = now.strftime("%Y-%m-%d %H:%M") != minute
             minute = now.strftime("%Y-%m-%d %H:%M")

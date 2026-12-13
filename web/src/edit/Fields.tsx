@@ -480,7 +480,8 @@ const KEY_NAMES: Record<string, string> = {
 const MODIFIERS = ["win", "cmd", "ctrl", "alt", "shift"];
 const OTHER_KEYS = [
   ..."abcdefghijklmnopqrstuvwxyz0123456789",
-  ...Array.from({ length: 12 }, (_, i) => `f${i + 1}`),
+  // F13 to F24 exist on few keyboards, which makes them the usual keys to give a mouse's extra buttons.
+  ...Array.from({ length: /Mac/.test(navigator.platform) ? 20 : 24 }, (_, i) => `f${i + 1}`),
   "enter", "esc", "space", "tab", "backspace", "delete", "insert", "home", "end", "pageup", "pagedown", "up", "down", "left", "right", "printscreen", "capslock",
   ...Array.from({ length: 10 }, (_, i) => `numpad${i}`),
   "volumeup", "volumedown", "volumemute", "mediaplay", "medianext", "mediaprev", "mediastop",
@@ -488,7 +489,7 @@ const OTHER_KEYS = [
 // Modifier keys first, in the order shortcuts are usually written, so the order they were added in never matters.
 const arrange = (keys: string[]) => [...new Set([...MODIFIERS.filter((m) => keys.includes(m)), ...keys.filter((k) => !MODIFIERS.includes(k))])].join("+");
 
-function KeysField({ id, value, set }: { id: string; value: string; set: (v: string) => void }) {
+export function KeysField({ id, value, set }: { id: string; value: string; set: (v: string) => void }) {
   const [listening, setListening] = useState(false);
   const mac = /Mac/.test(navigator.platform);
   useEffect(() => {
@@ -498,7 +499,8 @@ function KeysField({ id, value, set }: { id: string; value: string; set: (v: str
       e.stopPropagation();
       if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return; 
       const mods = [e.ctrlKey && "ctrl", e.shiftKey && "shift", e.altKey && "alt", e.metaKey && (mac ? "cmd" : "win")].filter(Boolean) as string[];
-      const code = e.code.startsWith("Numpad") && /\d$/.test(e.code) ? `numpad${e.code.slice(-1)}` : "";
+      // The digit row by position, except on a Mac: an AZERTY one types & there and e.key alone would record that.
+      const code = /^Numpad\d$/.test(e.code) ? `numpad${e.code.slice(-1)}` : !mac && /^Digit\d$/.test(e.code) ? e.code.slice(-1) : "";
       set(arrange([...mods, code || KEY_NAMES[e.key] || e.key.toLowerCase()]));
       setListening(false);
     };

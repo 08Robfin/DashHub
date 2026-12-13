@@ -2,12 +2,12 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { api, deck, say, type Action, type PluginInfo, type Sequence } from "../core/store";
+import { api, appearance, deck, say, type Action, type PluginInfo, type Sequence } from "../core/store";
 import { ActionList, CondList, condsText, root, type Cond } from "./Logic";
 import { Palette, type PaletteItem } from "./Palette";
 import { zone } from "./drag";
 import { dialog, mutate, saving, uid } from "./model";
-import { variableOptions } from "./Fields";
+import { KeysField, variableOptions } from "./Fields";
 import { Apis } from "./Apis";
 import { Sequences } from "./Sequences";
 import { blocking, CATEGORIES, TEMPLATES, usesOf, type Category, type Template } from "./templates";
@@ -16,8 +16,8 @@ import { Modal, Select, Switch, Toast } from "./ui";
 import { VisionSourceContent } from "./Vision";
 import { describeVision, type VisionRole, type VisionSource } from "./VisionAutomation";
 
-type Kind = "time" | "interval" | "when" | "change" | "timer" | "start" | "vision";
-type Trigger = { kind: Kind; at?: string; days?: number[]; every?: number; conds?: Cond[]; join?: "and" | "or"; hold?: number; path?: string; timer?: string } & Partial<Omit<VisionSource, "kind">>;
+type Kind = "time" | "interval" | "when" | "change" | "timer" | "keys" | "click" | "start" | "vision";
+type Trigger = { kind: Kind; at?: string; days?: number[]; every?: number; conds?: Cond[]; join?: "and" | "or"; hold?: number; path?: string; timer?: string; keys?: string; button?: string; count?: number } & Partial<Omit<VisionSource, "kind">>;
 export type Automation = {
   id: string; name: string; enabled: boolean; trigger: Trigger; actions: Action[];
   only?: { conds: Cond[]; join?: "and" | "or" }; cooldown?: number; review?: boolean;
@@ -32,10 +32,27 @@ const KINDS: { kind: Kind; icon: string; name: string; hint: string }[] = [
   { kind: "when", icon: "branch", name: "automate.kind_when", hint: "automate.kind_when_hint" },
   { kind: "change", icon: "pulse", name: "automate.kind_change", hint: "automate.kind_change_hint" },
   { kind: "timer", icon: "bell", name: "automate.kind_timer", hint: "automate.kind_timer_hint" },
+  { kind: "keys", icon: "keyboard", name: "automate.kind_keys", hint: "automate.kind_keys_hint" },
+  { kind: "click", icon: "mouse", name: "automate.kind_click", hint: "automate.kind_click_hint" },
   { kind: "vision", icon: "eye", name: "vision.automation_trigger", hint: "vision.pick_trigger_hint" },
   { kind: "start", icon: "power", name: "automate.kind_start", hint: "automate.kind_start_hint" },
 ];
-const withKind = (tr: Trigger, kind: Kind): Partial<Trigger> => ({ kind, ...(kind === "interval" && !tr.every ? { every: 30 } : {}) });
+const BUTTONS = ["left", "right", "middle", "back", "forward"];
+// The order browsers number them in, which is what the detect button reads.
+const BY_BROWSER = ["left", "middle", "right", "back", "forward"];
+const buttonName = (b: string) => (BUTTONS.includes(b) ? t(`automate.click_${b}`) : t("automate.click_button", { n: b.replace(/\D/g, "") }));
+const buttonOptions = () => [...BUTTONS, ...(appearance.value?.os === "Windows" ? [] : Array.from({ length: 11 }, (_, i) => `button${i + 6}`))]
+  .map((b) => ({ value: b, label: buttonName(b) }));
+const HELD = ["ctrl", "shift", "alt", /Mac/.test(navigator.platform) ? "cmd" : "win"];
+const heldOf = (tr: Trigger) => (tr.keys ?? "").split("+").filter((k) => HELD.includes(k));
+const pressText = (tr: Trigger) => [...(tr.kind === "click" ? [...heldOf(tr), buttonName(tr.button ?? "middle")] : (tr.keys ?? "").split("+").filter(Boolean))].join(" + ")
+  + ((tr.count ?? 1) > 1 ? ` × ${tr.count}` : "");
+const withKind = (tr: Trigger, kind: Kind): Partial<Trigger> => ({
+  kind,
+  ...(kind === "interval" && !tr.every ? { every: 30 } : {}),
+  ...(kind === "click" && tr.kind !== "click" ? { button: "middle", count: 3, keys: "" } : {}),
+  ...(kind === "keys" && tr.kind !== "keys" ? { count: 1, keys: "" } : {}),
+});
 const triggerItems = (): PaletteItem[] => KINDS.filter((k) => k.kind !== "vision").map((k) => ({ id: k.kind, label: t(k.name), icon: k.icon, kind: "trigger" }));
 const kindIcon = (k: Kind) => KINDS.find((x) => x.kind === k)?.icon ?? "bolt";
 const visionSource = (tr: Trigger) => tr.kind === "vision" && tr.spec && tr.comparison && tr.aspect ? tr as VisionSource : undefined;
@@ -44,6 +61,7 @@ const VISION_RUN_TEXT: Record<string, string> = {
   vision_reconfigure: "vision.run_vision_reconfigure",
   vision_read_unavailable: "vision.run_vision_read_unavailable",
   vision_too_many_conditions: "vision.run_vision_too_many_conditions",
+  input_unavailable: "automate.run_input_unavailable",
   conditions: "vision.run_conditions",
   busy: "vision.run_busy",
 };
@@ -80,6 +98,7 @@ function describe(a: Automation): string {
   const tr = a.trigger;
   if (tr.kind === "start") return t("logic.when_dashhub_starts");
   if (tr.kind === "vision") return describeVision(visionSource(tr));
+  if (tr.kind === "keys" || tr.kind === "click") return pressText(tr) || t("editor.no_key_yet");
   if (tr.kind === "interval") return t("automate.every_n_minutes", { n: tr.every ?? 15 });
   if (tr.kind === "timer") return tr.timer ? t("automate.when_name_ends", { name: timerWidgets().find((o) => o.value === tr.timer)?.label ?? tr.timer }) : t("automate.when_any_timer_ends");
   if (tr.kind === "change") return tr.path ? t("automate.when_path_changes", { path: tr.path }) : t("automate.pick_a_value");
@@ -114,6 +133,34 @@ export function Step({ icon, title, hint, children, aside }: { icon: string; tit
         {children}
       </div>
     </section>
+  );
+}
+
+function ButtonField({ value, set }: { value: string; set: (button: string) => void }) {
+  const [listening, setListening] = useState(false);
+  useEffect(() => {
+    if (!listening) return;
+    const quiet = (e: Event) => { e.preventDefault(); e.stopPropagation(); };
+    const down = (e: MouseEvent) => { quiet(e); if (BY_BROWSER[e.button]) set(BY_BROWSER[e.button]); };
+    // Listening ends after the release, so a side button does not also go back a page.
+    const up = (e: Event) => { quiet(e); setTimeout(() => setListening(false)); };
+    const others = ["click", "auxclick", "contextmenu"];
+    window.addEventListener("mousedown", down, true);
+    window.addEventListener("mouseup", up, true);
+    others.forEach((name) => window.addEventListener(name, quiet, true));
+    return () => {
+      window.removeEventListener("mousedown", down, true);
+      window.removeEventListener("mouseup", up, true);
+      others.forEach((name) => window.removeEventListener(name, quiet, true));
+    };
+  }, [listening]);
+  return (
+    <div class="act-inline">
+      <Select value={value} options={buttonOptions()} onChange={set} />
+      <button type="button" class={`btn${listening ? " primary" : ""}`} aria-pressed={listening} onClick={() => setListening(true)}>
+        <Icon name="mouse" size={14} />{t(listening ? "automate.press_the_button" : "automate.detect_the_button")}
+      </button>
+    </div>
   );
 }
 
@@ -192,6 +239,35 @@ function TriggerStep({ tr, onChange, onVision }: { tr: Trigger; onChange: (p: Pa
         <>
           <Select value={tr.timer ?? ""} options={[{ value: "", label: t("automate.any_timer") }, ...timerWidgets()]} onChange={(timer) => onChange({ timer })} />
           <span class="hint">{t("automate.timer_hint")}</span>
+        </>
+      )}
+      {tr.kind === "keys" && <KeysField id="auto-keys" value={tr.keys ?? ""} set={(keys) => onChange({ keys })} />}
+      {tr.kind === "click" && (
+        <div class="auto-time">
+          <div class="field">
+            <span class="label">{t("automate.mouse_button")}</span>
+            <ButtonField value={tr.button ?? "middle"} set={(button) => onChange({ button })} />
+          </div>
+          <div class="field">
+            <span class="label">{t("automate.while_holding")}</span>
+            <span class="chips">
+              {HELD.map((k) => {
+                const on = heldOf(tr).includes(k);
+                return <button type="button" key={k} class={`chip${on ? " on" : ""}`} aria-pressed={on}
+                  onClick={() => onChange({ keys: HELD.filter((x) => (x === k ? !on : heldOf(tr).includes(x))).join("+") })}>{k}</button>;
+              })}
+            </span>
+          </div>
+        </div>
+      )}
+      {(tr.kind === "keys" || tr.kind === "click") && (
+        <>
+          <label class="act-inline">
+            <span>{t("automate.times_in_a_row")}</span>
+            <input type="number" min={1} max={9} value={tr.count ?? 1}
+              onInput={(e) => onChange({ count: Math.min(9, Math.max(1, Math.round(Number(e.currentTarget.value)) || 1)) })} />
+          </label>
+          <span class="hint">{t(tr.kind === "keys" ? "automate.keys_hint" : "automate.click_hint")}</span>
         </>
       )}
       {tr.kind === "start" && <span class="hint">{t("logic.once_the_extensions_are_ready_a")}</span>}

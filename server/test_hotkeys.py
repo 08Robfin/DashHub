@@ -1,0 +1,163 @@
+"""Keyboard and mouse triggers: the engine, then this OS's listener fed by hand. No real key or click is sent."""
+import asyncio
+import ctypes
+import os
+import struct
+import sys
+import tempfile
+import time
+
+from dashhub import hotkeys
+
+CTRL = frozenset({"ctrl"})
+assert hotkeys.combo({"kind": "keys", "keys": "Control + Shift + A"}) == (frozenset({"ctrl", "shift"}), "a")
+assert hotkeys.combo({"kind": "keys", "keys": "cmd+f1"}) == (frozenset({hotkeys.SYSTEM}), "f1")
+assert hotkeys.combo({"kind": "keys", "keys": "ctrl+shift"}) is None and hotkeys.combo({"kind": "keys", "keys": "a+b"}) is None
+assert hotkeys.combo({"kind": "click", "button": "left", "keys": "alt"}) == (frozenset({"alt"}), "mouse:left")
+assert hotkeys.combo({"kind": "click", "button": "button6"}) == (frozenset(), "mouse:button6")
+assert hotkeys.combo({"kind": "click", "button": "button17"}) is None
+assert hotkeys.combo({"kind": "click", "button": "wheel"}) is None and hotkeys.combo({"kind": "click", "button": "left", "keys": "a"}) is None
+assert [hotkeys.times({"count": c}) for c in (None, "x", 0, 3, 50)] == [1, 1, 1, 3, 9]
+
+
+async def engine():
+    ran, made = [], []
+
+    class Fake:
+        def __init__(self, emit, fail, mouse):
+            self.emit, self.fail, self.mouse, self.stopped = emit, fail, mouse, False
+            made.append(self)
+
+        def stop(self):
+            self.stopped = True
+
+    hotkeys.Watch, hotkeys.GAP = Fake, 0.05
+    failed = []
+    keys = hotkeys.Hotkeys(lambda auto: ran.append(auto["id"]), lambda: failed.append(1))
+    autos = [{"id": "one", "trigger": {"kind": "keys", "keys": "Ctrl+F1"}},
+             {"id": "two", "trigger": {"kind": "keys", "keys": "ctrl+f1", "count": 2}},
+             {"id": "wheel", "trigger": {"kind": "click", "button": "middle", "count": 3}},
+             {"id": "off", "enabled": False, "trigger": {"kind": "keys", "keys": "f2"}},
+             {"id": "bad", "trigger": {"kind": "keys", "keys": "ctrl+shift"}},
+             {"id": "clock", "trigger": {"kind": "time", "keys": "f3"}}]
+    keys.sync([autos[5]])
+    assert not made, "no listener while no automation waits for a key or a click"
+    keys.sync(autos)
+    keys.sync(autos)
+    assert len(made) == 1 and made[0].mouse
+
+    async def press(*presses, wait=0.01):
+        for held, main in presses:
+            made[-1].emit(held, main)
+        await asyncio.sleep(wait)
+
+    await press((CTRL, "f1"))
+    assert ran == [], "one press waits, because a double press of the same shortcut exists"
+    await asyncio.sleep(0.08)
+    assert ran == ["one"]
+    await press((CTRL, "f1"), (CTRL, "f1"), wait=0.1)
+    assert ran == ["one", "two"], "the double press must not also count as a single one"
+    await press((frozenset(), "f1"), (frozenset({"ctrl", "shift"}), "f1"), (frozenset(), "f2"), (frozenset(), "f3"), wait=0.1)
+    assert ran == ["one", "two"], "other modifiers, a paused automation or another trigger kind must not fire"
+    wheel = (frozenset(), "mouse:middle")
+    await press(wheel, wheel, wait=0.1)
+    await press(wheel, wait=0.1)
+    assert ran == ["one", "two"], "two clicks, a pause, then one more are not three in a row"
+    await press(wheel, wheel, wheel)
+    assert ran == ["one", "two", "wheel"]
+    await press(wheel, wheel, wheel, wheel, wheel, wheel)
+    assert ran == ["one", "two", "wheel", "wheel", "wheel"], "six in a row are two runs of three"
+    keys.sync(autos[:2])
+    assert made[0].stopped and len(made) == 2 and not made[1].mouse, "the mouse is only listened to while a click trigger exists"
+    made[1].fail()
+    await asyncio.sleep(0.01)
+    assert failed == [1]
+    keys.sync([])
+    assert made[1].stopped and keys.watch is None
+
+
+asyncio.run(engine())
+
+if sys.platform == "win32":
+    from dashhub.windows import input as native
+
+    seen = []
+    watch = native.Watch.__new__(native.Watch)
+    watch.emit, watch.injected, watch.down = lambda held, main: seen.append(main), False, set()
+
+    def raw(kind, body, device):
+        data = struct.pack("IIPP", kind, native.HEADER + len(body), device, 0) + body
+        return ctypes.create_string_buffer(data, len(data))
+
+    def mouse_entry(flags, device=1):
+        return raw(0, struct.pack("4HI2iI", 0, 0, flags, 0, 0, 3, -2, 0), device)
+
+    def key_entry(code, up=False, device=1):
+        return raw(1, struct.pack("4H2I", 0x1E, int(up), 0, code, 0x100, 0), device)
+
+    def mouse(flags, device=1):
+        watch._event(mouse_entry(flags, device))
+
+    def key(code, up=False, device=1):
+        watch._event(key_entry(code, up, device))
+
+    mouse(0)
+    mouse(0x0010, device=0)
+    assert seen == [], "pointer movement and injected clicks are ignored"
+    mouse(0x0010)
+    mouse(0x0020)
+    mouse(0x0040 | 0x0001)
+    assert seen == ["mouse:middle", "mouse:left", "mouse:back"], seen
+    seen.clear()
+    for code, up in ((0x70, False), (0x70, False), (0x70, True), (0x70, False), (0x11, False), (0xFF, False), (0x41, False)):
+        key(code, up)
+    key(0x42, device=0)
+    assert seen == ["f1", "f1", "a"], "a held key repeats, modifiers alone and injected keys do not count"
+    assert [native.key_name(c) for c in (0x0D, 0x35, 0x60, 0x87, 0xAF)] == ["enter", "5", "numpad0", "f24", "volumeup"]
+
+    class Queue:
+        def __init__(self, *batches):
+            self.batches, self.calls = list(batches), 0
+
+        def GetRawInputBuffer(self, buf, size, header):
+            self.calls += 1
+            entries = self.batches.pop(0) if self.batches else []
+            data = b"".join(entry.raw for entry in entries)
+            ctypes.memmove(buf, data, len(data))
+            return len(entries)
+
+        def __getattr__(self, name):
+            return getattr(real, name)
+
+    real, buf, seen[:] = native._u32, ctypes.create_string_buffer(16384), []
+    moves = [mouse_entry(0)] * 300
+    native._u32 = queue = Queue(moves)
+    assert watch._drain(buf, ctypes.c_uint()) and seen == [] and queue.calls == 1, "moves alone are settled in one read"
+    native._u32 = queue = Queue([mouse_entry(0)] * 341, moves[:40] + [mouse_entry(0x0040), key_entry(0x71)] + moves[:40] + [mouse_entry(0x0100)])
+    assert watch._drain(buf, ctypes.c_uint()) and seen == ["mouse:back", "f2", "mouse:forward"] and queue.calls == 2, (seen, queue.calls)
+    native._u32 = Queue()
+    assert not watch._drain(buf, ctypes.c_uint())
+    native._u32 = real
+
+elif sys.platform.startswith("linux"):
+    from dashhub.linux import input as native
+
+    with tempfile.TemporaryDirectory() as folder:
+        native.DEVICES, native.RESCAN = folder, 0.05
+        seen, failed = [], []
+        watch = native.Watch(lambda held, main: seen.append((sorted(held), main)), lambda: failed.append(1), True)
+        time.sleep(0.2)
+        assert failed == [1], "no readable device is reported once"
+        os.mkfifo(f"{folder}/event0")
+        out = os.open(f"{folder}/event0", os.O_WRONLY)
+        events = [(1, 29, 1), (1, 59, 1), (0, 0, 0), (1, 59, 2), (1, 59, 0), (1, 29, 0), (2, 0, 5), (1, 0x112, 1), (1, 0x112, 0),
+                  (1, 54, 1), (1, 30, 1), (1, 54, 0), (1, 82, 1), (1, 0x113, 1), (1, 0x115, 1), (1, 0x11F, 1)]
+        os.write(out, b"".join(native.EVENT.pack(0, 0, *event) for event in events))
+        time.sleep(0.3)
+        assert seen == [(["ctrl"], "f1"), ([], "mouse:middle"), (["shift"], "a"), ([], "numpad0"),
+                        ([], "mouse:back"), ([], "mouse:button6"), ([], "mouse:button16")], seen
+        assert failed == [1]
+        watch.stop()
+        os.close(out)
+
+print("hotkeys: ok")

@@ -178,6 +178,8 @@ Triggers (`trigger.kind`):
 - `when`: when its conditions (`conds`, `join`) become true. They have to have been false before: staying true doesn't run it again. With `hold` (seconds), they must stay true that long first.
 - `change`: each time the value at `path` changes, for example `media.title` or `system.focus`. The first value seen after startup doesn't count.
 - `timer`: when a countdown timer reaches zero. `timer` is the widget id, empty for any timer. The PC keeps each timer's end time, so it fires even when no screen shows it. A timer that ended while DashHub was off does not fire later.
+- `keys`: when a shortcut is pressed, in any app. `keys` is one key, alone or with modifiers (`ctrl+f1`, `ctrl+shift+m`, `f8`), written like the Keyboard action writes them. `count` (1 to 9) asks for that many presses in a row, each within 0.4 s of the one before.
+- `click`: when a mouse button is clicked, in any app. `button` is `left`, `right`, `middle`, `back` or `forward` (the two side buttons of a five-button mouse), or `button6` to `button16` on Linux and macOS. `count` works as for `keys`, and `keys` can hold modifiers to keep down (`ctrl+alt`).
 - `start`: when DashHub starts, once the plugins are ready.
 
 Optional fields, for every trigger:
@@ -185,7 +187,30 @@ Optional fields, for every trigger:
 - `only`: conditions (`conds`, `join`) checked when the trigger fires. The run is skipped unless they are true.
 - `cooldown`: seconds that must pass between two automatic runs.
 
-An automation that is still running is never started a second time. Triggers are checked once a second, so a `change` that flips back within that second is missed.
+An automation that is still running is never started a second time. Triggers are checked once a second, so a `change` that flips back within that second is missed. `keys` and `click` are not polled: they run as soon as the press arrives.
+
+### Keyboard and mouse triggers
+
+With `keys` and `click`, DashHub works as a macro tool: three clicks on the wheel or Ctrl + F1 can run any list of actions. Add an `only` condition on `system.focus` to keep a macro to one app.
+
+- DashHub listens without taking anything: the key or the click still reaches the app in front. Pick a shortcut that app doesn't use.
+- Modifiers must match exactly. `ctrl+f1` does not run on Ctrl + Shift + F1.
+- When two automations use the same press with different counts (one press and two presses, say), the shorter one waits 0.4 s to see whether the press goes on. A press used by one automation only runs at once.
+- Holding a key down counts as one press.
+- Keys and clicks sent by DashHub itself (the Keyboard and Mouse actions) never trigger an automation. On Windows this covers every program that injects input, such as a remapping tool.
+- Pointer movement never triggers anything. Linux and macOS do not even report it to DashHub. Windows has no way to send clicks without it, so while the mouse moves DashHub wakes about 30 times a second, checks what piled up in one read, and a click is seen at most 30 ms late.
+- Windows reports five mouse buttons. A mouse with more (DPI or thumb buttons) handles the others itself or through its own software: give them a key there, F13 to F24 are free on most keyboards, and use a `keys` trigger.
+- DashHub compares each press with the ones your automations wait for and keeps nothing else. No key is stored or sent anywhere.
+
+The listener only runs while an enabled automation has one of these triggers, and the mouse is only listened to while one of them is a `click`.
+
+| System  | How it listens                                              | Cost                                                                                                                        |
+| ------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Windows | Raw Input, on a queue of its own, never in the input path   | nothing while idle. With a `click` trigger, 0.3% of one core while a 1000 Hz mouse moves and 0.5% at 8000 Hz           |
+| Linux   | the event devices, read without grabbing them               | nothing while idle. The kernel filters pointer movement out, so a moving mouse costs nothing (kernel 4.4 or later)         |
+| macOS   | a listen-only event tap for key presses and button presses  | nothing while idle. macOS never calls it for pointer movement                                                               |
+
+`python server/bench_input_watch.py` repeats the Windows measurement. Linux needs a permission, see [LINUX.md](LINUX.md). macOS needs Accessibility, see [MACOS.md](MACOS.md). When DashHub cannot listen, the automation shows it as a failed run.
 
 `POST /api/admin/automation/<id>/run` runs an automation right away (the editor's Run button). It skips `only` and `cooldown`. `GET /api/admin/automations/activity` returns the last 60 runs since startup (`id`, `name`, `at`, `ms`, `source` as `trigger` or `manual`, `errors`) and the ids of the ones running now.
 

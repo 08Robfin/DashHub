@@ -7,6 +7,7 @@ The macOS backend runs the same Python server as Windows and Linux. The native p
 - Editor, hub, profiles, sequences, automations, extensions, HTTP API and network access controls are shared with Windows and Linux.
 - Computer actions keep the `windows.*` IDs: app picker and icons, open/quit apps, open files and websites, user-level commands, volume and mute, microphone mute, sound device switching, screen sleep, sleep, lock, screenshot shortcut, close window, show desktop, Activity Monitor, Finder, System Settings, shut down/restart/log out and empty Trash. Power and Trash actions may need Automation permission or an OS confirmation.
 - Keyboard and mouse actions post Quartz events and need Accessibility. `cmd`, `command`, `win` and `super` mean Command; `ctrl` stays Control. Shortcuts follow the active keyboard layout (TIS/UCKeyTranslate), AZERTY and QWERTZ included; with no Unicode layout, ANSI key codes are used. IMEs, unusual layouts and physical keyboards need manual testing. Text is typed as Unicode events.
+- Keyboard and mouse triggers (**A shortcut is pressed**, **A mouse button is clicked**) use a listen-only event tap, created only when Accessibility is granted so macOS shows no prompt of its own. Volume and media keys cannot be triggers. Not run on a Mac yet.
 - Clipboard: text, images and file URLs through NSPasteboard. Reading and watching stay opt-in; view-only screens never receive the content.
 - Batteries: the MacBook battery, Bluetooth HID devices that report a level in IORegistry (Magic Mouse, Keyboard, Trackpad), AirPods and other headphones listed by `system_profiler SPBluetoothDataType` (read at most once a minute, in the background; the lowest bud is shown, the case is left out), game controllers through Apple's GameController framework, Logitech G HUB and DualSense over HID (both need device testing).
 - System metrics: CPU, memory, disk, network and swap. GPU load comes from IORegistry performance counters when the driver publishes them; shared GPU memory is shown as such and no dedicated VRAM figure is made up. CPU and GPU temperatures come from the SMC (see below).
@@ -57,7 +58,7 @@ CPU and GPU temperatures are read from the System Management Controller through 
 On first launch the macOS onboarding step explains each permission, requests Accessibility explicitly and can request Music/Spotify Automation while the target app is open. It checks Accessibility for real and links to the System Settings panes. Network access is checked in the screen discovery step, not inferred from the TCC database. Reopen the guide from Editor > Settings > macOS permissions; your layout stays. Grant only what the features you use need:
 
 - Local Network: device discovery and Cast.
-- Accessibility: keyboard and mouse events, media keys and some window actions.
+- Accessibility: keyboard and mouse events, media keys, some window actions and the keyboard and mouse triggers. If a trigger still reports that DashHub cannot listen, also allow DashHub under Input Monitoring.
 - Automation: Apple Music/Spotify and System Events/Finder commands, when macOS asks.
 - Screen & System Audio Recording: lets Dynamic lyrics react to local playback on macOS 13 or later. Restart DashHub after granting it. Timed lyrics still drive the animation without it.
 
@@ -89,6 +90,7 @@ Before a release, on a real Mac:
 - [ ] Turn on start at sign-in, log out and in, test hidden start and Quit.
 - [ ] Wake from sleep, change networks, reconnect Cast, test Discord IPC/auth/voice actions.
 - [ ] Shortcuts on US and non-US layouts, Unicode text, mouse; with Accessibility denied, no event is posted.
+- [ ] Keyboard and mouse triggers: Ctrl + F1, a shortcut with Shift on a digit, three wheel clicks. With Accessibility denied the run shows as failed and no prompt appears. A key sent by a DashHub action triggers nothing.
 - [ ] Volume slider and mute on built-in speakers, AirPods, a USB headset and an HDMI display. On HDMI, check in Activity Monitor that `osascript` does not run more than about every 10 s.
 - [ ] Switch output and input devices, including a USB headset with both directions; microphone mute on the built-in mic and a USB mic.
 - [ ] Now Playing with the helper on (Safari, Chrome, Music, Spotify, Podcasts), with only `nowplaying-cli`, and with neither; media keys with Accessibility granted and denied; seek and artwork; no app opens unexpectedly.

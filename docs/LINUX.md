@@ -29,6 +29,19 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 
 The rule gives these devices to the user sitting at the computer, the way Steam's own rules do for controllers. Many systems already allow it because Steam, KDE Connect or Arctis Sound Manager is installed. If the Keyboard and Mouse actions already work, you can skip this.
 
+### Optional: keyboard and mouse triggers
+
+The automation triggers **A shortcut is pressed** and **A mouse button is clicked** read your keyboards and mice, on Wayland and X11 alike. Linux keeps those devices for root and the `input` group, so this needs one more rule, [`71-dashhub-triggers.rules`](../packaging/linux/71-dashhub-triggers.rules). No package installs it for you:
+
+```sh
+sudo install -m 644 71-dashhub-triggers.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=input
+```
+
+It lets the user sitting at the computer read keyboards and mice. Every program that user runs can then read them too, as on X11, which is why it is a separate step. Skip it if you don't use these triggers. Adding yourself to the `input` group has the same effect.
+
+DashHub picks up the permission within five seconds, and a keyboard or mouse plugged in later too. A tap on a touchpad is not a click for these triggers, because the desktop turns taps into clicks after DashHub reads the device. A real press on the touchpad counts.
+
 ### Build it yourself
 
 ```sh
@@ -52,6 +65,7 @@ On Arch and Manjaro, the build needs `webkit2gtk-4.1 libayatana-appindicator lib
 | Lock, sleep, shut down, restart, sign out          | systemd-logind, and KDE or GNOME for a clean sign-out                                                                            |
 | Screen off, show desktop, close window, screenshot | KDE (KWin, Spectacle, kscreen-doctor), or GNOME and X11 equivalents                                                              |
 | Keyboard and mouse                                 | a virtual device on `/dev/uinput`, so it works on Wayland. Shortcuts follow your keyboard layout (AZERTY, QWERTZ…)               |
+| Keyboard and mouse triggers                        | the event devices in `/dev/input`, with the optional rule above. Not tried on a real desktop yet, only the reading code was tested |
 | Now playing                                        | MPRIS: Spotify, Firefox, Chrome, VLC and any other player that shows up in your desktop's media controls                         |
 | Notifications                                      | every notification your desktop shows                                                                                            |
 | Batteries                                          | UPower: Bluetooth devices, PlayStation and Xbox controllers, Logitech devices supported by the kernel, plus SteelSeries headsets |

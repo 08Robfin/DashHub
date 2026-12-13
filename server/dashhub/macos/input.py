@@ -1,4 +1,5 @@
 """Native macOS input, with no elevated privileges or automatic TCC prompts."""
+import os
 import threading
 import time
 
@@ -154,3 +155,72 @@ def move(x, y, relative=False):
             px, py = _position()
             x, y = px + float(x), py + float(y)
         _post(Q.CGEventCreateMouseEvent(None, Q.kCGEventMouseMoved, (float(x), float(y)), Q.kCGMouseButtonLeft))
+
+
+# ---- Passive listener for the keyboard and mouse triggers ----
+
+HELD = {"ctrl": Q.kCGEventFlagMaskControl, "shift": Q.kCGEventFlagMaskShift,
+        "alt": Q.kCGEventFlagMaskAlternate, "cmd": Q.kCGEventFlagMaskCommand}
+WATCH_BUTTONS = {0: "left", 1: "right", 2: "middle", 3: "back", 4: "forward"}
+
+
+def key_names():
+    """Names by key code: the character a key types alone, and the one it types with Shift."""
+    from .layout import mapping
+    plain = {code: name for name, code in reversed(KEYS.items())}
+    shifted = {}
+    for char, (code, extra) in mapping().items():
+        if not extra:
+            plain[code] = char
+        elif tuple(extra) == ("shift",):
+            shifted[code] = char
+    return plain, shifted
+
+
+class Watch:
+    # A listen-only event tap: macOS only calls it for key presses and clicks, never for pointer
+    # movement, and never waits for it, so it cannot slow the keyboard or the mouse down.
+
+    def __init__(self, emit, fail, mouse):
+        self.emit, self.fail, self.mouse = emit, fail, mouse
+        self.plain, self.shifted = key_names()
+        self.tap = self.loop = None
+        self.ready = threading.Event()
+        threading.Thread(target=self._run, daemon=True, name="input-watch").start()
+
+    def stop(self):
+        self.ready.wait(2)
+        if self.loop is not None:
+            Q.CFRunLoopStop(self.loop)
+
+    def _event(self, proxy, kind, event, refcon):
+        if kind in (Q.kCGEventTapDisabledByTimeout, Q.kCGEventTapDisabledByUserInput):
+            Q.CGEventTapEnable(self.tap, True)
+        elif Q.CGEventGetIntegerValueField(event, Q.kCGEventSourceUnixProcessID) != os.getpid():
+            flags = Q.CGEventGetFlags(event)
+            mods = frozenset(name for name, bit in HELD.items() if flags & bit)
+            if kind != Q.kCGEventKeyDown:
+                number = Q.CGEventGetIntegerValueField(event, Q.kCGMouseEventButtonNumber)
+                self.emit(mods, "mouse:" + WATCH_BUTTONS.get(number, f"button{number + 1}"))
+            elif not Q.CGEventGetIntegerValueField(event, Q.kCGKeyboardEventAutorepeat):
+                code = Q.CGEventGetIntegerValueField(event, Q.kCGKeyboardEventKeycode)
+                for name in {self.plain.get(code), self.shifted.get(code) if "shift" in mods else None} - {None}:
+                    self.emit(mods, name)
+        return event
+
+    def _run(self):
+        kinds = [Q.kCGEventKeyDown] + ([Q.kCGEventLeftMouseDown, Q.kCGEventRightMouseDown, Q.kCGEventOtherMouseDown] if self.mouse else [])
+        mask = sum(Q.CGEventMaskBit(kind) for kind in kinds)
+        # Without Accessibility, creating the tap would make macOS show its own permission prompt.
+        self.tap = AXIsProcessTrusted() and Q.CGEventTapCreate(Q.kCGSessionEventTap, Q.kCGHeadInsertEventTap,
+                                                               Q.kCGEventTapOptionListenOnly, mask, self._event, None)
+        if not self.tap:
+            self.ready.set()
+            return self.fail()
+        self.loop = Q.CFRunLoopGetCurrent()
+        Q.CFRunLoopAddSource(self.loop, Q.CFMachPortCreateRunLoopSource(None, self.tap, 0), Q.kCFRunLoopCommonModes)
+        Q.CGEventTapEnable(self.tap, True)
+        self.ready.set()
+        Q.CFRunLoopRun()
+        Q.CGEventTapEnable(self.tap, False)
+        Q.CFMachPortInvalidate(self.tap)

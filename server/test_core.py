@@ -808,6 +808,49 @@ async def timer_trigger():
 
 asyncio.run(timer_trigger())
 
+
+
+async def pressed_trigger():
+    from dashhub import automations, hotkeys
+    made = []
+
+    class Listener:
+        def __init__(self, emit, fail, mouse):
+            self.emit, self.fail, self.stopped = emit, fail, False
+            made.append(self)
+
+        def stop(self):
+            self.stopped = True
+
+    hotkeys.Watch, automations.START_DELAY = Listener, 0
+    fake = FakeHost()
+    macro = {"id": "macro", "enabled": True, "trigger": {"kind": "keys", "keys": "ctrl+f1"}, "actions": [{"do": "macro"}],
+             "only": {"conds": [{"path": "system.cpu", "op": "<", "value": "50"}]}}
+    fake.deck = {"automations": [macro]}
+    autos = Automations(fake)
+    autos.task = asyncio.create_task(autos._loop())
+    await asyncio.sleep(0.05)
+    made[0].emit(frozenset({"ctrl"}), "f1")
+    made[0].emit(frozenset(), "f1")
+    await asyncio.sleep(0.05)
+    assert fake.ran == ["macro"], fake.ran
+    fake.state["system"]["cpu"] = 95
+    made[0].emit(frozenset({"ctrl"}), "f1")
+    await asyncio.sleep(0.05)
+    assert fake.ran == ["macro"], "only-if applies to a pressed shortcut too"
+    made[0].fail()
+    await asyncio.sleep(0.05)
+    assert autos.activity()["runs"][0]["errors"] == ["input_unavailable"]
+    fake.deck = {"automations": [{**macro, "enabled": False}]}
+    autos.wake.set()
+    await asyncio.sleep(0.05)
+    assert made[0].stopped and len(made) == 1, "pausing the last one stops the listener"
+    autos.vision_task = None
+    await autos.stop()
+
+
+asyncio.run(pressed_trigger())
+
 from dashhub.builtin.timers import clean  # noqa: E402
 
 assert clean({"before": "-3", "since": None, "ends": 5, "set": [10, "x", 2, 9], "was": 4}) == {"before": 0.0, "since": None, "set": [10.0]}
