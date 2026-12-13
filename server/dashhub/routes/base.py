@@ -228,7 +228,10 @@ def webhook(req, remote):
 
 
 def guard(settings):
-    hosts = {f"{h}:{settings['port']}" for h in ("127.0.0.1", "localhost", settings["pc_ip"])}
+    # The PC's own name, bare or under a zone no public site can have, so a screen may be given the name instead of the address.
+    name = socket.gethostname().lower().split(".")[0]
+    names = (name, *(f"{name}.{zone}" for zone in ("local", "lan", "home", "home.arpa"))) if name else ()
+    hosts = {f"{h}:{settings['port']}" for h in ("127.0.0.1", "localhost", settings["pc_ip"], *names)}
 
     @web.middleware
     async def middleware(req, handler):
@@ -246,7 +249,7 @@ def guard(settings):
                 if not bridge.screen:
                     raise web.HTTPForbidden()
                 req["companion_link"] = bridge.screen
-            elif not _private(address) or req.host not in hosts:
+            elif not _private(address) or req.host.lower() not in hosts:
                 raise web.HTTPForbidden()
             elif req.headers.get("Origin", f"http://{req.host}") not in (f"http://{req.host}", f"https://{req.host}"):
                 raise web.HTTPForbidden()
@@ -267,7 +270,7 @@ def guard(settings):
             if req.method == "GET" and req.path == "/":
                 raise refused_page(req.remote)
             raise web.HTTPForbidden()
-        if not usb and req.host not in hosts:
+        if not usb and req.host.lower() not in hosts:
             raise web.HTTPForbidden()
         origin = req.headers.get("Origin")
         if not usb and origin and origin.removeprefix("http://") not in hosts:
