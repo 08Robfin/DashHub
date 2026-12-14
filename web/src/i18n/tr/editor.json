@@ -54,6 +54,7 @@
   "editor.theme_auto": "Otomatik",
   "editor.theme_by_hours": "Belirli saatler",
   "editor.theme_by_sun": "Gün doğumundan gün batımına",
+  "editor.theme_by_system": "PC ile aynı",
   "editor.theme_light_from": "Açık tema başlangıcı",
   "editor.theme_light_to": "bitişi",
   "editor.theme_sun_hint": "Hava durumu şehrinde güneş doğduğu sürece açık. Hava Durumu eklentisi yoksa {from} ile {to} arası açık.",

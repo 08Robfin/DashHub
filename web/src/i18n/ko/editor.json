@@ -54,6 +54,7 @@
   "editor.theme_auto": "자동",
   "editor.theme_by_hours": "시간 지정",
   "editor.theme_by_sun": "일출부터 일몰까지",
+  "editor.theme_by_system": "PC 설정 따르기",
   "editor.theme_light_from": "밝게 시작",
   "editor.theme_light_to": "종료",
   "editor.theme_sun_hint": "날씨 도시에서 해가 떠 있는 동안 밝게 표시해요. 날씨 확장 프로그램이 없으면 {from}부터 {to}까지 밝게 표시해요.",

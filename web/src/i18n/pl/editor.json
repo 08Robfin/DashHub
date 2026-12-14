@@ -54,6 +54,7 @@
   "editor.theme_auto": "Automatyczny",
   "editor.theme_by_hours": "Stałe godziny",
   "editor.theme_by_sun": "Od wschodu do zachodu słońca",
+  "editor.theme_by_system": "Jak w komputerze",
   "editor.theme_light_from": "Jasny od",
   "editor.theme_light_to": "do",
   "editor.theme_sun_hint": "Jasny, gdy słońce jest nad horyzontem w mieście z pogody. Bez rozszerzenia pogody jasny od {from} do {to}.",

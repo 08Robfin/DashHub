@@ -54,6 +54,7 @@
   "editor.theme_auto": "自动",
   "editor.theme_by_hours": "指定时间",
   "editor.theme_by_sun": "日出到日落",
+  "editor.theme_by_system": "跟随电脑",
   "editor.theme_light_from": "浅色时段：从",
   "editor.theme_light_to": "到",
   "editor.theme_sun_hint": "在你的天气城市太阳升起期间使用浅色。没有天气扩展时，从 {from} 到 {to} 使用浅色。",

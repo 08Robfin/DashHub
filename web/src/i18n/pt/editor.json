@@ -54,6 +54,7 @@
   "editor.theme_auto": "Automático",
   "editor.theme_by_hours": "Horário fixo",
   "editor.theme_by_sun": "Do nascer ao pôr do sol",
+  "editor.theme_by_system": "Como o PC",
   "editor.theme_light_from": "Claro das",
   "editor.theme_light_to": "às",
   "editor.theme_sun_hint": "Claro enquanto houver sol na cidade do clima. Sem a extensão de clima, claro das {from} às {to}.",

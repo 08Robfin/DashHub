@@ -525,10 +525,15 @@ effect(() => {
 });
 // "system" follows the PC's accent, or the default red where the system gives none.
 export const accentOf = (theme?: { accent: string }) => theme?.accent === "system" ? systemAccent.value ?? "#6b1a22" : theme?.accent;
+const prefersLight = matchMedia("(prefers-color-scheme: light)");
+const deviceLight = signal(prefersLight.matches);
+prefersLight.addEventListener("change", (e) => (deviceLight.value = e.matches));
+// The "system" theme follows the PC, or this device where the PC gives no choice.
+export const systemLight = computed(() => appearance.value?.light ?? deviceLight.value);
 
 const minute = signal(0);
 setInterval(() => minute.value++, 20000);
-export const light = computed(() => (minute.value, lightAt(deck.value?.theme, new Date(), (state.value as any).weather?.sky)));
+export const light = computed(() => (minute.value, lightAt(deck.value?.theme, new Date(), (state.value as any).weather?.sky, systemLight.value)));
 effect(() => {
 	if (deck.value) applyMode(light.value ? "light" : "dark");
 });

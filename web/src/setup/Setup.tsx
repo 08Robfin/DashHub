@@ -10,7 +10,7 @@ import {
   type CastDevice, type Network, type SettingsView,
 } from "../core/server";
 import { lightAt, type Theme } from "../core/theme";
-import { accentOf, api, appearance, applyMode, deck, loadPlugins, plugins, state, systemAccent, type Deck, type PluginInfo } from "../core/store";
+import { accentOf, api, appearance, applyMode, deck, loadPlugins, plugins, state, systemAccent, systemLight, type Deck, type PluginInfo } from "../core/store";
 import { AccessList, useAccess, WebAddress } from "../edit/Access";
 import { PageCode, useCast } from "../edit/Cast";
 import { CompanionApps } from "../edit/CompanionApps";
@@ -783,17 +783,17 @@ export function Setup() {
   const [starter, setStarter] = useState<Starter>("catalogue");
   const [pick, setPick] = useState<Pick>({ templates: [] });
   const [catalogue, setCatalogue] = useState<CatalogueData | null>(null);
-  // A first run starts on the Windows light or dark choice, until the owner picks something else.
-  const auto = view && !view.settings.onboarded ? appearance.value : undefined;
+  // A first run follows the system light or dark choice, until the owner picks something else.
+  const first = view && !view.settings.onboarded;
   const [picked, setAccent] = useState<string | null>(null);
   const accent = picked ?? deck.value?.theme.accent ?? ACCENTS[0];
   // The wizard is part of the editor: it wears the editor's accent, the screens' one shows on their swatches and preview.
   const chrome = editorColor(accentOf({ accent })) ?? accent;
   useEffect(() => document.documentElement.style.setProperty("--accent-raw", chrome), [chrome]);
   const [themeChoice, setTheme] = useState<Theme | null>(null);
-  const pickedTheme = themeChoice ?? (auto?.light ? { ...deck.value?.theme, mode: "light" } as Theme : null);
+  const pickedTheme = themeChoice ?? (first ? { ...deck.value?.theme, mode: "system" } as Theme : null);
   const theme: Theme = { ...(pickedTheme ?? deck.value?.theme), accent };
-  const lit = lightAt(theme, new Date(), (state.value as any).weather?.sky);
+  const lit = lightAt(theme, new Date(), (state.value as any).weather?.sky, systemLight.value);
   useEffect(() => applyMode(lit ? "light" : "dark"), [lit]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

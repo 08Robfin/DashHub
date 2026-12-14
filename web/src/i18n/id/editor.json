@@ -54,6 +54,7 @@
   "editor.theme_auto": "Otomatis",
   "editor.theme_by_hours": "Jam tetap",
   "editor.theme_by_sun": "Matahari terbit hingga terbenam",
+  "editor.theme_by_system": "Ikuti PC",
   "editor.theme_light_from": "Terang dari",
   "editor.theme_light_to": "sampai",
   "editor.theme_sun_hint": "Terang selama matahari bersinar di kota cuaca Anda. Tanpa ekstensi cuaca, terang dari {from} sampai {to}.",

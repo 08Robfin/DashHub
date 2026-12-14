@@ -149,6 +149,7 @@ assert all(restored[key] == custom[key] for key in ("theme", "idle", "automation
 assert restored["pages"] != custom["pages"] and len(restored["profiles"]) == 4
 
 assert deck.clean({**copy.deepcopy(OLD), "theme": {"accent": "#005577", "mode": "light"}})["theme"] == {"accent": "#005577", "mode": "light"}
+assert deck.clean({**copy.deepcopy(OLD), "theme": {"accent": "#005577", "mode": "system"}})["theme"]["mode"] == "system"
 auto = deck.clean({**copy.deepcopy(OLD), "theme": {"accent": "#005577", "mode": "hours", "from": "09:00", "to": "25:00"}})["theme"]
 assert auto == {"accent": "#005577", "mode": "hours", "from": "09:00"}, "a time that is not one is dropped"
 assert deck.clean({**copy.deepcopy(OLD), "theme": {"accent": "#005577", "mode": "sun"}})["theme"]["mode"] == "sun"

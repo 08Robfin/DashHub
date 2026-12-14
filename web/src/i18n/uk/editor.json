@@ -54,6 +54,7 @@
   "editor.theme_auto": "Авто",
   "editor.theme_by_hours": "За годинами",
   "editor.theme_by_sun": "Від світанку до заходу",
+  "editor.theme_by_system": "Як на ПК",
   "editor.theme_light_from": "Світла з",
   "editor.theme_light_to": "до",
   "editor.theme_sun_hint": "Світла, поки сонце над обрієм у місті з погоди. Без розширення погоди — світла з {from} до {to}.",

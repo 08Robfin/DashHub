@@ -19,4 +19,7 @@ assert.deepEqual([8, 9, 16, 17].map((h) => lightAt(sun, at(h), sky)), [false, tr
 assert.equal(lightAt(sun, at(10, 30)), true, "without weather the hours apply");
 assert.equal(lightAt(sun, at(12)), false);
 
+const system = { accent: "#000", mode: "system", from: "09:00", to: "18:00" };
+assert.deepEqual([true, false].map((pc) => lightAt(system, at(3), undefined, pc)), [true, false], "system ignores the hours");
+
 console.log("theme ok");

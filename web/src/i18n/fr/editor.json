@@ -54,6 +54,7 @@
   "editor.theme_auto": "Automatique",
   "editor.theme_by_hours": "Heures fixes",
   "editor.theme_by_sun": "Lever au coucher du soleil",
+  "editor.theme_by_system": "Comme le PC",
   "editor.theme_light_from": "Clair de",
   "editor.theme_light_to": "à",
   "editor.theme_sun_hint": "Clair tant que le soleil est levé dans la ville de la météo. Sans l'extension météo, clair de {from} à {to}.",

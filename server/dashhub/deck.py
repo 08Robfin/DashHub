@@ -57,7 +57,7 @@ def clean(cfg):
         raise ValueError(i18n.t("core.you_need_at_least_one_page"))
     cfg.setdefault("theme", {}).setdefault("accent", "#6b1a22")
     theme = cfg["theme"]
-    if theme.get("mode") not in ("light", "hours", "sun"):
+    if theme.get("mode") not in ("light", "hours", "sun", "system"):
         theme.pop("mode", None)
     for key in ("from", "to"):
         if not (isinstance(theme.get(key), str) and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", theme[key])):

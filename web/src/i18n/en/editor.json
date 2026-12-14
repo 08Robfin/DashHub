@@ -54,6 +54,7 @@
   "editor.theme_auto": "Auto",
   "editor.theme_by_hours": "Set hours",
   "editor.theme_by_sun": "Sunrise to sunset",
+  "editor.theme_by_system": "Like the PC",
   "editor.theme_light_from": "Light from",
   "editor.theme_light_to": "to",
   "editor.theme_sun_hint": "Light while the sun is up in your weather city. Without the weather extension, light from {from} to {to}.",

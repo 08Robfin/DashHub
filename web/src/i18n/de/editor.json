@@ -54,6 +54,7 @@
   "editor.theme_auto": "Automatisch",
   "editor.theme_by_hours": "Feste Uhrzeiten",
   "editor.theme_by_sun": "Sonnenaufgang bis Sonnenuntergang",
+  "editor.theme_by_system": "Wie der PC",
   "editor.theme_light_from": "Hell von",
   "editor.theme_light_to": "bis",
   "editor.theme_sun_hint": "Hell, solange in deiner Wetterstadt die Sonne scheint. Ohne die Wetter-Erweiterung hell von {from} bis {to}.",
