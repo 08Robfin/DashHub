@@ -10,6 +10,7 @@ import time
 import aiohttp
 from aiohttp import web
 
+from dashhub import power
 from dashhub.api import Plugin, action, field, preset
 from dashhub.deck import all_actions
 from dashhub.xdg import clean_env
@@ -231,6 +232,9 @@ class Network(Plugin):
 
     async def _monitor(self):
         while True:
+            if power.asleep:  # Windows shows an error box for a ping started while the session ends
+                await asyncio.sleep(1)
+                continue
             began = time.monotonic()
             try:
                 await asyncio.gather(*(self._probe(t) for t in list(self.targets.values())))
@@ -295,7 +299,7 @@ class Network(Plugin):
         end = time.monotonic() + WAKE_TIMEOUT
         while time.monotonic() < end:
             try:
-                if await ping(d["host"]) is not None:
+                if not power.asleep and await ping(d["host"]) is not None:
                     self._phase(key, "awake")
                     self.record("check", self.t("network.is_awake", name=d["name"]))
                     return
