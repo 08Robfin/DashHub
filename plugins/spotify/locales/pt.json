@@ -1,4 +1,11 @@
 {
+  "spotify.connection": "Ligação",
+  "spotify.connection_web": "API Web do Spotify",
+  "spotify.connection_desktop": "Spotify para computador (experimental)",
+  "spotify.desktop_missing": "A ferramenta de linha de comandos do Spotify não foi encontrada. Use a API Web ou o leitor multimédia.",
+  "spotify.desktop_open": "Abra o Spotify neste computador e inicie sessão na aplicação.",
+  "spotify.desktop_connected": "A usar o Spotify neste computador. Não é preciso iniciar sessão de novo.",
+  "spotify.desktop_basic_only": "O modo de computador oferece controlos básicos. Use a API Web para os outros widgets do Spotify.",
   "spotify.name": "Spotify",
   "spotify.description": "Player, playlists, busca, fila, biblioteca, mais ouvidas e Spotify Connect, pela Web API do Spotify.",
   "spotify.client_id": "Client ID",

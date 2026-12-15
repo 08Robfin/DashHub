@@ -1,4 +1,11 @@
 {
+  "spotify.connection": "连接",
+  "spotify.connection_web": "Spotify Web API",
+  "spotify.connection_desktop": "Spotify 桌面版（实验性）",
+  "spotify.desktop_missing": "未找到 Spotify 命令行工具。请使用 Web API 或媒体播放器。",
+  "spotify.desktop_open": "在此电脑上打开 Spotify，并在应用中登录。",
+  "spotify.desktop_connected": "正在使用此电脑上的 Spotify，无需再次登录。",
+  "spotify.desktop_basic_only": "桌面模式支持基本播放控制。其他 Spotify 小组件需要使用 Web API。",
   "spotify.name": "Spotify",
   "spotify.description": "通过 Spotify 的 Web API 控制播放器、播放列表、搜索、播放队列、音乐库、热门歌曲和 Spotify Connect。",
   "spotify.client_id": "Client ID",

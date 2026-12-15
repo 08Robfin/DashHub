@@ -1,4 +1,11 @@
 {
+  "spotify.connection": "Conexión",
+  "spotify.connection_web": "API web de Spotify",
+  "spotify.connection_desktop": "Spotify de escritorio (experimental)",
+  "spotify.desktop_missing": "No se encontró la herramienta de Spotify. Usa la API web o el reproductor multimedia.",
+  "spotify.desktop_open": "Abre Spotify en este equipo e inicia sesión allí.",
+  "spotify.desktop_connected": "Se usa Spotify en este equipo. No hace falta volver a iniciar sesión.",
+  "spotify.desktop_basic_only": "El modo de escritorio permite controles básicos. Usa la API web para los demás widgets de Spotify.",
   "spotify.name": "Spotify",
   "spotify.description": "Reproductor, playlists, búsqueda, cola, biblioteca, canciones más escuchadas y Spotify Connect, a través de la Web API de Spotify.",
   "spotify.client_id": "Client ID",

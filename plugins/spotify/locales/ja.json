@@ -1,4 +1,11 @@
 {
+  "spotify.connection": "接続",
+  "spotify.connection_web": "Spotify Web API",
+  "spotify.connection_desktop": "Spotify デスクトップ（試験運用）",
+  "spotify.desktop_missing": "Spotify のコマンドラインツールが見つかりません。Web API またはメディアプレーヤーを使ってください。",
+  "spotify.desktop_open": "このコンピューターで Spotify を開き、ログインしてください。",
+  "spotify.desktop_connected": "このコンピューターの Spotify を使用しています。再ログインは不要です。",
+  "spotify.desktop_basic_only": "デスクトップモードは基本的な再生操作に対応します。他の Spotify ウィジェットには Web API を使ってください。",
   "spotify.name": "Spotify",
   "spotify.description": "プレーヤー、プレイリスト、検索、キュー、ライブラリ、トップトラック、Spotify Connect を、Spotify の Web API で操作します。",
   "spotify.client_id": "Client ID",

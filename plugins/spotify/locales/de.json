@@ -1,4 +1,11 @@
 {
+  "spotify.connection": "Verbindung",
+  "spotify.connection_web": "Spotify-Web-API",
+  "spotify.connection_desktop": "Spotify auf diesem Computer (experimentell)",
+  "spotify.desktop_missing": "Spotify-Befehlszeilentool nicht gefunden. Verwende die Web-API oder den Mediaplayer.",
+  "spotify.desktop_open": "Öffne Spotify auf diesem Computer und melde dich dort an.",
+  "spotify.desktop_connected": "Verwendet Spotify auf diesem Computer. Keine weitere Anmeldung nötig.",
+  "spotify.desktop_basic_only": "Der Desktop-Modus bietet die wichtigsten Wiedergabefunktionen. Andere Spotify-Widgets benötigen die Web-API.",
   "spotify.name": "Spotify",
   "spotify.description": "Player, Playlists, Suche, Warteschlange, Bibliothek, Top-Songs und Spotify Connect, über die Web API von Spotify.",
   "spotify.client_id": "Client ID",

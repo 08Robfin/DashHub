@@ -1,4 +1,11 @@
 {
+  "spotify.connection": "Verbinding",
+  "spotify.connection_web": "Spotify-web-API",
+  "spotify.connection_desktop": "Spotify op deze computer (experimenteel)",
+  "spotify.desktop_missing": "De opdrachtregeltool van Spotify is niet gevonden. Gebruik de web-API of de mediaspeler.",
+  "spotify.desktop_open": "Open Spotify op deze computer en meld je daar aan.",
+  "spotify.desktop_connected": "Gebruikt Spotify op deze computer. Opnieuw aanmelden is niet nodig.",
+  "spotify.desktop_basic_only": "De desktopmodus biedt basisbediening. Gebruik de web-API voor andere Spotify-widgets.",
   "spotify.name": "Spotify",
   "spotify.description": "Speler, afspeellijsten, zoeken, wachtrij, bibliotheek, topnummers en Spotify Connect, via de Web API van Spotify.",
   "spotify.client_id": "Client ID",

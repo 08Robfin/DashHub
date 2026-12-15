@@ -1,4 +1,11 @@
 {
+  "spotify.connection": "Koneksi",
+  "spotify.connection_web": "API Web Spotify",
+  "spotify.connection_desktop": "Spotify desktop (eksperimental)",
+  "spotify.desktop_missing": "Alat baris perintah Spotify tidak ditemukan. Gunakan API web atau pemutar media.",
+  "spotify.desktop_open": "Buka Spotify di komputer ini dan masuk di aplikasi tersebut.",
+  "spotify.desktop_connected": "Menggunakan Spotify di komputer ini. Tidak perlu masuk lagi.",
+  "spotify.desktop_basic_only": "Mode desktop menyediakan kontrol dasar. Gunakan API web untuk widget Spotify lainnya.",
   "spotify.name": "Spotify",
   "spotify.description": "Pemutar, playlist, pencarian, antrean, koleksi, lagu teratas, dan Spotify Connect, lewat Web API Spotify.",
   "spotify.client_id": "Client ID",

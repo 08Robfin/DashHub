@@ -1,4 +1,11 @@
 {
+  "spotify.connection": "Tilkobling",
+  "spotify.connection_web": "Spotify Web API",
+  "spotify.connection_desktop": "Spotify på denne maskinen (eksperimentelt)",
+  "spotify.desktop_missing": "Fant ikke kommandolinjeverktøyet til Spotify. Bruk Web API eller mediespilleren.",
+  "spotify.desktop_open": "Åpne Spotify på denne maskinen og logg inn der.",
+  "spotify.desktop_connected": "Bruker Spotify på denne maskinen. Du trenger ikke å logge inn på nytt.",
+  "spotify.desktop_basic_only": "Skrivebordsmodus gir grunnleggende avspillingskontroller. Bruk Web API for andre Spotify-elementer.",
   "spotify.name": "Spotify",
   "spotify.description": "Spiller, spillelister, søk, kø, bibliotek, toppsanger og Spotify Connect, gjennom Spotifys Web API.",
   "spotify.client_id": "Klient-ID",

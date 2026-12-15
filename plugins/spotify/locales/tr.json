@@ -1,4 +1,11 @@
 {
+  "spotify.connection": "Bağlantı",
+  "spotify.connection_web": "Spotify Web API",
+  "spotify.connection_desktop": "Spotify masaüstü (deneysel)",
+  "spotify.desktop_missing": "Spotify komut satırı aracı bulunamadı. Web API’yi veya medya oynatıcıyı kullanın.",
+  "spotify.desktop_open": "Bu bilgisayarda Spotify’ı açın ve uygulamada oturum açın.",
+  "spotify.desktop_connected": "Bu bilgisayardaki Spotify kullanılıyor. Yeniden oturum açmanız gerekmez.",
+  "spotify.desktop_basic_only": "Masaüstü modu temel oynatma denetimlerini sunar. Diğer Spotify bileşenleri için Web API’yi kullanın.",
   "spotify.name": "Spotify",
   "spotify.description": "Oynatıcı, çalma listeleri, arama, sıra, kitaplık, en çok dinlenenler ve Spotify Connect, Spotify'ın Web API'si üzerinden.",
   "spotify.client_id": "Client ID",

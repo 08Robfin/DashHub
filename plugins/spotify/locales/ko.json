@@ -1,4 +1,11 @@
 {
+  "spotify.connection": "연결",
+  "spotify.connection_web": "Spotify 웹 API",
+  "spotify.connection_desktop": "Spotify 데스크톱(실험적)",
+  "spotify.desktop_missing": "Spotify 명령줄 도구를 찾을 수 없습니다. 웹 API 또는 미디어 플레이어를 사용하세요.",
+  "spotify.desktop_open": "이 컴퓨터에서 Spotify를 열고 앱에 로그인하세요.",
+  "spotify.desktop_connected": "이 컴퓨터의 Spotify를 사용합니다. 다시 로그인할 필요가 없습니다.",
+  "spotify.desktop_basic_only": "데스크톱 모드는 기본 재생을 지원합니다. 다른 Spotify 위젯에는 웹 API를 사용하세요.",
   "spotify.name": "Spotify",
   "spotify.description": "플레이어, 재생목록, 검색, 대기열, 라이브러리, 인기 곡, Spotify Connect를 Spotify Web API로 사용해요.",
   "spotify.client_id": "Client ID",

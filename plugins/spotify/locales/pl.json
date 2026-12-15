@@ -1,4 +1,11 @@
 {
+  "spotify.connection": "Połączenie",
+  "spotify.connection_web": "Spotify Web API",
+  "spotify.connection_desktop": "Spotify na tym komputerze (eksperymentalne)",
+  "spotify.desktop_missing": "Nie znaleziono narzędzia wiersza poleceń Spotify. Użyj Web API lub odtwarzacza multimediów.",
+  "spotify.desktop_open": "Otwórz Spotify na tym komputerze i zaloguj się w aplikacji.",
+  "spotify.desktop_connected": "Korzysta ze Spotify na tym komputerze. Ponowne logowanie nie jest potrzebne.",
+  "spotify.desktop_basic_only": "Tryb komputerowy obsługuje podstawowe sterowanie. Dla innych widżetów Spotify użyj Web API.",
   "spotify.name": "Spotify",
   "spotify.description": "Odtwarzacz, playlisty, wyszukiwanie, kolejka, biblioteka, top utwory i Spotify Connect, przez Web API Spotify.",
   "spotify.client_id": "Client ID",

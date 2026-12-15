@@ -1,4 +1,11 @@
 {
+  "spotify.connection": "Підключення",
+  "spotify.connection_web": "Spotify Web API",
+  "spotify.connection_desktop": "Spotify на цьому комп’ютері (експериментально)",
+  "spotify.desktop_missing": "Інструмент командного рядка Spotify не знайдено. Використайте Web API або медіаплеєр.",
+  "spotify.desktop_open": "Відкрийте Spotify на цьому комп’ютері та увійдіть у застосунок.",
+  "spotify.desktop_connected": "Використовується Spotify на цьому комп’ютері. Повторний вхід не потрібен.",
+  "spotify.desktop_basic_only": "Режим для комп’ютера має основні елементи керування. Для інших віджетів Spotify використайте Web API.",
   "spotify.name": "Spotify",
   "spotify.description": "Плеєр, плейлисти, пошук, черга, медіатека, топи та Spotify Connect через Web API Spotify.",
   "spotify.client_id": "Client ID",
