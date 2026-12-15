@@ -149,6 +149,7 @@ function Problem({ error, icon = "spotify" }) {
 function Gate({ w, children }) {
   const s = state.value.spotify;
   if (!s) return html`<${Empty} icon="spotify" title=${t("spotify.spotify_is_off")} hint=${t("spotify.turn_it_on_in_extensions")} />`;
+  if (s.desktopMode) return html`<${Empty} icon="spotify" title=${t("spotify.desktop_basic_only")} />`;
   if (reachable()) return html`<${Seen} />${children}`;
   const hint = { setup: "spotify.hint_setup", signed_out: "spotify.hint_signed_out", quota: "spotify.hint_quota", rate: "spotify.hint_rate",
     offline: "spotify.hint_offline", allowlist: "spotify.hint_allowlist", premium: "spotify.this_needs_premium" }[s.problem];
@@ -534,7 +535,7 @@ function NextLine() {
 // With nothing live on Spotify (signed out, out of quota, nothing playing), the player shows what this PC plays.
 const fallback = () => {
   const s = sp();
-  return !(s.connected && s.track) && !!state.value.media?.has;
+  return !s.desktopMode && !(s.connected && s.track) && !!state.value.media?.has;
 };
 const SPOTIFY = { toggle: "spotify.toggle", next: "spotify.next", prev: "spotify.prev", seek: "spotify.seek" };
 const MEDIA = { toggle: "media.toggle", next: "media.next", prev: "media.prev", seek: "media.seek" };
@@ -555,11 +556,11 @@ const source = {
     return fallback() ? MEDIA : SPOTIFY;
   },
   lyrics: (m) => `/p/media/lyrics?${new URLSearchParams({ title: m.title, artist: m.artist ?? "", dur: m.dur ?? 0 })}`,
-  hint: () => t("spotify.play_something_on_spotify"),
+  hint: () => t(sp().desktopMode && !sp().connected ? sp().desktopHint ?? "spotify.desktop_open" : "spotify.play_something_on_spotify"),
   badge: ({ w }) => html`<${Seen} /><${Badge} float />`,
   buttons: (m, w) => {
     const s = sp();
-    if (!s.connected || fallback()) return [];
+    if (!s.connected || s.desktopMode || fallback()) return [];
     const all = {
       shuffle: { icon: "shuffle", label: t("spotify.shuffle"), active: s.shuffle, action: "spotify.shuffle", path: ["spotify", "shuffle"], disabled: s.can?.shuffle === false },
       repeat: { icon: s.repeat === "track" ? "repeat-one" : "repeat", label: t("spotify.repeat"), active: !!s.repeat && s.repeat !== "off", action: "spotify.repeat", disabled: s.can?.repeat === false },
@@ -574,7 +575,7 @@ const source = {
   },
   details: (m, w) => {
     const s = sp();
-    const pick = fallback() ? [] : w.details ?? [];
+    const pick = fallback() || s.desktopMode ? [] : w.details ?? [];
     return [
       pick.includes("album") && s.album && s.album !== s.track && s.album,
       pick.includes("context") && s.context?.name && t("spotify.from_name", { name: s.context.name }),
@@ -583,7 +584,7 @@ const source = {
     ].filter(Boolean);
   },
   get panels() {
-    return fallback() ? [] : PANELS;
+    return fallback() || sp().desktopMode ? [] : PANELS;
   },
 };
 
@@ -597,7 +598,7 @@ player.register("spotify.player", source);
 // On the generic media player, when the song plays in the Spotify app of this PC.
 player.extend((m) => {
   const s = state.value.spotify;
-  if (!s?.connected || !String(m.app ?? "").includes("spotify")) return null;
+  if (!s?.connected || s.desktopMode || !String(m.app ?? "").includes("spotify")) return null;
   return [
     { icon: "shuffle", label: t("spotify.shuffle"), active: s.shuffle, action: "spotify.shuffle", path: ["spotify", "shuffle"] },
     { icon: s.repeat === "track" ? "repeat-one" : "repeat", label: t("spotify.repeat"), active: !!s.repeat && s.repeat !== "off", action: "spotify.repeat" },

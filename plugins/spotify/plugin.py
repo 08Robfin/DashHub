@@ -6,6 +6,7 @@ import json
 import math
 import re
 import secrets
+import sys
 import time
 import webbrowser
 from urllib.parse import urlencode
@@ -15,6 +16,10 @@ from aiohttp import web
 
 from dashhub.api import Plugin, action, button, control, field, player, slider
 from dashhub.paths import read_json, write_json
+
+from . import desktop
+
+DESKTOP_SUPPORTED = sys.platform in ("win32", "darwin")
 
 API = "https://api.spotify.com/v1"
 ACCOUNTS = "https://accounts.spotify.com"
@@ -165,7 +170,28 @@ class Spotify(Plugin):
     icon = "spotify"
     interval = 2  # the clock the pace below is counted on, no request is sent on most ticks
     on_demand = True
-    settings = [field("client_id", "spotify.client_id", help="spotify.client_id_help", required=True)]
+    settings = ([field("connection", "spotify.connection", kind="select", default="web", choices=[
+        ["web", "spotify.connection_web"], ["desktop", "spotify.connection_desktop"],
+    ])] if DESKTOP_SUPPORTED else []) + [
+        field("client_id", "spotify.client_id", help="spotify.client_id_help", required=True,
+              **({"when": "connection=web"} if DESKTOP_SUPPORTED else {}))]
+
+    @property
+    def desktop_mode(self):
+        return DESKTOP_SUPPORTED and self.config.get("connection") == "desktop"
+
+    def missing_settings(self):
+        return [] if self.desktop_mode else super().missing_settings()
+
+    async def configure(self):
+        self.desktop_ready = False
+        self.desktop_problem = None
+        self.player = self.liked = None
+        self.problem = self.message = None
+        self.cache.clear()
+        if self.desktop_mode:
+            self.seen = time.monotonic()
+        self._soon()
     presets = [
         slider("spotify.spotify_volume", "volume", "spotify.volume"),
         button("spotify.volume_down", "minus", "spotify.volume_step", step=-10),
@@ -222,8 +248,16 @@ class Spotify(Plugin):
         self.rev = 0
         self.watched = None
         self.seen = 0
+        self.desktop_ready = False
+        self.desktop_problem = None
 
     def status(self):
+        if self.desktop_mode:
+            if not desktop.executable():
+                return self.t("spotify.desktop_missing")
+            if self.desktop_ready:
+                return self.t("spotify.desktop_connected")
+            return self.t("spotify.desktop_open")
         if not self.config.get("client_id"):
             return self._message("setup")
         if not self.tokens:
@@ -312,6 +346,8 @@ class Spotify(Plugin):
         self.contexts.clear()
 
     async def call(self, method, path, **kw):
+        if self.desktop_mode:
+            raise SpotifyError("desktop", self.t("spotify.desktop_basic_only"))
         token = None
         for _ in range(2):
             token = await self._token(token)
@@ -373,7 +409,39 @@ class Spotify(Plugin):
 
     # State
 
+    async def _desktop_exec(self, command, *args):
+        path = desktop.executable()
+        if path is None:
+            raise SpotifyError("desktop", self.t("spotify.desktop_missing"))
+        try:
+            return await desktop.run(path, command, *args)
+        except (desktop.DesktopError, asyncio.TimeoutError):
+            raise SpotifyError("desktop", self.t("spotify.desktop_open")) from None
+
+    async def _poll_desktop(self):
+        now = time.monotonic()
+        if now < self.due or not self._looked_at(now):
+            return None
+        self.due = now + 5
+        try:
+            if not self.desktop_ready:
+                status = await self._desktop_exec("status")
+                if status.get("running") is not True or status.get("logged_in") is not True:
+                    raise SpotifyError("desktop", self.t("spotify.desktop_open"))
+            self.player = desktop.playback(await self._desktop_exec("now-playing"))
+            self._follow(self.player)
+            self.desktop_ready, self.desktop_problem = True, None
+        except SpotifyError:
+            self.player = None
+            self.desktop_ready = False
+            self.desktop_problem = "spotify.desktop_open" if desktop.executable() else "spotify.desktop_missing"
+        self.problem = None if self.desktop_ready else "desktop"
+        self.liked = None
+        return self._state()
+
     async def poll(self):
+        if self.desktop_mode:
+            return await self._poll_desktop()
         if not self.config.get("client_id") or not self.tokens:
             self.player = self.liked = None
             self.problem = "setup" if not self.config.get("client_id") else "signed_out"
@@ -481,8 +549,8 @@ class Spotify(Plugin):
         return None
 
     def _state(self):
-        ok = self.problem is None and bool(self.tokens)
-        held = not ok and self.problem in HELD and bool(self.tokens) and bool(self.player)
+        ok = self.desktop_ready if self.desktop_mode else self.problem is None and bool(self.tokens)
+        held = not self.desktop_mode and not ok and self.problem in HELD and bool(self.tokens) and bool(self.player)
         p = (self.player or {}) if ok or held else {}
         known = ok or held
         item, device = p.get("item") or {}, p.get("device") or {}
@@ -494,6 +562,8 @@ class Spotify(Plugin):
         album_uri, artist_uri = self._current("album"), self._current("artist")
         return {
             "connected": ok,
+            "desktopMode": self.desktop_mode,
+            "desktopHint": self.desktop_problem if self.desktop_mode else None,
             "playing": bool(p.get("is_playing")) if ok else False if held else None,
             "track": item.get("name"),
             "artist": names(item.get("artists")) or (item.get("show") or {}).get("name") or None,
@@ -507,7 +577,7 @@ class Spotify(Plugin):
             "repeat": p.get("repeat_state"),
             "device": device.get("name"),
             "volume": volume / 100 if volume is not None and device.get("supports_volume", True) else None,
-            "premium": self.premium,
+            "premium": None if self.desktop_mode else self.premium,
             "uri": item.get("uri"),
             "kind": item.get("type"),
             "album_uri": album_uri,
@@ -517,10 +587,10 @@ class Spotify(Plugin):
             "context": {"uri": ctx["uri"], "type": ctx.get("type"), "name": self.contexts.get(ctx["uri"])} if ctx.get("uri") else None,
             "device_id": device.get("id"),
             "device_type": (device.get("type") or "").lower() or None,
-            "can": {k: not disallows.get(v) for k, v in (("prev", "skipping_prev"), ("next", "skipping_next"), ("seek", "seeking"),
+            "can": {"prev": True, "next": True, "seek": False} if self.desktop_mode else {k: not disallows.get(v) for k, v in (("prev", "skipping_prev"), ("next", "skipping_next"), ("seek", "seeking"),
                                                          ("shuffle", "toggling_shuffle"), ("repeat", "toggling_repeat_context"))},
             "rev": self.rev,
-            "reconnect": bool(self.tokens) and self._missing_scopes(),
+            "reconnect": not self.desktop_mode and bool(self.tokens) and self._missing_scopes(),
             "problem": None if ok else self.problem,
             "stale": held,
             "retry": round(time.time() + self.until - time.monotonic()) if self.problem in ("quota", "rate") and self.until > time.monotonic() else None,
@@ -831,6 +901,17 @@ class Spotify(Plugin):
     # Actions
 
     async def _player(self, method, path, **kw):
+        if self.desktop_mode:
+            command = {("PUT", "/pause"): "pause", ("PUT", "/play"): "play",
+                       ("POST", "/next"): "next", ("POST", "/previous"): "previous",
+                       ("PUT", "/volume"): "volume"}.get((method, path))
+            if not command or kw.get("json") or (kw.get("params") and command != "volume"):
+                raise SpotifyError("desktop", self.t("spotify.desktop_basic_only"))
+            args = (str(kw["params"]["volume_percent"] / 100),) if command == "volume" else ()
+            await self._desktop_exec(command, *args)
+            self._soon()
+            self.host.kick(self.id)
+            return
         await self.call(method, "/me/player" + path, **kw)
         self.premium = True
         self._soon()
@@ -975,16 +1056,23 @@ class Spotify(Plugin):
 
     @action("toggle", "spotify.play_or_pause", icon="play", icon_on="pause", active="spotify.playing")
     async def toggle(self):
+        if self.desktop_mode:
+            found = desktop.playback(await self._desktop_exec("now-playing"))
+            playing = found.get("is_playing")
+            if playing is None:
+                raise SpotifyError("desktop", self.t("spotify.desktop_open"))
+            await self._player("PUT", "/pause" if playing else "/play")
+            return
         await self._player("PUT", "/pause" if (self.player or {}).get("is_playing") else "/play")
 
     @action("pause", "spotify.pause", icon="pause")
     async def pause(self):
-        if (self.player or {}).get("is_playing") is not False:
+        if self.desktop_mode or (self.player or {}).get("is_playing") is not False:
             await self._player("PUT", "/pause")
 
     @action("resume", "spotify.resume", icon="play")
     async def resume(self):
-        if not (self.player or {}).get("is_playing"):
+        if self.desktop_mode or not (self.player or {}).get("is_playing"):
             await self._player("PUT", "/play")
 
     @action("next", "spotify.next_song", icon="next")

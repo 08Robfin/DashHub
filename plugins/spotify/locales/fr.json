@@ -1,4 +1,11 @@
 {
+  "spotify.connection": "Connexion",
+  "spotify.connection_web": "API web de Spotify",
+  "spotify.connection_desktop": "Spotify sur cet ordinateur (expérimental)",
+  "spotify.desktop_missing": "L’outil Spotify est introuvable. Utilisez l’API web ou le widget Lecteur multimédia.",
+  "spotify.desktop_open": "Ouvrez Spotify sur cet ordinateur et vérifiez que vous êtes connecté.",
+  "spotify.desktop_connected": "DashHub utilise Spotify sur cet ordinateur. Aucune autre connexion nécessaire.",
+  "spotify.desktop_basic_only": "Le mode local propose les commandes de lecture de base. Utilisez l’API web pour les autres widgets Spotify.",
   "spotify.name": "Spotify",
   "spotify.description": "Lecteur, playlists, recherche, file d'attente, bibliothèque, tops et Spotify Connect, via l'API Web de Spotify.",
   "spotify.client_id": "Client ID",

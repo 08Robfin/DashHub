@@ -9,6 +9,7 @@ import os
 import sys
 import tempfile
 import time
+from unittest.mock import AsyncMock, patch
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -160,7 +161,37 @@ async def redirected(handler, req):
     raise AssertionError("no redirect")
 
 
+async def test_desktop_mode():
+    plugin = spotify.Spotify(Host(), {})
+    await plugin.start()
+    plugin.config = {"connection": "desktop"}
+    await plugin.configure()
+    assert plugin.missing_settings() == []
+    sample = {"track": {"name": "Local track", "duration_ms": 4000,
+                        "artists": [{"name": "Artist"}]}, "is_playing": True, "position_ms": 1000}
+    native = AsyncMock(side_effect=[{"running": True, "logged_in": True}, sample, sample, {}, {}])
+    path = Path("/Applications/Spotify.app/Contents/MacOS/spotify_cli")
+    with patch.object(spotify.desktop, "executable", return_value=path), patch.object(spotify.desktop, "run", native):
+        updates = await plugin.poll()
+        assert updates["connected"] and updates["desktopMode"] and updates["track"] == "Local track"
+        assert updates["pos"] == 1 and not updates["can"]["seek"]
+        await plugin.toggle()
+        await plugin.next()
+        assert [x.args[1] for x in native.await_args_list] == ["status", "now-playing", "now-playing", "pause", "next"]
+    with patch.object(spotify.desktop, "executable", return_value=None):
+        plugin.due = 0
+        assert not (await plugin.poll())["connected"]
+        try:
+            await plugin.next()
+        except spotify.SpotifyError:
+            pass
+        else:
+            raise AssertionError("an absent desktop binary must not report success")
+
+
 async def main():
+    with patch.object(spotify, "DESKTOP_SUPPORTED", True):
+        await test_desktop_mode()
     fake = FakeSpotify()
     app = web.Application()
     app.router.add_route("*", "/{tail:.*}", fake.handle)

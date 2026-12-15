@@ -100,7 +100,15 @@ You get the live viewer count, likes and subscribers, and an action to post in t
 
 ## Spotify
 
-Spotify only lets apps you create yourself control your account, so you make a small one for DashHub. It's free and takes about two minutes, once. The account that owns the app needs Spotify Premium.
+### Spotify Desktop (experimental)
+
+On Windows or macOS, open Spotify Desktop and sign in there. In **Editor → Extensions → Spotify**, enable the extension, choose **Spotify Desktop (experimental)** under **Connection**, and save. Add the **Spotify player** widget. This mode reuses Spotify's bundled CLI when available; DashHub neither installs the CLI nor asks for a Client ID. Start a track in Spotify if the widget has nothing to display. The player shows the track and offers basic playback controls. Library, search, playlists and device selection still require Web API mode.
+
+If the helper is missing or fails to connect, use **Media Player** for basic controls or switch back to **Spotify Web API**. On Linux, **Media Player** uses MPRIS to control the open Spotify app without an additional sign-in or a separate CLI. The Spotify Web API setup remains available on Linux.
+
+### Spotify Web API
+
+For account-wide features, create a small Spotify developer app for DashHub. It's free and takes about two minutes, once. The account that owns the app needs Spotify Premium.
 
 1. In DashHub, turn on **Spotify** in **Editor → Extensions**, then open the link on its card. A guided page opens on this PC.
 2. Click **Open Spotify for Developers**, sign in and click **Create app**. The guided page shows the name, the description and the redirect URI to paste, each with a **Copy** button. Tick **Web API**, accept the terms and click **Save**.

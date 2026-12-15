@@ -1,4 +1,11 @@
 {
+  "spotify.connection": "Connection",
+  "spotify.connection_web": "Spotify Web API",
+  "spotify.connection_desktop": "Spotify Desktop (experimental)",
+  "spotify.desktop_missing": "Spotify’s command-line tool was not found. Use the existing Web API mode or the Media Player widget.",
+  "spotify.desktop_open": "Open Spotify on this computer and make sure you are signed in.",
+  "spotify.desktop_connected": "Using Spotify on this computer. No separate sign-in needed.",
+  "spotify.desktop_basic_only": "Desktop mode supports basic playback. Use Web API mode for other Spotify widgets.",
   "spotify.name": "Spotify",
   "spotify.description": "Player, playlists, search, queue, library, top songs and Spotify Connect, through Spotify's Web API.",
   "spotify.client_id": "Client ID",
