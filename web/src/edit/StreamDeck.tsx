@@ -113,19 +113,26 @@ export function DeckStatus() {
     idle: t("streamdeck.state_idle", { name }),
   }[s.state];
   const other = d && grid && (d.cols !== grid.cols || d.rows !== grid.rows || d.dials !== (grid.dials ?? 0));
+  // When the keys show the profile there is nothing to say: the box is for what needs the owner.
+  if (s.state === "on" && !other && !s.error) return null;
+  const stuck = s.state === "elgato" || s.state === "busy" || s.state === "kept";
   return (
     <div class={`sd-status ${s.state}`} role="status">
       <p class="sd-line">
         <Icon name={s.state === "on" ? "check" : s.state === "absent" || s.state === "idle" ? "plug" : "alert"} size={16} />
         <span>{text}{d?.simulated ? ` ${t("streamdeck.simulated_tag")}` : ""}</span>
       </p>
-      <Facts s={s} />
+      {stuck && <Facts s={s} />}
       {s.state === "elgato" && <p class="hint">{t(s.access === "refused" ? "streamdeck.elgato_holds_it" : "streamdeck.elgato_would_fight")}</p>}
       {s.state === "busy" && <p class="hint">{t("streamdeck.busy_help", { why: s.why ?? "" })}</p>}
       {(s.state === "elgato" || s.state === "kept" || s.state === "busy") && (
         <div class="row wrap">
           {s.state === "elgato" && <button type="button" class="btn" onClick={() => void ask("/choice", { keep: true })}>{t("streamdeck.keep_elgato")}</button>}
-          <button type="button" class="btn primary" onClick={async () => {
+          {s.state === "elgato" && <button type="button" class="btn primary" onClick={async () => {
+            const out = await ask("/quit-elgato", {});
+            if (out?.status.elgato) say(t("streamdeck.quit_failed"));
+          }}>{t("streamdeck.quit_elgato")}</button>}
+          <button type="button" class={`btn${s.state === "elgato" ? "" : " primary"}`} onClick={async () => {
             const out = await ask("/choice", { keep: false });
             if (out?.status.elgato) say(t("streamdeck.still_running"));
           }}>{t(s.state === "kept" ? "streamdeck.use_dashhub" : s.state === "elgato" ? "streamdeck.closed_retry" : "streamdeck.retry")}</button>

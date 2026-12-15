@@ -3,7 +3,7 @@ import sys
 
 from aiohttp import web
 
-from .. import catalogue, deck, focus, i18n, starters
+from .. import catalogue, deck, focus, i18n, starters, streamdeck
 from ..linux import deps as linuxdeps
 from ..apps import app_icon
 from .base import NO_CACHE, _host, _installed
@@ -125,7 +125,8 @@ async def setup_apps(req):
         _installed(req.app), _network_apps(), asyncio.to_thread(_steelseries_audio),
     )
     running = await asyncio.to_thread(focus.running_names)
-    detected = network_apps | ({"sonar"} if _sonar_detected(host, physical) else set())
+    plugged = await asyncio.to_thread(lambda: bool(streamdeck.attached(streamdeck.Hid())))
+    detected = network_apps | ({"sonar"} if _sonar_detected(host, physical) else set()) | ({"streamdeck"} if plugged else set())
     available = starters.available(host)
     out = {}
     app_types = dict(starters.APPS)

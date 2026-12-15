@@ -4,7 +4,7 @@ import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
 import { allWidgets, BACKGROUND, SHOW_WHEN, TEXT_SIZE, widgetFor } from "../core/registry";
-import { accentOf, actionMeta, api, deck, pageIndex, plugins, say, state, type Deck as DeckConfig, type Field, type Page, type Widget } from "../core/store";
+import { accentOf, actionMeta, api, deck, enabledPlugins, pageIndex, plugins, say, state, type Deck as DeckConfig, type Field, type Page, type Widget } from "../core/store";
 import { isShown, place, tileStyle, useTheme } from "../deck/Deck";
 import { AutomationStudio } from "./Automations";
 import { Gestures, States } from "./Logic";
@@ -239,7 +239,7 @@ function Stage({ page }: { page: Page }) {
 }
 
 
-const APPEARANCE = new Set(["icon", "iconOn", "iconSize", "showLabel", "bg", "bgOn", "size", "align", "direction", "showValue", "compact", "seek", "hours", "design", "textSize"]);
+const APPEARANCE = new Set(["icon", "iconOn", "iconSize", "showLabel", "bg", "bgOn", "size", "align", "direction", "showValue", "compact", "seek", "hours", "design", "textSize", "look"]);
 const BEHAVIOUR = new Set(["actions", "holdActions", "holdTime", "doubleActions", "leftActions", "rightActions", "rules", "cycle", "expand"]);
 const BUTTON_LOGIC = new Set(["actions", "holdActions", "doubleActions", "leftActions", "rightActions", "rules", "cycle"]);
 
@@ -286,7 +286,11 @@ function DialPanel({ w }: { w: Widget }) {
 function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
   const [setup, setSetup] = useState(false);
   const meta = allWidgets().find((m) => m.type === w.type);
-  const fields: Field[] = [...(meta?.fields ?? []), ...(w.type === "text" ? [] : [TEXT_SIZE]), BACKGROUND];
+  // On Stream Deck keys, a widget that shows more than its name can trade the large clear look for a styled one.
+  const styled = page.target && !["button", "slider", "dial"].includes(w.type) && levelOf(w.type) !== "static";
+  const fields: Field[] = [...(meta?.fields ?? []), ...(w.type === "text" ? [] : [TEXT_SIZE]), BACKGROUND,
+    ...(styled ? [{ key: "look", label: t("streamdeck.look"), kind: "select", help: t("streamdeck.look_help"),
+      choices: [["", t("streamdeck.look_clear")], ["styled", t("streamdeck.look_styled")]] } as Field] : [])];
   const owner = plugins.value.find((p) => p.id === (w.type.includes(".") ? w.type : w.control || w.actions?.[0]?.do || w.type).split(".")[0]);
   const needsSetup = owner && (!owner.enabled || missingFields(owner, w.type).length > 0);
   const groups: [string, Field[]][] = [
@@ -585,10 +589,13 @@ export function Editor() {
   // The tabs of the surface being edited, each with its place in the deck's one list of pages.
   const tabsOf = (d?.pages ?? []).map((p, i) => ({ p, i })).filter(({ p }) => onSurface(p));
   const here = d?.pages[Math.min(pageIndex.value, (d?.pages.length ?? 1) - 1)];
+  // The Stream Deck surface exists only while its extension is on.
+  const keysOn = enabledPlugins.value.has("streamdeck");
   useEffect(() => {
+    if (surface.value === "streamdeck" && !keysOn && plugins.value.length) openScreens();
     // An undo or an import can leave the editor on a page of the other surface.
-    if (here && !onSurface(here) && (surface.value === "screens" || tabsOf.length)) (surface.value === "screens" ? openScreens : openStreamDeck)();
-  }, [here?.id, surface.value, tabsOf.length]);
+    else if (here && !onSurface(here) && (surface.value === "screens" || tabsOf.length)) (surface.value === "screens" ? openScreens : openStreamDeck)();
+  }, [here?.id, surface.value, tabsOf.length, keysOn]);
 
   // A tab dragged along the strip follows the pointer, and the others slide aside to show where it lands.
   const grab = (e: PointerEvent, from: number) => {
@@ -659,12 +666,12 @@ export function Editor() {
           <Icon name="panel-left" size={18} />
         </button>
         <span class="brand"><Logo size={24} /><span>DashHub</span></span>
-        <span class="segmented ed-surface" role="group" aria-label={t("streamdeck.surface")}>
+        {keysOn && <span class="segmented ed-surface" role="group" aria-label={t("streamdeck.surface")}>
           <button type="button" class={surface.value === "screens" ? "on" : ""} aria-pressed={surface.value === "screens"} title={t("streamdeck.screens")}
             onClick={() => { selected.value = null; openScreens(); }}><Icon name="monitor" size={16} /><span>{t("streamdeck.screens")}</span></button>
           <button type="button" class={surface.value === "streamdeck" ? "on" : ""} aria-pressed={surface.value === "streamdeck"} title={t("streamdeck.title")}
             onClick={() => { selected.value = null; openStreamDeck(); }}><Icon name="grid" size={16} /><span>{t("streamdeck.title")}</span></button>
-        </span>
+        </span>}
         <nav class="pagetabs" ref={tabs} aria-label={t("editor.pages")} onScroll={fade} onWheel={(e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }}>
           {tabsOf.map(({ p, i }, n) => (
             <button type="button" key={p.id} aria-current={i === pageIndex.value ? "page" : undefined}

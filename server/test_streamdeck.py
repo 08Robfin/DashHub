@@ -5,6 +5,7 @@ import io
 import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -211,6 +212,15 @@ async def main():
     await settle(lambda: decks.status()["access"] == "refused")
     assert decks.status()["state"] == "elgato" and "in use" in decks.status()["why"]
 
+    # The owner closes Elgato from the editor: DashHub takes the keys back.
+    sim.busy = False
+    await decks.quit_elgato()
+    assert not sim.elgato and not decks.status()["elgato"]
+    await settle(lambda: decks.status()["state"] == "on" and len(sim.images) == 15)
+    sim.elgato = True
+    await settle(lambda: decks.status()["state"] == "elgato")
+    sim.images.clear()
+
     # The owner keeps Elgato: DashHub stays away even once the app is closed.
     decks.save(**{"yield": True})
     sim.elgato = sim.busy = False
@@ -309,7 +319,23 @@ async def main():
     assert [w["type"] for w in flat["widgets"]][:1] == ["slider"] and all(w["x"] + w["w"] <= 6 and w["y"] + w["h"] <= 4 for w in flat["widgets"])
 
     await decks.stop()
-    assert decks.device is None
+    assert decks.device is None and decks.task is None and host.state.get("streamdeck") is None, "turned off, nothing keeps scanning"
+
+    # Lyrics: the line sung now, the next one under it, and a repaint asked for when the next one starts.
+    media = type("Media", (), {"id": "media", "config": {"lyrics": True}, "lyrics_cache": {}})()
+    host.plugins["media"], host.enabled = media, lambda p: True
+    host.state["media"] = {"has": True, "title": "T", "artist": "A", "playing": True, "pos": 6, "at": time.time(), "dur": 60}
+    sung = {"id": "ly", "type": "media.lyrics", "w": 2, "h": 2}
+    assert keyart.view(host, sung)["body"] == {"t": "lyric", "now": "T", "next": "A", "quiet": True} and keyart.LYRICS == ("T", "A", 60.0)
+    media.lyrics_cache["T|A"] = {"synced": True, "lines": [[0, "one", []], [5, "two", []], [8.5, "", []], [9, "three", []]]}
+    keyart.SOON = None
+    assert keyart.view(host, sung)["body"] == {"t": "lyric", "now": "two", "next": "three", "quiet": False}
+    assert 2.5 < keyart.SOON - time.monotonic() < 3.1, "the keys change when the next line starts, not a second later"
+    wide = keyart.view(host, {**sung, "w": 8, "h": 4})["faces"]
+    assert wide[0]["text"] == "two" and wide[-1]["at"] == [0, 1] and wide[-1]["off"], "on several keys: whole words, the next line on the last row"
+    styled = keyart.view(host, {**sung, "look": "styled"})
+    assert styled["look"] == "styled" and "backdrop" in styled and "backdrop" not in keyart.view(host, sung)
+    assert keyart.draw(keyart.signature(host, {"id": "pl", "type": "media.player", "w": 4, "h": 2, "look": "styled"}), 2, 1, 72).size == (144, 72)
 
 
 fresh = starters.restore({"pages": [{"id": "old"}, {"id": "keys", "target": "streamdeck"}], "streamdeck": {"cols": 5}},

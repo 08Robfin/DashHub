@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
 from . import i18n, logic
 from .paths import ICONS, read_json
@@ -19,9 +19,8 @@ from .paths import ICONS, read_json
 SUPPORT = {"button": "full", "dial": "full", "timer": "timer", "pomodoro": "timer", "slider": "slider",
            **dict.fromkeys(("clock", "worldclock", "value", "text", "gauge", "goal", "rings", "graph", "stat", "linechart", "barchart", "piechart",
                             "ranking", "funnel", "heatmap"), "simple")}
-# shortcut: the bundled extensions drawn here are listed by hand. Give extensions a way to describe their own keys when a third one asks.
 SUPPORT.update({"media.player": "keys", "discord.controls": "keys", "discord.lobby": "keys", "discord.soundboard": "keys",
-                "discord.voice": "simple", "discord.channel": "simple"})
+                "discord.voice": "simple", "discord.channel": "simple", "media.lyrics": "lyrics"})
 CARD_ICONS, CARD_NAMES = {"web": "globe", "html": "window"}, {"web": "Web", "html": "HTML"}
 
 SS = 3
@@ -775,20 +774,88 @@ def _player(host, w, wide, high):
         return {"t": "icon", "icon": icon, "off": not has, "do": [{"do": do}]}
 
     toggle, back, on = key("pause" if playing else "play", "media.toggle"), key("prev", "media.prev"), key("next", "media.next")
-    cover = {"t": "cover", "src": _wanted(f"media:{m.get('title')}|{m.get('artist')}") if has else "", "icon": "music", "do": toggle["do"]}
+    art = _wanted(f"media:{m.get('title')}|{m.get('artist')}") if has else ""
+    cover = {"t": "cover", "src": art, "icon": "music", "do": toggle["do"]}
     both = {**cover, "over": toggle["icon"]}
     names = lambda room: (_say(m.get("title") or "", max(room - 1, 1)) + [{**f, "off": True} for f in _say(m.get("artist") or "", 1)])[:room] if has else []
     if w.get("dial"):
         # Under a dial that skips tracks and pauses: the cover and the title, since the dial does the rest.
-        return {"faces": [both] + ([{**face, "do": toggle["do"]} for face in names(2)[:1]] if has else [{"t": "icon", "icon": "music", "off": True}])}
+        return {"backdrop": art, "faces": [both] + ([{**face, "do": toggle["do"]} for face in names(2)[:1]] if has else [{"t": "icon", "icon": "music", "off": True}])}
     if 1 in (wide, high):
         line = [[both], [both, on], [back, both, on]][keys - 1] if keys < 4 else [cover, back, toggle, on] + names(keys - 4)
-        return {"faces": [{**face, "at": [i, 0] if high == 1 else [0, i]} for i, face in enumerate(line)]}
-    spent = min(max(_number(m.get("pos")) + (time.time() - _number(m.get("at")) if playing else 0), 0), _number(m.get("dur")))
+        return {"backdrop": art, "faces": [{**face, "at": [i, 0] if high == 1 else [0, i]} for i, face in enumerate(line)]}
+    # Whole seconds, as the clock shows: the bar then moves with it, not four times a second under a turning record.
+    spent = int(min(max(_number(m.get("pos")) + (time.time() - _number(m.get("at")) if playing else 0), 0), _number(m.get("dur"))))
     clock = _big(_span(spent), foot=_span(_number(m.get("dur"))), bar=_part(spent / _number(m.get("dur")))) if has and m.get("dur") else None
     low = ([toggle, on] if wide == 2 else [back, toggle, on] + ([clock] if clock else []))[:wide]
-    return {"faces": [{**face, "at": [i, 0]} for i, face in enumerate([cover] + names(wide - 1))]
+    return {"backdrop": art, "faces": [{**face, "at": [i, 0]} for i, face in enumerate([cover] + names(wide - 1))]
             + [{**face, "at": [i, high - 1]} for i, face in enumerate(low)]}
+
+
+def _dressed(v, w):
+    # Any player, ours or an extension's: its play key turns into the main button, its cover into a record that turns, blurred behind the keys.
+    faces = v.get("faces") or []
+    toggles = [f for f in faces if f.get("t") == "icon" and f.get("icon") in ("play", "pause") and f.get("do")]
+    cover = next((f for f in faces if f.get("t") == "cover" and not f.get("round") and f.get("do")), None)
+    if not (toggles or cover and cover.get("over") in ("play", "pause")):
+        return v
+    playing = any(f.get("icon") == "pause" for f in toggles) or bool(cover and cover.get("over") == "pause")
+    faces = [{**f, "main": True} if f in toggles else f for f in faces]
+    if cover:
+        turned = {**cover, "spin": _spin(w, playing), **({"over": None} if playing else {})}
+        faces = [turned if f is cover or f == cover else f for f in faces]
+    return {**v, "faces": faces, "backdrop": v.get("backdrop") or (cover or {}).get("src") or ""}
+
+
+SPIN = {}
+
+
+def _spin(w, playing):
+    # The record turns while the music plays, in steps of 9 degrees: forty pictures a turn, drawn once each.
+    if playing:
+        SPIN[w.get("id")] = int(time.monotonic() * 36) // 9 * 9 % 360
+        soon(0.25)
+    return SPIN.get(w.get("id"), 0)
+
+
+# ---- Lyrics: the line being sung, then the next one, as the screens show them ----
+
+LYRICS = None
+
+
+def _sung(host, m):
+    global LYRICS
+    media = host.plugins.get("media")
+    if not media or not host.enabled(media) or not media.config.get("lyrics", True):
+        return []
+    key = f"{m.get('title')}|{m.get('artist')}"
+    found = (getattr(media, "lyrics_cache", None) or {}).get(key)
+    if found is None:
+        if time.monotonic() - MISSES.get(key, -60) > 15:
+            LYRICS = (m.get("title"), m.get("artist") or "", _number(m.get("dur")))
+        return []
+    return [l for l in found.get("lines") or [] if l[0] is not None and str(l[1]).strip()] if found.get("synced") else []
+
+
+def _lyrics(host, w, wide, high):
+    m = host.state.get("media") or {}
+    if not m.get("has"):
+        return _away("music")
+    art, lines = _wanted(f"media:{m.get('title')}|{m.get('artist')}"), _sung(host, m)
+    now, after, quiet = m.get("title") or "", m.get("artist") or "", True
+    if lines:
+        at = _number(m.get("pos")) + (time.time() - _number(m.get("at")) if m.get("playing") else 0) + _number(m.get("offset"))
+        i = max((n for n, line in enumerate(lines) if line[0] <= at), default=-1)
+        if m.get("playing") and i + 1 < len(lines):
+            soon(lines[i + 1][0] - at)
+        now, after, quiet = lines[i][1] if i >= 0 else "♪", lines[i + 1][1] if i + 1 < len(lines) else "", False
+    if w.get("strip") or wide * high == 1:
+        return {"backdrop": art, "faces": [], "body": {"t": "lyric", "now": now, "next": after, "quiet": quiet}}
+    # On separate keys a line split by the gaps can't be read: each key takes whole words, and the last row the next line.
+    rows = high - 1 if high > 1 else 1
+    sung = [{**face, "off": quiet} for face in _say(now, wide * rows)]
+    coming = [{**face, "off": True, "at": [i, high - 1]} for i, face in enumerate(_say(after, wide))] if high > 1 else []
+    return {"backdrop": art, "faces": sung + coming}
 
 
 def _discord(host):
@@ -864,24 +931,72 @@ def _discord_sounds(host, w, wide, high):
 
 
 VIEWS = {"media.player": _player, "discord.controls": _discord_controls, "discord.voice": _discord_voice, "discord.lobby": _discord_lobby,
-         "discord.channel": _discord_channel, "discord.soundboard": _discord_sounds,
+         "discord.channel": _discord_channel, "discord.soundboard": _discord_sounds, "media.lyrics": _lyrics,
          "button": _button, "slider": _slider, "timer": _timer, "pomodoro": _timer, "clock": _clock, "worldclock": _world, "gauge": _gauge,
          "goal": _goal, "rings": _rings, "graph": _graph, "stat": _stat, "linechart": _linechart, "barchart": _barchart, "piechart": _piechart,
          "ranking": _ranks, "funnel": _ranks, "heatmap": _heatmap, "value": _value, "text": _note}
+
+
+def _owner(host, kind):
+    plugin = host.plugins.get(str(kind).partition(".")[0]) if "." in str(kind) else None
+    return plugin if plugin and callable(getattr(plugin, "stream_deck", None)) and host.enabled(plugin) else None
+
+
+def support(host):
+    # What each type does on the keys: the widgets drawn here, then what each extension says of its own.
+    out = dict(SUPPORT)
+    for plugin in host.plugins.values():
+        if host.enabled(plugin):
+            out.update({k: v for k, v in (getattr(plugin, "stream_deck_support", None) or {}).items() if k.startswith(f"{plugin.id}.")})
+    return out
+
+
+def _extension(host, w, wide, high):
+    owner = _owner(host, w.get("type"))
+    try:
+        out = owner.stream_deck(w, wide, high) if owner else None
+    except Exception as e:
+        print(f"Stream Deck: {w.get('type')} keys failed: {e!r}", flush=True)
+        out = None
+    return out if isinstance(out, dict) and isinstance(out.get("faces"), list) else _card(host, w, wide, high)
 
 
 def view(host, w):
     accent = (host.deck.get("theme") or {}).get("accent")
     if accent == "system":
         accent = (host.state.get("appearance") or {}).get("accent")
-    return {"kind": "keys", "bg": w.get("bg"), **VIEWS.get(w.get("type"), _card)(host, w, *_size(w)), "accent": accent or ACCENT}
+    out = {"kind": "keys", "bg": w.get("bg"), **VIEWS.get(w.get("type"), _extension)(host, w, *_size(w)), "accent": accent or ACCENT}
+    if w.get("look") == "styled":
+        return _dressed({**out, "look": "styled", "strip": bool(w.get("strip"))}, w)
+    out.pop("backdrop", None)
+    return out
+
+
+SOON = None
+
+
+def soon(seconds):
+    # A view that changes before the next second says when, so the keys follow a song closer than once a second.
+    global SOON
+    at = time.monotonic() + max(seconds, 0.05)
+    SOON = at if SOON is None else min(SOON, at)
+
+
+# ---- For the extensions that draw their own keys (see docs/PLUGINS.md, "Stream Deck keys") ----
+
+big, say, away, member, part, number, span = _big, _say, _away, _member, _part, _number, _span
+
+
+def image(url):
+    # The key of a picture fetched in the background, "" until it is there: a face then shows its icon.
+    return _wanted(url, url) if url else ""
 
 
 # ---- Drawing: every key is a small picture of its own, only bars and curves run from one key to the next ----
 
 class Pad:
     def __init__(self, canvas, k, v):
-        self.canvas, self.pen, self.k = canvas, ImageDraw.Draw(canvas), k
+        self.canvas, self.pen, self.k, self.styled = canvas, ImageDraw.Draw(canvas), k, v.get("look") == "styled"
         self.wide, self.high = canvas.width // k, canvas.height // k
         self.accent = rgb(v.get("accent") or ACCENT)
         self.ground = rgb(v.get("bg") or (v["accent"] if v.get("on") else TILE))
@@ -944,7 +1059,8 @@ def _face_big(P, c, r, f):
         tone = {"up": (95, 211, 141), "down": (255, 122, 112)}.get(f.get("tone"), P.dim)
         P.text(c, r, 0.5, high - 0.1 if high < 0.9 else 0.83, foot, 0.15, tone)
         high -= 0.2
-    P.text(c, r, 0.5, (low + high) / 2, f.get("text"), min(0.46, (high - low) * 0.82), width=0.88, smallest=0.13)
+    fill = (255, 122, 112) if f.get("alert") else P.dim if f.get("off") else None
+    P.text(c, r, 0.5, (low + high) / 2, f.get("text"), min(0.46, (high - low) * 0.82), fill, width=0.88, smallest=0.13)
 
 
 def _face_ring(P, c, r, f):
@@ -965,8 +1081,21 @@ def _face_ring(P, c, r, f):
     P.text(c, r, 0.5, 0.88, foot, 0.14, P.dim)
 
 
+def _chip(P, c, r, radius, fill=None):
+    k = P.k
+    box = tuple(round(v) for v in ((c + 0.5) * k - radius, (r + 0.5) * k - radius, (c + 0.5) * k + radius, (r + 0.5) * k + radius))
+    mask = Image.new("L", (box[2] - box[0], box[3] - box[1]))
+    ImageDraw.Draw(mask).ellipse((0, 0, mask.width - 1, mask.height - 1), fill=255)
+    area = P.canvas.crop(box)
+    P.canvas.paste(Image.new("RGB", area.size, fill) if fill else Image.blend(area, Image.new("RGB", area.size, (255, 255, 255)), 0.16), box[:2], mask)
+
+
 def _face_icon(P, c, r, f):
     foot = f.get("foot")
+    if P.styled and f.get("do") and not f.get("off") and not foot:
+        # Styled keys: what a press does sits on a round button, the main one in the accent colour.
+        _chip(P, c, r, 0.36 * P.k, P.accent if f.get("main") else None)
+        return P.icon(c, r, f["icon"], 0.5, 0.5, 0.34, (255, 255, 255))
     P.icon(c, r, f["icon"], 0.5, 0.42 if foot else 0.5, 0.4 if foot else 0.46, P.dim if f.get("off") else None)
     P.text(c, r, 0.5, 0.82, foot, 0.155, P.dim)
 
@@ -1044,8 +1173,57 @@ def _face_words(P, c, r, f):
         P.text(c, r, 0.5, low + room / 2 + (i + 0.5 - len(lines) / 2) * size * 1.2, line, size, P.dim if f.get("off") else None, smallest=size)
 
 
+@functools.lru_cache(maxsize=96)
+def _record(src, angle, d, accent):
+    # The record at one of its forty angles: drawn once, then each turn only pastes it.
+    disc, image = Image.new("RGB", (d, d), (16, 16, 18)), COVERS.get(src)
+    pen = ImageDraw.Draw(disc)
+    for i in range(5):
+        edge = d * (0.03 + i * 0.045)
+        pen.ellipse((edge, edge, d - edge, d - edge), outline=(36, 36, 40) if i % 2 else (28, 28, 31), width=max(round(d / 72), 1))
+    side = round(d * 0.5)
+    label = ImageOps.fit(image, (side, side), Image.LANCZOS).rotate(-angle, resample=Image.BICUBIC) if image else Image.new("RGB", (side, side), accent)
+    disc.paste(label, ((d - side) // 2, (d - side) // 2), _disc(side))
+    hole = d * 0.035
+    pen.ellipse((d / 2 - hole, d / 2 - hole, d / 2 + hole, d / 2 + hole), fill=(16, 16, 18))
+    return disc
+
+
+@functools.lru_cache(maxsize=96)
+def _small_record(src, angle, d, accent):
+    return _record(src, angle, d * SS, accent).resize((d, d), Image.LANCZOS), _disc(d * SS).resize((d, d), Image.LANCZOS)
+
+
+def _vinyl(P, c, r, f, image):
+    k = P.k
+    d = round(0.9 * k)
+    P.canvas.paste(_record(f.get("src") if image else "", f["spin"], d, P.accent), (round((c + 0.5) * k - d / 2), round((r + 0.5) * k - d / 2)), _disc(d))
+
+
+@functools.lru_cache(maxsize=32)
+def _disc(size):
+    mask = Image.new("L", (size, size))
+    ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
+    return mask
+
+
 def _face_cover(P, c, r, f):
     k, image, foot = P.k, COVERS.get(f.get("src")), f.get("foot")
+    if P.styled and not f.get("round"):
+        if f.get("spin") is not None:
+            _vinyl(P, c, r, f, image)
+        elif image:
+            side = round(0.84 * k)
+            mask = Image.new("L", (side, side))
+            ImageDraw.Draw(mask).rounded_rectangle((0, 0, side - 1, side - 1), radius=side * 0.16, fill=255)
+            P.canvas.paste(ImageOps.fit(image, (side, side), Image.LANCZOS), (round((c + 0.5) * k - side / 2), round((r + 0.5) * k - side / 2)), mask)
+        else:
+            _chip(P, c, r, 0.36 * k, P.accent)
+        if f.get("over"):
+            _chip(P, c, r, 0.2 * k, P.accent)
+        if f.get("over") or not image and f.get("spin") is None:
+            P.icon(c, r, f.get("over") or f["icon"], 0.5, 0.5, 0.22 if f.get("over") else 0.34, (255, 255, 255))
+        return
     if not f.get("round"):
         if image:
             P.canvas.paste(ImageOps.fit(image, (k, k), Image.LANCZOS), (c * k, r * k))
@@ -1120,7 +1298,75 @@ def _body_heat(P, box, b):
             P.pen.rounded_rectangle((x + cell * 0.1, y + cell * 0.1, x + cell * 0.9, y + cell * 0.9), radius=cell * 0.18, fill=P.mix(P.glow, level / 4) if level else P.track)
 
 
-BODY = {"bar": _body_bar, "plot": _body_plot, "bars": _body_bars, "heat": _body_heat}
+def _lines_in(P, text, width, height, size):
+    wide = any(ord(ch) > 0x2E80 for ch in text)
+    words, gap = (list(text), "") if wide else (text.split(), " ")
+    while True:
+        face, lines = font(max(int(size), 6), wide), []
+        for word in words:
+            if lines and P.pen.textlength(lines[-1] + gap + word, font=face) <= width:
+                lines[-1] += gap + word
+            else:
+                lines.append(word)
+        if size <= 0.11 * P.k or (len(lines) * size * 1.18 <= height and all(P.pen.textlength(line, font=face) <= width for line in lines)):
+            return face, [line.strip() for line in lines[:max(int(height // (size * 1.18)), 1)]], size
+        size *= 0.9
+
+
+def _body_lyric(P, box, b):
+    x0, y0, x1, y1 = box
+    k, width, after = P.k, (x1 - x0) * 0.9, str(b.get("next") or "")
+    room = (y1 - y0) * (0.66 if after else 0.92)
+    for text, top, height, size, fill in ((str(b.get("now") or ""), y0, room, min(0.38 * k, room / 1.18), P.dim if b.get("quiet") else P.ink),
+                                          (after, y0 + room, y1 - y0 - room, min(0.2 * k, (y1 - y0 - room) / 1.25), P.dim)):
+        if not text or height <= 0:
+            continue
+        face, lines, size = _lines_in(P, text, width, height * 0.92, size)
+        first = top + (height - len(lines) * size * 1.18) / 2 + size * 0.59
+        for i, line in enumerate(lines):
+            P.pen.text(((x0 + x1) / 2, first + i * size * 1.18), line, font=face, fill=fill, anchor="mm")
+
+
+BODY = {"bar": _body_bar, "plot": _body_plot, "bars": _body_bars, "heat": _body_heat, "lyric": _body_lyric}
+
+
+@functools.lru_cache(maxsize=16)
+def _blurred(src, wide, high, accent):
+    small = ImageOps.fit(COVERS[src], (max(wide // 4, 8), max(high // 4, 8)), Image.LANCZOS).filter(ImageFilter.GaussianBlur(max(wide, high) / 60))
+    small = ImageEnhance.Brightness(Image.blend(small, Image.new("RGB", small.size, accent), 0.2)).enhance(0.42)
+    return small.resize((wide, high), Image.BICUBIC)
+
+
+@functools.lru_cache(maxsize=16)
+def _fade(wide, high, accent):
+    top = Image.new("RGB", (wide, high), tuple(round(c * 0.85) for c in accent))
+    return Image.composite(Image.new("RGB", (wide, high), (12, 11, 14)), top, Image.linear_gradient("L").resize((wide, high)))
+
+
+def _styled(P, v):
+    # The cover blurred behind every key, or the accent colour fading into black, as on the screens.
+    wide, high = P.canvas.size
+    if COVERS.get(v.get("backdrop")):
+        P.canvas.paste(_blurred(v["backdrop"], wide, high, P.accent), (0, 0))
+    else:
+        P.canvas.paste(_fade(wide, high, P.accent), (0, 0))
+    P.ground, P.ink, P.dim = (20, 18, 22), (246, 243, 240), (206, 200, 196)
+    P.track = (78, 74, 82)
+
+
+@functools.lru_cache(maxsize=16)
+def _corners(wide, high, k, strip):
+    mask = Image.new("L", (wide, high), 255)
+    pen = ImageDraw.Draw(mask)
+    boxes = [(0, 0, wide, high)] if strip else [(c * k, r * k, (c + 1) * k, (r + 1) * k) for r in range(high // k) for c in range(wide // k)]
+    for x0, y0, x1, y1 in boxes:
+        pen.rounded_rectangle((x0, y0, x1 - 1, y1 - 1), radius=0.17 * k, fill=0)
+    return mask, Image.new("RGB", (wide, high), rgb(GROUND))
+
+
+def _rounded(P, strip):
+    mask, black = _corners(*P.canvas.size, P.k, bool(strip))
+    P.canvas.paste(black, (0, 0), mask)
 
 
 def _placed(v, wide, high):
@@ -1136,6 +1382,8 @@ def face_at(host, w, dx, dy):
 
 def _draw_keys(P, v):
     k, faces, body, tank = P.k, v.get("faces") or [], v.get("body"), v.get("tank")
+    if P.styled:
+        _styled(P, v)
     if tank:
         width, height = P.canvas.size
         fill = P.track if tank.get("off") else P.accent if P.ground != P.accent else P.glow
@@ -1151,6 +1399,8 @@ def _draw_keys(P, v):
         if face.get("fill"):
             P.pen.rectangle((c * k, r * k, (c + 1) * k - 1, (r + 1) * k - 1), fill=P.accent if face["fill"] == "on" else rgb(face["fill"]))
         FACE[face["t"]](P, c, r, {**face, "size": said} if face["t"] == "words" else face)
+    if P.styled:
+        _rounded(P, v.get("strip"))
 
 
 def _draw_button(P, v):
@@ -1178,9 +1428,23 @@ def _draw_button(P, v):
                rgb(l["color"]) if l.get("color") else None, across + down, 1 - 2 * pad)
 
 
+def _turned(v, face, keys_wide, keys_high, px):
+    # Only the record moves: the widget is drawn once with it still, and each step pastes the record at its new angle.
+    still = draw(json.dumps({**v, "faces": [{**f, "spin": 0} if f is face else f for f in v["faces"]]}, sort_keys=True, ensure_ascii=False, default=str),
+                 keys_wide, keys_high, px).copy()
+    c, r = next(spot for spot, f in _placed(v, keys_wide, keys_high) if f is face)
+    d = round(0.9 * px)
+    disc, mask = _small_record(face.get("src") if COVERS.get(face.get("src")) else "", face["spin"], d, rgb(v.get("accent") or ACCENT))
+    still.paste(disc, (round((c + 0.5) * px - d / 2), round((r + 0.5) * px - d / 2)), mask)
+    return still
+
+
 @functools.lru_cache(maxsize=256)
 def draw(signature, keys_wide, keys_high, px):
     v = json.loads(signature)
+    face = next((f for f in v.get("faces") or [] if f.get("spin")), None) if v.get("look") == "styled" else None
+    if face:
+        return _turned(v, face, keys_wide, keys_high, px)
     canvas = Image.new("RGB", (keys_wide * px * SS, keys_high * px * SS), GROUND)
     (_draw_button if v["kind"] == "button" else _draw_keys)(Pad(canvas, px * SS, v), v)
     return canvas.resize((keys_wide * px, keys_high * px), Image.LANCZOS)

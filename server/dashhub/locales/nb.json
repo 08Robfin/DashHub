@@ -492,5 +492,7 @@
   "core.tpl_github_inbox": "GitHub-innboks",
   "core.tpl_github_inbox_hint": "Varsler, sakene som er tildelt deg og gjennomgangene som venter på deg.",
   "core.tpl_spotify_library": "Spotify-bibliotek",
-  "core.tpl_spotify_library_hint": "Søk i Spotify, det du har spilt nylig og toppsangene dine."
+  "core.tpl_spotify_library_hint": "Søk i Spotify, det du har spilt nylig og toppsangene dine.",
+  "core.streamdeck": "Stream Deck",
+  "core.streamdeck_help": "Legger knappene og widgetene dine på tastene, hjulene og berøringsstripen til en Elgato Stream Deck, over USB. Så lenge den er av, leter ikke DashHub etter noen Stream Deck."
 }

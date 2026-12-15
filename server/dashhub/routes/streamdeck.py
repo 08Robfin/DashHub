@@ -32,7 +32,7 @@ def _answer(decks):
 async def about(req):
     decks = _decks(req)
     decks.nudge()
-    return web.json_response({"models": streamdeck.models(), "support": keyart.SUPPORT, "status": decks.status(),
+    return web.json_response({"models": streamdeck.models(), "support": keyart.support(_host(req)), "status": decks.status(),
                               "presets": catalogue.deck_pages(catalogue.Context(_host(req)))}, headers=NO_STORE)
 
 
@@ -82,6 +82,13 @@ async def render(req):
 async def choice(req):
     decks = _decks(req)
     decks.save(**{"yield": (await _body(req)).get("keep") is True})
+    return _answer(decks)
+
+
+@routes.post("/api/admin/streamdeck/quit-elgato")
+async def quit_elgato(req):
+    decks = _decks(req)
+    await decks.quit_elgato()
     return _answer(decks)
 
 

@@ -404,7 +404,6 @@ async def _lifecycle(app):
     host = app["host"]
     print("Extensions on: " + (", ".join(sorted(p.id for p in host.plugins.values() if host.enabled(p) and not p.builtin)) or "none"), flush=True)
     app["automations"].start()
-    app["streamdeck"].start()
     for keeper in app["casts"].values():
         keeper.start(force=app["recast"])
     power.watch(lambda event: _on_power(app, app["loop"], event))
@@ -449,7 +448,7 @@ def make_app(settings, managed=False):
     app["updates"] = Updates(managed, lambda version: app["host"].notify(
         "DashHub", i18n.t("core.dashhub_version_is_ready", version=version), i18n.t("core.restart_dashhub_to_install_it")))
     app["automations"] = app["host"].automations = Automations(app["host"])
-    app["streamdeck"] = StreamDecks(app["host"])
+    app["streamdeck"] = app["host"].streamdeck = StreamDecks(app["host"])
     app["casts"] = _keepers(app)
     app["stop"] = asyncio.Event()
     app["names_changed"] = asyncio.Event()

@@ -10,7 +10,7 @@ import {
   type CastDevice, type Network, type SettingsView,
 } from "../core/server";
 import { lightAt, type Theme } from "../core/theme";
-import { accentOf, api, appearance, applyMode, deck, loadPlugins, plugins, state, systemAccent, type Deck, type PluginInfo } from "../core/store";
+import { accentOf, api, appearance, applyMode, deck, enabledPlugins, loadPlugins, plugins, state, systemAccent, type Deck, type PluginInfo } from "../core/store";
 import { AccessList, useAccess, WebAddress } from "../edit/Access";
 import { PageCode, useCast } from "../edit/Cast";
 import { CompanionApps } from "../edit/CompanionApps";
@@ -852,7 +852,16 @@ export function Setup() {
   const visibleSteps = STEPS.filter((s) => (s !== "linux" || showLinux) && (s !== "macos" || mac.macos));
   const onScreen = hubLit || !!seen;
   const go = (s: Step) => { setError(null); pending.current = null; setIndex(STEPS.indexOf(s)); };
-  const ctx: Ctx = { view, setView, hubLit, setHubLit, seen, setSeen, mode, setMode };
+  // The Stream Deck extension is turned on as soon as it is picked, so the device shows up, and off again if another screen wins.
+  const deckOn = useRef(false);
+  const pickMode = (m: Mode) => {
+    setMode(m);
+    const on = m === "deck";
+    if (on === deckOn.current || (on && enabledPlugins.peek().has("streamdeck"))) return;
+    deckOn.current = on;
+    void api("PUT", "/api/admin/plugin/streamdeck", { enabled: on }).then(loadPlugins);
+  };
+  const ctx: Ctx = { view, setView, hubLit, setHubLit, seen, setSeen, mode, setMode: pickMode };
   const chosen = starter === "catalogue" && pick.templates.length > 0;
   const finish = async () => {
     setBusy(true);

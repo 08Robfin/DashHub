@@ -48,7 +48,7 @@ Si tu as cinq minutes de plus, ajoute aussi une Horloge, un Minuteur (un appui l
 
 1. Laisse DashHub afficher ses touches, puis lance l'application Elgato.
 
-Attendu : en quelques secondes, DashHub cesse d'écrire sur les touches. L'éditeur affiche que l'application Elgato tourne, avec deux choix : "Garder l'application Elgato" et "Je l'ai quittée, réessayer". DashHub ne ferme rien tout seul.
+Attendu : en quelques secondes, DashHub cesse d'écrire sur les touches. L'éditeur affiche que l'application Elgato tourne, avec trois choix : "Garder l'application Elgato", "Fermer l'application Elgato" et "Je l'ai quittée, réessayer". DashHub ne ferme rien tout seul.
 
 2. Clique sur "Je l'ai quittée, réessayer" sans quitter l'application Elgato.
 
@@ -61,6 +61,10 @@ Attendu : les touches DashHub reviennent.
 4. Relance l'application Elgato, clique sur "Garder l'application Elgato", puis quitte-la.
 
 Attendu : DashHub ne reprend pas les touches tant que tu n'as pas cliqué sur "L'utiliser avec DashHub".
+
+5. Relance l'application Elgato, puis clique sur "Fermer l'application Elgato".
+
+Attendu : l'application Elgato se ferme (son icône disparaît près de l'horloge) et les touches DashHub reviennent en quelques secondes. Si elle reste ouverte, DashHub le dit.
 
 À noter : c'est l'étape la plus incertaine. Dis exactement ce que montrent les touches à chaque moment (les images DashHub, celles d'Elgato, un mélange, du noir) et ce qu'affichent les deux pastilles. Vérifie à la fin que tes profils Elgato sont intacts.
 

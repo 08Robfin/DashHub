@@ -29,6 +29,7 @@ APPS = {
     "elgato": (),
     "hue": (),
     "weather": (),
+    "streamdeck": ("streamdeck", "stream deck"),
 }
 
 NEEDS_CONFIG = {

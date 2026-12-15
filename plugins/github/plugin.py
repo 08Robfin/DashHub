@@ -22,7 +22,7 @@ from urllib.parse import quote, urlsplit
 import aiohttp
 from aiohttp import web
 
-from dashhub import xdg
+from dashhub import keyart, xdg
 from dashhub.api import Plugin, action, button, field, preset
 
 API = "https://api.github.com"
@@ -77,6 +77,10 @@ FEEDS = {"actions": "actions/runs", "commits": "commits", "pulls": "pulls", "iss
 REPOSITORY = field("repository", "github.repository", kind="remote", url="/p/github/repos", custom=True, help="github.repository_help")
 # Notification reasons where you take part, as GitHub's own "participating" filter counts them.
 PARTICIPATING = {"assign", "author", "comment", "manual", "mention", "review_requested", "team_mention"}
+CI_ICONS = {"failure": "alert", "pending": "timer", "success": "check"}
+NOTE_ICONS = {"PullRequest": "branch", "Issue": "target", "Release": "rocket", "Discussion": "chat", "CheckSuite": "pulse", "Commit": "pulse",
+              "RepositoryVulnerabilityAlert": "shield", "RepositoryDependabotAlertsThread": "shield"}
+SHOW = {"both": ("mine", "review"), "mine": ("mine",), "review": ("review",), "issues": ("issues",), "all": ("mine", "review", "issues")}
 PAGES = {"notifications": "notifications", "pulls": "pulls", "reviews": "pulls/review-requested", "issues": "issues/assigned"}
 PROBLEMS = {
     "address": "github.status_bad_address", "no_auth": "github.status_setup", "gh_signed_out": "github.status_gh_signed_out",
@@ -264,6 +268,8 @@ class GitHub(Plugin):
         ]),
         dict(type="github.activity", may=[], needs=["token"], label="github.activity_widget", icon="fire", w=8, h=3, fields=[]),
     ]
+    stream_deck_support = {"github.prs": "simple", "github.stars": "simple", "github.repository": "keys", "github.ci": "keys", "github.inbox": "keys",
+                           "github.activity": "simple"}
     presets = [
         preset("github.counts_tile", "branch", "github.prs", w=2, h=2),
         preset("github.failing_ci", "alert", "value", w=2, h=2, label="github.failing_ci", icon="alert", text="{github.failing}"),
@@ -738,6 +744,60 @@ class GitHub(Plugin):
     def _back_off(self, at_least=0):
         self.due = time.monotonic() + max(at_least, self.interval, BACKOFF[min(self.failures, len(BACKOFF) - 1)])
         self.failures += 1
+
+    def stream_deck(self, w, wide, high):
+        s, kind, keys = self.host.state.get("github") or {}, w.get("type"), wide * high
+        short = lambda repo: str(repo).rpartition("/")[2]  # noqa: E731
+        if kind == "github.stars":
+            repo = (repo_name(w.get("repository")) or "").lower()
+            defaults = s.get("star_defaults")
+            rows = [r for r in s.get("stars") or [] if (r["repo"].lower() == repo if repo else not w.get("repository")
+                                                        and (defaults is None or r["repo"].lower() in defaults))]
+            return {"faces": [keyart.big("…" if r["stars"] is None else keyart.fmt(r["stars"]), short(r["repo"]), icon="star",
+                                         foot=f"+{r['today']}" if r.get("today") else "", tone="up") for r in rows[:keys]]} if rows else keyart.away("star")
+        if kind == "github.repository":
+            feed, repo = w.get("feed") or "actions", (repo_name(w.get("repository")) or "").lower()
+            items = [i for i in ((s.get("repos") or {}).get(f"{repo}/{feed}") or {}).get("items") or [] if not w.get("active_only") or i["status"] == "pending"]
+            items.sort(key=lambda i: i["status"] != "pending")
+            return {"faces": [{"t": "words", "text": i["title"], "top": i["detail"], "icon": CI_ICONS.get(i["status"]),
+                               "fill": keyart.ALERT if i["status"] == "failure" else None,
+                               "do": [{"do": "github.rerun_run", "repository": repo, "run": i["id"].rpartition("/")[2]}] if i["status"] == "failure" else None}
+                              for i in items[:keys]]} if items else keyart.away("branch")
+        if not s.get("connected"):
+            return keyart.away("branch")
+        if kind == "github.ci":
+            picked = [n for n in (repo_name(r) for r in w.get("repos") or [] if isinstance(w.get("repos"), list)) if n]
+            rows = [b for b in s.get("branches") or [] if b["repo"].lower() in {n.lower() for n in picked}] if picked else [b for b in s.get("branches") or [] if b.get("recent")]
+            rows = sorted((b for b in rows if not w.get("failing_only") or b["ci"] == "failure"), key=lambda b: ("failure", "pending", "success", "none").index(b["ci"]))
+            return {"faces": [{"t": "words", "text": short(b["repo"]), "top": b["branch"], "icon": CI_ICONS.get(b["ci"]),
+                               "fill": keyart.ALERT if b["ci"] == "failure" else None,
+                               "do": [{"do": "github.rerun", "repository": b["repo"], "branch": b["branch"]}] if b["ci"] == "failure" else None}
+                              for b in rows[:keys]]} if rows else keyart.away("pulse")
+        if kind == "github.inbox":
+            if s.get("unread") is None:
+                return keyart.away("bell")
+            notes = [n for n in s.get("inbox") or [] if not w.get("participating") or n["reason"] in PARTICIPATING]
+            head = keyart.big(f"{s['unread']}{'+' if s.get('unread_more') else ''}", icon="bell", do=[{"do": "github.mark_read"}] if s["unread"] else None)
+            return {"faces": [head] + [{"t": "words", "text": n["title"], "top": short(n["repo"]), "icon": NOTE_ICONS.get(n["type"], "bell"),
+                                        "do": [{"do": "github.read_thread", "id": n["id"]}]} for n in notes[:keys - 1]]}
+        if kind == "github.activity":
+            a = s.get("activity")
+            if not a:
+                return keyart.away("fire")
+            busy = sorted(n for n in a["days"] if n > 0)
+            cuts = [busy[int(q * (len(busy) - 1))] if busy else 1 for q in (0.25, 0.5, 0.75)]
+            days = a["days"] + [-1] * (-len(a["days"]) % 7)
+            heat = {"t": "heat", "cells": [-1 if n < 0 else 0 if n == 0 else 1 + sum(n > c for c in cuts) for n in days]}
+            return {"faces": [] if keys == 1 else [keyart.big(str(a["streak"]), icon="fire")], "body": heat}
+        counts = [("alert", s.get("failing") or 0), ("eye", s.get("to_review") or 0), *([("bell", s["unread"])] if s.get("unread") is not None else [])]
+        if keys == 1:
+            icon, n = next(((i, n) for i, n in counts[:2] if n), ("branch", s.get("mine") or 0))
+            return {"faces": [keyart.big(str(n), icon=icon, fill=keyart.ALERT if icon == "alert" else None)]}
+        rows = [(p, part) for part, items in (("mine", s.get("prs")), ("review", s.get("review_requests")), ("issues", s.get("issues")))
+                if part in SHOW.get(w.get("show"), SHOW["both"]) for p in items or [] if w.get("drafts", True) or not p.get("draft")]
+        return {"faces": [keyart.big(str(n), icon=icon, fill=keyart.ALERT if icon == "alert" and n else None) for icon, n in counts]
+                + [{"t": "words", "text": p["title"], "top": f"#{p['number']}", "icon": CI_ICONS.get(p.get("ci")) if part == "mine" else "eye" if part == "review" else "target",
+                    "fill": keyart.ALERT if part == "mine" and p.get("ci") == "failure" else None} for p, part in rows]}
 
     # Actions
 

@@ -64,6 +64,28 @@ def elgato_running():
     return False
 
 
+def quit_elgato():
+    # Its plugins run as child processes and would stay behind a forced close.
+    procs = [p for p in psutil.process_iter(["name"]) if (p.info.get("name") or "").lower() in ELGATO]
+    for p in list(procs):
+        try:
+            procs += p.children(recursive=True)
+        except psutil.Error:
+            pass
+    for p in procs:
+        try:
+            p.terminate()
+        except psutil.Error:
+            pass
+    _, alive = psutil.wait_procs(procs, timeout=3)
+    for p in alive:
+        try:
+            p.kill()
+        except psutil.Error:
+            pass
+    psutil.wait_procs(alive, timeout=2)
+
+
 # ---- The library's devices over the hid module DashHub already ships, so no extra hidapi.dll is needed ----
 
 class Hid(Transport):
@@ -297,26 +319,43 @@ class StreamDecks:
         self.task = None
         self.loop = None
         self.down, self.holds, self.taps, self.jobs = {}, {}, {}, set()
-        self.fetching = None
+        self.fetching = self.singing = None
         self.pixels = {}
         self.skipped = 0.0
 
     # ---- Lifecycle ----
 
     def start(self):
+        if self.task:
+            return
         self.loop = asyncio.get_running_loop()
         self.wake = Wake(self.client)
         self.task = asyncio.create_task(self.run())
 
     async def stop(self):
-        if self.task:
-            self.task.cancel()
+        task, self.task = self.task, None
+        if task:
+            task.cancel()
+            self.wake.event.set()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
         await self.drop(reset=not self.elgato)
+        self.found = self.info = self.access = self.why = self.probed = None
+        self.host.set_state("streamdeck", None)
 
     def save(self, **patch):
         self.saved = {**self.saved, **patch}
         write_json(FILE, self.saved)
         self.nudge()
+
+    async def quit_elgato(self):
+        # Only when the owner asks for it from the editor.
+        if self.simulated():
+            self.sim.elgato = False
+        else:
+            await asyncio.to_thread(quit_elgato)
+        self.elgato = self.sim.elgato if self.simulated() else await asyncio.to_thread(elgato_running)
+        self.save(**{"yield": False})
 
     def seen(self):
         self.asked = time.monotonic()
@@ -327,7 +366,9 @@ class StreamDecks:
             self.wake.event.set()
 
     async def run(self):
-        while True:
+        # Python 3.11's wait_for can swallow a cancel that lands as the wake event fires: the loop also stops once it is no longer the task.
+        me = asyncio.current_task()
+        while self.task is me:
             try:
                 await self.tick()
             except TransportError as e:
@@ -337,8 +378,12 @@ class StreamDecks:
                 print(f"Stream Deck: {traceback.format_exc()}", flush=True)
             if keyart.WANTED and not self.fetching:
                 self.fetching = asyncio.create_task(self.pictures())
+            if keyart.LYRICS and not self.singing:
+                self.singing = asyncio.create_task(self.lyrics())
+            wait = min(max(keyart.SOON - time.monotonic(), 0.05), 1) if self.device and keyart.SOON else 1 if self.device else SCAN_EVERY
+            keyart.SOON = None
             with contextlib.suppress(asyncio.TimeoutError):
-                await asyncio.wait_for(self.wake.event.wait(), 1 if self.device else SCAN_EVERY)
+                await asyncio.wait_for(self.wake.event.wait(), wait)
             if self.device:
                 # A press reports several states at once: one repaint for the lot.
                 await asyncio.sleep(0.03)
@@ -363,6 +408,18 @@ class StreamDecks:
             except Exception:
                 keyart.MISSES[key] = time.monotonic()
         self.fetching = None
+        self.wake.event.set()
+
+    async def lyrics(self):
+        # The same lyrics the screens ask the media extension for, kept in its cache so they are looked up once.
+        (title, artist, duration), keyart.LYRICS = keyart.LYRICS, None
+        media, key = self.host.plugins.get("media"), f"{title}|{artist}"
+        try:
+            if key not in media.lyrics_cache:
+                media.lyrics_cache = {key: await media._find_lyrics(title, artist, duration)}
+        except Exception:
+            keyart.MISSES[key] = time.monotonic()
+        self.singing = None
         self.wake.event.set()
 
     # ---- Which device, and who holds it ----
@@ -530,7 +587,7 @@ class StreamDecks:
 
     def shaped(self, w):
         # A cell of the strip is as wide as two keys: keyart draws the widget twice as wide, and in one cell as what its dial drives.
-        return {**w, "w": w["w"] * 2, "h": 2, "dial": w["w"] == 2} if self.on_strip(w) else w
+        return {**w, "w": w["w"] * 2, "h": 2, "dial": w["w"] == 2, "strip": True} if self.on_strip(w) else w
 
     def knobs(self, page):
         return {w["x"] // 2: w for w in page["widgets"] if w.get("type") == "dial"} if page else {}

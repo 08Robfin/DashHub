@@ -6,6 +6,8 @@ This is a first version. It was built and tested against a simulated Stream Deck
 
 ## Set it up
 
+Stream Deck support is an extension, off until you turn it on. While it's off, DashHub doesn't look for a Stream Deck at all and the editor has no Stream Deck tab. Picking Stream Deck in the setup assistant turns it on. Otherwise, turn on "Stream Deck" in the extensions, and the tab appears in the editor.
+
 1. Open the editor and pick Stream Deck in the switch at the top (next to Screens).
 2. Plug the Stream Deck in. DashHub shows the model it found and its grid. Without a device, pick the model in the list, or choose "Another model" and set the columns and rows yourself.
 3. Choose the first page: a ready-made one (PC controls is the default) or a blank page. Then press "Create the profile". The keys appear as a grid, one square per key.
@@ -57,6 +59,23 @@ Things that work differently from a screen:
 - World clock cities use the time zone's own name (Kolkata, Toronto), and dates are written in numbers (15/12).
 - The Lyrics widget and the players of other extensions (Spotify, Google Home, Home Assistant) only show their name for now.
 
+### Lyrics
+
+The Lyrics widget of the Now playing extension works on keys and on the touch strip. It shows the line being sung, and the next one under it in grey. On the touch strip or a single key the line wraps as one text. Spread over several keys, each key takes whole words, so the gaps between keys never cut a word, and the last row shows the next line. The keys change when the next line starts, not on the next second. The lyrics are the ones the screens use, looked up once for both.
+
+### The look on the keys
+
+On a Stream Deck page, widgets that show more than their name have a "Look on the keys" setting:
+
+- "Large and clear", the default: big text and icons on a plain background.
+- "Styled": the cover, blurred, or your accent colour fading to black behind the keys, rounded keys, round buttons with the main one in the accent colour, and a vinyl record that turns while the music plays.
+
+Styled keys are smaller and less readable from afar. That's why it's a choice per widget.
+
+### Extension widgets
+
+Most widgets of the bundled extensions have keys of their own: players (Spotify, Home Assistant, Google Home, Jellyfin), scenes, lights, rooms, mixers, lists (notifications, reminders, pull requests), counters, levels and the weather. Where the screen widget reacts to a tap, its keys do too (a scene to switch, a light to toggle, a reminder to tick). A few widgets show only their name: camera and video pictures, web pages, and lists the screens load on demand (Spotify library and search, activity charts). Extension authors can describe their own keys: see "Stream Deck keys" in [PLUGINS.md](PLUGINS.md).
+
 ## Dials and the touch strip
 
 On a Stream Deck +, the editor shows the touch strip under the keys and the four dials under the strip, where they are on the device.
@@ -84,12 +103,13 @@ The Elgato app and DashHub both draw on the keys and read the presses, so they c
 - whether the Elgato app is running
 - whether DashHub can actually open the device over USB
 
-While the Elgato app is running, DashHub writes nothing to the device, even if it could open it. You then get two choices:
+While the Elgato app is running, DashHub writes nothing to the device, even if it could open it. You then get three choices:
 
+- "Close the Elgato app". DashHub closes it (and the plugins it started), then takes the keys. If the system refuses, quit it yourself as below.
 - "Keep the Elgato app". DashHub stays away from the device until you change your mind, including after the Elgato app is closed.
 - "I quit it, try again". Quit the Elgato app yourself first: right click its icon near the clock, then Quit. Closing its window is not enough, it keeps running in the notification area.
 
-DashHub never closes the Elgato app for you. It also never reads or writes Elgato profiles. They are files that belong to the Elgato app and DashHub does not touch them.
+DashHub closes the Elgato app only when you press that button. It never reads or writes Elgato profiles. They are files that belong to the Elgato app and DashHub does not touch them.
 
 If another program holds the device and the Elgato app is not running, DashHub says the USB access is refused and tries again every few seconds.
 
@@ -112,6 +132,25 @@ On the + XL, the strip and the six dials take the first six columns of the edito
 DashHub drives one Stream Deck at a time, the first one it finds.
 
 On Linux, the `.deb` and `.rpm` packages install a udev rule that gives the logged-in user access to Elgato devices. On macOS, nothing extra should be needed. Neither system was tested.
+
+## What the library can do
+
+DashHub drives the device with the Python `streamdeck` library (version 0.10.0), over its own HID transport.
+
+| Model | Keys | Dials | Touch strip or screen | Lights | In DashHub |
+|---|---|---|---|---|---|
+| Original, MK.2, 15-key module | 15 (5 × 3), 72 px | | | | Yes |
+| Mini, Mini MK.2, 6-key module | 6 (3 × 2), 80 px | | | | Yes |
+| XL, 32-key module | 32 (8 × 4), 96 px | | | | Yes |
+| Neo | 8 (4 × 2), 96 px, and 2 touch keys | | Info screen 248 × 58 | Touch key LEDs | Yes |
+| + | 8 (4 × 2), 120 px | 4, push and turn | Touch strip 800 × 100: tap, long press, swipe | | Yes |
+| + XL | 36 (9 × 4), 112 px | 6, push and turn | Touch strip 1200 × 100 | | Yes |
+| Studio | 32 (16 × 2), 80 × 120 px | 2, push and turn | | Knob colour, a ring of 24 LEDs | Not yet |
+| Pedal | 3 pedals, no picture | | | | Not yet |
+
+What the library gives: a picture per key, part or all of the touch strip, the Neo screen, brightness, the Elgato logo, serial and firmware numbers, and events for keys, dials and touches. A touch on the strip is reported once it ends: there is no live finger tracking.
+
+What the hardware also does, per Elgato's protocol pages, and DashHub could add later: a plain colour on a key without sending a picture, one picture across the whole panel gaps included, the sleep timer, and the LED ring of the Studio's dials, which would make a natural level meter. Elgato documents nothing that lets two programs share a device or one take it from the other.
 
 ## Test without a Stream Deck
 

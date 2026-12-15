@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 import aiohttp
 from aiohttp import web
 
-from dashhub import xdg
+from dashhub import keyart, xdg
 from dashhub.api import Plugin, action, button, field, preset
 
 API = "https://api.steampowered.com"
@@ -398,6 +398,7 @@ class Steam(Plugin):
             field("offline", "steam.show_offline_friends", kind="bool", default=False),
         ]),
     ]
+    stream_deck_support = {"steam.library": "keys", "steam.friends": "simple"}
     base_presets = [
         preset("steam.friends_online", "group", "value", text="{steam.friends_online}", label="steam.friends_online", icon="group"),
     ]
@@ -657,3 +658,33 @@ class Steam(Plugin):
         except (OSError, RuntimeError):
             raise RuntimeError(self.t("steam.steam_did_not_start")) from None
         self.refresh()
+
+    # ---- Stream Deck keys ----
+
+    def _deck_url(self, route, sid):
+        return f"http://127.0.0.1:{self.host.settings['port']}/p/steam/{route}?id={sid}"
+
+    def stream_deck(self, w, wide, high):
+        s, keys = self.host.state.get("steam") or {}, wide * high
+        if w.get("type") == "steam.friends":
+            friends = [f for f in self.host.state.get("steam_friends") or [] if w.get("offline") or f["state"] != "offline"]
+            if not s.get("connected") or not friends:
+                return keyart.away("group")
+            if keys == 1:
+                return {"faces": [keyart.big(str(s.get("friends_online") or 0), icon="group")]}
+            shown = friends if len(friends) <= keys else friends[:keys - 1]
+            return {"faces": [keyart.member({"name": f["name"], "avatar": self._deck_url("avatar", f["id"]) if f.get("avatar") else None,
+                                             "speaking": f["state"] == "in_game"}) for f in shown]
+                    + ([keyart.big(f"+{len(friends) - len(shown)}")] if len(shown) < len(friends) else [])}
+        picked = {str(g.get("value", g)) if isinstance(g, dict) else str(g) for g in w.get("games") or []}
+        games = [g for g in self.host.state.get("steam_library") or [] if not picked or g["id"] in picked][:max(1, int(keyart.number(w.get("count")) or 12))]
+        if not s.get("found") or not games:
+            return keyart.away("steam" if not s.get("found") else "gamepad")
+        faces = []
+        for g in games[:keys]:
+            running, src = g["id"] == s.get("running_id"), keyart.image(self._deck_url("cover", g["id"]))
+            mark = "gamepad" if running else "download" if g["state"] != "ready" else None
+            face = {"t": "cover", "src": src, "over": mark} if src else {**keyart.say(g["name"], 1)[0], "icon": mark or "gamepad"}
+            faces.append({**face, "fill": "on" if running else None,
+                          "do": None if running or w.get("tap") == "none" else [{"do": "steam.launch", "game": g["id"]}]})
+        return {"faces": faces}

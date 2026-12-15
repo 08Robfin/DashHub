@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 import aiohttp
 from aiohttp import web
 
-from dashhub import xdg
+from dashhub import keyart, xdg
 from dashhub.api import Plugin, action, field, preset
 
 API = "https://slack.com/api/"
@@ -142,6 +142,7 @@ class Slack(Plugin):
             field("channel", "slack.channel_filter", help="slack.channel_filter_help"),
         ]),
     ]
+    stream_deck_support = {"slack.mentions": "simple"}
     presets = [
         preset("slack.unread_mentions", "chat", "value", w=2, h=2, label="slack.unread_mentions", icon="chat", text="{slack.mentions}"),
         preset("slack.unread_dms", "send", "value", w=2, h=2, label="slack.unread_dms", icon="send", text="{slack.unread_dms}"),
@@ -403,6 +404,20 @@ class Slack(Plugin):
         names = list(dict.fromkeys(m["author"] for m in shown))
         body = ", ".join(names[:2]) + (f" +{len(names) - 2}" if len(names) > 2 else "")
         self.notify(self.t("slack.n_new", n=len(shown)), body)
+
+    def stream_deck(self, w, wide, high):
+        s = self.host.state.get("slack") or {}
+        if not s.get("connected"):
+            return keyart.away("chat")
+        where = str(w.get("channel") or "").strip().lstrip("#").lower()
+        rows = [m for m in s.get("recent") or [] if (w.get("dms", True) or m["kind"] == "mention") and (not where or m["channel"].lstrip("#").lower() == where)]
+        mentions = sum(m["kind"] == "mention" for m in rows) if where else s.get("mentions", 0)
+        dms = sum(m["kind"] != "mention" for m in rows) if where else s.get("unread_dms", 0)
+        if wide * high == 1:
+            return {"faces": [keyart.big(str(mentions + (dms if w.get("dms", True) else 0)), icon="chat", fill="on" if mentions or dms else None)]}
+        counts = [keyart.big(str(mentions), icon="chat"), *([keyart.big(str(dms), icon="send")] if w.get("dms", True) else [])]
+        return {"faces": counts + [{"t": "words", "text": m["author"], "top": "" if m["channel"] == m["author"] else m["channel"],
+                                    "icon": "send" if m["kind"] == "dm" else "chat", "off": not m["unread"]} for m in rows]}
 
     # Actions
 

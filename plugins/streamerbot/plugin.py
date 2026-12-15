@@ -8,6 +8,7 @@ import re
 import aiohttp
 from aiohttp import web
 
+from dashhub import keyart
 from dashhub.api import Plugin, action, field
 
 ALERTS = {"Follow", "Cheer", "Sub", "ReSub", "GiftSub", "GiftBomb", "Raid", "HypeChat", "CharityDonation", "Donation", "Tip", "Merch",
@@ -61,6 +62,11 @@ class Streamerbot(Plugin):
         field("banners", "streamerbot.show_events_as_banners", kind="bool", default=True, help="streamerbot.show_events_as_banners_help"),
     ]
     widgets = [dict(type="streamerbot.events", may=[], label="streamerbot.event_history", icon="bell", w=6, h=6, fields=[])]
+    stream_deck_support = {"streamerbot.events": "simple"}
+
+    def stream_deck(self, w, wide, high):
+        feed = (self.host.state.get("streamerbot_feed") or [])[::-1][:wide * high]
+        return {"faces": [{"t": "words", "text": e.get("title") or "", "icon": e.get("icon")} for e in feed]} if feed else keyart.away("bell")
 
     async def start(self):
         self.ws, self.problem, self.info, self.available = None, "connecting", {}, {}

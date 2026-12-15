@@ -17,6 +17,7 @@ from aiohttp import web
 from dateutil import tz
 from dateutil.rrule import rrulestr
 
+from dashhub import keyart
 from dashhub.api import Plugin, field
 
 try:
@@ -464,6 +465,8 @@ class Calendar(Plugin):
         ]),
     ]
 
+    stream_deck_support = {"calendar.agenda": "simple", "calendar.next": "simple", "calendar.month": "simple"}
+
     clock = staticmethod(time.time)
 
     async def start(self):
@@ -666,6 +669,40 @@ class Calendar(Plugin):
             "calendars": [{"name": s["name"] or self.parsed.get(s["key"], {}).get("name") or self.t("calendar.calendar_n", n=i + 1),
                            "ok": s["key"] not in self.problems} for i, s in enumerate(srcs)],
         }
+
+    def stream_deck(self, w, wide, high):
+        c, keys, now = self.host.state.get("calendar") or {}, wide * high, self.clock()
+        if not c.get("configured"):
+            return keyart.away("calendar")
+        today = dt.date.fromisoformat(c["today"])
+        if w.get("type") == "calendar.month":
+            month = (c.get("months") or {}).get(w["calendar"]) if w.get("calendar") else c.get("month")
+            days = [today + dt.timedelta(days=i) for i in range(keys)]
+            return {"faces": [keyart.big(str(d.day), foot="•" * min((month or {}).get(d.isoformat(), 0), 3) or " ", fill="on" if d == today else None) for d in days]}
+        events = [e for e in self.host.state.get("calendar_events") or c.get("events") or [] if not w.get("calendar") or e["calendar_id"] == w["calendar"]]
+
+        def at(ts, e, hour=False):
+            moment = dt.datetime.fromtimestamp(ts, dt.timezone(dt.timedelta(seconds=e.get("offset") or 0)))
+            return moment.strftime("%H:%M") if hour or moment.date() == today else f"{moment.day}/{moment.month:02}"
+
+        if w.get("type") == "calendar.agenda":
+            return {"faces": [{"t": "words", "text": e["title"] or "…", "fill": "on" if e["now"] else None,
+                               "top": self.t("calendar.now") if e["now"] and not e["all_day"] else self.t("calendar.all_day") if e["all_day"] else at(e["start"], e)}
+                              for e in events[:keys]]} if events else keyart.away("calendar")
+        timed = [e for e in events if not e["all_day"]]
+        cur = next((e for e in reversed(timed) if e["start"] <= now < e["end"] and not e["free"]), None) if w.get("calendar") else c.get("current")
+        nxt = next((e for e in timed if e["start"] > now), None) if w.get("calendar") else c.get("next")
+        e = cur or nxt
+        if not e:
+            return keyart.away("calendar")
+        left = (e["end"] if cur else e["start"]) - now
+        when = keyart.fmt(left, "minutes") if cur or e["day"] == c["today"] else at(e["start"], e)
+        if keys == 1:
+            return {"faces": [{"t": "words", "text": e["title"] or "…", "top": when, "fill": "on" if cur else None}]}
+        head = keyart.big(when, self.t("calendar.now") if cur else at(e["start"], e, hour=True), fill="on" if cur else None,
+                          **({"bar": keyart.part((now - e["start"]) / (e["end"] - e["start"]))} if cur and e["end"] > e["start"] else {}))
+        then = [{"t": "words", "text": nxt["title"] or "…", "top": at(nxt["start"], nxt), "off": True}] if cur and nxt else []
+        return {"faces": [head, {"t": "words", "text": e["title"] or "…"}] + then}
 
     def _notify(self, upcoming, now):
         lead = clamp(self.config.get("notify"), 0, 120, 10) * 60

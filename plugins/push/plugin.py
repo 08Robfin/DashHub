@@ -17,6 +17,7 @@ import re
 import secrets
 import time
 
+from dashhub import keyart
 from dashhub.api import Plugin, action, field
 from dashhub.paths import DATA, write_json
 
@@ -128,6 +129,8 @@ class Push(Plugin):
             field("stale", "push.show_age", kind="bool", default=True),
         ]),
     ]
+
+    stream_deck_support = {"push.value": "simple"}
 
     async def start(self):
         self.values = {}
@@ -272,6 +275,37 @@ class Push(Plugin):
         self.notify(str(title), str(text), app=_text(body.get("app"), 60) or None, sticky=bool(body.get("sticky")), page=page,
                     kind=None if silent else kind)
         return {"ok": True}
+
+    def stream_deck(self, w, wide, high):
+        key = str(w.get("key") or "").strip()
+        v = (self.host.state.get("push") or {}).get(key) if key else None
+        if not v:
+            return keyart.away("send")
+        keys, style, title = wide * high, w.get("style") or "value", w.get("caption") or v.get("title") or key
+
+        def shown(value, unit=""):
+            if isinstance(value, bool):
+                return self.t("push.on" if value else "push.off")
+            return keyart.fmt(value, unit=unit) if isinstance(value, (int, float)) else "" if value is None else str(value)
+
+        def red(level):
+            return keyart.ALERT if level in ("warn", "error") else None
+
+        sub = [{"t": "words", "text": v["sub"], "off": True}] if v.get("sub") and keys > 1 else []
+        if style == "list" and isinstance(v.get("items"), list):
+            return {"faces": [keyart.big(shown(i["value"]), i.get("label") or "", fill=red(i.get("level"))) if i.get("value") is not None
+                              else {"t": "words", "text": i.get("label") or "", "fill": red(i.get("level"))} for i in v["items"][:keys]]}
+        text, icon, ratio = shown(v.get("value"), v.get("unit") or ""), v.get("icon") if v.get("icon") in keyart.icons() else None, v.get("progress")
+        if style == "gauge" and ratio is not None:
+            return {"faces": [{"t": "ring", "ratio": keyart.part(ratio), "text": text, "foot": title, "alert": bool(red(v.get("level")))}] + sub}
+        head = (keyart.big(text, title, icon=icon) if len(text) <= 9 else {"t": "words", "text": text, "top": title, "icon": icon}) | {"fill": red(v.get("level"))}
+        series = [n for n in v.get("series") or [] if isinstance(n, (int, float))]
+        if style == "chart" and len(series) > 1:
+            plot = {"t": "plot", "series": [[n - min(series) for n in series]]}
+            return {"faces": [{**head, "mini": plot}]} if keys == 1 else {"faces": [head], "body": plot}
+        if ratio is not None and head["t"] == "big":
+            head["bar"] = keyart.part(ratio)
+        return {"faces": [head] + sub}
 
     # Actions, for buttons and automations.
 
