@@ -211,10 +211,17 @@ def _streamdeck(cfg):
         cfg.pop("streamdeck", None)
         return
     first = pages[0] if pages else {}
-    cfg["streamdeck"] = {"model": str(raw.get("model") or "mk2")[:20], "cols": _whole(raw.get("cols", first.get("cols")), 1, 16, 5),
-                         "rows": _whole(raw.get("rows", first.get("rows")), 1, 8, 3), "brightness": _whole(raw.get("brightness"), 0, 100, 70)}
+    cols = _whole(raw.get("cols", first.get("cols")), 1, 16, 5)
+    cfg["streamdeck"] = {"model": str(raw.get("model") or "mk2")[:20], "cols": cols, "rows": _whole(raw.get("rows", first.get("rows")), 1, 8, 3),
+                         "dials": _whole(raw.get("dials"), 0, cols, 0), "brightness": _whole(raw.get("brightness"), 0, 100, 70)}
+    rows, dials = cfg["streamdeck"]["rows"], cfg["streamdeck"]["dials"]
     for page in pages:
-        page["cols"], page["rows"] = cfg["streamdeck"]["cols"], cfg["streamdeck"]["rows"]
+        # With dials, one more row under the keys: its top half is the touch strip, its bottom half holds one item per dial.
+        page["cols"], page["rows"] = cols, rows + bool(dials)
+        knobs = {w["x"] // 2: w for w in reversed(page["widgets"]) if w.get("type") == "dial" and isinstance(w.get("x"), int)}
+        page["widgets"] = [w for w in page["widgets"] if w.get("type") != "dial"]
+        for cell in range(dials):
+            page["widgets"].append({"id": new_id(), "mode": "follow", **knobs.get(cell, {}), "type": "dial", "x": cell * 2, "y": rows * 2 + 1, "w": 2, "h": 1})
 
 
 def profile_trigger(profile):
@@ -308,7 +315,7 @@ def find(cfg, wid):
 def all_actions(cfg):
     for page in cfg["pages"]:
         for widget in page["widgets"]:
-            for key in ("actions", "holdActions", "doubleActions"):
+            for key in ("actions", "holdActions", "doubleActions", "leftActions", "rightActions"):
                 yield from walk(widget.get(key))
     for auto in cfg.get("automations", []):
         yield from walk(auto.get("actions"))

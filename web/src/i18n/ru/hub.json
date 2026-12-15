@@ -282,11 +282,11 @@
   "hub.tries_again": "DashHub пытается снова каждые 10 секунд и восстановит связь сам.",
   "hub.custom_html": "Свой HTML",
   "hub.html_code": "HTML, CSS и JavaScript",
-  "hub.html_code_help": "Работает в песочнице без доступа к DashHub. Читайте переменные через dashhub.state или dashhub.on(state => …), а действия виджета запускайте через dashhub.press().",
+  "hub.html_code_help": "Работает в песочнице без доступа к DashHub. Читайте переменные через dashhub.state или dashhub.on(state => …), а действия виджета запускайте через dashhub.press(). dashhub.press(2) запускает только второе действие. dashhub.now() возвращает часы ПК в миллисекундах, чтобы следить за позицией вроде media.pos.",
   "hub.html_paths": "Состояние, доступное странице",
   "hub.html_paths_help": "Переменные, которые может читать страница, например media.title. Переменная, которую ваш код пишет в кавычках, например dashhub.state[\"media.artist\"], тоже передаётся. Больше страница ничего не видит.",
   "hub.html_actions": "Действия для dashhub.press()",
-  "hub.html_actions_help": "Что страница может попросить сделать ПК. Ничего другого не разрешено.",
+  "hub.html_actions_help": "Что страница может попросить сделать ПК. dashhub.press() запускает все действия, dashhub.press(1) только первое. Ничего другого не разрешено.",
   "hub.html_transparent": "Прозрачный фон",
   "hub.write_some_html": "Напишите свой HTML в настройках виджета."
 }

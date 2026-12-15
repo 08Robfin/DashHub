@@ -16,7 +16,7 @@ from .paths import ICONS, read_json
 
 # ---- What a Stream Deck key can show of each widget ----
 
-SUPPORT = {"button": "full", "timer": "timer", "pomodoro": "timer", "slider": "slider",
+SUPPORT = {"button": "full", "dial": "full", "timer": "timer", "pomodoro": "timer", "slider": "slider",
            **dict.fromkeys(("clock", "worldclock", "value", "text", "gauge", "goal", "rings", "graph", "stat", "linechart", "barchart", "piechart",
                             "ranking", "funnel", "heatmap"), "simple")}
 # shortcut: the bundled extensions drawn here are listed by hand. Give extensions a way to describe their own keys when a third one asks.
@@ -416,6 +416,9 @@ def _slider(host, w, wide, high):
     upright, length = _axis(w)
     icon = "volume-off" if muted else w.get("icon") or "volume"
     share = f"{round(level * 100)} %" if w.get("showValue") is not False else ""
+    if w.get("dial"):
+        # Above the dial that sets it: what it is, then how much.
+        return {"faces": [{"t": "icon", "icon": icon, "foot": w.get("label") or "", "off": muted}, _big(share, bar=0 if muted else level)]}
     if length == 1:
         return {"faces": [{"t": "ring", "ratio": level, "icon": icon, "foot": share or w.get("label") or "", "off": muted}]}
     spot = (lambda i: [0, i]) if upright else (lambda i: [i, 0])
@@ -775,6 +778,9 @@ def _player(host, w, wide, high):
     cover = {"t": "cover", "src": _wanted(f"media:{m.get('title')}|{m.get('artist')}") if has else "", "icon": "music", "do": toggle["do"]}
     both = {**cover, "over": toggle["icon"]}
     names = lambda room: (_say(m.get("title") or "", max(room - 1, 1)) + [{**f, "off": True} for f in _say(m.get("artist") or "", 1)])[:room] if has else []
+    if w.get("dial"):
+        # Under a dial that skips tracks and pauses: the cover and the title, since the dial does the rest.
+        return {"faces": [both] + ([{**face, "do": toggle["do"]} for face in names(2)[:1]] if has else [{"t": "icon", "icon": "music", "off": True}])}
     if 1 in (wide, high):
         line = [[both], [both, on], [back, both, on]][keys - 1] if keys < 4 else [cover, back, toggle, on] + names(keys - 4)
         return {"faces": [{**face, "at": [i, 0] if high == 1 else [0, i]} for i, face in enumerate(line)]}

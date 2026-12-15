@@ -229,7 +229,8 @@ async def manifest(req):
 async def press(req):
     host, widget = _host(req), _widget(req)
     gesture = req.query.get("gesture") or ("hold" if req.query.get("hold") else "tap")
-    return web.json_response(await host.press(widget, gesture))
+    only = req.query.get("only", "")
+    return web.json_response(await host.press(widget, gesture, int(only) if only.isdigit() else 0))
 
 
 @routes.post("/api/control/{wid}")

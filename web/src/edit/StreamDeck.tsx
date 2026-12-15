@@ -3,23 +3,25 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { api, deck, pageIndex, say, type Page, type Widget } from "../core/store";
-import { addPage, mutate, saving, surface } from "./model";
+import { addPage, dialTop, gridRows, isDial, mutate, saving, surface } from "./model";
 import { Select, Switch, Track } from "./ui";
 
-type Model = { id: string; name: string; cols: number; rows: number; px: number };
+type Model = { id: string; name: string; cols: number; rows: number; px: number; dials: number };
 type Level = "full" | "simple" | "timer" | "slider" | "keys" | "static";
 type Status = {
   state: "absent" | "on" | "elgato" | "kept" | "busy" | "idle";
-  device: { name: string; cols: number; rows: number; px: number; model: string; simulated: boolean; serial?: string; firmware?: string } | null;
+  device: { name: string; cols: number; rows: number; dials: number; px: number; model: string; simulated: boolean; serial?: string; firmware?: string } | null;
   elgato: boolean;
   access: "ok" | "refused" | null;
   why: string | null;
   page: string | null;
   error: string | null;
-  sim: { plugged: boolean; busy: boolean; elgato: boolean } | null;
+  sim: { plugged: boolean; busy: boolean; elgato: boolean; model: string } | null;
 };
 
 const models = signal<Model[]>([]);
+// Ready-made pages the server can lay out on any grid.
+const presets = signal<{ id: string; name: string; icon: string }[]>([]);
 const support = signal<Record<string, Level>>({});
 export const status = signal<Status | null>(null);
 // A short mark per widget that changes when its key picture does.
@@ -62,6 +64,7 @@ export function useStreamDeck(page: string | undefined) {
       if (!out) return;
       models.value = out.models;
       support.value = out.support;
+      presets.value = out.presets;
     });
   }, []);
   useEffect(() => {
@@ -109,7 +112,7 @@ export function DeckStatus() {
     busy: t("streamdeck.state_busy", { name }),
     idle: t("streamdeck.state_idle", { name }),
   }[s.state];
-  const other = d && grid && (d.cols !== grid.cols || d.rows !== grid.rows);
+  const other = d && grid && (d.cols !== grid.cols || d.rows !== grid.rows || d.dials !== (grid.dials ?? 0));
   return (
     <div class={`sd-status ${s.state}`} role="status">
       <p class="sd-line">
@@ -132,7 +135,7 @@ export function DeckStatus() {
         <p class="sd-line warn">
           <Icon name="alert" size={16} />
           <span>{t("streamdeck.other_grid", { cols: grid.cols, rows: grid.rows, dcols: d.cols, drows: d.rows })}</span>
-          <button type="button" class="btn" onClick={() => setGrid({ model: d.model, cols: d.cols, rows: d.rows })}>{t("streamdeck.fit_device")}</button>
+          <button type="button" class="btn" onClick={() => setGrid({ model: d.model, cols: d.cols, rows: d.rows, dials: d.dials })}>{t("streamdeck.fit_device")}</button>
         </p>
       )}
       {s.error && <p class="sd-line warn"><Icon name="alert" size={16} /><span>{s.error}</span></p>}
@@ -140,14 +143,18 @@ export function DeckStatus() {
   );
 }
 
-export function setGrid(next: { model?: string; cols?: number; rows?: number; brightness?: number }) {
+export function setGrid(next: { model?: string; cols?: number; rows?: number; dials?: number; brightness?: number }) {
   const now = deck.value?.streamdeck;
   if (!now) return;
-  const grid = { ...now, ...next };
-  if (streamdeckPages().some((p) => p.widgets.some((w) => w.x + w.w > grid.cols * 2 || w.y + w.h > grid.rows * 2))) return say(t("editor.some_items_wouldnt_fit_move_them"));
+  const grid = { ...now, ...next, dials: Math.min(next.dials ?? now.dials ?? 0, next.cols ?? now.cols) };
+  const was = now.dials ? now.rows * 2 : Infinity, top = grid.dials ? grid.rows * 2 : Infinity;
+  // The touch strip follows the keys: its items stay on it when the number of key rows changes.
+  const moved = (w: Widget) => (w.y >= was ? { ...w, y: top } : w);
+  const stays = (w: Widget) => isDial(w) || (w.y >= top ? w.y === top && w.x + w.w <= grid.dials * 2 : w.x + w.w <= grid.cols * 2 && w.y + w.h <= grid.rows * 2);
+  if (streamdeckPages().some((p) => p.widgets.some((w) => !stays(moved(w))))) return say(t("editor.some_items_wouldnt_fit_move_them"));
   mutate((d) => {
     d.streamdeck = grid;
-    for (const p of d.pages) if (p.target) Object.assign(p, { cols: grid.cols, rows: grid.rows });
+    for (const p of d.pages) if (p.target) Object.assign(p, { cols: grid.cols, rows: gridRows(grid), widgets: p.widgets.map(moved) });
   });
 }
 
@@ -162,10 +169,10 @@ function Count({ label, value, min, max, onChange }: { label: string; value: num
   );
 }
 
-export type Grid = { model: string; cols: number; rows: number };
+export type Grid = { model: string; cols: number; rows: number; dials?: number };
 
 function GridFields({ value, onChange }: { value: Grid; onChange: (next: Partial<Grid>) => void }) {
-  const options = [...models.value.map((m) => ({ value: m.id, label: `${m.name} · ${m.cols} × ${m.rows}`, icon: "grid" })),
+  const options = [...models.value.map((m) => ({ value: m.id, label: `${m.name} · ${m.cols} × ${m.rows}${m.dials ? ` · ${t("streamdeck.n_dials", { n: m.dials })}` : ""}`, icon: "grid" })),
     { value: "custom", label: t("streamdeck.other_model"), icon: "sliders" }];
   return (
     <>
@@ -173,12 +180,13 @@ function GridFields({ value, onChange }: { value: Grid; onChange: (next: Partial
         <span class="label">{t("streamdeck.model")}</span>
         <Select value={value.model} options={options} label={t("streamdeck.model")} onChange={(id) => {
           const m = models.value.find((x) => x.id === id);
-          onChange(m ? { model: id, cols: m.cols, rows: m.rows } : { model: id });
+          onChange(m ? { model: id, cols: m.cols, rows: m.rows, dials: m.dials } : { model: id });
         }} />
       </div>
       <div class="steppers">
         <Count label={t("editor.columns")} value={value.cols} min={1} max={16} onChange={(cols) => onChange({ cols, model: "custom" })} />
         <Count label={t("editor.rows")} value={value.rows} min={1} max={8} onChange={(rows) => onChange({ rows, model: "custom" })} />
+        <Count label={t("streamdeck.dials")} value={value.dials ?? 0} min={0} max={value.cols} onChange={(dials) => onChange({ dials, model: "custom" })} />
       </div>
     </>
   );
@@ -197,6 +205,11 @@ function Simulator() {
       <span class="hint">{t("streamdeck.sim_help")}</span>
       {sim && (
         <>
+          <div class="field">
+            <span class="label">{t("streamdeck.sim_model")}</span>
+            <Select value={sim.model} label={t("streamdeck.sim_model")} onChange={(model) => void ask("/sim", { model })}
+              options={models.value.filter((m) => m.id === "mk2" || m.id === "plus").map((m) => ({ value: m.id, label: m.name, icon: "grid" }))} />
+          </div>
           {row(t("streamdeck.sim_plugged"), sim.plugged, (plugged) => set({ plugged }))}
           {row(t("streamdeck.sim_elgato"), sim.elgato, (elgato) => set({ elgato }))}
           {row(t("streamdeck.sim_busy"), sim.busy, (busy) => set({ busy }))}
@@ -207,13 +220,21 @@ function Simulator() {
   );
 }
 
-export function DeckGrid({ onGrid }: { onGrid: (grid: Grid) => void }) {
+// A new Stream Deck page: blank, or a ready-made one laid out by the server for this grid.
+export async function firstPage(id: string, grid?: Grid) {
+  const out = id ? await ask("/presets", { id, grid }) : null;
+  addPage(out?.page);
+}
+
+export function DeckGrid({ onGrid }: { onGrid: (grid: Grid, first: string) => void }) {
   useStreamDeck(undefined);
   const found = status.value?.device;
   const [grid, setGridDraft] = useState<Grid | null>(null);
-  const first = models.value.find((m) => m.id === "mk2") ?? models.value[0];
-  const value = grid ?? (found ? { model: found.model, cols: found.cols, rows: found.rows } : first ? { model: first.id, cols: first.cols, rows: first.rows } : null);
-  useEffect(() => { if (value) onGrid(value); }, [JSON.stringify(value)]);
+  const [first, setFirst] = useState("pc");
+  const mk2 = models.value.find((m) => m.id === "mk2") ?? models.value[0];
+  const value = grid ?? (found ? { model: found.model, cols: found.cols, rows: found.rows, dials: found.dials }
+    : mk2 ? { model: mk2.id, cols: mk2.cols, rows: mk2.rows, dials: mk2.dials } : null);
+  useEffect(() => { if (value) onGrid(value, first); }, [JSON.stringify(value), first]);
   return (
     <>
       <DeckStatus />
@@ -221,6 +242,11 @@ export function DeckGrid({ onGrid }: { onGrid: (grid: Grid) => void }) {
         <>
           <h3>{t(found ? "streamdeck.detected_grid" : "streamdeck.prepare_offline")}</h3>
           <GridFields value={value} onChange={(next) => setGridDraft({ ...value, ...next })} />
+          <div class="field">
+            <span class="label">{t("streamdeck.first_page")}</span>
+            <Select value={first} label={t("streamdeck.first_page")} onChange={setFirst}
+              options={[...presets.value.map((p) => ({ value: p.id, label: p.name, icon: p.icon })), { value: "", label: t("streamdeck.blank_page"), icon: "plus" }]} />
+          </div>
         </>
       )}
     </>
@@ -228,19 +254,19 @@ export function DeckGrid({ onGrid }: { onGrid: (grid: Grid) => void }) {
 }
 
 export function DeckSetup() {
-  const grid = useRef<Grid | null>(null);
+  const picked = useRef<{ grid: Grid; first: string } | null>(null);
   const create = () => {
-    const value = grid.current;
-    if (!value) return;
-    mutate((d) => (d.streamdeck = { ...value, brightness: 70 }), true);
-    addPage();
+    const now = picked.current;
+    if (!now) return;
+    mutate((d) => (d.streamdeck = { ...now.grid, brightness: 70 }), true);
+    void firstPage(now.first, now.grid);
   };
   return (
     <div class="stage">
       <div class="sd-setup">
         <h2><Icon name="grid" size={20} />{t("streamdeck.title")}</h2>
         <p class="hint">{t("streamdeck.intro")}</p>
-        <DeckGrid onGrid={(value) => (grid.current = value)} />
+        <DeckGrid onGrid={(grid, first) => (picked.current = { grid, first })} />
         <button type="button" class="btn primary" onClick={create}>{t("streamdeck.create_profile")}</button>
         <details class="section">
           <summary>{t("streamdeck.no_hardware")}<Icon name="chevron-down" size={14} /></summary>
@@ -265,6 +291,19 @@ export function DeckPanel() {
           <Track label={t("streamdeck.brightness")} value={grid.brightness} min={0} max={100} step={5} onChange={(v) => setGrid({ brightness: Math.round(v / 5) * 5 })} />
         </div>
       </details>
+      {presets.value.length > 0 && (
+        <details class="section" open>
+          <summary>{t("streamdeck.ready_pages")}<Icon name="chevron-down" size={14} /></summary>
+          <div class="section-body">
+            <span class="hint">{t("streamdeck.ready_pages_help")}</span>
+            <span class="chips">
+              {presets.value.map((p) => (
+                <button type="button" key={p.id} class="chip" onClick={() => void firstPage(p.id, grid)}><Icon name={p.icon} size={14} />{p.name}</button>
+              ))}
+            </span>
+          </div>
+        </details>
+      )}
       <details class="section">
         <summary>{t("streamdeck.no_hardware")}<Icon name="chevron-down" size={14} /></summary>
         <div class="section-body"><Simulator /></div>
@@ -278,21 +317,59 @@ export function DeckLink({ page }: { page: string }) {
   return null;
 }
 
+const KNOB: Record<string, string> = { follow: "chevron-up", control: "sliders", media: "music", pages: "layers", actions: "bolt" };
+
 export function KeyShots({ page, w }: { page: Page; w: Widget }) {
-  const wide = Math.max(1, w.w >> 1), high = Math.max(1, w.h >> 1);
+  const dial = isDial(w), strip = !dial && w.y >= dialTop(page);
+  const wide = Math.max(1, w.w >> 1), high = strip ? 1 : Math.max(1, w.h >> 1);
   const mark = marks.value[w.id];
-  const press = (key: number, down: boolean) => void ask("/sim/key", { key, down });
+  const live = pressing.value;
+  const from = useRef({ x: 0, at: 0 });
+  const [turned, setTurned] = useState(0);
+  const hold = (e: PointerEvent) => { e.stopPropagation(); (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); };
+  const cut = (dx: number, dy: number) => (mark ? { backgroundImage: `url(${shot(`id=${w.id}&v=${mark}`)})`, backgroundSize: `${wide * 100}% ${high * 100}%`,
+    backgroundPosition: `${wide > 1 ? (dx / (wide - 1)) * 100 : 0}% ${high > 1 ? (dy / (high - 1)) * 100 : 0}%` } : undefined);
+  // The strip is 200 pixels per dial: a touch, a long touch or a swipe at the pointer.
+  const along = (e: PointerEvent, cell: number) => {
+    const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    return Math.round(((w.x >> 1) + cell + Math.min(Math.max((e.clientX - box.left) / box.width, 0), 0.99)) * 200);
+  };
+  const touch = (cell: number) => (live ? {
+    onPointerDown: (e: PointerEvent) => { hold(e); from.current = { x: along(e, cell), at: Date.now() }; },
+    onPointerUp: (e: PointerEvent) => {
+      const x = along(e, cell), swiped = Math.abs(x - from.current.x) > 60;
+      void ask("/sim/touch", swiped ? { x: from.current.x, to: x } : { x, long: Date.now() - from.current.at > 500 });
+    },
+  } : {});
+  if (dial) {
+    const cell = w.x >> 1, mode = w.mode ?? "follow";
+    // The dial's own picture shows on the strip above it while no item lies there.
+    const covered = page.widgets.some((o) => !isDial(o) && o.y === w.y - 1 && o.x <= w.x && w.x < o.x + o.w);
+    return (
+      <div class="sd-knob" data-mode={mode}>
+        {mark && !covered && <i class={live ? "press" : ""} style={cut(0, 0)} {...touch(0)} />}
+        <b class={live ? "press" : ""} style={{ "--turn": `${turned * 16}deg` }} title={live ? t("streamdeck.sim_dial") : t(`streamdeck.dial_${mode}`)}
+          onPointerDown={live ? (e) => { hold(e); void ask("/sim/dial", { dial: cell, down: true }); } : undefined}
+          onPointerUp={live ? () => void ask("/sim/dial", { dial: cell, down: false }) : undefined}
+          onWheel={live ? (e) => {
+            const turn = e.deltaY < 0 ? 1 : -1;
+            setTurned((n) => n + turn);
+            void ask("/sim/dial", { dial: cell, turn });
+          } : undefined}>
+          <Icon name={(mode === "control" || mode === "actions") && w.icon ? w.icon : KNOB[mode]} size={18} />
+        </b>
+      </div>
+    );
+  }
   return (
-    <div class={`sd-shots${mark ? "" : " blank"}`} style={{ "--kw": wide, "--kh": high }}>
+    <div class={`sd-shots${mark ? "" : " blank"}${strip ? " strip" : ""}`} style={{ "--kw": wide, "--kh": high }}>
       {Array.from({ length: wide * high }, (_, i) => {
         const dx = i % wide, dy = Math.floor(i / wide);
         const key = ((w.y >> 1) + dy) * page.cols + (w.x >> 1) + dx;
-        return (
-          <i key={i} class={pressing.value ? "press" : ""}
-            style={mark ? { backgroundImage: `url(${shot(`id=${w.id}&v=${mark}`)})`, backgroundSize: `${wide * 100}% ${high * 100}%`,
-              backgroundPosition: `${wide > 1 ? (dx / (wide - 1)) * 100 : 0}% ${high > 1 ? (dy / (high - 1)) * 100 : 0}%` } : undefined}
-            onPointerDown={pressing.value ? (e) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); press(key, true); } : undefined}
-            onPointerUp={pressing.value ? () => press(key, false) : undefined} />
+        return strip ? <i key={i} class={live ? "press" : ""} style={cut(dx, 0)} {...touch(dx)} /> : (
+          <i key={i} class={live ? "press" : ""} style={cut(dx, dy)}
+            onPointerDown={live ? (e) => { hold(e); void ask("/sim/key", { key, down: true }); } : undefined}
+            onPointerUp={live ? () => void ask("/sim/key", { key, down: false }) : undefined} />
         );
       })}
     </div>

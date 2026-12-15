@@ -17,7 +17,7 @@ import { CompanionApps } from "../edit/CompanionApps";
 import { AgentHooks } from "../edit/AgentHooks";
 import { Fields } from "../edit/Fields";
 import { Catalogue, CatalogueState, forYou, pickedLine, useCatalogue, type CatalogueData, type Pack, type Pick } from "../edit/Catalogue";
-import { uid } from "../edit/model";
+import { gridRows, uid } from "../edit/model";
 import { DeckGrid, type Grid } from "../edit/StreamDeck";
 import { ACCENTS, Switch, ThemeField, Toast } from "../edit/ui";
 import { EditorAccent, ScreenAccent } from "../edit/Settings";
@@ -496,7 +496,7 @@ function BrowserPick({ ctx }: { ctx: Ctx }) {
   );
 }
 
-function Hub({ ctx, onReady, onGrid }: { ctx: Ctx; onReady: (save: () => Promise<void>) => void; onGrid: (grid: Grid) => void }) {
+function Hub({ ctx, onReady, onGrid }: { ctx: Ctx; onReady: (save: () => Promise<void>) => void; onGrid: (grid: Grid, first: string) => void }) {
   const s = ctx.view.settings;
   const [ip, setIp] = useState(s.hub_ip);
   const [many, setMany] = useState(s.casts.length > 1);
@@ -811,7 +811,7 @@ export function Setup() {
   const [mac, setMac] = useState<MacPermissions | null>(null);
   const pending = useRef<(() => Promise<void>) | null>(null);
   const applied = useRef("");
-  const keys = useRef<Grid | null>(null);
+  const keys = useRef<{ grid: Grid; first: string } | null>(null);
   const rail = useRef<HTMLOListElement>(null);
   const onReady = (fn: () => Promise<void>) => (pending.current = fn);
 
@@ -868,14 +868,19 @@ export function Setup() {
         applied.current = choice;
       }
       let d = deck.value;
-      const grid = mode === "deck" ? keys.current : null;
+      const grid = mode === "deck" ? keys.current?.grid : null;
       const themed = d && ((picked && d.theme.accent !== picked) || pickedTheme);
       const profile = d && grid && !d.pages.some((p) => p.target);
       if (d && (themed || profile)) {
-        if (grid && profile) d = {
-          ...d, streamdeck: { ...grid, brightness: 70 },
-          pages: [...d.pages, { id: uid(), name: t("editor.page_n", { n: 1 }), icon: "grid", cols: grid.cols, rows: grid.rows, widgets: [], target: "streamdeck" }],
-        };
+        if (grid && profile) {
+          const first = keys.current!.first;
+          const ready = first ? await api<{ page: Deck["pages"][number] }>("POST", "/api/admin/streamdeck/presets", { id: first, grid }).catch(() => null) : null;
+          d = {
+            ...d, streamdeck: { ...grid, brightness: 70 },
+            pages: [...d.pages, ready ? { ...ready.page, id: uid() }
+              : { id: uid(), name: t("editor.page_n", { n: 1 }), icon: "grid", cols: grid.cols, rows: gridRows(grid), widgets: [], target: "streamdeck" }],
+          };
+        }
         if (themed) d = { ...d, theme };
         await api("PUT", "/api/admin/deck", d);
         deck.value = d;
@@ -938,7 +943,7 @@ export function Setup() {
           {step === "linux" && linux && <LinuxStep deps={linux} setDeps={setLinux} />}
           {step === "macos" && mac.macos && <MacStep status={mac} setStatus={setMac} />}
           {step === "pc" && <ThisPc ctx={ctx} onReady={onReady} />}
-          {step === "hub" && <Hub ctx={ctx} onReady={onReady} onGrid={(grid) => (keys.current = grid)} />}
+          {step === "hub" && <Hub ctx={ctx} onReady={onReady} onGrid={(grid, first) => (keys.current = { grid, first })} />}
           {step === "apps" && <AppSelection ctx={ctx} onReady={onReady}
             selections={selections} setSelection={(id, on) => setSelections((choices) => ({ ...choices, [id]: on }))}
             onApply={(selected) => { apps.current = selected; }} />}

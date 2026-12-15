@@ -36,7 +36,7 @@ function deduplicate(categories: Category[]): Category[] {
   const seen = new Map<string, Item>();
   const kept = categories.map((c) => ({ ...c, items: c.items.filter((item) => {
     const { label, icon, ...config } = { ...defaults.get(item.base.type), ...item.base };
-    for (const gesture of ["actions", "holdActions", "doubleActions"]) {
+    for (const gesture of ["actions", "holdActions", "doubleActions", "leftActions", "rightActions"]) {
       if (!Array.isArray(config[gesture])) continue;
       config[gesture] = config[gesture].map((a) => ({
         ...Object.fromEntries((actionMeta.value.get(a.do)?.fields ?? [])

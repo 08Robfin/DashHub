@@ -475,7 +475,10 @@ class Host:
             self.kick()
         return out
 
-    async def press(self, widget, gesture="tap"):
+    async def press(self, widget, gesture="tap", only=0):
+        if only:
+            # A Custom HTML page asks for one action of its own list by its number, never for anything outside it.
+            return await self.run((widget.get("actions") or [])[only - 1:only] if widget.get("type") == "html" else [])
         if gesture == "tap" and widget.get("cycle"):
             self.advance(widget)
         chosen = widget.get({"hold": "holdActions", "double": "doubleActions"}.get(gesture, "actions"))

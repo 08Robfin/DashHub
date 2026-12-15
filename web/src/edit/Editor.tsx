@@ -17,8 +17,8 @@ import { missingFields, WidgetSetup } from "./WidgetSetup";
 import { Profiles } from "./Profiles";
 import { Settings } from "./Settings";
 import {
-  addPage, carried, copied, copyWidget, currentPage, dialog, duplicatePage, duplicateWidget, findWidget, fits, keySized, menu, moveWidget, mutate, onSurface, pasteWidget, patchWidget,
-  panels, redo, removePage, removeWidget, saveNow, saving, selected, shiftPage, showPanel, spotUnder, stepOf, steps, surface, undo,
+  addPage, carried, copied, copyWidget, currentPage, dialog, dialTop, duplicatePage, duplicateWidget, findWidget, fits, isDial, keySized, menu, moveWidget, mutate, onSurface, pasteWidget, patchWidget,
+  panels, redo, removePage, removeWidget, saveNow, saving, seat, selected, shiftPage, showPanel, spotUnder, stepOf, steps, surface, undo,
 } from "./model";
 import { DeckLink, DeckPanel, DeckSetup, DeckStatus, KeyShots, levelOf, noteOf, openScreens, openStreamDeck } from "./StreamDeck";
 import { AccessAsks } from "./Access";
@@ -117,7 +117,8 @@ function Stage({ page }: { page: Page }) {
     const stepX = (r.width + gap * scale) / (page.cols * 2), stepY = (r.height + gap * scale) / (page.rows * 2);
     const x = Math.max(0, Math.min(snap((px - r.left) / stepX - w / 2), page.cols * 2 - w));
     const y = Math.max(0, Math.min(snap((py - r.top) / stepY - h / 2), page.rows * 2 - h));
-    return { x, y, w, h, ok: fits(page, { x, y, w, h }) };
+    const box = seat(page, { x, y, w, h });
+    return { ...box, ok: fits(page, box) };
   };
   spotUnder.find = spotAt;
   useEffect(() => () => void (spotUnder.find = null), []);
@@ -130,6 +131,7 @@ function Stage({ page }: { page: Page }) {
     e.preventDefault();
     selected.value = w.id;
     showPanel("right", true);
+    if (isDial(w)) return;
     const rect = grid.current!.getBoundingClientRect();
     const stepX = (rect.width + gap * scale) / (page.cols * 2), stepY = (rect.height + gap * scale) / (page.rows * 2);
     const from = { x: e.clientX, y: e.clientY };
@@ -140,7 +142,9 @@ function Stage({ page }: { page: Page }) {
       if (edge) {
         const left = l ? Math.min(dx, w.w - step) : 0, top = u ? Math.min(dy, w.h - step) : 0;
         box = { x: w.x + left, y: w.y + top, w: Math.max(step, w.w - left + (r ? dx : 0)), h: Math.max(step, w.h - top + (b ? dy : 0)) };
-      }
+        // On the touch strip an item only grows sideways.
+        if (w.y >= dialTop(page)) box = { ...box, y: w.y, h: w.h };
+      } else box = seat(page, box);
       live.current = { id: w.id, ...box, ok: fits(page, box, w.id) };
       setGhost(live.current);
     };
@@ -168,9 +172,11 @@ function Stage({ page }: { page: Page }) {
       {page.widgets.map((w) => {
         const g = ghost?.id === w.id ? ghost : null;
         const Component = widgetFor(w.type);
+        const dial = isDial(w);
         return (
-          <div key={w.id} role="button" tabIndex={0} aria-label={t("editor.name_w_by_h", { name: w.label || w.type, w: units(w.w), h: units(w.h) })}
-            class={`tile ed-tile${keys ? " sd-tile" : ""}${selected.value === w.id ? " sel" : ""}${g && !g.ok ? " bad" : ""}${g ? " moving" : ""}${isShown(w) ? "" : " cond-off"}`}
+          <div key={w.id} role="button" tabIndex={0}
+            aria-label={dial ? t("streamdeck.dial_n", { n: w.x / 2 + 1 }) : t("editor.name_w_by_h", { name: w.label || w.type, w: units(w.w), h: units(w.h) })}
+            class={`tile ed-tile${keys ? " sd-tile" : ""}${dial ? " sd-dial" : w.y >= dialTop(page) ? " sd-strip" : ""}${selected.value === w.id ? " sel" : ""}${g && !g.ok ? " bad" : ""}${g ? " moving" : ""}${isShown(w) ? "" : " cond-off"}`}
             style={{ ...place({ ...w, ...(g ?? {}) }), ...(keys ? {} : tileStyle(w)) }}
             onPointerDown={(e) => begin(e, w)}
             onContextMenu={(e) => {
@@ -178,14 +184,14 @@ function Stage({ page }: { page: Page }) {
               e.stopPropagation();
               selected.value = w.id;
               showPanel("right", true);
-              menu.value = { x: e.clientX, y: e.clientY, id: w.id };
+              if (!dial) menu.value = { x: e.clientX, y: e.clientY, id: w.id };
             }}
             onFocus={() => { selected.value = w.id; showPanel("right", true); }}>
             <div class="ed-inner">
               {keys ? <KeyShots page={page} w={{ ...w, ...(g ?? {}) }} />
                 : Component ? <Component w={w} /> : <div class="missing"><Icon name="alert" size={22} /><span>{t("editor.extension_turned_off")}</span></div>}
             </div>
-            {Object.keys(EDGES).map((edge) => <span key={edge} class={`ed-edge ed-${edge}`} onPointerDown={(e) => begin(e, w, edge)} />)}
+            {!dial && Object.keys(EDGES).map((edge) => <span key={edge} class={`ed-edge ed-${edge}`} onPointerDown={(e) => begin(e, w, edge)} />)}
             {g && <span class="ed-size">{units(g.w)} × {units(g.h)}</span>}
           </div>
         );
@@ -195,7 +201,7 @@ function Stage({ page }: { page: Page }) {
           <Icon name={c.icon} size={24} />
         </div>
       )}
-      {!page.widgets.length && !c && <p class="ed-blank">{t("editor.this_page_is_empty_pick_an")}</p>}
+      {!page.widgets.some((w) => !isDial(w)) && !c && <p class="ed-blank">{t("editor.this_page_is_empty_pick_an")}</p>}
     </div>
   );
   return (
@@ -206,7 +212,10 @@ function Stage({ page }: { page: Page }) {
         {keys ? (
           <div class="sd" style={{ width: `${frame.w}px`, height: `${frame.h}px`, transform: `scale(${scale})`, "--k": scale }}>
             <div class="sd-keys" style={{ "--cols": page.cols, "--rows": page.rows }} aria-hidden="true">
-              {Array.from({ length: page.cols * page.rows }, (_, i) => <i key={i} />)}
+              {Array.from({ length: page.cols * page.rows }, (_, i) => {
+                const dial = i - (dialTop(page) / 2) * page.cols;
+                return <i key={i} class={dial < 0 ? "" : dial < (deck.value!.streamdeck?.dials ?? 0) ? "sd-under" : "sd-off"} />;
+              })}
             </div>
             {tiles}
           </div>
@@ -224,15 +233,15 @@ function Stage({ page }: { page: Page }) {
           </div>
         )}
       </div>
-      <p class="stage-note">{t(keys ? "streamdeck.stage_note" : "editor.drag_an_item_to_move_it")}</p>
+      <p class="stage-note">{t(keys ? "streamdeck.stage_note" : "editor.drag_an_item_to_move_it")}{dialTop(page) < Infinity && ` ${t("streamdeck.stage_note_dials")}`}</p>
     </div>
   );
 }
 
 
 const APPEARANCE = new Set(["icon", "iconOn", "iconSize", "showLabel", "bg", "bgOn", "size", "align", "direction", "showValue", "compact", "seek", "hours", "design", "textSize"]);
-const BEHAVIOUR = new Set(["actions", "holdActions", "holdTime", "doubleActions", "rules", "cycle", "expand"]);
-const BUTTON_LOGIC = new Set(["actions", "holdActions", "doubleActions", "rules", "cycle"]);
+const BEHAVIOUR = new Set(["actions", "holdActions", "holdTime", "doubleActions", "leftActions", "rightActions", "rules", "cycle", "expand"]);
+const BUTTON_LOGIC = new Set(["actions", "holdActions", "doubleActions", "leftActions", "rightActions", "rules", "cycle"]);
 
 function Section({ title, children, closed }: { title: string; children: any; closed?: boolean }) {
   return (
@@ -251,6 +260,26 @@ function Stepper({ label, value, min, max, text, step = 1, onChange }: { label: 
       <output>{text ?? units(value)}</output>
       <button type="button" class="mini" aria-label={t("editor.increase_label", { label })} disabled={value + step > max} onClick={() => onChange(value + step)}><Icon name="plus" size={14} /></button>
     </div>
+  );
+}
+
+function DialPanel({ w }: { w: Widget }) {
+  const meta = allWidgets().find((m) => m.type === "dial")!;
+  const mode = w.mode ?? "follow";
+  const patch = (p: Partial<Widget>) => patchWidget(w.id, p);
+  return (
+    <>
+      <header class="insp-head">
+        <span class="lib-icon"><Icon name={meta.icon} size={20} /></span>
+        <span class="lib-text"><span>{t("streamdeck.dial_n", { n: w.x / 2 + 1 })}</span><span class="lib-hint">{t("streamdeck.title")}</span></span>
+        {mode !== "follow" && <button type="button" class="mini danger" title={t("streamdeck.dial_reset")} aria-label={t("streamdeck.dial_reset")} onClick={() => removeWidget(w.id)}><Icon name="refresh" size={16} /></button>}
+      </header>
+      <Section title={t("streamdeck.dial_this_page")}>
+        <Fields fields={meta.fields} values={w} onChange={patch} />
+        <span class="hint">{t(`streamdeck.dial_hint_${mode}`)}</span>
+      </Section>
+      {mode === "actions" && <Section title={t("editor.behavior")}><Gestures w={w} onChange={patch} /></Section>}
+    </>
   );
 }
 
@@ -282,6 +311,7 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
         <button type="button" class="mini danger" title={t("editor.delete_del")} aria-label={t("editor.delete")} onClick={() => removeWidget(w.id)}><Icon name="trash" size={16} /></button>
       </header>
       {page.target && levelOf(w.type) !== "full" && <p class="hint sd-note"><Icon name="info" size={16} /><span>{noteOf(w.type)}</span></p>}
+      {w.y >= dialTop(page) && <p class="hint sd-note"><Icon name="info" size={16} /><span>{t("streamdeck.note_dial")}</span></p>}
       {needsSetup && owner && (
         <Section title={t("editor.widget_setup_required")}>
           <button type="button" class="btn" onClick={() => setSetup(true)}>{t("setup.configure_apps")}</button>
@@ -515,7 +545,7 @@ export function Editor() {
       if (step) {
         e.preventDefault();
         const box = { x: w.x + step[0] * stepOf(page), y: w.y + step[1] * stepOf(page), w: w.w, h: w.h };
-        if (fits(page, box, w.id)) patchWidget(w.id, { x: box.x, y: box.y });
+        if (!isDial(w) && fits(page, box, w.id)) patchWidget(w.id, { x: box.x, y: box.y });
       } else if (e.key === "Delete") removeWidget(w.id);
       else if (e.key === "Escape") selected.value = null;
       else if (combo && key === "d") {
@@ -677,7 +707,7 @@ export function Editor() {
       {setup ? <DeckSetup /> : <Stage page={page} />}
 
       <aside class="ed-right" aria-label={t("editor.selection_settings")}>
-        {setup ? <p class="empty">{t("streamdeck.setup_first")}</p> : widget ? <WidgetPanel key={widget.id} page={page} w={widget} /> : <PagePanel page={page} />}
+        {setup ? <p class="empty">{t("streamdeck.setup_first")}</p> : isDial(widget) ? <DialPanel key={widget!.id} w={widget!} /> : widget ? <WidgetPanel key={widget.id} page={page} w={widget} /> : <PagePanel page={page} />}
       </aside>
       {right && <PanelResize side="right" onResize={resizePanel} />}
 

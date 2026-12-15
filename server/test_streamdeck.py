@@ -1,5 +1,6 @@
 """The Stream Deck driver against the simulated MK.2: the same HID reports as the real one, no hardware needed."""
 import asyncio
+import copy
 import io
 import os
 import sys
@@ -12,7 +13,7 @@ sys.path.insert(0, str(HERE))
 
 from PIL import Image  # noqa: E402
 
-from dashhub import deck, i18n, keyart, starters, streamdeck  # noqa: E402
+from dashhub import catalogue, deck, i18n, keyart, starters, streamdeck  # noqa: E402
 from dashhub.host import Host  # noqa: E402
 
 assert len(keyart.icons()) > 150 and all(keyart.outline(d) for d in keyart.icons().values()), "every icon has a shape to fill"
@@ -35,7 +36,7 @@ PAGE = {"id": "sd", "name": "Deck", "target": "streamdeck", "cols": 9, "rows": 9
     {"id": "dc", "type": "discord.controls", "x": 6, "y": 0, "w": 2, "h": 2},
 ]}
 cfg = deck.clean({"pages": [{"id": "home", "widgets": []}, PAGE, {"id": "sd2", "target": "streamdeck", "widgets": []}], "streamdeck": {"model": "mk2", "cols": 5, "rows": 3}})
-assert cfg["streamdeck"] == {"model": "mk2", "cols": 5, "rows": 3, "brightness": 70}
+assert cfg["streamdeck"] == {"model": "mk2", "cols": 5, "rows": 3, "dials": 0, "brightness": 70}
 assert [(p["cols"], p["rows"]) for p in cfg["pages"]] == [(8, 5), (5, 3), (5, 3)], "Stream Deck pages take the device's grid"
 assert "target" not in deck.clean({"pages": [{"id": "a", "target": "tv", "widgets": []}]})["pages"][0]
 try:
@@ -44,6 +45,20 @@ try:
 except ValueError:
     pass
 assert {m["id"]: (m["cols"], m["rows"], m["px"]) for m in streamdeck.models()}["mk2"] == (5, 3, 72)
+assert {m["id"]: m["dials"] for m in streamdeck.models()} == {"mk2": 0, "mini": 0, "xl": 0, "plus": 4, "plusxl": 6, "neo": 0}
+PLUS = deck.clean({"pages": [{"id": "home", "widgets": []}, {"id": "p", "name": "Plus", "target": "streamdeck", "widgets": [
+    {"id": "k", "type": "button", "x": 0, "y": 0, "w": 2, "h": 2, "label": "Mic", "actions": [{"do": "test.toggle"}]},
+    {"id": "dv", "type": "slider", "x": 0, "y": 4, "w": 2, "h": 1, "control": "test.level", "direction": "h"},
+    {"id": "db", "type": "button", "x": 2, "y": 4, "w": 2, "h": 1, "label": "Zoom", "actions": [{"do": "test.toggle"}],
+     "leftActions": [{"do": "test.left"}], "rightActions": [{"do": "test.right"}]},
+    {"id": "d2", "type": "dial", "x": 4, "mode": "control", "control": "test.level", "label": "Level"},
+    {"id": "d3", "type": "dial", "x": 6, "mode": "actions", "label": "Own", "icon": "star", "actions": [{"do": "test.toggle"}], "leftActions": [{"do": "test.left"}]},
+]}, {"id": "p2", "target": "streamdeck", "widgets": [{"id": "pg", "type": "dial", "x": 0, "mode": "pages"}, {"id": "md", "type": "dial", "x": 2, "mode": "media"}]}],
+    "streamdeck": {"model": "plus", "cols": 4, "rows": 2, "dials": 4}})
+assert [p["rows"] for p in PLUS["pages"]] == [5, 3, 3], "with dials, a Stream Deck page has one more row: the touch strip and its dials"
+knobs = [w for w in PLUS["pages"][1]["widgets"] if w["type"] == "dial"]
+assert [(w["x"], w["y"], w["w"], w["h"], w["mode"]) for w in knobs] == [(0, 5, 2, 1, "follow"), (2, 5, 2, 1, "follow"), (4, 5, 2, 1, "control"), (6, 5, 2, 1, "actions")]
+assert not [w for w in deck.clean({**copy.deepcopy(PLUS), "streamdeck": {"model": "mk2", "cols": 5, "rows": 3}})["pages"][2]["widgets"] if w["type"] == "dial"], "no dial, no dial item"
 
 
 # Key drawings: text is laid out key by key, and the parts of a slider follow its direction.
@@ -102,7 +117,7 @@ async def main():
     # Detection: the model, its grid, and DashHub driving it.
     await settle(lambda: decks.status()["state"] == "on" and len(sim.images) == 15)
     status = host.state["streamdeck"]
-    assert status["device"] == {"name": "Stream Deck MK.2", "cols": 5, "rows": 3, "px": 72, "visual": True, "simulated": True, "model": "mk2",
+    assert status["device"] == {"name": "Stream Deck MK.2", "cols": 5, "rows": 3, "dials": 0, "px": 72, "visual": True, "simulated": True, "model": "mk2",
                                 "serial": "SIMULATED", "firmware": "0.00.000"}, status
     assert status["access"] == "ok" and not status["elgato"] and status["page"] == "sd" and sim.brightness == 70
     assert decks.wake in host.clients, "a driven Stream Deck counts as a screen, so the extensions keep polling"
@@ -227,6 +242,71 @@ async def main():
     assert decks.marks("sd")["cpu"] != marks["cpu"] and decks.marks("sd")["mic"] == marks["mic"]
     assert Image.open(io.BytesIO(decks.preview(PAGE["widgets"][1]))).size == (144, 72)
     assert Image.open(io.BytesIO(decks.preview({"type": "calendar.agenda", "w": 8, "h": 4}))).size == (288, 144)
+
+    # A Stream Deck +: the widgets of the last row go to the touch strip, and its dials and touches reach them.
+    host.actions["test.left"] = ({"label": "Left", "fields": []}, lambda: ran.append("left"))
+    host.actions["test.right"] = ({"label": "Right", "fields": []}, lambda: ran.append("right"))
+    sim.shape("plus")
+    sim.images.clear()
+    host.deck = PLUS
+    host.set_state("test", {**host.state["test"], "level": 0.5})
+    await settle(lambda: decks.status()["state"] == "on" and decks.status()["device"]["dials"] == 4 and len(sim.images) == 8 and sim.strip)
+    assert decks.status()["device"]["name"] == "Stream Deck +"
+    strip = Image.open(io.BytesIO(sim.strip)).convert("L")
+    assert strip.size == (800, 100)
+    assert all(strip.crop((x, 0, x + 200, 100)).getextrema()[1] > 150 for x in (0, 200, 400, 600)), "two items and two dials with a job of their own fill the strip"
+    del ran[:]
+    # A dial follows the item above it: a slider takes its level, a button runs its Left and Right actions.
+    sim.turn(0, 3)
+    await settle(lambda: abs(host.state["test"]["level"] - 0.56) < 0.001)
+    sim.turn(0, -1)
+    await settle(lambda: abs(host.state["test"]["level"] - 0.54) < 0.001)
+    sim.touch(150)
+    await settle(lambda: abs(host.state["test"]["level"] - 0.59) < 0.001)
+    sim.touch(30)
+    await settle(lambda: abs(host.state["test"]["level"] - 0.54) < 0.001)
+    sim.turn(1, 2)
+    sim.turn(1, -1)
+    await settle(lambda: ran == ["right", "right", "left"])
+    sim.push(1, True)
+    sim.push(1, False)
+    await settle(lambda: ran[3:] == ["toggle"])
+    sim.touch(250)
+    await settle(lambda: ran[3:] == ["toggle", "toggle"])
+    # A dial with a job of its own: a level, then its own actions, drawn on the strip and touched there.
+    sim.turn(2, -2)
+    await settle(lambda: abs(host.state["test"]["level"] - 0.50) < 0.001)
+    sim.touch(550)
+    await settle(lambda: abs(host.state["test"]["level"] - 0.55) < 0.001)
+    del ran[:]
+    sim.turn(3, -1)
+    sim.turn(3, 1)
+    sim.push(3, True)
+    sim.push(3, False)
+    sim.touch(700)
+    await settle(lambda: ran == ["left", "toggle", "toggle"])
+    assert Image.open(io.BytesIO(decks.preview(PLUS["pages"][1]["widgets"][1]))).size == (200, 100)
+    assert Image.open(io.BytesIO(decks.preview(knobs[2]))).size == (200, 100) and decks.preview(knobs[0]) is None
+    assert decks.marks("p")["d2"] and not decks.marks("p")[knobs[0]["id"]]
+    sim.touch(600, to=100)
+    await settle(lambda: decks.status()["page"] == "p2")
+    # A media dial skips one track per turn however fast it spins, and plays or pauses when pushed.
+    for name in ("next", "prev", "toggle"):
+        host.actions[f"media.{name}"] = ({"label": name, "fields": []}, lambda name=name: ran.append(name))
+    del ran[:]
+    sim.turn(1, 2)
+    sim.turn(1, 1)
+    sim.push(1, True)
+    sim.push(1, False)
+    sim.touch(300)
+    await settle(lambda: ran == ["next", "toggle", "toggle"])
+    sim.turn(0, 1)
+    await settle(lambda: decks.status()["page"] == "p")
+    page = catalogue.deck_page("pc", catalogue.Context(host), 4, 2, 4)
+    assert [w.get("mode") for w in page["widgets"] if w["type"] == "dial"] == ["control", "media", "control", "pages"] and page["rows"] == 3
+    assert not any(w["type"] == "slider" for w in page["widgets"]), "with dials the volume is a dial, not keys"
+    flat = catalogue.deck_page("pc", catalogue.Context(host), 3, 2)
+    assert [w["type"] for w in flat["widgets"]][:1] == ["slider"] and all(w["x"] + w["w"] <= 6 and w["y"] + w["h"] <= 4 for w in flat["widgets"])
 
     await decks.stop()
     assert decks.device is None

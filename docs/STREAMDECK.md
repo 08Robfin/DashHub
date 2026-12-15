@@ -2,13 +2,13 @@
 
 DashHub can put its buttons and widgets on the keys of an Elgato Stream Deck. It talks to the device over USB, the same way the Elgato app does, so only one of the two can use the keys at a time.
 
-This is a first version. It was built and tested against a simulated Stream Deck MK.2, because no real device was available. The table at the end lists what still needs a real one.
+This is a first version. It was built and tested against a simulated Stream Deck MK.2 and a simulated Stream Deck +, because no real device was available. The table at the end lists what still needs a real one.
 
 ## Set it up
 
 1. Open the editor and pick Stream Deck in the switch at the top (next to Screens).
 2. Plug the Stream Deck in. DashHub shows the model it found and its grid. Without a device, pick the model in the list, or choose "Another model" and set the columns and rows yourself.
-3. Press "Create the profile". The keys appear as a grid, one square per key.
+3. Choose the first page: a ready-made one (PC controls is the default) or a blank page. Then press "Create the profile". The keys appear as a grid, one square per key.
 4. Add buttons and widgets from the library. Drag an item to move it, and drag an edge to spread it over more keys.
 
 On a first install, the setup assistant offers Stream Deck next to the screens. Pick it there and DashHub creates the profile when you finish, then opens the editor on its keys.
@@ -16,6 +16,8 @@ On a first install, the setup assistant offers Stream Deck next to the screens. 
 Stream Deck pages live in the same deck as your screen pages. They use the same actions, sequences and states, and they are saved, exported and imported with the rest. Screens never show them.
 
 A profile can have several pages. The action that changes page, placed on a key, moves the Stream Deck between them (next, previous, or a page you pick).
+
+The page panel also lists ready-made pages: PC controls, Music, This PC and Focus, plus Discord voice and Live with OBS when those extensions are set up. A click adds the page, laid out for your grid. With dials it also gives them a job (volume, music, brightness, pages). Everything on it can be changed afterwards.
 
 The brightness slider in the page panel sets the key brightness. DashHub applies it when it takes the device, and again each time you move it.
 
@@ -55,6 +57,26 @@ Things that work differently from a screen:
 - World clock cities use the time zone's own name (Kolkata, Toronto), and dates are written in numbers (15/12).
 - The Lyrics widget and the players of other extensions (Spotify, Google Home, Home Assistant) only show their name for now.
 
+## Dials and the touch strip
+
+On a Stream Deck +, the editor shows the touch strip under the keys and the four dials under the strip, where they are on the device.
+
+Each dial is set per page. Click a dial and choose what it does on that page:
+
+| Job | Turning | Pushing | On the strip above it |
+| --- | --- | --- | --- |
+| Follows the item above it | Acts on the item placed above it: sets a slider, skips tracks on a player, runs the Left and Right actions of a button | Mutes a slider, plays or pauses a player, presses a button | The item itself |
+| Sets a level | Changes the level by 2 % per click (PC volume, screen brightness, or any other level) | Mutes, when the level has a mute | The icon, the name, the value and a bar |
+| Controls the music | Next or previous track, one track per turn | Play or pause | The cover and the title |
+| Turns the pages | Next or previous page | Nothing | The name of the page |
+| Runs your own actions | An action list for each click to the left, another for the right | Tap, long press and double tap, each with its own list | The icon and the text you set |
+
+Drag an item from the library onto the strip to show it there. It takes one dial's width, and you can drag its edge to spread it above several dials. An item on the strip hides the picture of the dials under it. A dial that still follows the item above it then acts on that item.
+
+Touching the strip presses what is shown there. On a slider, the left half lowers and the right half raises. A long touch counts as a long press. A swipe along the strip changes page, to the left for the next one.
+
+On a Stream Deck Neo, the two touch keys turn the pages and the small screen shows the page name and the time.
+
 ## DashHub and the Elgato app
 
 The Elgato app and DashHub both draw on the keys and read the presses, so they cannot share a Stream Deck. DashHub checks two separate things and shows both above the keys:
@@ -75,7 +97,7 @@ Unplugging and plugging back needs nothing from you. DashHub lets go of the devi
 
 ## What DashHub does to the device
 
-DashHub sends key pictures and the brightness level, and reads key presses. That is all. It does not change the boot logo, the firmware or anything stored on the device. When DashHub lets go of the device (you remove the profile, or DashHub quits), it asks the device to show its own logo again. When the Elgato app starts while DashHub is driving, DashHub stops at once and leaves the keys as they are, so it does not draw over what the Elgato app is about to show.
+DashHub sends pictures (keys, touch strip, the Neo's small screen) and the brightness level, and reads key presses, dial turns and touches. That is all. It does not change the boot logo, the firmware or anything stored on the device. When DashHub lets go of the device (you remove the profile, or DashHub quits), it asks the device to show its own logo again. When the Elgato app starts while DashHub is driving, DashHub stops at once and leaves the keys as they are, so it does not draw over what the Elgato app is about to show.
 
 A Stream Deck with no Stream Deck page in DashHub is never opened for writing.
 
@@ -83,7 +105,9 @@ Elgato documents the USB protocol and states that using it is at the user's own 
 
 ## Supported models
 
-The MK.2 (15 keys) is the target of this first version. The library DashHub uses also knows the Mini, the XL, the Plus and the Neo, and DashHub lists them, but nothing was checked on them. On the Plus and the Neo, only the keys are used. Dials, the touch strip and the Neo's small screen are ignored.
+The MK.2 (15 keys) is the target of this first version. The Stream Deck + (8 keys, 4 dials, touch strip) is driven in full. The library DashHub uses also knows the Mini, the XL, the Neo and the + XL (36 keys, 6 dials), and DashHub lists them. None of these was checked on a real device.
+
+On the + XL, the strip and the six dials take the first six columns of the editor, which does not match where they sit on the device. The Stream Deck Studio is not supported: its keys are not square and its dials have no strip. The Pedal has nothing to draw on and was not looked at.
 
 DashHub drives one Stream Deck at a time, the first one it finds.
 
@@ -91,12 +115,12 @@ On Linux, the `.deb` and `.rpm` packages install a udev rule that gives the logg
 
 ## Test without a Stream Deck
 
-In the Stream Deck mode, open "Test without a Stream Deck" and switch on "Simulate a Stream Deck MK.2". The pretend device goes through the same USB messages as a real one, so detection, key pictures and presses use the real code. Its switches let you:
+In the Stream Deck mode, open "Test without a Stream Deck" and switch on "Simulate a Stream Deck". Under "Simulated model", pick the MK.2 or the Stream Deck +. The pretend device goes through the same USB messages as a real one, so detection, pictures, presses, dials and touches use the real code. Its switches let you:
 
 - unplug it and plug it back
 - pretend the Elgato app is running
 - pretend another program holds the device
-- press keys with a click ("A click presses the key")
+- use the device from the editor ("A click presses the key, touches the strip or pushes the dial"). Scroll over a dial to turn it
 
 While the simulation is on, a real Stream Deck is ignored. Switch it off before testing a real one.
 
@@ -109,6 +133,7 @@ What it would bring:
 - DashHub actions on keys without quitting the Elgato app. The Elgato profiles, folders and other plugins keep working beside them. This is the only way to use both at once.
 - Reliable detection. The plugin is told when a device connects or disconnects, with its name, its type and its grid size. DashHub could stop guessing whether the Elgato app is the one holding the device.
 - Live state on a key. A plugin can set a key's picture and title when DashHub's state changes, and it receives key down and key up.
+- Dials. An action can be placed on a dial of a Stream Deck +. The plugin then receives its turns, its pushes and the touches on its part of the strip, and draws that part with a layout (a title, an icon, a value and a bar).
 
 Where it stops:
 
@@ -119,11 +144,13 @@ Where it stops:
 - Windows and macOS only, with Stream Deck 7.1 or later. There is no Elgato app on Linux.
 - One more thing to install and keep up to date, written in Node.js.
 
-Recommendation: keep direct USB as the way to drive the keys, because it gives DashHub's editor and widgets across keys. A small plugin is worth building later for people who want to keep the Elgato app: one "DashHub button" action that mirrors a DashHub button, with its live picture. It would be an option beside USB.
+Recommendation: keep direct USB as the way to drive the device, because it gives DashHub's editor, widgets across keys, and dials set per page. Direct USB already covers the dials and the strip, so a plugin is not needed for them.
+
+A bridge plugin is still worth building later for people who want to keep the Elgato app. It would be small: the plugin connects to DashHub on the same PC and offers two actions, a "DashHub button" for a key and a "DashHub dial" for a dial. Each one mirrors a DashHub button or dial job, with its live picture, and sends presses and turns back to DashHub. The layout would then be made in the Elgato app, and DashHub would leave the USB device alone, as it already does while the Elgato app runs. It would be an option beside USB. It is not built.
 
 ## What was tested
 
-Everything below ran against the simulated MK.2, in automated tests (`server/test_streamdeck.py`) and by hand in the editor. No real Stream Deck was plugged in at any point.
+Everything below ran against the simulated MK.2 and the simulated Stream Deck +, in automated tests (`server/test_streamdeck.py`) and by hand in the editor. No real Stream Deck was plugged in at any point.
 
 | Area | With the simulated device | Still to check on a real Stream Deck |
 | --- | --- | --- |
@@ -132,9 +159,13 @@ Everything below ran against the simulated MK.2, in automated tests (`server/tes
 | First-run assistant | Picking Stream Deck shows the detection and the conflict choices, creates the profile and opens the editor on the keys | The same with a real device |
 | Button with live state | A press runs the action, the key changes with the state. Long press and page change work | Press feel and timing, long press and double tap on real keys |
 | Gauge across keys | The value is on the first key, the bar on the next follows it | That the two keys line up visually across the gap |
-| Timer, slider, player, Discord | Presses reach the right command. Timer start, pause and reset checked end to end | The same on real keys. Discord and the player were not pressed on the build machine |
+| Timer, slider, player, Discord | Presses reach the right command. Timer start, pause and reset checked end to end | The same on real keys. Discord, the player and the volume were only driven with stand-ins in the automated test, never on the build machine itself |
+| Dials (Stream Deck +) | Each job was turned and pushed in the automated test: follow, level, music, pages, own actions. In the editor, a dial was set, reset and turned from the simulator | Turn direction, how fast a level moves per click, and the push on real dials |
+| Touch strip (Stream Deck +) | An 800 × 100 picture is sent. Touches on each half, a long touch and a swipe reach the right item | Orientation and colours of the strip, where touches land, and whether a swipe is reported the same way |
+| Ready-made pages | Laid out without overlap on 5 × 3, 3 × 2, 8 × 4 and 4 × 2 with dials. Added from the editor on the simulated + | How they look on real keys |
+| Neo touch keys and screen, + XL | Not tested, written from the library's description of these models | Everything |
 | Elgato conflict | With the app flagged as running, DashHub writes nothing. Keep and retry both work | That the real Elgato app is detected by its process name, and what Windows answers when both want the device |
 | Unplug and plug back | DashHub lets go, then repaints all keys | The same with a real cable, and after the PC sleeps |
 | Other models, Linux, macOS | Not tested | Everything |
 
-Known limits of this version: one Stream Deck at a time, keys only (no dials or touch strip), and the Stream Deck texts of the editor exist in English, French and Norwegian only (other languages show them in English).
+Known limits of this version: one Stream Deck at a time, no Stream Deck Studio, a timer on the strip does not react to its dial being turned, and the Stream Deck texts of the editor exist in English, French and Norwegian only (other languages show them in English).

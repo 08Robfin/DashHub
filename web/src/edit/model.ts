@@ -15,6 +15,28 @@ export const surface = signal<"screens" | "streamdeck">(new URLSearchParams(loca
 export const onSurface = (p: Page) => (surface.value === "streamdeck") === (p.target === "streamdeck");
 // A Stream Deck key is one whole button (two grid units), so its widgets move and grow by whole keys.
 export const stepOf = (page?: Page | null) => (page?.target ? 2 : 1);
+// With dials, a Stream Deck page has one more row: its top half is the touch strip, its bottom half holds one item per dial.
+export const gridRows = (grid: { rows: number; dials?: number }) => grid.rows + (grid.dials ? 1 : 0);
+export const dialTop = (page?: Page | null) => (page?.target && deck.value?.streamdeck?.dials ? deck.value.streamdeck.rows * 2 : Infinity);
+export const isDial = (w?: { type: string } | null) => w?.type === "dial";
+type Box = { x: number; y: number; w: number; h: number };
+// A box that reaches under the keys lies on the touch strip (half a row, above the dials), and one brought back up is a whole key again.
+export function seat(page: Page, box: Box): Box {
+  const top = dialTop(page), wide = (deck.value?.streamdeck?.dials ?? 0) * 2;
+  if (box.y + box.h <= top) return page.target && box.h % 2 ? { ...box, h: box.h + 1 } : box;
+  const w = Math.min(box.w, wide);
+  return { x: Math.min(box.x, wide - w), y: top, w, h: 1 };
+}
+// Every Stream Deck page keeps one item per dial, as the server does when it saves.
+function seatDials(d: Deck) {
+  const grid = d.streamdeck;
+  for (const p of d.pages) {
+    if (!p.target || !grid) continue;
+    const own = p.widgets.filter(isDial);
+    p.widgets = p.widgets.filter((w) => !isDial(w));
+    for (let x = 0; x < (grid.dials ?? 0) * 2; x += 2) p.widgets.push({ id: uid(), mode: "follow", ...own.find((w) => w.x === x), type: "dial", x, y: grid.rows * 2 + 1, w: 2, h: 1 } as Widget);
+  }
+}
 export function keySized(page: Page, box: { w: number; h: number }) {
   if (!page.target) return box;
   const whole = (n: number, most: number) => Math.min(Math.max(2, Math.ceil(n / 2) * 2), most * 2);
@@ -79,6 +101,7 @@ export function mutate(change: (draft: Deck) => void, apart = false) {
   future.length = 0;
   const draft = structuredClone(deck.value);
   change(draft);
+  seatDials(draft);
   if (moving.item) Object.assign(draft, without(draft, moving.item));
   known = deck.value = draft;
   count();
@@ -119,13 +142,17 @@ export function overlaps(page: Page, box: { x: number; y: number; w: number; h: 
   );
 }
 
-export function fits(page: Page, box: { x: number; y: number; w: number; h: number }, ignore?: string) {
-  return box.x >= 0 && box.y >= 0 && box.w >= 1 && box.h >= 1 && box.x + box.w <= page.cols * 2 && box.y + box.h <= page.rows * 2 && !overlaps(page, box, ignore);
+export function fits(page: Page, box: Box, ignore?: string) {
+  const top = dialTop(page);
+  // An item sits on the keys or lies on the touch strip above the dials, never across both.
+  const placed = box.y >= top ? box.y === top && box.h === 1 && box.x + box.w <= deck.value!.streamdeck!.dials! * 2 : box.y + box.h <= Math.min(top, page.rows * 2);
+  return box.x >= 0 && box.y >= 0 && box.w >= 1 && box.h >= 1 && box.x + box.w <= page.cols * 2 && box.y + box.h <= page.rows * 2 && placed && !overlaps(page, box, ignore);
 }
 
 function freeSpot(page: Page, w: number, h: number) {
   const step = stepOf(page);
-  for (let y = 0; y + h <= page.rows * 2; y += step) for (let x = 0; x + w <= page.cols * 2; x += step) if (!overlaps(page, { x, y, w, h })) return { x, y };
+  // An item of the touch strip only finds room on the strip.
+  for (let y = page.target && h < 2 ? dialTop(page) : 0; y + h <= page.rows * 2; y += step) for (let x = 0; x + w <= page.cols * 2; x += step) if (fits(page, { x, y, w, h })) return { x, y };
   return null;
 }
 
@@ -134,8 +161,9 @@ function drop(given: Record<string, any> & { type: string; w: number; h: number 
   if (!page) return;
   const base = { ...given, ...keySized(page, given) };
   if (at) {
-    if (!fits(page, { ...at, w: base.w, h: base.h })) return say(t("editor.that_spot_is_taken_or_goes"));
-    const widget = { ...structuredClone(base), id: uid(), ...at } as Widget;
+    const box = seat(page, { ...at, w: base.w, h: base.h });
+    if (!fits(page, box)) return say(t("editor.that_spot_is_taken_or_goes"));
+    const widget = { ...structuredClone(base), id: uid(), ...box } as Widget;
     mutate((d) => d.pages[pageIndex.value].widgets.push(widget));
     selected.value = widget.id;
     return;
@@ -160,6 +188,9 @@ export function addPreset(widget: Record<string, any>, at?: Spot) {
 }
 
 export function removeWidget(id: string) {
+  const dial = deck.value && findWidget(deck.value, id);
+  // A dial cannot go away: deleting it gives it back its default job.
+  if (isDial(dial)) return mutate((d) => d.pages.forEach((p) => (p.widgets = p.widgets.map((w) => (w.id === id ? { id, type: "dial", mode: "follow", x: w.x, y: w.y, w: 2, h: 1 } as Widget : w)))), true);
   mutate((d) => d.pages.forEach((p) => (p.widgets = p.widgets.filter((w) => w.id !== id))), true);
   selected.value = null;
   say(t("editor.widget_deleted"), { label: t("editor.undo"), run: () => { if (undo()) selected.value = id; } });
@@ -168,7 +199,7 @@ export function removeWidget(id: string) {
 export function duplicateWidget(id: string) {
   const page = currentPage();
   const source = page?.widgets.find((w) => w.id === id);
-  if (!page || !source) return;
+  if (!page || !source || isDial(source)) return;
   const spot = freeSpot(page, source.w, source.h);
   if (!spot) return say(t("editor.not_enough_room_for_a_copy"));
   const copy = { ...structuredClone(source), id: uid(), ...spot };
@@ -182,7 +213,7 @@ export const menu = signal<{ x: number; y: number; id?: string; page?: number } 
 
 export function copyWidget(id: string) {
   const source = deck.value && findWidget(deck.value, id);
-  if (!source) return;
+  if (!source || isDial(source)) return;
   copied.value = structuredClone(source);
   say(t("editor.widget_copied"));
 }
@@ -194,7 +225,7 @@ export function pasteWidget() {
 export function moveWidget(id: string, to: number) {
   const target = deck.value?.pages[to];
   const source = deck.value && findWidget(deck.value, id);
-  if (!target || !source || target.widgets.includes(source)) return;
+  if (!target || !source || isDial(source) || target.widgets.includes(source)) return;
   const spot = freeSpot(target, source.w, source.h);
   if (!spot) return say(t("editor.that_page_is_full"));
   mutate((d) => {
@@ -209,7 +240,7 @@ export function addPage(template?: Page) {
   const keys = surface.value === "streamdeck" && !template ? deck.value?.streamdeck : undefined;
   mutate((d) => d.pages.push(template
     ? { ...template, id: uid(), widgets: template.widgets.map((w) => ({ ...w, id: uid() })) }
-    : keys ? { id: uid(), name: t("editor.page_n", { n: d.pages.filter((p) => p.target).length + 1 }), icon: "grid", cols: keys.cols, rows: keys.rows, widgets: [], target: "streamdeck" }
+    : keys ? { id: uid(), name: t("editor.page_n", { n: d.pages.filter((p) => p.target).length + 1 }), icon: "grid", cols: keys.cols, rows: gridRows(keys), widgets: [], target: "streamdeck" }
     : { id: uid(), name: t("editor.page_n", { n: d.pages.filter((p) => !p.target).length + 1 }), icon: "grid", cols: 8, rows: 5, widgets: [] }));
   pageIndex.value = (deck.value?.pages.length ?? 1) - 1;
   selected.value = null;

@@ -7857,6 +7857,136 @@ button.sm-key:active {
   background-image: none;
 }
 
+/* Under the keys of a Stream Deck with dials: the touch strip, then the dials, each under its part of the strip. */
+.sd-keys i.sd-off {
+  visibility: hidden;
+}
+
+.sd-keys i.sd-under {
+  margin: 0 0 58px;
+  border-radius: 0;
+  /* One screen across the dials, with a hairline where each dial's part ends. */
+  box-shadow: inset -1px 0 0 rgb(255 255 255 / 0.05);
+}
+
+.sd-tile.sd-strip {
+  border-radius: 3px;
+}
+
+.sd-shots.strip i {
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.sd-tile.sd-dial,
+.sd-tile.sd-dial:hover {
+  background: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.sd-tile.sd-dial .ed-inner {
+  overflow: visible;
+}
+
+.sd-knob {
+  position: absolute;
+  inset: 0;
+}
+
+/* What the dial shows on its part of the strip. */
+.sd-knob i {
+  position: absolute;
+  inset: auto 0 100%;
+  height: 100%;
+  background: #000 no-repeat;
+  pointer-events: auto;
+  transition: box-shadow 140ms var(--ease);
+}
+
+.sd-tile.sd-dial.sel i {
+  box-shadow: inset 0 0 0 2px var(--accent-hi);
+}
+
+/* The dial seen from above: a knurled rim that turns, a smooth cap lit from the top, and the icon of its job. */
+.sd-knob b {
+  position: absolute;
+  top: calc(50% - 24px);
+  left: calc(50% - 24px);
+  display: grid;
+  isolation: isolate;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow: 0 5px 8px rgb(0 0 0 / 0.6);
+  color: #d8d0cd;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition: outline-color 140ms var(--ease), transform 120ms var(--ease);
+}
+
+.sd-knob b::before,
+.sd-knob b::after {
+  position: absolute;
+  border-radius: 50%;
+  content: "";
+}
+
+.sd-knob b::before {
+  inset: 0;
+  background: repeating-conic-gradient(#3a3a40 0 4deg, #0f0f11 4deg 8deg);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.7);
+  transform: rotate(var(--turn, 0deg));
+  transition: transform 220ms var(--ease);
+}
+
+.sd-knob b::after {
+  inset: 5px;
+  background: radial-gradient(circle at 50% 22%, #3d3d43, #1f1f23 58%, #151518);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 0 0 1px rgb(0 0 0 / 0.55);
+}
+
+.sd-knob b .icon {
+  position: relative;
+  z-index: 1;
+}
+
+/* A dial with no job of its own waits for the item above it. */
+.sd-knob[data-mode="follow"] b {
+  color: rgb(216 208 205 / 0.34);
+}
+
+.sd-tile.sd-dial:hover b {
+  outline-color: color-mix(in oklab, var(--text-2) 60%, transparent);
+}
+
+.sd-tile.sd-dial.sel b,
+.sd-tile.sd-dial:focus-visible b {
+  outline-color: var(--accent-hi);
+}
+
+.sd-tile.sd-dial:focus-visible {
+  outline: none;
+}
+
+.sd-knob b.press {
+  cursor: ns-resize;
+  pointer-events: auto;
+}
+
+.sd-knob b.press:active {
+  transform: scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-knob b,
+  .sd-knob b::before {
+    transition: none;
+  }
+}
+
 .sd-tile {
   border-radius: 20px;
   background: none;
@@ -7874,7 +8004,8 @@ button.sm-key:active {
   background: repeating-linear-gradient(135deg, #1b1b20 0 8px, #141418 8px 16px);
 }
 
-.sd-shots i.press {
+.sd-shots i.press,
+.sd-knob i.press {
   cursor: pointer;
   pointer-events: auto;
   transition: transform 90ms var(--ease);

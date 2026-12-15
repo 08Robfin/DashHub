@@ -55,7 +55,7 @@ export type Deck = {
 	automations?: any[];
 	sounds?: Record<string, string>;
 	screen?: Rail & { show?: string };
-	streamdeck?: { model: string; cols: number; rows: number; brightness: number };
+	streamdeck?: { model: string; cols: number; rows: number; dials?: number; brightness: number };
 };
 export type Side = "left" | "right" | "top" | "bottom";
 export type Rail = { side?: Side; size?: number };

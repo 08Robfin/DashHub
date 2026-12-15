@@ -282,11 +282,11 @@
   "hub.tries_again": "DashHub ponawia próbę co 10 sekund i sam się połączy.",
   "hub.custom_html": "Własny HTML",
   "hub.html_code": "HTML, CSS i JavaScript",
-  "hub.html_code_help": "Działa w piaskownicy bez dostępu do DashHub. Odczytuj zmienne przez dashhub.state lub dashhub.on(state => …), a akcje widżetu uruchamiaj przez dashhub.press().",
+  "hub.html_code_help": "Działa w piaskownicy bez dostępu do DashHub. Odczytuj zmienne przez dashhub.state lub dashhub.on(state => …), a akcje widżetu uruchamiaj przez dashhub.press(). dashhub.press(2) uruchamia tylko drugą akcję. dashhub.now() podaje zegar komputera w milisekundach, żeby śledzić pozycję taką jak media.pos.",
   "hub.html_paths": "Stan udostępniany stronie",
   "hub.html_paths_help": "Zmienne, które strona może czytać, np. media.title. Zmienna, którą twój kod podaje w cudzysłowie, jak dashhub.state[\"media.artist\"], też jest udostępniana. Nic więcej strona nie widzi.",
   "hub.html_actions": "Akcje uruchamiane przez dashhub.press()",
-  "hub.html_actions_help": "O co strona może poprosić komputer. Nic innego nie jest dozwolone.",
+  "hub.html_actions_help": "O co strona może poprosić komputer. dashhub.press() uruchamia wszystkie akcje, dashhub.press(1) tylko pierwszą. Nic innego nie jest dozwolone.",
   "hub.html_transparent": "Przezroczyste tło",
   "hub.write_some_html": "Wpisz swój HTML w ustawieniach widżetu."
 }

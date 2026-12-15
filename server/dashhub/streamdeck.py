@@ -8,12 +8,14 @@ import time
 import traceback
 
 import psutil
-from PIL import Image
+from PIL import Image, ImageDraw
 from StreamDeck.DeviceManager import DeviceManager
+from StreamDeck.Devices.StreamDeck import DialEventType, TouchscreenEventType
 from StreamDeck.Devices.StreamDeckMini import StreamDeckMini
 from StreamDeck.Devices.StreamDeckNeo import StreamDeckNeo
 from StreamDeck.Devices.StreamDeckOriginalV2 import StreamDeckOriginalV2
 from StreamDeck.Devices.StreamDeckPlus import StreamDeckPlus
+from StreamDeck.Devices.StreamDeckPlusXL import StreamDeckPlusXL
 from StreamDeck.Devices.StreamDeckXL import StreamDeckXL
 from StreamDeck.ImageHelpers import PILHelper
 from StreamDeck.Transport.Transport import Transport, TransportError
@@ -27,17 +29,27 @@ TARGET = "streamdeck"
 # The Elgato app as the system names its process: StreamDeck.exe on Windows, Stream Deck on macOS. On Linux, streamdeck is streamdeck-ui.
 ELGATO = {"streamdeck.exe", "stream deck", "streamdeck"}
 MODELS = {"mk2": ("Stream Deck MK.2", StreamDeckOriginalV2), "mini": ("Stream Deck Mini", StreamDeckMini), "xl": ("Stream Deck XL", StreamDeckXL),
-          "plus": ("Stream Deck +", StreamDeckPlus), "neo": ("Stream Deck Neo", StreamDeckNeo)}
+          "plus": ("Stream Deck +", StreamDeckPlus), "plusxl": ("Stream Deck + XL", StreamDeckPlusXL), "neo": ("Stream Deck Neo", StreamDeckNeo)}
 NAMES = {0x0060: "Stream Deck (2017)", 0x006D: "Stream Deck (2019)", 0x0080: "Stream Deck MK.2", 0x00A5: "Stream Deck MK.2 (scissor keys)",
          0x00B9: "Stream Deck 15-key module"}
 HOLD, DOUBLE = 0.6, 0.25
-PRESSED = {"button", "slider", *keyart.TIMERS}
+PRESSED = {"button", "dial", "slider", *keyart.TIMERS}
 STEP, REPEAT_AFTER, REPEAT_EVERY = 0.05, 0.4, 0.12
+# One click of a dial on a slider, the most clicks one report may turn a button by, and the pause between two tracks skipped.
+TICK, TICKS, SKIP_EVERY = 0.02, 5, 0.3
+NOTHING = {"client": [], "errors": []}
+STRIP = 100
 SCAN_EVERY, ASKED_FOR = 2, 15
 
 
+def dials_of(cls):
+    # The dials DashHub lays out: those under a touch strip, each with its own part of it.
+    return cls.DIAL_COUNT if cls.TOUCHSCREEN_PIXEL_WIDTH else 0
+
+
 def models():
-    return [{"id": mid, "name": name, "cols": cls.KEY_COLS, "rows": cls.KEY_ROWS, "px": cls.KEY_PIXEL_WIDTH} for mid, (name, cls) in MODELS.items()]
+    return [{"id": mid, "name": name, "cols": cls.KEY_COLS, "rows": cls.KEY_ROWS, "px": cls.KEY_PIXEL_WIDTH, "dials": dials_of(cls)}
+            for mid, (name, cls) in MODELS.items()]
 
 
 def key_size(cfg):
@@ -136,15 +148,21 @@ class Hid(Transport):
         return [Hid.Device(d) for d in self.listing if d["product_id"] == pid]
 
 
-# ---- A pretend MK.2 behind the same HID reports: it keeps the pictures DashHub writes and replays presses ----
+# ---- A pretend MK.2 or Stream Deck + behind the same HID reports: it keeps the pictures DashHub writes and replays presses ----
 
 class Sim(Transport):
-    PID, KEYS = 0x0080, 15
+    # model: (USB product, keys, dials)
+    MODELS = {"mk2": (0x0080, 15, 0), "plus": (0x0084, 8, 4)}
 
     def __init__(self):
         self.plugged, self.busy, self.elgato = True, False, False
-        self.pending, self.keys = collections.deque(), [0] * self.KEYS
-        self.images, self.parts, self.brightness, self.logo = {}, {}, None, 0
+        self.images, self.parts, self.brightness, self.logo, self.strip = {}, {}, None, 0, None
+        self.shape("mk2")
+
+    def shape(self, model):
+        self.model = model if model in self.MODELS else "mk2"
+        self.PID, self.KEYS, self.DIALS = self.MODELS[self.model]
+        self.pending, self.keys, self.pushed = collections.deque(), [0] * self.KEYS, [0] * self.DIALS
 
     class Device(Transport.Device):
         def __init__(self, sim):
@@ -165,13 +183,13 @@ class Sim(Transport):
             return self.sim.plugged
 
         def path(self):
-            return "simulated"
+            return f"simulated-{self.sim.model}"
 
         def vendor_id(self):
             return 0x0FD9
 
         def product_id(self):
-            return Sim.PID
+            return self.sim.PID
 
         def _live(self):
             if not self.opened or not self.sim.plugged:
@@ -184,13 +202,15 @@ class Sim(Transport):
                 self.sim.brightness = payload[2]
             elif payload[:2] == b"\x03\x02":
                 self.sim.images.clear()
+                self.sim.strip = None
                 self.sim.logo += 1
             return len(payload)
 
         def read_feature(self, report_id, length):
             self._live()
             text = b"SIMULATED" if report_id == 0x06 else b"0.00.000"
-            return (bytes([report_id]) + bytes(1 if report_id == 0x06 else 5) + text).ljust(length, b"\0")
+            lead = 4 if self.sim.DIALS else 1 if report_id == 0x06 else 5
+            return (bytes([report_id]) + bytes(lead) + text).ljust(length, b"\0")
 
         def write(self, payload):
             self._live()
@@ -199,13 +219,16 @@ class Sim(Transport):
                 self.sim.parts[key] = self.sim.parts.get(key, b"") + bytes(payload[8:8 + size])
                 if payload[3]:
                     self.sim.images[key] = self.sim.parts.pop(key)
+            elif payload[:2] == b"\x02\x0c":
+                size = payload[13] | payload[14] << 8
+                self.sim.parts["strip"] = self.sim.parts.get("strip", b"") + bytes(payload[16:16 + size])
+                if payload[10]:
+                    self.sim.strip = self.sim.parts.pop("strip")
             return len(payload)
 
         def read(self, length):
             self._live()
-            if not self.sim.pending:
-                return None
-            return bytes([1, 0, Sim.KEYS, 0, *self.sim.pending.popleft()])[:length]
+            return self.sim.pending.popleft()[:length] if self.sim.pending else None
 
     @staticmethod
     def probe():
@@ -216,7 +239,18 @@ class Sim(Transport):
 
     def press(self, key, down):
         self.keys[key] = int(bool(down))
-        self.pending.append(tuple(self.keys))
+        self.pending.append(bytes([1, 0, self.KEYS, 0, *self.keys]))
+
+    def push(self, dial, down):
+        self.pushed[dial] = int(bool(down))
+        self.pending.append(bytes([1, 3, 5, 0, 0, *self.pushed]))
+
+    def turn(self, dial, clicks):
+        self.pending.append(bytes([1, 3, 5, 0, 1, *((clicks & 0xFF) if d == dial else 0 for d in range(self.DIALS))]))
+
+    def touch(self, x, long=False, to=None):
+        end = x if to is None else to
+        self.pending.append(bytes([1, 2, 14, 0, 3 if to is not None else 2 if long else 1, 0, x & 0xFF, x >> 8, 50, 0, end & 0xFF, end >> 8, 50, 0]))
 
 
 def attached(transport):
@@ -247,6 +281,7 @@ class StreamDecks:
         self.host = host
         self.saved = read_json(FILE, {})
         self.sim, self.real = Sim(), Hid()
+        self.sim.shape(self.saved.get("sim_model"))
         self.device = None
         self.found = None
         self.info = None
@@ -264,6 +299,7 @@ class StreamDecks:
         self.down, self.holds, self.taps, self.jobs = {}, {}, {}, set()
         self.fetching = None
         self.pixels = {}
+        self.skipped = 0.0
 
     # ---- Lifecycle ----
 
@@ -361,10 +397,14 @@ class StreamDecks:
             raise
         loop = self.loop
         device.set_key_callback(lambda _, key, down: loop.call_soon_threadsafe(self.key, key, down))
+        device.set_dial_callback(lambda _, dial, event, value: loop.call_soon_threadsafe(self.dial, dial, event, value))
+        device.set_touchscreen_callback(lambda _, event, at: loop.call_soon_threadsafe(self.touch, event, at))
+        for key in range(device.TOUCH_KEY_COUNT):
+            device.set_key_color(device.KEY_COUNT + key, 90, 90, 90)
 
     def describe(self, device):
         return {"name": NAMES.get(device.product_id()) or device.deck_type(), "cols": device.KEY_COLS, "rows": device.KEY_ROWS,
-                "px": device.KEY_PIXEL_WIDTH, "visual": device.is_visual(), "simulated": self.simulated(),
+                "dials": dials_of(type(device)), "px": device.KEY_PIXEL_WIDTH, "visual": device.is_visual(), "simulated": self.simulated(),
                 "model": next((mid for mid, (_, cls) in MODELS.items() if isinstance(device, cls)), "custom")}
 
     def brightness(self):
@@ -450,7 +490,7 @@ class StreamDecks:
         else:
             state = "busy"
         device = {k: v for k, v in (self.info or {}).items() if k != "path"} if self.found else None
-        sim = {"plugged": self.sim.plugged, "busy": self.sim.busy, "elgato": self.sim.elgato} if self.simulated() else None
+        sim = {"plugged": self.sim.plugged, "busy": self.sim.busy, "elgato": self.sim.elgato, "model": self.sim.model} if self.simulated() else None
         return {"state": state, "device": device, "elgato": self.elgato, "access": self.access, "why": self.why,
                 "page": self.current(pages)["id"] if pages else None, "error": self.error, "sim": sim}
 
@@ -479,11 +519,49 @@ class StreamDecks:
         rule = w.get("showWhen") or {}
         return not rule.get("path") or logic.test(self.host.state, rule["path"], rule.get("op") or "true", rule.get("value"))
 
+    def grid(self):
+        return self.host.deck.get("streamdeck") or {}
+
+    def on_strip(self, w):
+        # With dials, the half row under the keys is the touch strip, and the half row under it holds the dials themselves.
+        # shortcut: the strip is laid over the first columns, which is wrong for the + XL (9 columns, 6 dials), centre it once someone owns one.
+        grid = self.grid()
+        return bool(grid.get("dials")) and w["y"] == grid.get("rows", 0) * 2 and w.get("type") != "dial"
+
+    def shaped(self, w):
+        # A cell of the strip is as wide as two keys: keyart draws the widget twice as wide, and in one cell as what its dial drives.
+        return {**w, "w": w["w"] * 2, "h": 2, "dial": w["w"] == 2} if self.on_strip(w) else w
+
+    def knobs(self, page):
+        return {w["x"] // 2: w for w in page["widgets"] if w.get("type") == "dial"} if page else {}
+
+    def face(self, knob, page):
+        # What a dial with a job of its own shows on its part of the strip while no item is placed there, as a widget keyart can draw.
+        mode, box = knob.get("mode"), {"id": knob["id"], "x": knob["x"], "y": knob["y"] - 1, "w": 4, "h": 2}
+        if mode == "control" and knob.get("control") in self.host.controls:
+            return {**knob, **box, "type": "slider", "direction": "h", "dial": True}
+        if mode == "media":
+            return {**box, "type": "media.player", "dial": True}
+        if mode == "pages":
+            return {**box, "type": "button", "icon": "layers", "label": page.get("name") or ""}
+        if mode == "actions":
+            return {**knob, **box, "type": "button"}
+        return None
+
+    def band(self, page, device):
+        # [(left edge in pixels, signature, keys wide)] for the items of the touch strip, then for the dials left without one
+        part = device.TOUCHSCREEN_PIXEL_WIDTH // device.DIAL_COUNT
+        placed = [w for w in (page["widgets"] if page else []) if self.on_strip(w) and self.visible(w) and w["x"] // 2 < device.DIAL_COUNT]
+        covered = {cell for w in placed for cell in range(w["x"] // 2, (w["x"] + w["w"]) // 2)}
+        faces = [(cell, self.face(knob, page)) for cell, knob in self.knobs(page).items() if cell not in covered and cell < device.DIAL_COUNT]
+        return ([(w["x"] // 2 * part, keyart.signature(self.host, self.shaped(w)), max(w["w"], 2)) for w in placed]
+                + [(cell * part, keyart.signature(self.host, face), 2) for cell, face in faces if face])
+
     def frames(self, page, cols, rows):
         # {key: (signature, keys wide, keys high, column in the widget, row in the widget)}
         out = {}
         for w in page["widgets"] if page else []:
-            if not self.visible(w):
+            if not self.visible(w) or self.on_strip(w) or w.get("type") == "dial":
                 continue
             wide, high = max(w["w"] // 2, 1), max(w["h"] // 2, 1)
             signature = keyart.signature(self.host, w)
@@ -502,13 +580,39 @@ class StreamDecks:
         if self.level != self.brightness():
             self.level = self.brightness()
             await asyncio.to_thread(device.set_brightness, self.level)
-        frames = self.frames(self.current(pages), device.KEY_COLS, device.KEY_ROWS)
+        page = self.current(pages)
+        frames = self.frames(page, device.KEY_COLS, device.KEY_ROWS)
         changed = {key: frames.get(key) for key in range(device.KEY_COUNT) if self.shown.get(key) != (frames.get(key) or "")}
+        if dials_of(type(device)):
+            changed["strip"] = self.band(page, device)
+        if device.SCREEN_PIXEL_WIDTH:
+            changed["screen"] = (page["name"], time.strftime("%H:%M"))
+        changed = {key: frame for key, frame in changed.items() if self.shown.get(key) != (frame or "")}
         if not changed:
             return
 
+        def whole(key, image, write):
+            if self.pixels.get(key) != image.tobytes():
+                write(image)
+                self.pixels[key] = image.tobytes()
+
         def send():
             with device:
+                if "strip" in changed:
+                    wide, high = device.TOUCHSCREEN_PIXEL_WIDTH, device.TOUCHSCREEN_PIXEL_HEIGHT
+                    strip = Image.new("RGB", (wide, high))
+                    for left, signature, keys in changed.pop("strip"):
+                        strip.paste(keyart.draw(signature, keys, 1, high), (left, 0))
+                    # The whole strip goes out in one picture: a part of it would need each model's own rotation.
+                    whole("strip", strip, lambda image: device.set_touchscreen_image(PILHelper.to_native_touchscreen_format(device, image), 0, 0, wide, high))
+                if "screen" in changed:
+                    name, clock = changed.pop("screen")
+                    wide, high = device.SCREEN_PIXEL_WIDTH, device.SCREEN_PIXEL_HEIGHT
+                    screen = Image.new("RGB", (wide, high))
+                    draw = ImageDraw.Draw(screen)
+                    keyart._text(draw, (10, high / 2), name, wide * 0.6, high * 0.4, keyart.ink((0, 0, 0)), "lm")
+                    keyart._text(draw, (wide - 10, high / 2), clock, wide * 0.3, high * 0.4, keyart.ink((0, 0, 0), dim=True), "rm")
+                    whole("screen", screen, lambda image: device.set_screen_image(PILHelper.to_native_screen_format(device, image)))
                 for key, frame in changed.items():
                     image = None
                     if frame:
@@ -519,12 +623,26 @@ class StreamDecks:
                         device.set_key_image(key, PILHelper.to_native_key_format(device, image) if image else None)
                         self.pixels[key] = pixels
 
+        now = dict(changed)
         await asyncio.to_thread(send)
         if self.device is device:
-            self.shown.update({key: frame or "" for key, frame in changed.items()})
+            self.shown.update({key: frame or "" for key, frame in now.items()})
+
+    def drawn(self, w, page):
+        # (the widget as keyart draws it, the height of one key in pixels), or None for a dial that shows nothing of its own
+        if w.get("type") == "dial":
+            face = self.face(w, page) if page else None
+            return (face, STRIP) if face else None
+        if "y" in w and self.on_strip(w):
+            return self.shaped(w), STRIP
+        return w, key_size(self.host.deck)
 
     def preview(self, widget):
-        px = key_size(self.host.deck)
+        page = next((p for p in self.pages() if any(w["id"] == widget.get("id") for w in p["widgets"])), None)
+        shown = self.drawn(widget, page)
+        if not shown:
+            return None
+        widget, px = shown
         wide, high = max(int(widget.get("w", 2)) // 2, 1), max(int(widget.get("h", 2)) // 2, 1)
         out = io.BytesIO()
         keyart.draw(keyart.signature(self.host, widget), min(wide, 16), min(high, 8), px).save(out, "PNG")
@@ -532,25 +650,79 @@ class StreamDecks:
 
     def marks(self, page_id):
         page = next((p for p in self.pages() if p["id"] == page_id), None)
-        return {w["id"]: hashlib.md5(keyart.signature(self.host, w).encode()).hexdigest()[:10] if self.visible(w) else ""
-                for w in page["widgets"]} if page else {}
+        out = {}
+        for w in page["widgets"] if page else []:
+            shown = self.drawn(w, page) if self.visible(w) else None
+            out[w["id"]] = hashlib.md5(keyart.signature(self.host, shown[0]).encode()).hexdigest()[:10] if shown else ""
+        return out
 
     # ---- Keys ----
 
-    def widget_at(self, key):
-        device, pages = self.device, self.pages()
-        if not device or not pages:
-            return None
-        col, row = key % device.KEY_COLS, key // device.KEY_COLS
-        for w in self.current(pages)["widgets"]:
+    def widget_at(self, col, row, strip=False, part=0):
+        # The widget under a key, or under a part of the touch strip: (widget as keyart sees it, its key across, its key down).
+        pages = self.pages()
+        page = self.current(pages) if pages else None
+        for w in page["widgets"] if page else []:
             dx, dy = col - w["x"] // 2, row - w["y"] // 2
-            if 0 <= dx < max(w["w"] // 2, 1) and 0 <= dy < max(w["h"] // 2, 1):
-                return (w, dx, dy) if self.visible(w) else None
-        return None
+            if 0 <= dx < max(w["w"] // 2, 1) and 0 <= dy < max(w["h"] // 2, 1) and self.on_strip(w) == strip and w.get("type") != "dial":
+                if not self.visible(w):
+                    return None
+                return (self.shaped(w), dx * 2 + part, 0) if strip else (w, dx, dy)
+        knob = self.knobs(page).get(col) if strip else None
+        face = self.face(knob, page) if knob else None
+        return (face, part, 0) if face else None
 
     def key(self, key, down):
+        device = self.device
+        if not device:
+            return
+        if key >= device.KEY_COUNT:
+            # The two touch keys of a Neo turn the pages.
+            return self.go("prev" if key == device.KEY_COUNT else "next") if down else None
+        self.push(key, down, self.widget_at(key % device.KEY_COLS, key // device.KEY_COLS) if down else None)
+
+    def driven(self, dial):
+        # What a dial acts on: its own job when it has one, the item above it on the strip otherwise.
+        pages = self.pages()
+        knob = self.knobs(self.current(pages) if pages else None).get(dial)
+        if knob and knob.get("mode") in ("control", "media", "pages", "actions"):
+            return knob
+        spot = self.widget_at(dial, self.grid().get("rows", 0), strip=True)
+        return spot[0] if spot else None
+
+    def dial(self, dial, event, value):
+        w = self.driven(dial)
+        if not w:
+            return
+        if event == DialEventType.TURN:
+            return self.fire(w["id"], ("turn", value)) if value else None
+        kind, mode = w.get("type"), w.get("mode")
+        if kind == "slider" or (kind == "dial" and mode == "control"):
+            return self.fire(w["id"], "mute") if value else None
+        if kind == "dial" and mode != "actions":
+            return self.fire(w["id"], [{"do": "media.toggle"}]) if value and mode == "media" else None
+        self.push(("dial", dial), value, (w, 0, 0) if value else None)
+
+    def touch(self, event, at):
+        device = self.device
+        if not device or not device.DIAL_COUNT:
+            return
+        if event == TouchscreenEventType.DRAG:
+            # A swipe along the strip turns the pages, as it does with the Elgato app.
+            return self.go("next" if at["x_out"] < at["x"] else "prev")
+        part = device.TOUCHSCREEN_PIXEL_WIDTH // device.DIAL_COUNT
+        spot = self.widget_at(at["x"] // part, self.grid().get("rows", 0), strip=True, part=at["x"] % part * 2 // part)
+        if not spot:
+            return
+        w = spot[0]
+        if event == TouchscreenEventType.LONG and (w.get("holdActions") or w.get("type") in keyart.TIMERS):
+            return self.fire(w["id"], "hold")
+        self.push("touch", True, spot)
+        self.push("touch", False)
+
+    def push(self, key, down, spot=None):
         if down:
-            w, dx, dy = self.widget_at(key) or (None, 0, 0)
+            w, dx, dy = spot or (None, 0, 0)
             if not w:
                 return
             if w.get("type") not in PRESSED:
@@ -569,7 +741,7 @@ class StreamDecks:
         if timer:
             timer.cancel()
         w = decks.find(self.host.deck, wid) if wid else None
-        if not w or w.get("type") == "slider":
+        if not w or w.get("type") == "slider" or w.get("mode") == "control":
             return
         if not w.get("doubleActions"):
             return self.fire(wid, "tap")
@@ -600,13 +772,34 @@ class StreamDecks:
             return out
         if part == "mute":
             return await self.host.run([{**w, "do": meta["tap"]}]) if meta.get("tap") else out
-        level = min(max(level + (STEP if part == "more" else -STEP), 0), 1)
+        level = min(max(level + (part if isinstance(part, float) else STEP if part == "more" else -STEP), 0), 1)
         keyart.HELD[w["id"]] = (level, time.monotonic() + 2)
         try:
             await self.host.set_control(w, level)
         except OSError as e:
             out["errors"].append(str(e))
         self.host.kick()
+        return out
+
+    async def turned(self, w, clicks):
+        # A dial turned: a level follows it, a player skips a track, and a button or a dial runs its own actions for that side, once per click.
+        kind, mode = w.get("type"), w.get("mode")
+        if kind == "slider":
+            return await self.step(w, clicks * TICK)
+        if kind == "dial" and mode == "pages":
+            self.go("next" if clicks > 0 else "prev")
+            return NOTHING
+        if kind == "media.player" or (kind == "dial" and mode == "media"):
+            if time.monotonic() - self.skipped < SKIP_EVERY:
+                return NOTHING
+            self.skipped = time.monotonic()
+            return await self.host.run([{"do": "media.next" if clicks > 0 else "media.prev"}])
+        # shortcut: any other item (a timer, a gauge) ignores the dial, give timers a minute per click if asked.
+        actions = w.get("rightActions" if clicks > 0 else "leftActions") if kind in ("button", "dial") else None
+        out = NOTHING
+        for _ in range(min(abs(clicks), TICKS) if actions else 0):
+            done = await self.host.run(actions)
+            out = {"client": out["client"] + done["client"], "errors": out["errors"] + done["errors"]}
         return out
 
     def fire(self, wid, gesture):
@@ -619,8 +812,13 @@ class StreamDecks:
         w = decks.find(self.host.deck, wid)
         if not w:
             return
+        if w.get("type") == "dial" and w.get("mode") == "control":
+            # A dial set on a level acts as the slider of that level.
+            w = {**w, "type": "slider"}
         if isinstance(gesture, list):
             out = await self.host.run(gesture)
+        elif isinstance(gesture, tuple):
+            out = await self.turned(w, gesture[1])
         elif w.get("type") == "slider":
             out = await self.step(w, gesture)
         elif w.get("type") in keyart.TIMERS:

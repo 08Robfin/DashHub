@@ -5,7 +5,7 @@ import { Icon } from "../core/icons";
 import { lookup, pathOf, render, resolve, test, testAll } from "../core/logic";
 import { registerWidget, type WidgetProps } from "../core/registry";
 import { numpad } from "../core/numpad";
-import { actionMeta, api, controlMeta, editing, guess, ink, legible, now as clockNow, playSound, say, send, state, type Rule } from "../core/store";
+import { actionMeta, ambient, api, controlMeta, editing, guess, ink, legible, now as clockNow, playSound, say, send, state, type Rule } from "../core/store";
 import { keyLabels, LABEL_SIZES } from "./labels";
 import { chosen, DEFAULT_METRICS, stats } from "./measures";
 import { inWords, wallTime, ZONES, zoneOk } from "./clocks";
@@ -681,11 +681,13 @@ function Web({ w }: WidgetProps) {
   );
 }
 
-// The page gets `dashhub.state` (the values it may read), `dashhub.on(fn)` and `dashhub.press()`, which runs the actions set
-// on the widget. The frame is sandboxed without same-origin, so it can't reach DashHub itself.
-const BRIDGE = `<script>(function(){var l=[];window.dashhub={state:{},on:function(f){l.push(f);try{f(window.dashhub.state)}catch(e){}},
-press:function(){parent.postMessage({dashhub:"press"},"*")}};addEventListener("message",function(e){var d=e.data;
-if(!d||d.dashhub!=="state")return;window.dashhub.state=d.state;l.forEach(function(f){try{f(d.state)}catch(x){}})})})();</script>`;
+// The page gets `dashhub.state` (the values it may read), `dashhub.on(fn)`, `dashhub.press()`, which runs the actions set on the
+// widget (all of them, or the one whose number it gives), and `dashhub.now()`, the PC's clock in milliseconds, which the times in
+// the state are measured on. The frame is sandboxed without same-origin, so it can't reach DashHub itself.
+const BRIDGE = `<script>(function(){var l=[],o=0;window.dashhub={state:{},on:function(f){l.push(f);try{f(window.dashhub.state)}catch(e){}},
+press:function(n){parent.postMessage({dashhub:"press",only:n},"*")},now:function(){return Date.now()+o}};addEventListener("message",function(e){var d=e.data;
+if(!d)return;if(d.dashhub==="theme")document.documentElement.style.cssText=d.css;if(d.dashhub!=="state")return;o=d.now-Date.now();
+window.dashhub.state=d.state;l.forEach(function(f){try{f(d.state)}catch(x){}})})})();</script>`;
 
 // A name the code writes in quotes, such as s["media.title"], is shared as if it were listed: the owner wrote both.
 const namedIn = (code: string) => [...code.matchAll(/["'`]([a-z_][\w-]*(?:\.[\w%-]+)+)["'`]/gi)].map((m) => m[1]);
@@ -710,20 +712,28 @@ function theme() {
 
 function CustomHtml({ w }: WidgetProps) {
   const frame = useRef<HTMLIFrameElement>(null);
-  // Read once: a new value would reload the page (the accent follows the album cover).
+  // Read once for the page itself: a new value there would reload it. Later colours (the accent follows the album cover) are sent to it.
   const colours = useMemo(theme, []);
+  const paint = () => frame.current?.contentWindow?.postMessage({ dashhub: "theme", css: theme() }, "*");
+  const tint = ambient.value;
+  useEffect(() => {
+    // After the deck has applied the new accent.
+    const later = requestAnimationFrame(paint);
+    return () => cancelAnimationFrame(later);
+  }, [tint]);
   const code: string = w.html ?? "";
   const listed: string[] = Array.isArray(w.paths) ? w.paths : [];
   const paths = useMemo(() => [...new Set([...listed, ...namedIn(code)])], [code, listed.join("\n")]);
   const values = Object.fromEntries(paths.filter(Boolean).map((p) => [p, resolve(state.value, p)]));
   const json = JSON.stringify(values);
-  const post = () => frame.current?.contentWindow?.postMessage({ dashhub: "state", state: values }, "*");
+  const post = () => frame.current?.contentWindow?.postMessage({ dashhub: "state", state: values, now: clockNow() * 1000 }, "*");
   useEffect(post, [json]);
   const pressable = (w.actions ?? []).length > 0;
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow || e.data?.dashhub !== "press" || editing.value || !pressable) return;
-      fetch(`/api/press/${encodeURIComponent(w.id)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const only = Number.isInteger(e.data.only) && e.data.only > 0 ? `?only=${e.data.only}` : "";
+      void send(`/api/press/${encodeURIComponent(w.id)}${only}`);
     };
     addEventListener("message", onMessage);
     return () => removeEventListener("message", onMessage);
@@ -731,7 +741,7 @@ function CustomHtml({ w }: WidgetProps) {
   if (!code.trim()) return <Empty icon="window" title={t("hub.custom_html")} hint={t("hub.write_some_html")} />;
   const doc = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>:root{${colours}}html,body{margin:0;height:100%;background:transparent;color:var(--text);font-family:system-ui,sans-serif}</style>${BRIDGE}</head><body>${code}</body></html>`;
-  return <iframe ref={frame} class={`html-frame${w.transparent ? " is-clear" : ""}`} srcdoc={doc} title={w.label || t("hub.custom_html")} sandbox="allow-scripts" onLoad={post} />;
+  return <iframe ref={frame} class={`html-frame${w.transparent ? " is-clear" : ""}`} srcdoc={doc} title={w.label || t("hub.custom_html")} sandbox="allow-scripts" onLoad={() => { paint(); post(); }} />;
 }
 
 function SystemStats({ w }: WidgetProps) {
