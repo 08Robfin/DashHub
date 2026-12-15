@@ -9,6 +9,7 @@
 | [DISCORD.md](DISCORD.md)           | Linking Discord, step by step                                               |
 | [INTEGRATIONS.md](INTEGRATIONS.md) | Every other app and device: streaming, music, smart home, network, batteries |
 | [EDITOR.md](EDITOR.md)             | The editor, profiles, sequences, import and export                          |
+| [STREAMDECK.md](STREAMDECK.md)     | Elgato Stream Deck keys: setup, the Elgato app, what was tested             |
 | [PRIVACY.md](PRIVACY.md)           | Who can connect, and what data leaves the PC                                |
 | [LINUX.md](LINUX.md)               | Installing and running DashHub on Linux, and what each integration needs    |
 | [MACOS.md](MACOS.md)               | Permissions, limits and the validation checklist on macOS                   |
