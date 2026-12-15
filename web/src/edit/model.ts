@@ -10,6 +10,17 @@ export const saving = signal<"saved" | "saving" | "error">("saved");
 
 export const uid = () => Math.random().toString(16).slice(2, 10);
 
+// What the editor is laying out: the pages of the screens, or the keys of a Stream Deck.
+export const surface = signal<"screens" | "streamdeck">(new URLSearchParams(location.search).get("surface") === "streamdeck" ? "streamdeck" : "screens");
+export const onSurface = (p: Page) => (surface.value === "streamdeck") === (p.target === "streamdeck");
+// A Stream Deck key is one whole button (two grid units), so its widgets move and grow by whole keys.
+export const stepOf = (page?: Page | null) => (page?.target ? 2 : 1);
+export function keySized(page: Page, box: { w: number; h: number }) {
+  if (!page.target) return box;
+  const whole = (n: number, most: number) => Math.min(Math.max(2, Math.ceil(n / 2) * 2), most * 2);
+  return { w: whole(box.w, page.cols), h: whole(box.h, page.rows) };
+}
+
 // Below this width the side panels float over the page instead of taking room beside it, so only one is open at a time.
 const narrow = () => matchMedia("(max-width: 1179px)").matches;
 const PANELS = "dashhub.editor.panels";
@@ -113,13 +124,15 @@ export function fits(page: Page, box: { x: number; y: number; w: number; h: numb
 }
 
 function freeSpot(page: Page, w: number, h: number) {
-  for (let y = 0; y + h <= page.rows * 2; y++) for (let x = 0; x + w <= page.cols * 2; x++) if (!overlaps(page, { x, y, w, h })) return { x, y };
+  const step = stepOf(page);
+  for (let y = 0; y + h <= page.rows * 2; y += step) for (let x = 0; x + w <= page.cols * 2; x += step) if (!overlaps(page, { x, y, w, h })) return { x, y };
   return null;
 }
 
-function drop(base: Record<string, any> & { type: string; w: number; h: number }, at?: Spot) {
+function drop(given: Record<string, any> & { type: string; w: number; h: number }, at?: Spot) {
   const page = currentPage();
   if (!page) return;
+  const base = { ...given, ...keySized(page, given) };
   if (at) {
     if (!fits(page, { ...at, w: base.w, h: base.h })) return say(t("editor.that_spot_is_taken_or_goes"));
     const widget = { ...structuredClone(base), id: uid(), ...at } as Widget;
@@ -127,8 +140,8 @@ function drop(base: Record<string, any> & { type: string; w: number; h: number }
     selected.value = widget.id;
     return;
   }
-  const size = [[base.w, base.h], [2, 2], [1, 1]].find(([w, h]) => freeSpot(page, w, h));
-  if (!size) return say(t("editor.this_page_is_full_free_up"), { label: t("editor.add_to_a_new_page"), run: () => { addPage(); drop(base); } });
+  const size = [[base.w, base.h], [2, 2], ...(page.target ? [] : [[1, 1]])].find(([w, h]) => freeSpot(page, w, h));
+  if (!size) return say(t("editor.this_page_is_full_free_up"), { label: t("editor.add_to_a_new_page"), run: () => { addPage(); drop(given); } });
   const widget = { ...structuredClone(base), id: uid(), ...freeSpot(page, size[0], size[1])!, w: size[0], h: size[1] } as Widget;
   mutate((d) => d.pages[pageIndex.value].widgets.push(widget));
   selected.value = widget.id;
@@ -193,9 +206,11 @@ export function moveWidget(id: string, to: number) {
 }
 
 export function addPage(template?: Page) {
+  const keys = surface.value === "streamdeck" && !template ? deck.value?.streamdeck : undefined;
   mutate((d) => d.pages.push(template
     ? { ...template, id: uid(), widgets: template.widgets.map((w) => ({ ...w, id: uid() })) }
-    : { id: uid(), name: t("editor.page_n", { n: d.pages.length + 1 }), icon: "grid", cols: 8, rows: 5, widgets: [] }));
+    : keys ? { id: uid(), name: t("editor.page_n", { n: d.pages.filter((p) => p.target).length + 1 }), icon: "grid", cols: keys.cols, rows: keys.rows, widgets: [], target: "streamdeck" }
+    : { id: uid(), name: t("editor.page_n", { n: d.pages.filter((p) => !p.target).length + 1 }), icon: "grid", cols: 8, rows: 5, widgets: [] }));
   pageIndex.value = (deck.value?.pages.length ?? 1) - 1;
   selected.value = null;
 }
@@ -210,10 +225,28 @@ export function duplicatePage(index: number) {
 }
 
 export function removePage(index: number) {
-  if ((deck.value?.pages.length ?? 0) < 2) return say(t("editor.you_need_to_keep_at_least"));
-  mutate((d) => d.pages.splice(index, 1));
-  pageIndex.value = Math.max(0, index - 1);
+  const gone = deck.value?.pages[index];
+  if (!gone) return;
+  const kind = gone.target;
+  // The screens always keep one page. A Stream Deck can lose its last one: that takes DashHub off its keys.
+  if (!kind && deck.value!.pages.filter((p) => !p.target).length < 2) return say(t("editor.you_need_to_keep_at_least"));
+  mutate((d) => {
+    d.pages.splice(index, 1);
+    if (kind && !d.pages.some((p) => p.target)) delete d.streamdeck;
+  });
+  const left = deck.value!.pages;
+  let next = -1;
+  left.forEach((p, i) => { if (p.target === kind && (i < index || next < 0)) next = i; });
+  pageIndex.value = Math.max(0, next);
   selected.value = null;
+}
+
+// Screens and Stream Deck pages share one list: a page moves among the pages of its own kind.
+export function shiftPage(index: number, by: number) {
+  const pages = deck.value?.pages ?? [];
+  const same = pages.map((p, i) => i).filter((i) => pages[i].target === pages[index]?.target);
+  const to = same[same.indexOf(index) + by];
+  if (to !== undefined) movePage(index, to - index);
 }
 
 export function movePage(index: number, by: number) {

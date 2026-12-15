@@ -87,6 +87,7 @@ def clean(cfg):
             # After 0.3.6 Custom HTML moved from the Webhooks extension to the core, and its web page mode to the Web page widget.
             if widget.get("type") == "push.html":
                 widget["type"] = "web" if widget.pop("mode", None) == "url" else "html"
+    _streamdeck(cfg)
     _profiles(cfg)
     if "defaultProfile" in cfg and cfg["defaultProfile"] not in [p["id"] for p in cfg["profiles"]]:
         cfg.pop("defaultProfile")
@@ -188,6 +189,32 @@ def _apis(cfg):
             every = 0
         src["every"] = max(every, 1) if every else 0
         cfg["apis"].append(src)
+
+
+def _whole(value, low, high, default):
+    try:
+        return min(max(int(value), low), high)
+    except (TypeError, ValueError):
+        return default
+
+
+def _streamdeck(cfg):
+    """Stream Deck pages (target "streamdeck") share the device's grid, kept in cfg["streamdeck"]. Screens never show them."""
+    for page in cfg["pages"]:
+        if page.get("target") != "streamdeck":
+            page.pop("target", None)
+    pages = [p for p in cfg["pages"] if p.get("target")]
+    if len(pages) == len(cfg["pages"]):
+        raise ValueError(i18n.t("core.you_need_at_least_one_page"))
+    raw = cfg.get("streamdeck") if isinstance(cfg.get("streamdeck"), dict) else {}
+    if not pages and not raw:
+        cfg.pop("streamdeck", None)
+        return
+    first = pages[0] if pages else {}
+    cfg["streamdeck"] = {"model": str(raw.get("model") or "mk2")[:20], "cols": _whole(raw.get("cols", first.get("cols")), 1, 16, 5),
+                         "rows": _whole(raw.get("rows", first.get("rows")), 1, 8, 3), "brightness": _whole(raw.get("brightness"), 0, 100, 70)}
+    for page in pages:
+        page["cols"], page["rows"] = cfg["streamdeck"]["cols"], cfg["streamdeck"]["rows"]
 
 
 def profile_trigger(profile):

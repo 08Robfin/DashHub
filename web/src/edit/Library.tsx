@@ -4,7 +4,8 @@ import { Icon } from "../core/icons";
 import { CORE_WIDGETS, widgetFor } from "../core/registry";
 import { accentOf, actionMeta, deck, plugins, type PluginInfo, type Widget } from "../core/store";
 import { tileStyle } from "../deck/Deck";
-import { addPreset, carried, currentPage, fits, newWidget, showPanel, spotUnder, type Spot } from "./model";
+import { addPreset, carried, currentPage, fits, keySized, newWidget, showPanel, spotUnder, surface, type Spot } from "./model";
+import { badgeOf, noteOf, shot } from "./StreamDeck";
 import { missingFields, WidgetSetup } from "./WidgetSetup";
 import { qualifyLabels } from "./catalog";
 
@@ -161,6 +162,21 @@ const PEEK = { w: 280, h: 220 };
 // These load something heavy or outside the hub as soon as they show, so the preview keeps their icon.
 const NO_PEEK = new Set(["web"]);
 
+// What the keys of a Stream Deck would show of the item, drawn by the PC the way it draws the real keys.
+function KeyPeek({ item, top, left }: { item: Item; top: number; left: number }) {
+  const size = keySized(currentPage()!, item.base);
+  const side = Math.min(96, PEEK.w / (size.w / 2), PEEK.h / (size.h / 2));
+  const tw = (size.w / 2) * side, th = (size.h / 2) * side;
+  const widget = { ...item.base, ...size, icon: item.base.icon ?? item.icon, label: item.base.label ?? item.label };
+  return (
+    <div class="lib-peek" style={{ top: `${Math.max(12, Math.min(top, innerHeight - th - 110))}px`, left: `${Math.max(12, Math.min(left, innerWidth - 316))}px` }} aria-hidden="true" inert>
+      <img class="sd-peek" src={shot(`w=${encodeURIComponent(JSON.stringify(widget))}`)} width={tw} height={th} alt="" />
+      <span class="lib-peek-name">{item.label}</span>
+      <span class="lib-hint">{noteOf(item.base.type)}</span>
+    </div>
+  );
+}
+
 function Peek({ item, top, left }: { item: Item; top: number; left: number }) {
   const page = currentPage();
   const w = { id: `peek-${item.key}`, x: 0, y: 0, ...item.base } as Widget;
@@ -198,6 +214,7 @@ export function Library() {
   const timer = useRef(0);
   const dragged = useRef(false);
 
+  const keys = surface.value === "streamdeck" && !!currentPage()?.target;
   const q = query.trim().toLowerCase();
   const byKey = new Map(categories.flatMap((c) => c.items.flatMap((i) =>
     [i.key, ...(i.aliases ?? []).map((a) => a.key)].map((key) => [key, i] as const))));
@@ -245,6 +262,7 @@ export function Library() {
     <ul class="lib-rows">
       {c.items.map((i) => {
         const on = favoriteItems.has(i);
+        const badge = keys ? badgeOf(i.base.type) : "";
         const label = t(on ? "editor.remove_name_from_favorites" : "editor.add_name_to_favorites", { name: i.label });
         return (
           <li key={i.key} class="lib-row">
@@ -256,7 +274,7 @@ export function Library() {
               onFocus={(e) => e.currentTarget.matches(":focus-visible") && peekAt(i, e.currentTarget)}
               onBlur={() => peekAt(null)}>
               <Thumb w={i.base.w} h={i.base.h} icon={i.icon} />
-              <span class="lib-text"><span>{i.label}</span><span class="lib-hint">{c.mixed ? `${i.from} · ${i.hint}` : i.hint}</span></span>
+              <span class="lib-text"><span>{i.label}</span><span class="lib-hint">{badge ? <span class="sd-badge">{badge}</span> : c.mixed ? `${i.from} · ${i.hint}` : i.hint}</span></span>
             </button>
             <button type="button" class={`lib-star${on ? " on" : ""}`} aria-pressed={on} aria-label={label} title={label} onClick={() => star(i)}>
               <Icon name="star" size={16} />
@@ -307,7 +325,7 @@ export function Library() {
           )}
         </div>
       </div>
-      {peek && !carried.value && <Peek {...peek} />}
+      {peek && !carried.value && (keys ? <KeyPeek {...peek} /> : <Peek {...peek} />)}
       {setup && setupPlugin && <WidgetSetup plugin={setupPlugin} type={setup.item.base.type}
         close={() => setSetup(null)} done={() => place(setup.item, setup.at)} />}
     </aside>

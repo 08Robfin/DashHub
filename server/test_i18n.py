@@ -8,7 +8,7 @@ LIT = re.compile(r'''"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`([^`$\\\n]*)`'
 CALL = re.compile(r"\bt\(([^()]*)")
 SOURCE = "en"
 # The experimental companion ships a smaller set of desktop translations; others use the English fallback.
-PARTIAL_WEB = {"android"}
+PARTIAL_WEB = {"android", "streamdeck"}
 sys.path.insert(0, str(ROOT / "server"))
 from dashhub.i18n import LANGUAGES  # noqa: E402
 

@@ -7807,3 +7807,209 @@ button.sm-key:active {
 .adb-device { display: grid; gap: 4px; }
 .adb-install { display: grid; gap: 6px; }
 .adb-install progress { width: 100%; height: 6px; accent-color: var(--accent); }
+
+/* ---- Stream Deck: the device on the stage, its status above it, and the simulator ---- */
+
+.ed-surface {
+  margin-right: 4px;
+}
+
+.ed-surface button {
+  flex: none;
+  padding: 0 12px;
+}
+
+.sd-frame {
+  border-radius: 30px;
+}
+
+.sd {
+  position: relative;
+  border-radius: calc(30px / var(--k, 1));
+  background: #121214;
+  transform-origin: 0 0;
+  user-select: none;
+}
+
+.sd-keys,
+.sd .sd-grid {
+  position: absolute;
+  inset: 26px;
+  height: auto;
+}
+
+.sd-keys {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+}
+
+.sd-keys i,
+.sd-shots i {
+  margin: 9px;
+  border-radius: 14px;
+  background: #000 no-repeat;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.07);
+}
+
+.sd .sd-grid {
+  gap: 0;
+  background-image: none;
+}
+
+.sd-tile {
+  border-radius: 20px;
+  background: none;
+}
+
+.sd-shots {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--kw), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--kh), minmax(0, 1fr));
+}
+
+.sd-shots.blank i {
+  background: repeating-linear-gradient(135deg, #1b1b20 0 8px, #141418 8px 16px);
+}
+
+.sd-shots i.press {
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 90ms var(--ease);
+}
+
+.sd-shots i.press:active {
+  transform: scale(0.93);
+}
+
+.sd-stage {
+  gap: 14px;
+}
+
+.sd-status {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100%, 620px);
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.sd-status p {
+  margin: 0;
+}
+
+.sd-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sd-line .icon {
+  flex: none;
+}
+
+.sd-line.warn,
+.sd-status.elgato > .sd-line:first-child,
+.sd-status.busy > .sd-line:first-child {
+  color: var(--accent-hi);
+}
+
+.sd-line .btn {
+  margin-left: auto;
+}
+
+.sd-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sd-fact {
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.sd-fact.warn {
+  color: var(--accent-hi);
+}
+
+.sd-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(100%, 520px);
+  max-height: 100%;
+  padding: 22px;
+  overflow: auto;
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+.sd-setup h2,
+.sd-setup h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.sd-setup h3 {
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+.sd-setup .sd-status {
+  width: auto;
+  background: var(--field);
+}
+
+.sd-setup .sd-fact {
+  background: var(--panel);
+}
+
+.sd-sim {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sd-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sd-note {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--field);
+}
+
+.sd-note .icon {
+  flex: none;
+}
+
+.sd-badge {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--field);
+  color: var(--text);
+}
+
+.sd-peek {
+  margin-bottom: 8px;
+  border-radius: 10px;
+}

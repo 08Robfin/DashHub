@@ -1,0 +1,240 @@
+"""The Stream Deck driver against the simulated MK.2: the same HID reports as the real one, no hardware needed."""
+import asyncio
+import io
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+os.environ.setdefault("DASHHUB_DATA", tempfile.mkdtemp())
+sys.path.insert(0, str(HERE))
+
+from PIL import Image  # noqa: E402
+
+from dashhub import deck, i18n, keyart, starters, streamdeck  # noqa: E402
+from dashhub.host import Host  # noqa: E402
+
+assert len(keyart.icons()) > 150 and all(keyart.outline(d) for d in keyart.icons().values()), "every icon has a shape to fill"
+home = keyart.icon_mask("home", 96)
+assert home.getpixel((48, 60)) == 0 and home.getpixel((48, 14)) == 255, "the house is an outline: its roof is drawn, its room is empty"
+assert keyart.outline("M0 0a1 1 0 011 1z")[0][-1] == (1.0, 1.0), "arc flags glued by the minifier are read one digit each"
+assert keyart._icon(Image.new("RGB", (72, 72)), "img:missing.png", (0, 0, 72), None) is False, "a picture that is gone leaves the key without icon"
+assert keyart.rgb("#6b1a22") == (107, 26, 34) and keyart.rgb("nope") == keyart.rgb(keyart.TILE)
+assert all(abs(a - b) <= 2 for a, b in zip(keyart.rgb("oklch(0.628 0.2577 29.23)"), (255, 0, 0)))
+
+PAGE = {"id": "sd", "name": "Deck", "target": "streamdeck", "cols": 9, "rows": 9, "widgets": [
+    {"id": "mic", "type": "button", "x": 0, "y": 0, "w": 2, "h": 2, "label": "Mic", "icon": "mic", "actions": [{"do": "test.toggle"}],
+     "rules": [{"path": "test.live", "op": "true", "label": "LIVE", "color": "#1c5133"}]},
+    {"id": "cpu", "type": "gauge", "x": 2, "y": 0, "w": 4, "h": 2, "label": "CPU", "path": "test.cpu", "max": 100, "unit": "%"},
+    {"id": "next", "type": "button", "x": 8, "y": 4, "w": 2, "h": 2, "label": "Next", "actions": [{"do": "test.next"}],
+     "holdActions": [{"do": "test.held"}], "holdTime": 0.2},
+    {"id": "graph", "type": "graph", "x": 0, "y": 2, "w": 4, "h": 2},
+    {"id": "tea", "type": "timer", "x": 4, "y": 2, "w": 4, "h": 2, "minutes": 1},
+    {"id": "vol", "type": "slider", "x": 8, "y": 0, "w": 2, "h": 4, "control": "test.level"},
+    {"id": "dc", "type": "discord.controls", "x": 6, "y": 0, "w": 2, "h": 2},
+]}
+cfg = deck.clean({"pages": [{"id": "home", "widgets": []}, PAGE, {"id": "sd2", "target": "streamdeck", "widgets": []}], "streamdeck": {"model": "mk2", "cols": 5, "rows": 3}})
+assert cfg["streamdeck"] == {"model": "mk2", "cols": 5, "rows": 3, "brightness": 70}
+assert [(p["cols"], p["rows"]) for p in cfg["pages"]] == [(8, 5), (5, 3), (5, 3)], "Stream Deck pages take the device's grid"
+assert "target" not in deck.clean({"pages": [{"id": "a", "target": "tv", "widgets": []}]})["pages"][0]
+try:
+    deck.clean({"pages": [dict(PAGE)]})
+    raise AssertionError("a deck needs a page for the screens")
+except ValueError:
+    pass
+assert {m["id"]: (m["cols"], m["rows"], m["px"]) for m in streamdeck.models()}["mk2"] == (5, 3, 72)
+
+
+# Key drawings: text is laid out key by key, and the parts of a slider follow its direction.
+i18n.set_language("fr")
+assert keyart.in_words(17, 43) == "Il est six heures moins le quart" and keyart.in_words(0, 2) == "Il est minuit"
+assert keyart.fmt(1284) == "1,3 k" and keyart.fmt(3725, "duration") == "1 h 02" and keyart.fmt(None) == "…"
+i18n.set_language("en")
+assert keyart.in_words(9, 30) == "It's half past nine" and keyart.fmt(12.5, "percent") == "12.5 %"
+assert [f["text"] for f in keyart._say("Around the World in a Day", 2)] == ["Around the", "World in a Day"]
+assert keyart._say("21 %", 3) == [keyart._big("21 %")], "a short value is never split between keys"
+tall, flat = {"type": "slider", "w": 2, "h": 6}, {"type": "slider", "w": 6, "h": 2, "direction": "h"}
+assert [keyart.slider_part(tall, 0, y) for y in range(3)] == ["more", "mute", "less"]
+assert [keyart.slider_part(flat, x, 0) for x in range(3)] == ["less", "mute", "more"]
+
+
+def picture(sim, key):
+    # The MK.2 takes its pictures upside down.
+    return Image.open(io.BytesIO(sim.images[key])).convert("RGB").rotate(180)
+
+
+async def main():
+    host = Host({"disabled": [], "opted": []})
+    host.deck = cfg
+    host.state["test"] = {"live": False, "cpu": 10, "level": 0.5}
+    ran = []
+
+    async def level(value):
+        host.set_state("test", {**host.state["test"], "level": value})
+
+    host.controls["test.level"] = ({"value": "test.level", "fields": []}, level)
+    host.actions["timer.set"] = ({"label": "Set", "fields": [{"key": "widget"}, {"key": "run"}]},
+                                 lambda widget, run: host.set_state("timer", {**(host.state.get("timer") or {}), widget: run}))
+
+    def toggle():
+        ran.append("toggle")
+        host.set_state("test", {**host.state["test"], "live": not host.state["test"]["live"]})
+
+    host.actions["test.toggle"] = ({"label": "Toggle", "fields": []}, toggle)
+    host.actions["test.next"] = ({"label": "Next", "fields": []}, lambda: {"client": [{"do": "flow.page", "page": "next"}]})
+    host.actions["test.held"] = ({"label": "Held", "fields": []}, lambda: ran.append("held"))
+    streamdeck.SCAN_EVERY = 0.05
+    decks = streamdeck.StreamDecks(host)
+    sim = decks.sim
+    decks.saved = {"sim": True}
+
+    async def settle(want, seconds=3):
+        for _ in range(int(seconds / 0.02)):
+            decks.nudge()
+            await asyncio.sleep(0.02)
+            if want():
+                return
+        raise AssertionError(f"never settled: {decks.status()}")
+
+    decks.start()
+
+    # Detection: the model, its grid, and DashHub driving it.
+    await settle(lambda: decks.status()["state"] == "on" and len(sim.images) == 15)
+    status = host.state["streamdeck"]
+    assert status["device"] == {"name": "Stream Deck MK.2", "cols": 5, "rows": 3, "px": 72, "visual": True, "simulated": True, "model": "mk2",
+                                "serial": "SIMULATED", "firmware": "0.00.000"}, status
+    assert status["access"] == "ok" and not status["elgato"] and status["page"] == "sd" and sim.brightness == 70
+    assert decks.wake in host.clients, "a driven Stream Deck counts as a screen, so the extensions keep polling"
+
+    # A button with live state: pressing the key runs its action, and its picture follows the state.
+    assert all(img.size == (72, 72) for img in (picture(sim, k) for k in range(15)))
+    idle = picture(sim, 0).getpixel((3, 3))
+    sim.press(0, True)
+    sim.press(0, False)
+    await settle(lambda: ran == ["toggle"] and picture(sim, 0).getpixel((3, 3)) != idle)
+    live = picture(sim, 0).getpixel((3, 3))
+    assert live[1] > live[0] and live[1] > live[2], f"the live key turns green, got {live}"
+    assert picture(sim, 13).getpixel((36, 36)) == (0, 0, 0), "a key without a widget stays black"
+
+    # A gauge across two keys: the first says the value, the bar on the second is as long as the level.
+    def lit(key):
+        img = picture(sim, key)
+        return sum(1 for x in range(72) if max(img.getpixel((x, 36))) > 120)
+
+    assert 0 < lit(2) < 12, lit(2)
+    host.set_state("test", {**host.state["test"], "cpu": 90})
+    await settle(lambda: lit(2) > 40)
+
+    # A timer: a press starts it, a second one pauses it, a hold puts it back to zero.
+    run = lambda: (host.state.get("timer") or {}).get("tea") or {}
+    sim.press(7, True)
+    sim.press(7, False)
+    await settle(lambda: run().get("since"))
+    assert round((run()["ends"] - run()["since"]) / 1000) == 60, run()
+    sim.press(8, True)
+    sim.press(8, False)
+    await settle(lambda: run()["since"] is None)
+    host.set_state("timer", {"tea": {"before": 30, "since": None}})
+    sim.press(7, True)
+    await settle(lambda: run()["before"] == 0)
+    sim.press(7, False)
+    await asyncio.sleep(0.1)
+    assert run() == {"before": 0, "since": None}, "the release after a hold does not start it again"
+
+    # A slider on two keys: the top one raises the level, the bottom one lowers it, a held key keeps going.
+    sim.press(4, True)
+    sim.press(4, False)
+    await settle(lambda: host.state["test"]["level"] == 0.55)
+    sim.press(9, True)
+    await settle(lambda: host.state["test"]["level"] <= 0.4, 4)
+    sim.press(9, False)
+
+    # Extension widgets say what each of their keys does: the Discord mic key, the player's three keys.
+    host.actions["discord.mute"] = ({"label": "Mute", "fields": []}, lambda: ran.append("mute"))
+    host.set_state("discord", {"status": "ready", "mute": False, "members": []})
+    await settle(lambda: max(picture(sim, 3).convert("L").getdata()) > 200)
+    sim.press(3, True)
+    sim.press(3, False)
+    await settle(lambda: "mute" in ran)
+    host.set_state("media", {"has": True, "title": "Song", "artist": "Band", "playing": True, "pos": 1, "dur": 10, "at": 0})
+    player = {"id": "p", "type": "media.player", "w": 6, "h": 2}
+    assert [keyart.face_at(host, player, x, 0)["do"][0]["do"] for x in range(3)] == ["media.prev", "media.toggle", "media.next"]
+    assert "media:Song|Band" in keyart.WANTED, "the cover is asked for, and drawn once it has arrived"
+
+    # A hold, then a page change asked by an action.
+    sim.press(14, True)
+    await settle(lambda: "held" in ran)
+    sim.press(14, False)
+    await asyncio.sleep(0.1)
+    assert decks.status()["page"] == "sd", "the release after a hold is not a tap"
+    sim.press(14, True)
+    sim.press(14, False)
+    await settle(lambda: decks.status()["page"] == "sd2" and picture(sim, 0).getpixel((3, 3)) == (0, 0, 0))
+    decks.go("sd")
+    await settle(lambda: picture(sim, 0).getpixel((3, 3)) == live)
+
+    # Unplugged, then plugged back: DashHub lets go, then repaints every key by itself.
+    sim.plugged = False
+    await settle(lambda: decks.status()["state"] == "absent" and decks.wake not in host.clients)
+    sim.images.clear()
+    sim.plugged = True
+    await settle(lambda: decks.status()["state"] == "on" and len(sim.images) == 15)
+
+    # The Elgato app starts: DashHub stops writing at once and leaves the keys as they are, without the logo.
+    logos = sim.logo
+    sim.elgato = True
+    await settle(lambda: decks.status()["state"] == "elgato")
+    status = decks.status()
+    assert status["elgato"] and status["access"] == "ok", "the app runs, yet the device could be opened: two separate facts"
+    assert sim.logo == logos and decks.device is None
+    sim.images.clear()
+    await asyncio.sleep(0.3)
+    assert not sim.images, "nothing is written while the Elgato app runs"
+    sim.busy = True
+    decks.nudge()
+    await settle(lambda: decks.status()["access"] == "refused")
+    assert decks.status()["state"] == "elgato" and "in use" in decks.status()["why"]
+
+    # The owner keeps Elgato: DashHub stays away even once the app is closed.
+    decks.save(**{"yield": True})
+    sim.elgato = sim.busy = False
+    await settle(lambda: decks.status()["state"] == "kept" and decks.status()["access"] == "ok")
+    await asyncio.sleep(0.2)
+    assert not sim.images
+    # The owner closes Elgato and tries again: DashHub takes the keys back.
+    decks.save(**{"yield": False})
+    await settle(lambda: decks.status()["state"] == "on" and len(sim.images) == 15)
+
+    # Another program holds the device and Elgato is not running: reported as busy, and retried until it lets go.
+    sim.plugged = False
+    await settle(lambda: decks.status()["state"] == "absent")
+    sim.busy = sim.plugged = True
+    await settle(lambda: decks.status()["state"] == "busy" and decks.status()["access"] == "refused")
+    sim.busy = False
+    await settle(lambda: decks.status()["state"] == "on")
+
+    # No Stream Deck page: the device is seen but never opened for writing.
+    host.deck = deck.clean({"pages": [{"id": "home", "widgets": []}]})
+    await settle(lambda: decks.status()["state"] == "idle")
+    assert sim.logo == logos + 1, "leaving shows the logo again"
+
+    # The editor's previews.
+    host.deck = cfg
+    marks = decks.marks("sd")
+    assert set(marks) == {"mic", "cpu", "next", "graph", "tea", "vol", "dc"} and all(marks.values())
+    host.set_state("test", {**host.state["test"], "cpu": 20})
+    assert decks.marks("sd")["cpu"] != marks["cpu"] and decks.marks("sd")["mic"] == marks["mic"]
+    assert Image.open(io.BytesIO(decks.preview(PAGE["widgets"][1]))).size == (144, 72)
+    assert Image.open(io.BytesIO(decks.preview({"type": "calendar.agenda", "w": 8, "h": 4}))).size == (288, 144)
+
+    await decks.stop()
+    assert decks.device is None
+
+
+fresh = starters.restore({"pages": [{"id": "old"}, {"id": "keys", "target": "streamdeck"}], "streamdeck": {"cols": 5}},
+                         {"pages": [{"id": "new"}], "profiles": []})
+assert [p["id"] for p in fresh["pages"]] == ["new", "keys"] and fresh["streamdeck"] == {"cols": 5}
+
+asyncio.run(main())
+print("streamdeck ok")

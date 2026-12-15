@@ -17,7 +17,9 @@ import { CompanionApps } from "../edit/CompanionApps";
 import { AgentHooks } from "../edit/AgentHooks";
 import { Fields } from "../edit/Fields";
 import { Catalogue, CatalogueState, forYou, pickedLine, useCatalogue, type CatalogueData, type Pack, type Pick } from "../edit/Catalogue";
-import { ACCENTS, Switch, ThemeField } from "../edit/ui";
+import { uid } from "../edit/model";
+import { DeckGrid, type Grid } from "../edit/StreamDeck";
+import { ACCENTS, Switch, ThemeField, Toast } from "../edit/ui";
 import { EditorAccent, ScreenAccent } from "../edit/Settings";
 import { ember } from "../widgets/core";
 
@@ -27,7 +29,7 @@ const LABELS: Record<Step, string> = {
   welcome: "setup.welcome", linux: "setup.linux", macos: "setup.mac_title", pc: "setup.this_pc", hub: "setup.screen", apps: "editor.extensions", market: "editor.market_get", configure: "setup.configure_apps", done: "setup.your_deck", theme: "setup.your_theme",
 };
 
-type Mode = "cast" | "web" | "app";
+type Mode = "cast" | "web" | "app" | "deck";
 type Ctx = {
   view: SettingsView; setView: (v: SettingsView) => void;
   hubLit: boolean; setHubLit: (v: boolean) => void;
@@ -494,7 +496,7 @@ function BrowserPick({ ctx }: { ctx: Ctx }) {
   );
 }
 
-function Hub({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) => void }) {
+function Hub({ ctx, onReady, onGrid }: { ctx: Ctx; onReady: (save: () => Promise<void>) => void; onGrid: (grid: Grid) => void }) {
   const s = ctx.view.settings;
   const [ip, setIp] = useState(s.hub_ip);
   const [many, setMany] = useState(s.casts.length > 1);
@@ -513,7 +515,15 @@ function Hub({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) 
         <Choice on={ctx.mode === "cast"} icon="broadcast" title={t("setup.cast_device")} hint={t("setup.nest_hub_chromecast_tv")} onClick={() => ctx.setMode("cast")} />
         <Choice on={ctx.mode === "web"} icon="globe" title={t("setup.web_browser")} hint={t("setup.tablet_phone_other_pc")} onClick={() => ctx.setMode("web")} />
         <Choice on={ctx.mode === "app"} icon="smartphone" title={t("setup.android_app")} hint={t("setup.android_app_hint")} onClick={() => ctx.setMode("app")} />
+        <Choice on={ctx.mode === "deck"} icon="grid" title={t("streamdeck.title")} hint={t("streamdeck.setup_hint")} onClick={() => ctx.setMode("deck")} />
       </div>
+      {ctx.mode === "deck" && (
+        <div class="sd-setup su-deck">
+          <p class="hint">{t("streamdeck.intro")}</p>
+          <DeckGrid onGrid={onGrid} />
+          <p class="hint">{t("streamdeck.setup_next")}</p>
+        </div>
+      )}
       {ctx.mode === "app" && <CompanionApps />}
       {ctx.mode === "web" && <BrowserPick ctx={ctx} />}
       {ctx.mode === "cast" && <>
@@ -748,7 +758,7 @@ function HubPreview({ ctx, step }: { ctx: Ctx; step: Step }) {
   const lit = ctx.hubLit || !!ctx.seen;
   const tips: Partial<Record<Step, string>> = {
     pc: t("setup.only_the_devices_you_allow_can"),
-    hub: ctx.mode === "cast" ? t("setup.once_the_page_shows_on_a") : ctx.mode === "app" ? t("setup.app_tip") : ctx.mode ? t("setup.a_device_allowed_to_view") : undefined,
+    hub: ctx.mode === "cast" ? t("setup.once_the_page_shows_on_a") : ctx.mode === "app" ? t("setup.app_tip") : ctx.mode === "web" ? t("setup.a_device_allowed_to_view") : undefined,
     done: t("setup.the_deck_you_pick_shows_here"),
   };
   return (
@@ -801,6 +811,7 @@ export function Setup() {
   const [mac, setMac] = useState<MacPermissions | null>(null);
   const pending = useRef<(() => Promise<void>) | null>(null);
   const applied = useRef("");
+  const keys = useRef<Grid | null>(null);
   const rail = useRef<HTMLOListElement>(null);
   const onReady = (fn: () => Promise<void>) => (pending.current = fn);
 
@@ -856,16 +867,25 @@ export function Setup() {
           })).deck;
         applied.current = choice;
       }
-      const d = deck.value;
-      if (d && ((picked && d.theme.accent !== picked) || pickedTheme)) {
-        await api("PUT", "/api/admin/deck", { ...d, theme });
-        deck.value = { ...d, theme };
+      let d = deck.value;
+      const grid = mode === "deck" ? keys.current : null;
+      const themed = d && ((picked && d.theme.accent !== picked) || pickedTheme);
+      const profile = d && grid && !d.pages.some((p) => p.target);
+      if (d && (themed || profile)) {
+        if (grid && profile) d = {
+          ...d, streamdeck: { ...grid, brightness: 70 },
+          pages: [...d.pages, { id: uid(), name: t("editor.page_n", { n: 1 }), icon: "grid", cols: grid.cols, rows: grid.rows, widgets: [], target: "streamdeck" }],
+        };
+        if (themed) d = { ...d, theme };
+        await api("PUT", "/api/admin/deck", d);
+        deck.value = d;
       }
+      const editor = mode === "deck" ? "/edit?surface=streamdeck" : "/edit";
       const v = await saveSettings({ onboarded: true });
       if (v.restart || view.restart || sessionStorage.getItem("dashhub.setup.marketRestart")) {
-        await restartAndOpen("/edit");
+        await restartAndOpen(editor);
         sessionStorage.removeItem("dashhub.setup.marketRestart");
-      } else location.href = "/edit";
+      } else location.href = editor;
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -918,7 +938,7 @@ export function Setup() {
           {step === "linux" && linux && <LinuxStep deps={linux} setDeps={setLinux} />}
           {step === "macos" && mac.macos && <MacStep status={mac} setStatus={setMac} />}
           {step === "pc" && <ThisPc ctx={ctx} onReady={onReady} />}
-          {step === "hub" && <Hub ctx={ctx} onReady={onReady} />}
+          {step === "hub" && <Hub ctx={ctx} onReady={onReady} onGrid={(grid) => (keys.current = grid)} />}
           {step === "apps" && <AppSelection ctx={ctx} onReady={onReady}
             selections={selections} setSelection={(id, on) => setSelections((choices) => ({ ...choices, [id]: on }))}
             onApply={(selected) => { apps.current = selected; }} />}
@@ -951,7 +971,7 @@ export function Setup() {
           ) : (
             <>
               {step !== "welcome" && <button type="button" class="btn su-next" disabled={busy} onClick={() => void next(false)}>{t("setup.skip")}</button>}
-              <button type="button" class={`btn su-next${step === "hub" && !hubLit && !seen ? "" : " primary"}`} disabled={busy} onClick={() => void next(true)}>
+              <button type="button" class={`btn su-next${step === "hub" && !hubLit && !seen && mode !== "deck" ? "" : " primary"}`} disabled={busy} onClick={() => void next(true)}>
                 {step === "welcome" ? t("setup.get_started") : t("hub.continue")}<Icon name="chevron-right" size={16} />
               </button>
             </>
@@ -960,6 +980,7 @@ export function Setup() {
       </main>
 
       {onScreen && <HubPreview ctx={ctx} step={step} />}
+      <Toast />
     </div>
   );
 }

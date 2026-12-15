@@ -17,6 +17,7 @@ from .cast import shown
 from .companion import Companions
 from .host import Host, plain
 from .market import app_version
+from .streamdeck import StreamDecks
 from .updates import Updates
 from .usage import EDITORS
 from .paths import ICONS, PLUGINS, WEB, free_port, load_settings, local_ip, raw_settings, save_settings
@@ -228,10 +229,7 @@ async def manifest(req):
 async def press(req):
     host, widget = _host(req), _widget(req)
     gesture = req.query.get("gesture") or ("hold" if req.query.get("hold") else "tap")
-    if gesture == "tap" and widget.get("cycle"):
-        host.advance(widget)
-    chosen = widget.get({"hold": "holdActions", "double": "doubleActions"}.get(gesture, "actions"))
-    return web.json_response(await host.run(chosen or widget.get("actions")))
+    return web.json_response(await host.press(widget, gesture))
 
 
 @routes.post("/api/control/{wid}")
@@ -405,6 +403,7 @@ async def _lifecycle(app):
     host = app["host"]
     print("Extensions on: " + (", ".join(sorted(p.id for p in host.plugins.values() if host.enabled(p) and not p.builtin)) or "none"), flush=True)
     app["automations"].start()
+    app["streamdeck"].start()
     for keeper in app["casts"].values():
         keeper.start(force=app["recast"])
     power.watch(lambda event: _on_power(app, app["loop"], event))
@@ -416,6 +415,7 @@ async def _lifecycle(app):
     names.cancel()
     checker.cancel()
     await app["automations"].stop()
+    await app["streamdeck"].stop()
     for keeper in app["casts"].values():
         keeper.stop()
     await app["ocr_install"].close()
@@ -448,6 +448,7 @@ def make_app(settings, managed=False):
     app["updates"] = Updates(managed, lambda version: app["host"].notify(
         "DashHub", i18n.t("core.dashhub_version_is_ready", version=version), i18n.t("core.restart_dashhub_to_install_it")))
     app["automations"] = app["host"].automations = Automations(app["host"])
+    app["streamdeck"] = StreamDecks(app["host"])
     app["casts"] = _keepers(app)
     app["stop"] = asyncio.Event()
     app["names_changed"] = asyncio.Event()
