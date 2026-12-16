@@ -435,5 +435,6 @@
   "editor.code_css_extra": "} ini tidak menutup apa pun",
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "Baris {line}: {message}",
-  "editor.code_more": "+{n} lagi"
+  "editor.code_more": "+{n} lagi",
+  "editor.recommended": "Disarankan"
 }

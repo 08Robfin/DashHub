@@ -492,5 +492,7 @@
   "core.tpl_github_inbox": "GitHub inbox",
   "core.tpl_github_inbox_hint": "Notifications, the issues assigned to you and the reviews waiting for you.",
   "core.tpl_spotify_library": "Spotify library",
-  "core.tpl_spotify_library_hint": "Search Spotify, what you played lately and your top songs."
+  "core.tpl_spotify_library_hint": "Search Spotify, what you played lately and your top songs.",
+  "core.streamdeck": "Stream Deck",
+  "core.streamdeck_help": "Puts your buttons and widgets on the keys, dials and touch strip of an Elgato Stream Deck, over USB. While it's off, DashHub doesn't look for a Stream Deck at all."
 }

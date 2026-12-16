@@ -89,7 +89,7 @@ class Host:
     def _add(self, cls, folder):
         plugin = cls(self, folder)
         plugin.builtin = folder is None
-        plugin.config = {f["key"]: f.get("default") for f in cls.settings}
+        plugin.config = {f["key"]: f.get("default") for f in plugin.settings}
         stored = read_json(DATA / "plugins" / f"{cls.id}.json", {})
         if [k for k in cls.retired if stored.pop(k, None) is not None]:
             write_json(DATA / "plugins" / f"{cls.id}.json", stored)
@@ -474,6 +474,15 @@ class Host:
             out["errors"] = list(dict.fromkeys(out["errors"]))
             self.kick()
         return out
+
+    async def press(self, widget, gesture="tap", only=0):
+        if only:
+            # A Custom HTML page asks for one action of its own list by its number, never for anything outside it.
+            return await self.run((widget.get("actions") or [])[only - 1:only] if widget.get("type") == "html" else [])
+        if gesture == "tap" and widget.get("cycle"):
+            self.advance(widget)
+        chosen = widget.get({"hold": "holdActions", "double": "doubleActions"}.get(gesture, "actions"))
+        return await self.run(chosen or widget.get("actions"))
 
     async def set_control(self, widget, value):
         meta, fn = self.controls[widget.get("control")]

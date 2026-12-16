@@ -14,6 +14,7 @@ from datetime import datetime
 
 from aiohttp import web
 
+from dashhub import keyart
 from dashhub.api import Plugin, action, field
 from dashhub.paths import read_json, write_json
 from collections import OrderedDict
@@ -30,6 +31,7 @@ DISMISS_KEEP = 7 * 86400
 CODEX_SWEEP = 300
 CODEX_RECENT_DAYS = 3
 EMIT_GAP = 0.15
+SESSION_ICONS = {"approval": "lock", "waiting": "chat", "error": "alert", "working": "pulse", "done": "check"}
 NAMES = {"claude": "Claude", "codex": "Codex", "copilot": "Copilot", "gemini": "Gemini", "cursor": "Cursor",
          "muse": "Muse", "antigravity": "Antigravity", "opencode": "OpenCode", "amp": "Amp", "hermes": "Hermes"}
 APPROVAL_TIMEOUT = 45
@@ -196,6 +198,7 @@ class Agents(Plugin):
             field("cost", "agents.show_cost", kind="bool", default=False, help="agents.show_cost_hint"),
         ]),
     ]
+    stream_deck_support = {"agents.sessions": "simple", "agents.usage": "keys"}
 
     async def start(self):
         self.sessions = {}
@@ -687,6 +690,27 @@ class Agents(Plugin):
         self.resolved = {rid: r for rid, r in self.resolved.items() if now - r["at"] < RESOLVED_KEEP}
         self.publish(dict(self.resolved), part="resolved")
         self.publish(state)
+
+    def stream_deck(self, w, wide, high):
+        a, keys = self.host.state.get("agents") or {}, wide * high
+        if w.get("type") == "agents.sessions":
+            sessions = [x for x in a.get("sessions") or [] if w.get("only") in (None, "all") or x["agent"] == w["only"]]
+            return {"faces": [{"t": "words", "text": x.get("title") or x.get("project") or "…", "top": NAMES.get(x["agent"], ""), "icon": SESSION_ICONS.get(x["status"]),
+                               "fill": keyart.ALERT if x["status"] in ("approval", "waiting", "error") else None, "off": x["status"] in ("idle", "ended")}
+                              for x in sessions[:keys]]} if sessions else keyart.away("bot")
+        windows = lambda usage: [v for v in (usage or {}).values() if isinstance(v, dict) and isinstance(v.get("pct"), (int, float))]  # noqa: E731
+        rows = [(f"{NAMES[agent]} {self.t(label)}", (a.get(agent) or {})[key]) for agent in ("claude", "codex")
+                for key, label in (("five_hour", "agents.5_h"), ("seven_day", "agents.7_d")) if (a.get(agent) or {}).get(key)]
+        rows += [(f"{NAMES['claude']} {v['label']}", v) for v in windows(a.get("claude")) if v.get("label")]
+        # Gemini and every other provider show their fullest window, as on the screens.
+        tops = [("Gemini", a.get("gemini"))] + [(p.get("name") or pid, p.get("windows")) for pid, p in (a.get("providers") or {}).items()]
+        rows += [(name, max(windows(usage), key=lambda v: v["pct"])) for name, usage in tops if windows(usage)]
+        if not rows:
+            return keyart.away("battery")
+        if keys == 1:
+            rows = [max(rows, key=lambda r: r[1]["pct"])]
+        return {"faces": [{"t": "ring", "ratio": keyart.part(v["pct"] / 100), "text": str(round(v["pct"])), "foot": label,
+                           "alert": v["pct"] >= 80 or (v.get("pace") or {}).get("state") == "over", "do": [{"do": "agents.refresh_usage"}]} for label, v in rows[:keys]]}
 
     def _providers(self, state, now):
         """Grok, Vibe, Z.ai, Ollama and CodexBar's providers, each with its live windows and their pace. A reading of

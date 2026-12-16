@@ -9,6 +9,7 @@ import { Fields, variableOptions } from "./Fields";
 import { Palette } from "./Palette";
 import { drops, grab, zone, type Carry } from "./drag";
 import { actionLabels } from "./catalog";
+import { currentPage, dialTop } from "./model";
 import { Modal, Select, Switch } from "./ui";
 
 import type { ComponentChildren } from "preact";
@@ -356,13 +357,20 @@ const GESTURES: [keyof Widget & string, string, string][] = [
   ["doubleActions", "logic.double_tap", "logic.two_quick_taps_when_this_list"],
 ];
 
+// On the touch strip of a Stream Deck, the dial under a button runs a list of its own for each side it turns to.
+const TURNS: typeof GESTURES = [
+  ["leftActions", "streamdeck.turn_left", "streamdeck.turn_hint"],
+  ["rightActions", "streamdeck.turn_right", "streamdeck.turn_hint"],
+];
+
 export function Gestures({ w, onChange, hold }: { w: Widget; onChange: (patch: Values) => void; hold?: ComponentChildren }) {
   const [tab, setTab] = useState(0);
-  const [key, , hint] = GESTURES[tab];
+  const gestures = w.y >= dialTop(currentPage()) ? [...GESTURES, ...TURNS] : GESTURES;
+  const [key, , hint] = gestures[tab] ?? gestures[0];
   return (
     <div class="gestures">
       <div class="segmented" role="tablist" aria-label={t("logic.gesture")}>
-        {GESTURES.map(([k, label], i) => (
+        {gestures.map(([k, label], i) => (
           <button type="button" key={k} role="tab" aria-selected={i === tab} class={i === tab ? "on" : ""} onClick={() => setTab(i)}>
             {t(label)}{(w[k]?.length ?? 0) > 0 && <span class="badge">{w[k].length}</span>}
           </button>

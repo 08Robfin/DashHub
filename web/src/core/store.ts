@@ -20,7 +20,7 @@ export type Rule = {
 	active?: boolean;
 };
 export type Widget = { id: string; type: string; x: number; y: number; w: number; h: number; [key: string]: any };
-export type Page = { id: string; name: string; icon: string; cols: number; rows: number; widgets: Widget[]; requires?: string };
+export type Page = { id: string; name: string; icon: string; cols: number; rows: number; widgets: Widget[]; requires?: string; target?: "streamdeck" };
 export type Sequence = { id: string; name: string; actions: Action[] };
 export type ApiSource = {
 	id: string;
@@ -55,6 +55,7 @@ export type Deck = {
 	automations?: any[];
 	sounds?: Record<string, string>;
 	screen?: Rail & { show?: string };
+	streamdeck?: { model: string; cols: number; rows: number; dials?: number; brightness: number };
 };
 export type Side = "left" | "right" | "top" | "bottom";
 export type Rail = { side?: Side; size?: number };
@@ -77,6 +78,10 @@ export type Field = {
 	debounce?: number;
 	min_chars?: number;
 	choicesFrom?: (state: any, current: any[]) => [any, string][];
+	placeholder?: string;
+	error?: string;
+	icons?: Record<string, string>;
+	recommend?: string;
 };
 export type Meta = {
 	id: string;
@@ -184,10 +189,12 @@ export const shownPages = computed(() => {
 	if (!d) return [];
 	if (editing.value) return d.pages;
 	const enabled = enabledPlugins.value;
-	const pages = d.pages.filter((p) => !p.requires || enabled.has(p.requires));
-	const only = d.pages.filter((p) => pinnedPages.value.includes(p.id));
+	// Stream Deck pages belong to the keys, never to a screen.
+	const screens = d.pages.filter((p) => !p.target);
+	const pages = screens.filter((p) => !p.requires || enabled.has(p.requires));
+	const only = screens.filter((p) => pinnedPages.value.includes(p.id));
 	if (only.length) return only;
-	return pagesOf(pages.length ? pages : d.pages, d.profiles ?? [], effectiveProfile.value);
+	return pagesOf(pages.length ? pages : screens, d.profiles ?? [], effectiveProfile.value);
 });
 export function openProfile() {
 	pageIndex.value = landingPage(shownPages.value, deck.value?.profiles ?? [], effectiveProfile.value);

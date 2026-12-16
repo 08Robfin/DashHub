@@ -492,5 +492,7 @@
   "core.tpl_github_inbox": "GitHub-inbox",
   "core.tpl_github_inbox_hint": "Meldingen, de issues die aan je zijn toegewezen en reviews die op je wachten.",
   "core.tpl_spotify_library": "Spotify-bibliotheek",
-  "core.tpl_spotify_library_hint": "Zoeken in Spotify, wat je onlangs hebt beluisterd en je meest beluisterde nummers."
+  "core.tpl_spotify_library_hint": "Zoeken in Spotify, wat je onlangs hebt beluisterd en je meest beluisterde nummers.",
+  "core.streamdeck": "Stream Deck",
+  "core.streamdeck_help": "Zet je knoppen en widgets via USB op de toetsen, draaiknoppen en aanraakstrook van een Elgato Stream Deck. Zolang deze extensie uit staat, zoekt DashHub helemaal niet naar een Stream Deck."
 }

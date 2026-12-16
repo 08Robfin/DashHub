@@ -7,6 +7,7 @@ from datetime import datetime
 import aiohttp
 from aiohttp import web
 
+from dashhub import keyart
 from dashhub.api import Plugin, action, button, control, field, preset, slider
 
 MODES = [["toggle", "streamlabs.toggle"], ["start", "streamlabs.start"], ["stop", "streamlabs.stop"]]
@@ -87,6 +88,7 @@ class Streamlabs(Plugin):
         ]),
         dict(type="streamlabs.events", may=[], label="streamlabs.streamlabs_alerts", icon="bell", w=6, h=6, fields=[], needs=["socket_token"]),
     ]
+    stream_deck_support = {"streamlabs.scenes": "keys", "streamlabs.mixer": "keys", "streamlabs.status": "simple", "streamlabs.events": "simple"}
     presets = [
         preset("streamlabs.current_scene", "video", "value", w=4, h=2, label="streamlabs.scene", icon="video", text="{streamlabs.scene}"),
         preset("streamlabs.stream_time", "broadcast", "value", w=4, h=2, label="streamlabs.stream_time", icon="broadcast", text="{streamlabs_time.stream}"),
@@ -141,6 +143,50 @@ class Streamlabs(Plugin):
             "auth": self.t("streamlabs.wrong_token" if self.config.get("token") else "streamlabs.paste_the_token"),
             "off": self.t("streamlabs.isnt_answering"),
         }.get(self.problem, self.problem)
+
+    # Stream Deck
+
+    def stream_deck(self, w, wide, high):
+        state, kind, keys = self.host.state, str(w.get("type")).partition(".")[2], wide * high
+        s = state.get(self.id) or {}
+        if kind == "events":
+            feed = (state.get(f"{self.id}_feed") or [])[::-1][:keys]
+            return {"faces": [{"t": "words", "text": e.get("title") or "", "icon": e.get("icon")} for e in feed]} if feed else keyart.away("list")
+        if not s.get("connected"):
+            return keyart.away({"status": "pulse", "mixer": "sliders"}.get(kind, "video"))
+        if kind == "scenes":
+            scenes, now = s.get("scenes") or [], s.get("scene")
+            if not scenes:
+                return keyart.away("video")
+            if keys == 1:
+                after = scenes[(scenes.index(now) + 1) % len(scenes)] if now in scenes else scenes[0]
+                return {"faces": [{"t": "words", "text": now or "", "icon": "broadcast" if s.get("streaming") else "video",
+                                   "do": [{"do": f"{self.id}.scene", "scene": after}]}]}
+            return {"faces": [{"t": "words", "text": n, "fill": "on" if n == now else None,
+                               "do": None if n == now else [{"do": f"{self.id}.scene", "scene": n}]} for n in scenes[:keys]]}
+        if kind == "mixer":
+            volume, muted = s.get("volume") or {}, s.get("muted") or {}
+            picked = [n for n in ((x.get("value") if isinstance(x, dict) else x) for x in w.get("inputs") or []) if n in volume]
+            names = (picked or [n for n in s.get("mixer") or [] if n in volume])[:keys]
+            return {"faces": [{"t": "ring", "ratio": keyart.part(keyart.number(volume[n])), "icon": "volume-off" if muted.get(n) else "volume", "foot": n,
+                               "off": bool(muted.get(n)), "do": [{"do": f"{self.id}.mute", "input": n}]} for n in names]} if names else keyart.away("sliders")
+        if kind != "status":
+            return None
+        st, clock = state.get(f"{self.id}_stats") or {}, state.get(f"{self.id}_time") or {}
+
+        def out(on, icon, spent, alert=False):
+            return keyart.big(spent or "00:00", icon=icon, fill=keyart.ALERT if alert else "on") if on else {"t": "icon", "icon": icon, "off": True}
+
+        stream = out(s.get("streaming"), "broadcast", clock.get("stream"), s.get("reconnecting") or st.get("dropping_now"))
+        record = out(s.get("recording"), "pause" if s.get("paused") else "record", clock.get("record"))
+        stats = [keyart.big(keyart.fmt(keyart.number(st[key]), how), icon=icon, foot=self.t(unit, n="").strip() if unit else "", fill=keyart.ALERT if st.get(alert) else None)
+                 for key, icon, how, unit, alert in (("dropped_pct", "pulse", "percent", "", "dropping_now"), ("bitrate", "upload", "full", "shared.studio_kbps", ""),
+                                                     ("cpu", "cpu", "percent", "", ""), ("fps", "film", None, "shared.studio_fps", ""),
+                                                     ("disk", "disk", "full", "shared.studio_gb", "low_disk"), ("memory", "memory", "full", "shared.studio_mb", ""))
+                 if key in st]
+        if keys == 1:
+            return {"faces": [stream if s.get("streaming") or not s.get("recording") else record]}
+        return {"faces": [stream, record, *stats][:keys]}
 
     # Routes
 

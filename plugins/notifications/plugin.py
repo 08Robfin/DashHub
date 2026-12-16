@@ -6,6 +6,7 @@ import sys
 import time
 from collections import OrderedDict
 
+from dashhub import keyart
 from dashhub.api import Plugin, action, field
 
 if sys.platform == "win32":
@@ -54,6 +55,7 @@ class Notifications(Plugin):
         field("apps", "notifications.app_list", kind="list", default=[], source="notifications.apps", quick=True),
     ]
     widgets = [dict(type="notifications.list", may=["notifications.dismiss"], label="notifications.notifications", icon="bell", w=6, h=4, fields=[])]
+    stream_deck_support = {"notifications.list": "keys"}
 
     async def start(self):
         self.seen = None
@@ -104,6 +106,11 @@ class Notifications(Plugin):
         app_id = self.app_ids.get(str(id))
         if sys.platform == "win32" and self.config.get("open_app") and app_id and APP_ID.fullmatch(app_id):
             subprocess.Popen(["explorer.exe", f"shell:AppsFolder\\{app_id}"])
+
+    def stream_deck(self, w, wide, high):
+        items = list(reversed((self.host.state.get("notifications") or {}).get("list") or []))[:wide * high]
+        return {"faces": [{"t": "words", "text": n.get("title") or n.get("body") or "", "top": n.get("app") or "",
+                           "do": [{"do": "notifications.dismiss", "id": str(n["id"])}]} for n in items]} if items else keyart.away("bell")
 
     async def poll(self):
         if sys.platform == "darwin":

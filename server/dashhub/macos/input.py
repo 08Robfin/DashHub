@@ -164,12 +164,12 @@ HELD = {"ctrl": Q.kCGEventFlagMaskControl, "shift": Q.kCGEventFlagMaskShift,
 WATCH_BUTTONS = {0: "left", 1: "right", 2: "middle", 3: "back", 4: "forward"}
 
 
-def key_names():
+def key_names(table=None):
     """Names by key code: the character a key types alone, and the one it types with Shift."""
     from .layout import mapping
     plain = {code: name for name, code in reversed(KEYS.items())}
     shifted = {}
-    for char, (code, extra) in mapping().items():
+    for char, (code, extra) in (mapping() if table is None else table).items():
         if not extra:
             plain[code] = char
         elif tuple(extra) == ("shift",):
@@ -183,7 +183,10 @@ class Watch:
 
     def __init__(self, emit, fail, mouse):
         self.emit, self.fail, self.mouse = emit, fail, mouse
-        self.plain, self.shifted = key_names()
+        from .layout import ActiveMapping
+        self.layout = ActiveMapping()
+        self.layout_table = None
+        self.plain, self.shifted = {}, {}
         self.tap = self.loop = None
         self.ready = threading.Event()
         threading.Thread(target=self._run, daemon=True, name="input-watch").start()
@@ -203,6 +206,10 @@ class Watch:
                 number = Q.CGEventGetIntegerValueField(event, Q.kCGMouseEventButtonNumber)
                 self.emit(mods, "mouse:" + WATCH_BUTTONS.get(number, f"button{number + 1}"))
             elif not Q.CGEventGetIntegerValueField(event, Q.kCGKeyboardEventAutorepeat):
+                table = self.layout.current()
+                if table is not self.layout_table:
+                    self.plain, self.shifted = key_names(table)
+                    self.layout_table = table
                 code = Q.CGEventGetIntegerValueField(event, Q.kCGKeyboardEventKeycode)
                 for name in {self.plain.get(code), self.shifted.get(code) if "shift" in mods else None} - {None}:
                     self.emit(mods, name)

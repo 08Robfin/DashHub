@@ -156,6 +156,9 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
     case "variant":
       control = <VariantField label={f.label} value={String(value ?? "")} choices={f.choices ?? []} set={set} />;
       break;
+    case "modes":
+      control = <ModesField field={f} value={String(value ?? "")} set={set} />;
+      break;
     case "bgcolor":
       control = <ColorField value={value ?? ""} set={set} colors={f.source === "on" ? ON_COLORS : TILE_COLORS} label={f.label} />;
       break;
@@ -254,12 +257,14 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
       );
       break;
     default:
-      control = <input id={id} type="text" value={value ?? ""} onInput={(e) => set(e.currentTarget.value)} />;
+      control = <input id={id} type="text" value={value ?? ""} placeholder={f.placeholder || undefined}
+        aria-invalid={f.error ? true : undefined} onInput={(e) => set(e.currentTarget.value)} />;
   }
   return (
     <div class="field">
-      {f.kind === "variant" ? <span class="label">{f.label}</span> : <label class="label" for={id}>{f.label}</label>}
+      {f.kind === "variant" || f.kind === "modes" ? <span class="label">{f.label}</span> : <label class="label" for={id}>{f.label}</label>}
       {control}
+      {f.error && <span class="hint warn field-error" role="alert"><Icon name="alert" size={14} />{f.error}</span>}
       {f.help && <span class="hint">{linked(f.help)}</span>}
     </div>
   );
@@ -340,6 +345,32 @@ function ColorField({ value, set, colors, label }: { value: string; set: (v: str
       ))}
       <ColorPop value={custom ? value : ""} onChange={set} active={Boolean(custom)} label={t("editor.other_color")} />
     </span>
+  );
+}
+
+// Big choices: what each way gives and what it asks for, so the owner can tell which one fits.
+function ModesField({ field: f, value, set }: { field: Field; value: string; set: (v: string) => void }) {
+  const lines = (text?: string) => (text ?? "").split("\n").filter(Boolean);
+  return (
+    <div class="modes" role="group" aria-label={f.label}>
+      {(f.choices ?? []).map(([v, name, text, gives, needs]: any[]) => {
+        const on = String(v) === value;
+        return (
+          <button type="button" key={v} class={`mode${on ? " on" : ""}`} aria-pressed={on} onClick={() => set(String(v))}>
+            <span class="mode-head">
+              <span class="mode-icon"><Icon name={f.icons?.[v] ?? "plug"} size={20} /></span>
+              <span class="mode-name">{name}</span>
+              {f.recommend === v && <span class="mode-badge"><Icon name="star" size={12} />{t("editor.recommended")}</span>}
+            </span>
+            {text && <span class="mode-text">{text}</span>}
+            <span class="mode-points">
+              {lines(gives).map((x) => <span class="mode-point good" key={x}><Icon name="check" size={14} />{x}</span>)}
+              {lines(needs).map((x) => <span class="mode-point" key={x}><Icon name="info" size={14} />{x}</span>)}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

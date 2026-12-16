@@ -3,12 +3,14 @@ import threading
 
 WM_POWERBROADCAST = 0x0218
 WM_QUERYENDSESSION = 0x0011
+WM_ENDSESSION = 0x0016
 PBT_APMSUSPEND = 0x0004
 PBT_APMRESUMESUSPEND = 0x0007
 PBT_APMRESUMEAUTOMATIC = 0x0012
 
 
 _listener = None
+asleep = False  # True from a sleep or shutdown notice until the wake: a program started in between fails
 
 
 def watch(on_event):
@@ -66,6 +68,8 @@ async def _logind():
 
 
 def _emit(event):
+    global asleep
+    asleep = event == "sleep"
     try:
         _listener(event)
     except Exception:
@@ -86,6 +90,10 @@ def _pump():
         if msg == WM_QUERYENDSESSION:
             _emit("sleep")
             return True
+        if msg == WM_ENDSESSION:
+            if not wparam:  # the shutdown was cancelled
+                _emit("wake")
+            return 0
         return win32gui.DefWindowProc(hwnd, msg, wparam, lparam)
 
     wc = win32gui.WNDCLASS()

@@ -246,6 +246,21 @@ async def main():
     assert "box" not in plugin.devices and "box" not in host.state["network"]["wol"]
     assert plugin.config["targets"][-2:] == ["10.0.0.5", "nas.local"]
 
+    calls = []
+
+    async def counted(host, timeout=1):
+        calls.append(host)
+        return 1.0
+
+    net.ping = counted
+    net.power.asleep = True
+    monitor = asyncio.create_task(net.Network._monitor(plugin))
+    await asyncio.sleep(0.1)
+    assert calls == [], "pinged while the PC shuts down"
+    net.power.asleep = False
+    await until(lambda: calls)
+    monitor.cancel()
+
     await plugin.stop()
     await runner.cleanup()
     await host.http.close()

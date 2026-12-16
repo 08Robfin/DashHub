@@ -492,5 +492,7 @@
   "core.tpl_github_inbox": "GitHub 받은편지함",
   "core.tpl_github_inbox_hint": "알림, 나에게 할당된 이슈, 나를 기다리는 리뷰.",
   "core.tpl_spotify_library": "Spotify 라이브러리",
-  "core.tpl_spotify_library_hint": "Spotify 검색, 최근 재생한 곡, 가장 많이 들은 곡."
+  "core.tpl_spotify_library_hint": "Spotify 검색, 최근 재생한 곡, 가장 많이 들은 곡.",
+  "core.streamdeck": "Stream Deck",
+  "core.streamdeck_help": "USB로 Elgato Stream Deck의 키, 다이얼, 터치 스트립에 버튼과 위젯을 표시해요. 꺼져 있는 동안 DashHub는 Stream Deck을 전혀 찾지 않아요."
 }

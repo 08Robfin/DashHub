@@ -8,6 +8,8 @@ import struct
 import sys
 import tempfile
 import time
+from types import SimpleNamespace
+from unittest import mock
 
 from dashhub import hotkeys
 
@@ -94,8 +96,8 @@ if sys.platform == "win32":
     def mouse_entry(flags, device=1):
         return raw(0, struct.pack("4HI2iI", 0, 0, flags, 0, 0, 3, -2, 0), device)
 
-    def key_entry(code, up=False, device=1):
-        return raw(1, struct.pack("4H2I", 0x1E, int(up), 0, code, 0x100, 0), device)
+    def key_entry(code, up=False, device=1, scan=0):
+        return raw(1, struct.pack("4H2I", scan, int(up), 0, code, 0x100, 0), device)
 
     def mouse(flags, device=1):
         watch._event(mouse_entry(flags, device))
@@ -141,6 +143,23 @@ if sys.platform == "win32":
     assert not watch._drain(buf, ctypes.c_uint())
     native._u32 = real
 
+    class LayoutAPI:
+        def MapVirtualKeyExW(self, scan, mode, layout):
+            assert (scan, mode) == (0x10, 3)
+            return ord("A") if layout == 1 else ord("Q")
+
+        def __getattr__(self, name):
+            return getattr(real, name)
+
+    seen.clear()
+    watch.down.clear()
+    with mock.patch.object(native, "_u32", LayoutAPI()), mock.patch.object(native, "foreground_layout", side_effect=[1, 2]):
+        watch._event(key_entry(ord("Q"), scan=0x10))
+        watch._event(key_entry(ord("A"), scan=0x10))  # repeat after a layout change
+        watch._event(key_entry(ord("A"), up=True, scan=0x10))
+        watch._event(key_entry(ord("Q"), scan=0x10))
+    assert seen == ["a", "q"], seen
+
 elif sys.platform.startswith("linux"):
     from dashhub.linux import input as native
 
@@ -179,5 +198,58 @@ elif sys.platform.startswith("linux"):
             watch.stop()
             if out is not None:
                 os.close(out)
+
+    # Feed the exact same physical key while the desktop switches layouts.
+    class ActiveX11:
+        def __init__(self):
+            self.group = 0
+
+        def name(self, code):
+            assert code == 16
+            return ("a", "q")[self.group]
+
+        def close(self):
+            pass
+
+    with tempfile.TemporaryDirectory() as folder, mock.patch.object(native, "_x11_layout", return_value=(active := ActiveX11())):
+        native.DEVICES = folder
+        seen = queue.Queue()
+        watch = native.Watch(lambda held, main: seen.put(main), lambda: seen.put("ready"), False)
+        out = None
+        try:
+            assert seen.get(timeout=5) == "ready"
+            fifo = f"{folder}/event0"
+            os.mkfifo(fifo)
+            deadline = time.monotonic() + 5
+            while out is None:
+                try:
+                    out = os.open(fifo, os.O_WRONLY | os.O_NONBLOCK)
+                except OSError as exc:
+                    if exc.errno != errno.ENXIO or time.monotonic() >= deadline:
+                        raise
+                    time.sleep(0.01)
+            press = native.EVENT.pack(0, 0, 1, 16, 1)
+            os.write(out, press)
+            assert seen.get(timeout=5) == "a"
+            active.group = 1
+            os.write(out, press)
+            assert seen.get(timeout=5) == "q"
+        finally:
+            watch.stop()
+            if out is not None:
+                os.close(out)
+
+# The input-source cache is portable; the Quartz event tap remains macOS-only.
+from dashhub.macos import layout as maclayout
+
+released = []
+api = SimpleNamespace(TISCopyCurrentKeyboardLayoutInputSource=mock.Mock(side_effect=[1, 1, 2, 1]), LMGetKbdType=lambda: 40)
+cf = SimpleNamespace(CFRelease=released.append)
+with mock.patch.object(maclayout, "_apis", return_value=(api, cf)), mock.patch.object(maclayout, "_source_id", side_effect=[b"fr", b"fr", b"us", b"fr"]), mock.patch.object(maclayout, "_mapping", side_effect=[{"a": (12, ())}, {"q": (12, ())}, {"a": (12, ())}]) as build:
+    live = maclayout.ActiveMapping()
+    french = live.current()
+    assert live.current() is french
+    assert french == {"a": (12, ())} and live.current() == {"q": (12, ())}
+    assert live.current() == french and build.call_count == 3 and released == [1, 1, 2, 1]
 
 print("hotkeys: ok")

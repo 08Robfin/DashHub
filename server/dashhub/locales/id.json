@@ -492,5 +492,7 @@
   "core.tpl_github_inbox": "Kotak masuk GitHub",
   "core.tpl_github_inbox_hint": "Notifikasi, issue yang ditugaskan ke kamu, dan review yang menunggumu.",
   "core.tpl_spotify_library": "Pustaka Spotify",
-  "core.tpl_spotify_library_hint": "Cari di Spotify, yang baru kamu putar, dan lagu teratasmu."
+  "core.tpl_spotify_library_hint": "Cari di Spotify, yang baru kamu putar, dan lagu teratasmu.",
+  "core.streamdeck": "Stream Deck",
+  "core.streamdeck_help": "Menaruh tombol dan widget DashHub Anda di tombol, kenop, dan strip sentuh Elgato Stream Deck, lewat USB. Selama nonaktif, DashHub sama sekali tidak mencari Stream Deck."
 }

@@ -886,3 +886,11 @@ button.su-key:active:not(:disabled) {
 .su-step :is(.segmented, .mode-hours) {
   margin-top: 10px;
 }
+
+.su-deck {
+  max-height: none;
+  margin-top: 18px;
+  padding: 0;
+  overflow: visible;
+  background: none;
+}

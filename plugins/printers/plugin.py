@@ -16,6 +16,7 @@ from urllib.parse import quote, urlsplit
 
 import aiohttp
 
+from dashhub import keyart
 from dashhub.api import Plugin, field, preset
 
 from .mqtt import MqttClient
@@ -395,6 +396,29 @@ class Printers(Plugin):
     presets = [
         preset("printers.one_printer", "layers", "printers.status", w=4, h=2, printer="1"),
     ]
+
+    stream_deck_support = {"printers.status": "simple"}
+
+    def stream_deck(self, w, wide, high):
+        rows = [r for r in (self.host.state.get("printers") or {}).get("list") or [] if not w.get("printer") or str(r["slot"]) == str(w["printer"])]
+        if not rows:
+            return keyart.away("layers")
+
+        def ring(r):
+            kind, n = r["state"] if r["online"] else "offline", r.get("progress")
+            shown = kind == "printing" and n is not None
+            return {"t": "ring", "ratio": 1 if kind == "finished" else keyart.part(n or 0), "foot": r["name"], "alert": kind == "error", "off": kind in ("offline", "idle"),
+                    **({"text": f"{int(n * 100)} %"} if shown else {"icon": {"paused": "pause", "finished": "check", "error": "alert", "offline": "wifi-off"}.get(kind, "layers")})}
+
+        if len(rows) > 1:
+            return {"faces": [ring(r) for r in rows[:wide * high]]}
+        r = rows[0]
+        left = max(0, r["eta"] - time.time()) if r["state"] == "printing" and r.get("eta") else r.get("remaining")
+        temps = [(r.get(k), r.get(f"{k}_target"), icon) for k, icon in (("nozzle", "fire"), ("bed", "thermometer"))] if w.get("temps") is not False else []
+        more = ([keyart.big(keyart.fmt(left, "minutes"), icon="timer")] if r["state"] in ACTIVE and left is not None else []) + (
+            [keyart.big(f"{r['layer']}/{r['layers']}", icon="layers")] if r.get("layer") is not None and r.get("layers") else []) + [
+            keyart.big(f"{round(now)}°", icon=icon, foot=f"/{round(goal)}°" if goal else "") for now, goal, icon in temps if now is not None]
+        return {"faces": [ring(r), *(more if r["online"] else [])][:wide * high]}
 
     async def start(self):
         self.printers = []

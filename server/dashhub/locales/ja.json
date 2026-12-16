@@ -492,5 +492,7 @@
   "core.tpl_github_inbox": "GitHub 受信箱",
   "core.tpl_github_inbox_hint": "通知、自分に割り当てられた Issue、自分を待っているレビュー。",
   "core.tpl_spotify_library": "Spotify ライブラリ",
-  "core.tpl_spotify_library_hint": "Spotify の検索、最近再生した曲、よく聴く曲。"
+  "core.tpl_spotify_library_hint": "Spotify の検索、最近再生した曲、よく聴く曲。",
+  "core.streamdeck": "Stream Deck",
+  "core.streamdeck_help": "USB 経由で、Elgato Stream Deck のキー、ダイヤル、タッチストリップにボタンやウィジェットを表示します。オフの間、DashHub は Stream Deck を一切探しません。"
 }

@@ -8,6 +8,7 @@ from datetime import datetime
 import aiohttp
 from aiohttp import web
 
+from dashhub import keyart
 from dashhub.api import Plugin, action, button, field, preset
 
 API = "https://api.twitch.tv/helix"
@@ -101,6 +102,7 @@ class Twitch(Plugin):
         dict(type="twitch.events", may=[], label="twitch.events", icon="bell", w=6, h=4, fields=[]),
         dict(type="twitch.chat", may=[], label="twitch.live_chat", icon="chat", w=6, h=6, fields=[]),
     ]
+    stream_deck_support = {"twitch.events": "simple", "twitch.chat": "simple"}
     presets = [
         preset("twitch.viewers", "eye", "value", w=4, h=2, label="twitch.viewers", icon="eye", text="{twitch.viewers}"),
         preset("twitch.uptime", "timer", "value", w=4, h=2, label="twitch.uptime", icon="timer", text="{twitch.uptime}"),
@@ -666,3 +668,17 @@ class Twitch(Plugin):
         if kind not in SAMPLES:
             raise ValueError(self.t("twitch.pick_an_event"))
         self._event(*SAMPLES[kind])
+
+    # ---- Stream Deck keys ----
+
+    def stream_deck(self, w, wide, high):
+        state, keys = self.host.state, wide * high
+        if w.get("type") == "twitch.chat":
+            lines = (state.get("twitch_chat") or [])[-keys:]
+            if not lines:
+                return keyart.away("chat")
+            return {"faces": [{"t": "words", "text": m.get("text") or "…", "top": m.get("name") or ""} for m in lines]}
+        feed = (state.get("twitch_feed") or [])[::-1][:keys]
+        if not feed:
+            return keyart.away("bell")
+        return {"faces": [{"t": "words", "text": e.get("title") or "", "icon": e.get("icon") if e.get("icon") in keyart.icons() else "bell"} for e in feed]}

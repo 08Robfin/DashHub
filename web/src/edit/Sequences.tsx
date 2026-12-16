@@ -21,7 +21,7 @@ function* everyAction(): Generator<Action> {
     }
   };
   const d = deck.value!;
-  for (const p of d.pages) for (const w of p.widgets) for (const key of ["actions", "holdActions", "doubleActions"]) yield* walk(w[key]);
+  for (const p of d.pages) for (const w of p.widgets) for (const key of ["actions", "holdActions", "doubleActions", "leftActions", "rightActions"]) yield* walk(w[key]);
   for (const a of d.automations ?? []) yield* walk(a.actions);
   for (const s of d.sequences ?? []) yield* walk(s.actions);
 }

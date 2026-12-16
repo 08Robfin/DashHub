@@ -29,6 +29,7 @@ APPS = {
     "elgato": (),
     "hue": (),
     "weather": (),
+    "streamdeck": ("streamdeck", "stream deck"),
 }
 
 NEEDS_CONFIG = {
@@ -45,12 +46,13 @@ CHANNELS = (("master", "core.master", "volume"), ("game", "core.game", "gamepad"
 def available(host):
     return {
         p.id for p in host.plugins.values()
-        if host.enabled(p) and all(p.config.get(k) for k in NEEDS_CONFIG.get(p.id, ()))
+        if host.enabled(p) and (getattr(p, "desktop_mode", False) or all(p.config.get(k) for k in NEEDS_CONFIG.get(p.id, ())))
     }
 
 
 def restore(current, defaults):
-    return {**current, "pages": defaults["pages"], "profiles": defaults["profiles"],
+    kept = [p for p in current.get("pages", []) if p.get("target")]
+    return {**current, "pages": [*defaults["pages"], *kept], "profiles": defaults["profiles"],
             "defaultProfile": defaults.get("defaultProfile")}
 
 

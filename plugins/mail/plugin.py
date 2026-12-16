@@ -8,6 +8,7 @@ import socket
 import ssl
 import time
 
+from dashhub import keyart
 from dashhub.api import Plugin, action, field, preset
 
 # Looked up at call time, so the tests can put fake servers in their place.
@@ -183,6 +184,7 @@ class Mail(Plugin):
             field("breakdown", "mail.breakdown", kind="bool", default=True, help="mail.breakdown_help"),
         ]),
     ]
+    stream_deck_support = {"mail.unread": "keys"}
     presets = [
         preset("mail.mail_by_account", "send", "mail.unread", w=4, h=4),
     ]
@@ -244,6 +246,20 @@ class Mail(Plugin):
     async def check(self):
         await self._check()
         self.publish(self._state())
+
+    def stream_deck(self, w, wide, high):
+        everything = (self.host.state.get("mail") or {}).get("accounts") or []
+        accounts = [a for a in everything if w.get("account") in (None, "all") or str(a["n"]) == str(w.get("account"))]
+        if not accounts:
+            return keyart.away("send")
+        known, check = [a for a in accounts if a.get("ok")], [{"do": "mail.check"}]
+        count = sum(a.get("unread") or 0 for a in known) if known else None
+        rows = ([(a["label"], a.get("unread"), a.get("error")) for a in accounts] if len(accounts) > 1
+                else [(f["name"], f.get("unread"), f.get("error")) for f in accounts[0].get("folders") or []] if len(accounts[0].get("folders") or []) > 1 else [])
+        head = keyart.big("…" if count is None else keyart.fmt(count), icon="alert" if any(a.get("ok") is False for a in accounts) else "send",
+                          fill="on" if count else None, do=check)
+        more = [keyart.big("!" if error else "…" if n is None else keyart.fmt(n), name, off=not n, do=check) for name, n, error in rows] if w.get("breakdown", True) else []
+        return {"faces": [head] + more[:wide * high - 1]}
 
     async def _check(self):
         async with self.lock:

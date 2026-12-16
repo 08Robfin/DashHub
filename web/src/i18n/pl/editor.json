@@ -435,5 +435,6 @@
   "editor.code_css_extra": "Ta } niczego nie zamyka",
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "Wiersz {line}: {message}",
-  "editor.code_more": "+{n} więcej"
+  "editor.code_more": "+{n} więcej",
+  "editor.recommended": "Zalecane"
 }

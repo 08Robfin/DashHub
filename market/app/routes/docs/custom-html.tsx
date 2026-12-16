@@ -46,6 +46,55 @@ const TEMPERATURE = `<div id="t" style="display:grid;place-items:center;height:1
   document.body.onclick = () => dashhub.press();
 </script>`;
 
+const PLAYER = `<div class="player">
+  <img id="cover" alt="">
+  <div class="names">
+    <b id="title"></b>
+    <span id="artist"></span>
+  </div>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="keys">
+    <button aria-label="Previous" onclick="dashhub.press(1)"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+    <button aria-label="Play or pause" onclick="dashhub.press(2)"><svg viewBox="0 0 24 24"><path id="icon"/></svg></button>
+    <button aria-label="Next" onclick="dashhub.press(3)"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+  </div>
+</div>
+<style>
+  .player { display: grid; grid-template: "cover names" minmax(0, 1fr) "bar bar" auto "keys keys" auto / auto minmax(0, 1fr); gap: 10px 12px; height: 100%; padding: 14px; box-sizing: border-box; }
+  #cover { grid-area: cover; height: 100%; aspect-ratio: 1; border-radius: 10px; object-fit: cover; background: var(--raise); }
+  .names { grid-area: names; display: grid; align-content: center; gap: 2px; }
+  .names * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  b { font-size: 18px; }
+  span { color: var(--text-2); }
+  .bar { grid-area: bar; height: 4px; border-radius: 2px; background: var(--raise); overflow: hidden; }
+  #fill { display: block; width: 0; height: 100%; background: var(--accent-hi); transition: width 0.5s linear; }
+  .keys { grid-area: keys; display: flex; justify-content: center; gap: 8px; }
+  button { width: 48px; height: 48px; border: 0; border-radius: 12px; background: var(--raise); color: var(--text); }
+  button:active { background: var(--accent); color: var(--on-accent); }
+  svg { width: 24px; height: 24px; fill: currentColor; }
+</style>
+<script>
+  let last = {};
+  dashhub.on((s) => {
+    const song = s["media.title"] + "|" + s["media.artist"];
+    if (s["media.title"] && cover.dataset.song !== song) {
+      cover.dataset.song = song;
+      cover.src = "/p/media/art?t=" + encodeURIComponent(song);
+    }
+    title.textContent = s["media.title"] || "Nothing playing";
+    artist.textContent = s["media.artist"] ?? "";
+    icon.setAttribute("d", s["media.playing"] ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M7 4v16l13-8z");
+    last = s;
+  });
+  setInterval(() => {
+    const long = last["media.dur"] || 0;
+    const spent = (last["media.pos"] || 0) + (last["media.playing"] ? dashhub.now() / 1000 - last["media.at"] : 0);
+    fill.style.width = long ? Math.min(spent / long, 1) * 100 + "%" : "0";
+  }, 500);
+</script>`;
+
+const POSITION = `const spent = s["media.pos"] + (s["media.playing"] ? dashhub.now() / 1000 - s["media.at"] : 0);`;
+
 const TITLE = "Custom HTML widgets in DashHub";
 const DESCRIPTION =
 	"Build your own DashHub widget in HTML, CSS and JavaScript. Read live values such as the playing track or a webhook value, run the widget's actions on a tap, and match the deck's colours.";
@@ -92,6 +141,7 @@ export default function CustomHtmlGuide() {
 				["values", "Read DashHub values"],
 				["names", "Find a value's name"],
 				["press", "Run actions from the page"],
+				["clock", "Follow a position in time"],
 				["colours", "Match the deck's colours"],
 				["examples", "Examples"],
 				["safety", "What the page can and can't do"],
@@ -192,6 +242,15 @@ export default function CustomHtmlGuide() {
 					</tr>
 					<tr>
 						<td>
+							<code>media.pos</code>, <code>media.dur</code>, <code>media.at</code>
+						</td>
+						<td>
+							The position in the track and its length, in seconds, and the moment the position was read. See{" "}
+							<a href="#clock">Follow a position in time</a>.
+						</td>
+					</tr>
+					<tr>
+						<td>
 							<code>push.temperature</code>
 						</td>
 						<td>
@@ -213,13 +272,28 @@ export default function CustomHtmlGuide() {
 
 			<h2 id="press">Run actions from the page</h2>
 			<p>
-				Under <strong>Actions run by dashhub.press()</strong>, add the actions a tap should run: change the volume, open an app, start a sequence. Then call{" "}
-				<code>dashhub.press()</code> from your page, usually in a click handler. It runs that list, the same as pressing a button.
+				Under <strong>Actions run by dashhub.press()</strong>, add the actions the page may run: change the volume, open an app, start a sequence. Then call{" "}
+				<code>dashhub.press()</code> from your page, usually in a click handler. It runs the whole list, the same as pressing a button.
 			</p>
 			<p>
-				The page can't pick which action runs or send anything with it, so it can't do more than the list you set. In the editor, <code>dashhub.press()</code> does
-				nothing, so you can click around the preview safely. It works on the screens.
+				To give each button of your page its own job, pass the number of an action: <code>dashhub.press(1)</code> runs only the first action of the list,{" "}
+				<code>dashhub.press(2)</code> only the second. A number with no action behind it does nothing.
 			</p>
+			<p>
+				The page can't send anything with the call or run an action that isn't in the list, so it can't do more than what you set. In the editor,{" "}
+				<code>dashhub.press()</code> does nothing, so you can click around the preview safely. It works on the screens.
+			</p>
+
+			<h2 id="clock">Follow a position in time</h2>
+			<p>
+				Some values are tied to a moment. <code>media.pos</code> is the position in the track as it was at the moment <code>media.at</code>, and that moment is
+				read on the PC's clock. A phone or a tablet rarely has exactly the same time as the PC, so use <code>dashhub.now()</code> where you would write{" "}
+				<code>Date.now()</code>. It gives the PC's time in milliseconds.
+			</p>
+			<pre>
+				<code>{POSITION}</code>
+			</pre>
+			<p>Every screen then shows the same position, and the page has nothing to fetch between two changes.</p>
 
 			<h2 id="colours">Match the deck's colours</h2>
 			<p>
@@ -248,10 +322,18 @@ export default function CustomHtmlGuide() {
 				</tbody>
 			</table>
 			<p>
-				The page is transparent, so the tile's own background shows through. Turn on <strong>Transparent background</strong> to remove the tile background as well.
+				When the deck's accent follows the album cover, the page's colours follow it too, without reloading. The page is transparent, so the tile's own background shows through. Turn on <strong>Transparent background</strong> to remove the tile background as well.
 			</p>
 
 			<h2 id="examples">Examples</h2>
+			<h3>A player of your own</h3>
+			<pre>
+				<code>{PLAYER}</code>
+			</pre>
+			<p>
+				Under <strong>Actions run by dashhub.press()</strong>, add three actions in this order: previous track, play or pause, next track. Each button then runs
+				its own one. The cover comes from the Now playing extension, and the bar moves on the PC's clock, twice a second, which stays light on an old phone.
+			</p>
 			<h3>Now playing</h3>
 			<pre>
 				<code>{NOW_PLAYING}</code>
