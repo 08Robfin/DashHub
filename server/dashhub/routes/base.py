@@ -131,8 +131,8 @@ code{{padding:2px 8px;border-radius:8px;background:#27252e;font:15px ui-monospac
 <body><main><h1>{title}</h1><p>{how}</p><p><code>{ip}</code></p><small>{retry}</small></main></body></html>"""
 
 
-def refused_page(ip):
-    text = {"title": i18n.t("core.refused_title"), "how": i18n.t("core.refused_how"), "retry": i18n.t("core.refused_retry"), "ip": str(ip), "lang": i18n.current()}
+def refused_page(ip, server=False):
+    text = {"title": i18n.t("core.refused_title"), "how": i18n.t("core.refused_how_server" if server else "core.refused_how"), "retry": i18n.t("core.refused_retry"), "ip": str(ip), "lang": i18n.current()}
     return web.HTTPForbidden(text=REFUSED_PAGE.format(**{k: html.escape(v) for k, v in text.items()}), content_type="text/html",
                              headers={"Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"})
 
@@ -249,12 +249,12 @@ def server_hosts(settings, tls_port):
 
 def _server_gate(req, settings, hosts):
     """A server's editor answers only to a signed-in browser over HTTPS. Returns the request as the rest of DashHub sees it."""
-    from ..admin_auth import COOKIE, network_allowed
-    from .hosting import scope, secure_url
+    from ..admin_auth import COOKIE
+    from .hosting import admin_network, secure_url
 
     auth = req.app["admin_auth"]
     token = req.cookies.get(COOKIE)
-    signed_in = req.secure and auth.session(token) and network_allowed(req.remote, scope())
+    signed_in = req.secure and auth.session(token) and admin_network(req)
     if signed_in:
         clone = req.clone(remote=SESSION_LOOPBACK)
         clone["session"] = token
@@ -324,7 +324,11 @@ def guard(settings):
         if role == "none" and not (req.method == "GET" and req.path.startswith("/sounds/") and _private(address)):
             _refused(req.app, req.remote)
             if req.method == "GET" and req.path == "/":
-                raise refused_page(req.remote)
+                if server and not req.app["admin_auth"].configured:
+                    from .hosting import _page, welcome_page
+
+                    return _page(welcome_page(req))
+                raise refused_page(req.remote, server)
             raise web.HTTPForbidden()
         if not usb and req.host.lower() not in hosts:
             raise web.HTTPForbidden()

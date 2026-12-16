@@ -27,7 +27,7 @@ ROOT = HERE.parent
 from dashhub import devices, permissions, pki  # noqa: E402
 from dashhub.admin_auth import AdminAuth, Limits, network_allowed  # noqa: E402
 from dashhub.link_client import LinkClient, parse_link  # noqa: E402
-from dashhub.link_server import clean_catalog  # noqa: E402
+from dashhub.link_server import LinkHub, clean_catalog  # noqa: E402
 from dashhub.profiles import FORMAT, VERSION  # noqa: E402
 
 
@@ -59,6 +59,11 @@ def test_admin_auth(folder):
     auth = AdminAuth(folder / "admin.json", clock=lambda: now[0])
     code = auth.setup_code()
     assert code and len(code) == 14 and not auth.configured
+    restarted = AdminAuth(folder / "admin.json", clock=lambda: now[0])
+    assert restarted.setup_code(saved=code + "\n") == code, "the saved code survives a restart"
+    assert AdminAuth(folder / "admin.json").setup_code(saved="AAAA-BBBB-CCCC") != "AAAA-BBBB-CCCC", "a stale saved code is replaced"
+    auth = AdminAuth(folder / "admin.json", clock=lambda: now[0])
+    code = auth.setup_code()
     try:
         auth.setup("WRONG-CODE-0000", "long enough password")
         raise AssertionError("a wrong setup code must be refused")
@@ -75,6 +80,14 @@ def test_admin_auth(folder):
     assert "correct horse" not in json.dumps(stored) and token not in json.dumps(stored), "only hashes are stored"
     again = AdminAuth(folder / "admin.json", clock=lambda: now[0])
     assert again.session(token) and again.login("correct horse battery")
+    cli = AdminAuth(folder / "admin.json", clock=lambda: now[0])
+    cli.close_all()
+    assert not again.session(token), "`admin sessions` signs out a running server's browsers"
+    token = again.login("correct horse battery")
+    fresh = cli.reset()
+    assert not again.configured and not again.session(token), "`admin reset` reaches a running server"
+    token = again.setup(fresh, "correct horse battery")
+    assert cli.configured and cli.session(token)
     try:
         again.login("wrong")
         raise AssertionError
@@ -174,6 +187,12 @@ async def test_client_checks():
     assert client.cancel_power(by="pc") and client.pending is None
     await asyncio.sleep(0)
     assert client.recent[0]["result"] == "cancelled_pc"
+    client.config["permissions"] = permissions.PRESETS["recommended"]
+    out = await client.handle("link.power", {"what": "hibernate", "delay": "30"})
+    assert not out["errors"] and client.pending["what"] == "sleep", "hibernate is checked and run as sleep, never as shutdown"
+    client.cancel_power(by="pc")
+    for url in ("/api/admin/settings", "/p/hue/../../api/admin/settings", "/p/hue/%2e%2e/%2e%2e/api/admin/settings", "/p/hue/..%2f..%2fapi"):
+        assert await client._choices(url) is None, url
 
 
 # Real processes
@@ -325,6 +344,13 @@ async def end_to_end(base):
             fp = pki.pem_fingerprint(ca_pem)
             assert fp in server.tail()
 
+            # Before the setup, the screens' address says so and leads to the sign-in page, over HTTPS.
+            r = await device.get(f"{http}/")
+            page = await r.text()
+            assert r.status == 200 and f'href="{https}/login"' in page and 'id="password"' not in page, page[:300]
+            r = await device.get(f"{https}/login", ssl=pinned)
+            assert r.status == 200 and 'id="code"' in await r.text()
+
             # 2. The editor answers only over HTTPS, after sign-in, and never to the server's own loopback without a session.
             r = await device.get(f"{http}/edit", allow_redirects=False)
             assert r.status == 302 and r.headers["Location"].startswith("https://"), r.status
@@ -335,8 +361,13 @@ async def end_to_end(base):
                 assert r.status == 401, "the server's loopback is not an admin by itself"
             r = await device.post(f"{https}/api/login", json={"code": "AAAA-BBBB-CCCC", "password": "a long password"}, ssl=pinned)
             assert r.status == 403
+            r = await device.post(f"{https}/api/login", json={"code": code, "password": "a long password 1"}, ssl=pinned,
+                                  headers={"X-Forwarded-For": "203.0.113.9"})
+            assert r.status == 403, "nothing that came through a reverse proxy may set up or open the editor"
             r = await device.post(f"{https}/api/login", json={"code": code, "password": "a long password 1"}, ssl=pinned)
             assert r.status == 200, await r.text()
+            r = await device.get(f"{https}/api/admin/hosting", ssl=pinned, headers={"Forwarded": "for=203.0.113.9"})
+            assert r.status == 401, "a session does not open the editor through a reverse proxy either"
             r = await device.get(f"{https}/edit", ssl=pinned)
             assert r.status == 200 and "<html" in (await r.text()).lower()
             hosting = await (await device.get(f"{https}/api/admin/hosting", ssl=pinned)).json()
@@ -675,6 +706,21 @@ def test_devices(folder):
     assert listed == [{"id": "c:10.0.0.4", "kind": "cast", "name": "TV", "can": "view", "online": None}]
 
 
+async def test_relayed_device():
+    """A press a PC relays is never taken for the server's own: it names one of the PC's devices, or the PC itself."""
+    seen = []
+
+    async def run(actions):
+        seen.append(devices.acting.get())
+        return {"errors": [], "client": []}
+
+    hub = SimpleNamespace(clients={"0a1b2c3d": {}}, host=SimpleNamespace(run=run))
+    assert await LinkHub._handle(hub, "0a1b2c3d", {"t": "press", "device": "../b:1", "actions": []}) == {"refused": True}
+    await LinkHub._handle(hub, "0a1b2c3d", {"t": "press", "actions": []})
+    await LinkHub._handle(hub, "0a1b2c3d", {"t": "press", "device": "s:DECK1", "actions": []})
+    assert seen == ["0a1b2c3d/", "0a1b2c3d/s:DECK1"], seen
+
+
 async def main():
     test_permissions()
     with tempfile.TemporaryDirectory(prefix="dashhub-hosting-") as tmp:
@@ -683,6 +729,7 @@ async def main():
         test_devices(base)
         test_pki(base)
         await test_client_checks()
+        await test_relayed_device()
         # The server mode targets Linux and Docker. The full path with two real processes runs there (and in CI's
         # server workflow); elsewhere the checks above still cover the rights, the passwords and the certificates.
         if sys.platform.startswith("linux") or os.environ.get("DASHHUB_HOSTING_E2E") == "1":

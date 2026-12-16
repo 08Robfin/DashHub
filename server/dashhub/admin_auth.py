@@ -96,27 +96,47 @@ class AdminAuth:
     def __init__(self, path, *, clock=time.time):
         self.path, self.clock = path, clock
         self.limits = Limits()
-        data = read_json(path, {})
-        self.data = data if isinstance(data, dict) else {}
-        self.data.setdefault("sessions", {})
+        self._seen = None
+        self.data = {"sessions": {}}
+        self._fresh()
         self._setup_code = None
+
+    def _fresh(self):
+        """`admin reset` and `admin sessions` change the file under a running server: it takes them at once."""
+        try:
+            stat = self.path.stat()
+        except OSError:
+            return
+        # Every write replaces the file, so a new inode tells a change even where mtimes are coarse.
+        seen = (stat.st_ino, stat.st_mtime_ns)
+        if seen != self._seen:
+            self._seen = seen
+            data = read_json(self.path, {})
+            self.data = data if isinstance(data, dict) else {}
+            self.data.setdefault("sessions", {})
 
     def save(self):
         write_json(self.path, self.data)
         try:
             self.path.chmod(0o600)
+            stat = self.path.stat()
+            self._seen = (stat.st_ino, stat.st_mtime_ns)
         except OSError:
             pass
 
     @property
     def configured(self):
+        self._fresh()
         return bool(self.data.get("password"))
 
-    def setup_code(self, *, new=False):
+    def setup_code(self, *, new=False, saved=None):
         """The one-time code that sets the first password, or a new one after `dashhub admin reset`."""
         if self.configured and not new:
             return None
-        # Only the hash is kept: after a restart the old code can't be shown again, so a new one replaces it.
+        # Only the hash is kept. The code saved in setup-code.txt survives a restart and the reset command's code,
+        # as long as it still matches. Otherwise a new one replaces it.
+        if not new and not self._setup_code and saved and hmac.compare_digest(_digest(saved.strip()), (self.data.get("setup") or {}).get("hash", "")):
+            self._setup_code = saved.strip()
         if new or not self._setup_code:
             code = _code()
             self.data["setup"] = {"hash": _digest(code), "at": self.clock()}
@@ -126,11 +146,13 @@ class AdminAuth:
 
     def reset(self):
         """Forget the password and every session; return a new setup code."""
+        self._fresh()
         self.data.pop("password", None)
         self.data["sessions"] = {}
         return self.setup_code(new=True)
 
     def setup(self, code, password):
+        self._fresh()
         setup = self.data.get("setup")
         given = str(code or "").strip().upper().replace(" ", "")
         if len(given) == 12:
@@ -150,6 +172,7 @@ class AdminAuth:
         return self.open_session()
 
     def change_password(self, current, new):
+        self._fresh()
         if not check_password(str(current or ""), self.data.get("password")):
             raise PermissionError("password")
         if not isinstance(new, str) or len(new) < MIN_PASSWORD:
@@ -160,6 +183,7 @@ class AdminAuth:
         return self.open_session()
 
     def open_session(self, label=""):
+        self._fresh()
         token = secrets.token_urlsafe(32)
         now = self.clock()
         sessions = {k: v for k, v in self.data["sessions"].items() if v.get("expires", 0) > now}
@@ -173,17 +197,21 @@ class AdminAuth:
     def session(self, token):
         if not isinstance(token, str) or not 20 <= len(token) <= 100:
             return False
+        self._fresh()
         found = self.data["sessions"].get(_digest(token))
         return bool(found and found.get("expires", 0) > self.clock())
 
     def close_session(self, token):
+        self._fresh()
         if isinstance(token, str) and self.data["sessions"].pop(_digest(token), None):
             self.save()
 
     def close_all(self):
+        self._fresh()
         self.data["sessions"] = {}
         self.save()
 
     def count(self):
+        self._fresh()
         now = self.clock()
         return sum(1 for v in self.data["sessions"].values() if v.get("expires", 0) > now)

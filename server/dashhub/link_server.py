@@ -392,6 +392,9 @@ class LinkHub:
             client["devices"] = devices.clean_list(data.get("devices"))
             if kind == "devices":
                 self.save()
+        if kind == "bye":  # the PC unlinked itself
+            asyncio.get_running_loop().create_task(self.remove(cid, notify=False))
+            return
         if kind in ("press", "control", "fetch", "manage"):
             asyncio.get_running_loop().create_task(self._answer(cid, data))
             return
@@ -537,6 +540,8 @@ class LinkHub:
         if not key:
             return ""
         owner, _, device = key.rpartition("/")
+        if owner and not device:
+            return (self.clients.get(owner) or {}).get("name") or "PC"
         found = devices.listed(self.app) if not owner else (self.clients.get(owner) or {}).get("devices") or []
         return next((d["name"] for d in found if d["id"] == device), device)
 
@@ -598,7 +603,10 @@ class LinkHub:
         grants = permissions.clean_grants(client.get("grants"))
         kind = data.get("t")
         device = data.get("device")
-        acting = f"{cid}/{device}" if isinstance(device, str) and devices.DEVICE.fullmatch(device) else None
+        if kind in ("press", "control") and device and not (isinstance(device, str) and devices.DEVICE.fullmatch(device)):
+            return {"refused": True}  # a device the rules could not name must not pass as the server itself
+        # Without a device, the PC acts as itself (its own screen, its automations): its grants decide, not the server's.
+        acting = f"{cid}/{device or ''}"
         if kind == "press":
             if not grants["control"]:
                 return {"refused": True}

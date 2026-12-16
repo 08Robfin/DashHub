@@ -445,7 +445,9 @@ class LinkClient:
         return {"errors": [], "client": []}
 
     async def _choices(self, url):
-        if not url.startswith("/p/") or ".." in url:
+        path = urlsplit(url).path
+        # The URL is fetched with this PC's own rights: nothing outside the extensions' pages, even encoded.
+        if not path.startswith("/p/") or ".." in path or "%" in path or "\\" in path:
             return None
         try:
             async with self.host.http.get(f"http://127.0.0.1:{self.settings['port']}{url}") as resp:
@@ -456,7 +458,7 @@ class LinkClient:
     # Shutdown, restart and sleep asked by the server
 
     def schedule_power(self, what, delay):
-        what = what if what in POWER_WHAT else "shutdown"
+        what = permissions.POWER.get(what, "shutdown")  # the same reading as the right it was checked against
         try:
             delay = int(delay) if str(delay).strip() != "" else self.config["delay"]
         except ValueError:

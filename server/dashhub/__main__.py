@@ -70,8 +70,9 @@ def admin_command(args):
         code = auth.reset()
         path = DATA / "server" / "setup-code.txt"
         path.write_text(code + "\n", "ascii")
+        path.chmod(0o600)
         print(f"The editor's password and sessions are erased. Setup code: {code}")
-        print("Restart the server, then open the editor to choose a new password.")
+        print("Open the editor and enter this code to choose a new password. No restart needed.")
         return 0
     if args[:1] == ["sessions"]:
         auth.close_all()

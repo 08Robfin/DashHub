@@ -23,6 +23,18 @@ def scope():
     return value if value in ("lan", "any", "local") else "lan"
 
 
+# Set by HTTP reverse proxies. Behind one, every visitor shares the proxy's address, so the address says nothing.
+PROXY_HEADERS = ("Forwarded", "X-Forwarded-For", "X-Real-IP")
+
+
+def admin_network(req):
+    """Whether the editor answers this request: from the allowed networks, and never through an HTTP reverse proxy
+    unless DASHHUB_ADMIN_FROM=any opens it to every network anyway."""
+    if scope() != "any" and any(h in req.headers for h in PROXY_HEADERS):
+        return False
+    return network_allowed(req.remote, scope())
+
+
 def _server(req):
     if not req.app["settings"].get("_server"):
         raise web.HTTPNotFound()
@@ -59,60 +71,133 @@ async def healthz(_):
     return web.Response(text="ok", headers={"Cache-Control": "no-store"})
 
 
-# The sign-in page of a server's editor
+# The pages a server shows before its editor opens: the first setup, the sign-in, and "not set up yet" on its screens' address.
 
-LOGIN_PAGE = """<!doctype html>
+SHELL = """<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark"><title>{title} · DashHub</title>
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#08070d"><title>{title} · DashHub</title>
 <style>
-:root{{--ground:oklch(14% .012 290);--surface:oklch(21% .012 290);--raised:oklch(27% .014 290);--text:oklch(88% .012 40);
---muted:oklch(70% .015 50);--accent:oklch(72% .13 250);--danger:oklch(72% .14 25);--line:oklch(34% .014 290)}}
-*{{box-sizing:border-box}}html{{color-scheme:dark}}
-body{{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--ground);color:var(--text);
-font:15px/1.45 "Google Sans","Segoe UI",Roboto,system-ui,sans-serif}}
-main{{width:min(400px,calc(100% - 32px));margin:24px 0;padding:28px 24px;border-radius:16px;background:var(--surface)}}
-h1{{margin:0 0 8px;font-size:22px;font-weight:500;line-height:1.2}}
-p{{margin:0 0 18px;color:var(--muted)}}
-label{{display:block;margin:0 0 6px;font-weight:500}}
-input{{width:100%;min-height:44px;margin:0 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
-background:var(--raised);color:var(--text);font:inherit}}
-input:focus-visible,button:focus-visible{{outline:2px solid var(--accent);outline-offset:2px}}
-button{{width:100%;min-height:44px;border:0;border-radius:10px;background:var(--accent);color:oklch(18% .02 260);font:inherit;font-weight:500;cursor:pointer}}
-.error{{margin:0 0 16px;padding:10px 12px;border-radius:10px;background:oklch(30% .06 25);color:oklch(90% .03 25)}}
-small{{display:block;margin-top:18px;color:var(--muted);font-size:13px}}
-code{{font:14px ui-monospace,"Cascadia Mono",Consolas,monospace}}
+:root{{--accent:oklch(36% .12 18);--accent-hi:oklch(72% .13 20);--on-accent:#f1e7e4;--ground:color-mix(in oklab,var(--accent) 8%,#050506);
+--panel:color-mix(in oklab,var(--accent) 12%,#0a0a0b);--field:color-mix(in oklab,var(--accent) 6%,#1c1c1e);
+--line:color-mix(in oklab,var(--accent) 16%,#323235);--text:#d8d0cd;--text-2:#a0978f;--bad:#ef8a7d;--ease:cubic-bezier(.16,1,.3,1)}}
+*{{box-sizing:border-box}}
+html{{color-scheme:dark;background:var(--ground);accent-color:var(--accent-hi);-webkit-tap-highlight-color:transparent}}
+::selection{{background:color-mix(in oklab,var(--accent-hi) 40%,transparent)}}
+body{{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;color:var(--text);
+font:15px/1.5 "Google Sans","Segoe UI Variable Text","Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+background:radial-gradient(120% 80% at 50% 0%,color-mix(in oklab,var(--accent) 22%,transparent),transparent 70%) var(--ground)}}
+main{{width:min(420px,100%);padding:32px 28px 24px;border:1px solid var(--line);border-radius:18px;background:var(--panel);
+box-shadow:0 30px 80px rgb(0 0 0 / .55)}}
+.logo{{display:block;margin:0 0 24px}}
+h1{{margin:0 0 8px;font-size:24px;font-weight:500;line-height:1.2;letter-spacing:-.01em;text-wrap:balance}}
+.lead{{margin:0 0 24px;color:var(--text-2);text-wrap:pretty}}
+form{{display:grid;gap:16px;margin:0}}
+.field{{display:grid;gap:6px}}
+label{{font-weight:500}}
+.hint{{color:var(--text-2);font-size:13px}}
+input{{width:100%;min-height:46px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--text);
+font:inherit;transition:border-color 140ms var(--ease)}}
+input:hover{{border-color:color-mix(in oklab,var(--line),var(--text-2) 30%)}}
+input:focus-visible{{outline:2px solid var(--accent-hi);outline-offset:1px;border-color:transparent}}
+input.code{{font:500 17px ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:.12em;text-transform:uppercase}}
+input.code::placeholder{{letter-spacing:.12em;color:var(--text-2)}}
+.go{{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:4px;padding:0 18px;border:0;border-radius:12px;
+background:var(--accent);color:var(--on-accent);font:inherit;font-weight:500;text-decoration:none;cursor:pointer;
+transition:background 140ms var(--ease),transform 140ms var(--ease)}}
+.go:hover{{background:color-mix(in oklab,var(--accent),#fff 10%)}}
+.go:active{{transform:scale(.985)}}
+.go:focus-visible,summary:focus-visible{{outline:2px solid var(--accent-hi);outline-offset:2px}}
+.error{{margin:0 0 20px;padding:10px 14px;border-radius:12px;background:color-mix(in oklab,var(--bad) 14%,var(--panel));color:var(--bad)}}
+.help{{margin:24px -28px -24px;padding:6px 28px 14px;border-top:1px solid var(--line)}}
+details{{border-bottom:1px solid color-mix(in oklab,var(--line) 60%,transparent)}}
+details:last-child{{border-bottom:0}}
+summary{{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--text-2);cursor:pointer;list-style:none;border-radius:8px}}
+summary::-webkit-details-marker{{display:none}}
+summary::after{{content:"";margin-left:auto;width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px);
+transition:transform 180ms var(--ease)}}
+details[open] summary::after{{transform:rotate(-135deg) translateY(-1px)}}
+summary:hover,details[open] summary{{color:var(--text)}}
+details p{{margin:0 0 10px;color:var(--text-2);font-size:14px}}
+details p:last-child{{margin-bottom:14px}}
+code{{display:block;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--field);color:var(--text);
+font:13px/1.45 ui-monospace,"Cascadia Mono",Consolas,monospace;overflow-wrap:anywhere;user-select:all}}
+.lg-key{{transform-box:fill-box;transform-origin:center;animation:key 760ms var(--ease) calc(120ms + var(--i) * 90ms) both}}
+@keyframes key{{from{{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}40%{{opacity:1}}}}
+@media (prefers-reduced-motion:reduce){{.lg-key{{animation:none}}}}
+@media (max-width:420px){{main{{padding:28px 20px 20px}}.help{{margin:24px -20px -20px;padding:6px 20px 10px}}}}
 </style></head>
-<body><main><h1>{title}</h1><p>{intro}</p>{error}
-<form method="post" action="/api/login" autocomplete="on">
-<input type="hidden" name="next" value="{next}">
-{fields}
-<button type="submit">{button}</button>
-</form><small>{footer}</small></main></body></html>"""
+<body><main>{logo}<h1>{title}</h1>{content}</main></body></html>"""
+
+# The DashHub mark of web/src/core/logo.tsx, drawn once: keys slide out from the centre as in the app's boot screen.
+LOGO = ('<svg class="logo" width="52" height="52" viewBox="0 0 320 320" aria-hidden="true"><defs>'
+        '<linearGradient id="b" x1="0" y1="0" x2=".16" y2="1"><stop offset="0" stop-color="#3b3f46"/><stop offset="1" stop-color="#292c33"/></linearGradient>'
+        '<linearGradient id="r" x1="0" y1="0" x2=".1" y2="1"><stop offset="0" stop-color="#d52b3e"/><stop offset="1" stop-color="#cd2637"/></linearGradient>'
+        '<linearGradient id="s" x1="0" y1="0" x2=".15" y2="1"><stop offset="0" stop-color="#90939f"/><stop offset="1" stop-color="#818592"/></linearGradient>'
+        '<linearGradient id="c" x1="0" y1="0" x2=".1" y2="1"><stop offset="0" stop-color="#f64f4d"/><stop offset="1" stop-color="#ee4947"/></linearGradient>'
+        '<linearGradient id="e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".19"/><stop offset="1" stop-color="#fff" stop-opacity=".025"/></linearGradient>'
+        '</defs><rect x="8" y="8" width="304" height="304" rx="65" fill="url(#b)"/><g stroke="url(#e)" stroke-width="1.15">'
+        + "".join(f'<rect class="lg-key" x="{x}" y="{y}" width="102" height="102" rx="26" fill="url(#{f})" style="--i:{i};--dx:{109 - x}px;--dy:{112 - y}px"/>'
+                  for i, (x, y, f) in enumerate(((52, 55, "r"), (166, 55, "s"), (166, 169, "c"), (52, 169, "s"))))
+        + '</g></svg>')
+
+CODE_PLACEHOLDER = "XXXX-XXXX-XXXX"
 
 
-def _field(name, label, kind="password", auto="current-password", extra=""):
-    return (f'<label for="{name}">{html.escape(label)}</label>'
-            f'<input id="{name}" name="{name}" type="{kind}" autocomplete="{auto}" required {extra}>')
+def _shell(title, content):
+    return SHELL.format(lang=html.escape(i18n.current()), logo=LOGO, title=html.escape(title), content=content)
 
 
-def login_page(auth, next_path="/edit", error=""):
+def _field(name, label, kind="password", auto="current-password", extra="", hint=""):
+    described = f' aria-describedby="{name}-hint"' if hint else ""
+    return (f'<div class="field"><label for="{name}">{html.escape(label)}</label>'
+            f'<input id="{name}" name="{name}" type="{kind}" autocomplete="{auto}" required{described} {extra}>'
+            + (f'<span class="hint" id="{name}-hint">{html.escape(hint)}</span>' if hint else "") + "</div>")
+
+
+def _help(title, *parts):
+    """A question someone stuck on this page would ask. Parts are plain sentences, or ("cmd", text) for a command to copy."""
+    body = "".join(f"<code>{html.escape(p[1])}</code>" if isinstance(p, tuple) else f"<p>{html.escape(p)}</p>" for p in parts)
+    return f"<details><summary>{html.escape(title)}</summary>{body}</details>"
+
+
+RESET = ("cmd", "docker compose exec dashhub python -m dashhub --server admin reset")
+
+
+def login_page(auth, next_path="/edit", error="", code=""):
     setup = not auth.configured
     t = i18n.t
     if setup:
-        fields = (_field("code", t("core.server_setup_code"), "text", "one-time-code", 'spellcheck="false" autocapitalize="characters"')
-                  + _field("password", t("core.server_setup_password"), auto="new-password", extra=f'minlength="{MIN_PASSWORD}"')
+        fields = (_field("code", t("core.server_setup_code"), "text", "one-time-code",
+                         f'class="code" spellcheck="false" autocapitalize="characters" maxlength="16" placeholder="{CODE_PLACEHOLDER}"'
+                         f' value="{html.escape(code, quote=True)}"{"" if code else " autofocus"}')
+                  + _field("password", t("core.server_setup_password"), auto="new-password", extra=f'minlength="{MIN_PASSWORD}"' + (" autofocus" if code else ""),
+                           hint=t("core.server_setup_short", n=MIN_PASSWORD))
                   + _field("confirm", t("core.server_setup_confirm"), auto="new-password", extra=f'minlength="{MIN_PASSWORD}"'))
-        text = {"title": t("core.server_setup_title"), "intro": t("core.server_setup_how"), "button": t("core.server_setup_button"),
-                "footer": t("core.server_setup_footer")}
+        title, intro, button = t("core.server_setup_title"), t("core.server_setup_how"), t("core.server_setup_button")
+        help_ = (_help(t("core.server_help_code_title"), t("core.server_help_code_log"), ("cmd", "docker compose logs dashhub"),
+                       ("cmd", "journalctl -u dashhub-server"), t("core.server_help_code_file"), t("core.server_help_code_once"))
+                 + _help(t("core.server_help_cert_title"), t("core.server_help_cert_body")))
     else:
         fields = _field("password", t("core.server_login_password"), extra="autofocus")
-        text = {"title": t("core.server_login_title"), "intro": t("core.server_login_intro"), "button": t("core.server_login_button"),
-                "footer": t("core.server_login_footer")}
+        title, intro, button = t("core.server_login_title"), t("core.server_login_intro"), t("core.server_login_button")
+        help_ = _help(t("core.server_help_reset_title"), t("core.server_help_reset_body"), RESET, t("core.server_help_reset_after"))
     safe_next = next_path if next_path.startswith("/") and not next_path.startswith("//") else "/edit"
-    body = LOGIN_PAGE.format(lang=i18n.current(), fields=fields, next=html.escape(safe_next, quote=True),
-                             error=f'<p class="error" role="alert">{html.escape(error)}</p>' if error else "",
-                             **{k: html.escape(v) for k, v in text.items()})
-    return body
+    content = (f'<p class="lead">{html.escape(intro)}</p>'
+               + (f'<p class="error" role="alert">{html.escape(error)}</p>' if error else "")
+               + f'<form method="post" action="/api/login" autocomplete="on"><input type="hidden" name="next" value="{html.escape(safe_next, quote=True)}">'
+               + fields + f'<button class="go" type="submit">{html.escape(button)}</button></form>'
+               + f'<div class="help">{help_}</div>')
+    return _shell(title, content)
+
+
+def welcome_page(req):
+    """What the screens' address shows before anyone has set the server up: nobody can allow a screen yet."""
+    t = i18n.t
+    content = (f'<p class="lead">{html.escape(t("core.server_welcome_intro"))}</p>'
+               f'<a class="go" href="{html.escape(secure_url(req, "/login"), quote=True)}">{html.escape(t("core.server_welcome_button"))}</a>'
+               f'<div class="help">{_help(t("core.server_help_code_title"), t("core.server_help_code_log"), ("cmd", "docker compose logs dashhub"), ("cmd", "journalctl -u dashhub-server"), t("core.server_help_code_file"))}'
+               f'{_help(t("core.server_help_cert_title"), t("core.server_help_cert_body"))}</div>')
+    return _shell(t("core.server_welcome_title"), content)
 
 
 def _page(body, status=200):
@@ -126,9 +211,12 @@ async def login_get(req):
     _, auth = _server(req)
     if not req.secure:
         raise web.HTTPFound(secure_url(req, "/login"))
-    if not network_allowed(req.remote, scope()):
+    if not admin_network(req):
         return _page(login_page(auth, error=i18n.t("core.server_login_network")), 403)
-    return _page(login_page(auth, req.query.get("next", "/edit")))
+    next_path = req.query.get("next", "/edit")
+    if auth.session(req.cookies.get(COOKIE)):
+        raise web.HTTPFound(next_path if next_path.startswith("/") and not next_path.startswith("//") else "/edit")
+    return _page(login_page(auth, next_path))
 
 
 def _session_cookie(resp, token):
@@ -146,12 +234,13 @@ async def login_post(req):
     next_path = next_path if next_path.startswith("/") and not next_path.startswith("//") else "/edit"
     ip = req.remote
 
-    def fail(message, status):
+    def fail(message, status, keep_code=False):
         if wants_json:
             return web.json_response({"ok": False, "error": message}, status=status)
-        return _page(login_page(auth, next_path, message), status)
+        # The code stays filled in when only the passwords were refused: it is long to copy from a log.
+        return _page(login_page(auth, next_path, message, str(form.get("code") or "")[:16] if keep_code else ""), status)
 
-    if not network_allowed(ip, scope()):
+    if not admin_network(req):
         return fail(i18n.t("core.server_login_network"), 403)
     wait = auth.limits.blocked(ip)
     if wait:
@@ -160,13 +249,13 @@ async def login_post(req):
     try:
         if not auth.configured:
             if password != str(form.get("confirm", password)):
-                return fail(i18n.t("core.server_setup_mismatch"), 400)
+                return fail(i18n.t("core.server_setup_mismatch"), 400, keep_code=True)
             token = auth.setup(form.get("code"), password)
             (req.app["server_folder"] / "setup-code.txt").unlink(missing_ok=True)
         else:
             token = auth.login(password)
     except ValueError:
-        return fail(i18n.t("core.server_setup_short", n=MIN_PASSWORD), 400)
+        return fail(i18n.t("core.server_setup_short", n=MIN_PASSWORD), 400, keep_code=True)
     except PermissionError:
         auth.limits.failed(ip)
         return fail(i18n.t("core.server_setup_wrong_code" if not auth.configured else "core.server_login_wrong"), 403)
@@ -202,7 +291,7 @@ async def link_ca(req):
 async def link_pair(req):
     hub, _ = _server(req)
     ip = req.remote
-    if not req.secure or not network_allowed(ip, scope()):
+    if not req.secure or not admin_network(req):
         raise web.HTTPForbidden()
     if hub.limits.blocked(ip):
         raise web.HTTPTooManyRequests()
@@ -465,9 +554,13 @@ def server_banner(app):
     address, port, tls = settings["pc_ip"], settings["port"], app["tls_port"]
     lines = ["", "DashHub server is running.", f"  Screens and Cast: http://{address}:{port}/", f"  Editor:           https://{address}:{tls}/edit",
              f"  Certificate fingerprint (SHA-256): {hub.authority.ca_fingerprint()}"]
-    code = auth.setup_code()
+    path = app["server_folder"] / "setup-code.txt"
+    try:
+        saved = path.read_text("ascii")
+    except (OSError, UnicodeError):
+        saved = None
+    code = auth.setup_code(saved=saved)
     if code:
-        path = app["server_folder"] / "setup-code.txt"
         path.write_text(code + "\n", "ascii")
         try:
             path.chmod(0o600)
@@ -475,6 +568,6 @@ def server_banner(app):
             pass
         lines += [f"  First time: open the editor and enter this setup code: {code}", f"  (also saved in {path})"]
     else:
-        (app["server_folder"] / "setup-code.txt").unlink(missing_ok=True)
+        path.unlink(missing_ok=True)
     print("\n".join(lines) + "\n", flush=True)
     return time.time()
