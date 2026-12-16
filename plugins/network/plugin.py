@@ -49,6 +49,13 @@ async def ping(host, timeout=PING_TIMEOUT):
     except asyncio.TimeoutError:
         proc.kill()
         return None
+    except BaseException:  # stopped mid ping: end ping.exe with the server rather than leave it behind
+        if proc.returncode is None:
+            try:
+                proc.kill()
+            except ProcessLookupError:
+                pass
+        raise
     return parse_ping(out.decode("oem" if sys.platform == "win32" else "utf-8", errors="replace"))
 
 
@@ -259,7 +266,7 @@ class Network(Plugin):
 
     async def _monitor(self):
         while True:
-            if power.asleep:  # Windows shows an error box for a ping started while the session ends
+            if power.asleep or power.session_ending():  # Windows shows an error box for a ping started while the session ends
                 await asyncio.sleep(1)
                 continue
             began = time.monotonic()

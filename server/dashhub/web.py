@@ -386,10 +386,16 @@ def _on_power(app, loop, event):
     def notify_activity():
         plugin = app["host"].plugins.get("activity")
         if plugin and app["host"].enabled(plugin):
-            plugin.power_changed(event)
+            plugin.power_changed("sleep" if event == "end" else event)
 
     loop.call_soon_threadsafe(notify_activity)
-    if event == "sleep":
+    if event == "end":  # Windows is ending the session: stop cleanly before it cuts the server off
+        def stop_now():
+            app["exit"] = "quit"
+            app["stop"].set()
+
+        loop.call_soon_threadsafe(stop_now)
+    if event in ("sleep", "end"):
         loop.call_soon_threadsafe(app["host"].publish, "power", {"state": "sleep"})
     else:
         for keeper in app["casts"].values():
@@ -442,6 +448,7 @@ async def _lifecycle(app):
         keeper.stop()
     await app["ocr_install"].close()
     await app["host"].stop()
+    power.finished()
 
 
 def make_app(settings, managed=False):

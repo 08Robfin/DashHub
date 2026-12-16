@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import threading
 
@@ -7,10 +8,54 @@ WM_ENDSESSION = 0x0016
 PBT_APMSUSPEND = 0x0004
 PBT_APMRESUMESUSPEND = 0x0007
 PBT_APMRESUMEAUTOMATIC = 0x0012
+SM_SHUTTINGDOWN = 0x2000
+END_WAIT = 4  # seconds the server gets to stop its extensions once Windows ends the session
 
 
 _listener = None
 asleep = False  # True from a sleep or shutdown notice until the wake: a program started in between fails
+ending = False  # True once Windows asks to end the session, until it says the shutdown was cancelled
+_finished = threading.Event()
+
+
+def session_ending():
+    """True while Windows is shutting down or logging off, when any program it starts fails with an error box."""
+    if ending:
+        return True
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+
+        return bool(ctypes.windll.user32.GetSystemMetrics(SM_SHUTTINGDOWN))
+    except Exception:
+        return False
+
+
+def guard_spawns():
+    """Refuse to start a program while the session ends.
+
+    Windows cannot start a program once it has begun ending the session: the program fails with
+    0xc0000142 and Windows shows its "Application Error" box on the shutdown screen, which the user
+    has to click before the PC turns off. Every subprocess, asyncio's included, goes through
+    Popen._execute_child, so one check here covers ping, spotify_cli and the rest.
+    """
+    execute = subprocess.Popen._execute_child
+    if getattr(execute, "_dashhub_guard", False):
+        return
+
+    def guarded(self, *args, **kwargs):
+        if session_ending():
+            raise OSError("not started: Windows is ending the session")
+        return execute(self, *args, **kwargs)
+
+    guarded._dashhub_guard = True
+    subprocess.Popen._execute_child = guarded
+
+
+def finished():
+    """The server has stopped its extensions and their programs: Windows may end the process now."""
+    _finished.set()
 
 
 def watch(on_event):
@@ -18,6 +63,7 @@ def watch(on_event):
     started = _listener is not None
     _listener = on_event
     if sys.platform == "win32" and not started:
+        guard_spawns()
         threading.Thread(target=_pump, daemon=True, name="power").start()
     elif sys.platform == "darwin":
         import asyncio
@@ -69,11 +115,38 @@ async def _logind():
 
 def _emit(event):
     global asleep
-    asleep = event == "sleep"
+    asleep = event in ("sleep", "end")
     try:
         _listener(event)
     except Exception:
         pass
+
+
+def on_message(msg, wparam):
+    """Answer one window message, or None to leave it to Windows."""
+    global ending
+    if msg == WM_POWERBROADCAST:
+        if wparam == PBT_APMSUSPEND:
+            _emit("sleep")
+        elif wparam in (PBT_APMRESUMESUSPEND, PBT_APMRESUMEAUTOMATIC):
+            _emit("wake")
+        return True
+    if msg == WM_QUERYENDSESSION:
+        ending = True
+        _emit("sleep")
+        return True
+    if msg == WM_ENDSESSION:
+        if not wparam:  # the shutdown was cancelled
+            ending = False
+            _emit("wake")
+            return 0
+        # Windows may end the process as soon as this returns: stop the extensions and the
+        # programs they started first, in order, instead of leaving them to be cut off.
+        _finished.clear()
+        _emit("end")
+        _finished.wait(END_WAIT)
+        return 0
+    return None
 
 
 def _pump():
@@ -81,20 +154,8 @@ def _pump():
     import win32gui
 
     def proc(hwnd, msg, wparam, lparam):
-        if msg == WM_POWERBROADCAST:
-            if wparam == PBT_APMSUSPEND:
-                _emit("sleep")
-            elif wparam in (PBT_APMRESUMESUSPEND, PBT_APMRESUMEAUTOMATIC):
-                _emit("wake")
-            return True
-        if msg == WM_QUERYENDSESSION:
-            _emit("sleep")
-            return True
-        if msg == WM_ENDSESSION:
-            if not wparam:  # the shutdown was cancelled
-                _emit("wake")
-            return 0
-        return win32gui.DefWindowProc(hwnd, msg, wparam, lparam)
+        answer = on_message(msg, wparam)
+        return win32gui.DefWindowProc(hwnd, msg, wparam, lparam) if answer is None else answer
 
     wc = win32gui.WNDCLASS()
     wc.lpfnWndProc = proc

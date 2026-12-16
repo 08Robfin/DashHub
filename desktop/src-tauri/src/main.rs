@@ -183,6 +183,21 @@ fn package_family() -> Option<String> {
 fn package_family() -> Option<String> {
     None
 }
+// True while Windows shuts down or logs off. A program started then fails with 0xc0000142 and Windows shows
+// its "Application Error" box on the shutdown screen, so the server is not started again at that point.
+#[cfg(windows)]
+fn session_ending() -> bool {
+    #[link(name = "user32")]
+    extern "system" {
+        fn GetSystemMetrics(index: i32) -> i32;
+    }
+    const SM_SHUTTINGDOWN: i32 = 0x2000;
+    unsafe { GetSystemMetrics(SM_SHUTTINGDOWN) != 0 }
+}
+#[cfg(not(windows))]
+fn session_ending() -> bool {
+    false
+}
 // Windows redirects what a packaged app writes under AppData, so the Store build keeps its data in its package folder, by its real path.
 // On first start it copies the data of the installer build, then renames the copy in one step so a half copy is never used.
 fn store_data(package: &std::path::Path, installer_data: &std::path::Path) -> PathBuf {
@@ -440,7 +455,7 @@ fn server_command(app: &AppHandle) -> Command {
 fn start(app: &AppHandle) {
     let state = app.state::<State>();
     let mut server = state.server.lock().unwrap();
-    if server.child.is_some() {
+    if server.child.is_some() || session_ending() {
         return;
     }
     let mut cmd = server_command(app);
@@ -583,6 +598,10 @@ fn watch(app: &AppHandle, gen: u64, started: Instant) {
         }
         server.child = None;
         server.stdin = None;
+        if session_ending() {
+            // The server stopped because Windows ends the session: that is no crash, and it stays stopped.
+            return;
+        }
         server.crashes = if started.elapsed() < QUICK { server.crashes + 1 } else { 1 };
         if server.crashes >= MAX_CRASHES {
             drop(server);
