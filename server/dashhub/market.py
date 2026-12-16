@@ -25,7 +25,8 @@ class Refused(Exception):
 
 
 def app_version(updates_state):
-    current = updates_state.get("current") if isinstance(updates_state, dict) else None
+    # A server's "current" is its own release number, extensions are matched against the engine's.
+    current = updates_state.get("current") if isinstance(updates_state, dict) and not updates_state.get("server") else None
     if current:
         return str(current)
     return str(read_json(BUNDLE / "desktop" / "src-tauri" / "tauri.conf.json", {}).get("version") or "")

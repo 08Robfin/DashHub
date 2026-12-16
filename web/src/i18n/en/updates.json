@@ -35,5 +35,8 @@
   "updates.reason_unmanaged": "The server is running without the DashHub app. Updates go through the app.",
   "updates.reason_config": "Updates aren't set up in this build.",
   "updates.reason_store": "DashHub was installed from the Microsoft Store, which updates it for you.",
-  "updates.reason_starting": "Loading…"
+  "updates.reason_starting": "Loading…",
+  "updates.server_heading": "DashHub Server {version}",
+  "updates.server_how": "To update, pull the new image and restart the container (docker compose pull, then docker compose up -d). Your data stays in its volume.",
+  "updates.server_guide": "Update guide"
 }

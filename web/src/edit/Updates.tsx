@@ -7,11 +7,13 @@ import { Markdown } from "../widgets/Approval";
 import { Switch } from "./ui";
 
 const ENDPOINT = "/api/admin/updates";
+const SERVER_GUIDE = "https://github.com/alexistb2904/DashHub/blob/main/docs/SERVER.md#update";
 
 type Status = "unsupported" | "idle" | "checking" | "up_to_date" | "available" | "downloading" | "ready" | "installing" | "error";
 type View = {
   supported: boolean;
   reason: string;
+  server?: boolean;
   bundle?: string;
   status: Status;
   automatic?: boolean;
@@ -97,7 +99,7 @@ export function Updates() {
       <header class="upd-head">
         <Logo size={48} busy={busy && view.status !== "installing"} />
         <div class="upd-title">
-          <h4>{t("updates.heading", { version: view.current || "—" })}</h4>
+          <h4>{t(view.server ? "updates.server_heading" : "updates.heading", { version: view.current || "—" })}</h4>
           <p class={`upd-status${tone}`} role="status">{status}</p>
           {view.supported && checked && view.status !== "checking" && <p class="hint">{t("updates.last_check", { time: checked })}</p>}
         </div>
@@ -108,7 +110,7 @@ export function Updates() {
                 <Icon name="refresh" size={16} />{t("updates.check")}
               </button>
             )}
-            {offer && (
+            {offer && !view.server && (
               <button type="button" class="btn primary" disabled={busy} onClick={() => void act({ action: "install" })}>
                 <Icon name="download" size={16} />{view.status === "ready" ? t("updates.restart") : t("updates.update_now")}
               </button>
@@ -127,13 +129,19 @@ export function Updates() {
       )}
       {view.error && <p class="hint warn" role="alert">{view.error}</p>}
       {admin && offer && <p class="hint">{t("updates.admin_password")}</p>}
+      {view.server && offer && (
+        <p class="hint">
+          {t("updates.server_how")}{" "}
+          <a href={SERVER_GUIDE} target="_blank" rel="noopener noreferrer">{t("updates.server_guide")}</a>
+        </p>
+      )}
       {view.supported && view.notes && (offer || view.status === "downloading") && (
         <section class="upd-notes" aria-labelledby="upd-notes-title">
           <h4 id="upd-notes-title">{t("updates.notes_for", { version })}</h4>
           <Markdown text={view.notes} links />
         </section>
       )}
-      {view.supported && (
+      {view.supported && !view.server && (
         <div class="field inline upd-auto">
           <span class="label">{t("updates.automatic")}</span>
           <Switch checked={!!view.automatic} label={t("updates.automatic")} disabled={sending}

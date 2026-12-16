@@ -35,5 +35,8 @@
   "updates.reason_unmanaged": "DashHub 앱 없이 서버가 실행 중이에요. 업데이트는 앱을 통해 진행돼요.",
   "updates.reason_config": "이 빌드에는 업데이트가 설정돼 있지 않아요.",
   "updates.reason_store": "DashHub는 Microsoft Store에서 설치됐어요. 업데이트는 Store가 처리해요.",
-  "updates.reason_starting": "불러오는 중…"
+  "updates.reason_starting": "불러오는 중…",
+  "updates.server_heading": "DashHub Server {version}",
+  "updates.server_how": "업데이트하려면 새 이미지를 받고 컨테이너를 다시 시작하세요 (docker compose pull 후 docker compose up -d). 데이터는 볼륨에 그대로 남습니다.",
+  "updates.server_guide": "업데이트 안내"
 }

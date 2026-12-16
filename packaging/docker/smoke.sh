@@ -36,6 +36,8 @@ jar=$(mktemp)
 [ "$(web -k -c "$jar" -H "Origin: https://127.0.0.1:$TLS" -H 'Content-Type: application/json' \
   -d "{\"code\":\"$code\",\"password\":\"a long smoke password\"}" "https://127.0.0.1:$TLS/api/login")" = "200" ] || fail "setup with the code failed"
 [ "$(web -k -b "$jar" "https://127.0.0.1:$TLS/api/admin/hosting")" = "200" ] || fail "the session does not open the admin API"
+version=$(tr -d '[:space:]' < "$(dirname "$0")/../../server/VERSION")
+curl -fsk --noproxy '*' -b "$jar" "https://127.0.0.1:$TLS/api/admin/updates" | grep -q "\"current\": \"$version\"" || fail "the Updates tab does not show the server version $version"
 
 started=$(date +%s)
 docker stop -t 20 "$NAME" >/dev/null

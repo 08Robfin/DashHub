@@ -95,7 +95,7 @@ Use `docker-compose-coolify.yaml` instead of the default `docker-compose.yaml`. 
 
 Clients must be able to reach that private address. Cast discovery on a remote VPS does not reach your home LAN; use a linked PC on the LAN for its paired screens. Keep the ports private and verify the host firewall and VPN access rules.
 
-The packaged image-based files under `packaging/docker/` are alternatives for users of the published image once it is available.
+`packaging/docker/compose.yaml` and `packaging/docker/compose.bridge.yaml` use the published image `ghcr.io/alexistb2904/dashhub-server` instead of building it (amd64 and arm64).
 
 Data lives in the `dashhub-data` volume (`/data` in the container): settings, profiles, the admin password hash, the certificate authority and the linked PCs. Back up that volume to keep everything.
 
@@ -176,6 +176,46 @@ journalctl -u dashhub-server -f
 ```
 
 The service runs as the `dashhub` user with its data in `/var/lib/dashhub`, restarts after a crash and stops cleanly on shutdown.
+
+## Update
+
+The server has its own version, released apart from the desktop apps: a server can be updated without touching the PCs, and the other way round. Its editor shows it in Settings, Updates ("DashHub Server 1.0.0"), checks for a new one at start and then every day, and shows its notes. It never updates itself: the host does.
+
+With the published image (`packaging/docker/compose.yaml`):
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+Built from the checkout (the root `docker-compose.yaml` or Coolify), check out the new version and build again:
+
+```sh
+git fetch --tags
+git checkout server-v1.0.1
+docker compose up -d --build
+```
+
+Without Docker:
+
+```sh
+cd /opt/dashhub
+sudo git fetch --tags
+sudo git checkout server-v1.0.1
+sudo .venv/bin/pip install -r server/requirements.txt
+cd web && sudo corepack pnpm install --frozen-lockfile && sudo corepack pnpm build && cd ..
+sudo systemctl restart dashhub-server
+```
+
+The data stays where it is in every case.
+
+### Releasing a server version
+
+1. Set the new number in `server/VERSION`.
+2. Push a tag with the same number: `git tag server-v1.0.1 && git push origin server-v1.0.1`.
+3. `.github/workflows/server.yml` tests the server, builds the image for amd64 and arm64, pushes `ghcr.io/<owner>/dashhub-server` as `1.0.1`, `1.0` and `latest`, then publishes a GitHub release `server-v1.0.1`. That release is never marked as the latest one, so the desktop apps keep finding their own updates.
+
+The first time, make the `dashhub-server` package public in the repository's Packages settings, so hosts can pull it without signing in. Extensions from the marketplace are still matched against the engine's version (`desktop/src-tauri/tauri.conf.json`), the same as the desktop apps.
 
 ## Link a PC
 

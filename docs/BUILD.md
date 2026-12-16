@@ -118,6 +118,8 @@ What updates itself:
 
 An install made with `packaging/install-linux.sh`, or run from the repository, doesn't update itself: Settings says so, and `git pull` updates it.
 
+DashHub Server has its own version and releases (`server/VERSION`, tags `server-v*`): see [SERVER.md, Update](SERVER.md#update).
+
 ### Keys and secrets
 
 Updates are signed with a minisign key. The public key is in `tauri.conf.json` (`plugins.updater.pubkey`). The private key must never enter the repository. If it's lost, installed apps can no longer accept updates and have to be reinstalled by hand.

@@ -19,7 +19,7 @@ from .companion import Companions
 from .host import Host, plain
 from .market import app_version
 from .streamdeck import StreamDecks
-from .updates import Updates
+from .updates import ServerUpdates, Updates
 from .usage import EDITORS
 from .paths import DATA, ICONS, PLUGINS, WEB, free_port, load_settings, raw_settings, save_settings, server_ports
 from .routes import TABLES
@@ -445,10 +445,13 @@ async def _lifecycle(app):
     watcher = asyncio.create_task(_watch_address(app))
     names = asyncio.create_task(follow_names(app))
     checker = asyncio.create_task(_extension_updates(app))
+    releases = asyncio.create_task(app["updates"].watch()) if server else None
     yield
     watcher.cancel()
     names.cancel()
     checker.cancel()
+    if releases:
+        releases.cancel()
     await app["automations"].stop()
     if server:
         await app["link_hub"].stop()
@@ -487,7 +490,7 @@ def make_app(settings, managed=False):
     app["ocr_install"] = OCRInstall(app["host"].data)
     app[PREVIEW_STATE] = PreviewState()
 
-    app["updates"] = Updates(managed, lambda version: app["host"].notify(
+    app["updates"] = ServerUpdates() if settings.get("_server") else Updates(managed, lambda version: app["host"].notify(
         "DashHub", i18n.t("core.dashhub_version_is_ready", version=version), i18n.t("core.restart_dashhub_to_install_it")))
     app["automations"] = app["host"].automations = Automations(app["host"])
     app["streamdeck"] = app["host"].streamdeck = StreamDecks(app["host"])

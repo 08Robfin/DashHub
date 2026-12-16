@@ -35,5 +35,8 @@
   "updates.reason_unmanaged": "De server draait zonder de DashHub-app. Updates gaan via de app.",
   "updates.reason_config": "Updates zijn niet ingesteld in deze versie.",
   "updates.reason_store": "DashHub is geïnstalleerd vanuit de Microsoft Store, die de updates regelt.",
-  "updates.reason_starting": "Laden…"
+  "updates.reason_starting": "Laden…",
+  "updates.server_heading": "DashHub Server {version}",
+  "updates.server_how": "Haal om bij te werken de nieuwe image op en herstart de container (docker compose pull, daarna docker compose up -d). Je gegevens blijven in hun volume.",
+  "updates.server_guide": "Handleiding voor bijwerken"
 }

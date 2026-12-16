@@ -150,22 +150,28 @@ def _version(app):
     return app_version(app["updates"].snapshot())
 
 
+def _release(app):
+    """The version the editor announces and its release tag: a server has its own releases."""
+    state = app["updates"].snapshot()
+    return (state["current"], f"server-v{state['current']}") if state.get("server") else (_version(app), f"v{_version(app)}")
+
+
 @routes.get("/api/admin/whatsnew")
 async def whats_new(req):
-    version, settings = _version(req.app), raw_settings()
-    if not version or not settings["onboarded"] or settings["seen_version"] == version:
+    (version, tag), settings = _release(req.app), raw_settings()
+    if not version or version == "dev" or not settings["onboarded"] or settings["seen_version"] == version:
         return web.json_response({"show": False})
     try:
-        sections = await whatsnew.release(version)
+        sections = await whatsnew.release(tag)
     except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
         sections = []
     repo = f"https://github.com/{whatsnew.REPO}"
-    return web.json_response({"show": True, "version": version, "sections": sections, "repo": repo, "url": f"{repo}/releases/tag/v{version}"})
+    return web.json_response({"show": True, "version": version, "sections": sections, "repo": repo, "url": f"{repo}/releases/tag/{tag}"})
 
 
 @routes.post("/api/admin/whatsnew")
 async def whats_new_seen(req):
-    save_settings({"seen_version": _version(req.app)})
+    save_settings({"seen_version": _release(req.app)[0]})
     return web.json_response({"ok": True})
 
 
