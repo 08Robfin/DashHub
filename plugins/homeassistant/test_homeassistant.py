@@ -251,7 +251,7 @@ async def main():
         plugin.config = config
         await plugin.start()
         await until(lambda: plugin.problem == problem)
-        assert not state()["connected"] and hint in plugin.status().lower()
+        assert not state()["connected"] and hint in plugin.status()[1].lower()
         await plugin.stop()
 
     log = io.StringIO()

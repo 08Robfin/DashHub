@@ -60,8 +60,8 @@ def button(label, icon, do, icon_on=None, keywords=(), **params):
     return {"label": label, "icon": icon, "kind": "button", "keywords": list(keywords), "widget": widget}
 
 
-def preset(title, glyph, type, /, w=2, h=2, **props):
-    return {"label": title, "icon": glyph, "kind": "widget", "widget": {"type": type, "w": w, "h": h, **props}}
+def preset(title, glyph, type, /, w=2, h=2, keywords=(), **props):
+    return {"label": title, "icon": glyph, "kind": "widget", "keywords": list(keywords), "widget": {"type": type, "w": w, "h": h, **props}}
 
 
 def slider(label, icon, control, w=2, h=6, keywords=(), **params):

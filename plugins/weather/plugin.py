@@ -96,10 +96,10 @@ class Weather(Plugin):
 
     def status(self):
         if not (self.config.get("city") or "").strip():
-            return self.t("weather.enter_a_city_to_turn_on")
+            return "warn", self.t("weather.enter_a_city_to_turn_on")
         if self.missing:
-            return self.t("weather.city_not_found_status", city=self.missing)
-        return self.t("weather.error_error", error=self.error) if self.error else None
+            return "error", self.t("weather.city_not_found_status", city=self.missing), "city"
+        return ("error", self.t("weather.error_error", error=self.error)) if self.error else None
 
     async def poll(self):
         city = (self.config.get("city") or "").strip()

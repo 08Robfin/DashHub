@@ -82,7 +82,7 @@ class Streamlabs(Plugin):
     ]
     widgets = [
         dict(type="streamlabs.scenes", may=["streamlabs.scene"], label="streamlabs.scenes", icon="video", w=8, h=4, fields=[]),
-        dict(type="streamlabs.status", may=[], label="streamlabs.status_card", icon="pulse", w=6, h=4, fields=[]),
+        dict(type="streamlabs.status", may=[], label="streamlabs.status_card", icon="pulse", w=6, h=4, keywords=["fps", "cpu", "dropped"], fields=[]),
         dict(type="streamlabs.mixer", may=["streamlabs.set_volume", "streamlabs.mute"], label="streamlabs.mixer", icon="sliders", w=8, h=6, fields=[
             field("inputs", "streamlabs.sources_to_show", kind="remote", url="/p/streamlabs/inputs", multi=True, help="streamlabs.sources_to_show_help"),
         ]),

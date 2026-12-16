@@ -111,6 +111,8 @@ export type PluginInfo = {
 	version?: string | null;
 	enabled: boolean;
 	status: string | null;
+	status_level?: "ok" | "warn" | "error" | null;
+	status_field?: string | null;
 	removable?: boolean;
 	load_error?: string;
 	setup_help?: string;

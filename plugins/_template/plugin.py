@@ -76,9 +76,10 @@ class Template(Plugin):
 
     def status(self):
         # A short line shown under the plugin in the editor, or None when everything is fine.
+        # Return "text", or ("ok" | "warn" | "error", "text"), or add a third item naming the setting at fault.
         # self.error holds the message of the last exception raised by poll() or start().
         if self.error:
-            return self.t("template.error", error=self.error)
+            return "error", self.t("template.error", error=self.error)
         return None
 
     def routes(self):

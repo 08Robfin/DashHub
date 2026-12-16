@@ -290,19 +290,19 @@ class Spotify(Plugin):
     def status(self):
         if self.desktop_mode:
             if not desktop.executable(self.config.get("cli_path")):
-                return self.t("spotify.desktop_missing")
-            return self.message if self.problem else self.t("spotify.desktop_connected")
+                return "error", self.t("spotify.desktop_missing")
+            return ("error", self.message) if self.problem else ("ok", self.t("spotify.desktop_connected"))
         if not self.config.get("client_id"):
-            return self._message("setup")
+            return "warn", self._message("setup")
         if not self.tokens:
-            return self._message("signed_out")
+            return "warn", self._message("signed_out")
         if self.problem in ("rate", "quota"):
-            return self._message(self.problem)
+            return "warn", self._message(self.problem)
         if self.problem:
-            return self.message
+            return "error", self.message
         if self._missing_scopes():
-            return self._message("scope")
-        return self.t("spotify.signed_in", logout=self._url("logout"), setup=self._url("setup"))
+            return "warn", self._message("scope")
+        return "ok", self.t("spotify.signed_in", logout=self._url("logout"), setup=self._url("setup"))
 
     def redact(self, key, value):
         if isinstance(value, dict):

@@ -507,10 +507,10 @@ class Calendar(Plugin):
 
     def status(self):
         if not sources(self.config.get("calendars")):
-            return self.t("calendar.add_a_calendar")
+            return "warn", self.t("calendar.add_a_calendar")
         if self.problems:
-            return " ".join(self.problems.values())
-        return self.t("calendar.error", error=self.error) if self.error else None
+            return "error", " ".join(self.problems.values()), "calendars"
+        return ("error", self.t("calendar.error", error=self.error)) if self.error else None
 
     def redact(self, key, value):
         # View-only screens get the agenda without the places.
@@ -671,6 +671,7 @@ class Calendar(Plugin):
             "months": months, "today_counts": today_counts,
             "updated": int(self.fetched),
             "offline": bool(self.offline),
+            "problem": " ".join(self.problems.values()),
             "calendars": [{"name": s["name"] or self.parsed.get(s["key"], {}).get("name") or self.t("calendar.calendar_n", n=i + 1),
                            "ok": s["key"] not in self.problems} for i, s in enumerate(srcs)],
         }

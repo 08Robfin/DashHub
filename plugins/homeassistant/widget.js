@@ -260,7 +260,7 @@ home.register(provider, {
 // Cameras, lists and the activity feed
 
 function Missing({ picked, icon, pick }) {
-  if (!link().connected) return html`<${Empty} ...${provider.offline()} />`;
+  if (!link().connected) return html`<span class="hm-off" title=${provider.offline().hint}><${Icon} name="wifi-off" size=${16} />${provider.offline().title}</span>`;
   if (!picked) return html`<${Empty} icon=${icon} title=${pick} hint=${t("homeassistant.in_the_editor")} />`;
   return html`<${Empty} icon=${icon} title=${t("homeassistant.not_found")} hint=${picked} />`;
 }

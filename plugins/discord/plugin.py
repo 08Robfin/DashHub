@@ -166,9 +166,9 @@ class Discord(Plugin):
     def status(self):
         state = self.rpc.state
         if state["status"] == "error":
-            return self.t("discord.error_error", error=state.get("error"))
+            return "error", self.t("discord.error_error", error=state.get("error"))
         if state["status"] == "refused":
-            return f'{state.get("error")} {self.t("discord.wont_ask_again")}'
+            return "error", f'{state.get("error")} {self.t("discord.wont_ask_again")}'
         if state["status"] == "ready":
             tail = ""
             declined = state.get("declined") or []
@@ -180,8 +180,8 @@ class Discord(Plugin):
                 tail += " " + self.t("discord.turn_the_setting_off_and_on")
             if self.rpc.renewal_refused:
                 tail += " " + self.t("discord.turn_on_public_client", url=self.rpc.portal())
-            return self.t("discord.connected_as_user", user=state.get("user")) + tail
-        return self.t(STATUS.get(state["status"]))
+            return "warn" if tail else "ok", self.t("discord.connected_as_user", user=state.get("user")) + tail
+        return "error" if state["status"] == "no_app" else "warn", self.t(STATUS.get(state["status"]))
 
 
     def routes(self):

@@ -128,12 +128,8 @@ function Detail({ p }: { p: PluginInfo }) {
         {p.builtin ? <span class="tag">{t("editor.always_on")}</span> : <Switch checked={p.enabled} label={t("editor.turn_on_name", { name: p.name })} onChange={(on) => put(p.id, { enabled: on })} />}
       </header>
       {p.version && <UpdateCheck key={p.id} p={p} />}
-      {p.enabled ? p.status && <p class="plugin-status">{linked(p.status)}</p> : (
-        <div class="plugin-off">
-          <p>{t("editor.off_it_does_nothing")}</p>
-          <button type="button" class="btn primary" onClick={() => put(p.id, { enabled: true })}>{t("editor.turn_on")}</button>
-        </div>
-      )}
+      {p.enabled ? p.status && <p class={`plugin-status${p.status_level ? ` st-${p.status_level}` : ""}`}>{p.status_level && <span class="st-dot" aria-hidden="true" />}{linked(p.status)}</p>
+        : <p class="plugin-off">{t("editor.off_it_does_nothing")}</p>}
       <section class={p.enabled ? undefined : "ext-off"}>
         <h4>{t("editor.what_it_adds")}</h4>
         {provides.length ? <span class="chips">{provides.map((x) => <span key={x} class="chip static">{x}</span>)}</span>
@@ -158,7 +154,7 @@ function Detail({ p }: { p: PluginInfo }) {
         {!(p.settings?.length) ? !p.setup_help && <p class="hint">{t("editor.this_extension_has_no_settings")}</p>
           : (
             <>
-              <Fields fields={p.settings!} values={draft} onChange={change} />
+              <Fields fields={p.settings!.map((f) => (f.key === p.status_field && p.status_level === "error" && p.status ? { ...f, error: p.status } : f))} values={draft} onChange={change} />
               {p.secrets_set?.length ? <span class="hint">{t("editor.a_secret_is_already_saved_its")}</span> : null}
               {error ? <p class="hint warn" role="alert">{error}</p>
                 : <p class="hint ext-saved" role="status">{saved && <><Icon name="check" size={14} />{t("editor.saved")}</>}</p>}
@@ -223,7 +219,7 @@ function Uninstall({ p }: { p: PluginInfo }) {
   );
 }
 
-const LAST_EXTENSION = "dashhub.editor.lastExtension";
+export const LAST_EXTENSION ="dashhub.editor.lastExtension";
 type Tab = "installed" | "store" | "updates";
 
 export function Extensions({ onClose, install }: { onClose: () => void; install?: string }) {
@@ -240,20 +236,8 @@ export function Extensions({ onClose, install }: { onClose: () => void; install?
     try { localStorage.setItem(LAST_EXTENSION, id); } catch { /* Storage may be unavailable. */ }
   };
   const [query, setQuery] = useState("");
-  const search = useRef<HTMLInputElement>(null);
   const selected = catalog.find((p) => p.id === current) ?? catalog[0];
   const updates = ((state.value.extension_updates ?? []) as ExtensionUpdate[]).length;
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setTab("installed");
-        setTimeout(() => search.current?.focus());
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
   const searching = query.trim() !== "";
   const brightnessName = computerBrightness.value?.name ?? "";
   const shown = searching
@@ -268,6 +252,7 @@ export function Extensions({ onClose, install }: { onClose: () => void; install?
         onClick={() => selectExtension(p.id)}>
         <Icon name={p.icon} size={18} />
         <span class="ext-name">{p.name}</span>
+        {p.enabled && p.status_level && p.status_level !== "ok" && <span class={`st-dot st-${p.status_level}`} role="img" aria-label={p.status ?? ""} />}
         {!p.enabled && <span class="tag">{t(p.load_error ? "editor.ext_error" : "editor.off_2")}</span>}
       </button>
     </li>
@@ -290,13 +275,12 @@ export function Extensions({ onClose, install }: { onClose: () => void; install?
               <div class="settings-side ext-side">
                 <label class="settings-search">
                   <Icon name="search" size={16} />
-                  <input ref={search} type="search" value={query} placeholder={t("editor.search_extensions")} aria-label={t("editor.search_extensions")}
+                  <input type="search" value={query} placeholder={t("editor.search_extensions")} aria-label={t("editor.search_extensions")}
                     onInput={(e) => setQuery(e.currentTarget.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && shown[0]) { selectExtension(shown[0].id); setQuery(""); }
                       else if (e.key === "Escape" && query) { e.preventDefault(); e.stopPropagation(); setQuery(""); }
                     }} />
-                  {!query && <kbd>Ctrl K</kbd>}
                 </label>
                 <ul class="ext-list" aria-label={t("editor.extensions")}>
                   {shown.filter((p) => !p.builtin).map(row)}

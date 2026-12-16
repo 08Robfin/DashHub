@@ -515,6 +515,24 @@ state = {"agents_approvals": {"r": {"detail": "rm -rf /"}}, "media": {"title": "
 assert fake.visible(state, "view") == {"agents_approvals": {"hidden": True}, "media": {"title": "x"}, "vars": {}}
 assert fake.visible(state, "control") is state
 
+
+def status_of(value):
+    def status():
+        if isinstance(value, Exception):
+            raise value
+        return value
+    return Host._status(SimpleNamespace(enabled=lambda _: True), SimpleNamespace(status=status))
+
+
+no_status = {"status": None, "status_level": None, "status_field": None}
+assert status_of("Ready") == {**no_status, "status": "Ready"}
+assert status_of(("error", "Wrong password", "password")) == {"status": "Wrong password", "status_level": "error", "status_field": "password"}
+assert status_of(["warn", "Connecting"]) == {**no_status, "status": "Connecting", "status_level": "warn"}
+assert status_of(("<b>", "text", {"x": 1})) == {**no_status, "status": "text"}, "an unknown level or setting is dropped"
+for bad in ((), ("warn",), ("warn", None), ("error", {"html": "<img>"}), {"a": 1}, 7, None):
+    assert status_of(bad) == no_status, bad
+assert status_of(RuntimeError("boom")) == {**no_status, "status": "boom", "status_level": "error"}, "a status that raises is that extension's error"
+
 from dashhub.host import Host as RealHost  # noqa: E402
 from dashhub.paths import raw_settings  # noqa: E402
 

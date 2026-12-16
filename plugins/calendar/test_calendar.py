@@ -161,7 +161,7 @@ async def main():
     p = plugin()
     p.config = {"calendars": [], "days": 7, "notify": 10, "refresh": 15, "hide_all_day": False}
     await p.start()
-    assert "secret address" in p.status() and (await p.poll())["configured"] is False
+    assert "secret address" in p.status()[1] and (await p.poll())["configured"] is False
 
     work = f"http://127.0.0.1:{port}/{SECRET}"
     p.config["calendars"] = [work, f"Family | http://127.0.0.1:{port}/family.ics", f"Home | {folder / 'home.ics'}"]
@@ -222,13 +222,13 @@ async def main():
     await again.start()
     state = await again.poll()
     assert state["offline"] is True and "Holiday" in [e["title"] for e in host.state["calendar_events"]]
-    assert "Calendar 1" in again.status() and "last copy" in again.status() and SECRET not in again.status()
+    assert "Calendar 1" in again.status()[1] and "last copy" in again.status()[1] and SECRET not in again.status()[1]
     assert len(host.banners) == 2
 
     again.config["calendars"] = [f"Broken | http://127.0.0.1:{port}/missing.ics"]
     await again.configure()
     await again.poll()
-    assert again.status().startswith("Broken:"), again.status()
+    assert again.status()[1].startswith("Broken:"), again.status()[1]
     await host.http.close()
 
 

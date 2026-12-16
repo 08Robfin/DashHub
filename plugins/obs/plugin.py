@@ -122,7 +122,10 @@ class Obs(Plugin):
         preset("obs.disk_space", "disk", "value", w=4, h=2, label="obs.disk_space", icon="disk", text="obs.disk_space_text"),
         preset("obs.preview_monitor", "monitor", "obs.monitor", w=8, h=6, view="preview", every="1"),
         button("obs.mic", "mic", "obs.mic", icon_on="mic-off"),
-        button("obs.record", "record", "obs.record", mode="toggle"),
+        button("obs.go_live", "broadcast", "obs.stream", mode="toggle",
+               keywords=["direct", "live", "go live", "stream", "streaming", "diffusion", "lancer le direct", "start stream"]),
+        button("obs.start_recording", "record", "obs.record", mode="toggle",
+               keywords=["enregistrer", "enregistrement", "record", "recording", "rec", "lancer l'enregistrement", "start recording"]),
         button("obs.save_replay", "download", "obs.save_replay"),
         slider("obs.mic_volume", "mic", "obs.volume", input="Mic/Aux"),
     ]
@@ -171,10 +174,13 @@ class Obs(Plugin):
         self.task = asyncio.create_task(self._keep())
 
     def status(self):
-        return {
-            "ready": None, "connecting": self.t("obs.connecting"), "auth": self.t("obs.wrong_password"),
-            "off": self.t("obs.obs_isnt_answering"),
-        }.get(self.problem, self.problem)
+        if self.problem in (None, "", "ready"):
+            return None
+        if self.problem == "connecting":
+            return "warn", self.t("obs.connecting")
+        if self.problem == "auth":
+            return "error", self.t("obs.wrong_password"), "password"
+        return "error", self.t("obs.obs_isnt_answering") if self.problem == "off" else self.problem
 
     # Stream Deck
 

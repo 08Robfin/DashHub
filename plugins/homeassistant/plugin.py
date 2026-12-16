@@ -373,11 +373,12 @@ class HomeAssistant(Plugin):
         self._flush()
 
     def status(self):
-        return {
+        text = {
             "ready": None, "connecting": self.t("homeassistant.connecting"), "address": self.t("homeassistant.check_the_address"),
             "auth": self.t("homeassistant.wrong_token" if self.config.get("token") else "homeassistant.paste_a_token"),
             "off": self.t("homeassistant.isnt_answering"),
         }.get(self.problem, self.problem)
+        return text and ("warn" if self.problem == "connecting" else "error", text)
 
     def routes(self):
         return [*[("GET", domain, self._list(domain)) for domain in ("light", "scene", "script")], ("GET", "entities", self._list(None)),

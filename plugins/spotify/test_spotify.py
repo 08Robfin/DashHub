@@ -337,7 +337,7 @@ async def main():
     # guided setup
 
     await tick()
-    assert "/p/spotify/setup" in plugin.status() and redirect in plugin.status()
+    assert "/p/spotify/setup" in plugin.status()[1] and redirect in plugin.status()[1]
     assert state()["connected"] is False and state()["problem"] == "setup" and state()["volume"] is None
     assert await refused(plugin.setup_page, request("/p/spotify/setup", remote="192.168.1.5"))
     page = await plugin.setup_page(request("/p/spotify/setup"))
@@ -359,7 +359,7 @@ async def main():
     assert host.saved == ("spotify", {"client_id": CID})
 
     await tick()
-    assert f"http://127.0.0.1:{PORT}/p/spotify/login" in plugin.status() and redirect in plugin.status()
+    assert f"http://127.0.0.1:{PORT}/p/spotify/login" in plugin.status()[1] and redirect in plugin.status()[1]
     assert state()["connected"] is False and not fake.calls
 
     # PKCE sign-in
@@ -411,7 +411,7 @@ async def main():
     fake.player = {**PLAYER, "progress_ms": 90000}
     await tick()
     assert state()["pos"] == 90.0 and state()["at"] >= at
-    assert "Signed in" in plugin.status() and "/p/spotify/setup" in plugin.status()
+    assert "Signed in" in plugin.status()[1] and "/p/spotify/setup" in plugin.status()[1]
 
     # adaptive pace: no request between due times, quick after an action
 
@@ -435,7 +435,7 @@ async def main():
     # missing scopes ask for a new sign-in
 
     plugin.tokens["scope"] = "user-read-playback-state"
-    assert "/p/spotify/login" in plugin.status()
+    assert "/p/spotify/login" in plugin.status()[1]
     await tick()
     assert state()["reconnect"] is True
     plugin.tokens["scope"] = spotify.SCOPES
@@ -568,7 +568,7 @@ async def main():
 
     fake.override = RATE
     await tick()
-    assert state()["connected"] is False and state()["problem"] == "rate" and "slow down" in plugin.status() and "7 s" in plugin.status()
+    assert state()["connected"] is False and state()["problem"] == "rate" and "slow down" in plugin.status()[1] and "7 s" in plugin.status()[1]
     fake.calls.clear()
     await tick()
     assert not fake.calls and state()["connected"] is False
@@ -578,7 +578,7 @@ async def main():
 
     fake.override = QUOTA
     await tick()
-    assert state()["problem"] == "quota" and "quota" in plugin.status() and plugin.due >= plugin.until
+    assert state()["problem"] == "quota" and "quota" in plugin.status()[1] and plugin.due >= plugin.until
     s = state()
     assert s["stale"] and s["track"] == "Song" and s["playing"] is False and s["connected"] is False
     assert s["retry"] and abs(s["retry"] - time.time() - (plugin.until - time.monotonic())) < 2
@@ -596,12 +596,12 @@ async def main():
 
     spotify.API = "http://127.0.0.1:9/v1"
     await tick()
-    assert state()["connected"] is False and "internet" in plugin.status() and plugin.file.exists()
+    assert state()["connected"] is False and "internet" in plugin.status()[1] and plugin.file.exists()
     spotify.API = f"http://127.0.0.1:{port}/v1"
 
     fake.valid, fake.refresh_ok = "other", False
     await tick()
-    assert state()["connected"] is False and not plugin.file.exists() and "/p/spotify/login" in plugin.status()
+    assert state()["connected"] is False and not plugin.file.exists() and "/p/spotify/login" in plugin.status()[1]
     assert not plugin.cache and not plugin.saved and not plugin.contexts
 
     # sign-out

@@ -74,7 +74,7 @@ assert weather.label({"name": "Clermont-Ferrand", "admin1": "Auvergne-Rhône-Alp
 assert weather.label({"name": "Paris", "admin1": "Paris", "country": "France"}) == "Paris, France"
 
 lost = plugin("Clermon Ferand", [])
-assert asyncio.run(lost.poll()) == {"missing": "Clermon Ferand"} and lost.status() == "weather.city_not_found_status"
+assert asyncio.run(lost.poll()) == {"missing": "Clermon Ferand"} and lost.status() == ("error", "weather.city_not_found_status", "city")
 
 twin = [{"name": "Paris", "admin1": "Texas", "country": "United States", "latitude": 33.6, "longitude": -95.5},
         {"name": "Paris", "admin1": "Île-de-France", "country": "France", "latitude": 48.8, "longitude": 2.3}]

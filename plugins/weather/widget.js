@@ -1,6 +1,6 @@
 const { html, hooks, state, registerWidget, Icon, Key, openSheet, t, locale, now, Empty } = window.DashHub;
 
-const dayName = (iso, i, style = "long") => (i === 0 ? t("weather.today") : new Date(`${iso}T12:00`).toLocaleDateString(locale(), { weekday: style }));
+const dayName = (iso, i, style = "long") => (i === 0 && style === "long" ? t("weather.today") : new Date(`${iso}T12:00`).toLocaleDateString(locale(), { weekday: style }));
 const fmt = (n, digits = 0) => (n == null ? "-" : Number(n).toLocaleString(locale(), { maximumFractionDigits: digits }));
 const weather = () => state.value.weather ?? {};
 const ready = (w) => w.temp !== undefined;

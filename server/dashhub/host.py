@@ -267,6 +267,17 @@ class Host:
             out["short"] = i18n.t(meta["short"], folder)
         return out
 
+    def _status(self, p):
+        # One extension's faulty status must not take the manifest of every screen down with it.
+        try:
+            s = p.status() if self.enabled(p) else None
+        except Exception as e:
+            s = "error", str(e) or type(e).__name__
+        level, text, field = (*s, None, None, None)[:3] if isinstance(s, (tuple, list)) else (None, s, None)
+        text = text if isinstance(text, str) and text else None
+        return {"status": text, "status_level": level if text and level in ("ok", "warn", "error") else None,
+                "status_field": field if text and isinstance(field, str) else None}
+
     def manifest(self, admin):
         out = []
         mirror = self.mirror if self.mirror and self.mirror.on else None
@@ -275,7 +286,7 @@ class Host:
             loc = p.folder / "locales" if p.folder else None
             entry = {
                 "id": p.id, "name": i18n.t(p.name, loc), "icon": p.icon, "description": i18n.t(p.description, loc),
-                "category": p.category or p.id, "builtin": p.builtin, "enabled": on, "status": p.status() if self.enabled(p) else None,
+                "category": p.category or p.id, "builtin": p.builtin, "enabled": on, **self._status(p),
                 "version": None if p.builtin or not p.folder else market.installed_tag(p.folder),
                 "actions": [{**self._meta(m, loc), "id": f"{p.id}.{k}"} for k, (m, _) in p.declared("action").items()] if on else [],
                 "controls": [{**self._meta(m, loc), "id": f"{p.id}.{k}"} for k, (m, _) in p.declared("control").items()] if on else [],

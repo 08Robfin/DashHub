@@ -380,7 +380,7 @@ div.wv {
 }
 
 .wh-rain.wet {
-  color: var(--accent-hi);
+  color: oklch(72% 0.1 240);
 }
 
 .wh-plot {
@@ -493,7 +493,7 @@ div.wv {
 }
 
 .wk-rain {
-  color: var(--accent-hi);
+  color: oklch(72% 0.1 240);
   font-size: calc(12px * var(--ts, 1));
   text-align: right;
 }
