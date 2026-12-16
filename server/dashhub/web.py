@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import os
 import platform
 import sys
@@ -20,13 +21,14 @@ from .market import app_version
 from .streamdeck import StreamDecks
 from .updates import Updates
 from .usage import EDITORS
-from .paths import ICONS, PLUGINS, WEB, free_port, load_settings, local_ip, raw_settings, save_settings
+from .paths import DATA, ICONS, PLUGINS, WEB, free_port, load_settings, local_ip, raw_settings, save_settings, server_ports
 from .routes import TABLES
 from .routes.base import LOCAL, RESTART, EXT_TYPES, NO_CACHE, CLOCK_SYNC_INTERVAL, access, follow_names, guard, lens, screen_of, _host, _widget, _sse, _announce
 from .routes.extensions import _extension_updates
 from .routes.preferences import _keepers
 
 routes = web.RouteTableDef()
+BIND = os.environ.get("DASHHUB_BIND", "0.0.0.0")
 
 
 @routes.get("/")
@@ -108,7 +110,7 @@ async def events(req):
                     break
                 data, held = {**data, **held[1]}, None
             see, commands = lens(settings, req.remote)
-            if event is None or see == "none":
+            if event is None or see == "none" or not _session_alive(req):
                 break
             visible = (host.visible(data, see, commands) if event == "state" else _screen_deck(data, see, req) if event == "deck"
                        else host.notice(data, commands) if event == "notify" else data)
@@ -123,6 +125,12 @@ async def events(req):
             del viewers[req.remote]
             req.app["shown"].pop(req.remote, None)
     return resp
+
+
+def _session_alive(req):
+    """A signed-in editor of a server loses its live updates as soon as its session is closed."""
+    token = req.get("session")
+    return token is None or req.app["admin_auth"].session(token)
 
 
 def _activity_shared(req):
@@ -156,7 +164,7 @@ async def audio_events(req):
     await resp.prepare(req)
     try:
         async with host.audio.listen() as frames:
-            while access(req.app["settings"], req.remote) != "none":
+            while access(req.app["settings"], req.remote) != "none" and _session_alive(req):
                 try:
                     async with asyncio.timeout(2):
                         frame = await frames.get()
@@ -222,7 +230,8 @@ async def ping(_):
 @routes.get("/api/manifest")
 async def manifest(req):
     role = access(req.app["settings"], req.remote)
-    return web.json_response({**_host(req).manifest(admin=role == "admin"), "access": role})
+    hosting = "server" if req.app["settings"].get("_server") else "local"
+    return web.json_response({**_host(req).manifest(admin=role == "admin"), "access": role, "hosting": hosting})
 
 
 @routes.post("/api/press/{wid}")
@@ -368,6 +377,8 @@ async def _close_streams(app):
     for queue in list(app["host"].clients):
         queue.put_nowait((None, None))
     app["companion"].notify()
+    if "link_hub" in app:
+        await app["link_hub"].stop()
     await app["host"].audio.close()
 
 
@@ -389,7 +400,7 @@ async def _watch_address(app):
     while True:
         await asyncio.sleep(10)
         app["companion"].sweep(app["android"].screen)
-        if raw_settings()["pc_ip"] not in ("", "auto"):
+        if raw_settings()["pc_ip"] not in ("", "auto") or app["settings"].get("_fixed_address"):
             continue
         current = await asyncio.to_thread(local_ip, app["settings"]["hub_ip"] or "192.168.0.1")
         if current != app["settings"]["pc_ip"] and current != "127.0.0.1":
@@ -402,11 +413,18 @@ async def _watch_address(app):
 async def _lifecycle(app):
     await app["host"].start()
     host = app["host"]
+    server = app["settings"].get("_server")
+    if server:
+        await app["link_hub"].start()
+    else:
+        app["link_client"].start()
     print("Extensions on: " + (", ".join(sorted(p.id for p in host.plugins.values() if host.enabled(p) and not p.builtin)) or "none"), flush=True)
     app["automations"].start()
     for keeper in app["casts"].values():
         keeper.start(force=app["recast"])
-    power.watch(lambda event: _on_power(app, app["loop"], event))
+    if not server:
+        # A server has no session to sleep or wake: the PCs report their own.
+        power.watch(lambda event: _on_power(app, app["loop"], event))
     watcher = asyncio.create_task(_watch_address(app))
     names = asyncio.create_task(follow_names(app))
     checker = asyncio.create_task(_extension_updates(app))
@@ -415,6 +433,10 @@ async def _lifecycle(app):
     names.cancel()
     checker.cancel()
     await app["automations"].stop()
+    if server:
+        await app["link_hub"].stop()
+    else:
+        await app["link_client"].close()
     await app["streamdeck"].stop()
     for keeper in app["casts"].values():
         keeper.stop()
@@ -429,6 +451,9 @@ def make_app(settings, managed=False):
 
     ICONS.mkdir(parents=True, exist_ok=True)
     settings["hub_url"] = f"http://{settings['pc_ip']}:{settings['port']}/"
+    if settings.get("_server"):
+        settings["_tls_port"] = server_ports(settings)[1]
+        settings["_fixed_address"] = bool(os.environ.get("DASHHUB_ADDRESS", "").strip())
     app = web.Application(middlewares=[guard(settings)], client_max_size=2_000_000)
     app["settings"] = settings
     app["android"] = AndroidBridge()
@@ -450,6 +475,23 @@ def make_app(settings, managed=False):
     app["automations"] = app["host"].automations = Automations(app["host"])
     app["streamdeck"] = app["host"].streamdeck = StreamDecks(app["host"])
     app["casts"] = _keepers(app)
+    if settings.get("_server"):
+        from .admin_auth import AdminAuth
+        from .link_server import LinkHub
+        from .pki import Authority
+
+        folder = DATA / "server"
+        folder.mkdir(parents=True, exist_ok=True)
+        app["server_folder"] = folder
+        app["tls_port"] = settings["_tls_port"]
+        app["extra_names"] = [h.strip() for h in os.environ.get("DASHHUB_HOSTS", "").split(",") if h.strip()]
+        app["admin_auth"] = AdminAuth(folder / "admin.json")
+        app["link_hub"] = LinkHub(app, folder)
+        app["link_hub"].authority = Authority(folder / "pki", [settings["pc_ip"], *app["extra_names"]])
+    else:
+        from .link_client import LinkClient
+
+        app["link_client"] = LinkClient(app["host"], settings)
     app["stop"] = asyncio.Event()
     app["names_changed"] = asyncio.Event()
     app["exit"] = None
@@ -475,21 +517,44 @@ async def _run(state):
     runner = web.AppRunner(app, access_log=None)
     await runner.setup()
     try:
-        await web.TCPSite(runner, "0.0.0.0", settings["port"]).start()
-    except OSError:
+        await web.TCPSite(runner, BIND, settings["port"]).start()
+        if settings.get("_server"):
+            authority = app["link_hub"].authority
+            await asyncio.to_thread(authority.ensure)
+            await web.TCPSite(runner, BIND, app["tls_port"], ssl_context=authority.server_context()).start()
+    except OSError as e:
         await runner.cleanup()
+        if settings.get("_server"):
+            print(f"DashHub server can't listen on port {settings['port']} or {settings['_tls_port']}: {e}. "
+                  "Free the port or set DASHHUB_PORT / DASHHUB_TLS_PORT.", flush=True)
+            state["failed"] = True
+            return None
         port = free_port()
         print(f"Port {settings['port']} is busy, switching to port {port}.", flush=True)
         save_settings({"port": port})
         return RESTART
     app["android"].runner = runner
     state["app"], state["loop"] = app, asyncio.get_running_loop()
+    if settings.get("_server"):
+        import signal
+
+        def stop_now():
+            app["exit"] = "quit"
+            app["stop"].set()
+
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            with contextlib.suppress(NotImplementedError, RuntimeError):
+                state["loop"].add_signal_handler(sig, stop_now)
     if state["managed"] and not state.get("listening"):
         state["listening"] = True
         _listen_stdin(state)
     _announce(app, "ready")
     version = app_version(app["updates"].snapshot()) or "dev"
     print(f"DashHub {version} is listening on port {settings['port']} ({platform.platform()}, Python {platform.python_version()}).", flush=True)
+    if settings.get("_server"):
+        from .routes.hosting import server_banner
+
+        server_banner(app)
     try:
         await app["stop"].wait()
     finally:
@@ -508,5 +573,7 @@ def serve(managed=False):
             result = asyncio.run(_run(state))
         except KeyboardInterrupt:
             return
+        if state.get("failed"):
+            return "failed"
         if result != RESTART or state.get("closed"):
             return

@@ -1,0 +1,69 @@
+"""What a DashHub server may ask a linked PC to do. The PC decides: it keeps these rights in its own data folder,
+checks every request against them and reports a copy to the server, which can only show that copy."""
+
+from .profiles import SENSITIVE, SENSITIVE_PLUGINS
+
+# Every right a PC can give, in the order the editor lists them. "status" shares a few readings (CPU, the song playing).
+RIGHTS = ("control", "status", "sleep", "advanced", "shutdown", "restart", "commands")
+SENSITIVE_RIGHTS = ("sleep", "shutdown", "restart", "commands")
+PRESETS = {
+    "recommended": {"control": True, "status": True, "sleep": True, "advanced": False, "shutdown": False, "restart": False, "commands": False},
+    "none": dict.fromkeys(RIGHTS, False),
+    "all": dict.fromkeys(RIGHTS, True),
+}
+DEFAULT = PRESETS["recommended"]
+
+# Never run for a server, whatever the rights say: a free command line, emptying the bin, the PC's own logic and secrets.
+NEVER = {"windows.command", "windows.recycle", "windows.power", "windows.sleep", "timers.set", "api.run", "api.refresh"}
+NEVER_PLUGINS = {"flow", "agents", "activity", "push", "link", "api"}
+# The few flow actions a server may use: a message on the PC itself.
+ALLOWED_FLOW = {"flow.pc_notify", "flow.desktop_message"}
+ADVANCED_PLUGINS = {"keyboard", "mouse", "clipboard", *SENSITIVE_PLUGINS}
+POWER = {"shutdown": "shutdown", "signout": "shutdown", "restart": "restart", "sleep": "sleep", "hibernate": "sleep"}
+# The readings a PC shares with the right "status": nothing that names a window, a file or a person.
+SHARED_STATE = {"system": None, "media": ("has", "playing", "title", "artist", "album", "app"),
+                "windows": ("muted", "mic_muted", "volume", "mic_volume")}
+
+
+def clean(rights):
+    """A complete set of rights from anything: unknown keys are dropped, missing ones are off."""
+    rights = rights if isinstance(rights, dict) else {}
+    return {key: rights.get(key) is True for key in RIGHTS}
+
+
+def preset_of(rights):
+    rights = clean(rights)
+    return next((name for name, values in PRESETS.items() if values == rights), "custom")
+
+
+def right_for(do, params=None):
+    """The right an action needs on the PC, or None when no server may ever run it."""
+    do = str(do or "")
+    plugin = do.partition(".")[0]
+    if do == "link.power":
+        return POWER.get(str((params or {}).get("what") or "shutdown"))
+    if do == "link.cancel_power":
+        return "control"
+    if do == "link.command":
+        return "commands"
+    if do in NEVER or (plugin in NEVER_PLUGINS and do not in ALLOWED_FLOW):
+        return None
+    if do in SENSITIVE or plugin in ADVANCED_PLUGINS:
+        return "advanced"
+    return "control"
+
+
+def allowed(rights, do, params=None):
+    right = right_for(do, params)
+    return right is not None and clean(rights).get(right, False)
+
+
+def shared_state(state):
+    """The part of a PC's state its server may show, when the PC shares its status."""
+    out = {}
+    for key, fields in SHARED_STATE.items():
+        value = state.get(key)
+        if not isinstance(value, dict):
+            continue
+        out[key] = dict(value) if fields is None else {k: value[k] for k in fields if k in value}
+    return out

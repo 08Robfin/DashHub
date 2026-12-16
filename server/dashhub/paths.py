@@ -31,6 +31,13 @@ def _data_dir():
     return Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / APP_ID
 
 
+def _server_mode():
+    return "--server" in sys.argv or os.environ.get("DASHHUB_MODE", "").strip().lower() == "server"
+
+
+# "Where to host": this computer (the default, nothing changes) or a DashHub server that runs without a screen.
+SERVER = _server_mode()
+SERVER_PORT = 8770
 DATA = _data_dir()
 PLUGINS = BUNDLE / "plugins"
 USER_PLUGINS = DATA / "extensions"
@@ -59,9 +66,26 @@ def write_json(path, value):
     tmp.replace(path)
 
 
+def _env_port(name, fallback):
+    try:
+        port = int(os.environ.get(name, "") or _arg("--" + name.lower().removeprefix("dashhub_").replace("_", "-")) or fallback)
+    except ValueError:
+        return fallback
+    return port if 0 < port < 65536 else fallback
+
+
+def server_ports(settings):
+    """The two ports of a DashHub server: plain HTTP for the screens and Cast devices, HTTPS for the editor and the PCs."""
+    return settings["port"], _env_port("DASHHUB_TLS_PORT", settings["port"] + 1)
+
+
 def raw_settings():
     stored = read_json(SETTINGS, None)
     settings = {**DEFAULTS, **(stored or {})}
+    if SERVER:
+        settings["onboarded"] = True
+        settings["autostart"] = False
+        settings["port"] = _env_port("DASHHUB_PORT", stored.get("port") if stored and stored.get("port") else SERVER_PORT)
     if stored is not None and "onboarded" not in stored:
         settings["onboarded"] = bool(stored.get("hub_ip"))
     if stored is not None and "casts" not in stored:
@@ -81,8 +105,11 @@ def save_settings(patch):
 
 def load_settings():
     settings = raw_settings()
+    if SERVER and os.environ.get("DASHHUB_ADDRESS", "").strip():
+        settings["pc_ip"] = os.environ["DASHHUB_ADDRESS"].strip()
     if settings["pc_ip"] in ("", "auto"):
         settings["pc_ip"] = local_ip(settings["hub_ip"] or "192.168.0.1")
+    settings["_server"] = SERVER
     return settings
 
 

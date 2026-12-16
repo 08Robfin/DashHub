@@ -1,0 +1,544 @@
+"""DashHub Server: a server without a screen, its editor, its screens and the PCs linked to it.
+
+The first part tests the pieces alone (rights, passwords, certificates, the PC's own checks). The second part starts
+real processes: a server and a PC in two data folders, linked over mutual TLS, and walks the whole path. Nothing
+touches real hardware: power actions run with DASHHUB_LINK_DRY_POWER=1 and the Cast device is an address nobody owns."""
+
+import asyncio
+import contextlib
+import ipaddress
+import json
+import os
+import socket
+import ssl
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import aiohttp
+from aiohttp import web
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+
+from dashhub import permissions, pki  # noqa: E402
+from dashhub.admin_auth import AdminAuth, Limits, network_allowed  # noqa: E402
+from dashhub.link_client import LinkClient, parse_link  # noqa: E402
+from dashhub.link_server import clean_catalog  # noqa: E402
+from dashhub.profiles import FORMAT, VERSION  # noqa: E402
+
+
+# Pieces alone
+
+def test_permissions():
+    rec = permissions.PRESETS["recommended"]
+    assert rec["control"] and rec["status"] and rec["sleep"] and not rec["shutdown"] and not rec["restart"] and not rec["commands"]
+    assert permissions.preset_of(rec) == "recommended" and permissions.preset_of({}) == "none"
+    assert permissions.preset_of(permissions.PRESETS["all"]) == "all"
+    assert permissions.preset_of({**rec, "shutdown": True}) == "custom"
+    assert permissions.clean({"control": 1, "nope": True}) == dict.fromkeys(permissions.RIGHTS, False)
+    # No free command line, ever, whatever the rights say.
+    everything = permissions.PRESETS["all"]
+    for never in ("windows.command", "windows.recycle", "windows.power", "windows.sleep", "flow.call", "agents.approve", "link.other"):
+        assert not permissions.allowed(everything, never), never
+    assert permissions.right_for("link.power", {"what": "shutdown"}) == "shutdown"
+    assert permissions.right_for("link.power", {"what": "restart"}) == "restart"
+    assert permissions.right_for("link.power", {"what": "sleep"}) == "sleep"
+    assert permissions.right_for("link.command", {"name": "x"}) == "commands"
+    assert permissions.right_for("keyboard.type") == "advanced" and permissions.right_for("windows.media") == "control"
+    assert not permissions.allowed(rec, "link.power", {"what": "shutdown"}) and permissions.allowed(rec, "link.power", {"what": "sleep"})
+    shared = permissions.shared_state({"system": {"cpu": 3}, "media": {"title": "Song", "path": "C:/secret.mp3"}, "windows": {"muted": True, "title": "x"}})
+    assert shared == {"system": {"cpu": 3}, "media": {"title": "Song"}, "windows": {"muted": True}}
+
+
+def test_admin_auth(folder):
+    now = [1_000.0]
+    auth = AdminAuth(folder / "admin.json", clock=lambda: now[0])
+    code = auth.setup_code()
+    assert code and len(code) == 14 and not auth.configured
+    try:
+        auth.setup("WRONG-CODE-0000", "long enough password")
+        raise AssertionError("a wrong setup code must be refused")
+    except PermissionError:
+        pass
+    try:
+        auth.setup(code, "short")
+        raise AssertionError("a short password must be refused")
+    except ValueError:
+        pass
+    token = auth.setup(code.lower().replace("-", ""), "correct horse battery")
+    assert auth.configured and auth.session(token) and auth.setup_code() is None
+    stored = json.loads((folder / "admin.json").read_text())
+    assert "correct horse" not in json.dumps(stored) and token not in json.dumps(stored), "only hashes are stored"
+    again = AdminAuth(folder / "admin.json", clock=lambda: now[0])
+    assert again.session(token) and again.login("correct horse battery")
+    try:
+        again.login("wrong")
+        raise AssertionError
+    except PermissionError:
+        pass
+    now[0] += 31 * 86400
+    assert not again.session(token), "sessions end after 30 days"
+    fresh = again.login("correct horse battery")
+    again.close_session(fresh)
+    assert not again.session(fresh)
+    new_code = again.reset()
+    assert new_code and not again.configured
+    limits = Limits()
+    for _ in range(Limits.FAILS):
+        limits.failed("192.168.1.9", now=0)
+    assert limits.blocked("192.168.1.9", now=1) and not limits.blocked("192.168.1.9", now=Limits.LOCKOUT + 1)
+    assert network_allowed("192.168.1.4", "lan") and network_allowed("100.101.1.2", "lan") and network_allowed("127.0.0.1", "lan")
+    assert not network_allowed("8.8.8.8", "lan") and network_allowed("8.8.8.8", "any") and not network_allowed("192.168.1.4", "local")
+
+
+def test_pki(folder):
+    authority = pki.Authority(folder / "pki", ["192.168.1.50", "dashhub.home"])
+    authority.ensure()
+    fp = authority.ca_fingerprint()
+    assert len(fp) == 64
+    assert oct((folder / "pki" / "ca.key").stat().st_mode & 0o777) == "0o600" or sys.platform == "win32"
+    key, key_pem = pki.new_key()
+    cert, cert_fp = authority.sign_request(pki.certificate_request(key, "PC Bureau"), "abcd1234")
+    assert pki.pem_fingerprint(cert) == cert_fp
+    authority.ensure()
+    assert authority.ca_fingerprint() == fp, "the authority survives a restart"
+    other = pki.Authority(folder / "other").ensure() or pki.Authority(folder / "other")
+    assert other.ca_fingerprint() != fp
+    found = parse_link(f"https://192.168.1.50:8771/link#ca={fp}&code=ABCD-EFGH")
+    assert found == {"server": "https://192.168.1.50:8771", "ca": fp, "code": "ABCD-EFGH"}
+    for bad in ("http://x/link#ca=" + fp + "&code=A", "https://x/link#code=A", f"https://x/link#ca={fp[:-1]}&code=A"):
+        try:
+            parse_link(bad)
+            raise AssertionError(bad)
+        except ValueError:
+            pass
+    catalog = clean_catalog([{"id": "windows.command", "label": "x"}, {"id": "windows.media", "label": "Media", "fields": [{"key": "what"}]},
+                             {"id": "bad"}, {"id": "link.power", "right": "shutdown", "label": "Power"}])
+    assert [c["id"] for c in catalog] == ["windows.media", "link.power"], catalog
+
+
+async def test_client_checks():
+    """The PC checks every request itself: a server that ignored its own copy of the rights is still refused."""
+    ran = []
+
+    async def media(what="play"):
+        ran.append(("media", what))
+
+    async def command(cmd="", admin=False):
+        ran.append(("command", cmd))
+
+    class FakeHost:
+        actions = {"windows.media": ({"fields": [{"key": "what"}], "label": "m"}, media),
+                   "windows.command": ({"fields": [{"key": "cmd"}, {"key": "admin"}], "label": "c"}, command)}
+        plugins, state, clients = {}, {}, set()
+        notes = []
+
+        async def run(self, actions):
+            out = {"client": [], "errors": []}
+            for a in actions:
+                meta, fn = self.actions[a["do"]]
+                await fn(**{f["key"]: a[f["key"]] for f in meta["fields"] if f["key"] in a})
+            return out
+
+        def notify(self, *args, **kwargs):
+            self.notes.append(args)
+
+        def kick(self, *_):
+            pass
+
+        def observe_state(self, *_):
+            return lambda: None
+
+    client = LinkClient(FakeHost(), {"port": 1})
+    client.save = lambda: None
+    client.config["permissions"] = permissions.PRESETS["none"]
+    out = await client.handle("windows.media", {"what": "play"})
+    assert out["refused"] and not ran
+    client.config["permissions"] = permissions.PRESETS["recommended"]
+    out = await client.handle("windows.media", {"what": "play"})
+    assert not out.get("refused") and ran == [("media", "play")]
+    assert (await client.handle("windows.command", {"cmd": "rm -rf /"}))["refused"], "no free command line"
+    assert (await client.handle("link.command", {"name": "backup"}))["refused"], "commands are off by default"
+    client.config["permissions"] = {**permissions.PRESETS["recommended"], "commands": True}
+    client.config["commands"] = [{"name": "backup", "cmd": "echo backup"}]
+    assert (await client.handle("link.command", {"name": "unknown"}))["errors"]
+    assert not (await client.handle("link.command", {"name": "backup"}))["errors"] and ran[-1] == ("command", "echo backup")
+    assert (await client.handle("link.power", {"what": "shutdown"}))["refused"], "shutdown is off by default"
+    client.config["permissions"] = {**client.config["permissions"], "shutdown": True}
+    out = await client.handle("link.power", {"what": "shutdown", "delay": "30"})
+    assert not out["errors"] and client.pending["what"] == "shutdown" and client.pending["delay"] == 30
+    assert client.cancel_power(by="pc") and client.pending is None
+    await asyncio.sleep(0)
+    assert client.recent[0]["result"] == "cancelled_pc"
+
+
+# Real processes
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def lan_address():
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.connect(("192.168.0.1", 9))
+            ip = s.getsockname()[0]
+        except OSError:
+            return None
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return None
+    return ip if address.is_private and not address.is_loopback else None
+
+
+class Process:
+    def __init__(self, name, data, env):
+        self.name, self.data, self.env = name, data, env
+        self.proc = None
+        self.log = data / "process.log"
+
+    def start(self):
+        out = self.log.open("a", encoding="utf-8")
+        self.proc = subprocess.Popen([sys.executable, "-m", "dashhub"], cwd=HERE, env={**os.environ, **self.env, "DASHHUB_DATA": str(self.data)},
+                                     stdout=out, stderr=subprocess.STDOUT)
+
+    def stop(self):
+        if self.proc and self.proc.poll() is None:
+            self.proc.terminate()
+            try:
+                self.proc.wait(15)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+                self.proc.wait(5)
+
+    def tail(self):
+        return self.log.read_text("utf-8", "replace")[-4000:] if self.log.exists() else ""
+
+
+async def until(check, timeout=30.0, what="condition", step=0.25):
+    deadline = time.monotonic() + timeout
+    last = None
+    while time.monotonic() < deadline:
+        try:
+            last = await check()
+            if last:
+                return last
+        except (aiohttp.ClientError, OSError, asyncio.TimeoutError, ValueError, KeyError):
+            pass
+        await asyncio.sleep(step)
+    raise AssertionError(f"timed out waiting for {what} (last: {last!r})")
+
+
+def _fake_ha_module():
+    """The fake Home Assistant of the extension's own test, without running that test."""
+    source = (ROOT / "plugins" / "homeassistant" / "test_homeassistant.py").read_text("utf-8")
+    source = source[:source.rindex("asyncio.run(main())")]
+    keep = os.environ.get("DASHHUB_DATA")
+    namespace = {"__file__": str(ROOT / "plugins" / "homeassistant" / "test_homeassistant.py"), "__name__": "fake_ha"}
+    try:
+        exec(compile(source, namespace["__file__"], "exec"), namespace)
+    finally:
+        if keep is None:
+            os.environ.pop("DASHHUB_DATA", None)
+        else:
+            os.environ["DASHHUB_DATA"] = keep
+    return namespace
+
+
+async def fake_home_assistant():
+    module = _fake_ha_module()
+    TOKEN, FakeHA = module["TOKEN"], module["FakeHA"]
+    fake = FakeHA()
+    app = web.Application()
+    app.router.add_get("/api/websocket", fake.socket)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "127.0.0.1", 0)
+    await site.start()
+    return fake, runner, f"http://127.0.0.1:{site._server.sockets[0].getsockname()[1]}", TOKEN
+
+
+ECHO_EXTENSION = '''
+from pathlib import Path
+from dashhub.api import Plugin, action, field
+from dashhub.paths import DATA
+
+class Echo(Plugin):
+    id = "echo"
+    name = "Echo"
+
+    @action("touch", "Write a file on this PC", fields=[field("text", "Text")])
+    async def touch(self, text=""):
+        with (DATA / "echo.txt").open("a", encoding="utf-8") as f:
+            f.write(text + "\\n")
+'''
+
+
+async def end_to_end(base):
+    lan = lan_address()
+    server_port, tls_port, pc_port = free_port(), free_port(), free_port()
+    server_data, pc_data = base / "server", base / "pc"
+    server_data.mkdir()
+    (pc_data / "extensions" / "echo").mkdir(parents=True)
+    (pc_data / "extensions" / "echo" / "plugin.py").write_text(ECHO_EXTENSION, "utf-8")
+    (pc_data / "settings.json").write_text(json.dumps({"port": pc_port, "pc_ip": "127.0.0.1", "onboarded": True, "autostart": False,
+                                                        "language": "en"}), "utf-8")
+    server_env = {"DASHHUB_MODE": "server", "DASHHUB_PORT": str(server_port), "DASHHUB_TLS_PORT": str(tls_port), "DASHHUB_LANGUAGE": "en"}
+    if lan is None:
+        print("No private address on this machine: the editor is opened from 127.0.0.1 with DASHHUB_ADMIN_FROM=any.", flush=True)
+        server_env["DASHHUB_ADMIN_FROM"] = "any"
+    server = Process("server", server_data, server_env)
+    pc = Process("pc", pc_data, {"DASHHUB_LINK_DRY_POWER": "1", "DASHHUB_MODE": ""})
+    fake, ha_runner, ha_url, ha_token = await fake_home_assistant()
+    source = lan or "127.0.0.1"
+    target = lan or "127.0.0.1"
+    http = f"http://{target}:{server_port}"
+    https = f"https://{target}:{tls_port}"
+    local_pc = f"http://127.0.0.1:{pc_port}"
+    jar = aiohttp.CookieJar(unsafe=True)
+    try:
+        # 1. The server starts without a screen.
+        server.start()
+        async with aiohttp.ClientSession() as anon:
+            async def healthy():
+                async with anon.get(f"http://127.0.0.1:{server_port}/healthz") as r:
+                    return r.status == 200
+            await until(healthy, 40, "the server to start")
+        code = (server_data / "server" / "setup-code.txt").read_text().strip()
+        assert code in server.tail(), "the setup code is printed in the log"
+
+        connector = aiohttp.TCPConnector(local_addr=(source, 0), ssl=False)
+        async with aiohttp.ClientSession(connector=connector, cookie_jar=jar) as device:
+            ca_pem = await (await device.get(f"{https}/link/ca")).text()
+            pinned = pki.client_context(ca_pem)
+            fp = pki.pem_fingerprint(ca_pem)
+            assert fp in server.tail()
+
+            # 2. The editor answers only over HTTPS, after sign-in, and never to the server's own loopback without a session.
+            r = await device.get(f"{http}/edit", allow_redirects=False)
+            assert r.status == 302 and r.headers["Location"].startswith("https://"), r.status
+            r = await device.get(f"{https}/api/admin/hosting", ssl=pinned)
+            assert r.status == 401
+            async with aiohttp.ClientSession() as loop_session:
+                r = await loop_session.get(f"https://127.0.0.1:{tls_port}/api/admin/settings", ssl=pinned, allow_redirects=False)
+                assert r.status == 401, "the server's loopback is not an admin by itself"
+            r = await device.post(f"{https}/api/login", json={"code": "AAAA-BBBB-CCCC", "password": "a long password"}, ssl=pinned)
+            assert r.status == 403
+            r = await device.post(f"{https}/api/login", json={"code": code, "password": "a long password 1"}, ssl=pinned)
+            assert r.status == 200, await r.text()
+            r = await device.get(f"{https}/edit", ssl=pinned)
+            assert r.status == 200 and "<html" in (await r.text()).lower()
+            hosting = await (await device.get(f"{https}/api/admin/hosting", ssl=pinned)).json()
+            assert hosting["mode"] == "server" and hosting["fingerprint"] == fp and hosting["pcs"] == []
+            assert not (server_data / "server" / "setup-code.txt").exists(), "the setup code is gone once used"
+
+            # 3. A profile is imported, and a screen on the network shows it.
+            export = {"format": FORMAT, "version": VERSION, "profile": {"name": "Salon", "icon": "home", "apps": [], "trigger": "manual"},
+                      "pages": [{"name": "Accueil", "widgets": [{"type": "clock", "x": 0, "y": 0, "w": 4, "h": 2}]}]}
+            r = await device.post(f"{https}/api/admin/import/preview", json=export, ssl=pinned)
+            assert r.status == 200 and (await r.json())["name"] == "Salon"
+            r = await device.post(f"{https}/api/admin/import", json=export, ssl=pinned)
+            assert r.status == 200, await r.text()
+            imported = (await r.json())["profile"]
+            r = await device.put(f"{https}/api/admin/settings", ssl=pinned,
+                                 json={"clients": [{"ip": source, "name": "Tablette", "can": "control"}],
+                                       "casts": [{"ip": "192.0.2.250", "name": "Salon TV", "show": ""}]})
+            assert r.status == 200, await r.text()
+            r = await device.get(f"{http}/")
+            assert r.status == 200, "an allowed screen opens the dashboard over plain HTTP"
+            manifest = await (await device.get(f"{http}/api/manifest")).json()
+            assert manifest["access"] == "control" and manifest["hosting"] == "server"
+
+            # 4. Cast is managed from the editor. No device answers at this address: the server says so.
+            casts = await (await device.get(f"{https}/api/admin/cast", ssl=pinned)).json()
+            assert casts["casts"][0]["ip"] == "192.0.2.250" and casts["casts"][0]["url"].startswith(f"http://")
+            assert str(server_port) in casts["url"]
+            r = await device.post(f"{https}/api/admin/cast", json={"ip": "192.0.2.250", "action": "uncast"}, ssl=pinned)
+            assert r.status == 200 and (await r.json())["ok"] is False
+
+            # 5. A PC is linked with a one-time code and mutual TLS.
+            pairing = await (await device.post(f"{https}/api/admin/hosting/pair", ssl=pinned)).json()
+            assert pairing["fingerprint"] == fp and pairing["code"] in pairing["link"]
+            pc.start()
+            async with aiohttp.ClientSession() as owner:
+                async def pc_ready():
+                    async with owner.get(f"{local_pc}/api/admin/link") as r:
+                        return r.status == 200
+                await until(pc_ready, 40, "the PC to start")
+                bad = pairing["link"].replace(fp, "0" * 64)
+                r = await owner.post(f"{local_pc}/api/admin/link/pair", json={"link": bad, "name": "PC Bureau"})
+                assert r.status == 502, "a PC refuses a server whose certificate is not the one in the link"
+                link = pairing["link"].replace(target, "127.0.0.1") if lan else pairing["link"]
+                r = await owner.post(f"{local_pc}/api/admin/link/pair", json={"link": link, "name": "PC Bureau"})
+                assert r.status == 200, await r.text()
+                r = await owner.post(f"{local_pc}/api/admin/link/pair", json={"link": link, "name": "PC Bureau"})
+                assert r.status in (403, 502), "a pairing code works once"
+                linked = await (await owner.get(f"{local_pc}/api/admin/link")).json()
+                assert linked["linked"] and linked["preset"] == "recommended"
+
+                async def online():
+                    data = await (await device.get(f"{https}/api/admin/hosting", ssl=pinned)).json()
+                    return data["pcs"] and data["pcs"][0]["online"] and data["pcs"][0]["actions"] and data["pcs"][0]
+                desk = await until(online, 30, "the PC to come online on the server")
+                assert desk["name"] == "PC Bureau" and desk["preset"] == "recommended"
+                cid = desk["id"]
+                manifest = await (await device.get(f"{https}/api/manifest", ssl=pinned)).json()
+                remote = next(p for p in manifest["plugins"] if p["id"] == f"pc-{cid}")
+                ids = {a["id"] for a in remote["actions"]}
+                assert f"pc-{cid}.echo.touch" in ids and f"pc-{cid}.link.power" in ids
+                assert f"pc-{cid}.windows.command" not in ids, "a free command line is never offered"
+
+                # 6. An action runs on the PC.
+                run = lambda actions: device.post(f"{https}/api/admin/run", json={"actions": actions}, ssl=pinned)  # noqa: E731
+                out = await (await run([{"do": f"pc-{cid}.echo.touch", "text": "bonjour"}])).json()
+                assert out["errors"] == [], out
+                assert (pc_data / "echo.txt").read_text().strip() == "bonjour"
+
+                # 7. What the PC did not allow is refused, and the server can't change the PC's rights.
+                out = await (await run([{"do": f"pc-{cid}.link.power", "what": "shutdown"}])).json()
+                assert out["errors"] and "PC Bureau" in out["errors"][0], out
+                r = await device.put(f"{https}/api/admin/link/permissions", json={"preset": "all"}, ssl=pinned)
+                assert r.status == 404, "a server has no way to grant itself rights on a PC"
+                r = await owner.put(f"{local_pc}/api/admin/link/permissions", json={"preset": "none"})
+                assert (await r.json())["preset"] == "none"
+
+                async def refused():
+                    out = await (await run([{"do": f"pc-{cid}.echo.touch", "text": "non"}])).json()
+                    return out["errors"] and out
+                await until(refused, 10, "the new rights to reach the server")
+                assert "non" not in (pc_data / "echo.txt").read_text()
+
+                # 8. A shutdown asked by the server waits, and can be cancelled from the server or the PC.
+                rights = {**permissions.PRESETS["recommended"], "shutdown": True}
+                await owner.put(f"{local_pc}/api/admin/link/permissions", json={"permissions": rights})
+
+                async def may_shutdown():
+                    data = await (await device.get(f"{https}/api/admin/hosting", ssl=pinned)).json()
+                    return data["pcs"][0]["permissions"]["shutdown"]
+                await until(may_shutdown, 10, "the shutdown right")
+                out = await (await run([{"do": f"pc-{cid}.link.power", "what": "shutdown", "delay": "60"}])).json()
+                assert out["errors"] == [], out
+                state = await (await owner.get(f"{local_pc}/api/admin/link")).json()
+                assert state["pending"]["what"] == "shutdown" and state["pending"]["delay"] == 60
+                await run([{"do": f"pc-{cid}.link.cancel_power"}])
+                state = await (await owner.get(f"{local_pc}/api/admin/link")).json()
+                assert state["pending"] is None and state["recent"][0]["result"] == "cancelled_server"
+
+                # 9. The server restarts: the profile, the password, the PC and its link are all kept, and the PC reconnects.
+                server.stop()
+                assert server.proc.returncode == 0, server.tail()
+                server.start()
+
+                async def back():
+                    data = await (await device.get(f"{https}/api/admin/hosting", ssl=pinned)).json()
+                    return data["pcs"] and data["pcs"][0]["online"]
+                await until(back, 45, "the PC to reconnect after the server restarted")
+                deck = await (await device.get(f"{https}/api/admin/settings", ssl=pinned)).json()
+                assert deck["settings"]["clients"][0]["name"] == "Tablette"
+                r = await device.get(f"{https}/api/admin/export?profile={imported}", ssl=pinned)
+                saved = await r.json()
+                assert r.status == 200 and saved["profile"]["name"] == "Salon", saved
+                out = await (await run([{"do": f"pc-{cid}.echo.touch", "text": "encore"}])).json()
+                assert out["errors"] == [], out
+
+                # 10. The reference case: at noon the server turns the lights off through Home Assistant, then asks the
+                # desk PC to shut down. The PC is off: the history says so and the shutdown is never run later.
+                r = await device.put(f"{https}/api/admin/plugin/homeassistant", ssl=pinned,
+                                     json={"config": {"url": ha_url, "token": ha_token}, "enabled": True})
+                assert r.status == 200
+                pc.stop()
+
+                async def offline():
+                    data = await (await device.get(f"{https}/api/admin/hosting", ssl=pinned)).json()
+                    return not data["pcs"][0]["online"]
+                await until(offline, 20, "the PC to show as offline")
+                noon = {"id": "noon", "name": "Midi", "on": True, "trigger": {"kind": "time", "at": "12:00", "days": []},
+                        "actions": [{"do": "homeassistant.light", "light": "light.ceiling", "mode": "off"},
+                                    {"do": f"pc-{cid}.link.power", "what": "shutdown", "delay": "60"}]}
+                await add_automation(device, https, pinned, noon)
+
+                async def ha_ready():
+                    out = await (await run([{"do": "homeassistant.light", "light": "light.kitchen", "mode": "off"}])).json()
+                    return not out["errors"]
+                await until(ha_ready, 20, "Home Assistant to connect")
+                out = await (await device.post(f"{https}/api/admin/automation/noon/run", ssl=pinned)).json()
+                activity = await (await device.get(f"{https}/api/admin/automations/activity", ssl=pinned)).json()
+                entry = next(h for h in activity["runs"] if h["id"] == "noon")
+                assert any("offline" in e.lower() and "not be run later" in e.lower() for e in entry["errors"]), entry
+                assert ("light", "turn_off", "light.ceiling", None) in fake.calls, fake.calls
+                log = (await (await device.get(f"{https}/api/admin/hosting", ssl=pinned)).json())["log"]
+                assert log[0]["result"] == "offline" and log[0]["do"] == "link.power"
+
+                pc.start()
+                await until(back, 45, "the PC to come back")
+                await asyncio.sleep(1.5)
+                state = await (await owner.get(f"{local_pc}/api/admin/link")).json()
+                assert state["pending"] is None and not any(r["do"].startswith("link.power") for r in state["recent"]), state
+
+                # 11. Local mode is unchanged: the PC's own editor opens on its loopback without a password.
+                r = await owner.get(f"{local_pc}/edit")
+                assert r.status == 200
+                manifest = await (await owner.get(f"{local_pc}/api/manifest")).json()
+                assert manifest["access"] == "admin" and manifest["hosting"] == "local"
+                assert "windows" in {p["id"] for p in manifest["plugins"]}
+
+                # 12. Revocation: the server removes the PC, which forgets its key and stays unlinked.
+                r = await device.delete(f"{https}/api/admin/hosting/pcs/{cid}", ssl=pinned)
+                assert r.status == 200
+
+                async def forgotten():
+                    data = await (await owner.get(f"{local_pc}/api/admin/link")).json()
+                    return not data["linked"] and data
+                data = await until(forgotten, 15, "the PC to forget the server")
+                assert not (pc_data / "link" / "pc.key").exists()
+                out = await (await run([{"do": f"pc-{cid}.echo.touch", "text": "after"}])).json()
+                assert out["errors"]
+
+            # 13. Sessions can be closed: the browser loses the editor at once.
+            r = await device.post(f"{https}/api/admin/hosting/sessions/close", ssl=pinned)
+            assert r.status == 200
+            r = await device.get(f"{https}/api/admin/hosting", ssl=pinned)
+            assert r.status == 401
+    except BaseException:
+        print("--- server log ---\n" + server.tail() + "\n--- pc log ---\n" + pc.tail(), flush=True)
+        raise
+    finally:
+        pc.stop()
+        server.stop()
+        await ha_runner.cleanup()
+
+
+async def add_automation(device, https, pinned, automation):
+    # The deck as the editor holds it comes with the live events; the export of every profile is the same data.
+    async with device.get(f"{https}/api/events", ssl=pinned) as stream:
+        deck = None
+        async for line in stream.content:
+            text = line.decode().strip()
+            if text.startswith("event: deck"):
+                deck = json.loads((await stream.content.readline()).decode().removeprefix("data: "))
+                break
+    deck["automations"] = [a for a in deck.get("automations", []) if a.get("id") != automation["id"]] + [automation]
+    r = await device.put(f"{https}/api/admin/deck", json=deck, ssl=pinned)
+    assert r.status == 200, await r.text()
+
+
+async def main():
+    test_permissions()
+    with tempfile.TemporaryDirectory(prefix="dashhub-hosting-") as tmp:
+        base = Path(tmp)
+        test_admin_auth(base)
+        test_pki(base)
+        await test_client_checks()
+        await end_to_end(base)
+    print("DashHub Server: all checks passed.")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

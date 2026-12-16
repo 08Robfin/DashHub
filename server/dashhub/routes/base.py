@@ -4,11 +4,14 @@ import hmac
 import html
 import ipaddress
 import json
+import os
 import re
 import socket
 import sys
 import time
 import traceback
+
+from urllib.parse import urlsplit
 
 from aiohttp import web
 
@@ -227,11 +230,53 @@ def webhook(req, remote):
     return "read" if req.method in ("GET", "HEAD") and READ_PATH.fullmatch(req.path) else None
 
 
+# On a DashHub server, paths anyone on the network may reach: the health check, the editor's sign-in and the PCs' link.
+SERVER_PUBLIC = {"/healthz", "/login", "/api/login", "/api/logout", "/link/ca", "/link/pair", "/link/ws"}
+SESSION_LOOPBACK = "127.0.0.1"
+
+
+def server_hosts(settings, tls_port):
+    """The names a browser may use to reach a server: its addresses, its names and any listed in DASHHUB_HOSTS."""
+    from ..pki import local_names
+
+    extra = [h.strip().lower() for h in os.environ.get("DASHHUB_HOSTS", "").split(",") if h.strip()]
+    names, ips = local_names(extra)
+    found = {*names, *ips, settings["pc_ip"], "127.0.0.1", "localhost"}
+    out = {f"{h}:{port}" for h in found for port in (settings["port"], tls_port)}
+    out |= {f"[{h}]:{port}" for h in found if ":" in h for port in (settings["port"], tls_port)}
+    return out | set(extra)
+
+
+def _server_gate(req, settings, hosts):
+    """A server's editor answers only to a signed-in browser over HTTPS. Returns the request as the rest of DashHub sees it."""
+    from ..admin_auth import COOKIE, network_allowed
+    from .hosting import scope, secure_url
+
+    auth = req.app["admin_auth"]
+    token = req.cookies.get(COOKIE)
+    signed_in = req.secure and auth.session(token) and network_allowed(req.remote, scope())
+    if signed_in:
+        clone = req.clone(remote=SESSION_LOOPBACK)
+        clone["session"] = token
+        return clone
+    if req.remote in LOCAL:
+        # A reverse proxy on the server itself must not open the editor to everyone it forwards.
+        req = req.clone(remote="loopback")
+    if req.path in PC_ONLY and req.method == "GET":
+        raise web.HTTPFound(secure_url(req, f"/login?next={req.path}"))
+    if req.path.startswith("/api/admin/"):
+        raise web.HTTPUnauthorized(text="Sign in to the editor first.\n")
+    return req
+
+
 def guard(settings):
     # The PC's own name, bare or under a zone no public site can have, so a screen may be given the name instead of the address.
     name = socket.gethostname().lower().split(".")[0]
     names = (name, *(f"{name}.{zone}" for zone in ("local", "lan", "home", "home.arpa"))) if name else ()
     hosts = {f"{h}:{settings['port']}" for h in ("127.0.0.1", "localhost", settings["pc_ip"], *names)}
+    server = bool(settings.get("_server"))
+    if server:
+        hosts |= server_hosts(settings, settings["_tls_port"])
 
     @web.middleware
     async def middleware(req, handler):
@@ -255,6 +300,17 @@ def guard(settings):
                 raise web.HTTPForbidden()
             # Exact native endpoints: the ticket or bearer authenticates the device, not its IP.
             return await handler(req)
+        if server:
+            if req.path in SERVER_PUBLIC or (req.path.startswith("/link/") and req.secure):
+                if req.path not in ("/link/ca", "/link/pair", "/link/ws") and req.host.lower() not in hosts:
+                    raise web.HTTPForbidden()
+                origin = req.headers.get("Origin")
+                if origin and urlsplit(origin).netloc.lower() not in hosts:
+                    raise web.HTTPForbidden()
+                req["role"] = req["see"] = "none"
+                req["commands"] = False
+                return await handler(req)
+            req = _server_gate(req, settings, hosts)
         if usb:
             req = bridge.request(req)
         role = access(settings, req.remote)
@@ -273,7 +329,7 @@ def guard(settings):
         if not usb and req.host.lower() not in hosts:
             raise web.HTTPForbidden()
         origin = req.headers.get("Origin")
-        if not usb and origin and origin.removeprefix("http://") not in hosts:
+        if not usb and origin and urlsplit(origin).netloc.lower() not in hosts:
             raise web.HTTPForbidden()
         if req.method != "GET" and not origin and req.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
             raise web.HTTPForbidden()

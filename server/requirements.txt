@@ -23,3 +23,5 @@ pyobjc-framework-ScreenCaptureKit; sys_platform == "darwin"
 # Lightweight local capture and verification of optional, signed OCR packs
 mss>=10.2,<11
 PyNaCl>=1.5,<2
+# Pairing with a DashHub server: its certificate authority and mutual TLS
+cryptography>=42
