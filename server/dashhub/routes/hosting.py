@@ -23,7 +23,6 @@ def scope():
     return value if value in ("lan", "any", "local") else "lan"
 
 
-# Set by HTTP reverse proxies. Behind one, every visitor shares the proxy's address, so the address says nothing.
 PROXY_HEADERS = ("Forwarded", "X-Forwarded-For", "X-Real-IP")
 
 
@@ -202,7 +201,7 @@ def welcome_page(req):
 
 def _page(body, status=200):
     return web.Response(text=body, status=status, content_type="text/html",
-                        headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
+                        headers={"Cache-Control": "no-store", "Referrer-Policy": "same-origin", "X-Frame-Options": "DENY",
                                  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"})
 
 

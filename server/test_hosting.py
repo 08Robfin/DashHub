@@ -350,6 +350,7 @@ async def end_to_end(base):
             assert r.status == 200 and f'href="{https}/login"' in page and 'id="password"' not in page, page[:300]
             r = await device.get(f"{https}/login", ssl=pinned)
             assert r.status == 200 and 'id="code"' in await r.text()
+            assert r.headers["Referrer-Policy"] == "same-origin", "with no-referrer, a browser posts the sign-in form with Origin: null"
 
             # 2. The editor answers only over HTTPS, after sign-in, and never to the server's own loopback without a session.
             r = await device.get(f"{http}/edit", allow_redirects=False)
