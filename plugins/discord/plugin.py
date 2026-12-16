@@ -181,7 +181,9 @@ class Discord(Plugin):
             if self.rpc.renewal_refused:
                 tail += " " + self.t("discord.turn_on_public_client", url=self.rpc.portal())
             return "warn" if tail else "ok", self.t("discord.connected_as_user", user=state.get("user")) + tail
-        return "error" if state["status"] == "no_app" else "warn", self.t(STATUS.get(state["status"]))
+        if state["status"] == "no_app":
+            return "warn", self.t(STATUS["no_app"]), "client_id"
+        return "warn", self.t(STATUS.get(state["status"]))
 
 
     def routes(self):

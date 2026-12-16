@@ -159,7 +159,7 @@ def refused_page(ip, server=False, editor=""):
     """What a device that has no access sees: where to allow it, with its real address. On a server, the editor's address too."""
     ip = str(ip)
     if not server:
-        steps = [("core.refused_how", ip)]
+        steps = [("core.refused_where", ip)]
     elif ip in LOCAL:
         steps = [("core.refused_local_server", None)]
     elif ip == shared_address():

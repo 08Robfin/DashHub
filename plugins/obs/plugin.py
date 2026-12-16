@@ -180,7 +180,9 @@ class Obs(Plugin):
             return "warn", self.t("obs.connecting")
         if self.problem == "auth":
             return "error", self.t("obs.wrong_password"), "password"
-        return "error", self.t("obs.obs_isnt_answering") if self.problem == "off" else self.problem
+        if self.problem == "off":
+            return "warn", self.t("obs.obs_isnt_answering")
+        return "error", self.problem
 
     # Stream Deck
 

@@ -20,7 +20,7 @@ function useSize() {
     watch.observe(el);
     return () => watch.disconnect();
   }, [el]);
-  return [setEl, size];
+  return [setEl, size, el];
 }
 
 function useTick(ms) {
@@ -143,7 +143,12 @@ function Hours({ w: widget }) {
 
 function Days({ w: widget }) {
   const w = weather();
-  const [ref, size] = useSize();
+  const [ref, size, el] = useSize();
+  const [tight, setTight] = hooks.useState(false);
+  hooks.useLayoutEffect(() => setTight(false), [size.width, size.height, locale()]);
+  hooks.useLayoutEffect(() => {
+    if (!tight && el && [...el.querySelectorAll(".wk-day")].some((d) => d.scrollWidth > d.clientWidth)) setTight(true);
+  });
   if (!ready(w)) return notSetUp();
   const across = size.width / Math.max(size.height, 1) > 2.2;
   const count = Math.max(1, Math.min(w.days.length, across ? Math.floor(size.width / 70) : Math.floor(size.height / 30)));
@@ -155,7 +160,7 @@ function Days({ w: widget }) {
     <ol ref=${ref} class=${`wk${across ? " across" : ""}${short ? " short" : ""}`} style=${{ "--n": count }}>
       ${days.map((d, i) => html`
         <li key=${d.date} class=${i === 0 ? "today" : ""}>
-          <span class="wk-day">${dayName(d.date, i, across || short ? "short" : "long")}</span>
+          <span class="wk-day">${dayName(d.date, i, across || short || tight ? "short" : "long")}</span>
           <${Icon} name=${d.icon} size=${20} />
           <span class="wk-rain">${(d.rain ?? 0) >= 20 ? t("weather.n", { n: d.rain }) : ""}</span>
           <span class="wk-low">${d.low}°</span>

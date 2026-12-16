@@ -501,7 +501,8 @@ function SeenDevice({ ctx, live, ip, refresh }: { ctx: Ctx; live: AccessState; i
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const clients = live.clients ?? s.clients;
-  const shown = live.connected.find((x) => clients.some((c) => c.ip === x)) ?? (s.others !== "none" ? live.connected[0] : undefined);
+  const [granted, setGranted] = useState<string>();
+  const shown = live.connected.find((x) => clients.some((c) => c.ip === x)) ?? (s.others !== "none" ? live.connected[0] : undefined) ?? (granted && clients.some((c) => c.ip === granted) ? granted : undefined);
   const allow = async (can: Can) => {
     if (!ip) return;
     setBusy(true);
@@ -509,6 +510,7 @@ function SeenDevice({ ctx, live, ip, refresh }: { ctx: Ctx; live: AccessState; i
     try {
       const { settings } = await getSettings();
       await save({ clients: [...settings.clients.filter((c) => c.ip !== ip), { ip, can }] }, ctx);
+      setGranted(ip);
       refresh();
     } catch (e) {
       setError((e as Error).message);
@@ -736,6 +738,12 @@ function needsOf(ids: string[], data: CatalogueData | null) {
 // Now playing works with no settings: on a Mac it only needs the system's permission.
 const neededFields = (p: PluginInfo) => p.id === "media" ? [] : (p.settings ?? []).filter((f) => f.quick || f.required).map((f) => f.key);
 
+const filled = (p: PluginInfo, key: string) => {
+  const v = p.config?.[key];
+  return !!p.secrets_set?.includes(key) || !(v == null || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && !v.length));
+};
+const emptyFields = (p: PluginInfo) => neededFields(p).filter((k) => !filled(p, k)).length;
+
 /** The picked extensions that have something to fill in before they work. */
 function setupList(w: Wants, data: CatalogueData | null, macos: boolean) {
   const ids = [...needsOf(w.intents, data), ...Object.keys(w.selections).filter((id) => w.selections[id])];
@@ -782,7 +790,7 @@ function MoreApps({ ctx, w, results }: { ctx: Ctx; w: Wants; results: Detection 
       <div class="su-choices">
         {shown.map((p) => {
           const result = results?.[p.id];
-          const on = w.selections[p.id] ?? p.enabled;
+          const on = w.selections[p.id] ?? (p.enabled && !p.missing?.length);
           const image = result?.app && `/api/admin/app-icon?${new URLSearchParams(result.app)}`;
           return <Choice key={p.id} on={on} icon={iconFor(p)} image={image}
             title={p.id === "media" ? t(ctx.macos ? "setup.mac_media" : "setup.media_any_app") : p.name}
@@ -822,7 +830,7 @@ function SetupApps({ list, macos }: { list: PluginInfo[]; macos: boolean }) {
           {p.setup_help && <p class="su-hint">{p.setup_help}</p>}
           {neededFields(p).length > 0 && <QuickSettings p={p} only={neededFields(p)} />}
           {p.id === "spotify" && p.config?.connection !== "desktop" && <div class="su-row"><Link href="/p/spotify/setup">{t("setup.sign_in_spotify")}</Link></div>}
-          {p.status && <p class="su-hint" role="status">{p.status}</p>}
+          {p.status && !(p.status_level && p.status_level !== "ok" && p.status_field && neededFields(p).includes(p.status_field)) && <p class="su-hint" role="status">{p.status}</p>}
           {p.id === "agents" && <AgentHooks />}
         </section>
       ))}
@@ -920,7 +928,7 @@ function WantStep({ ctx, w, onReady, onData }: { ctx: Ctx; w: Wants; onReady: Re
           })}
         </ul>
       ) : <CatalogueState error={error} retry={retry} />}
-      {onboarded && start !== "keep" && <p class="su-hint">{t("setup.your_current_pages_are_kept_in")}</p>}
+      {onboarded && start !== "keep" && <p class="su-hint">{t("setup.replace_note")}</p>}
       <SetupApps list={setupList(w, data, ctx.macos)} macos={ctx.macos} />
       <MoreApps ctx={ctx} w={w} results={results} />
     </>
@@ -1029,6 +1037,13 @@ export function Setup() {
   }, [index, ready]);
   // The Stream Deck extension is turned on as soon as it is picked, so the device shows up, and off again if another screen wins.
   const deckOn = useRef(false);
+  const finished = useRef(false);
+  const leaving = useRef(() => {});
+  useEffect(() => {
+    const run = () => leaving.current();
+    window.addEventListener("pagehide", run);
+    return () => window.removeEventListener("pagehide", run);
+  }, []);
   void lang.value;
   document.title = t("setup.welcome_to_dashhub");
   if (!view || !mac) return <Boot text={t("editor.loading")} />;
@@ -1042,14 +1057,24 @@ export function Setup() {
   const visibleSteps = STEPS.filter((s) => (s !== "linux" || showLinux) && (s !== "macos" || mac.macos));
   const onScreen = hubLit || !!seen;
   // Leaving the want step without saving turns off what its picks switched on, except what built pages need.
-  const release = () => {
-    if (STEPS[index] !== "want") return;
+  const unneeded = () => {
     const built: string[] = applied.current ? JSON.parse(applied.current)[1] : [];
     const needed = new Set(built.flatMap((id) => catalogue?.templates.find((x) => x.id === id)?.needs.map((n) => n.id) ?? []));
-    const off = [...turnedOn].filter((pid) => selections[pid] !== true && !needed.has(pid));
+    return [...turnedOn].filter((pid) => selections[pid] !== true && !needed.has(pid));
+  };
+  const release = () => {
+    if (STEPS[index] !== "want") return;
+    const off = unneeded();
     for (const pid of off) turnedOn.delete(pid);
     if (!applied.current) setIntents([]);
     if (off.length) void Promise.all(off.map((id) => api("PUT", `/api/admin/plugin/${id}`, { enabled: false }))).then(loadPlugins).catch(() => {});
+  };
+  // Closing the tab or opening another page on the want step also undoes what the picks switched on.
+  leaving.current = () => {
+    if (finished.current || STEPS[index] !== "want") return;
+    for (const id of unneeded()) {
+      void fetch(`/api/admin/plugin/${id}`, { method: "PUT", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: false }) });
+    }
   };
   const go = (s: Step) => { if (STEPS.indexOf(s) > index) release(); setError(null); pending.current = null; setIndex(STEPS.indexOf(s)); };
   const pickMode = (m: Mode) => {
@@ -1086,6 +1111,7 @@ export function Setup() {
       }
       const editor = mode === "deck" ? "/edit?surface=streamdeck" : "/edit";
       const v = await saveSettings({ onboarded: true });
+      finished.current = true;
       if (v.restart || view.restart) await restartAndOpen(editor);
       else location.href = editor;
     } catch (e) {
@@ -1112,7 +1138,7 @@ export function Setup() {
     }
   };
   const last = step === "connect";
-  const todo = step === "want" ? setupList(wants, catalogue, mac.macos).length : 0;
+  const todo = step === "want" ? setupList(wants, catalogue, mac.macos).reduce((n, p) => n + (neededFields(p).length ? emptyFields(p) : p.status_level === "warn" || p.status_level === "error" ? 1 : 0), 0) : 0;
   return (
     <div class={`ed su${onScreen ? "" : " no-hub"}`}>
       <nav class="su-rail" aria-label={t("setup.steps")}>
@@ -1179,7 +1205,7 @@ export function Setup() {
           <button type="button" class="btn ghost" onClick={() => setAsking(false)}>{t("setup.cancel")}</button>
           <button type="button" class="btn primary" onClick={() => { confirmed.current = true; setAsking(false); void next(true); }}>{t("setup.replace_confirm")}</button>
         </>}>
-          <p class="su-hint su-replace">{t(starts === "blank" ? "setup.replace_body_blank" : "setup.replace_body")}</p>
+          <p class="su-hint su-replace">{t(starts === "blank" ? "setup.replace_copy_blank" : "setup.replace_copy")}</p>
         </Modal>
       )}
       <Toast />

@@ -78,7 +78,7 @@ export function AccessAsks() {
     try {
       const { settings } = await getSettings();
       await saveSettings({ clients: [...settings.clients.filter((c) => c.ip !== ip), { ip, can }] });
-      say(t(can === "control" ? "access.ip_can_now_control" : "access.ip_can_now_view", { ip: label }));
+      say(t(can === "control" ? `access.ip_can_now_control${sv()}` : "access.ip_can_now_view", { ip: label }));
       setRequest(null);
     } catch (e) {
       say((e as Error).message);
@@ -280,8 +280,8 @@ export function AccessList({ settings, live, onSave, refresh, bare }: {
           }} />
       )}
       <ul class="hint access-cans">
-        <li><b>{t(CAN_LABEL.view)}:</b> {t("access.view_means")}</li>
-        <li><b>{t(CAN_LABEL.control)}:</b> {t(`access.control_means${sv()}`)}</li>
+        <li><b>{t("access.can_label", { label: t(CAN_LABEL.view) })}</b> {t("access.view_means")}</li>
+        <li><b>{t("access.can_label", { label: t(CAN_LABEL.control) })}</b> {t(`access.control_means${sv()}`)}</li>
       </ul>
 
       <div class="field" id="set-others">

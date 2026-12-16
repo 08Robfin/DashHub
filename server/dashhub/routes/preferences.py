@@ -295,6 +295,8 @@ async def put_settings(req):
         i18n.set_language(saved["language"])
     if "language" in patch or "keyboard" in patch:
         host.publish("manifest", {})
+    for gone in {c["ip"] for c in running["clients"]} - {c["ip"] for c in saved["clients"]}:
+        app["refused"].pop(gone, None)
     running["clients"], running["others"], running["api_limits"] = saved["clients"], saved["others"], saved["api_limits"]
     app["names_changed"].set()
     if "casts" in patch and patch["casts"] != running["casts"]:

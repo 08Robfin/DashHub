@@ -551,7 +551,7 @@ class Host:
                         print(f"Action {a['do']} failed: " + (f"{type(e).__name__}: {e}" if expected else traceback.format_exc()), flush=True)
                     plugin = self.plugins.get(a["do"].split(".")[0])
                     loc = plugin.folder / "locales" if plugin and plugin.folder else None
-                    out["errors"].append(f"{i18n.t(meta['label'], loc)}: {plain(e, a['do'])}")
+                    out["errors"].append(i18n.t("core.action_failed", label=i18n.t(meta['label'], loc), error=plain(e, a['do'])))
         finally:
             _depth.reset(token)
             if budget is not None:

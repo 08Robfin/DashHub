@@ -289,10 +289,10 @@ class Agents(Plugin):
 
     def status(self):
         if self.error:
-            return self.t("agents.error_error", error=self.error)
+            return "error", self.t("agents.error_error", error=self.error)
         if not self.hooked:
-            return self.t("agents.no_signal_from_any_agent_yet")
-        return self.t("agents.connected_names", names=", ".join(NAMES[a] for a in AGENTS if a in self.hooked))
+            return "warn", self.t("agents.no_signal_from_any_agent_yet")
+        return "ok", self.t("agents.connected_names", names=", ".join(NAMES[a] for a in AGENTS if a in self.hooked))
 
     hook_agents = AGENTS
     hook_status = staticmethod(hook_status)
