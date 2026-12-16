@@ -410,7 +410,10 @@ async def _lines(kind):
     args = {"x11": ("xprop", "-spy", "-root", "_NET_ACTIVE_WINDOW"), "sway": ("swaymsg", "-t", "subscribe", "-m", '["window"]')}.get(kind)
     if not args or not shutil.which(args[0]):
         return
-    proc = await asyncio.create_subprocess_exec(*args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    from .xdg import die_with_parent
+
+    proc = await asyncio.create_subprocess_exec(*args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                                preexec_fn=die_with_parent)
     try:
         while line := await proc.stdout.readline():
             yield line.decode(errors="ignore")
