@@ -2,12 +2,14 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { api, appearance, deck, editingServer, hosting, say, state, type Action, type PluginInfo, type Sequence } from "../core/store";
+import { api, appearance, deck, editingServer, say, state, type Action, type PluginInfo, type Sequence } from "../core/store";
 import { ActionList, CondList, condsText, root, type Cond } from "./Logic";
 import { Palette, type PaletteItem } from "./Palette";
 import { zone } from "./drag";
 import { dialog, mutate, saving, uid } from "./model";
-import { KeysField, variableOptions } from "./Fields";
+import { KeysField, VariableSelect, varLabel } from "./Fields";
+import { loadServerActions, machineLabel, machineOf, onServer, pcOf, serverZone } from "./machines";
+import { Webhooks } from "./Webhooks";
 import { Apis } from "./Apis";
 import { Sequences } from "./Sequences";
 import { blocking, CATEGORIES, TEMPLATES, usesOf, type Category, type Template } from "./templates";
@@ -24,7 +26,7 @@ export type Automation = {
 };
 type Run = { id: string; name: string; at: number; ms: number; source: "trigger" | "manual"; errors: string[] };
 export type Activity = { runs: Run[]; running: string[] };
-type Tab = "automations" | "sequences" | "apis" | "templates" | "activity";
+type Tab = "automations" | "sequences" | "apis" | "webhooks" | "templates" | "history";
 
 const KINDS: { kind: Kind; icon: string; name: string; hint: string }[] = [
   { kind: "time", icon: "clock", name: "automate.kind_time", hint: "automate.kind_time_hint" },
@@ -56,8 +58,6 @@ const withKind = (tr: Trigger, kind: Kind): Partial<Trigger> => ({
 const triggerItems = (): PaletteItem[] => kindsHere().filter((k) => k.kind !== "vision").map((k) => ({ id: k.kind, label: t(k.name), icon: k.icon, kind: "trigger" }));
 // A server has no keyboard, mouse or screen of its own: those triggers belong to a PC.
 const SESSION_KINDS: Kind[] = ["keys", "click", "vision"];
-// The server's automations run on the server, also when a linked PC edits them.
-const onServer = () => hosting.value === "server" || editingServer;
 const kindsHere = () => (onServer() ? KINDS.filter((k) => !SESSION_KINDS.includes(k.kind)) : KINDS);
 
 /** The linked PCs an automation's actions run on, found anywhere in its steps. */
@@ -67,8 +67,9 @@ function targetsOf(actions: unknown): string[] {
     if (Array.isArray(v)) return v.forEach(walk);
     if (!v || typeof v !== "object") return;
     for (const [k, x] of Object.entries(v)) {
-      if (k === "do" && typeof x === "string" && x.startsWith("pc-")) found.add(x.split(".")[0]);
-      else walk(x);
+      const machine = k === "do" && typeof x === "string" ? machineOf(x) : "";
+      if (machine && machine !== "server") found.add(machine);
+      else if (k !== "do") walk(x);
     }
   };
   walk(actions);
@@ -78,16 +79,15 @@ function targetsOf(actions: unknown): string[] {
 function Where({ a }: { a: Automation }) {
   const pcs = targetsOf(a.actions);
   if (!onServer() && !pcs.length) return null;
-  const all = state.value as Record<string, { name?: string; online?: boolean } | undefined>;
   return (
     <p class="flow-where">
       {onServer() ? <span class="chip"><Icon name="cloud" size={14} />{t("automate.source_server")}</span>
         : <span class="chip"><Icon name="computer" size={14} />{t("automate.source_pc")}</span>}
       <Icon name="chevron-right" size={14} />
       {(pcs.length ? pcs : [""]).map((id) => {
-        const pc = id ? all[id] : undefined;
+        const pc = id ? pcOf(id) : undefined;
         return id
-          ? <span key={id} class={`chip${pc?.online ? "" : " off"}`}><Icon name="computer" size={14} />{pc?.name ?? id}<span class="chip-sub">{t(pc?.online ? "automate.target_online" : "automate.target_offline")}</span></span>
+          ? <span key={id} class={`chip${pc?.online ? "" : " off"}`}><Icon name="computer" size={14} />{machineLabel(id)}<span class="chip-sub">{t(pc?.online ? "automate.target_online" : "automate.target_offline")}</span></span>
           : <span key="server" class="chip"><Icon name="cloud" size={14} />{t("automate.target_server")}</span>;
       })}
     </p>
@@ -141,7 +141,7 @@ function describe(a: Automation): string {
   if (tr.kind === "keys" || tr.kind === "click") return pressText(tr) || t("editor.no_key_yet");
   if (tr.kind === "interval") return t("automate.every_n_minutes", { n: tr.every ?? 15 });
   if (tr.kind === "timer") return tr.timer ? t("automate.when_name_ends", { name: timerWidgets().find((o) => o.value === tr.timer)?.label ?? tr.timer }) : t("automate.when_any_timer_ends");
-  if (tr.kind === "change") return tr.path ? t("automate.when_path_changes", { path: tr.path }) : t("automate.pick_a_value");
+  if (tr.kind === "change") return tr.path ? t("automate.when_path_changes", { path: varLabel(tr.path) }) : t("automate.pick_a_value");
   if (tr.kind === "when") {
     return condsText(tr.conds ?? [], tr.join) || t("logic.condition_to_pick_2");
   }
@@ -204,18 +204,36 @@ function ButtonField({ value, set }: { value: string; set: (button: string) => v
   );
 }
 
+// The server's clock, or this PC's, with the zone so a server set to UTC does not surprise anyone.
+function clockHint() {
+  if (!onServer()) return t("logic.the_pcs_time_24_hour_clock");
+  if (editingServer) loadServerActions();
+  const clock = editingServer ? serverZone.value ?? undefined : state.value.clock as { zone?: string; utc?: string } | undefined;
+  const zone = [clock?.zone, clock?.utc].filter((x, i, all) => x && all.indexOf(x) === i).join(", ");
+  return zone ? t("automate.server_time_zone", { zone }) : t("automate.server_time");
+}
+
 function TriggerStep({ tr, onChange, onVision }: { tr: Trigger; onChange: (p: Partial<Trigger>) => void; onVision: () => void }) {
-  const vars = variableOptions();
+  const [changing, setChanging] = useState(false);
+  const kinds = kindsHere();
+  const shown = changing || !kinds.some((k) => k.kind === tr.kind) ? kinds : kinds.filter((k) => k.kind === tr.kind);
   return (
-    <Step icon={kindIcon(tr.kind)} title={t("automate.step_when")}>
-      <div class="kinds" role="radiogroup" aria-label={t("logic.trigger")}
+    <Step icon={kindIcon(tr.kind)} title={t("automate.step_when")}
+      aside={changing ? undefined : <button type="button" class="btn small ghost" aria-expanded={false} onClick={() => setChanging(true)}>
+        <Icon name="refresh" size={14} />{t("automate.change_trigger")}
+      </button>}>
+      <div class={`kinds${shown.length === 1 ? " one" : ""}`} role="radiogroup" aria-label={t("logic.trigger")}
         ref={zone({ accepts: (c) => c.kind === "trigger", drop: (c) => { if (c.kind === "trigger") onChange(withKind(tr, c.id as Kind)); } })}>
-        {kindsHere().map(({ kind, icon, name, hint }) => (
+        {shown.map(({ kind, icon, name, hint }) => (
           <button type="button" key={kind} role="radio" aria-checked={tr.kind === kind} class={`kind${tr.kind === kind ? " on" : ""}`}
-            onClick={() => kind === "vision" ? onVision() : onChange(withKind(tr, kind))}>
+            onClick={() => {
+              setChanging(false);
+              if (kind === "vision") onVision();
+              else onChange(withKind(tr, kind));
+            }}>
             <Icon name={icon} size={18} />
             <span class="kind-name">{t(name)}</span>
-            <span class="kind-hint">{t(hint)}</span>
+            <span class="kind-hint">{t(onServer() && kind === "start" ? "automate.kind_start_hint_server" : hint)}</span>
           </button>
         ))}
       </div>
@@ -244,7 +262,7 @@ function TriggerStep({ tr, onChange, onVision }: { tr: Trigger; onChange: (p: Pa
                 );
               })}
             </span>
-            <span class="hint">{t("logic.the_pcs_time_24_hour_clock")}</span>
+            <span class="hint">{clockHint()}</span>
           </div>
         </div>
       )}
@@ -270,8 +288,7 @@ function TriggerStep({ tr, onChange, onVision }: { tr: Trigger; onChange: (p: Pa
       )}
       {tr.kind === "change" && (
         <>
-          <Select value={tr.path ?? ""} custom search options={tr.path && !vars.some((v) => v.value === tr.path) ? [{ value: tr.path, label: tr.path }, ...vars] : vars}
-            placeholder={t("editor.choose_a_variable")} onChange={(path) => onChange({ path })} />
+          <VariableSelect value={tr.path ?? ""} onChange={(path) => onChange({ path })} />
           <span class="hint">{t("automate.change_hint")}</span>
         </>
       )}
@@ -310,7 +327,7 @@ function TriggerStep({ tr, onChange, onVision }: { tr: Trigger; onChange: (p: Pa
           <span class="hint">{t(tr.kind === "keys" ? "automate.keys_hint" : "automate.click_hint")}</span>
         </>
       )}
-      {tr.kind === "start" && <span class="hint">{t("logic.once_the_extensions_are_ready_a")}</span>}
+      {tr.kind === "start" && <span class="hint">{t(onServer() ? "automate.start_hint_server" : "logic.once_the_extensions_are_ready_a")}</span>}
     </Step>
   );
 }
@@ -607,7 +624,7 @@ function ActivityTab({ activity, onOpen }: { activity: Activity; onOpen: (id: st
     <div class="studio-page">
       <header class="studio-page-head">
         <div>
-          <h2>{t("automate.activity")}</h2>
+          <h2>{t("automate.history")}</h2>
           <p>{t("automate.activity_intro")}</p>
         </div>
       </header>
@@ -655,8 +672,9 @@ export function AutomationStudio({ onClose }: { onClose: () => void }) {
     { id: "automations", icon: "bolt", label: "automate.tab_automations", count: list().length },
     { id: "sequences", icon: "play", label: "automate.tab_sequences", count: deck.value?.sequences?.length ?? 0 },
     { id: "apis", icon: "api", label: "automate.tab_apis", count: deck.value?.apis?.length ?? 0 },
+    ...(editingServer ? [] : [{ id: "webhooks" as Tab, icon: "send", label: "automate.tab_webhooks" }]),
     { id: "templates", icon: "sparkle", label: "automate.tab_templates" },
-    { id: "activity", icon: "pulse", label: "automate.tab_activity", alert: failed > 0 },
+    { id: "history", icon: "pulse", label: "automate.tab_history", alert: failed > 0 },
   ];
   const status = { saved: t("editor.saved"), saving: t("editor.saving"), error: t("editor.not_saved") }[saving.value];
   return (
@@ -681,8 +699,9 @@ export function AutomationStudio({ onClose }: { onClose: () => void }) {
         {tab === "automations" && <AutomationsTab activity={activity} reload={reload} pick={pick} setPick={setPick} onTemplates={() => go("templates")} />}
         {tab === "sequences" && <Sequences pick={pick} setPick={setPick} onTemplates={() => go("templates")} />}
         {tab === "apis" && <Apis pick={pick} setPick={setPick} />}
+        {tab === "webhooks" && <Webhooks />}
         {tab === "templates" && <Templates onUse={use} />}
-        {tab === "activity" && <ActivityTab activity={activity} onOpen={(id) => go("automations", id)} />}
+        {tab === "history" && <ActivityTab activity={activity} onOpen={(id) => go("automations", id)} />}
       </main>
       <Toast />
     </div>

@@ -58,6 +58,12 @@
   "logic.group_hint": "Ajouter des conditions vérifiées ensemble, avec leur propre et / ou",
   "logic.remove_the_group": "Retirer le groupe",
   "logic.switch_to": "Passer à {join}",
-  "logic.empty_group": "Ce groupe est vide. Glissez une condition ici ou ajoutez-en une.",
-  "logic.and_before_or": "ET passe avant OU : A ET B OU C veut dire (A ET B) OU C. Utilisez un groupe pour changer ça."
+  "logic.empty_group": "Ce groupe est vide. Glisse une condition ici ou ajoute-en une.",
+  "logic.and_before_or": "ET passe avant OU : A ET B OU C veut dire (A ET B) OU C. Utilise un groupe pour changer ça.",
+  "logic.yes": "Oui",
+  "logic.no": "Non",
+  "logic.n_items": "{n} éléments",
+  "logic.your_variables": "Tes variables",
+  "logic.typed_variable": "Saisie",
+  "logic.insert_a_variable": "Insérer une variable"
 }

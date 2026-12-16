@@ -61,5 +61,15 @@
   "profiles.machine_auto": "자동 (화면의 기기)",
   "profiles.machine_any": "아무 PC",
   "profiles.machine_hint": "어느 기기의 앱이 이 프로필로 전환할지 정합니다. 자동은 화면의 PC이고, 서버 화면이라면 그 옆에 둔 PC입니다.",
-  "profiles.machine_any_hint": "어느 PC든 마지막 앱 변경이 우선합니다. 프로필의 기기를 대상으로 하는 페이지는 그 PC를 조작합니다."
+  "profiles.machine_any_hint": "어느 PC든 마지막 앱 변경이 우선합니다. 프로필의 기기를 대상으로 하는 페이지는 그 PC를 조작합니다.",
+  "profiles.trigger_hours": "특정 시간에",
+  "profiles.trigger_hours_hint": "선택한 요일의 두 시각 사이에 표시되고, 이후에는 이전 프로필로 돌아가요.",
+  "profiles.start_time": "시작",
+  "profiles.end_time": "종료",
+  "profiles.from_to": "{from}부터 {to}까지",
+  "profiles.hours_hint": "이 PC의 시간이에요. 22:00부터 06:00처럼 자정을 넘는 범위도 사용할 수 있어요. 프로필을 선택하는 앱이 우선해요.",
+  "profiles.hours_hint_server": "서버의 시간 ({zone})이에요. 자정을 넘는 범위도 사용할 수 있어요. 프로필을 선택하는 앱이 우선해요.",
+  "profiles.morning": "아침",
+  "profiles.morning_template": "아침, 6시부터 9시",
+  "profiles.morning_hint": "매일 6시부터 9시까지 표시되는 프로필을 만들어요. 그런 다음 페이지를 선택하세요."
 }

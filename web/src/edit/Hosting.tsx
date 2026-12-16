@@ -14,7 +14,7 @@ type LinkedPC = {
   commands: { name: string }[]; pending?: { what: string; at: number } | null; actions: number; allowed: number; grants: Grants;
 };
 type ServerView = {
-  mode: "server"; address: string; port: number; tls_port: number; addresses: string[]; display_url: string; editor_url: string;
+  mode: "server"; name: string; filled: boolean; shared: string | null; timezone: { name: string; offset: string; set: boolean }; address: string; port: number; tls_port: number; addresses: string[]; display_url: string; editor_url: string;
   fingerprint: string; pcs: LinkedPC[]; sessions: number; scope: string; log: Entry[]; docker: boolean; grants: string[]; overview: Overview;
 };
 type LinkView = {
@@ -22,7 +22,7 @@ type LinkView = {
   name: string | null; permissions: Rights; preset: string; presets: Record<string, Rights>; rights: string[]; sensitive: string[];
   commands: { name: string; cmd: string }[]; delay: number; delays: number[]; pending: { what: string; at: number; delay: number } | null;
   recent: Entry[]; summary: Record<string, { on: boolean; count: number }>;
-  pages: "server" | "pc"; screens: Screen[]; mirroring: boolean; grants: Grants; overview: Overview | null;
+  pages: "server" | "pc"; pages_set: boolean; server_filled: boolean | null; pc_filled: boolean; screens: Screen[]; mirroring: boolean; grants: Grants; overview: Overview | null;
 };
 
 // Written out so the catalog checks can see every key.
@@ -48,6 +48,8 @@ const GRANTS_DEFAULT: Grants = { show: true, edit: true, control: true, see_devi
 const POWER_LABEL: Record<string, string> = { shutdown: "hosting.power_shutdown", restart: "hosting.power_restart", sleep: "hosting.power_sleep" };
 const ERROR_LABEL: Record<string, string> = { revoked: "hosting.error_revoked", certificate: "hosting.error_certificate", unreachable: "hosting.error_unreachable" };
 const SCOPE_LABEL: Record<string, string> = { lan: "hosting.scope_lan", any: "hosting.scope_any", local: "hosting.scope_local" };
+// Rights that act on the machine itself: a count of actions means nothing for them.
+const SYSTEM_RIGHTS = ["status", "sleep", "shutdown", "restart"];
 
 /** The error a route sent back, in words, instead of its raw JSON. */
 function reason(e: unknown) {
@@ -122,15 +124,18 @@ function Fold({ id, title, hint, count, children }: { id?: string; title: string
 // The server side: linked PCs, where to show the dashboards, and who may administer them.
 
 function WhereToShow({ view, onScreens }: { view: ServerView; onScreens?: () => void }) {
-  const ways: [string, string, string][] = [
-    ["broadcast", "hosting.show_cast", "hosting.show_cast_hint"], ["smartphone", "hosting.show_phone", "hosting.show_phone_hint"],
-    ["globe", "hosting.show_browser", "hosting.show_browser_hint"], ["keyboard", "hosting.show_streamdeck", "hosting.show_streamdeck_hint"],
+  const cast: [string, string, string] = ["broadcast", "hosting.show_cast", view.shared ? "hosting.show_cast_shared_hint" : "hosting.show_cast_hint"];
+  const others: [string, string, string][] = [
+    ["smartphone", "hosting.show_phone", "hosting.show_phone_hint"], ["globe", "hosting.show_browser", "hosting.show_browser_hint"],
+    ["keyboard", "hosting.show_streamdeck", "hosting.show_streamdeck_hint"],
   ];
+  // Behind a Docker bridge the screens at home go through a linked PC: it comes first, and Cast, which cannot see them, last.
+  const ways = view.shared ? [["computer", "hosting.show_relay", "hosting.show_relay_hint"] as [string, string, string], ...others, cast] : [cast, ...others];
   return (
-    <Group id="where-show" title={t("hosting.where_show")} hint={t("hosting.where_show_hint")}>
+    <Group id="where-show" title={t("hosting.where_show")} hint={t(view.shared ? "hosting.where_show_shared_hint" : "hosting.where_show_hint")}>
       <ul class="host-show">
         {ways.map(([icon, title, hint]) => (
-          <li key={icon}>
+          <li key={icon} class={view.shared && icon === "broadcast" ? "host-show-muted" : undefined}>
             <Icon name={icon} size={18} />
             <div>
               <b>{t(title)}</b><span class="hint">{t(hint)}</span>
@@ -250,6 +255,7 @@ function PCRow({ pc, order, onChange }: { pc: LinkedPC; order: string[]; onChang
     }
   };
   const status = pc.online ? t("hosting.online") : t("hosting.offline_since", { when: when(pc.lastSeen) });
+  const granted = order.filter((g) => pc.grants?.[g]).length;
   return (
     <li class={`host-pc${pc.online ? "" : " off"}`} id={`set-pc-${pc.id}`}>
       <div class="host-pc-head">
@@ -263,9 +269,9 @@ function PCRow({ pc, order, onChange }: { pc: LinkedPC; order: string[]; onChang
         ) : (
           <div class="host-pc-text">
             <b>{pc.name}</b>
-            <span class="hint">
-              <Status online={pc.online} text={status} /> · {pc.os || "?"} · {t("hosting.actions_allowed", { allowed: pc.allowed, total: pc.actions })}
-            </span>
+            <span class="hint"><Status online={pc.online} text={status} /> · {pc.os || "?"}</span>
+            <span class="hint">{t("hosting.pc_allows", { name: pc.name, preset: t(PRESET_LABEL[pc.preset] ?? "hosting.preset_custom"), n: pc.allowed })}</span>
+            <span class="hint">{t("hosting.pc_may_here", { name: pc.name, n: granted, total: order.length })}</span>
           </div>
         )}
         {!renaming && (
@@ -351,6 +357,66 @@ function Security({ view, onChange }: { view: ServerView; onChange: () => void }
   );
 }
 
+/** What a fresh server still needs, until it has a linked PC and something on its pages. */
+function Checklist({ view }: { view: ServerView }) {
+  const offset = view.timezone.offset.replace(/^([+-]\d\d)(\d\d)$/, "UTC$1:$2");
+  const steps: { done: boolean; title: string; children: ComponentChildren }[] = [
+    { done: view.pcs.length > 0 && view.filled, title: t("hosting.start_link"), children: (
+      <span class="hint">{t(view.pcs.length ? "hosting.start_link_copy" : "hosting.start_link_hint")}</span>
+    ) },
+    { done: view.overview.server.devices.length > 0, title: t("hosting.start_screen"), children: (
+      <div class="host-start-screen">
+        <img src={`/api/admin/qr?ip=${encodeURIComponent(view.address)}`} width={96} height={96} alt={t("hosting.start_screen_qr")} />
+        <div>
+          <span class="hint">{t("hosting.start_screen_hint")}</span>
+          <Copy value={view.display_url} label={t("hosting.display_address")} />
+        </div>
+      </div>
+    ) },
+    { done: view.timezone.set, title: t("hosting.start_timezone"), children: (
+      <span class="hint">{t("hosting.start_timezone_hint", { zone: `${view.timezone.name} (${offset})` })}</span>
+    ) },
+  ];
+  return (
+    <Group id="server-start" title={t("hosting.start")} hint={t("hosting.start_hint")}>
+      <ol class="host-start">
+        {steps.map((s, i) => (
+          <li key={s.title} class={s.done ? "done" : ""}>
+            <span class="host-start-mark" aria-hidden="true">{s.done ? <Icon name="check" size={14} /> : i + 1}</span>
+            <div><b>{s.title}{s.done && <span class="hint"> · {t("hosting.result_ok")}</span>}</b>{s.children}</div>
+          </li>
+        ))}
+      </ol>
+    </Group>
+  );
+}
+
+function ServerName({ view, onChange }: { view: ServerView; onChange: () => void }) {
+  const [name, setName] = useState<string | null>(null);
+  const save = async () => {
+    try {
+      await api("PUT", "/api/admin/hosting/name", { name });
+      setName(null);
+      onChange();
+    } catch (e) {
+      say(reason(e));
+    }
+  };
+  return (
+    <Setting label={t("hosting.server_name")} hint={t("hosting.server_name_hint")} stack={name !== null}>
+      {name === null ? (
+        <div class="row"><b>{view.name}</b><button type="button" class="btn ghost" onClick={() => setName(view.name)}>{t("hosting.rename")}</button></div>
+      ) : (
+        <form class="row" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+          <input value={name} maxLength={40} aria-label={t("hosting.server_name")} onInput={(e) => setName(e.currentTarget.value)} autoFocus />
+          <button type="submit" class="btn primary">{t("hosting.save")}</button>
+          <button type="button" class="btn ghost" onClick={() => setName(null)}>{t("hosting.cancel")}</button>
+        </form>
+      )}
+    </Setting>
+  );
+}
+
 function ServerPanel({ view, refresh, onScreens }: { view: ServerView; refresh: () => void; onScreens?: () => void }) {
   const change = async (url: string, body: object) => {
     try {
@@ -363,7 +429,15 @@ function ServerPanel({ view, refresh, onScreens }: { view: ServerView; refresh: 
   const screens = view.overview.server.devices.length + view.overview.pcs.reduce((n, pc) => n + pc.devices.length, 0);
   return (
     <>
+      {view.shared && (
+        <div class="host-note host-topology" role="note">
+          <Icon name="computer" size={20} />
+          <span><b>{t("hosting.topology_relay")}</b><span class="hint">{t("hosting.topology_relay_hint", { ip: view.shared })}</span></span>
+        </div>
+      )}
+      {(!view.pcs.length || !view.filled) && <Checklist view={view} />}
       <Group id="linked-pcs" title={t("hosting.pcs")} hint={t("hosting.pcs_hint")}>
+        <ServerName view={view} onChange={refresh} />
         {view.pcs.length ? (
           <ul class="host-pcs">{view.pcs.map((pc) => <PCRow key={pc.id} pc={pc} order={view.grants} onChange={refresh} />)}</ul>
         ) : (
@@ -373,7 +447,9 @@ function ServerPanel({ view, refresh, onScreens }: { view: ServerView; refresh: 
       </Group>
       <WhereToShow view={view} onScreens={onScreens} />
       <Fold id="server-devices" title={t("hosting.devices")} hint={t("hosting.devices_hint_server")} count={screens}>
-        <DeviceMap overview={view.overview} mayRule={() => true} mayCan={(key, owner) => owner === null && !key.startsWith("s:")}
+        <DeviceMap overview={view.overview} mayRule={(key) => !key.includes("/")} mayCan={(key, owner) => owner === null && !key.startsWith("s:")}
+          mayRename={(key, owner) => owner === null && !key.startsWith("s:")}
+          onRename={(device, name) => void change("/api/admin/devices/name", { device, name })}
           onRule={(device, pc, allow) => void change("/api/admin/hosting/rules", { device, pc, allow })}
           onCan={(device, can) => void change("/api/admin/hosting/devices/can", { device, can })}
           onPartner={(device, pc) => void change("/api/admin/hosting/partner", { device, pc })} />
@@ -445,7 +521,8 @@ function Permissions({ view, set }: { view: LinkView; set: (body: object, url?: 
   const everyday = view.rights.filter((r) => !view.sensitive.includes(r));
   const row = (right: string) => (
     <Setting key={right} id={`right-${right}`} label={t(RIGHT_LABEL[right] ?? right)}
-      hint={`${t(RIGHT_HINT[right] ?? right)} ${t("hosting.right_count", { n: view.summary[right]?.count ?? 0 })}`}>
+      hint={SYSTEM_RIGHTS.includes(right) ? t(RIGHT_HINT[right] ?? right)
+        : `${t(RIGHT_HINT[right] ?? right)} ${t("hosting.right_actions", { n: view.summary[right]?.count ?? 0 })}`}>
       <Switch checked={!!view.permissions[right]} label={t(RIGHT_LABEL[right] ?? right)} onChange={(on) => toggle(right, on)} />
     </Setting>
   );
@@ -533,6 +610,7 @@ function Pages({ view, set }: { view: LinkView; set: (body: object, url?: string
       <Setting label={t("hosting.pages_default")} hint={t("hosting.pages_default_hint")}>
         <PagesChoice value={shared ? view.pages : "pc"} shared={shared} label={t("hosting.pages_default")} onPick={(p) => pick(p)} />
       </Setting>
+      <p class="hint host-note" role="note">{t("hosting.screens_stay_on")}</p>
       {view.screens.length > 0 && (
         <ul class="host-screens">
           {view.screens.map((d) => (
@@ -540,7 +618,9 @@ function Pages({ view, set }: { view: LinkView; set: (body: object, url?: string
               <Icon name={KIND_ICON[d.kind] ?? "globe"} size={18} />
               <div class="host-screen-text">
                 <b>{d.name}</b>
-                <span class="hint">{[t(shared && d.pages === "server" ? "hosting.shows_server" : "hosting.shows_this_pc"), !d.own && t("hosting.pages_follows")].filter(Boolean).join(" · ")}</span>
+                <span class="hint">
+                  {[t(shared && d.pages === "server" ? "hosting.shows_server" : "hosting.shows_this_pc"), !d.own && t("hosting.pages_follows"), t("hosting.off_with_this_pc")].filter(Boolean).join(" · ")}
+                </span>
               </div>
               <PagesChoice value={shared ? d.pages : "pc"} shared={shared} label={t("hosting.pages_of", { name: d.name })} onPick={(p) => pick(p, d.id)} />
             </li>
@@ -574,7 +654,7 @@ function LinkedDevices({ view, refresh, onScreens }: { view: LinkView; refresh: 
             {allowed.length ? t("hosting.server_lets", { list: allowed.join(", ") }) : t("hosting.server_lets_nothing")}
           </p>
           <DeviceMap overview={view.overview} onOwnScreens={onScreens}
-            mayRule={(key) => !!grants.manage_devices || (!!me && key.startsWith(`${me}/`))}
+            mayRule={(key) => (key.includes("/") ? !!me && key.startsWith(`${me}/`) : !!grants.manage_devices)}
             mayCan={(key, owner) => owner === null && !!grants.manage_devices && !key.startsWith("s:")}
             onRule={(device, pc, allow) => void manage({ op: "rule", device, pc, allow })}
             onCan={(device, can) => void manage({ op: "can", device, can })} />
@@ -584,7 +664,7 @@ function LinkedDevices({ view, refresh, onScreens }: { view: LinkView; refresh: 
   );
 }
 
-function LinkForm({ view, refresh }: { view: LinkView; refresh: () => void }) {
+function LinkForm({ view, refresh, onLinked }: { view: LinkView; refresh: () => void; onLinked: () => void }) {
   const [link, setLink] = useState("");
   const [name, setName] = useState("");
   const [preset, setPreset] = useState("recommended");
@@ -597,6 +677,7 @@ function LinkForm({ view, refresh }: { view: LinkView; refresh: () => void }) {
       await api("POST", "/api/admin/link/pair", { link, name, preset });
       setLink("");
       say(t("hosting.linked_ok"));
+      onLinked();
       refresh();
     } catch (e) {
       setError(reason(e));
@@ -630,8 +711,80 @@ function LinkForm({ view, refresh }: { view: LinkView; refresh: () => void }) {
   );
 }
 
+/** Copy this PC's pages to the server, as a profile import would. */
+function useSendPages(refresh: () => void, server: string) {
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try {
+      await api("POST", "/api/admin/link/send-pages");
+      say(t("hosting.send_pages_done", { server }));
+      refresh();
+      return true;
+    } catch (e) {
+      say(reason(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, send };
+}
+
+const serverOf = (view: LinkView) => view.overview?.server.name ?? (view.server ? new URL(view.server).hostname : "");
+
+/** Right after the link: keep this PC's pages on its screens, take the server's, or fill an empty server with them. */
+function AfterLink({ view, refresh, onDone }: { view: LinkView; refresh: () => void; onDone: () => void }) {
+  const server = serverOf(view);
+  const editable = !!view.grants.show && !!view.grants.edit;
+  const { busy, send } = useSendPages(refresh, server);
+  const pick = async (pages: "server" | "pc") => {
+    try {
+      await api("PUT", "/api/admin/link/pages", { pages });
+      refresh();
+    } catch (e) {
+      say(reason(e));
+    }
+  };
+  if (!view.grants.show) return null;
+  return (
+    <section class="host-after" aria-label={t("hosting.after_title")}>
+      {view.server_filled === null ? (
+        <p class="hint" role="status">{t("hosting.after_waiting", { server })}</p>
+      ) : view.server_filled ? (
+        <>
+          <b>{t("hosting.after_filled", { server })}</b>
+          <div class="host-choices" role="radiogroup" aria-label={t("hosting.after_filled", { server })}>
+            {([["pc", "computer", "hosting.after_keep_pc", "hosting.after_keep_pc_hint"], ["server", "cloud", "hosting.after_take_server", "hosting.after_take_server_hint"]] as const).map(([id, icon, title, hint]) => (
+              <button key={id} type="button" role="radio" aria-checked={view.pages === id} class={`host-choice${view.pages === id ? " on" : ""}`} onClick={() => view.pages !== id && void pick(id)}>
+                <Icon name={icon} size={22} />
+                <b>{t(title)}</b>
+                <span class="hint">{t(hint, { server })}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <b>{t(view.pc_filled ? "hosting.after_empty" : "hosting.after_both_empty")}</b>
+          <span class="hint">{t(!view.pc_filled ? "hosting.after_both_empty_hint" : editable ? "hosting.after_empty_hint" : "hosting.edit_server_off")}</span>
+        </>
+      )}
+      <div class="row wrap">
+        {view.server_filled === false && editable && view.pc_filled && (
+          <button type="button" class="btn primary" disabled={busy} onClick={() => void send().then((ok) => ok && onDone())}>
+            <Icon name="upload" size={16} />{t("hosting.send_pages")}
+          </button>
+        )}
+        <button type="button" class="btn ghost" onClick={onDone}>{t(view.server_filled === false && view.pc_filled ? "hosting.after_later" : "hosting.pair_done")}</button>
+      </div>
+    </section>
+  );
+}
+
 function ServerCard({ view, refresh }: { view: LinkView; refresh: () => void }) {
   const [asking, setAsking] = useState(false);
+  const [sending, setSending] = useState(false);
   const unlink = async () => {
     try {
       await api("DELETE", "/api/admin/link");
@@ -644,8 +797,12 @@ function ServerCard({ view, refresh }: { view: LinkView; refresh: () => void }) 
   const online = view.status === "online";
   const statusText = online ? t("hosting.link_online") : view.status === "connecting" ? t("hosting.link_connecting")
     : t(ERROR_LABEL[view.error ?? ""] ?? "hosting.link_offline");
-  const server = view.overview?.server.name ?? (view.server ? new URL(view.server).hostname : "");
+  const server = serverOf(view);
   const editable = !!view.grants.show && !!view.grants.edit;
+  const { busy, send } = useSendPages(refresh, server);
+  const me = view.name ?? t("hosting.edit_this_pc");
+  const allowed = view.rights.filter((r) => view.permissions[r]).reduce((n, r) => n + (view.summary[r]?.count ?? 0), 0);
+  const grants = Object.keys(view.grants);
   return (
     <section class={`host-server${online ? " on" : ""}`} id="set-where-host" aria-label={t("hosting.host_server")}>
       <div class="host-server-head">
@@ -653,14 +810,28 @@ function ServerCard({ view, refresh }: { view: LinkView; refresh: () => void }) 
         <div class="host-server-text">
           <b>{server}</b>
           <span class="hint"><Status online={online} text={statusText} />{view.name && ` · ${t("hosting.linked_as", { name: view.name })}`}</span>
+          <span class="hint">{t("hosting.pc_allows", { name: me, preset: t(PRESET_LABEL[view.preset] ?? "hosting.preset_custom"), n: allowed })}</span>
+          <span class="hint">{t("hosting.pc_may_on", { name: me, server, n: grants.filter((g) => view.grants[g]).length, total: grants.length })}</span>
         </div>
       </div>
       <div class="row wrap host-server-actions">
         {editable && <a class="btn primary" href="/edit?deck=server"><Icon name="layers" size={16} />{t("hosting.edit_server_pages")}</a>}
+        {editable && view.server_filled !== null && view.pc_filled && (
+          <button type="button" class="btn" disabled={busy} onClick={() => setSending(true)}><Icon name="upload" size={16} />{t("hosting.send_pages")}</button>
+        )}
         {view.editor && <a class="btn" href={view.editor} target="_blank" rel="noreferrer"><Icon name="globe" size={16} />{t("hosting.open_editor")}</a>}
         <button type="button" class="btn ghost" onClick={() => setAsking(true)}>{t("hosting.unlink")}</button>
       </div>
       {!editable && online && <p class="hint">{t("hosting.edit_server_off")}</p>}
+      {sending && (
+        <div class="host-confirm" role="alert">
+          <span>{t("hosting.send_pages_confirm", { server })}</span>
+          <div class="row">
+            <button type="button" class="btn primary" disabled={busy} onClick={() => void send().then(() => setSending(false))}>{t("hosting.send_pages")}</button>
+            <button type="button" class="btn ghost" onClick={() => setSending(false)}>{t("hosting.cancel")}</button>
+          </div>
+        </div>
+      )}
       {asking && (
         <div class="host-confirm" role="alert">
           <span>{t("hosting.unlink_confirm", { server })}</span>
@@ -676,6 +847,7 @@ function ServerCard({ view, refresh }: { view: LinkView; refresh: () => void }) 
 
 function LinkPanel({ view, refresh, onScreens }: { view: LinkView; refresh: () => void; onScreens?: () => void }) {
   const [where, setWhere] = useState<"here" | "server">(view.linked ? "server" : "here");
+  const [justLinked, setJustLinked] = useState(false);
   const set = async (body: object, url = "/api/admin/link/permissions") => {
     try {
       await api("PUT", url, body);
@@ -694,9 +866,9 @@ function LinkPanel({ view, refresh, onScreens }: { view: LinkView; refresh: () =
   };
   if (!view.linked) {
     return (
-      <Group id="where-host" title={t("hosting.where_host")} hint={t("hosting.where_host_hint")}>
+      <Group id="where-host" title={t("hosting.where_host")} hint={t("hosting.where_host_keeps")}>
         <div class="host-choices" role="radiogroup" aria-label={t("hosting.where_host")}>
-          {([["here", "computer", "hosting.host_here", "hosting.host_here_hint"], ["server", "cloud", "hosting.host_server", "hosting.host_server_hint"]] as const).map(([id, icon, title, hint]) => (
+          {([["here", "computer", "hosting.host_here", "hosting.host_here_hint"], ["server", "cloud", "hosting.host_server", "hosting.host_server_relay_hint"]] as const).map(([id, icon, title, hint]) => (
             <button key={id} type="button" role="radio" aria-checked={where === id} class={`host-choice${where === id ? " on" : ""}`} onClick={() => setWhere(id)}>
               <Icon name={icon} size={22} />
               <b>{t(title)}</b>
@@ -704,7 +876,7 @@ function LinkPanel({ view, refresh, onScreens }: { view: LinkView; refresh: () =
             </button>
           ))}
         </div>
-        {where === "server" && <LinkForm view={view} refresh={refresh} />}
+        {where === "server" && <LinkForm view={view} refresh={refresh} onLinked={() => setJustLinked(true)} />}
       </Group>
     );
   }
@@ -718,6 +890,7 @@ function LinkPanel({ view, refresh, onScreens }: { view: LinkView; refresh: () =
         </div>
       )}
       <ServerCard view={view} refresh={refresh} />
+      {justLinked && <AfterLink view={view} refresh={refresh} onDone={() => setJustLinked(false)} />}
       <Pages view={view} set={set} />
       <Permissions view={view} set={set} />
       <LinkedDevices view={view} refresh={refresh} onScreens={onScreens} />

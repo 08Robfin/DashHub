@@ -169,7 +169,6 @@
   "hub.n_min_left": "Noch {n} Min.",
   "hub.n_s_left": "Noch {n} s",
   "hub.this_screen_can_only_view_answer": "Dieser Bildschirm kann nur ansehen. Antworte auf dem PC, auf einem Bildschirm, der steuern kann, oder in {app}.",
-  "hub.view_only_screen": "Nur ansehen",
   "hub.profiles": "Profile",
   "hub.this_screen_shows": "Was dieser Bildschirm zeigt. Jeder Bildschirm behält seine eigene Wahl.",
   "hub.all_pages": "Alle Seiten",
@@ -291,5 +290,9 @@
   "hub.write_some_html": "Schreib dein HTML in die Einstellungen des Widgets.",
   "hub.machine_offline": "{name} ist offline",
   "hub.machine_unshared": "{name} teilt seine Werte nicht",
-  "hub.machine_server_readings": "{name} ist offline. Diese Werte kommen vom Server."
+  "hub.machine_server_readings": "{name} ist offline. Diese Werte kommen vom Server.",
+  "hub.page_empty": "Diese Seite ist leer",
+  "hub.page_empty_hint": "Füge im Editor auf deinem PC Elemente hinzu.",
+  "hub.page_empty_hint_server": "Füge im Editor des Servers Elemente hinzu.",
+  "hub.screen_shows_only": "Nur anzeigen"
 }

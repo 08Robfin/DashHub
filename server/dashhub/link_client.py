@@ -19,6 +19,7 @@ from urllib.parse import parse_qs, urlsplit
 import aiohttp
 
 from . import devices, i18n, permissions, pki
+from .mirror import filled
 from .paths import DATA, read_json, write_json
 
 FOLDER = DATA / "link"
@@ -78,7 +79,9 @@ class LinkClient:
         self.config.setdefault("commands", [])
         self.config.setdefault("delay", DEFAULT_DELAY)
         if self.config.get("pages") not in PAGES:
-            self.config["pages"] = "server"
+            self.config["pages"] = "server" if self.linked else "pc"
+        # Until the server's pages are first seen: the PC's screens then take them only if the server has something to show.
+        self.config.setdefault("pages_set", self.linked)
         screens = self.config.get("screens")
         self.config["screens"] = {k: v for k, v in screens.items() if v in PAGES} if isinstance(screens, dict) else {}
         self.grants = permissions.clean_grants(self.config.get("grants"))
@@ -116,7 +119,9 @@ class LinkClient:
                 "rights": list(permissions.RIGHTS), "sensitive": list(permissions.SENSITIVE_RIGHTS),
                 "commands": [{"name": c["name"], "cmd": c["cmd"]} for c in self.config["commands"]], "delay": self.config["delay"],
                 "delays": list(DELAYS), "pending": self.pending, "recent": self.recent[:20], "summary": self.summary(rights),
-                "pages": self.config["pages"], "screens": self.devices(), "grants": self.grants,
+                "pages": self.config["pages"], "pages_set": self.config["pages_set"], "screens": self.devices(), "grants": self.grants,
+                "server_filled": filled(self.host.mirror.server_deck) if self.host.mirror and self.host.mirror.server_deck is not None else None,
+                "pc_filled": filled(getattr(self.host, "deck", None)),
                 "mirroring": bool(self.host.mirror and self.host.mirror.on and (self.config["pages"] == "server" or "server" in self.config["screens"].values())),
                 "overview": self.overview if self.linked and self.grants.get("see_devices") else None}
 
@@ -128,6 +133,9 @@ class LinkClient:
             if right and not do.startswith("pc-"):
                 counts[right] += 1
         counts["commands"] = len(self.config["commands"])
+        # Power goes through link.power, which runs this PC's own sleep and power actions.
+        counts["sleep"] = int("windows.sleep" in self.host.actions)
+        counts["shutdown"] = counts["restart"] = int("windows.power" in self.host.actions)
         return {right: {"on": rights[right], "count": counts[right]} for right in permissions.RIGHTS}
 
     # Pairing
@@ -158,7 +166,7 @@ class LinkClient:
         pki.write_private(KEY, key_pem)
         pki.write_private(CERT, answer["cert"])
         self.config.update({"server": found["server"], "ca": ca_pem, "id": answer["id"], "name": answer.get("name") or name,
-                            "paired": time.time()})
+                            "paired": time.time(), "pages": "pc", "pages_set": False, "screens": {}})
         if rights is not None:
             self.config["permissions"] = permissions.clean(rights)
         self.save()
@@ -188,6 +196,7 @@ class LinkClient:
         """Which pages this PC's screens show: for one device, or for every screen that has no choice of its own."""
         if device is None:
             self.config["pages"] = pages if pages in PAGES else "server"
+            self.config["pages_set"] = True
         elif pages in PAGES:
             self.config["screens"][device] = pages
         else:
@@ -405,10 +414,17 @@ class LinkClient:
             if future and not future.done():
                 future.set_result(data)
         elif kind == "mirror":
+            if not self.config["pages_set"] and isinstance(data.get("deck"), dict):
+                self.config.update(pages="server" if filled(data["deck"]) else "pc", pages_set=True)
+                self.save()
             if self.host.mirror:
                 self.host.mirror.receive(data)
             with contextlib.suppress(OSError):
                 write_json(MIRROR, {k: data.get(k) for k in ("deck", "enabled", "actions", "controls")})
+        elif kind == "actions" and self.host.mirror:
+            groups = [g for g in data.get("groups") or [] if isinstance(g, dict) and isinstance(g.get("actions"), list)]
+            zone = data.get("zone") if isinstance(data.get("zone"), dict) else None
+            self.host.mirror.catalog = {"groups": groups, "zone": zone}
         elif kind == "readings" and self.host.mirror:
             self.host.mirror.readings(data.get("data"))
         elif kind == "overview":

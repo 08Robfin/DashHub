@@ -298,7 +298,8 @@ class Media(Plugin):
         ),
     ]
     widgets = [
-        player("media.player", "media.now_playing_any_app", may=["media.toggle", "media.next", "media.prev", "media.seek"]),
+        player("media.player", "media.now_playing_any_app", may=["media.toggle", "media.next", "media.prev", "media.seek"],
+               keywords=["musique", "music", "lecture", "titre", "morceau", "song", "player", "média", "media", "spotify"]),
         dict(type="media.lyrics", may=[], label="media.lyrics_text", icon="type", w=6, h=4, fields=[LYRICS_STYLE]),
     ]
 

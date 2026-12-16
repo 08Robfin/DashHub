@@ -12,7 +12,7 @@ import { LinkLayer } from "./Link";
 import { STACK_COLS, stack } from "./stack";
 import { activeProfile, eligible, followAll, hidesNav, pick, watches } from "../core/profiles";
 import {
-  access, accentOf, aimOf, ambient, machinesInSight, systemOf, banner, reachable, readings, scoped, ink, pinnedPages, closeSheet, effectiveProfile, enabledPlugins, openProfile, openSheet, profileChoice, say, shownPages, deck, editing, goToPage, online, pageIndex, sheet, state, toast,
+  access, accentOf, aimOf, hosting, ambient, machinesInSight, systemOf, banner, reachable, readings, scoped, ink, pinnedPages, closeSheet, effectiveProfile, enabledPlugins, openProfile, openSheet, profileChoice, say, shownPages, deck, editing, goToPage, online, pageIndex, sheet, state, toast,
   type Deck as DeckConfig, type Page, type Widget,
 } from "../core/store";
 
@@ -462,7 +462,7 @@ export function Deck() {
           <button type="button" class={`rail-btn rail-profile${profileChoice.value.locked ? " locked" : ""}`}
             aria-label={t("hub.profile_name", { name: profile?.name ?? t("hub.all_pages") })} title={profile?.name ?? t("hub.all_pages")}
             onClick={() => openSheet(ProfileSheet)}>
-            <Icon name={profile?.icon ?? "layers"} size={22} />
+            <Icon name="layers" size={22} />
           </button>
         )}
         {pages.map((p, i) => (
@@ -487,7 +487,7 @@ export function Deck() {
           </a>
         )}
         {access.value === "view" && (
-          <button type="button" class="rail-btn rail-view" aria-label={t("hub.view_only_screen")} title={t("hub.view_only_screen")}
+          <button type="button" class="rail-btn rail-view" aria-label={t("hub.screen_shows_only")} title={t("hub.screen_shows_only")}
             onClick={() => say(t("hub.this_screen_can_only_view"))}>
             <Icon name="lock" size={20} />
           </button>
@@ -551,7 +551,13 @@ export function Deck() {
             const live = i === index || (near !== null && i >= near[0] && i <= near[1]);
             return (
               <section key={p.id} class={`page${live ? "" : " away"}`} aria-label={p.name} aria-hidden={i !== index} inert={i !== index || Boolean(sheet.value)}>
-                <PageGrid page={p} live={live} />
+                {p.widgets.length ? <PageGrid page={p} live={live} /> : (
+                  <div class="page-empty">
+                    <Icon name="grid" size={40} />
+                    <strong>{t("hub.page_empty")}</strong>
+                    <span>{t(`hub.page_empty_hint${hosting.value === "server" ? "_server" : ""}`)}</span>
+                  </div>
+                )}
               </section>
             );
           })}

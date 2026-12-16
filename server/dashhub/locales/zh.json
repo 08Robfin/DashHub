@@ -204,7 +204,6 @@
   "core.unknown_access_level": "未知的访问级别。",
   "core.refused_title": "此设备尚无访问权限",
   "core.refused_how": "在电脑上打开 DashHub 编辑器，进入“设置 > 设备”，然后允许此地址：",
-  "core.refused_how_server": "打开此服务器的编辑器，然后在 设置 > 设备 中允许此地址：",
   "core.refused_retry": "此页面每隔几秒会重新检查一次。",
   "core.profile": "配置文件",
   "core.sequence": "序列",
@@ -496,6 +495,7 @@
   "core.tpl_spotify_library_hint": "搜索 Spotify、最近播放和你最常听的歌曲。",
   "core.streamdeck": "Stream Deck",
   "core.streamdeck_help": "通过 USB 把你的 DashHub 按键和小组件放到 Elgato Stream Deck 的按键、旋钮和触摸条上。关闭期间，DashHub 完全不会查找 Stream Deck。",
+  "core.streamdeck_setup_help": "你在编辑器中设置按键：选择顶部“屏幕”旁边的 Stream Deck。",
   "core.linked_pc_description": "已关联到此服务器的电脑。它的操作在该电脑本机上运行，并受其授予的权限限制。",
   "core.pc_is_offline": "{name} 处于离线状态。",
   "core.pc_lacks_action": "{name} 不提供此操作。",
@@ -561,5 +561,10 @@
   "core.manage_not_allowed": "DashHub 服务器不允许这台电脑进行此更改。",
   "core.edit_not_allowed": "DashHub 服务器不允许此电脑编辑其页面。",
   "core.this_pc_only": "这只在这台电脑自己的页面上有效。请在“此电脑”上打开编辑器。",
-  "core.device_setting_belongs_to_pc": "此设备属于一台已关联的电脑，由该电脑决定它能做什么。"
+  "core.device_setting_belongs_to_pc": "此设备属于一台已关联的电脑，由该电脑决定它能做什么。",
+  "core.refused_editor_server": "打开此服务器的编辑器：",
+  "core.refused_allow": "然后在设置 > 设备中允许此地址：",
+  "core.refused_local_server": "此页面是从服务器本机打开的，很可能经过了代理。请在设备本机上用你的网络打开屏幕的地址。",
+  "core.refused_shared": "此服务器把所有设备都识别为 {ip}，即其 Docker 网络的地址。允许它就等于允许全部设备，所以请改为将此屏幕与已关联的电脑配对。",
+  "core.link_nothing_to_send": "这台电脑的页面上还没有任何内容。"
 }

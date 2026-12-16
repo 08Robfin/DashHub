@@ -59,5 +59,11 @@
   "logic.remove_the_group": "Удалить группу",
   "logic.switch_to": "Переключить на «{join}»",
   "logic.empty_group": "Группа пуста. Перетащите сюда условие или добавьте новое.",
-  "logic.and_before_or": "И проверяется раньше ИЛИ: A И B ИЛИ C значит (A И B) ИЛИ C. Чтобы изменить порядок, используйте группу."
+  "logic.and_before_or": "И проверяется раньше ИЛИ: A И B ИЛИ C значит (A И B) ИЛИ C. Чтобы изменить порядок, используйте группу.",
+  "logic.yes": "Да",
+  "logic.no": "Нет",
+  "logic.n_items": "Элементов: {n}",
+  "logic.your_variables": "Ваши переменные",
+  "logic.typed_variable": "Типизированная",
+  "logic.insert_a_variable": "Вставить переменную"
 }

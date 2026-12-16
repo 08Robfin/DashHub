@@ -1,9 +1,9 @@
 import { useId, useRef, useState } from "preact/hooks";
-import { t } from "../core/i18n";
+import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { appName, type Profile, type Trigger } from "../core/profiles";
 import { allWidgets } from "../core/registry";
-import { actionMeta, api, deck, editingServer, plugins, say, type Action, type Deck, type Widget } from "../core/store";
+import { actionMeta, api, deck, editingServer, hosting, plugins, say, state, type Action, type Deck, type Widget } from "../core/store";
 import { Fields } from "./Fields";
 import { CondList } from "./Logic";
 import { addFromCatalogue, Catalogue, CatalogueState, pickedLine, useCatalogue, type Pick } from "./Catalogue";
@@ -87,6 +87,7 @@ const pluginName = (id: string) => plugins.value.find((p) => p.id === id)?.name 
 type Mode = Trigger | "any";
 const TRIGGERS: [Mode, string, string][] = [
   ["manual", "profiles.trigger_manual", "user"],
+  ["hours", "profiles.trigger_hours", "clock"],
   ["foreground", "profiles.trigger_foreground", "window"],
   ["launch", "profiles.trigger_launch", "rocket"],
   ["fullscreen", "profiles.trigger_fullscreen", "monitor"],
@@ -94,8 +95,45 @@ const TRIGGERS: [Mode, string, string][] = [
 ];
 const TRIGGER_HINTS = {
   foreground: "profiles.trigger_foreground_hint", fullscreen: "profiles.trigger_fullscreen_hint",
-  launch: "profiles.trigger_launch_hint", manual: "profiles.trigger_manual_hint", any: "profiles.trigger_any_hint",
+  launch: "profiles.trigger_launch_hint", manual: "profiles.trigger_manual_hint", any: "profiles.trigger_any_hint", hours: "profiles.trigger_hours_hint",
 };
+const dayName = (d: number, style: "long" | "narrow") => new Date(2026, 0, 4 + d).toLocaleDateString(locale(), { weekday: style });
+const hoursLine = (p: Profile) => t("profiles.from_to", { from: p.from ?? "06:00", to: p.to ?? "09:00" });
+
+function Hours({ p, onChange }: { p: Profile; onChange: (p: Profile) => void }) {
+  const clock = state.value.clock as { zone?: string } | undefined;
+  return (
+    <div class="prof-sub prof-hours">
+      <div class="row wrap">
+        <label class="field">
+          <span class="label">{t("profiles.start_time")}</span>
+          <input type="time" value={p.from ?? "06:00"} onInput={(e) => onChange({ ...p, from: e.currentTarget.value || "06:00" })} />
+        </label>
+        <label class="field">
+          <span class="label">{t("profiles.end_time")}</span>
+          <input type="time" value={p.to ?? "09:00"} onInput={(e) => onChange({ ...p, to: e.currentTarget.value || "09:00" })} />
+        </label>
+      </div>
+      <div class="field">
+        <span class="label">{t("logic.days")}</span>
+        <span class="chips">
+          {[1, 2, 3, 4, 5, 6, 7].map((d) => {
+            const on = !p.days?.length || p.days.includes(d);
+            return (
+              <button type="button" key={d} class={`chip day${on ? " on" : ""}`} aria-pressed={on} aria-label={dayName(d, "long")} title={dayName(d, "long")}
+                onClick={() => {
+                  const all = p.days?.length ? p.days : [1, 2, 3, 4, 5, 6, 7];
+                  const days = on ? all.filter((x) => x !== d) : [...all, d].sort();
+                  onChange({ ...p, days: days.length === 7 || !days.length ? [] : days });
+                }}>{dayName(d, "narrow")}</button>
+            );
+          })}
+        </span>
+      </div>
+      <span class="hint">{t(hosting.value === "server" || editingServer ? "profiles.hours_hint_server" : "profiles.hours_hint", { zone: clock?.zone ?? "" })}</span>
+    </div>
+  );
+}
 const modeOf = (p: Profile): Mode => (p.trigger !== "manual" && p.anyFullscreen ? "any" : p.trigger ?? "foreground");
 
 function AppList({ apps, onChange }: { apps: string[]; onChange: (apps: string[]) => void }) {
@@ -125,7 +163,8 @@ function appsLine(apps: string[]) {
 const pagesLine = (p: Profile) => t(p.pages.length === 1 ? "profiles.one_page" : "profiles.n_pages", { n: p.pages.length });
 
 function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) => void; onRemove: () => void }) {
-  const pages = deck.value!.pages;
+  // A profile chooses the pages of the screens: Stream Deck pages live apart and never show there.
+  const pages = deck.value!.pages.filter((x) => x.target !== "streamdeck");
   const [confirm, setConfirm] = useState(false);
   const mode = modeOf(p);
   const machines = machineOptions();
@@ -173,13 +212,15 @@ function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) 
         <div class="prof-triggers" role="radiogroup" aria-label={t("profiles.switch_mode")}>
           {TRIGGERS.map(([value, label, icon]) => (
             <button type="button" key={value} role="radio" aria-checked={mode === value} class={`prof-trigger${mode === value ? " on" : ""}`}
-              onClick={() => onChange({ ...p, trigger: value === "any" ? "fullscreen" : value, anyFullscreen: value === "any" })}>
+              onClick={() => onChange({ ...p, trigger: value === "any" ? "fullscreen" : value, anyFullscreen: value === "any",
+                ...(value === "hours" ? { from: p.from ?? "06:00", to: p.to ?? "09:00", days: p.days ?? [] } : {}) })}>
               <Icon name={icon} size={18} />
               <span><strong>{t(label)}</strong><span class="hint">{t(TRIGGER_HINTS[value])}</span></span>
             </button>
           ))}
         </div>
-        {mode !== "manual" && <>
+        {mode === "hours" && <Hours p={p} onChange={onChange} />}
+        {mode !== "manual" && mode !== "hours" && <>
           {mode === "any" ? <div class="prof-sub">
             <h4>{t("profiles.apps_left_out")}</h4>
             <AppList apps={p.exclude ?? []} onChange={(exclude) => onChange({ ...p, exclude })} />
@@ -318,8 +359,8 @@ export function Profiles({ onClose }: { onClose: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const selected = items.find((p) => p.id === current) ?? items[0];
   const replace = (p: Profile) => save(items.map((x) => (x.id === p.id ? p : x)));
-  const add = () => {
-    const p: Profile = { id: uid(), name: t("profiles.new_profile"), icon: "layers", pages: [], apps: [] };
+  const add = (base: Partial<Profile> = {}) => {
+    const p: Profile = { id: uid(), name: t("profiles.new_profile"), icon: "layers", pages: [], apps: [], ...base };
     save([...items, p]);
     setCurrent(p.id);
     setIncoming(null);
@@ -349,13 +390,17 @@ export function Profiles({ onClose }: { onClose: () => void }) {
                   <Icon name={p.icon} size={18} />
                   <span class="auto-row-text">
                     <span class="ext-name">{p.name || t("logic.untitled")}</span>
-                    <span class="auto-row-when">{modeOf(p) === "any" || modeOf(p) === "manual" ? t(TRIGGERS.find(([m]) => m === modeOf(p))![1]) : pagesLine(p) + (p.apps.length ? ` · ${appsLine(p.apps)}` : "")}</span>
+                    <span class="auto-row-when">{modeOf(p) === "hours" ? `${pagesLine(p)} · ${hoursLine(p)}` : modeOf(p) === "any" || modeOf(p) === "manual" ? t(TRIGGERS.find(([m]) => m === modeOf(p))![1]) : pagesLine(p) + (p.apps.length ? ` · ${appsLine(p.apps)}` : "")}</span>
                   </span>
                 </button>
               </li>
             ))}
           </ul>
-          <button type="button" class="btn dashed" onClick={add}><Icon name="plus" size={14} />{t("profiles.new_profile")}</button>
+          <button type="button" class="btn dashed" onClick={() => add()}><Icon name="plus" size={14} />{t("profiles.new_profile")}</button>
+          <button type="button" class="btn ghost" title={t("profiles.morning_hint")}
+            onClick={() => add({ name: t("profiles.morning"), icon: "sun", trigger: "hours", from: "06:00", to: "09:00", days: [] })}>
+            <Icon name="clock" size={14} />{t("profiles.morning_template")}
+          </button>
           <button type="button" class={`btn${browsing ? " primary" : ""}`} aria-pressed={browsing}
             onClick={() => { setBrowsing(true); setIncoming(null); }}><Icon name="sparkle" size={14} />{t("profiles.from_catalogue")}</button>
           <button type="button" class="btn" onClick={() => input.current?.click()}><Icon name="upload" size={14} />{t("profiles.import")}</button>
@@ -376,7 +421,7 @@ export function Profiles({ onClose }: { onClose: () => void }) {
             <p>{t("profiles.a_profile_groups_pages")}</p>
             <div class="row">
               <button type="button" class="btn primary" onClick={() => setBrowsing(true)}><Icon name="sparkle" size={14} />{t("profiles.from_catalogue")}</button>
-              <button type="button" class="btn" onClick={add}><Icon name="plus" size={14} />{t("profiles.create_a_profile")}</button>
+              <button type="button" class="btn" onClick={() => add()}><Icon name="plus" size={14} />{t("profiles.create_a_profile")}</button>
             </div>
           </div>
         )}

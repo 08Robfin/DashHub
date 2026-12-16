@@ -169,7 +169,6 @@
   "hub.n_min_left": "{n}분 남음",
   "hub.n_s_left": "{n}초 남음",
   "hub.this_screen_can_only_view_answer": "이 화면은 보기만 할 수 있어요. PC나 제어 가능한 화면, 또는 {app}에서 답변하세요.",
-  "hub.view_only_screen": "보기 전용",
   "hub.profiles": "프로필",
   "hub.this_screen_shows": "이 화면에 표시할 내용이에요. 화면마다 따로 선택해요.",
   "hub.all_pages": "모든 페이지",
@@ -291,5 +290,9 @@
   "hub.write_some_html": "위젯 설정에서 HTML을 작성하세요.",
   "hub.machine_offline": "{name}이(가) 오프라인입니다",
   "hub.machine_unshared": "{name}이(가) 정보를 공유하지 않습니다",
-  "hub.machine_server_readings": "{name}이(가) 오프라인입니다. 이 정보는 서버에서 옵니다."
+  "hub.machine_server_readings": "{name}이(가) 오프라인입니다. 이 정보는 서버에서 옵니다.",
+  "hub.page_empty": "이 페이지는 비어 있어요",
+  "hub.page_empty_hint": "PC의 편집기에서 항목을 추가하세요.",
+  "hub.page_empty_hint_server": "서버의 편집기에서 항목을 추가하세요.",
+  "hub.screen_shows_only": "표시만"
 }

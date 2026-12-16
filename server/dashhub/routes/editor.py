@@ -72,7 +72,17 @@ async def put_deck(req):
 
 @routes.get("/api/admin/sequences")
 async def sequences(req):
-    return web.json_response([{"value": s["id"], "label": s["name"], "icon": "play"} for s in _host(req).deck.get("sequences", [])])
+    cfg = _server_deck(req) or _host(req).deck
+    return web.json_response([{"value": s["id"], "label": s["name"], "icon": "play"} for s in cfg.get("sequences", [])])
+
+
+@routes.get("/api/admin/server-actions")
+async def server_actions(req):
+    """For the editor of a linked PC working on the server's pages: the actions the server runs, its linked PCs' among them."""
+    mirror = _host(req).mirror
+    if not (mirror and mirror.editable):
+        raise web.HTTPNotFound()
+    return web.json_response({"actions": sorted(mirror.actions), **mirror.catalog})
 
 
 @routes.get("/api/admin/screens")
@@ -179,8 +189,26 @@ async def automation_choices(req):
     return web.json_response([{"value": a["id"], "label": a.get("name") or a["id"], "icon": "bolt"} for a in _host(req).deck.get("automations", [])])
 
 
+async def _server_automations(req, message, timeout):
+    """The server's automations, for the editor of a linked PC working on the server's pages. The server checks the grants."""
+    mirror, client = _host(req).mirror, req.app.get("link_client")
+    if not (mirror and mirror.editable and client is not None):
+        raise web.HTTPForbidden(text=i18n.t("core.edit_not_allowed"))
+    try:
+        answer = await client.request({"t": "automation", **message}, timeout)
+    except (ConnectionError, TimeoutError):
+        raise web.HTTPServiceUnavailable(text=i18n.t("core.server_no_answer")) from None
+    if answer.get("refused"):
+        raise web.HTTPForbidden(text=answer.get("error") or i18n.t("core.edit_not_allowed"))
+    if answer.get("missing"):
+        raise web.HTTPNotFound()
+    return web.json_response(answer.get("data") if isinstance(answer.get("data"), dict) else {"errors": [i18n.t("core.server_no_answer")]})
+
+
 @routes.post("/api/admin/automation/{aid}/run")
 async def automation_run(req):
+    if req.query.get("deck") == "server":
+        return await _server_automations(req, {"op": "run", "aid": req.match_info["aid"]}, 120)
     auto = req.app["automations"].find(req.match_info["aid"])
     if not auto:
         raise web.HTTPNotFound()
@@ -189,6 +217,8 @@ async def automation_run(req):
 
 @routes.get("/api/admin/automations/activity")
 async def automation_activity(req):
+    if req.query.get("deck") == "server":
+        return await _server_automations(req, {"op": "activity"}, 10)
     return web.json_response(req.app["automations"].activity())
 
 

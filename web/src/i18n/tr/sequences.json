@@ -15,5 +15,6 @@
   "sequences.saved_reuse_it": "Kaydedildi. Diğer tuşlar onu \"Dizi çalıştır\" eylemiyle çalıştırabilir.",
   "sequences.save": "Kaydet",
   "sequences.imported_review_hint": "İçe aktarıldı ve kapatıldı. Ayarlarını oku, sonra aç.",
-  "sequences.imported_check_it": "İçe aktarıldı, kontrol et"
+  "sequences.imported_check_it": "İçe aktarıldı, kontrol et",
+  "sequences.place_as_button": "Düğme olarak yerleştir"
 }

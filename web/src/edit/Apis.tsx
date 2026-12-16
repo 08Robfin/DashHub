@@ -4,7 +4,7 @@ import { Icon } from "../core/icons";
 import { getSettings, saveSettings } from "../core/server";
 import { api, deck, say, state, type ApiSource } from "../core/store";
 import { ago, Empty } from "./Automations";
-import { mutate, uid } from "./model";
+import { addPreset, currentPage, mutate, uid } from "./model";
 import { Select, Setting, Switch } from "./ui";
 
 type Answer = {
@@ -291,6 +291,10 @@ export function Apis({ pick, setPick }: { pick?: string; setPick: (id?: string) 
           <button type="button" class="api-var" onClick={copy} title={t("automate.api_copy_variable")}>
             <Icon name="variable" size={14} /><code>{variable}</code><Icon name="copy" size={14} />
           </button>
+          <button type="button" class="btn small" onClick={() => {
+            addPreset({ type: "value", w: 2, h: 2, label: selected.name, icon: "api", text: `{${variable}}`, fit: true });
+            say(t("automate.added_to_page", { page: currentPage()?.name ?? "" }));
+          }}><Icon name="grid" size={14} />{t("automate.show_in_widget")}</button>
           <Switch checked={selected.enabled !== false} label={t("automate.api_enabled")} onChange={(v) => patch({ enabled: v, review: undefined, todo: undefined })} />
           <button type="button" class={`btn${confirm ? " danger" : " ghost"}`} aria-label={t("editor.delete")} title={t("editor.delete")} onClick={() => {
             if (!confirm) return setConfirm(true);
@@ -349,7 +353,7 @@ export function Apis({ pick, setPick }: { pick?: string; setPick: (id?: string) 
                       e.preventDefault();
                       document.execCommand("insertText", false, "  ");
                     }} />
-                  <p class="hint">{t("automate.api_js_hint")}</p>
+                  <p class="hint">{t("automate.api_js_help")}</p>
                 </>
               ) : (
                 <>
@@ -392,7 +396,7 @@ export function Apis({ pick, setPick }: { pick?: string; setPick: (id?: string) 
                     <span class="label">{t("automate.api_every")}</span>
                     <input type="number" class="api-every" min={0} step={5} value={selected.every ?? 0} onInput={(e) => patch({ every: Number(e.currentTarget.value) || 0 })} />
                   </label>
-                  <span class="hint">{t("automate.api_every_help")}</span>
+                  <span class="hint">{t("automate.api_every_hint")}</span>
                   <label class="field inline">
                     <span class="label">{t("automate.api_on_open")}</span>
                     <Switch checked={!!selected.open} label={t("automate.api_on_open")} onChange={(v) => patch({ open: v })} />

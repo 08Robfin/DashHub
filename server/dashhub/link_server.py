@@ -8,6 +8,7 @@ action fails at once, the history says so, and it is never run later."""
 
 import asyncio
 import contextlib
+import datetime
 import hashlib
 import hmac
 import json
@@ -63,8 +64,13 @@ def _field(field):
     out = {k: field[k] for k in keep if k in field}
     out.setdefault("kind", "text")
     out.setdefault("label", out["key"])
+    # The server's manifest and the catalogue sent to the other PCs unpack these: one PC's odd shape must not break them for all.
+    if "choices" in out:
+        out["choices"] = [c for c in out["choices"] if isinstance(c, list) and c] if isinstance(out["choices"], list) else []
     if isinstance(out.get("fields"), list):
         out["fields"] = [f for f in map(_field, out["fields"]) if f]
+    else:
+        out.pop("fields", None)
     return out
 
 
@@ -159,6 +165,7 @@ class _Forward:
                 self.timer = asyncio.get_running_loop().call_later(READINGS_DELAY, self.flush)
         elif event in ("deck", "manifest"):
             self.hub.send_mirror(self.cid)
+            self.hub.send_actions(self.cid)
         elif event == "notify" and isinstance(data, dict):
             self.hub.send(self.cid, {"t": "notify", "item": data})
 
@@ -195,6 +202,7 @@ class LinkHub:
         self.told = {}
         self.overviews = {}
         self.mirrors = {}
+        self.catalogs = {}
         self.loop_task = None
 
     # Storage and state
@@ -454,7 +462,7 @@ class LinkHub:
             self.host.kick()
             self.tell_watched()
             return
-        if kind in ("press", "control", "fetch", "manage", "deck"):
+        if kind in ("press", "control", "fetch", "manage", "deck", "automation"):
             asyncio.get_running_loop().create_task(self._answer(cid, data))
             return
         if kind in ("hello", "catalog") and "catalog" in data:
@@ -577,12 +585,39 @@ class LinkHub:
             self.mirrors[cid] = message
             self.send(cid, message)
 
+    def actions_message(self, cid):
+        """For a PC that edits the server's pages: the actions it may pick there, labelled as the server's editor shows
+        them (the PC's own come from its own catalogue), and the server's time zone for the schedules."""
+        from .automations import clock_state
+        from .host import Host
+
+        grants = permissions.clean_grants((self.clients.get(cid) or {}).get("grants"))
+        if not (grants["show"] and grants["edit"]):
+            return {"t": "actions", "groups": [], "zone": None}
+        groups = []
+        for plugin in self.host.plugins.values():
+            if plugin.id == f"pc-{cid}" or not self.host.enabled(plugin):
+                continue
+            loc = plugin.folder / "locales" if plugin.folder else None
+            found = [{**Host._meta(meta, loc), "id": f"{plugin.id}.{key}"} for key, (meta, _) in plugin.declared("action").items() if not meta.get("hidden")]
+            if found:
+                groups.append({"id": plugin.id, "name": i18n.t(plugin.name, loc), "icon": plugin.icon, "actions": found})
+        clock = clock_state(datetime.datetime.now())
+        return {"t": "actions", "groups": groups, "zone": {"zone": clock["zone"], "utc": clock["utc"]}}
+
+    def send_actions(self, cid):
+        message = self.actions_message(cid)
+        if self.catalogs.get(cid) != message:
+            self.catalogs[cid] = message
+            self.send(cid, message)
+
     def _start_forward(self, cid):
         self._drop_forward(cid)
         forward = _Forward(self, cid)
         self.forwards[cid] = forward
         self.host.clients.add(forward)
         self.send_mirror(cid)
+        self.send_actions(cid)
         self._send_readings(cid)
         self.overviews.pop(cid, None)
         self.send_overview(cid)
@@ -607,6 +642,7 @@ class LinkHub:
             forward.close()
             self.host.clients.discard(forward)
         self.mirrors.pop(cid, None)
+        self.catalogs.pop(cid, None)
         self.overviews.pop(cid, None)
 
     def device_name(self, key):
@@ -655,6 +691,7 @@ class LinkHub:
         client["grants"] = permissions.clean_grants({**permissions.clean_grants(client.get("grants")), **(grants or {})})
         self.save()
         self.send_mirror(cid)
+        self.send_actions(cid)
         self.send_overview(cid)
         self.host.publish("manifest", {})
         return True
@@ -710,6 +747,19 @@ class LinkHub:
             return await self._fetch(grants, str(data.get("url") or ""))
         if kind == "manage":
             return self._manage(cid, grants, data)
+        if kind == "automation":
+            # The server's automations, as a PC that edits its pages sees them: their history, and a run on request.
+            automations = self.app["automations"]
+            if not grants["show"] or not grants["edit"]:
+                raise PermissionError(i18n.t("core.edit_not_allowed"))
+            if data.get("op") == "activity":
+                return {"ok": True, "data": automations.activity()}
+            auto = automations.find(str(data.get("aid") or ""))
+            if data.get("op") != "run" or not grants["control"]:
+                raise PermissionError(i18n.t("core.edit_not_allowed"))
+            if auto is None:
+                return {"ok": False, "missing": True}
+            return {"ok": True, "data": await automations.manual(auto)}
         if kind == "deck":
             if not grants["show"] or not grants["edit"] or not isinstance(data.get("deck"), dict):
                 raise PermissionError(i18n.t("core.edit_not_allowed"))
@@ -755,8 +805,10 @@ class LinkHub:
         op = data.get("op")
         if op == "rule":
             device, pc = str(data.get("device") or ""), str(data.get("pc") or "")
-            # A PC always decides for its own screens. Anything else needs the right to manage devices.
-            if not device.startswith(cid + "/") and not grants["manage_devices"]:
+            # A PC always decides for its own screens, and only it does. The server's screens need the right to manage devices.
+            if "/" in device and not device.startswith(cid + "/"):
+                raise PermissionError(i18n.t("core.device_setting_belongs_to_pc"))
+            if "/" not in device and not grants["manage_devices"]:
                 raise PermissionError(i18n.t("core.manage_not_allowed"))
             if pc not in self.clients:
                 raise ValueError(pc)

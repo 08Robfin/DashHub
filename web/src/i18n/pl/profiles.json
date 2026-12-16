@@ -61,5 +61,15 @@
   "profiles.machine_auto": "Auto (maszyna ekranu)",
   "profiles.machine_any": "Dowolny PC",
   "profiles.machine_hint": "Aplikacje której maszyny przełączają na ten profil. Auto to PC ekranu, a dla ekranu serwera przypisany do niego PC.",
-  "profiles.machine_any_hint": "Wygrywa ostatnia zmiana aplikacji na dowolnym PC. Strona skierowana na maszynę profilu steruje wtedy tym PC."
+  "profiles.machine_any_hint": "Wygrywa ostatnia zmiana aplikacji na dowolnym PC. Strona skierowana na maszynę profilu steruje wtedy tym PC.",
+  "profiles.trigger_hours": "O określonych godzinach",
+  "profiles.trigger_hours_hint": "Pokazuje się między dwiema godzinami w wybrane dni, a potem wraca do poprzedniego profilu.",
+  "profiles.start_time": "Początek",
+  "profiles.end_time": "Koniec",
+  "profiles.from_to": "Od {from} do {to}",
+  "profiles.hours_hint": "Czas tego komputera. Zakres po północy też działa, na przykład od 22:00 do 06:00. Aplikacja wybierająca profil ma pierwszeństwo.",
+  "profiles.hours_hint_server": "Czas serwera ({zone}). Zakres po północy też działa. Aplikacja wybierająca profil ma pierwszeństwo.",
+  "profiles.morning": "Rano",
+  "profiles.morning_template": "Poranki, od 6 do 9",
+  "profiles.morning_hint": "Tworzy profil pokazywany codziennie od 6 do 9. Potem wybierz jego strony."
 }

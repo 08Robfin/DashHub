@@ -61,5 +61,15 @@
   "profiles.machine_auto": "Auto (mesin layar)",
   "profiles.machine_any": "PC mana pun",
   "profiles.machine_hint": "Aplikasi dari mesin mana yang beralih ke profil ini. Auto adalah PC layar, atau untuk layar server, PC yang dipasangkan dengannya.",
-  "profiles.machine_any_hint": "Perubahan aplikasi terakhir di PC mana pun yang menang. Halaman yang mengarah ke mesin profil lalu bertindak pada PC itu."
+  "profiles.machine_any_hint": "Perubahan aplikasi terakhir di PC mana pun yang menang. Halaman yang mengarah ke mesin profil lalu bertindak pada PC itu.",
+  "profiles.trigger_hours": "Pada jam tertentu",
+  "profiles.trigger_hours_hint": "Tampil di antara dua waktu pada hari yang dipilih, lalu kembali ke profil sebelumnya.",
+  "profiles.start_time": "Mulai",
+  "profiles.end_time": "Selesai",
+  "profiles.from_to": "{from} sampai {to}",
+  "profiles.hours_hint": "Waktu PC ini. Rentang yang melewati tengah malam juga bisa, misalnya 22:00 sampai 06:00. Aplikasi yang memilih profil didahulukan.",
+  "profiles.hours_hint_server": "Waktu server ({zone}). Rentang yang melewati tengah malam juga bisa. Aplikasi yang memilih profil didahulukan.",
+  "profiles.morning": "Pagi",
+  "profiles.morning_template": "Pagi, jam 6 sampai 9",
+  "profiles.morning_hint": "Membuat profil yang tampil setiap hari dari jam 6 sampai 9. Lalu pilih halamannya."
 }

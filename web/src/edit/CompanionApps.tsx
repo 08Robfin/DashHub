@@ -5,7 +5,7 @@ import { Icon } from "../core/icons";
 import { deviceLabel } from "../core/server";
 import { api, hosting } from "../core/store";
 import { AndroidDebugTools } from "./AndroidCompanion";
-import { ScreenDialog, screenSummary, type ScreenPrefs } from "./ScreenDialog";
+import { CAN_LABEL, ScreenDialog, screenSummary, type ScreenPrefs } from "./ScreenDialog";
 import { Group, Modal, Select, Setting, Switch, Track } from "./ui";
 
 const ENDPOINT = "/api/admin/companion";
@@ -196,7 +196,7 @@ function PairWizard({ linked, onRights, onClose }: { linked?: Device; onRights: 
           <button type="button" key={can} class="cast-choice" disabled={busy} onClick={() => void grant(can)}>
             <Icon name={can === "control" ? "mouse" : "eye"} size={20} />
             <span class="cast-choice-text">
-              <strong>{t(`access.${can}`)}</strong>
+              <strong>{t(CAN_LABEL[can])}</strong>
               <span class="wrap">{t(`access.${can}_means`)}</span>
             </span>
           </button>
@@ -422,10 +422,11 @@ function DeviceDialog({ device, onClose, onSaved, onForgot, onAction }: {
   const pref = { ...DEFAULTS, ...device.settings, ...change };
   const pending = device.revision > 0 && device.revision > (device.ack ?? -1);
   const set = <K extends keyof Preferences>(key: K, value: Preferences[K]) => setChange((old) => ({ ...old, [key]: value }));
-  async function save(screen: ScreenPrefs) {
+  async function save({ name, ...screen }: ScreenPrefs) {
     setBusy(true);
     setError(null);
     try {
+      if (name !== undefined && name !== device.name) await api("PUT", "/api/admin/devices/name", { device: `a:${device.id}`, name });
       onSaved(await api<Device>("PATCH", endpointFor(device), { ...change, screen }));
       setChange({});
       onClose();
@@ -441,7 +442,7 @@ function DeviceDialog({ device, onClose, onSaved, onForgot, onAction }: {
     } catch { setError("forget"); setBusy(false); }
   }
   return (
-    <ScreenDialog kind="companion" device={`a:${device.id}`} title={nameOf(device)} value={device.screen ?? {}} busy={busy} dirty={Object.keys(change).length > 0}
+    <ScreenDialog kind="companion" device={`a:${device.id}`} title={nameOf(device)} value={{ ...device.screen, name: device.name }} suggest={device.model} busy={busy} dirty={Object.keys(change).length > 0}
       status={<DeviceStatus device={device} onAction={onAction} />} removeLabel={label("forget")} onSave={(screen) => void save(screen)}
       onRemove={() => void forget()} onClose={onClose}
       note={error ? <span class="hint warn" role="alert">{label(error === "save" ? "save_failed" : "forget_failed")}</span>

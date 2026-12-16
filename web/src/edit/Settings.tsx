@@ -275,7 +275,7 @@ function SettingsBody() {
 
   const found = useMemo(() => {
     if (!searching) return [];
-    const settings = INDEX.filter(([at, id]) => (id !== "macos" || mac) && !(onServer() && (at === "vision" || id === "android-debug")))
+    const settings = INDEX.filter(([at, id]) => (id !== "macos" || mac) && !(onServer() && (at === "vision" || id === "android-debug" || id === "setup-again")))
       .map(([at, id, label]) => {
         const name = t(label), where = labelOf(TABS.find((x) => x.id === at)!);
         return { at, id, name, where, score: fuzzy(query, `${name} ${where} ${t(`settings.kw_${id.replace(/-/g, "_")}`)}`) + fuzzy(query, name) };

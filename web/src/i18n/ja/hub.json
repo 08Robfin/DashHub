@@ -169,7 +169,6 @@
   "hub.n_min_left": "残り {n} 分",
   "hub.n_s_left": "残り {n} 秒",
   "hub.this_screen_can_only_view_answer": "この画面は表示専用です。PC、操作可能な画面、または {app} で回答してください。",
-  "hub.view_only_screen": "表示専用",
   "hub.profiles": "プロファイル",
   "hub.this_screen_shows": "この画面に表示する内容です。画面ごとに個別に選択されます。",
   "hub.all_pages": "すべてのページ",
@@ -291,5 +290,9 @@
   "hub.write_some_html": "ウィジェットの設定で HTML を書いてください。",
   "hub.machine_offline": "{name} はオフラインです",
   "hub.machine_unshared": "{name} は情報を共有していません",
-  "hub.machine_server_readings": "{name} はオフラインです。この情報はサーバーのものです。"
+  "hub.machine_server_readings": "{name} はオフラインです。この情報はサーバーのものです。",
+  "hub.page_empty": "このページは空です",
+  "hub.page_empty_hint": "PC のエディターから項目を追加してください。",
+  "hub.page_empty_hint_server": "サーバーのエディターから項目を追加してください。",
+  "hub.screen_shows_only": "表示のみ"
 }

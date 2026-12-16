@@ -401,9 +401,13 @@ def is_address(text):
 
 
 def sources(lines):
-    """Calendars from the settings list: "address" or "Name | address"."""
+    """Calendars from the settings list: "address", "Name | address" or {"name", "url"}."""
     out = []
-    for n, line in enumerate(lines or []):
+    for line in lines or []:
+        if isinstance(line, dict):
+            if not (line.get("url") or "").strip():
+                continue
+            line = f"{line.get('name') or ''} | {line['url']}"
         parts = [p.strip() for p in str(line).split("|")]
         parts = [p for p in parts if p] if len(parts) > 1 else parts
         if not parts or not parts[0]:
@@ -436,14 +440,15 @@ class Calendar(Plugin):
     description = "calendar.description"
     icon = "calendar"
     opt_in = True
-    setup_help = "calendar.calendars_help"
+    setup_help = "calendar.setup_help"
     # Checked every minute, with no screen too, so "calendar.now" drives automations and the banner
     # before an event reaches the notification list. The calendars are downloaded every `refresh` minutes only.
     interval = 60
     always = True
 
     settings = [
-        field("calendars", "calendar.calendars", kind="list", default=[], quick=True, required=True, help="calendar.calendars_help"),
+        field("calendars", "calendar.calendars", kind="entries", default=[], quick=True, required=True, help="calendar.rows_help",
+              choices=[["name", "calendar.entry_name"], ["url", "calendar.link"]]),
         field("days", "calendar.days_ahead", kind="number", default=7, quick=True, min=1, max=31),
         field("hide_all_day", "calendar.hide_all_day", kind="bool", default=False, quick=True),
         field("notify", "calendar.notify_before", kind="number", default=10, min=0, max=120, help="calendar.notify_before_help"),

@@ -15,5 +15,6 @@
   "sequences.saved_reuse_it": "Lagret. Andre knapper kan kjøre den med handlingen Kjør en sekvens.",
   "sequences.save": "Lagre",
   "sequences.imported_review_hint": "Importert og slått av. Les innstillingene og slå den på.",
-  "sequences.imported_check_it": "Importert, sjekk det"
+  "sequences.imported_check_it": "Importert, sjekk det",
+  "sequences.place_as_button": "Plasser som knapp"
 }

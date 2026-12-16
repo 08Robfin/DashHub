@@ -61,5 +61,15 @@
   "profiles.machine_auto": "Auto (de machine van het scherm)",
   "profiles.machine_any": "Elke pc",
   "profiles.machine_hint": "Welke machine met haar apps naar dit profiel wisselt. Auto is de pc van het scherm, of voor een scherm van de server, de pc ernaast.",
-  "profiles.machine_any_hint": "De laatste appwissel op welke pc dan ook wint. Een pagina gericht op de machine van het profiel bedient dan die pc."
+  "profiles.machine_any_hint": "De laatste appwissel op welke pc dan ook wint. Een pagina gericht op de machine van het profiel bedient dan die pc.",
+  "profiles.trigger_hours": "Op bepaalde uren",
+  "profiles.trigger_hours_hint": "Wordt getoond tussen twee tijdstippen op de gekozen dagen en gaat daarna terug naar het vorige profiel.",
+  "profiles.start_time": "Begin",
+  "profiles.end_time": "Einde",
+  "profiles.from_to": "{from} tot {to}",
+  "profiles.hours_hint": "De tijd van deze pc. Een bereik na middernacht werkt ook, bijvoorbeeld 22:00 tot 06:00. Een app die een profiel kiest gaat voor.",
+  "profiles.hours_hint_server": "De tijd van de server ({zone}). Een bereik na middernacht werkt ook. Een app die een profiel kiest gaat voor.",
+  "profiles.morning": "Ochtend",
+  "profiles.morning_template": "Ochtenden, 6 tot 9",
+  "profiles.morning_hint": "Maakt een profiel dat elke dag van 6 tot 9 wordt getoond. Kies daarna de pagina's."
 }

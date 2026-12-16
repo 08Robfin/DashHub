@@ -233,5 +233,7 @@ async def main():
 
 
 sources()
+entries = cal.sources([{"name": "Work", "url": "webcal://x/a.ics"}, {"name": "", "url": "https://x/b.ics"}, {"name": "Empty", "url": ""}, "Home | https://x/c.ics"])
+assert [(e["name"], e["address"]) for e in entries] == [("Work", "https://x/a.ics"), ("", "https://x/b.ics"), ("Home", "https://x/c.ics")], entries
 asyncio.run(main())
 print("calendar: ok")

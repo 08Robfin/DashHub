@@ -37,7 +37,11 @@ function frame(widget, kind, label, body) {
   return html`<${Key} class=${`wv wv-${kind}`} label=${label} onPress=${() => openSheet(Forecast)}>${inner}<//>`;
 }
 
-const notSetUp = () => html`<${Empty} icon="cloud-sun" title=${t("weather.weather_not_set_up")} hint=${t("weather.set_your_city_in_the_editor")} />`;
+const notSetUp = () => {
+  const missing = weather().missing;
+  if (missing) return html`<${Empty} icon="alert" title=${t("weather.city_not_found_title")} hint=${t("weather.city_not_found_hint", { city: missing })} />`;
+  return html`<${Empty} icon="cloud-sun" title=${t("weather.weather_not_set_up")} hint=${t("weather.set_your_city_in_the_editor")} />`;
+};
 
 const UV = [[3, "weather.uv_low"], [6, "weather.uv_moderate"], [8, "weather.uv_high"], [11, "weather.uv_very_high"], [Infinity, "weather.uv_extreme"]];
 const uvWord = (uv) => t(UV.find(([top]) => (uv ?? 0) < top)[1]);

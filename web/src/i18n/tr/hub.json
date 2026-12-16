@@ -169,7 +169,6 @@
   "hub.n_min_left": "{n} dk kaldı",
   "hub.n_s_left": "{n} sn kaldı",
   "hub.this_screen_can_only_view_answer": "Bu ekran yalnızca görüntüleyebilir. PC'de, kontrol edebilen bir ekranda veya {app} içinde yanıtla.",
-  "hub.view_only_screen": "Yalnızca görüntüleme",
   "hub.profiles": "Profiller",
   "hub.this_screen_shows": "Bu ekranın gösterdiği. Her ekran kendi seçimini korur.",
   "hub.all_pages": "Tüm sayfalar",
@@ -291,5 +290,9 @@
   "hub.write_some_html": "HTML'ini widget'ın ayarlarına yaz.",
   "hub.machine_offline": "{name} çevrimdışı",
   "hub.machine_unshared": "{name} bilgilerini paylaşmıyor",
-  "hub.machine_server_readings": "{name} çevrimdışı. Bu bilgiler sunucudan geliyor."
+  "hub.machine_server_readings": "{name} çevrimdışı. Bu bilgiler sunucudan geliyor.",
+  "hub.page_empty": "Bu sayfa boş",
+  "hub.page_empty_hint": "Öğeleri PC'ndeki düzenleyiciden ekle.",
+  "hub.page_empty_hint_server": "Öğeleri sunucunun düzenleyicisinden ekle.",
+  "hub.screen_shows_only": "Yalnızca göster"
 }

@@ -169,7 +169,6 @@
   "hub.n_min_left": "Zostało {n} min",
   "hub.n_s_left": "Zostało {n} s",
   "hub.this_screen_can_only_view_answer": "Ten ekran może tylko wyświetlać. Odpowiedz na komputerze, na ekranie ze sterowaniem lub w {app}.",
-  "hub.view_only_screen": "Tylko podgląd",
   "hub.profiles": "Profile",
   "hub.this_screen_shows": "Co pokazuje ten ekran. Każdy ekran zapamiętuje własny wybór.",
   "hub.all_pages": "Wszystkie strony",
@@ -291,5 +290,9 @@
   "hub.write_some_html": "Wpisz swój HTML w ustawieniach widżetu.",
   "hub.machine_offline": "{name} jest offline",
   "hub.machine_unshared": "{name} nie udostępnia swoich danych",
-  "hub.machine_server_readings": "{name} jest offline. Te dane pochodzą z serwera."
+  "hub.machine_server_readings": "{name} jest offline. Te dane pochodzą z serwera.",
+  "hub.page_empty": "Ta strona jest pusta",
+  "hub.page_empty_hint": "Dodaj elementy z edytora na swoim komputerze.",
+  "hub.page_empty_hint_server": "Dodaj elementy z edytora serwera.",
+  "hub.screen_shows_only": "Tylko wyświetlanie"
 }

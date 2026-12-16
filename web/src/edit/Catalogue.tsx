@@ -31,10 +31,12 @@ export function useCatalogue() {
   return { data, error, retry: () => { setError(""); setAttempt(attempt + 1); } };
 }
 
-/** The three profiles that best match the apps and extensions found on this PC. Everyday stands in when none does. */
+/** Everyday first, then the two profiles that best match the extensions turned on and the apps found on this PC.
+ * An app that is merely installed (Steam, Discord) never puts a niche profile ahead of Everyday. */
 export function forYou(data: CatalogueData) {
-  const found = data.profiles.filter((p) => p.match > 0).sort((a, b) => b.match - a.match);
-  return found.length ? found.slice(0, 3) : data.profiles.slice(0, 1);
+  const everyday = data.profiles.find((p) => p.id === "everyday") ?? data.profiles[0];
+  const found = data.profiles.filter((p) => p !== everyday && p.match > 0).sort((a, b) => b.match - a.match);
+  return [everyday, ...found].filter(Boolean).slice(0, 3);
 }
 
 const WIDGET_ICONS: Record<string, string> = {

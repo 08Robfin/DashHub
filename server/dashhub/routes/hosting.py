@@ -4,16 +4,22 @@ On a server: the sign-in page of the editor, the pairing and the connection of l
 panel. On a PC: the "Linked server" panel, where the owner pairs the PC and decides what the server may do here."""
 
 import asyncio
+import contextlib
+import copy
 import html
 import os
 import time
+from datetime import datetime
 from urllib.parse import quote, urlsplit
 
 from aiohttp import web
 
-from .. import devices, i18n, permissions, pki
+from .. import devices, i18n, permissions, pki, profiles
 from ..admin_auth import COOKIE, MIN_PASSWORD, SESSION_DAYS, network_allowed
 from ..link_client import parse_link
+from ..link_server import _name
+from ..mirror import filled
+from ..paths import raw_settings, save_settings
 from .base import shared_address
 
 routes = web.RouteTableDef()
@@ -49,7 +55,11 @@ def _client(req):
 
 
 def secure_url(req, path):
-    host = urlsplit(f"http://{req.host}").hostname or req.app["settings"]["pc_ip"]
+    try:
+        host = urlsplit(f"http://{req.host}").hostname
+    except ValueError:
+        host = None
+    host = host or req.app["settings"]["pc_ip"]
     host = f"[{host}]" if ":" in host else host
     return f"https://{host}:{req.app['tls_port']}{path}"
 
@@ -143,6 +153,37 @@ LOGO = ('<svg class="logo" width="52" height="52" viewBox="0 0 320 320" aria-hid
 CODE_PLACEHOLDER = "XXXX-XXXX-XXXX"
 
 
+def browser_language(req):
+    """The first language of the browser's Accept-Language that DashHub has, or None."""
+    found = []
+    for i, part in enumerate(req.headers.get("Accept-Language", "").split(",")[:20]):
+        code, _, weight = part.strip().partition(";q=")
+        try:
+            weight = float(weight) if weight else 1.0
+        except ValueError:
+            continue
+        short = code.strip().replace("_", "-").split("-")[0].lower()
+        short = "nb" if short == "no" else short
+        if weight > 0 and short in i18n.LANGUAGES:
+            found.append((-weight, i, short))
+    return min(found)[2] if found else None
+
+
+@contextlib.contextmanager
+def _language(req):
+    """Before anyone has set the server up, its pages speak the browser's language. Only synchronous code may run inside."""
+    chosen = i18n.current()
+    wanted = None if req.app["admin_auth"].configured else browser_language(req)
+    if not wanted or wanted == chosen:
+        yield
+        return
+    i18n.set_language(wanted)
+    try:
+        yield
+    finally:
+        i18n.set_language(chosen)
+
+
 def _shell(title, content):
     return SHELL.format(lang=html.escape(i18n.current()), logo=LOGO, title=html.escape(title), content=content)
 
@@ -192,6 +233,11 @@ def login_page(auth, next_path="/edit", error="", code=""):
 
 def welcome_page(req):
     """What the screens' address shows before anyone has set the server up: nobody can allow a screen yet."""
+    with _language(req):
+        return _welcome_page(req)
+
+
+def _welcome_page(req):
     t = i18n.t
     content = (f'<p class="lead">{html.escape(t("core.server_welcome_intro"))}</p>'
                f'<a class="go" href="{html.escape(secure_url(req, "/login"), quote=True)}">{html.escape(t("core.server_welcome_button"))}</a>'
@@ -211,12 +257,13 @@ async def login_get(req):
     _, auth = _server(req)
     if not req.secure:
         raise web.HTTPFound(secure_url(req, "/login"))
-    if not admin_network(req):
-        return _page(login_page(auth, error=i18n.t("core.server_login_network")), 403)
-    next_path = req.query.get("next", "/edit")
-    if auth.session(req.cookies.get(COOKIE)):
-        raise web.HTTPFound(next_path if next_path.startswith("/") and not next_path.startswith("//") else "/edit")
-    return _page(login_page(auth, next_path))
+    with _language(req):
+        if not admin_network(req):
+            return _page(login_page(auth, error=i18n.t("core.server_login_network")), 403)
+        next_path = req.query.get("next", "/edit")
+        if auth.session(req.cookies.get(COOKIE)):
+            raise web.HTTPFound(next_path if next_path.startswith("/") and not next_path.startswith("//") else "/edit")
+        return _page(login_page(auth, next_path))
 
 
 def _session_cookie(resp, token):
@@ -234,31 +281,38 @@ async def login_post(req):
     next_path = next_path if next_path.startswith("/") and not next_path.startswith("//") else "/edit"
     ip = req.remote
 
-    def fail(message, status, keep_code=False):
-        if wants_json:
-            return web.json_response({"ok": False, "error": message}, status=status)
-        # The code stays filled in when only the passwords were refused: it is long to copy from a log.
-        return _page(login_page(auth, next_path, message, str(form.get("code") or "")[:16] if keep_code else ""), status)
+    def fail(key, status, keep_code=False, **values):
+        with _language(req):
+            message = i18n.t(key, **values)
+            if wants_json:
+                return web.json_response({"ok": False, "error": message}, status=status)
+            # The code stays filled in when only the passwords were refused: it is long to copy from a log.
+            return _page(login_page(auth, next_path, message, str(form.get("code") or "")[:16] if keep_code else ""), status)
 
     if not admin_network(req):
-        return fail(i18n.t("core.server_login_network"), 403)
+        return fail("core.server_login_network", 403)
     wait = auth.limits.blocked(ip)
     if wait:
-        return fail(i18n.t("core.server_login_locked", minutes=max(1, wait // 60)), 429)
+        return fail("core.server_login_locked", 429, minutes=max(1, wait // 60))
     password = str(form.get("password") or "")
     try:
         if not auth.configured:
             if password != str(form.get("confirm", password)):
-                return fail(i18n.t("core.server_setup_mismatch"), 400, keep_code=True)
+                return fail("core.server_setup_mismatch", 400, keep_code=True)
+            lang = browser_language(req)
             token = auth.setup(form.get("code"), password)
             (req.app["server_folder"] / "setup-code.txt").unlink(missing_ok=True)
+            # Whoever sets the server up has chosen no language yet: the editor starts in the browser's.
+            if lang and raw_settings()["language"] in ("en", "auto"):
+                req.app["settings"]["language"] = save_settings({"language": lang})["language"]
+                i18n.set_language(lang)
         else:
             token = auth.login(password)
     except ValueError:
-        return fail(i18n.t("core.server_setup_short", n=MIN_PASSWORD), 400, keep_code=True)
+        return fail("core.server_setup_short", 400, keep_code=True, n=MIN_PASSWORD)
     except PermissionError:
         auth.limits.failed(ip)
-        return fail(i18n.t("core.server_setup_wrong_code" if not auth.configured else "core.server_login_wrong"), 403)
+        return fail("core.server_setup_wrong_code" if not auth.configured else "core.server_login_wrong", 403)
     auth.limits.succeeded(ip)
     print(f"Editor signed in from {ip}.", flush=True)
     resp = web.json_response({"ok": True}) if wants_json else web.HTTPSeeOther(next_path)
@@ -334,6 +388,11 @@ def _addresses(req):
     return [n for n in (*ips, *names) if n != "localhost" and not n.startswith("127.")]
 
 
+def _timezone():
+    now = datetime.now().astimezone()
+    return {"name": os.environ.get("TZ") or now.tzname() or "UTC", "offset": now.strftime("%z"), "set": bool(os.environ.get("TZ"))}
+
+
 @routes.get("/api/admin/hosting")
 async def hosting(req):
     settings = req.app["settings"]
@@ -343,11 +402,24 @@ async def hosting(req):
     port, tls = settings["port"], req.app["tls_port"]
     address = settings["pc_ip"]
     return web.json_response({
-        "mode": "server", "address": address, "port": port, "tls_port": tls, "addresses": _addresses(req),
+        "mode": "server", "name": settings.get("server_name") or "DashHub Server", "filled": filled(req.app["host"].deck),
+        "shared": shared_address(), "timezone": _timezone(),
+        "address": address, "port": port, "tls_port": tls, "addresses": _addresses(req),
         "display_url": f"http://{address}:{port}/", "editor_url": f"https://{address}:{tls}/edit",
         "fingerprint": hub.authority.ca_fingerprint(), "pcs": hub.summary(), "sessions": auth.count(), "scope": scope(),
         "log": list(hub.log)[:50], "docker": os.path.exists("/.dockerenv"), "rights": list(permissions.RIGHTS),
         "sensitive": list(permissions.SENSITIVE_RIGHTS), "grants": list(permissions.GRANTS), "overview": hub.overview()})
+
+
+@routes.put("/api/admin/hosting/name")
+async def hosting_name(req):
+    hub, _ = _server(req)
+    body = await _json(req)
+    name = _name(body.get("name"), "DashHub Server")
+    req.app["settings"]["server_name"] = save_settings({"server_name": name})["server_name"]
+    for cid in list(hub.sockets):
+        hub.send_overview(cid)
+    return web.json_response({"ok": True, "name": name})
 
 
 @routes.post("/api/admin/hosting/pair")
@@ -396,6 +468,9 @@ async def hosting_rules(req):
     body = await _json(req)
     if str(body.get("pc")) not in hub.clients:
         raise web.HTTPNotFound()
+    if "/" in str(body.get("device") or ""):
+        # A screen paired to a linked PC: that PC alone decides which PCs it may control.
+        return web.json_response({"ok": False, "error": i18n.t("core.device_setting_belongs_to_pc")}, status=403)
     try:
         hub.rules.set(str(body.get("device") or ""), str(body["pc"]), body.get("allow") is True)
     except ValueError:
@@ -434,6 +509,22 @@ async def hosting_device_can(req):
     for cid in list(hub.sockets):
         hub.send_overview(cid)
     return web.json_response({"ok": True, "overview": hub.overview()})
+
+
+@routes.put("/api/admin/devices/name")
+async def device_name(req):
+    """The name of one screen of this DashHub, in every list. An empty name goes back to what is known of it."""
+    body = await _json(req)
+    try:
+        found = devices.set_name(req.app, str(body.get("device") or ""), body.get("name"))
+    except ValueError:
+        raise web.HTTPBadRequest() from None
+    if not found:
+        raise web.HTTPNotFound()
+    hub = req.app.get("link_hub")
+    for cid in list(hub.sockets) if hub else []:
+        hub.send_overview(cid)
+    return web.json_response({"ok": True})
 
 
 @routes.get("/api/admin/server/pcs/{cid}/choices")
@@ -529,6 +620,40 @@ async def link_client_pages(req):
     if device is not None and not (isinstance(device, str) and devices.DEVICE.fullmatch(device)):
         raise web.HTTPBadRequest()
     client.set_pages(body.get("pages"), device)
+    return web.json_response(client.snapshot())
+
+
+def _sent(deck):
+    """The PC's pages as profile exports: one per profile when the profiles hold every page, else all of them at once."""
+    profiles_ = [p for p in deck.get("profiles") or [] if isinstance(p, dict) and p.get("id")]
+    held = {x for p in profiles_ for x in p.get("pages") or []}
+    every = {p.get("id") for p in deck.get("pages") or [] if isinstance(p, dict)}
+    if profiles_ and all(p.get("pages") for p in profiles_) and every <= held:
+        return [p["id"] for p in profiles_]
+    return [None]
+
+
+@routes.post("/api/admin/link/send-pages")
+async def link_client_send_pages(req):
+    """Copy this PC's pages to the server, the way a profile import would: what could act on its own is turned off for review."""
+    client = _client(req)
+    host = req.app["host"]
+    mirror = host.mirror
+    if not (client.linked and mirror and mirror.editable and mirror.server_deck):
+        return web.json_response({"ok": False, "error": i18n.t("core.edit_not_allowed")}, status=403)
+    if not filled(host.deck):
+        return web.json_response({"ok": False, "error": i18n.t("core.link_nothing_to_send")}, status=400)
+    cfg = copy.deepcopy(mirror.editor_deck())
+    try:
+        for pid in _sent(host.deck):
+            profiles.apply(cfg, profiles.export(host.deck, host, pid), host)
+        await mirror.save(cfg)
+    except ValueError as e:
+        return web.json_response({"ok": False, "error": str(e)}, status=400)
+    except PermissionError as e:
+        return web.json_response({"ok": False, "error": str(e)}, status=403)
+    except (ConnectionError, TimeoutError):
+        return web.json_response({"ok": False, "error": i18n.t("core.server_no_answer")}, status=503)
     return web.json_response(client.snapshot())
 
 

@@ -15,5 +15,6 @@
   "sequences.saved_reuse_it": "Salvata. Altri pulsanti possono eseguirla con l'azione Esegui una sequenza.",
   "sequences.save": "Salva",
   "sequences.imported_review_hint": "Importata e disattivata. Leggi le sue impostazioni, poi attivala.",
-  "sequences.imported_check_it": "Importata, da controllare"
+  "sequences.imported_check_it": "Importata, da controllare",
+  "sequences.place_as_button": "Inserisci come pulsante"
 }

@@ -1,11 +1,11 @@
 import { useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { deck, type Action, type Sequence } from "../core/store";
+import { deck, say, type Action, type Sequence } from "../core/store";
 import { Empty, Step } from "./Automations";
 import { ActionList, root } from "./Logic";
 import { Palette } from "./Palette";
-import { mutate, uid } from "./model";
+import { addPreset, currentPage, mutate, uid } from "./model";
 
 const list = (): Sequence[] => deck.value?.sequences ?? [];
 const save = (next: Sequence[]) => mutate((d) => (d.sequences = next));
@@ -79,6 +79,10 @@ export function Sequences({ pick, setPick, onTemplates }: { pick?: string; setPi
         </header>
         <div class="flow-bar">
           <p class="flow-status">{used ? t(used === 1 ? "sequences.used_once" : "sequences.used_n_times", { n: used }) : t("sequences.not_used_yet")}</p>
+          <button type="button" class="btn" onClick={() => {
+            addPreset({ type: "button", w: 2, h: 2, label: selected.name, icon: "play", actions: [{ do: "flow.call", sequence: selected.id }] });
+            say(t("automate.added_to_page", { page: currentPage()?.name ?? "" }));
+          }}><Icon name="grid" size={14} />{t("sequences.place_as_button")}</button>
           <button type="button" class={`btn${confirm ? " danger" : " ghost"}`} aria-label={t("editor.delete")} title={t("editor.delete")} onClick={() => {
             if (!confirm) return setConfirm(true);
             save(items.filter((x) => x.id !== selected.id));

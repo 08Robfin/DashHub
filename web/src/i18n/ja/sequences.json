@@ -15,5 +15,6 @@
   "sequences.saved_reuse_it": "保存しました。他のボタンからも「シーケンスを実行」アクションで実行できます。",
   "sequences.save": "保存",
   "sequences.imported_review_hint": "インポートしてオフにしました。設定を確認してからオンにしてください。",
-  "sequences.imported_check_it": "インポート済み、要確認"
+  "sequences.imported_check_it": "インポート済み、要確認",
+  "sequences.place_as_button": "ボタンとして配置"
 }

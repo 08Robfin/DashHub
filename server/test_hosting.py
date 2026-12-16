@@ -250,6 +250,66 @@ async def test_client_checks():
         assert await client._choices(url) is None, url
 
 
+def test_pages_after_link(folder):
+    """Linking keeps the PC's pages on its screens while the server has nothing to show, and a choice made stays."""
+    import dashhub.link_client as link_client
+
+    class Host:
+        mirror, actions = None, {}
+
+    keep = link_client.MIRROR
+    link_client.MIRROR = folder / "mirror.json"
+    try:
+        client = LinkClient(Host(), {"port": 1})
+        client.save = lambda: None
+        empty = {"pages": [{"id": "a", "widgets": []}]}
+        full = {"pages": [{"id": "a", "widgets": [{"type": "clock"}]}]}
+        for deck, expected in ((empty, "pc"), (full, "server"), (None, "pc")):
+            client.config.update(pages="pc", pages_set=False)
+            client._received({"t": "mirror", "deck": deck})
+            assert client.config["pages"] == expected and client.config["pages_set"] == (deck is not None), (deck, client.config)
+        client.config.update(pages="pc", pages_set=True)
+        client._received({"t": "mirror", "deck": full})
+        assert client.config["pages"] == "pc", "the owner's choice is never undone by the server's pages"
+    finally:
+        link_client.MIRROR = keep
+
+
+async def test_rules_belong_to_their_pc(folder):
+    """Which PCs a screen of a linked PC may control is that PC's call: not the server's editor, not another PC."""
+    hub = SimpleNamespace(clients={"0a1b2c3d": {}, "11112222": {}}, rules=devices.Rules(folder / "owned_rules.json"),
+                          host=SimpleNamespace(publish=lambda *_: None), sockets={}, send_overview=lambda _: None)
+    rule = {"op": "rule", "device": "0a1b2c3d/s:DECK", "pc": "11112222", "allow": False}
+    every = dict.fromkeys(permissions.GRANTS, True)
+    try:
+        LinkHub._manage(hub, "11112222", every, rule)
+        raise AssertionError("another PC set a rule on a PC's own screen")
+    except PermissionError:
+        pass
+    assert LinkHub._manage(hub, "0a1b2c3d", dict.fromkeys(permissions.GRANTS, False), rule) == {"ok": True}
+    assert hub.rules.denied() == {"0a1b2c3d/s:DECK": ["11112222"]}
+    try:
+        LinkHub._manage(hub, "0a1b2c3d", dict.fromkeys(permissions.GRANTS, False), {**rule, "device": "b:192.168.1.5"})
+        raise AssertionError("a PC set a rule on the server's screen without the right")
+    except PermissionError:
+        pass
+
+
+def test_pages_before_access():
+    """The access page shows the real address to allow, and on a server the editor's address too. The sign-in page speaks
+    the browser's language."""
+    from dashhub.routes.base import refused_page
+    from dashhub.routes.hosting import browser_language
+
+    page = refused_page("192.168.1.9", True, "https://192.168.1.2:8771/edit").text
+    assert "https://192.168.1.2:8771/edit" in page and "192.168.1.9" in page
+    assert "loopback" not in refused_page("127.0.0.1", True, "https://192.168.1.2:8771/edit").text
+    assert "192.168.1.9" in refused_page("192.168.1.9").text
+    asked = lambda value: browser_language(SimpleNamespace(headers={"Accept-Language": value}))  # noqa: E731
+    assert asked("de-CH;q=0.5, fr-FR,fr;q=0.9, en;q=0.8") == "fr"
+    assert asked("xx, *;q=0.1") is None and asked("") is None
+
+
 # Real processes
 
 def free_port():
@@ -405,6 +465,8 @@ async def end_to_end(base):
             assert r.status == 200 and f'href="{https}/login"' in page and 'id="password"' not in page, page[:300]
             r = await device.get(f"{https}/login", ssl=pinned)
             assert r.status == 200 and 'id="code"' in await r.text()
+            r = await device.get(f"{https}/login", ssl=pinned, headers={"Accept-Language": "fr-FR,fr;q=0.9"})
+            assert '<html lang="fr">' in await r.text(), "before the setup, the sign-in page speaks the browser's language"
             assert r.headers["Referrer-Policy"] == "same-origin", "with no-referrer, a browser posts the sign-in form with Origin: null"
 
             # 2. The editor answers only over HTTPS, after sign-in, and never to the server's own loopback without a session.
@@ -429,6 +491,16 @@ async def end_to_end(base):
             hosting = await (await device.get(f"{https}/api/admin/hosting", ssl=pinned)).json()
             assert hosting["mode"] == "server" and hosting["fingerprint"] == fp and hosting["pcs"] == []
             assert not (server_data / "server" / "setup-code.txt").exists(), "the setup code is gone once used"
+
+            # A device with no access is told where the editor is and which address to allow, never "loopback".
+            async with aiohttp.ClientSession() as loop_session:
+                r = await loop_session.get(f"http://127.0.0.1:{server_port}/")
+                page = await r.text()
+                assert r.status == 403 and "loopback" not in page, page
+            if lan:
+                r = await device.get(f"{http}/")
+                page = await r.text()
+                assert r.status == 403 and f"{https}/edit" in page and source in page, page
 
             # 3. A profile is imported, and a screen on the network shows it.
             export = {"format": FORMAT, "version": VERSION, "profile": {"name": "Salon", "icon": "home", "apps": [], "trigger": "manual"},
@@ -687,6 +759,8 @@ async def relay_checks(device, owner, https, http, pinned, local_pc, cid, source
     assert r.status == 403, "a PC may not manage the server's devices unless the server allows it"
     r = await manage({"op": "rule", "device": f"{cid}/s:DECK1", "pc": cid, "allow": False})
     assert r.status == 200, "a PC always decides for its own screens"
+    r = await device.put(f"{https}/api/admin/hosting/rules", json={"device": f"{cid}/s:DECK1", "pc": cid, "allow": True}, ssl=pinned)
+    assert r.status == 403, "the server's editor never changes a rule a PC set for its own screen"
     r = await manage({"op": "grants", "pc": cid, "grants": {"manage_pcs": True}})
     assert r.status == 403, "a PC never grants itself anything"
     r = await device.put(f"{https}/api/admin/hosting/pcs/{cid}/grants", json={"grants": {"manage_devices": True}}, ssl=pinned)
@@ -771,6 +845,16 @@ async def relay_checks(device, owner, https, http, pinned, local_pc, cid, source
     server_pages = [p.get("name") for p in server_deck["pages"]]
     log = (await (await device.get(f"{https}/api/admin/hosting", ssl=pinned)).json())["log"]
     assert log[0]["result"] == "edited", log[0]
+    # The PC's editor gets the server's actions with their labels and the server's time zone, and its automations' history.
+    async def labelled():
+        data = await (await owner.get(f"{local_pc}/api/admin/server-actions")).json()
+        return data["groups"] and data
+    catalog = await until(labelled, 10, "the server's labelled actions to reach the PC")
+    assert catalog["zone"]["utc"].startswith("UTC") and all(g["id"] != f"pc-{cid}" and g["actions"] for g in catalog["groups"]), catalog["zone"]
+    r = await owner.get(f"{local_pc}/api/admin/automations/activity?deck=server")
+    assert r.status == 200 and "runs" in await r.json()
+    r = await owner.post(f"{local_pc}/api/admin/automation/nope/run?deck=server")
+    assert r.status == 404, "a run asked from the PC goes to the server's automations"
     # What the editor does on the server's pages goes to them: the export is theirs, and what only works on this PC's pages is refused.
     exported = await (await owner.get(f"{local_pc}/api/admin/export?deck=server")).json()
     assert [p.get("name") for p in exported["pages"]] == server_pages, exported["pages"]
@@ -879,6 +963,69 @@ async def test_relayed_device():
     assert seen == ["0a1b2c3d/", "0a1b2c3d/s:DECK1"], seen
 
 
+async def test_server_automations_from_pc():
+    """A PC sees the server's automations and their labelled actions only with the right to edit its pages, and runs one only
+    if it may also control."""
+    ran = []
+
+    class Automations:
+        def activity(self):
+            return {"runs": [], "running": []}
+
+        def find(self, aid):
+            return {"id": aid} if aid == "noon" else None
+
+        async def manual(self, auto):
+            ran.append(auto["id"])
+            return {"errors": []}
+
+    grants = {"show": True, "edit": False, "control": True}
+    hub = SimpleNamespace(clients={"0a1b2c3d": {"grants": grants}}, app={"automations": Automations()}, host=SimpleNamespace(plugins={}))
+    for op in ("activity", "run"):
+        try:
+            await LinkHub._handle(hub, "0a1b2c3d", {"t": "automation", "op": op, "aid": "noon"})
+            raise AssertionError(op)
+        except PermissionError:
+            pass
+    assert LinkHub.actions_message(hub, "0a1b2c3d")["groups"] == []
+    grants["edit"] = True
+    assert (await LinkHub._handle(hub, "0a1b2c3d", {"t": "automation", "op": "activity"}))["data"]["runs"] == []
+    assert (await LinkHub._handle(hub, "0a1b2c3d", {"t": "automation", "op": "run", "aid": "gone"}))["missing"]
+    await LinkHub._handle(hub, "0a1b2c3d", {"t": "automation", "op": "run", "aid": "noon"})
+    grants["control"] = False
+    try:
+        await LinkHub._handle(hub, "0a1b2c3d", {"t": "automation", "op": "run", "aid": "noon"})
+        raise AssertionError("ran without the right to control")
+    except PermissionError:
+        pass
+    assert ran == ["noon"]
+    zone = LinkHub.actions_message(SimpleNamespace(clients=hub.clients, host=SimpleNamespace(plugins={})), "0a1b2c3d")["zone"]
+    assert zone["utc"].startswith("UTC"), zone
+
+
+def test_catalogue_from_another_pc():
+    """What one PC declares reaches the server's editor and the PCs that edit its pages: a field they could not read is
+    cut down, and an action the PC's rights hide is never offered."""
+    from dashhub.link_server import RemotePC
+
+    odd = [{"key": "a", "choices": [1, [], ["x", "X"]]}, {"key": "b", "choices": 5, "fields": 5}]
+    catalog = clean_catalog([{"id": "media.play", "label": "Play", "fields": odd}, {"id": "keyboard.text", "label": "Type"}])
+    fields = catalog[0]["fields"]
+    assert fields[0]["choices"] == [["x", "X"]] and fields[1]["choices"] == [] and "fields" not in fields[1], fields
+    every = dict.fromkeys(permissions.GRANTS, True)
+    rights = {**permissions.PRESETS["none"], "control": True}
+    clients = {"0a1b2c3d": {"grants": every, "catalog": catalog, "permissions": rights},
+               "11112222": {"name": "Den", "grants": every, "catalog": catalog, "permissions": rights}}
+    host = SimpleNamespace(plugins={}, enabled=lambda plugin: True)
+    hub = SimpleNamespace(clients=clients, host=host)
+    hub.remote_actions = lambda cid: LinkHub.remote_actions(hub, cid)
+    for cid in clients:
+        host.plugins[f"pc-{cid}"] = RemotePC(host, hub, cid)
+    groups = LinkHub.actions_message(hub, "0a1b2c3d")["groups"]
+    assert [g["id"] for g in groups] == ["pc-11112222"], "a PC's own actions come from its own catalogue"
+    assert [a["id"] for a in groups[0]["actions"]] == ["pc-11112222.media.play"], "the action the other PC's rights hide stays out"
+
+
 async def main():
     test_permissions()
     test_aim()
@@ -886,6 +1033,11 @@ async def main():
         base = Path(tmp)
         test_admin_auth(base)
         test_devices(base)
+        test_pages_after_link(base)
+        await test_rules_belong_to_their_pc(base)
+        test_pages_before_access()
+        await test_server_automations_from_pc()
+        test_catalogue_from_another_pc()
         test_pki(base)
         await test_client_checks()
         await test_relayed_device()

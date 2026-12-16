@@ -152,12 +152,24 @@ REFUSED_PAGE = """<!doctype html>
 font:15px/1.35 "Google Sans","Segoe UI",Roboto,system-ui,sans-serif}}main{{max-width:420px;margin:24px;padding:24px;border-radius:14px;background:#1a191f}}
 h1{{margin:0 0 12px;font-size:22px;font-weight:500;line-height:1.15}}p{{margin:0 0 12px}}b{{font-weight:500}}
 code{{padding:2px 8px;border-radius:8px;background:#27252e;font:15px ui-monospace,"Cascadia Mono",Consolas,monospace}}small{{color:#a0978f;font-size:13px}}</style></head>
-<body><main><h1>{title}</h1><p>{how}</p><p><code>{ip}</code></p><small>{retry}</small></main></body></html>"""
+<body><main><h1>{title}</h1>{steps}<small>{retry}</small></main></body></html>"""
 
 
-def refused_page(ip, server=False):
-    text = {"title": i18n.t("core.refused_title"), "how": i18n.t("core.refused_how_server" if server else "core.refused_how"), "retry": i18n.t("core.refused_retry"), "ip": str(ip), "lang": i18n.current()}
-    return web.HTTPForbidden(text=REFUSED_PAGE.format(**{k: html.escape(v) for k, v in text.items()}), content_type="text/html",
+def refused_page(ip, server=False, editor=""):
+    """What a device that has no access sees: where to allow it, with its real address. On a server, the editor's address too."""
+    ip = str(ip)
+    if not server:
+        steps = [("core.refused_how", ip)]
+    elif ip in LOCAL:
+        steps = [("core.refused_local_server", None)]
+    elif ip == shared_address():
+        steps = [("core.refused_editor_server", editor), ("core.refused_shared", None)]
+    else:
+        steps = [("core.refused_editor_server", editor), ("core.refused_allow", ip)]
+    body = "".join(f"<p>{html.escape(i18n.t(key, ip=ip))}</p>" + (f"<p><code>{html.escape(value)}</code></p>" if value else "") for key, value in steps)
+    page = REFUSED_PAGE.format(title=html.escape(i18n.t("core.refused_title")), steps=body, retry=html.escape(i18n.t("core.refused_retry")),
+                               lang=html.escape(i18n.current()))
+    return web.HTTPForbidden(text=page, content_type="text/html",
                              headers={"Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"})
 
 
@@ -361,7 +373,11 @@ def guard(settings):
                     from .hosting import _page, welcome_page
 
                     return _page(welcome_page(req))
-                raise refused_page(req.remote, server)
+                if not server:
+                    raise refused_page(req.remote)
+                from .hosting import secure_url
+
+                raise refused_page(address, True, secure_url(req, "/edit"))
             raise web.HTTPForbidden()
         if not usb and req.host.lower() not in hosts:
             raise web.HTTPForbidden()

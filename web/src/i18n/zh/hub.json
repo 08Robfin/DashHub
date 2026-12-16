@@ -169,7 +169,6 @@
   "hub.n_min_left": "剩余 {n} 分钟",
   "hub.n_s_left": "剩余 {n} 秒",
   "hub.this_screen_can_only_view_answer": "此屏幕只能查看。请在电脑上、可控制的屏幕上或在 {app} 中回答。",
-  "hub.view_only_screen": "仅查看",
   "hub.profiles": "配置文件",
   "hub.this_screen_shows": "此屏幕显示的内容。每块屏幕各自保存选择。",
   "hub.all_pages": "所有页面",
@@ -291,5 +290,9 @@
   "hub.write_some_html": "请在小组件设置中编写 HTML。",
   "hub.machine_offline": "{name} 已离线",
   "hub.machine_unshared": "{name} 未共享其信息",
-  "hub.machine_server_readings": "{name} 已离线。这些信息来自服务器。"
+  "hub.machine_server_readings": "{name} 已离线。这些信息来自服务器。",
+  "hub.page_empty": "此页面为空",
+  "hub.page_empty_hint": "从电脑上的编辑器添加项目。",
+  "hub.page_empty_hint_server": "从服务器的编辑器添加项目。",
+  "hub.screen_shows_only": "仅显示"
 }

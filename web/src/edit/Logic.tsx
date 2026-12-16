@@ -5,7 +5,8 @@ import { resolve } from "../core/logic";
 import { actionMeta, api, deck, ink, plugins, say, state, type Action, type Field, type Widget } from "../core/store";
 import { MAX_LABELS } from "../widgets/labels";
 import { saveAsSequence } from "./Sequences";
-import { Fields, variableOptions } from "./Fields";
+import { Fields, formatValue, VariableSelect, varLabel } from "./Fields";
+import { machineLabel, machineOf, remoteMeta } from "./machines";
 import { Palette } from "./Palette";
 import { drops, grab, zone, type Carry } from "./drag";
 import { actionLabels } from "./catalog";
@@ -28,8 +29,9 @@ const needsValue = (op: string) => op !== "true" && op !== "false";
 const defaultsOf = (fields: Field[]) => Object.fromEntries(fields.filter((f) => f.default !== undefined).map((f) => [f.key, f.default]));
 export const isGroup = (c: Cond) => Array.isArray(c.conds);
 const blank = (): Cond => ({ path: "", op: "true" });
+const metaOf = (id: string) => actionMeta.value.get(id) ?? remoteMeta(id);
 const make = (id: string): Action | undefined => {
-  const meta = actionMeta.value.get(id);
+  const meta = metaOf(id);
   return meta && { do: meta.id, ...defaultsOf(meta.fields) };
 };
 const actionOf = (c: Carry) => (c.kind === "action" ? c.item : c.kind === "new" ? make(c.id) : undefined);
@@ -43,7 +45,7 @@ function show(v: unknown): string {
 
 export function condText(c: Cond) {
   const op = ops().find(([k]) => k === c.op)?.[1] ?? c.op;
-  return c.path ? `${c.path} ${op}${needsValue(c.op ?? "true") ? ` ${c.value ?? ""}` : ""}` : t("logic.condition_to_pick");
+  return c.path ? `${varLabel(c.path)} ${op}${needsValue(c.op ?? "true") ? ` ${c.value ?? ""}` : ""}` : t("logic.condition_to_pick");
 }
 
 export function condsText(conds: Cond[], join?: string): string {
@@ -62,7 +64,7 @@ export function summarize(a: Action): string {
     const k = (a.actions ?? []).length;
     return t(k === 1 ? "logic.n_times_1_action" : "logic.n_times_k_actions", { n: a.times ?? 2, k });
   }
-  const meta = actionMeta.value.get(a.do);
+  const meta = metaOf(a.do);
   if (!meta) return "";
   return meta.fields
     .filter((f) => !["actions", "branches"].includes(f.kind))
@@ -147,8 +149,8 @@ export function ActionList({ actions, onChange, nested, inSequence }: { actions:
 type CardProps = { a: Action; startOpen: boolean; onChange: (a: Action) => void; onRemove: () => void };
 
 function ActionCard({ a, startOpen, onChange, onRemove }: CardProps) {
-  const meta = actionMeta.value.get(a.do);
-  const label = actionLabels.value.get(a.do) ?? meta?.label;
+  const meta = metaOf(a.do);
+  const label = actionLabels.value.get(a.do) ?? (meta && !actionMeta.value.has(a.do) ? `${machineLabel(machineOf(a.do))} · ${meta.label}` : meta?.label);
   const block = a.do === "flow.if" || a.do === "flow.repeat";
   const [open, setOpen] = useState(startOpen || block);
   const [noting, setNoting] = useState(Boolean(a.note));
@@ -227,7 +229,6 @@ export function CondList({ conds, join, onChange, onVision, onEditVision, flat, 
   };
   const remove = (i: number) => onChange(conds.filter((_, k) => k !== i), j);
   const takes = (c: Carry) => c.kind === "cond" && !(flat && isGroup(c.item));
-  const vars = variableOptions();
   const grip = (c: Cond) => <span class="act-grip" title={t("logic.drag_to_move")}
     onPointerDown={(e) => grab(e, { kind: "cond", item: c }, e.currentTarget.closest<HTMLElement>(".cond")!)}><Icon name="grip" size={16} /></span>;
   const removeBtn = (i: number, label = "logic.remove_the_condition") => (
@@ -257,19 +258,18 @@ export function CondList({ conds, join, onChange, onVision, onEditVision, flat, 
           <CondList flat={flat} inGroup conds={c.conds!} join={c.join} onChange={(inner, jn) => set(i, { conds: inner, join: jn })} />
         </div>];
         const now = c.path ? resolve(state.value, c.path) : undefined;
-        const options = c.path && !vars.some((v) => v.value === c.path) ? [{ value: c.path, label: c.path, group: c.path.split(".")[0] }, ...vars] : vars;
         return [chip, (
           <div key={i} class="cond">
             <div class="cond-path">
               {grip(c)}
-              <Select value={c.path ?? ""} custom search options={options} placeholder={t("editor.choose_a_variable")} onChange={(path) => set(i, { path })} />
+              <VariableSelect value={c.path ?? ""} onChange={(path) => set(i, { path })} />
               {(conds.length > 1 || inGroup) && removeBtn(i)}
             </div>
             <div class="cond-test">
               <Select value={c.op ?? "true"} options={ops().map(([value, label]) => ({ value, label }))} onChange={(op) => set(i, { op })} />
               {needsValue(c.op ?? "true") && <input value={c.value ?? ""} placeholder={t("editor.value_2")} aria-label={t("editor.value_2")} onInput={(e) => set(i, { value: e.currentTarget.value })} />}
             </div>
-            {c.path && <span class="cond-now">{t("logic.now_value", { value: now === undefined ? t("editor.no_value") : show(now) })}</span>}
+            {c.path && <span class="cond-now">{t("logic.now_value", { value: formatValue(now) })}</span>}
           </div>
         )];
       })}
@@ -385,8 +385,8 @@ export function Gestures({ w, onChange, hold }: { w: Widget; onChange: (patch: V
 
 
 const look = (w: Widget): Field[] => [
-  { key: "label", label: t("editor.text_shown"), kind: "text" },
-  ...(w.labels ?? []).slice(1, MAX_LABELS).map((_: unknown, i: number): Field => ({ key: `label${i + 2}`, label: t("hub.text_n", { n: i + 2 }), kind: "text" })),
+  { key: "label", label: t("editor.text_shown"), kind: "template" },
+  ...(w.labels ?? []).slice(1, MAX_LABELS).map((_: unknown, i: number): Field => ({ key: `label${i + 2}`, label: t("hub.text_n", { n: i + 2 }), kind: "template" })),
   { key: "icon", label: t("editor.icon"), kind: "icon" },
   { key: "color", label: t("editor.background_color"), kind: "bgcolor", source: "on" },
   { key: "active", label: t("editor.on_or_off"), kind: "select", choices: [["", t("editor.dont_change")], ["on", t("editor.on")], ["off", t("editor.off")]] },

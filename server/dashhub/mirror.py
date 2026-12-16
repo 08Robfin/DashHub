@@ -22,6 +22,11 @@ HERE = {"flow.if", "flow.repeat", "flow.delay", "flow.notify", "flow.pc_notify",
 REQUEST_SECONDS = 20
 
 
+def filled(cfg):
+    """Whether a deck has anything on its pages: a fresh server has one empty page."""
+    return isinstance(cfg, dict) and any(isinstance(p, dict) and p.get("widgets") for p in cfg.get("pages") or [])
+
+
 class Mirror:
     def __init__(self, host, client):
         self.host, self.client = host, client
@@ -29,6 +34,7 @@ class Mirror:
         self.enabled = set()
         self.actions = set()
         self.controls = set()
+        self.catalog = {"groups": [], "zone": None}
         self.saved = {}
         self.on = False
         self.deck = None
@@ -49,7 +55,7 @@ class Mirror:
             return
         own = {}
         for key, value in data.items():
-            if not isinstance(key, str):
+            if not isinstance(key, str) or key == "clock":
                 continue
             if self.owned(key):
                 if key in permissions.SHARED_STATE:

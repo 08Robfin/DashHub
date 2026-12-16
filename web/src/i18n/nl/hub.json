@@ -169,7 +169,6 @@
   "hub.n_min_left": "Nog {n} min",
   "hub.n_s_left": "Nog {n} s",
   "hub.this_screen_can_only_view_answer": "Dit scherm kan alleen bekijken. Antwoord op de pc, op een scherm dat mag bedienen, of in {app}.",
-  "hub.view_only_screen": "Alleen bekijken",
   "hub.profiles": "Profielen",
   "hub.this_screen_shows": "Wat dit scherm toont. Elk scherm onthoudt zijn eigen keuze.",
   "hub.all_pages": "Alle pagina's",
@@ -291,5 +290,9 @@
   "hub.write_some_html": "Schrijf je HTML in de instellingen van de widget.",
   "hub.machine_offline": "{name} is offline",
   "hub.machine_unshared": "{name} deelt zijn gegevens niet",
-  "hub.machine_server_readings": "{name} is offline. Deze gegevens komen van de server."
+  "hub.machine_server_readings": "{name} is offline. Deze gegevens komen van de server.",
+  "hub.page_empty": "Deze pagina is leeg",
+  "hub.page_empty_hint": "Voeg items toe vanuit de editor op je pc.",
+  "hub.page_empty_hint_server": "Voeg items toe vanuit de editor van de server.",
+  "hub.screen_shows_only": "Alleen weergeven"
 }

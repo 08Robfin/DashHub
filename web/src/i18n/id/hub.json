@@ -169,7 +169,6 @@
   "hub.n_min_left": "Sisa {n} mnt",
   "hub.n_s_left": "Sisa {n} dtk",
   "hub.this_screen_can_only_view_answer": "Layar ini hanya dapat melihat. Jawab di PC, di layar yang dapat mengontrol, atau di {app}.",
-  "hub.view_only_screen": "Hanya lihat",
   "hub.profiles": "Profil",
   "hub.this_screen_shows": "Yang ditampilkan layar ini. Setiap layar menyimpan pilihannya sendiri.",
   "hub.all_pages": "Semua halaman",
@@ -291,5 +290,9 @@
   "hub.write_some_html": "Tulis HTML Anda di pengaturan widget.",
   "hub.machine_offline": "{name} sedang offline",
   "hub.machine_unshared": "{name} tidak membagikan datanya",
-  "hub.machine_server_readings": "{name} sedang offline. Data ini berasal dari server."
+  "hub.machine_server_readings": "{name} sedang offline. Data ini berasal dari server.",
+  "hub.page_empty": "Halaman ini kosong",
+  "hub.page_empty_hint": "Tambahkan item dari editor di PC-mu.",
+  "hub.page_empty_hint_server": "Tambahkan item dari editor server.",
+  "hub.screen_shows_only": "Hanya tampilkan"
 }

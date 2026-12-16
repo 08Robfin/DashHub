@@ -231,7 +231,13 @@ def _streamdeck(cfg):
 
 def profile_trigger(profile):
     trigger = profile.get("trigger")
-    return trigger if trigger in ("foreground", "fullscreen", "launch", "manual") else "foreground"
+    return trigger if trigger in ("foreground", "fullscreen", "launch", "manual", "hours") else "foreground"
+
+
+def _hour(text, default):
+    hour, _, minute = str(text or "").partition(":")
+    ok = hour.isdigit() and minute.isdigit() and int(hour) < 24 and int(minute) < 60
+    return f"{int(hour):02d}:{int(minute):02d}" if ok else default
 
 
 def _profiles(cfg):
@@ -258,6 +264,13 @@ def _profiles(cfg):
         else:
             profile.pop("only", None)
         profile["trigger"] = profile_trigger(profile)
+        if profile["trigger"] == "hours":
+            profile["from"], profile["to"] = _hour(profile.get("from"), "06:00"), _hour(profile.get("to"), "09:00")
+            days = profile.get("days")
+            profile["days"] = sorted({d for d in days if isinstance(d, int) and 1 <= d <= 7}) if isinstance(days, list) else []
+        else:
+            for key in ("from", "to", "days"):
+                profile.pop(key, None)
         if profile.get("machine") != "any" and not devices.MACHINE.fullmatch(str(profile.get("machine") or "")):
             profile.pop("machine", None)
 

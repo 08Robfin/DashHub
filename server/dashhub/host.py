@@ -257,7 +257,7 @@ class Host:
                           "actions": [{"do": f"{plugin.id}.{key}", **defaults}]}
                 if meta.get("iconOn"):
                     widget["iconOn"] = meta["iconOn"]
-                out.append({"label": meta["short"], "icon": icon, "kind": "button", "widget": widget})
+                out.append({"label": meta["short"], "icon": icon, "kind": "button", "keywords": meta.get("keywords") or [], "widget": widget})
         return out + [dict(p) for p in plugin.presets]
 
     @staticmethod

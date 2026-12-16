@@ -169,7 +169,6 @@
   "hub.n_min_left": "Залишилося {n} хв",
   "hub.n_s_left": "Залишилося {n} с",
   "hub.this_screen_can_only_view_answer": "Цей екран може лише переглядати. Дайте відповідь на ПК, на екрані з керуванням або в {app}.",
-  "hub.view_only_screen": "Лише перегляд",
   "hub.profiles": "Профілі",
   "hub.this_screen_shows": "Що показує цей екран. Кожен екран зберігає власний вибір.",
   "hub.all_pages": "Усі сторінки",
@@ -291,5 +290,9 @@
   "hub.write_some_html": "Напишіть свій HTML у налаштуваннях віджета.",
   "hub.machine_offline": "{name} не в мережі",
   "hub.machine_unshared": "{name} не ділиться своїми даними",
-  "hub.machine_server_readings": "{name} не в мережі. Ці дані надходять із сервера."
+  "hub.machine_server_readings": "{name} не в мережі. Ці дані надходять із сервера.",
+  "hub.page_empty": "Ця сторінка порожня",
+  "hub.page_empty_hint": "Додайте елементи в редакторі на вашому ПК.",
+  "hub.page_empty_hint_server": "Додайте елементи в редакторі сервера.",
+  "hub.screen_shows_only": "Лише показ"
 }

@@ -3,7 +3,7 @@
   --field: color-mix(in oklab, var(--accent) 6%, var(--well));
   --placeholder: color-mix(in oklab, var(--text-2) 80%, var(--tile));
   display: grid;
-  grid-template: "top top top" 56px "left stage right" minmax(0, 1fr) / min(var(--left-width, clamp(372px, 24vw, 480px)), (100vw - 280px) / 2) minmax(0, 1fr) min(var(--right-width, 388px), (100vw - 280px) / 2);
+  grid-template: "top top top" 56px "left pages right" auto "left stage right" minmax(0, 1fr) / min(var(--left-width, clamp(372px, 24vw, 480px)), (100vw - 280px) / 2) minmax(0, 1fr) min(var(--right-width, 388px), (100vw - 280px) / 2);
   height: 100vh;
   font-size: 14px;
 }
@@ -12,9 +12,15 @@
   grid-area: top;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
   padding: 0 14px 0 18px;
+  overflow: hidden;
   background: var(--shell);
+}
+
+.ed-top-gap {
+  flex: 1 1 0;
 }
 
 .brand {
@@ -85,11 +91,6 @@
 .pagetab.dragging:not(.on) {
   background: var(--raise);
   color: var(--text);
-}
-
-.pagetab.add {
-  margin: 0 auto 0 -8px;
-  padding: 0 10px;
 }
 
 button.save {
@@ -226,16 +227,6 @@ button.save:hover {
   .ed-top {
     gap: 8px;
     padding: 0 10px;
-  }
-
-  .ed-top .btn > span,
-  .brand > span,
-  .save {
-    display: none;
-  }
-
-  .ed-top .btn {
-    padding: 0 9px;
   }
 }
 
@@ -8437,6 +8428,302 @@ button.sm-key:active {
 .ed.on-server .ed-top { background: color-mix(in oklab, var(--accent) 10%, var(--shell)); }
 .chip.static.ed-host, .chip.static.ed-host:hover { flex: none; gap: 6px; margin-left: -6px; background: color-mix(in oklab, var(--accent) 32%, var(--field)); color: var(--text); font-weight: 500; }
 .boot-back { position: fixed; bottom: 40px; left: 50%; z-index: 1; translate: -50% 0; }
-@media (max-width: 1179px) { .ed-where button > span:not(.ed-where-dot), .ed-host > span { display: none; } }
+
 .flow-where { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; color: var(--text-2); }
 .flow-where .chip.off { color: var(--warn); }
+
+/* Library and Extensions window, round 2: tabs, Système group, autosave status, hidden turned-off sections (web/src/edit/Library.tsx, Extensions.tsx) */
+
+.modal:has(.ext-shell) {
+  width: min(1180px, calc(100vw - 96px));
+  max-height: min(900px, calc(100dvh - 56px));
+}
+
+.modal:has(.ext-shell) > .modal-body {
+  overflow: hidden;
+}
+
+@media (max-width: 760px) {
+  .modal:has(.ext-shell) {
+    width: calc(100vw - 24px);
+  }
+}
+
+.ext-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: min(790px, calc(100dvh - 140px));
+}
+
+.ext-shell > .ext {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.ext-shell > .ext-tabs {
+  align-self: flex-start;
+}
+
+.ext-shell > .ext-tabs button {
+  flex: none;
+  min-width: 112px;
+  padding: 0 14px;
+}
+
+.ext-pane {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: var(--line) transparent;
+  scrollbar-width: thin;
+}
+
+.ext-pane .ext-updates {
+  margin: 0;
+}
+
+.ext-group h4 {
+  margin: 16px 10px 4px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ext-saved {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 18px;
+  margin: 0;
+}
+
+.lib-add .lib-text > span:first-child {
+  display: -webkit-box;
+  overflow-wrap: break-word;
+  white-space: normal;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.lib-cat.off:not(.on) > span {
+  opacity: 0.6;
+}
+
+.lib-cat.lib-more {
+  margin-top: 9px;
+  position: relative;
+  font-size: 12px;
+}
+
+.lib-cat.lib-more::before {
+  position: absolute;
+  top: -6px;
+  right: 6px;
+  left: 6px;
+  height: 1px;
+  background: var(--line);
+  content: "";
+}
+
+.lib-items h3 .tag {
+  margin-left: auto;
+  font-weight: 400;
+}
+
+.lib-note {
+  margin: 0 8px 10px;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.lib-note .sd-badge {
+  margin-right: 6px;
+  font-size: 11px;
+}
+
+/* ---- Editor top bar: it folds until it fits (see fit() in Editor.tsx), and the page row under it ---- */
+
+.ed-top .save > span:not(.save-dot) { white-space: nowrap; }
+.ed-top[data-fit="wide"] .ed-more,
+.ed-top:not([data-fit="wide"]) .ed-tools { display: none; }
+.ed-tools { display: flex; flex: none; gap: 8px; }
+.ed-top[data-fit="tight"] :is(.brand > span, .ed-host > span, .ed-where button > span:not(.ed-where-dot), .ed-surface button > span, .ed-open > span, .save > span:not(.save-dot)) { display: none; }
+.ed-top[data-fit="tight"] :is(.ed-where, .ed-surface) button { padding: 0 10px; }
+.ed-top[data-fit="tight"] .brand { margin-right: 0; }
+
+.select-pop.ed-menu { top: calc(anchor(bottom) + 6px); left: anchor(left); width: max-content; min-width: 220px; }
+.select-pop.ed-menu.up { top: auto; bottom: calc(anchor(top) + 6px); }
+
+.ed-pages { grid-area: pages; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px 20px 0; }
+.ed-pages-profile { display: flex; flex: none; }
+.ed-pages-profile .select-btn { width: auto; max-width: 220px; font-weight: 500; }
+.ed-pages .pagetabs { flex: 1 1 auto; padding: 2px 0; }
+.ed-pages-profile + .pagetabs { padding-left: 10px; border-left: 1px solid var(--line); }
+.ed-pages .ed-new-page { flex: none; }
+.pagetab:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: -2px; }
+
+.ed-lit { gap: 8px; }
+
+/* Server tab and Linked server: first steps, topology, the step after linking, screen names. The authorization prompt stays clear of the selection panel. */
+.host-topology { display: flex; align-items: flex-start; gap: 12px; border: 1px solid color-mix(in oklab, var(--accent-hi) 35%, transparent); }
+.host-topology > span { display: flex; flex-direction: column; gap: 4px; }
+.host-topology > .icon { flex: none; margin-top: 2px; color: var(--accent-hi); }
+.host-show-muted { opacity: 0.6; }
+.host-start { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.host-start > li { display: flex; align-items: flex-start; gap: 12px; }
+.host-start > li > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+.host-start-mark { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 50%; font-size: 12px; font-variant-numeric: tabular-nums; }
+.host-start > li.done .host-start-mark { border-color: transparent; background: color-mix(in oklab, var(--accent) 35%, var(--raise)); }
+.host-start > li.done > div > b { color: var(--text-2); }
+.host-start-screen { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.host-start-screen img { flex: none; border-radius: 8px; }
+.host-start-screen > div { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 200px; }
+.host-after { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid color-mix(in oklab, var(--accent-hi) 35%, transparent); border-radius: 14px; }
+.host-device-rename input { flex: 1; min-width: 0; }
+.access-allow { display: inline-flex; gap: 4px; }
+.ed:not(.no-right) > .access-ask { right: calc(min(var(--right-width, 388px), (100vw - 280px) / 2) + 16px); }
+@media (max-width: 1179px) { .ed:not(.no-right) > .access-ask { right: auto; left: 16px; } }
+
+/* ---------- Logic review: variables, palette badges, webhooks, timed profiles ---------- */
+
+.select-two {
+  display: grid;
+  line-height: 1.25;
+}
+
+.select-sub {
+  overflow: hidden;
+  color: var(--text-2);
+  font: 11px ui-monospace, "Cascadia Mono", Consolas, monospace;
+  text-overflow: ellipsis;
+}
+
+.var-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.var-field > input,
+.var-field > textarea {
+  flex: 1;
+  min-width: 0;
+}
+
+.var-insert .select-btn {
+  font: 600 13px ui-monospace, "Cascadia Mono", Consolas, monospace;
+  white-space: nowrap;
+}
+
+.var-insert .select-btn > svg {
+  display: none;
+}
+
+.entries {
+  display: grid;
+  gap: 6px;
+}
+
+.entries-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.pal-badge,
+.pal-where {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--text-2);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.pal-where + .pal-count {
+  margin-left: 6px;
+}
+
+.pal-head .pal-where {
+  margin-left: 8px;
+}
+
+.kinds.one {
+  grid-template-columns: minmax(0, 320px);
+}
+
+.hooks-page {
+  display: grid;
+  gap: 16px;
+}
+
+.hooks-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.hooks-card h3,
+.hooks-card h4 {
+  margin: 0;
+}
+
+.hooks-key {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hooks-url {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hooks-url code {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  font: 12px ui-monospace, "Cascadia Mono", Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.hooks-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hooks-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.hooks-now {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.prof-hours .row {
+  gap: 12px;
+}

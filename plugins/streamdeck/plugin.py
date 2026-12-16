@@ -8,6 +8,7 @@ class StreamDeck(Plugin):
     name = "core.streamdeck"
     icon = "grid"
     description = "core.streamdeck_help"
+    setup_help = "core.streamdeck_setup_help"
 
     async def start(self):
         self.host.streamdeck.start()

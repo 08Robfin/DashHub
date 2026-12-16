@@ -8,24 +8,25 @@ import { addPreset, carried, currentPage, fits, keySized, newWidget, showPanel, 
 import { badgeOf, noteOf, shot } from "./StreamDeck";
 import { missingFields, WidgetSetup } from "./WidgetSetup";
 import { qualifyLabels } from "./catalog";
+import { fuzzy } from "./search";
 
 const units = (n: number) => (n / 2).toLocaleString(locale());
 
 type Base = Record<string, any> & { type: string; w: number; h: number };
 type Item = { key: string; label: string; icon: string; hint: string; base: Base; from: string; source: string;
-  owner?: string; aliases?: { key: string; label: string }[] };
-type Category = { id: string; name: string; icon: string; items: Item[]; mixed?: boolean };
+  owner?: string; keywords?: string[]; aliases?: { key: string; label: string; keywords?: string[] }[] };
+type Category = { id: string; name: string; icon: string; items: Item[]; mixed?: boolean; off?: boolean };
 
 function itemsOf(p: PluginInfo, from: string): Item[] {
   return [
     ...p.widgets.map((m) => ({
       key: m.type, label: m.label, icon: m.icon, hint: t("editor.widget_w_h", { w: units(m.w), h: units(m.h) }),
-      base: newWidget(m.type)!, from, source: p.name, owner: p.id,
+      base: newWidget(m.type)!, from, source: p.name, owner: p.id, keywords: m.keywords,
     })),
     ...p.presets.filter((x) => !x.hidden).map((x) => ({
       key: `${p.id}:${x.kind}:${x.label}`, label: x.label, icon: x.icon,
       hint: x.kind === "slider" ? t("editor.slider") : x.kind === "widget" ? t("editor.widget") : t("editor.button"),
-      base: x.widget as Base, from, source: p.name, owner: p.id,
+      base: x.widget as Base, from, source: p.name, owner: p.id, keywords: x.keywords,
     })),
   ];
 }
@@ -52,7 +53,7 @@ function deduplicate(categories: Category[]): Category[] {
       seen.set(signature, item);
       return true;
     }
-    (first.aliases ??= []).push({ key: item.key, label: item.label });
+    (first.aliases ??= []).push({ key: item.key, label: item.label, keywords: item.keywords });
     return false;
   }) })).filter((c) => c.items.length);
   const names = new Map(qualifyLabels(kept.flatMap((c) => c.items), (item) => item.source).map((item) => [item.key, item.label]));
@@ -85,7 +86,7 @@ function useCategories(): Category[] {
       const head = members.find((p) => p.id === id) ?? members[0];
       // The PC's own actions share the "windows" id on every OS, macOS included where that extension doesn't exist.
       const [name, icon] = id === "windows" ? [t("editor.computer"), "monitor"] : [head.name, head.icon];
-      return { id, name, icon, items: members.flatMap((p) => itemsOf(p, name)) };
+      return { id, name, icon, items: members.flatMap((p) => itemsOf(p, name)), off: members.every((p) => !p.enabled) };
     }).filter((c) => c.items.length);
     const all = [core, ...rest];
     for (const from of all) for (const item of from.items.filter((i) => HOME[i.base.type])) {
@@ -206,6 +207,7 @@ export function Library() {
   const categories = useCategories();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState("core");
+  const [everything, setEverything] = useState(false);
   const [favorites, setFavorites] = useStored("dashhub.library.favorites");
   const [recent, setRecent] = useStored("dashhub.library.recent");
   const [peek, setPeek] = useState<{ item: Item; top: number; left: number } | null>(null);
@@ -223,12 +225,16 @@ export function Library() {
     { id: "favorites", name: t("editor.favorites"), icon: "star", items: pick(favorites), mixed: true },
     { id: "recent", name: t("editor.recent"), icon: "clock", items: pick(recent), mixed: true },
   ].filter((c) => c.items.length);
-  const all = [...mine, ...categories];
+  const hidden = categories.filter((c) => c.off).length;
+  const all = [...mine, ...categories.filter((c) => everything || !c.off)];
   const current = all.find((c) => c.id === open) ?? categories[0];
+  const words = (i: Item) => [i.label, ...(i.aliases ?? []).map((a) => a.label), ...[i, ...(i.aliases ?? [])].flatMap((x) => x.keywords ?? []).map((k) => t(k))].join(" ");
   const found = q
-    ? categories.map((c) => ({ ...c, items: c.items.filter((i) =>
-      `${i.label} ${c.name} ${i.hint} ${i.source} ${i.aliases?.map((a) => a.label).join(" ") ?? ""}`.toLowerCase().includes(q)) }))
-      .filter((c) => c.items.length)
+    ? categories.map((c) => {
+      const scored = c.items.map((i) => ({ i, score: fuzzy(q, `${words(i)} ${c.name} ${i.hint} ${i.source}`) + fuzzy(q, i.label) }))
+        .filter((x) => x.score).sort((a, b) => b.score - a.score);
+      return { ...c, items: scored.map((x) => x.i), best: scored[0]?.score ?? 0 };
+    }).filter((c) => c.items.length).sort((a, b) => b.best - a.best)
     : [];
 
   const place = (i: Item, at?: Spot) => {
@@ -258,11 +264,31 @@ export function Library() {
     timer.current = window.setTimeout(() => setPeek(item && { item, top, left }), item ? (peek ? 0 : 220) : 120);
   };
 
-  const rows = (c: Category) => (
+  const simplified = t("streamdeck.simplified");
+  // On Stream Deck keys a badge shared by most of a section is said once in its head instead of on every row.
+  const sharedBadge = (c: Category) => {
+    if (!keys) return "";
+    const counts = new Map<string, number>();
+    for (const i of c.items) { const b = badgeOf(i.base.type); if (b) counts.set(b, (counts.get(b) ?? 0) + 1); }
+    const [badge, n] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
+    return n >= 2 && n * 2 >= c.items.length ? badge : "";
+  };
+  const head = (c: Category) => {
+    const badge = sharedBadge(c);
+    return (
+      <>
+        <h3>{c.name}<span class="count">{c.items.length}</span>{c.off && <span class="tag">{t("editor.off_2")}</span>}</h3>
+        {badge && <p class="lib-note"><span class="sd-badge">{badge}</span>{t(badge === simplified ? "editor.lib_sd_mostly_simplified" : "editor.lib_sd_mostly_static")}</p>}
+      </>
+    );
+  };
+
+  const rows = (c: Category, shared = sharedBadge(c)) => (
     <ul class="lib-rows">
       {c.items.map((i) => {
         const on = favoriteItems.has(i);
-        const badge = keys ? badgeOf(i.base.type) : "";
+        const own = keys ? badgeOf(i.base.type) : "";
+        const badge = own === shared ? "" : own;
         const label = t(on ? "editor.remove_name_from_favorites" : "editor.add_name_to_favorites", { name: i.label });
         return (
           <li key={i.key} class="lib-row">
@@ -302,24 +328,30 @@ export function Library() {
           {all.map((c, n) => {
             const on = !q && c.id === current.id;
             return (
-              <button type="button" key={c.id} class={`lib-cat${on ? " on" : ""}${mine.length && n === mine.length ? " split" : ""}`}
+              <button type="button" key={c.id} class={`lib-cat${on ? " on" : ""}${c.off ? " off" : ""}${mine.length && n === mine.length ? " split" : ""}`}
                 aria-current={on ? "true" : undefined} title={c.name} onClick={() => { setQuery(""); setOpen(c.id); }}>
                 <Icon name={c.icon} size={18} /><span>{c.name}</span>
               </button>
             );
           })}
+          {hidden > 0 && (
+            <button type="button" class="lib-cat lib-more" title={t(everything ? "editor.lib_show_on" : "editor.lib_show_all_n", { n: hidden })}
+              onClick={() => setEverything(!everything)}>
+              <Icon name={everything ? "eye-off" : "eye"} size={18} /><span>{t(everything ? "editor.lib_show_on" : "editor.lib_show_all_n", { n: hidden })}</span>
+            </button>
+          )}
         </nav>
         <div class="lib-items" onScroll={() => peekAt(null)}>
           {q ? (
             found.length ? found.map((c) => (
               <section key={c.id}>
-                <h3>{c.name}<span class="count">{c.items.length}</span></h3>
+                {head(c)}
                 {rows(c)}
               </section>
             )) : <p class="empty">{t("editor.nothing_matches_query", { query })}</p>
           ) : (
             <section key={current.id}>
-              <h3>{current.name}<span class="count">{current.items.length}</span></h3>
+              {head(current)}
               {rows(current)}
             </section>
           )}

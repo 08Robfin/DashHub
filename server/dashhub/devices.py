@@ -43,29 +43,33 @@ def for_ip(app, ip):
 
 def listed(app):
     """The screens paired to this DashHub, as the device lists show them."""
+    from .routes.device_names import known_names
+
     settings = app["settings"]
     out = []
+    companion = app.get("companion")
+    # A phone and a browser are one device only while the phone checks in from that address.
+    wifi = companion.wifi_devices() if companion else {}
+    names = known_names(app, [c["ip"] for c in (*(settings.get("casts") or []), *(settings.get("clients") or [])) if isinstance(c, dict) and c.get("ip")], wifi)
     for cast in settings.get("casts") or []:
         if isinstance(cast, dict) and cast.get("ip"):
             keeper = (app.get("casts") or {}).get(cast["ip"])
-            out.append({"id": f"c:{cast['ip']}", "kind": "cast", "name": cast.get("name") or cast["ip"],
+            out.append({"id": f"c:{cast['ip']}", "kind": "cast", "name": cast.get("name") or names.get(cast["ip"]) or cast["ip"], "ip": cast["ip"],
                         "can": "control" if cast.get("commands") is not False else "view",
                         "online": getattr(keeper, "phase", None) == "showing" if keeper else None})
-    companion = app.get("companion")
-    phones = {}
     if companion:
         for uid in list(companion.devices):
             try:
                 view = companion.view(uid, clients=settings.get("clients") or [])
             except (KeyError, TypeError):
                 continue
-            phones[view.get("address")] = uid
-            out.append({"id": f"a:{uid}", "kind": "android", "name": view.get("name") or "Android",
-                        "can": view["screen"].get("can", "view"), "online": bool(view.get("online"))})
+            client = companion.browser_client(uid, settings.get("clients") or [])
+            out.append({"id": f"a:{uid}", "kind": "android", "name": (client or {}).get("name") or view.get("name") or view.get("model") or "Android",
+                        "can": view["screen"].get("can", "view"), "online": bool(view.get("online")), "ip": view.get("address")})
     for client in settings.get("clients") or []:
-        if isinstance(client, dict) and client.get("ip") and client["ip"] not in phones:
-            out.append({"id": f"b:{client['ip']}", "kind": "browser", "name": client.get("name") or client["ip"],
-                        "can": client.get("can") or "view", "online": None})
+        if isinstance(client, dict) and client.get("ip") and client["ip"] not in wifi:
+            out.append({"id": f"b:{client['ip']}", "kind": "browser", "name": client.get("name") or names.get(client["ip"]) or client["ip"],
+                        "can": client.get("can") or "view", "online": None, "ip": client["ip"]})
     decks = app.get("streamdeck")
     info = getattr(decks, "info", None) if decks else None
     if isinstance(info, dict) and info.get("serial"):
@@ -82,6 +86,7 @@ def clean_list(devices):
             continue
         kind = d.get("kind") if d.get("kind") in KINDS else "browser"
         out.append({"id": d["id"], "kind": kind, "name": str(d.get("name") or d["id"])[:80],
+                    **({"ip": str(d["ip"])[:80]} if isinstance(d.get("ip"), str) and d["ip"] else {}),
                     "can": d.get("can") if d.get("can") in ("view", "control") else "view",
                     "online": d["online"] if isinstance(d.get("online"), bool) else None,
                     **({"pages": d["pages"]} if d.get("pages") in ("server", "pc") else {})})
@@ -158,6 +163,40 @@ class Partners:
         if cid in self.map.values():
             self.map = {k: v for k, v in self.map.items() if v != cid}
             write_json(self.path, self.map)
+
+
+def set_name(app, device, name):
+    """The name one screen of this DashHub goes by. Returns False for a device that is not here."""
+    from .companion import clean_text
+    from .paths import save_settings
+
+    if name is not None and not isinstance(name, str):
+        raise ValueError("name")
+    name = clean_text(name or "")
+    settings = app["settings"]
+    kind, _, key = str(device or "").partition(":")
+    companion = app.get("companion")
+    ip = None
+    if kind == "a" and companion and key in companion.devices:
+        companion.devices[key]["name"] = name or companion.devices[key].get("model") or "Android"
+        companion.save()
+        # The browser entry of the same phone, while it checks in from that address, goes by the same name.
+        ip = (companion.browser_client(key, settings.get("clients") or []) or {}).get("ip")
+        kind = "b" if ip else kind
+    elif kind in ("c", "b"):
+        ip = key
+    else:
+        return False
+    if kind in ("c", "b"):
+        field = "casts" if kind == "c" else "clients"
+        if not any(c.get("ip") == ip for c in settings.get(field) or []):
+            return False
+        rows = [{**c, "name": name} if c.get("ip") == ip else c for c in settings[field]]
+        settings[field] = save_settings({field: rows})[field]
+    host = app.get("host")
+    if host:
+        host.publish("manifest", {})
+    return True
 
 
 def set_can(app, device, can):

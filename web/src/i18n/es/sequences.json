@@ -15,5 +15,6 @@
   "sequences.saved_reuse_it": "Guardada. Otros botones pueden ejecutarla con la acción Ejecutar una secuencia.",
   "sequences.save": "Guardar",
   "sequences.imported_review_hint": "Importada y desactivada. Lee sus ajustes y luego actívala.",
-  "sequences.imported_check_it": "Importada, revísala"
+  "sequences.imported_check_it": "Importada, revísala",
+  "sequences.place_as_button": "Colocar como botón"
 }

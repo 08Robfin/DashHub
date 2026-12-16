@@ -6,11 +6,13 @@ import { api, plugins, say, state, type PluginInfo } from "../core/store";
 import { AgentHooks } from "./AgentHooks";
 import { ActivityHistory } from "./ActivityHistory";
 import { computerBrightness, editorPlugins } from "./catalog";
-import type { ExtensionUpdate } from "./ExtensionUpdates";
+import { UpdatesPane, type ExtensionUpdate } from "./ExtensionUpdates";
 import { Fields } from "./Fields";
 import { fuzzy } from "./search";
 import { Market } from "./Market";
 import { SoundManager } from "./SoundManager";
+import { dialog } from "./model";
+import { openStreamDeck } from "./StreamDeck";
 import { Modal, Switch } from "./ui";
 import { ExtensionVision } from "./Vision";
 
@@ -62,9 +64,44 @@ function UpdateCheck({ p }: { p: PluginInfo }) {
 const linked = (text: string) => text.split(/(https?:\/\/[^\s"<>]+[^\s"<>.,;:!?)])/).map((part, i) =>
   i % 2 ? <a key={i} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : part);
 
-function Detail({ p }: { p: PluginInfo }) {
+// Settings save themselves a moment after the last change, like the rest of the editor.
+function useAutosave(p: PluginInfo) {
   const [draft, setDraft] = useState<Record<string, any>>(p.config ?? {});
-  const [dirty, setDirty] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+  const timer = useRef(0);
+  const latest = useRef(draft);
+  const flush = () => {
+    if (!timer.current) return;
+    clearTimeout(timer.current);
+    api("PUT", `/api/admin/plugin/${p.id}`, { config: latest.current })
+      .then(() => { setSaved(true); setError(""); })
+      .catch((e: Error) => { setSaved(false); setError(e.message); })
+      .finally(() => { if (timer.current === -1) timer.current = 0; });
+  };
+  const config = JSON.stringify(p.config ?? {});
+  useEffect(() => {
+    if (timer.current) return;
+    // The server never sends secrets back, so a secret being typed stays in the draft.
+    const next = JSON.parse(config);
+    for (const f of p.settings ?? []) if (f.kind === "secret" && latest.current[f.key]) next[f.key] = latest.current[f.key];
+    latest.current = next;
+    setDraft(next);
+  }, [config]);
+  useEffect(() => flush, []);
+  const change = (patch: Record<string, any>) => {
+    const next = { ...latest.current, ...patch };
+    latest.current = next;
+    setDraft(next);
+    setSaved(false);
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => { timer.current = -1; flush(); }, 600);
+  };
+  return { draft, change, saved, error };
+}
+
+function Detail({ p }: { p: PluginInfo }) {
+  const { draft, change, saved, error } = useAutosave(p);
   const brightness = p.id === "windows" ? computerBrightness.value : undefined;
   const { widgets, presets, actions, controls } = p.adds;
   const provides = [
@@ -100,7 +137,12 @@ function Detail({ p }: { p: PluginInfo }) {
       <section class={p.enabled ? undefined : "ext-off"}>
         <h4>{t("editor.what_it_adds")}</h4>
         {provides.length ? <span class="chips">{provides.map((x) => <span key={x} class="chip static">{x}</span>)}</span>
-          : <p class="hint">{t("editor.nothing_to_add_to_a_page")}</p>}
+          : p.id === "streamdeck" ? (
+            <>
+              <p class="hint">{t("editor.ext_adds_streamdeck")}</p>
+              {p.enabled && <div class="row"><button type="button" class="btn" onClick={() => { openStreamDeck(); dialog.value = null; }}><Icon name="grid" size={16} />{t("editor.ext_open_streamdeck")}</button></div>}
+            </>
+          ) : <p class="hint">{t("editor.nothing_to_add_to_a_page")}</p>}
         {p.id === "activity" && p.enabled && <p class="act-start"><Icon name="grid" size={16} />{t("activity.how_to_start")}</p>}
       </section>
       {brightness && (
@@ -113,16 +155,13 @@ function Detail({ p }: { p: PluginInfo }) {
       <section>
         <h4>{t("editor.settings")}</h4>
         {p.setup_help && <p class="hint">{p.setup_help}</p>}
-        {!(p.settings?.length) ? <p class="hint">{t("editor.this_extension_has_no_settings")}</p>
+        {!(p.settings?.length) ? !p.setup_help && <p class="hint">{t("editor.this_extension_has_no_settings")}</p>
           : (
             <>
-              <Fields fields={p.settings!} values={draft} onChange={(patch) => { setDraft({ ...draft, ...patch }); setDirty(true); }} />
+              <Fields fields={p.settings!} values={draft} onChange={change} />
               {p.secrets_set?.length ? <span class="hint">{t("editor.a_secret_is_already_saved_its")}</span> : null}
-              <div class="row end">
-                <button type="button" class="btn primary" disabled={!dirty} onClick={async () => { await put(p.id, { config: draft }); setDirty(false); say(t("editor.settings_saved")); }}>
-                  {t("editor.save")}
-                </button>
-              </div>
+              {error ? <p class="hint warn" role="alert">{error}</p>
+                : <p class="hint ext-saved" role="status">{saved && <><Icon name="check" size={14} />{t("editor.saved")}</>}</p>}
             </>
           )}
       </section>
@@ -184,13 +223,13 @@ function Uninstall({ p }: { p: PluginInfo }) {
   );
 }
 
-const MARKET = "@market";
 const LAST_EXTENSION = "dashhub.editor.lastExtension";
+type Tab = "installed" | "store" | "updates";
 
 export function Extensions({ onClose, install }: { onClose: () => void; install?: string }) {
   const catalog = editorPlugins.value;
+  const [tab, setTab] = useState<Tab>(install ? "store" : "installed");
   const [current, setCurrent] = useState(() => {
-    if (install) return MARKET;
     let saved: string | null = null;
     try { saved = localStorage.getItem(LAST_EXTENSION); } catch { /* Storage may be unavailable. */ }
     return (saved && (!catalog.length || catalog.some((p) => p.id === saved)) ? saved : undefined)
@@ -198,16 +237,19 @@ export function Extensions({ onClose, install }: { onClose: () => void; install?
   });
   const selectExtension = (id: string) => {
     setCurrent(id);
-    if (id !== MARKET) {
-      try { localStorage.setItem(LAST_EXTENSION, id); } catch { /* Storage may be unavailable. */ }
-    }
+    try { localStorage.setItem(LAST_EXTENSION, id); } catch { /* Storage may be unavailable. */ }
   };
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
-  const selected = current === MARKET ? null : catalog.find((p) => p.id === current) ?? catalog[0];
+  const selected = catalog.find((p) => p.id === current) ?? catalog[0];
+  const updates = ((state.value.extension_updates ?? []) as ExtensionUpdate[]).length;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); search.current?.focus(); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setTab("installed");
+        setTimeout(() => search.current?.focus());
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -220,41 +262,53 @@ export function Extensions({ onClose, install }: { onClose: () => void; install?
         (p.id === "windows" ? fuzzy(query, brightnessName) : 0),
     })).filter((r) => r.score > 0).sort((a, b) => b.score - a.score).map((r) => r.p)
     : catalog;
+  const row = (p: PluginInfo) => (
+    <li key={p.id}>
+      <button type="button" aria-current={p.id === selected?.id ? "true" : undefined} class={`ext-row${p.id === selected?.id ? " on" : ""}${p.enabled ? "" : " off"}`}
+        onClick={() => selectExtension(p.id)}>
+        <Icon name={p.icon} size={18} />
+        <span class="ext-name">{p.name}</span>
+        {!p.enabled && <span class="tag">{t(p.load_error ? "editor.ext_error" : "editor.off_2")}</span>}
+      </button>
+    </li>
+  );
+  const system = shown.filter((p) => p.builtin);
+  const tabs: [Tab, string, number][] = [["installed", "editor.ext_tab_installed", 0], ["store", "editor.ext_tab_store", 0], ["updates", "editor.ext_tab_updates", updates]];
   return (
     <Modal title={t("editor.extensions")} wide onClose={onClose}>
-      <div class="ext">
-        <div class="settings-side ext-side">
-          <label class="settings-search">
-            <Icon name="search" size={16} />
-            <input ref={search} type="search" value={query} placeholder={t("editor.search_extensions")} aria-label={t("editor.search_extensions")}
-              onInput={(e) => setQuery(e.currentTarget.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && shown[0]) { selectExtension(shown[0].id); setQuery(""); }
-                else if (e.key === "Escape" && query) { e.preventDefault(); e.stopPropagation(); setQuery(""); }
-              }} />
-            {!query && <kbd>Ctrl K</kbd>}
-          </label>
-          <ul class="ext-list" role="tablist" aria-label={t("editor.extensions")}>
-            {shown.map((p) => (
-              <li key={p.id}>
-                <button type="button" role="tab" aria-selected={p.id === selected?.id} class={`ext-row${p.id === selected?.id ? " on" : ""}${p.enabled ? "" : " off"}`}
-                  onClick={() => selectExtension(p.id)}>
-                  <Icon name={p.icon} size={18} />
-                  <span class="ext-name">{p.name}</span>
-                  {!p.enabled && <span class="tag">{t(p.load_error ? "editor.ext_error" : "editor.off_2")}</span>}
-                </button>
-              </li>
-            ))}
-            {searching && !shown.length && <li class="hint ext-none" role="status">{t("editor.no_extension_matches")}</li>}
-            <li>
-              <button type="button" role="tab" aria-selected={current === MARKET} class={`ext-row${current === MARKET ? " on" : ""}`} onClick={() => setCurrent(MARKET)}>
-                <Icon name="download" size={18} />
-                <span class="ext-name">{t("editor.market_get")}</span>
-              </button>
-            </li>
-          </ul>
+      <div class="ext-shell">
+        <div class="segmented ext-tabs" role="tablist" aria-label={t("editor.extensions")}>
+          {tabs.map(([id, label, n]) => (
+            <button type="button" key={id} role="tab" id={`ext-tab-${id}`} aria-selected={tab === id} aria-controls="ext-panel" class={tab === id ? "on" : ""} onClick={() => setTab(id)}>
+              {t(label)}{n > 0 && <span class="badge">{n}</span>}
+            </button>
+          ))}
         </div>
-        {current === MARKET ? <Market initial={install} /> : selected && <Detail key={`${selected.id}-${JSON.stringify(selected.config)}`} p={selected} />}
+        <div id="ext-panel" role="tabpanel" aria-labelledby={`ext-tab-${tab}`} class={tab === "installed" ? "ext" : "ext-pane"}>
+          {tab === "installed" ? (
+            <>
+              <div class="settings-side ext-side">
+                <label class="settings-search">
+                  <Icon name="search" size={16} />
+                  <input ref={search} type="search" value={query} placeholder={t("editor.search_extensions")} aria-label={t("editor.search_extensions")}
+                    onInput={(e) => setQuery(e.currentTarget.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && shown[0]) { selectExtension(shown[0].id); setQuery(""); }
+                      else if (e.key === "Escape" && query) { e.preventDefault(); e.stopPropagation(); setQuery(""); }
+                    }} />
+                  {!query && <kbd>Ctrl K</kbd>}
+                </label>
+                <ul class="ext-list" aria-label={t("editor.extensions")}>
+                  {shown.filter((p) => !p.builtin).map(row)}
+                  {system.length > 0 && <li class="ext-group"><h4>{t("editor.ext_group_system")}</h4></li>}
+                  {system.map(row)}
+                  {searching && !shown.length && <li class="hint ext-none" role="status">{t("editor.no_extension_matches")}</li>}
+                </ul>
+              </div>
+              {selected && <Detail key={selected.id} p={selected} />}
+            </>
+          ) : tab === "store" ? <Market initial={install} /> : <UpdatesPane />}
+        </div>
       </div>
     </Modal>
   );
@@ -272,18 +326,12 @@ export function ManageSounds() {
 
 export function QuickSettings({ p, only }: { p: PluginInfo; only?: string[] }) {
   const fields = (p.settings ?? []).filter((f) => (only ? only.includes(f.key) : f.quick));
-  const [draft, setDraft] = useState<Record<string, any>>(p.config ?? {});
-  const timer = useRef(0);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const saved = JSON.stringify(p.config ?? {});
-  useEffect(() => setDraft(JSON.parse(saved)), [saved]);
+  const { draft, change, error } = useAutosave(p);
   if (!fields.length) return null;
   return (
-    <Fields fields={fields} values={draft} onChange={(patch) => {
-      const next = { ...draft, ...patch };
-      setDraft(next);
-      clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => put(p.id, { config: next }), 400);
-    }} />
+    <>
+      <Fields fields={fields} values={draft} onChange={change} />
+      {error && <p class="hint warn" role="alert">{error}</p>}
+    </>
   );
 }

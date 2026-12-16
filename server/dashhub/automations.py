@@ -1,5 +1,6 @@
 import asyncio
 import datetime
+import os
 import time
 import traceback
 from collections import deque
@@ -21,6 +22,15 @@ def _at(text):
     return (int(hour), int(minute)) if hour.strip().isdigit() and minute.strip().isdigit() else None
 
 
+def clock_state(now):
+    """This machine's local time as the screens read it, so a profile set for some hours follows the machine and not the screen."""
+    offset = now.astimezone().utcoffset() or datetime.timedelta()
+    minutes = int(offset.total_seconds() // 60)
+    sign = "+" if minutes >= 0 else "-"
+    return {"minute": now.hour * 60 + now.minute, "weekday": now.isoweekday(), "time": f"{now.hour:02d}:{now.minute:02d}",
+            "zone": os.environ.get("TZ") or now.astimezone().tzname() or "", "utc": f"UTC{sign}{abs(minutes) // 60:02d}:{abs(minutes) % 60:02d}"}
+
+
 def _number(value, default=0.0):
     try:
         return max(float(value), 0.0)
@@ -32,6 +42,7 @@ class Automations:
     def __init__(self, host):
         self.host = host
         self.task = None
+        self.clock_task = None
         self.vision_task = None
         self.running = {}
         self.history = deque(maxlen=HISTORY)
@@ -48,11 +59,12 @@ class Automations:
 
     def start(self):
         self.task = asyncio.create_task(self._loop())
+        self.clock_task = asyncio.create_task(self._clock())
         self.vision_task = asyncio.create_task(VisionAutomationLoop(self.host, self).run())
 
     async def stop(self):
         self.hotkeys.stop()
-        for task in [self.task, self.vision_task, *self.running.values()]:
+        for task in [self.task, self.clock_task, self.vision_task, *self.running.values()]:
             if task:
                 task.cancel()
         if self.vision_task:
@@ -187,6 +199,12 @@ class Automations:
                 except Exception as e:
                     print(f"Automation \"{auto.get('name')}\" is unreadable: {e!r}", flush=True)
             await self._rest(now)
+
+    async def _clock(self):
+        while True:
+            now = datetime.datetime.now()
+            self.host.set_state("clock", clock_state(now))
+            await asyncio.sleep(60.05 - now.second - now.microsecond / 1e6)
 
     async def _rest(self, now):
         autos = [a for a in self.host.deck.get("automations", []) if a.get("enabled", True)]

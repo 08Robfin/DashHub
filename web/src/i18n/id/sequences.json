@@ -15,5 +15,6 @@
   "sequences.saved_reuse_it": "Disimpan. Tombol lain dapat menjalankannya dengan aksi Jalankan urutan.",
   "sequences.save": "Simpan",
   "sequences.imported_review_hint": "Diimpor dan dinonaktifkan. Baca pengaturannya, lalu aktifkan.",
-  "sequences.imported_check_it": "Diimpor, perlu diperiksa"
+  "sequences.imported_check_it": "Diimpor, perlu diperiksa",
+  "sequences.place_as_button": "Tempatkan sebagai tombol"
 }

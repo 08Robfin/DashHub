@@ -16,6 +16,7 @@ and draws the Webhook value widget.
 import re
 import secrets
 import time
+from collections import deque
 
 from dashhub import keyart
 from dashhub.api import Plugin, action, field
@@ -27,6 +28,7 @@ MAX_TEXT = 500
 MAX_ITEMS = 50
 MAX_BATCH = 50
 SERIES = 48
+CALLS = 10
 LEVELS = {"ok", "warn", "error", "info"}
 AUTO_LEVEL = {
     "ok": "ok", "passed": "ok", "pass": "ok", "success": "ok", "succeeded": "ok", "up": "ok", "online": "ok", "done": "ok", "on": "ok",
@@ -134,6 +136,7 @@ class Push(Plugin):
 
     async def start(self):
         self.values = {}
+        self.calls = deque(maxlen=CALLS)
         stored = await self.storage.get("values", {}) or {}
         now = time.time()
         for key, entry in stored.items():
@@ -194,6 +197,13 @@ class Push(Plugin):
             if seq.get("id") in allowed and sequence in (seq.get("id"), seq.get("name")):
                 return seq["id"]
         return None
+
+    def note_call(self, method, path, sender, status, error=""):
+        """The last calls received, for the owner's editor only. No header and no query string is kept, so no key either."""
+        if not hasattr(self, "calls"):
+            self.calls = deque(maxlen=CALLS)
+        self.calls.append({"at": time.time(), "method": method, "path": str(path)[:200], "from": str(sender or "")[:64],
+                           "status": int(status), "error": str(error or "").strip()[:200]})
 
     def accepts_lan(self):
         return bool(self.config.get("lan")) and bool(self.webhook_key())

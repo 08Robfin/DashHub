@@ -1,8 +1,12 @@
+import { useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
+import { CAN_LABEL } from "./ScreenDialog";
 
 /** One screen of the setup: a Cast display, an Android phone, a browser or a Stream Deck. */
-export type Device = { id: string; kind: "cast" | "android" | "browser" | "streamdeck"; name: string; can: "view" | "control"; online: boolean | null; pages?: "server" | "pc" };
+export type Device = {
+  id: string; kind: "cast" | "android" | "browser" | "streamdeck"; name: string; ip?: string; can: "view" | "control"; online: boolean | null; pages?: "server" | "pc";
+};
 export type Grants = Record<string, boolean>;
 export type OverviewPC = { id: string; name: string; os?: string; online: boolean; pages?: string; devices: Device[]; grants: Grants };
 export type Overview = {
@@ -34,31 +38,52 @@ type Props = {
   onOwnScreens?: () => void;
   /** On the server: the PC a screen of the server stands beside, the one its pages on Auto act on. */
   onPartner?: (key: string, pc: string) => void;
+  mayRename?: (key: string, owner: string | null) => boolean;
+  onRename?: (key: string, name: string) => void;
 };
 
-function DeviceRow({ device, owner, overview, mayRule, mayCan, onRule, onCan, onOwnScreens, onPartner }: Props & { device: Device; owner: string | null }) {
+function Rename({ device, onRename }: { device: Device; onRename: (name: string) => void }) {
+  const [name, setName] = useState<string | null>(null);
+  if (name === null) {
+    return <button type="button" class="btn ghost host-device-here" onClick={() => setName(device.name === device.ip ? "" : device.name)}>{t("hosting.rename")}</button>;
+  }
+  return (
+    <form class="row host-device-rename" onSubmit={(e) => { e.preventDefault(); onRename(name.trim()); setName(null); }}>
+      <input value={name} maxLength={80} placeholder={device.ip ?? device.name} aria-label={t("hosting.device_name", { name: device.name })}
+        onInput={(e) => setName(e.currentTarget.value)} autoFocus />
+      <button type="submit" class="btn primary">{t("hosting.save")}</button>
+      <button type="button" class="btn ghost" onClick={() => setName(null)}>{t("hosting.cancel")}</button>
+    </form>
+  );
+}
+
+function DeviceRow({ device, owner, overview, mayRule, mayCan, onRule, onCan, onOwnScreens, onPartner, mayRename, onRename }: Props & { device: Device; owner: string | null }) {
   const key = owner ? `${owner}/${device.id}` : device.id;
   const denied = overview.denied[key] ?? [];
   const pcs = overview.pcs;
   const ruled = mayRule(key);
   const own = owner !== null && owner === overview.me;
+  const ownerName = owner ? pcs.find((pc) => pc.id === owner)?.name ?? "PC" : overview.server.name;
   const state = device.online === true ? t("hosting.device_on") : device.online === false ? t("hosting.device_off") : null;
-  const canLabel = device.can === "control" ? t("hosting.can_control") : t("hosting.can_view");
+  const canLabel = t(CAN_LABEL[device.can]);
   return (
     <li class="host-device">
       <Icon name={KIND_ICON[device.kind] ?? "globe"} size={20} />
       <div class="host-device-text">
         <b>{device.name}</b>
         <span class="hint">
-          {t(KIND_LABEL[device.kind] ?? "hosting.kind_browser")}{state && ` · ${state}`}{mayCan(key, owner) ? "" : ` · ${canLabel}`}
+          {t(KIND_LABEL[device.kind] ?? "hosting.kind_browser")}{device.ip && device.ip !== device.name && ` · ${device.ip}`}{state && ` · ${state}`}
+          {mayCan(key, owner) ? "" : ` · ${canLabel}`}
           {owner && device.pages && ` · ${t(device.pages === "server" ? "hosting.shows_server" : "hosting.shows_its_pc")}`}
+          {` · ${owner ? t("hosting.off_with", { pc: ownerName }) : t("hosting.stays_on")}`}
         </span>
+        {onRename && mayRename?.(key, owner) && <Rename device={device} onRename={(name) => onRename(key, name)} />}
         {mayCan(key, owner) && (
           <div class="chips host-device-can" role="radiogroup" aria-label={t("hosting.device_can", { name: device.name })}>
             {(["view", "control"] as const).map((c) => (
               <button key={c} type="button" role="radio" aria-checked={device.can === c} class={`chip${device.can === c ? " on" : ""}`}
                 onClick={() => device.can !== c && onCan(key, c)}>
-                {t(c === "control" ? "hosting.can_control" : "hosting.can_view")}
+                {t(CAN_LABEL[c])}
               </button>
             ))}
           </div>
@@ -83,7 +108,7 @@ function DeviceRow({ device, owner, overview, mayRule, mayCan, onRule, onCan, on
         )}
         {pcs.length > 0 && device.can === "control" && (
           <div class="host-device-pcs">
-            <span class="hint">{t("hosting.device_controls")}</span>
+            <span class="hint">{ruled ? t("hosting.device_controls") : t("hosting.device_controls_ruled", { by: ownerName })}</span>
             <div class="chips" role="group" aria-label={t("hosting.device_controls_label", { name: device.name })}>
               {pcs.map((pc) => {
                 const allowed = !denied.includes(pc.id);

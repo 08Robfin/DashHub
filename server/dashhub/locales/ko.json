@@ -204,7 +204,6 @@
   "core.unknown_access_level": "알 수 없는 접근 수준이에요.",
   "core.refused_title": "이 기기는 아직 접근 권한이 없어요",
   "core.refused_how": "PC에서 DashHub 편집기를 열고 설정 > 기기에서 이 주소를 허용하세요:",
-  "core.refused_how_server": "이 서버의 편집기를 열고 [설정] > [기기]에서 이 주소를 허용하세요:",
   "core.refused_retry": "이 페이지는 몇 초마다 다시 확인해요.",
   "core.profile": "프로필",
   "core.sequence": "시퀀스",
@@ -496,6 +495,7 @@
   "core.tpl_spotify_library_hint": "Spotify 검색, 최근 재생한 곡, 가장 많이 들은 곡.",
   "core.streamdeck": "Stream Deck",
   "core.streamdeck_help": "USB로 Elgato Stream Deck의 키, 다이얼, 터치 스트립에 버튼과 위젯을 표시해요. 꺼져 있는 동안 DashHub는 Stream Deck을 전혀 찾지 않아요.",
+  "core.streamdeck_setup_help": "키는 편집기에서 설정해요. 위쪽 화면 옆의 Stream Deck을 선택하세요.",
   "core.linked_pc_description": "이 서버에 연결된 PC예요. 작업은 PC가 허용한 권한 안에서 PC 자체에서 실행돼요.",
   "core.pc_is_offline": "{name}은(는) 오프라인이에요.",
   "core.pc_lacks_action": "{name}은(는) 이 동작을 제공하지 않습니다.",
@@ -561,5 +561,10 @@
   "core.manage_not_allowed": "DashHub 서버가 이 PC의 이 변경을 허용하지 않아요.",
   "core.edit_not_allowed": "DashHub 서버가 이 PC의 페이지 편집을 허용하지 않습니다.",
   "core.this_pc_only": "이 PC 자체의 페이지에서만 작동해요. 이 PC에서 편집기를 열어 주세요.",
-  "core.device_setting_belongs_to_pc": "이 기기는 연결된 PC에 속해 있고, 할 수 있는 일은 그 PC가 정해요."
+  "core.device_setting_belongs_to_pc": "이 기기는 연결된 PC에 속해 있고, 할 수 있는 일은 그 PC가 정해요.",
+  "core.refused_editor_server": "이 서버의 편집기를 여세요:",
+  "core.refused_allow": "그런 다음 설정 > 기기에서 이 주소를 허용하세요:",
+  "core.refused_local_server": "이 페이지는 서버 자체에서, 아마도 프록시를 통해 열렸어요. 화면 주소는 내 네트워크에 있는 기기에서 직접 여세요.",
+  "core.refused_shared": "이 서버는 모든 기기를 Docker 네트워크 주소인 {ip}로 인식해요. 이 주소를 허용하면 모두 허용하게 되니, 이 화면은 연결된 PC와 페어링하세요.",
+  "core.link_nothing_to_send": "이 PC의 페이지에는 아직 아무것도 없어요."
 }

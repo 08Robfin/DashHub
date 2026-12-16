@@ -204,7 +204,6 @@
   "core.unknown_access_level": "不明なアクセスレベルです。",
   "core.refused_title": "このデバイスにはまだアクセス権がありません",
   "core.refused_how": "PC で DashHub エディターを開き、[設定] > [デバイス] で次のアドレスを許可してください:",
-  "core.refused_how_server": "このサーバーのエディターを開き、[設定] > [デバイス] で次のアドレスを許可してください:",
   "core.refused_retry": "このページは数秒ごとに再確認します。",
   "core.profile": "プロファイル",
   "core.sequence": "シーケンス",
@@ -496,6 +495,7 @@
   "core.tpl_spotify_library_hint": "Spotify の検索、最近再生した曲、よく聴く曲。",
   "core.streamdeck": "Stream Deck",
   "core.streamdeck_help": "USB 経由で、Elgato Stream Deck のキー、ダイヤル、タッチストリップにボタンやウィジェットを表示します。オフの間、DashHub は Stream Deck を一切探しません。",
+  "core.streamdeck_setup_help": "キーはエディターで設定します。上部の「画面」の隣にある Stream Deck を選んでください。",
   "core.linked_pc_description": "このサーバーにリンクされた PC です。アクションは、その PC が許可する権限の範囲内で PC 上で実行されます。",
   "core.pc_is_offline": "{name} はオフラインです。",
   "core.pc_lacks_action": "{name} はこのアクションを提供していません。",
@@ -561,5 +561,10 @@
   "core.manage_not_allowed": "DashHub サーバーは、この PC によるこの変更を許可していません。",
   "core.edit_not_allowed": "DashHub サーバーはこの PC にページの編集を許可していません。",
   "core.this_pc_only": "これはこの PC 自身のページでのみ使えます。「この PC」でエディターを開いてください。",
-  "core.device_setting_belongs_to_pc": "このデバイスはリンクされた PC に属しており、できることはその PC が決めます。"
+  "core.device_setting_belongs_to_pc": "このデバイスはリンクされた PC に属しており、できることはその PC が決めます。",
+  "core.refused_editor_server": "このサーバーのエディターを開いてください:",
+  "core.refused_allow": "次に、設定 > デバイスでこのアドレスを許可してください:",
+  "core.refused_local_server": "このページはサーバー自体から、おそらくプロキシ経由で開かれています。画面のアドレスは、ネットワーク内のデバイス自体で開いてください。",
+  "core.refused_shared": "このサーバーはすべてのデバイスを Docker ネットワークのアドレスである {ip} として認識します。これを許可するとすべて許可することになるため、この画面はリンクされた PC とペアリングしてください。",
+  "core.link_nothing_to_send": "この PC のページにはまだ何もありません。"
 }

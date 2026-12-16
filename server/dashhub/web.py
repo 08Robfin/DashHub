@@ -32,7 +32,12 @@ BIND = os.environ.get("DASHHUB_BIND", "0.0.0.0")
 
 
 @routes.get("/")
-async def hub_page(_):
+async def hub_page(req):
+    # The owner opening the screen page on this PC before setup lands in the assistant. Screens, frames (the assistant's own
+    # preview) and other devices always get the page, and any query keeps it too.
+    if (req.remote in LOCAL and not req.query and req.headers.get("Sec-Fetch-Dest") == "document"
+            and not req.app["settings"].get("_server") and not raw_settings()["onboarded"]):
+        raise web.HTTPFound("/setup", headers=NO_CACHE)
     return web.FileResponse(WEB / "index.html", headers=NO_CACHE)
 
 

@@ -204,7 +204,6 @@
   "core.unknown_access_level": "Bilinmeyen erişim düzeyi.",
   "core.refused_title": "Bu cihazın henüz erişimi yok",
   "core.refused_how": "PC'de DashHub düzenleyicisini aç, ardından Ayarlar > Cihazlar'a git ve bu adrese izin ver:",
-  "core.refused_how_server": "Bu sunucunun düzenleyicisini açın, ardından Ayarlar > Cihazlar bölümünde bu adrese izin verin:",
   "core.refused_retry": "Bu sayfa birkaç saniyede bir yeniden dener.",
   "core.profile": "Profil",
   "core.sequence": "Dizi",
@@ -496,6 +495,7 @@
   "core.tpl_spotify_library_hint": "Spotify'da arama, son dinlediklerin ve en çok dinlediğin şarkılar.",
   "core.streamdeck": "Stream Deck",
   "core.streamdeck_help": "DashHub tuşlarını ve widget'larını USB üzerinden bir Elgato Stream Deck'in tuşlarına, döner düğmelerine ve dokunmatik şeridine yerleştirir. Kapalıyken DashHub hiç Stream Deck aramaz.",
+  "core.streamdeck_setup_help": "Tuşlarını düzenleyicide kurarsın: üstte Ekranlar'ın yanındaki Stream Deck'i seç.",
   "core.linked_pc_description": "Bu sunucuya bağlı bir PC. Eylemleri, verdiği izinler dahilinde doğrudan PC'nin kendisinde çalışır.",
   "core.pc_is_offline": "{name} çevrimdışı.",
   "core.pc_lacks_action": "{name} bu eylemi sunmuyor.",
@@ -561,5 +561,10 @@
   "core.manage_not_allowed": "DashHub sunucusu bu PC'nin bu değişikliği yapmasına izin vermiyor.",
   "core.edit_not_allowed": "DashHub sunucusu bu bilgisayarın sayfalarını düzenlemesine izin vermiyor.",
   "core.this_pc_only": "Bu yalnızca bu bilgisayarın kendi sayfalarında çalışır. Düzenleyiciyi Bu bilgisayar üzerinde aç.",
-  "core.device_setting_belongs_to_pc": "Bu cihaz bağlı bir PC'ye ait ve neler yapabileceğine o PC karar verir."
+  "core.device_setting_belongs_to_pc": "Bu cihaz bağlı bir PC'ye ait ve neler yapabileceğine o PC karar verir.",
+  "core.refused_editor_server": "Bu sunucunun düzenleyicisini aç:",
+  "core.refused_allow": "Sonra Ayarlar > Cihazlar bölümünde şu adrese izin ver:",
+  "core.refused_local_server": "Bu sayfa sunucunun kendisinden, muhtemelen bir proxy üzerinden açılmış. Ekranların adresini cihazın kendisinde, ağından aç.",
+  "core.refused_shared": "Bu sunucu her cihazı {ip} adresinde görüyor, yani Docker ağının adresinde. Ona izin vermek hepsine izin vermek olur, bu yüzden bu ekranı bağlı bir PC ile eşleştir.",
+  "core.link_nothing_to_send": "Bu PC'nin sayfalarında henüz bir şey yok."
 }

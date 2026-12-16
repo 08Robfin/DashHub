@@ -23,7 +23,7 @@
   "settings.restore": "Restaurer",
   "settings.autostart_hint": "Tes pages sont là dès que le PC est allumé.",
   "settings.network": "Réglages réseau",
-  "settings.pc_address_hint": "En automatique, chaque appareil reçoit l'adresse de son propre réseau. Choisissez des connexions pour n'utiliser qu'elles, par exemple Wi-Fi et Tailscale.",
+  "settings.pc_address_hint": "En automatique, chaque appareil reçoit l'adresse de son propre réseau. Choisis des connexions pour n'utiliser qu'elles, par exemple Wi-Fi et Tailscale.",
   "settings.port_hint": "À changer seulement si une autre application utilise le même. DashHub redémarre pour l'appliquer.",
   "settings.browsers": "Tablettes, téléphones et ordinateurs",
   "settings.browsers_hint": "Ouvre l'adresse dans le navigateur de l'appareil, puis autorise-le ici.",

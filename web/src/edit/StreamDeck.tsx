@@ -21,11 +21,13 @@ type Status = {
 
 const models = signal<Model[]>([]);
 // Ready-made pages the server can lay out on any grid.
-const presets = signal<{ id: string; name: string; icon: string }[]>([]);
+export const presets = signal<{ id: string; name: string; icon: string }[]>([]);
 const support = signal<Record<string, Level>>({});
 export const status = signal<Status | null>(null);
 // A short mark per widget that changes when its key picture does.
 export const marks = signal<Record<string, string>>({});
+// The page those marks are for. A page the Stream Deck does not show (it shows the server's pages) gets none.
+export const marksOf = signal<string | null>(null);
 // Simulated keys only: a click presses the key instead of selecting its widget.
 export const pressing = signal(false);
 
@@ -79,6 +81,7 @@ export function useStreamDeck(page: string | undefined) {
       if (!live || !out) return;
       status.value = out.status;
       if (JSON.stringify(out.marks) !== JSON.stringify(marks.peek())) marks.value = out.marks;
+      marksOf.value = page ?? null;
     };
     void read();
     const timer = setInterval(read, 1000);
@@ -274,7 +277,7 @@ export function DeckSetup() {
         <h2><Icon name="grid" size={20} />{t("streamdeck.title")}</h2>
         <p class="hint">{t("streamdeck.intro")}</p>
         <DeckGrid onGrid={(grid, first) => (picked.current = { grid, first })} />
-        <button type="button" class="btn primary" onClick={create}>{t("streamdeck.create_profile")}</button>
+        <button type="button" class="btn primary" onClick={create}>{t("streamdeck.create_grid")}</button>
         <details class="section">
           <summary>{t("streamdeck.no_hardware")}<Icon name="chevron-down" size={14} /></summary>
           <div class="section-body"><Simulator /></div>
@@ -329,12 +332,18 @@ const KNOB: Record<string, string> = { follow: "chevron-up", control: "sliders",
 export function KeyShots({ page, w }: { page: Page; w: Widget }) {
   const dial = isDial(w), strip = !dial && w.y >= dialTop(page);
   const wide = Math.max(1, w.w >> 1), high = strip ? 1 : Math.max(1, w.h >> 1);
-  const mark = marks.value[w.id];
+  const known = marksOf.value === page.id;
+  const mark = known ? marks.value[w.id] : undefined;
+  // A key the Stream Deck does not show is drawn from the widget itself: the picture is right, only its live values wait.
+  const { x: _x, ...look } = w;
+  const drawn = encodeURIComponent(JSON.stringify(look));
+  // shortcut: a widget too long for a URL is drawn as last saved, send it in a POST body if that shows up stale.
+  const picture = mark ? shot(`id=${w.id}&v=${mark}`) : !known || mark !== undefined || dial ? "" : drawn.length < 6000 ? shot(`w=${drawn}`) : shot(`id=${w.id}&v=${drawn.length}`);
   const live = pressing.value;
   const from = useRef({ x: 0, at: 0 });
   const [turned, setTurned] = useState(0);
   const hold = (e: PointerEvent) => { e.stopPropagation(); (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); };
-  const cut = (dx: number, dy: number) => (mark ? { backgroundImage: `url(${shot(`id=${w.id}&v=${mark}`)})`, backgroundSize: `${wide * 100}% ${high * 100}%`,
+  const cut = (dx: number, dy: number) => (picture ? { backgroundImage: `url("${picture}")`, backgroundSize: `${wide * 100}% ${high * 100}%`,
     backgroundPosition: `${wide > 1 ? (dx / (wide - 1)) * 100 : 0}% ${high > 1 ? (dy / (high - 1)) * 100 : 0}%` } : undefined);
   // The strip is 200 pixels per dial: a touch, a long touch or a swipe at the pointer.
   const along = (e: PointerEvent, cell: number) => {
@@ -369,7 +378,7 @@ export function KeyShots({ page, w }: { page: Page; w: Widget }) {
     );
   }
   return (
-    <div class={`sd-shots${mark ? "" : " blank"}${strip ? " strip" : ""}`} style={{ "--kw": wide, "--kh": high }}>
+    <div class={`sd-shots${picture ? "" : " blank"}${strip ? " strip" : ""}`} style={{ "--kw": wide, "--kh": high }}>
       {Array.from({ length: wide * high }, (_, i) => {
         const dx = i % wide, dy = Math.floor(i / wide);
         const key = ((w.y >> 1) + dy) * page.cols + (w.x >> 1) + dx;

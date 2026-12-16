@@ -204,7 +204,6 @@
   "core.unknown_access_level": "Ukjent tilgangsnivå.",
   "core.refused_title": "Denne enheten har ikke tilgang ennå",
   "core.refused_how": "På PC-en åpner du DashHub-editoren, deretter Innstillinger > Enheter, og tillat denne adressen:",
-  "core.refused_how_server": "Åpne redigeringsverktøyet på denne serveren, deretter Innstillinger > Enheter, og tillat denne adressen:",
   "core.refused_retry": "Denne siden sjekkes igjen med noen sekunders mellomrom.",
   "core.profile": "Profil",
   "core.sequence": "Sekvens",
@@ -496,6 +495,7 @@
   "core.tpl_spotify_library_hint": "Søk i Spotify, det du har spilt nylig og toppsangene dine.",
   "core.streamdeck": "Stream Deck",
   "core.streamdeck_help": "Legger knappene og widgetene dine på tastene, hjulene og berøringsstripen til en Elgato Stream Deck, over USB. Så lenge den er av, leter ikke DashHub etter noen Stream Deck.",
+  "core.streamdeck_setup_help": "Du setter opp tastene i redigeringsprogrammet: Velg Stream Deck øverst, ved siden av Skjermer.",
   "core.linked_pc_description": "En PC som er koblet til denne serveren. Handlingene kjøres på selve PC-en, innenfor tillatelsene den gir.",
   "core.pc_is_offline": "{name} er frakoblet.",
   "core.pc_lacks_action": "{name} tilbyr ikke denne handlingen.",
@@ -561,5 +561,10 @@
   "core.manage_not_allowed": "DashHub-serveren lar ikke denne PC-en gjøre denne endringen.",
   "core.edit_not_allowed": "DashHub-serveren lar ikke denne PC-en redigere sidene sine.",
   "core.this_pc_only": "Dette fungerer bare på denne PC-ens egne sider. Åpne redigeringsprogrammet på Denne PC-en.",
-  "core.device_setting_belongs_to_pc": "Denne enheten hører til en tilkoblet PC, som bestemmer hva den kan gjøre."
+  "core.device_setting_belongs_to_pc": "Denne enheten hører til en tilkoblet PC, som bestemmer hva den kan gjøre.",
+  "core.refused_editor_server": "Åpne redigeringsprogrammet til denne serveren:",
+  "core.refused_allow": "Tillat deretter denne adressen under Innstillinger > Enheter:",
+  "core.refused_local_server": "Denne siden ble åpnet fra selve serveren, sannsynligvis via en proxy. Åpne skjermenes adresse på selve enheten, fra nettverket ditt.",
+  "core.refused_shared": "Denne serveren ser alle enheter på {ip}, adressen til Docker-nettverket sitt. Å tillate den ville tillatt dem alle, så par denne skjermen med en tilkoblet PC i stedet.",
+  "core.link_nothing_to_send": "Denne PC-en har ingenting på sidene sine ennå."
 }

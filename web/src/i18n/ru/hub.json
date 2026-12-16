@@ -169,7 +169,6 @@
   "hub.n_min_left": "Осталось {n} мин",
   "hub.n_s_left": "Осталось {n} с",
   "hub.this_screen_can_only_view_answer": "Этот экран может только просматривать. Ответьте на ПК, на экране с управлением или в {app}.",
-  "hub.view_only_screen": "Только просмотр",
   "hub.profiles": "Профили",
   "hub.this_screen_shows": "Что показывает этот экран. У каждого экрана свой выбор.",
   "hub.all_pages": "Все страницы",
@@ -291,5 +290,9 @@
   "hub.write_some_html": "Напишите свой HTML в настройках виджета.",
   "hub.machine_offline": "{name} не в сети",
   "hub.machine_unshared": "{name} не делится своими данными",
-  "hub.machine_server_readings": "{name} не в сети. Эти данные приходят с сервера."
+  "hub.machine_server_readings": "{name} не в сети. Эти данные приходят с сервера.",
+  "hub.page_empty": "Эта страница пуста",
+  "hub.page_empty_hint": "Добавьте элементы в редакторе на вашем ПК.",
+  "hub.page_empty_hint_server": "Добавьте элементы в редакторе сервера.",
+  "hub.screen_shows_only": "Только показ"
 }

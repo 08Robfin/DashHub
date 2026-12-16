@@ -17,7 +17,7 @@ export function Toast() {
   );
 }
 
-export type Option = { value: string; label: string; group?: string; icon?: string; hint?: string; full?: string };
+export type Option = { value: string; label: string; group?: string; icon?: string; hint?: string; full?: string; sub?: string };
 
 type SelectProps = {
   value: string; options: Option[]; onChange: (value: string) => void;
@@ -163,7 +163,8 @@ export function Select(props: SelectProps) {
                     class={`select-opt${i === active ? " active" : ""}${o.value === value ? " on" : ""}`}
                     onPointerMove={() => i !== active && setActive(i)} onClick={() => pick(o.value)}>
                     {o.icon && <Icon name={o.icon} size={16} />}
-                    <span class="select-text">{o.label}</span>
+                    {o.sub ? <span class="select-text select-two">{o.label}<small class="select-sub">{o.sub}</small></span>
+                      : <span class="select-text">{o.label}</span>}
                     {o.hint && <span class="select-hint">{o.hint}</span>}
                   </button>
                 </>
@@ -179,6 +180,41 @@ export function Select(props: SelectProps) {
         )}
       </div>
     </div>
+  );
+}
+
+export type MenuItem = { icon: string; label: string; run: () => void; hint?: string };
+
+/** A button that opens a short list of commands under it. */
+export function Menu({ label, icon, text, items, class: extra }: { label: string; icon: string; text?: string; items: MenuItem[]; class?: string }) {
+  const uid = useId().replace(/[^a-z0-9]/gi, "");
+  const pop = useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <button type="button" class={`btn${extra ? ` ${extra}` : ""}`} aria-haspopup="menu" aria-label={text ? undefined : label} title={label}
+        popovertarget={`menu-${uid}`} style={{ anchorName: `--menu-${uid}` }}>
+        <Icon name={icon} size={16} />{text && <span>{text}</span>}
+      </button>
+      <div ref={pop} id={`menu-${uid}`} popover="auto" role="menu" aria-label={label} class="select-pop fit tile-menu ed-menu" style={{ positionAnchor: `--menu-${uid}` }}
+        onToggle={(e) => {
+          if (e.newState !== "open" || !pop.current) return;
+          if (ANCHORS) keepOnScreen(pop.current);
+          pop.current.querySelector("button")?.focus();
+        }}
+        onKeyDown={(e) => {
+          const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+          if (!step || !pop.current) return;
+          e.preventDefault();
+          const all = Array.from(pop.current.querySelectorAll<HTMLButtonElement>("button"));
+          all[(all.indexOf(document.activeElement as HTMLButtonElement) + step + all.length) % all.length]?.focus();
+        }}>
+        {items.map((item) => (
+          <button type="button" role="menuitem" key={item.label} class="select-opt" onClick={() => { pop.current?.hidePopover(); item.run(); }}>
+            <Icon name={item.icon} size={16} /><span class="select-text">{item.label}</span>{item.hint && <span class="select-hint">{item.hint}</span>}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
 

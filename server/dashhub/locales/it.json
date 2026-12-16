@@ -204,7 +204,6 @@
   "core.unknown_access_level": "Livello di accesso sconosciuto.",
   "core.refused_title": "Questo dispositivo non ha ancora accesso",
   "core.refused_how": "Sul PC apri l'editor di DashHub, poi Impostazioni > Dispositivi, e consenti questo indirizzo:",
-  "core.refused_how_server": "Apri l'editor di questo server, poi Impostazioni > Dispositivi, e consenti questo indirizzo:",
   "core.refused_retry": "Questa pagina ricontrolla ogni pochi secondi.",
   "core.profile": "Profilo",
   "core.sequence": "Sequenza",
@@ -496,6 +495,7 @@
   "core.tpl_spotify_library_hint": "Cerca su Spotify, gli ascolti recenti e i tuoi brani più ascoltati.",
   "core.streamdeck": "Stream Deck",
   "core.streamdeck_help": "Mette i tuoi pulsanti e widget sui tasti, sulle manopole e sulla barra touch di uno Stream Deck Elgato, via USB. Finché è disattivata, DashHub non cerca nessuno Stream Deck.",
+  "core.streamdeck_setup_help": "Configuri i suoi tasti nell'editor: scegli Stream Deck in alto, accanto a Schermi.",
   "core.linked_pc_description": "Un PC collegato a questo server. Le sue azioni vengono eseguite sul PC stesso, entro i permessi che concede.",
   "core.pc_is_offline": "{name} è offline.",
   "core.pc_lacks_action": "{name} non offre questa azione.",
@@ -561,5 +561,10 @@
   "core.manage_not_allowed": "Il server DashHub non consente a questo PC di fare questa modifica.",
   "core.edit_not_allowed": "Il server DashHub non consente a questo PC di modificare le sue pagine.",
   "core.this_pc_only": "Funziona solo sulle pagine di questo PC. Apri l'editor su Questo PC.",
-  "core.device_setting_belongs_to_pc": "Questo dispositivo appartiene a un PC collegato, che decide cosa può fare."
+  "core.device_setting_belongs_to_pc": "Questo dispositivo appartiene a un PC collegato, che decide cosa può fare.",
+  "core.refused_editor_server": "Apri l'editor di questo server:",
+  "core.refused_allow": "Poi, in Impostazioni > Dispositivi, consenti questo indirizzo:",
+  "core.refused_local_server": "Questa pagina è stata aperta dal server stesso, probabilmente tramite un proxy. Apri l'indirizzo degli schermi sul dispositivo stesso, dalla tua rete.",
+  "core.refused_shared": "Questo server vede ogni dispositivo all'indirizzo {ip}, quello della sua rete Docker. Consentirlo li consentirebbe tutti, quindi collega questo schermo a un PC collegato.",
+  "core.link_nothing_to_send": "Questo PC non ha ancora nulla nelle sue pagine."
 }

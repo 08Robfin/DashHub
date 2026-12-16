@@ -10,6 +10,8 @@ import { Modal, Select, Switch } from "./ui";
 export type ScreenPrefs = Rail & { name?: string; show?: string; can?: Can; commands?: boolean; patient?: boolean };
 export type ScreenKind = "cast" | "browser" | "companion";
 
+// One pair of words for what a screen may do, in every list.
+export const CAN_LABEL: Record<Can, string> = { view: "access.shows_only", control: "access.shows_and_controls" };
 const SIDES: Side[] = ["left", "right", "top", "bottom"];
 const SIZES = [48, 60, 76, 96];
 
@@ -66,7 +68,7 @@ export function showSummary(show = "", device?: string) {
 /** A screen's row: the rights it has, whose pages it shows on a linked PC, then which of them. */
 export const screenSummary = (screen: ScreenPrefs, kind: ScreenKind, device?: string) => {
   const source = sourceOf(device);
-  return [kind === "cast" ? t("access.control") : t(screen.can === "control" ? "access.control" : "access.view"),
+  return [t(CAN_LABEL[kind === "cast" ? "control" : screen.can ?? "view"]),
     source && t(source === "server" ? "hosting.shows_server" : "hosting.shows_this_pc"), showSummary(screen.show, device)].filter(Boolean).join(" · ");
 };
 
@@ -90,6 +92,8 @@ type Props = {
   device?: string;
   title: string;
   value: ScreenPrefs;
+  /** A name known for this screen (its Cast name, the phone's model), offered while it has none of its own. */
+  suggest?: string;
   /** The live state of this screen, above its settings. */
   status?: ComponentChildren;
   /** Settings only this kind of screen has, under the shared ones. */
@@ -105,7 +109,7 @@ type Props = {
 };
 
 /** The settings window every screen shares, so a phone, a tablet, a PC browser and a Cast device are set up the same way. */
-export function ScreenDialog({ kind, device, title, value, status, children, dirty, busy, note, removeLabel, onSave, onRemove, onClose }: Props) {
+export function ScreenDialog({ kind, device, title, value, suggest, status, children, dirty, busy, note, removeLabel, onSave, onRemove, onClose }: Props) {
   const link = linkInfo.value;
   const initial = sourceOf(device);
   const [source, setSource] = useState(initial);
@@ -127,8 +131,7 @@ export function ScreenDialog({ kind, device, title, value, status, children, dir
   const pagesIn = (p: DeckSummary["profiles"][number]) => (p.pages.length ? pages.filter((x) => p.pages.includes(x.id)) : pages);
   const toggle = (id: string) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
   const tidy = (s: ScreenPrefs): ScreenPrefs => ({
-    show: s.show ?? "", commands: s.commands !== false, side: s.side, size: s.size,
-    ...(kind !== "companion" && { name: s.name?.trim() ?? "" }),
+    show: s.show ?? "", commands: s.commands !== false, side: s.side, size: s.size, name: s.name?.trim() ?? "",
     ...(kind !== "cast" && { can: s.can ?? "view" }),
     ...(kind === "cast" && { patient: !!s.patient }),
   });
@@ -162,12 +165,11 @@ export function ScreenDialog({ kind, device, title, value, status, children, dir
       </>}
     </>}>
       {status}
-      {kind !== "companion" && (
-        <label class="field screen-name">
-          <span class="label">{t("settings.screen_name")}</span>
-          <input value={name} maxLength={80} placeholder={t("settings.screen_name_placeholder")} onInput={(e) => setName(e.currentTarget.value)} />
-        </label>
-      )}
+      <label class="field screen-name">
+        <span class="label">{t("settings.screen_name")}</span>
+        <input value={name} maxLength={80} placeholder={suggest || t("settings.screen_name_placeholder")} onInput={(e) => setName(e.currentTarget.value)} />
+        {suggest && !name.trim() && <button type="button" class="btn ghost" onClick={() => setName(suggest)}>{t("access.use_name", { name: suggest })}</button>}
+      </label>
       {source && device && link && (
         <section class="cast-part" aria-label={t("setup.pages_source")}>
           <span class="label">{t("setup.pages_source")}</span>
@@ -219,10 +221,10 @@ export function ScreenDialog({ kind, device, title, value, status, children, dir
         {kind === "cast" ? <p class="hint">{t("settings.cast_always_controls")}</p> : <>
           <div class="segmented" role="radiogroup" aria-label={t("settings.screen_can")}>
             {(["view", "control"] as const).map((id) => (
-              <button type="button" key={id} role="radio" aria-checked={can === id} class={can === id ? "on" : ""} onClick={() => setCan(id)}>{t(`access.${id}`)}</button>
+              <button type="button" key={id} role="radio" aria-checked={can === id} class={can === id ? "on" : ""} onClick={() => setCan(id)}>{t(CAN_LABEL[id])}</button>
             ))}
           </div>
-          <p class="hint">{t(`access.${can}`)}: {t(`access.${can}_means`)}</p>
+          <p class="hint">{t(CAN_LABEL[can])}: {t(`access.${can}_means`)}</p>
         </>}
       </section>
       {kind === "cast" && (

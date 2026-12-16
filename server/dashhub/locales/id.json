@@ -204,7 +204,6 @@
   "core.unknown_access_level": "Tingkat akses tidak dikenal.",
   "core.refused_title": "Perangkat ini belum punya akses",
   "core.refused_how": "Di PC, buka editor DashHub, lalu Pengaturan > Perangkat, dan izinkan alamat ini:",
-  "core.refused_how_server": "Buka editor server ini, lalu Pengaturan > Perangkat, dan izinkan alamat ini:",
   "core.refused_retry": "Halaman ini memeriksa ulang setiap beberapa detik.",
   "core.profile": "Profil",
   "core.sequence": "Urutan",
@@ -496,6 +495,7 @@
   "core.tpl_spotify_library_hint": "Cari di Spotify, yang baru kamu putar, dan lagu teratasmu.",
   "core.streamdeck": "Stream Deck",
   "core.streamdeck_help": "Menaruh tombol dan widget DashHub Anda di tombol, kenop, dan strip sentuh Elgato Stream Deck, lewat USB. Selama nonaktif, DashHub sama sekali tidak mencari Stream Deck.",
+  "core.streamdeck_setup_help": "Kamu mengatur tombolnya di editor: pilih Stream Deck di atas, di samping Layar.",
   "core.linked_pc_description": "PC yang ditautkan ke server ini. Tindakannya dijalankan di PC itu sendiri, sesuai izin yang diberikannya.",
   "core.pc_is_offline": "{name} sedang offline.",
   "core.pc_lacks_action": "{name} tidak menyediakan aksi ini.",
@@ -561,5 +561,10 @@
   "core.manage_not_allowed": "Server DashHub tidak mengizinkan PC ini membuat perubahan ini.",
   "core.edit_not_allowed": "Server DashHub tidak mengizinkan PC ini mengubah halamannya.",
   "core.this_pc_only": "Ini hanya berfungsi di halaman milik PC ini sendiri. Buka editor di PC ini.",
-  "core.device_setting_belongs_to_pc": "Perangkat ini milik PC tertaut, yang menentukan apa yang boleh dilakukannya."
+  "core.device_setting_belongs_to_pc": "Perangkat ini milik PC tertaut, yang menentukan apa yang boleh dilakukannya.",
+  "core.refused_editor_server": "Buka editor server ini:",
+  "core.refused_allow": "Lalu, di Pengaturan > Perangkat, izinkan alamat ini:",
+  "core.refused_local_server": "Halaman ini dibuka dari server itu sendiri, kemungkinan lewat proxy. Buka alamat layar di perangkatnya langsung, dari jaringanmu.",
+  "core.refused_shared": "Server ini melihat semua perangkat di {ip}, yaitu alamat jaringan Docker-nya. Mengizinkannya berarti mengizinkan semuanya, jadi pasangkan layar ini ke PC tertaut.",
+  "core.link_nothing_to_send": "PC ini belum punya apa pun di halamannya."
 }

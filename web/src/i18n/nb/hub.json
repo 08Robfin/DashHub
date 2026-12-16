@@ -169,7 +169,6 @@
   "hub.n_min_left": "{n} min igjen",
   "hub.n_s_left": "{n} er igjen",
   "hub.this_screen_can_only_view_answer": "Denne skjermen kan bare se. Svar på PC-en, på en skjerm som kan styre, eller i {app}.",
-  "hub.view_only_screen": "Kun visning",
   "hub.profiles": "Profiler",
   "hub.this_screen_shows": "Hva denne skjermen viser. Hver skjerm beholder sitt eget valg.",
   "hub.all_pages": "Alle sider",
@@ -291,5 +290,9 @@
   "hub.write_some_html": "Skriv HTML-koden i widgetens innstillinger.",
   "hub.machine_offline": "{name} er frakoblet",
   "hub.machine_unshared": "{name} deler ikke verdiene sine",
-  "hub.machine_server_readings": "{name} er frakoblet. Disse verdiene kommer fra serveren."
+  "hub.machine_server_readings": "{name} er frakoblet. Disse verdiene kommer fra serveren.",
+  "hub.page_empty": "Denne siden er tom",
+  "hub.page_empty_hint": "Legg til elementer fra redigeringsprogrammet på PC-en din.",
+  "hub.page_empty_hint_server": "Legg til elementer fra serverens redigeringsprogram.",
+  "hub.screen_shows_only": "Bare vis"
 }

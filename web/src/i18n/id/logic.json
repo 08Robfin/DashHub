@@ -59,5 +59,11 @@
   "logic.remove_the_group": "Hapus grup",
   "logic.switch_to": "Ganti ke {join}",
   "logic.empty_group": "Grup ini kosong. Seret kondisi ke sini atau tambahkan satu.",
-  "logic.and_before_or": "DAN dicek sebelum ATAU: A DAN B ATAU C berarti (A DAN B) ATAU C. Pakai grup untuk mengubahnya."
+  "logic.and_before_or": "DAN dicek sebelum ATAU: A DAN B ATAU C berarti (A DAN B) ATAU C. Pakai grup untuk mengubahnya.",
+  "logic.yes": "Ya",
+  "logic.no": "Tidak",
+  "logic.n_items": "{n} item",
+  "logic.your_variables": "Variabelmu",
+  "logic.typed_variable": "Bertipe",
+  "logic.insert_a_variable": "Sisipkan variabel"
 }

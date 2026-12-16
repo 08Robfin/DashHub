@@ -59,5 +59,11 @@
   "logic.remove_the_group": "Видалити групу",
   "logic.switch_to": "Перемкнути на «{join}»",
   "logic.empty_group": "Група порожня. Перетягніть сюди умову або додайте нову.",
-  "logic.and_before_or": "І перевіряється раніше за АБО: A І B АБО C означає (A І B) АБО C. Щоб змінити порядок, використайте групу."
+  "logic.and_before_or": "І перевіряється раніше за АБО: A І B АБО C означає (A І B) АБО C. Щоб змінити порядок, використайте групу.",
+  "logic.yes": "Так",
+  "logic.no": "Ні",
+  "logic.n_items": "Елементів: {n}",
+  "logic.your_variables": "Ваші змінні",
+  "logic.typed_variable": "Типізована",
+  "logic.insert_a_variable": "Вставити змінну"
 }

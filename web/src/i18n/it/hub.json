@@ -169,7 +169,6 @@
   "hub.n_min_left": "Ancora {n} min",
   "hub.n_s_left": "Ancora {n} s",
   "hub.this_screen_can_only_view_answer": "Questo schermo può solo visualizzare. Rispondi sul PC, su uno schermo che può controllare o in {app}.",
-  "hub.view_only_screen": "Sola visualizzazione",
   "hub.profiles": "Profili",
   "hub.this_screen_shows": "Cosa mostra questo schermo. Ogni schermo tiene la sua scelta.",
   "hub.all_pages": "Tutte le pagine",
@@ -291,5 +290,9 @@
   "hub.write_some_html": "Scrivi il tuo HTML nelle impostazioni del widget.",
   "hub.machine_offline": "{name} è offline",
   "hub.machine_unshared": "{name} non condivide i suoi dati",
-  "hub.machine_server_readings": "{name} è offline. Questi dati arrivano dal server."
+  "hub.machine_server_readings": "{name} è offline. Questi dati arrivano dal server.",
+  "hub.page_empty": "Questa pagina è vuota",
+  "hub.page_empty_hint": "Aggiungi elementi dall'editor sul tuo PC.",
+  "hub.page_empty_hint_server": "Aggiungi elementi dall'editor del server.",
+  "hub.screen_shows_only": "Solo visualizzazione"
 }

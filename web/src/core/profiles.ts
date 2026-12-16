@@ -1,7 +1,7 @@
 import type { Cond } from "./logic";
 
-export type Trigger = "foreground" | "fullscreen" | "launch" | "manual";
-export type Profile = { id: string; name: string; icon: string; pages: string[]; defaultPage?: string; apps: string[]; trigger?: Trigger; anyFullscreen?: boolean; exclude?: string[]; immersive?: boolean; review?: boolean; machine?: string; only?: { conds: Cond[]; join?: "and" | "or" } };
+export type Trigger = "foreground" | "fullscreen" | "launch" | "manual" | "hours";
+export type Profile = { id: string; name: string; icon: string; pages: string[]; defaultPage?: string; apps: string[]; trigger?: Trigger; anyFullscreen?: boolean; exclude?: string[]; immersive?: boolean; review?: boolean; machine?: string; only?: { conds: Cond[]; join?: "and" | "or" }; from?: string; to?: string; days?: number[] };
 export type Foreground = { app: string; fullscreen?: boolean };
 type Activity = Foreground & { started: string[] };
 
@@ -14,6 +14,8 @@ export type Choice = {
   manual?: boolean;
   /** The machine whose app chose the profile on screen, for pages aimed at "profile". */
   by?: string;
+  /** The profile whose hours are on, once applied, so choosing another one by hand is not undone a moment later. */
+  timed?: string;
 };
 
 export const START: Choice = { active: null, locked: false, follow: true };
@@ -40,7 +42,7 @@ export function follow(profiles: Profile[], activity: Activity, now: Choice, bus
   const focus = name ? context(activity) : undefined;
   if (focus === now.dismissed && focus !== undefined) return now;
 
-  const matching = profiles.filter((p) => name && p.apps.some((app) => appName(app) === name));
+  const matching = profiles.filter((p) => name && mode(p) !== "hours" && p.apps.some((app) => appName(app) === name));
   const previous = profiles.find((p) => p.id === now.automatic);
   const anyFull = (p: Profile) => !!p.anyFullscreen && mode(p) !== "manual";
   const keep = previous && (anyFull(previous) || (previous.apps.length && (mode(previous) === "foreground" || mode(previous) === "fullscreen")));
@@ -48,7 +50,7 @@ export function follow(profiles: Profile[], activity: Activity, now: Choice, bus
   const any = activity.fullscreen === true && name ? profiles.find((p) => anyFull(p) && !p.exclude?.some((app) => appName(app) === name)) : undefined;
   const automatic = !name && keep ? previous.id
     : activity.fullscreen === undefined && previous && (anyFull(previous) || (mode(previous) === "fullscreen" && matching.includes(previous))) ? previous.id
-    : (match ?? matching.find((p) => mode(p) === "foreground") ?? any)?.id;
+    : (match ?? matching.find((p) => mode(p) === "foreground") ?? any ?? (previous && mode(previous) === "hours" ? previous : undefined))?.id;
   const dismissed = name ? undefined : now.dismissed;
   return automatic === now.automatic && dismissed === now.dismissed ? now : { ...now, automatic, dismissed, by: automatic ? by : now.automatic ? undefined : now.by };
 }
@@ -65,6 +67,11 @@ export function followAll(profiles: Profile[], machines: Watched[], auto: string
   let choice = now;
   if (choice.by && machines.find((m) => m.id === choice.by)?.gone !== false)
     choice = { ...choice, automatic: undefined, by: undefined, ...(choice.automatic ? {} : { active: null, manual: false }) };
+  const timed = profiles.find((p) => mode(p) === "hours")?.id;
+  if (timed !== choice.timed) {
+    const ends = !timed && choice.automatic === choice.timed;
+    choice = { ...choice, timed, ...(timed && !choice.automatic ? { automatic: timed, by: undefined } : ends ? { automatic: undefined } : {}) };
+  }
   for (const m of [...machines].sort((a, b) => a.changed - b.changed)) {
     const mine = profiles.filter((p) => watches(p, m.id, auto));
     if (!m.steady || !mine.length) continue;
@@ -89,8 +96,25 @@ export function activeProfile(profiles: Profile[], choice: Choice, fallback?: st
   return profiles.some((p) => p.id === choice.active) ? choice.active : fallback ?? null;
 }
 
-/** Profiles whose Only if conditions hold right now, so a value such as the vehicle in a game can choose between profiles of the same app. */
-export const eligible = (profiles: Profile[], holds: (only: NonNullable<Profile["only"]>) => boolean) => profiles.filter((p) => !p.only?.conds?.length || holds(p.only));
+const minutes = (text?: string) => {
+  const [h, m] = (text ?? "").split(":").map(Number);
+  return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
+};
+
+/** A timed profile's hours as conditions on "clock", the local time of the machine the screen talks to (the server or the PC). */
+export function hoursConds(p: Profile): NonNullable<Profile["only"]> {
+  const from = minutes(p.from) ?? 360, to = minutes(p.to) ?? 540;
+  const after = { path: "clock.minute", op: ">=", value: String(from) }, before = { path: "clock.minute", op: "<", value: String(to) };
+  const days = (p.days ?? []).filter((d) => d >= 1 && d <= 7);
+  const conds: Cond[] = [from <= to ? { join: "and", conds: [after, before] } : { join: "or", conds: [after, before] }];
+  if (days.length && days.length < 7) conds.push({ join: "or", conds: days.map((d) => ({ path: "clock.weekday", op: "==", value: String(d) })) });
+  return { conds, join: "and" };
+}
+
+/** Profiles whose Only if conditions hold right now, so a value such as the vehicle in a game can choose between profiles of the same app.
+ * A timed profile also needs its hours. */
+export const eligible = (profiles: Profile[], holds: (only: NonNullable<Profile["only"]>) => boolean) =>
+  profiles.filter((p) => (!p.only?.conds?.length || holds(p.only)) && (mode(p) !== "hours" || holds(hoursConds(p))));
 
 export const hidesNav = (profile: Profile | undefined, shownFor: string | null) => !!profile?.immersive && shownFor !== profile.id;
 

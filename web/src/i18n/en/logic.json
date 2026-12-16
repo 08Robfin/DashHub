@@ -59,5 +59,11 @@
   "logic.remove_the_group": "Remove the group",
   "logic.switch_to": "Switch to {join}",
   "logic.empty_group": "This group is empty. Drag a condition here or add one.",
-  "logic.and_before_or": "AND is checked before OR: A AND B OR C means (A AND B) OR C. Use a group to change that."
+  "logic.and_before_or": "AND is checked before OR: A AND B OR C means (A AND B) OR C. Use a group to change that.",
+  "logic.yes": "Yes",
+  "logic.no": "No",
+  "logic.n_items": "{n} items",
+  "logic.your_variables": "Your variables",
+  "logic.typed_variable": "Typed",
+  "logic.insert_a_variable": "Insert a variable"
 }

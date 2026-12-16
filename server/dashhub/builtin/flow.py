@@ -18,6 +18,7 @@ class Flow(Plugin):
         button("core.next_page", "chevron-right", "flow.page", page="next"),
         button("core.previous_page", "chevron-left", "flow.page", page="prev"),
         button("core.go_to_page", "layers", "flow.page", page=""),
+        button("core.run_a_sequence", "play", "flow.call", sequence=""),
     ]
 
     @action("if", "core.if_else", icon="branch", fields=[

@@ -1,4 +1,4 @@
-import { signal } from "@preact/signals";
+import { computed, signal } from "@preact/signals";
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
@@ -7,10 +7,47 @@ import { paths, resolve } from "../core/logic";
 import { actionMeta, api, controlMeta, deck, paint, playSound, plugins, say, state, type Field } from "../core/store";
 import { LABEL_SPOTS, MAX_LABELS, keyLabels, storeLabels, type KeyLabel } from "../widgets/labels";
 import { editorPlugins } from "./catalog";
+import { fuzzy } from "./search";
 import { CodeField } from "./Code";
 import { ActionList, States } from "./Logic";
 import { SoundManager } from "./SoundManager";
 import { ColorPop, Modal, Select, Switch, Track, type Option } from "./ui";
+
+// Names for state paths, taken from the extensions' ready-made tiles that show them ("{system.cpu} %" in a tile named CPU).
+const varNames = computed(() => {
+  const out = new Map<string, string>();
+  for (const p of plugins.value) for (const preset of p.presets ?? []) {
+    const w = preset.widget ?? {};
+    const one = typeof w.text === "string" && /^\{([\w.]+)\}\s*\S{0,3}$/.exec(w.text.trim());
+    const path = one ? one[1] : typeof w.path === "string" ? w.path : "";
+    if (path && !out.has(path)) out.set(path, w.label || preset.label);
+  }
+  return out;
+});
+
+const humanize = (key: string) => {
+  const text = decodeURIComponent(key).replace(/[_-]+/g, " ").trim();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+/** A variable as people read it: its name where an extension gives one, else its last words, never the raw key alone. */
+export function varLabel(path: string) {
+  const named = varNames.value.get(path);
+  if (named) return named;
+  const parts = path.split(".");
+  if (parts[0] === "vars" && parts.length > 1) return parts.slice(1).join(".");
+  return parts.length > 1 ? parts.slice(1).map(humanize).join(" · ") : humanize(path);
+}
+
+/** A live value as text: yes or no, a number in the user's format, "no value" instead of null. */
+export function formatValue(v: unknown): string {
+  if (v === undefined || v === null || v === "") return t("editor.no_value");
+  if (typeof v === "boolean") return t(v ? "logic.yes" : "logic.no");
+  if (typeof v === "number") return v.toLocaleString(locale(), { maximumFractionDigits: 2 });
+  if (Array.isArray(v)) return t("logic.n_items", { n: v.length });
+  const text = typeof v === "object" ? JSON.stringify(v) : String(v);
+  return text.length > 40 ? `${text.slice(0, 39)}…` : text;
+}
 
 export function variableOptions(): Option[] {
   const keys = paths(state.value);
@@ -20,21 +57,39 @@ export function variableOptions(): Option[] {
     if (!keys.includes(key)) keys.push(key);
   }
   return keys.map((path) => {
-    const [top, ...rest] = path.split(".");
+    const top = path.split(".")[0];
     const ext = plugins.value.find((p) => p.id === top);
-    const group = ext?.name ?? top;
-    const label = rest.join(".") || path;
-    const now = resolve(state.value, path);
-    const hint = now === undefined || now === null || now === "" || typeof now === "object" ? undefined : String(now);
-    return { value: path, label: label === path ? path : `${label} (${path})`, group, icon: ext?.icon, hint: hint && hint.length > 24 ? `${hint.slice(0, 23)}…` : hint, full: `${group} · ${label}${label === path ? "" : ` (${path})`}` };
+    const group = ext?.name ?? (top === "vars" ? t("logic.your_variables") : humanize(top));
+    const label = varLabel(path);
+    return { value: path, label, sub: path, group, icon: ext?.icon, hint: formatValue(resolve(state.value, path)), full: `${label} · ${group}` };
   });
 }
 
-const preview = (v: unknown) => {
-  if (v === null || v === undefined) return t("editor.none");
-  const text = typeof v === "object" ? JSON.stringify(v) : String(v);
-  return text.length > 80 ? `${text.slice(0, 79)}…` : text;
-};
+/** Picks a variable: its name, its live value and its key, and also takes a typed key. */
+export function VariableSelect({ id, value, onChange, placeholder, extra = [] }: {
+  id?: string; value: string; onChange: (path: string) => void; placeholder?: string; extra?: Option[];
+}) {
+  const vars = variableOptions();
+  const options = value && !vars.some((v) => v.value === value) && !extra.some((v) => v.value === value)
+    ? [...extra, { value, label: varLabel(value), sub: value, group: t("logic.typed_variable") }, ...vars] : [...extra, ...vars];
+  return <Select id={id} value={value} custom search options={options} placeholder={placeholder ?? t("editor.choose_a_variable")} onChange={onChange} />;
+}
+
+/** The { } button beside a text field: puts a variable where the cursor was, written the way the text fields read it. */
+export function VarButton({ target, value, set }: { target: { current: HTMLInputElement | HTMLTextAreaElement | null }; value: string; set: (v: string) => void }) {
+  return (
+    <span class="var-insert">
+      <Select value="" adder search custom options={variableOptions()} placeholder="{ }" label={t("logic.insert_a_variable")}
+        onChange={(path) => {
+          if (!path) return;
+          const at = target.current?.selectionStart ?? value.length;
+          const end = target.current?.selectionEnd ?? at;
+          set(`${value.slice(0, at)}{${path}}${value.slice(end)}`);
+        }} />
+    </span>
+  );
+}
+
 
 type Values = Record<string, any>;
 type Change = (patch: Values) => void;
@@ -100,10 +155,14 @@ function AppBadge({ exe, name, process }: { exe?: string; name: string; process?
   );
 }
 
+// The text fields the screens and the actions fill with live values, written {path}.
+const TEMPLATED = ["text", "title", "body", "value"];
+
 function FieldRow({ field: f, values, onChange }: { field: Field; values: Values; onChange: Change }) {
   const value = values[f.key] ?? f.default;
   const set = (v: unknown) => onChange({ [f.key]: v });
   const id = `f-${useId().replace(/[^a-z0-9]/gi, "")}`;
+  const box = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
   if (f.kind === "bool") {
     return (
       <>
@@ -137,7 +196,7 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
   let control;
   switch (f.kind) {
     case "textarea":
-      control = <textarea id={id} rows={3} value={value ?? ""} onInput={(e) => set(e.currentTarget.value)} />;
+      control = <textarea id={id} ref={box as any} rows={3} value={value ?? ""} onInput={(e) => set(e.currentTarget.value)} />;
       break;
     case "code":
       control = <CodeField id={id} label={f.label} value={value ?? ""} values={values} set={set} />;
@@ -184,9 +243,8 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
     case "path":
       control = (
         <>
-          <Select id={id} value={value ?? ""} onChange={set} custom placeholder={t("editor.choose_a_variable")}
-            options={variableOptions()} />
-          {value && <span class="hint">{t("editor.current_value_value", { value: preview(resolve(state.value, value)) })}</span>}
+          <VariableSelect id={id} value={value ?? ""} onChange={set} />
+          {value && <span class="hint">{t("editor.current_value_value", { value: formatValue(resolve(state.value, value)) })}</span>}
         </>
       );
       break;
@@ -233,6 +291,9 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
     case "paths":
       control = <ListField value={value ?? []} options={variableOptions()} set={set} />;
       break;
+    case "entries":
+      control = <EntriesField label={f.label} value={value ?? []} columns={f.choices?.length ? f.choices : [["name", t("editor.name")], ["url", "URL"]]} set={set} />;
+      break;
     case "keys":
       control = <KeysField id={id} value={value ?? ""} set={set} />;
       break;
@@ -257,8 +318,11 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
       );
       break;
     default:
-      control = <input id={id} type="text" value={value ?? ""} placeholder={f.placeholder || undefined}
+      control = <input id={id} ref={box as any} type="text" value={value ?? ""} placeholder={f.placeholder || undefined}
         aria-invalid={f.error ? true : undefined} onInput={(e) => set(e.currentTarget.value)} />;
+  }
+  if (f.kind === "template" || (TEMPLATED.includes(f.key) && (f.kind === "text" || f.kind === "textarea"))) {
+    control = <div class="var-field">{control}<VarButton target={box} value={String(value ?? "")} set={set} /></div>;
   }
   return (
     <div class="field">
@@ -267,6 +331,16 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
       {f.error && <span class="hint warn field-error" role="alert"><Icon name="alert" size={14} />{f.error}</span>}
       {f.help && <span class="hint">{linked(f.help)}</span>}
     </div>
+  );
+}
+
+function TemplateInput({ value, label, set }: { value: string; label: string; set: (v: string) => void }) {
+  const box = useRef<HTMLInputElement>(null);
+  return (
+    <span class="var-field">
+      <input ref={box} type="text" value={value} placeholder={label} aria-label={label} onInput={(e) => set(e.currentTarget.value)} />
+      <VarButton target={box} value={value} set={set} />
+    </span>
   );
 }
 
@@ -286,8 +360,7 @@ function LabelsField({ field: f, values, onChange }: { field: Field; values: Val
       {list.map((l, i) => (
         <div key={i} class="key-text">
           <span class="act-inline">
-            <input type="text" value={l.text} placeholder={t("hub.text_n", { n: i + 1 })} aria-label={t("hub.text_n", { n: i + 1 })}
-              onInput={(e) => edit(i, { text: e.currentTarget.value })} />
+            <TemplateInput value={l.text} label={t("hub.text_n", { n: i + 1 })} set={(text) => edit(i, { text })} />
             {i > 0 && (
               <button type="button" class="mini danger" aria-label={t("hub.remove_text_n", { n: i + 1 })} onClick={() => save(list.filter((_, k) => k !== i))}>
                 <Icon name="trash" size={14} />
@@ -468,8 +541,8 @@ function ConditionField({ value, set }: { value?: { path?: string; op?: string; 
   const patch = (p: Values) => set({ op: "true", ...rule, ...p });
   return (
     <>
-      <Select value={rule.path ?? ""} custom placeholder={t("editor.always_shown")} onChange={(path) => (path ? patch({ path }) : set(undefined))}
-        options={[{ value: "", label: t("editor.always_shown") }, ...variableOptions()]} />
+      <VariableSelect value={rule.path ?? ""} placeholder={t("editor.always_shown")} onChange={(path) => (path ? patch({ path }) : set(undefined))}
+        extra={[{ value: "", label: t("editor.always_shown") }]} />
       {rule.path && (
         <span class="row">
           <Select value={rule.op ?? "true"} options={toOptions(ops())} onChange={(op) => patch({ op })} />
@@ -478,7 +551,7 @@ function ConditionField({ value, set }: { value?: { path?: string; op?: string; 
           )}
         </span>
       )}
-      {rule.path && <span class="hint">{t("editor.right_now_value_the_item_fades", { value: String(resolve(state.value, rule.path) ?? t("editor.no_value")) })}</span>}
+      {rule.path && <span class="hint">{t("editor.right_now_value_the_item_fades", { value: formatValue(resolve(state.value, rule.path)) })}</span>}
     </>
   );
 }
@@ -498,6 +571,34 @@ function ListField({ value, options, set }: { value: string[]; options: Option[]
       <Select value="" adder custom placeholder={t("editor.add")} onChange={(v) => v && !value.includes(v) && set([...value, v])}
         options={options.filter((o) => !value.includes(o.value))} />
     </>
+  );
+}
+
+// Rows of free texts, one input per column. A row kept from the older "list" kind ("Name | address") is split on the way in.
+function EntriesField({ label, value, columns, set }: { label: string; value: unknown[]; columns: [any, string, string?][]; set: (v: Values[]) => void }) {
+  const keys = columns.map(([k]) => String(k));
+  const rows: Values[] = value.map((row) => {
+    if (row && typeof row === "object") return row as Values;
+    const parts = String(row ?? "").split("|").map((p) => p.trim());
+    return parts.length > 1 ? Object.fromEntries(keys.map((k, i) => [k, parts[i] ?? ""])) : { [keys[keys.length - 1]]: parts[0] };
+  });
+  const edit = (i: number, key: string, text: string) => set(rows.map((r, k) => (k === i ? { ...r, [key]: text } : r)));
+  return (
+    <div class="entries" role="group" aria-label={label}>
+      {rows.map((r, i) => (
+        <div key={i} class="entries-row">
+          {columns.map(([k, name]) => (
+            <input key={k} type="text" value={r[k] ?? ""} placeholder={name} aria-label={`${name} ${i + 1}`}
+              onInput={(e) => edit(i, String(k), e.currentTarget.value)} />
+          ))}
+          <button type="button" class="mini danger" aria-label={t("editor.remove_name", { name: r[keys[0]] || String(i + 1) })} title={t("editor.remove_name", { name: r[keys[0]] || String(i + 1) })}
+            onClick={() => set(rows.filter((_, k) => k !== i))}><Icon name="trash" size={14} /></button>
+        </div>
+      ))}
+      <button type="button" class="btn dashed small" onClick={() => set([...rows, Object.fromEntries(keys.map((k) => [k, ""]))])}>
+        <Icon name="plus" size={14} />{t("editor.add")}
+      </button>
+    </div>
   );
 }
 
@@ -684,6 +785,12 @@ function ProcessField({ value, set }: { value: string; set: (v: string) => void 
   );
 }
 
+// shortcut: icon names are the icon set's English words made readable ("volume-up" reads "Volume up"), add a translated list if users ask.
+const iconName = (name: string) => {
+  const text = name.replace(/[-_]+/g, " ").trim();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
 function IconField({ value, set }: { value: string; set: (v: string) => void }) {
   const [picker, setPicker] = useState<"icons" | "apps" | null>(null);
   const [query, setQuery] = useState("");
@@ -740,12 +847,13 @@ function IconField({ value, set }: { value: string; set: (v: string) => void }) 
       }
     }
   };
-  const names = Object.keys(ICONS).filter((n) => n.includes(query.trim().toLowerCase()));
+  const q = query.trim();
+  const names = q ? Object.keys(ICONS).map((n) => ({ n, score: fuzzy(q, `${n} ${iconName(n)}`) })).filter((x) => x.score).sort((a, b) => b.score - a.score).map((x) => x.n) : Object.keys(ICONS);
   return (
     <>
       <button type="button" class="picker" onClick={() => setPicker("icons")}>
         <span class="app-badge">{value ? <Icon name={value} size={18} /> : null}</span>
-        <span class="picker-text"><span>{value ? (value.startsWith("img:") ? value.slice(4) : value) : t("editor.no_icon")}</span></span>
+        <span class="picker-text"><span>{value ? (value.startsWith("img:") ? value.slice(4) : iconName(value)) : t("editor.no_icon")}</span></span>
         <Icon name="chevron-right" size={14} />
       </button>
       {picker === "apps" && (
@@ -781,7 +889,7 @@ function IconField({ value, set }: { value: string; set: (v: string) => void }) 
           )}
           <div class="icongrid">
             {names.map((name) => (
-              <button type="button" key={name} class={`icon-opt${value === name ? " on" : ""}`} title={name} aria-label={name} onClick={() => pick(name)}>
+              <button type="button" key={name} class={`icon-opt${value === name ? " on" : ""}`} title={`${iconName(name)} (${name})`} aria-label={iconName(name)} onClick={() => pick(name)}>
                 <Icon name={name} size={22} />
               </button>
             ))}

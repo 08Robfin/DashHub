@@ -99,8 +99,8 @@ export type Meta = {
 	short?: string;
 	hidden?: boolean;
 };
-export type Preset = { label: string; icon: string; kind: "button" | "slider" | "widget"; hidden?: boolean; widget: Record<string, any> };
-export type WidgetMeta = { type: string; label: string; icon: string; w: number; h: number; fields: Field[]; needs?: string[] };
+export type Preset = { label: string; icon: string; kind: "button" | "slider" | "widget"; hidden?: boolean; keywords?: string[]; widget: Record<string, any> };
+export type WidgetMeta = { type: string; label: string; icon: string; w: number; h: number; fields: Field[]; needs?: string[]; keywords?: string[] };
 export type PluginInfo = {
 	id: string;
 	name: string;

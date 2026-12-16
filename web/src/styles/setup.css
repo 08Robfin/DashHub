@@ -894,3 +894,129 @@ button.su-key:active:not(:disabled) {
   overflow: visible;
   background: none;
 }
+
+/* Picked keys: a check and a ring, so the choice reads even when the accent is close to grey */
+
+.su-key.on {
+  box-shadow: inset 0 0 0 2px var(--accent-hi);
+}
+
+.su-key > span.su-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--on-accent);
+  color: var(--accent);
+}
+
+.su-key .su-check .icon {
+  margin: 0;
+}
+
+.su-choices .su-key.on {
+  border-color: transparent;
+}
+
+/* What the screen is */
+
+.su-devices .su-key {
+  width: 188px;
+  min-height: 148px;
+}
+
+.su-devices .su-key > .icon {
+  width: 40px;
+  height: 40px;
+}
+
+/* What the owner wants to see: the real page each choice makes, drawn small */
+
+.su-wants {
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+}
+
+.su-wants .cat-card {
+  height: 100%;
+  min-height: 44px;
+}
+
+.su-wants .cat-card:focus-visible {
+  outline: 2px solid var(--accent-hi);
+  outline-offset: 2px;
+}
+
+.su-found {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  margin-top: auto;
+  color: var(--accent-hi);
+  font-size: 12px;
+}
+
+.su-step > .su-more {
+  margin-top: 28px;
+}
+
+.su-more > summary {
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.su-more > .su-hint:first-of-type {
+  margin-top: 4px;
+}
+
+.su-more-count {
+  margin-left: 8px;
+  color: var(--accent-hi);
+  font-size: 12px;
+}
+
+.su-more > .search {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+/* The page address as a code a phone can scan */
+
+.su-qr {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  max-width: 720px;
+}
+
+.su-qr img {
+  flex: none;
+  border-radius: 12px;
+  image-rendering: pixelated;
+}
+
+.su-qr-text {
+  display: grid;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+}
+
+.su-qr-text h2 {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .su-qr {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .su-devices .su-key {
+    width: calc(50% - 5px);
+  }
+}

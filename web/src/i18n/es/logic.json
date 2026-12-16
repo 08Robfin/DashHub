@@ -59,5 +59,11 @@
   "logic.remove_the_group": "Quitar el grupo",
   "logic.switch_to": "Cambiar a {join}",
   "logic.empty_group": "Este grupo está vacío. Arrastra una condición aquí o añade una.",
-  "logic.and_before_or": "Y se comprueba antes que O: A Y B O C significa (A Y B) O C. Usa un grupo para cambiarlo."
+  "logic.and_before_or": "Y se comprueba antes que O: A Y B O C significa (A Y B) O C. Usa un grupo para cambiarlo.",
+  "logic.yes": "Sí",
+  "logic.no": "No",
+  "logic.n_items": "{n} elementos",
+  "logic.your_variables": "Tus variables",
+  "logic.typed_variable": "Con tipo",
+  "logic.insert_a_variable": "Insertar una variable"
 }

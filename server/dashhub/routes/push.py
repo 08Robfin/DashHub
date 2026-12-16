@@ -62,8 +62,28 @@ def _bad(e):
     return web.HTTPBadRequest(text=f"{e}\n")
 
 
+def _logged(handler):
+    """Keeps each call in the extension's short list of recent calls, refused ones too. The path has no query, so a ?token never lands there."""
+    async def wrapped(req):
+        try:
+            resp = await handler(req)
+        except web.HTTPException as e:
+            _note(req, e.status, e.text)
+            raise
+        _note(req, resp.status, "")
+        return resp
+    return wrapped
+
+
+def _note(req, status, error):
+    plugin = _host(req).plugins.get("push")
+    if plugin is not None and hasattr(plugin, "note_call"):
+        plugin.note_call(req.method, req.path, req.remote, status, error)
+
+
 @routes.post("/api/push/{key}")
 @routes.put("/api/push/{key}")
+@_logged
 async def push_value(req):
     plugin = _plugin(req)
     try:
@@ -74,6 +94,7 @@ async def push_value(req):
 
 
 @routes.post("/api/push")
+@_logged
 async def push_many(req):
     plugin = _plugin(req)
     body = await _body(req)
@@ -98,6 +119,7 @@ async def push_get(req):
 
 
 @routes.delete("/api/push/{key}")
+@_logged
 async def push_delete(req):
     if not await _plugin(req).remove(req.match_info["key"]):
         raise web.HTTPNotFound()
@@ -105,6 +127,7 @@ async def push_delete(req):
 
 
 @routes.post("/api/notify")
+@_logged
 async def push_notify(req):
     body = await _body(req)
     if isinstance(body, str):
@@ -115,6 +138,7 @@ async def push_notify(req):
 
 
 @routes.post("/api/goto/{page}")
+@_logged
 async def push_goto(req):
     _plugin(req)
     host = _host(req)
@@ -130,6 +154,7 @@ async def push_goto(req):
 
 
 @routes.post("/api/run/{sequence}")
+@_logged
 async def push_run(req):
     plugin = _plugin(req)
     host = _host(req)
@@ -145,3 +170,9 @@ async def push_run(req):
     if out.get("client"):
         host.publish("client", out["client"])
     return web.json_response({"ok": not out.get("errors"), "sequence": found, "errors": out.get("errors", [])})
+
+
+@routes.get("/api/admin/push/calls")
+async def push_calls(req):
+    plugin = _host(req).plugins.get("push")
+    return web.json_response(list(reversed(getattr(plugin, "calls", None) or [])))

@@ -15,5 +15,6 @@
   "sequences.saved_reuse_it": "Gespeichert. Andere Tasten können sie mit der Aktion „Sequenz ausführen“ starten.",
   "sequences.save": "Speichern",
   "sequences.imported_review_hint": "Importiert und ausgeschaltet. Prüfe die Einstellungen und schalte sie dann ein.",
-  "sequences.imported_check_it": "Importiert, bitte prüfen"
+  "sequences.imported_check_it": "Importiert, bitte prüfen",
+  "sequences.place_as_button": "Als Taste platzieren"
 }

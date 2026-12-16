@@ -1,42 +1,44 @@
 import type { ComponentChildren } from "preact";
-import { Market } from "../edit/Market";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { OldEngine } from "../core/engine";
 import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
 import {
-  castTo, checkPort, deviceAddress, discoverDevices, editorAccent, editorColor, getNetwork, getSettings, loadEditorAccent, restartAndOpen, saveSettings,
+  castTo, checkPort, deviceAddress, discoverDevices, editorColor, getNetwork, getSettings, loadEditorAccent, restartAndOpen, saveSettings,
   type CastDevice, type Network, type SettingsView,
 } from "../core/server";
-import { lightAt, type Theme } from "../core/theme";
-import { accentOf, api, appearance, applyMode, deck, enabledPlugins, hosting, loadPlugins, plugins, state, systemAccent, systemLight, type Deck, type PluginInfo } from "../core/store";
-import { AccessList, connections, useAccess, WebAddress } from "../edit/Access";
+import { lightAt } from "../core/theme";
+import { accentOf, api, applyMode, deck, enabledPlugins, hosting, loadPlugins, plugins, state, systemLight, type Deck, type PluginInfo } from "../core/store";
+import { AccessList, connections, useAccess, usePhoneAddress, WebAddress } from "../edit/Access";
 import { PageCode, useCast } from "../edit/Cast";
 import { CompanionApps } from "../edit/CompanionApps";
 import { AgentHooks } from "../edit/AgentHooks";
-import { Fields } from "../edit/Fields";
-import { Catalogue, CatalogueState, forYou, pickedLine, useCatalogue, type CatalogueData, type Pack, type Pick } from "../edit/Catalogue";
+import { QuickSettings } from "../edit/Extensions";
+import { CatalogueState, PagePreview, pickedLine, useCatalogue, type CatalogueData } from "../edit/Catalogue";
 import { gridRows, uid } from "../edit/model";
 import { DeckGrid, type Grid } from "../edit/StreamDeck";
-import { ACCENTS, Switch, ThemeField, Toast } from "../edit/ui";
-import { EditorAccent, ScreenAccent } from "../edit/Settings";
+import { ACCENTS, Switch, Toast } from "../edit/ui";
 import { ember } from "../widgets/core";
 
-const STEPS = ["welcome", "linux", "macos", "pc", "hub", "apps", "market", "configure", "done", "theme"] as const;
+const STEPS = ["welcome", "linux", "macos", "device", "want", "connect"] as const;
 type Step = (typeof STEPS)[number];
 const LABELS: Record<Step, string> = {
-  welcome: "setup.welcome", linux: "setup.linux", macos: "setup.mac_title", pc: "setup.this_pc", hub: "setup.screen", apps: "editor.extensions", market: "editor.market_get", configure: "setup.configure_apps", done: "setup.your_deck", theme: "setup.your_theme",
+  welcome: "setup.language", linux: "setup.linux", macos: "setup.mac_title", device: "setup.step_device", want: "setup.step_want", connect: "setup.step_connect",
 };
 const sv = () => (hosting.value === "server" ? "_server" : "");
 
-type Mode = "cast" | "web" | "app" | "deck";
+type Mode = "phone" | "cast" | "web" | "deck";
 type Ctx = {
   view: SettingsView; setView: (v: SettingsView) => void;
   hubLit: boolean; setHubLit: (v: boolean) => void;
   seen: string | null; setSeen: (ip: string | null) => void;
   mode: Mode | null; setMode: (m: Mode) => void;
+  macos: boolean;
 };
+type Ready = (save: () => Promise<void>) => void;
+/** Savers of the parts of a step, all run when the owner moves on. */
+type Savers = Record<string, () => Promise<void>>;
 
 function Choice(props: { on?: boolean; icon?: string; image?: string; mark?: string; title: string; hint?: string; disabled?: boolean; onClick: () => void }) {
   const [failed, setFailed] = useState(false);
@@ -44,6 +46,7 @@ function Choice(props: { on?: boolean; icon?: string; image?: string; mark?: str
     <button type="button" class={`su-key${props.on ? " on" : ""}`} aria-pressed={props.on} disabled={props.disabled}
       onPointerDown={(e) => ember(e.currentTarget, e)} onClick={props.onClick}>
       <span class="ember" />
+      {props.on && <span class="su-check" aria-hidden="true"><Icon name="check" size={14} /></span>}
       {props.mark ? <span class="su-mark">{props.mark}</span>
         : props.image && !failed ? <img class="su-app-icon" src={props.image} width={28} height={28} alt="" onError={() => setFailed(true)} />
         : <Icon name={props.icon ?? "grid"} size={28} />}
@@ -253,31 +256,36 @@ function MacStep({ status, setStatus }: { status: MacPermissions; setStatus: (va
   </>;
 }
 
-function ThisPc({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) => void }) {
+/** The PC's address and port, folded away: it opens by itself only when the port is taken or the PC is on several networks. */
+function NetworkSettings({ ctx, savers }: { ctx: Ctx; savers: Savers }) {
   const s = ctx.view.settings;
   const [net, setNet] = useState<Network | null>(null);
   const [picked, setPicked] = useState<string[] | null>(null);
   const [port, setPort] = useState(String(s.port));
   const [free, setFree] = useState<boolean | null>(null);
+  const [open, setOpen] = useState(false);
   useEffect(() => void getNetwork().then(setNet), []);
   useEffect(() => {
     const id = setTimeout(() => void checkPort(Number(port) || 0).then((r) => setFree(r.free)), 250);
     return () => clearTimeout(id);
   }, [port]);
-  onReady(async () => {
+  savers.network = async () => {
     const n = Number(port);
     if (!Number.isInteger(n) || n < 1024 || n > 65535 || free === false) {
       throw new Error(t("setup.this_port_cant_be_used_pick"));
     }
     if (picked || n !== s.port) await save({ ...(picked && { interfaces: picked, pc_ip: "auto" }), port: n }, ctx);
-  });
+  };
   const { list, chosen: saved } = connections(net, s);
   const chosen = picked ?? saved;
   const toggle = (name: string) => setPicked(chosen.includes(name) ? chosen.filter((n) => n !== name) : [...chosen, name]);
+  // Opens once when something needs a look, and never closes under the owner while they fix it.
+  const needed = free === false || list.length > 1;
+  useEffect(() => { if (needed) setOpen(true); }, [needed]);
   return (
-    <>
-      <h1>{t(`setup.this_pc${sv()}`)}</h1>
-      <p class="su-lead">{t(`setup.the_screen_loads_its_pages_from${sv()}`)}</p>
+    <details class="advanced su-more" open={open}>
+      <summary><Icon name="chevron-down" size={14} />{t("setup.network_settings")}</summary>
+      <p class="su-hint">{t(`setup.the_screen_loads_its_pages_from${sv()}`)}</p>
       <h2>{t(`setup.this_pcs_address${sv()}`)}</h2>
       <div class="su-keys">
         <Choice on={!chosen.length} icon="monitor" title={net?.detected ?? "…"} hint={t("setup.automatic")} onClick={() => setPicked([])} />
@@ -296,7 +304,7 @@ function ThisPc({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void
       <p class={`su-hint${free === false ? " warn" : ""}`}>
         {free === false ? t("setup.another_app_already_uses_this_port") : t("setup.only_change_the_port_if_it")}
       </p>
-    </>
+    </details>
   );
 }
 
@@ -488,42 +496,104 @@ function BrowserPick({ ctx }: { ctx: Ctx }) {
   const [live, refreshAccess] = useAccess();
   const [net, setNet] = useState<Network | null>(null);
   useEffect(() => void getNetwork().then(setNet), []);
+  const phone = usePhoneAddress(net);
   const allowed = live.connected.find((ip) => s.clients.some((c) => c.ip === ip)) ?? (s.others !== "none" ? live.connected[0] : undefined);
   useEffect(() => ctx.setSeen(allowed ?? null), [allowed]);
   return (
     <>
-      <h2>{t("access.address_to_open")}</h2>
-      <WebAddress view={ctx.view} detected={net?.detected} bare />
-      <p class="su-hint">{t("setup.echo_show_hint")}</p>
+      <div class="su-qr">
+        <img src={phone.qr} width={184} height={184} alt={t("setup.qr_code_of_the_page_address")} />
+        <div class="su-qr-text">
+          <h2>{t("access.address_to_open")}</h2>
+          {phone.picker}
+          <WebAddress view={ctx.view} detected={phone.ip ?? net?.detected} bare />
+        </div>
+      </div>
+      {ctx.mode === "web" && <p class="su-hint">{t("setup.echo_show_hint")}</p>}
       <h2>{t("access.who_can_use_it")}</h2>
       <p class="su-hint su-hint-top">{t("access.only_devices_you_allow")}</p>
       <AccessList settings={s} live={live} onSave={(patch) => save(patch, ctx)} refresh={refreshAccess} />
       <FixedNote text={t("access.dashhub_recognizes_devices_by_their_ip")} />
+      {ctx.mode === "phone" && (
+        <details class="advanced su-more">
+          <summary><Icon name="chevron-down" size={14} />{t("setup.or_android_app")}</summary>
+          <p class="su-hint">{t("setup.android_app_hint")}</p>
+          <CompanionApps />
+        </details>
+      )}
     </>
   );
 }
 
-function Hub({ ctx, onReady, onGrid }: { ctx: Ctx; onReady: (save: () => Promise<void>) => void; onGrid: (grid: Grid, first: string) => void }) {
+function CastScreens({ ctx, savers }: { ctx: Ctx; savers: Savers }) {
   const s = ctx.view.settings;
   const [ip, setIp] = useState(s.hub_ip);
   const [many, setMany] = useState(s.casts.length > 1);
   const [ips, setIps] = useState(s.casts.map((c) => c.ip));
   const names = useRef<Record<string, string>>({});
-  onReady(async () => {
-    if (ctx.mode !== "cast") return;
+  savers.screens = async () => {
     if (many) await saveScreens(ips, ctx, names.current);
     else if (ip) await saveScreens([ip], ctx, names.current);
-  });
+  };
   return (
     <>
-      <h1>{t("setup.your_screen")}</h1>
-      <p class="su-lead">{t("setup.dashhub_shows_up_on_a_cast")}</p>
+      <h2>{t("setup.how_many_screens")}</h2>
       <div class="su-keys">
-        <Choice on={ctx.mode === "cast"} icon="broadcast" title={t("setup.cast_device")} hint={t("setup.nest_hub_chromecast_tv")} onClick={() => ctx.setMode("cast")} />
-        <Choice on={ctx.mode === "web"} icon="globe" title={t("setup.web_browser")} hint={t("setup.tablet_phone_other_pc")} onClick={() => ctx.setMode("web")} />
-        <Choice on={ctx.mode === "app"} icon="smartphone" title={t("setup.android_app")} hint={t("setup.android_app_hint")} onClick={() => ctx.setMode("app")} />
-        <Choice on={ctx.mode === "deck"} icon="grid" title={t("streamdeck.title")} hint={t("streamdeck.setup_hint")} onClick={() => ctx.setMode("deck")} />
+        <Choice on={!many} icon="monitor" title={t("setup.one_screen")} hint={t("setup.one_screen_hint")} onClick={() => setMany(false)} />
+        <Choice on={many} icon="layers" title={t("setup.several_screens")} hint={t("setup.several_screens_hint")} onClick={() => setMany(true)} />
       </div>
+      {many ? <CastPickMany ctx={ctx} ips={ips} setIps={setIps} names={names.current} /> : <CastPick ctx={ctx} ip={ip} setIp={setIp} names={names.current} />}
+    </>
+  );
+}
+
+const DEVICES: [Mode, string, string, string][] = [
+  ["phone", "smartphone", "setup.device_phone", "setup.device_phone_hint"],
+  ["cast", "tv", "setup.device_cast", "setup.nest_hub_chromecast_tv"],
+  ["web", "computer", "setup.device_web", "setup.device_web_hint"],
+  ["deck", "grid", "streamdeck.title", "streamdeck.setup_hint"],
+];
+
+function DeviceKeys({ ctx }: { ctx: Ctx }) {
+  return (
+    <div class="su-keys su-devices">
+      {DEVICES.map(([mode, icon, title, hint]) => (
+        <Choice key={mode} on={ctx.mode === mode} icon={icon} title={t(title)} hint={t(hint)} onClick={() => ctx.setMode(mode)} />
+      ))}
+    </div>
+  );
+}
+
+function DeviceStep({ ctx }: { ctx: Ctx }) {
+  return (
+    <>
+      <h1>{t("setup.device_title")}</h1>
+      <p class="su-lead">{t("setup.device_lead")}</p>
+      <DeviceKeys ctx={ctx} />
+    </>
+  );
+}
+
+const CONNECT: Record<Mode, [title: string, lead?: string]> = {
+  phone: ["setup.connect_phone", "setup.connect_phone_lead"],
+  web: ["setup.connect_web", "setup.connect_web_lead"],
+  cast: ["setup.connect_cast"],
+  deck: ["setup.connect_deck"],
+};
+
+function Connect({ ctx, onReady, onGrid }: { ctx: Ctx; onReady: Ready; onGrid: (grid: Grid, first: string) => void }) {
+  const savers = useRef<Savers>({}).current;
+  onReady(async () => {
+    for (const run of Object.values(savers)) await run();
+  });
+  const [title, lead] = ctx.mode ? CONNECT[ctx.mode] : ["setup.connect_title", "setup.connect_title_lead"];
+  if (ctx.mode !== "cast") delete savers.screens;
+  if (ctx.mode === "deck") delete savers.network;
+  return (
+    <>
+      <h1>{t(title)}</h1>
+      {lead && <p class="su-lead">{t(lead)}</p>}
+      {!ctx.mode && <DeviceKeys ctx={ctx} />}
       {ctx.mode === "deck" && (
         <div class="sd-setup su-deck">
           <p class="hint">{t("streamdeck.intro")}</p>
@@ -531,43 +601,32 @@ function Hub({ ctx, onReady, onGrid }: { ctx: Ctx; onReady: (save: () => Promise
           <p class="hint">{t("streamdeck.setup_next")}</p>
         </div>
       )}
-      {ctx.mode === "app" && <CompanionApps />}
-      {ctx.mode === "web" && <BrowserPick ctx={ctx} />}
-      {ctx.mode === "cast" && <>
-        <h2>{t("setup.how_many_screens")}</h2>
-        <div class="su-keys">
-          <Choice on={!many} icon="monitor" title={t("setup.one_screen")} hint={t("setup.one_screen_hint")} onClick={() => setMany(false)} />
-          <Choice on={many} icon="layers" title={t("setup.several_screens")} hint={t("setup.several_screens_hint")} onClick={() => setMany(true)} />
-        </div>
-        {many ? <CastPickMany ctx={ctx} ips={ips} setIps={setIps} names={names.current} /> : <CastPick ctx={ctx} ip={ip} setIp={setIp} names={names.current} />}
-      </>}
+      {(ctx.mode === "phone" || ctx.mode === "web") && <BrowserPick ctx={ctx} />}
+      {ctx.mode === "cast" && <CastScreens ctx={ctx} savers={savers} />}
+      {ctx.mode && ctx.mode !== "deck" && <NetworkSettings ctx={ctx} savers={savers} />}
+      {ctx.view.managed && (
+        <label class="su-switch">
+          <Switch checked={ctx.view.settings.autostart} label={t("setup.start_dashhub_when_you_sign_in")}
+            onChange={(autostart) => void save({ autostart }, ctx)} />
+          <span>{t("setup.start_dashhub_when_you_sign_in_2")}</span>
+        </label>
+      )}
     </>
   );
 }
-
-type Starter = "keep" | "blank" | "catalogue";
 
 const APPS: Record<string, string> = {
   discord: "discord", agents: "bot", obs: "record", streamlabs: "video", twitch: "twitch", youtube: "youtube",
   media: "music", spotify: "spotify", sonar: "headphones", homeassistant: "home", elgato: "sun", hue: "lightbulb", weather: "cloud-sun",
 };
 type Detection = Record<string, { detected: boolean; configured: boolean; app?: { path: string; process: string } }>;
-type Ready = (save: () => Promise<void>) => void;
 
 function iconFor(p: PluginInfo) {
   return APPS[p.id] ?? p.icon;
 }
 
-function configurableApps(apps: string[]) {
-  return apps.filter((id) => id === "agents" || plugins.value.find((p) => p.id === id)?.settings?.length);
-}
-
-function AppSelection({ ctx, onReady, onApply, selections, setSelection }: {
-  ctx: Ctx; onReady: Ready; onApply: (apps: string[]) => void; selections: Record<string, boolean>;
-  setSelection: (id: string, selected: boolean) => void;
-}) {
+function useDetection() {
   const [results, setResults] = useState<Detection | null>(null);
-  const [query, setQuery] = useState("");
   useEffect(() => {
     // A headless server has no desktop apps to detect.
     if (hosting.value === "server") { setResults({}); return; }
@@ -578,40 +637,205 @@ function AppSelection({ ctx, onReady, onApply, selections, setSelection }: {
     );
     return () => { live = false; };
   }, []);
+  return results;
+}
+
+/** What the owner wants on the screen. Each one is a page of the catalogue and the profiles it points to. */
+type Intent = { id: string; icon: string; templates: string[]; packs: string[] };
+const INTENTS: Intent[] = [
+  { id: "clock", icon: "cloud-sun", templates: ["big_clock"], packs: ["everyday", "minimal"] },
+  { id: "music", icon: "music", templates: ["music"], packs: ["everyday", "media"] },
+  { id: "pc", icon: "volume", templates: ["pc_controls"], packs: ["everyday"] },
+  { id: "home", icon: "lightbulb", templates: ["home_overview"], packs: ["smart_home"] },
+  { id: "agenda", icon: "calendar", templates: ["agenda"], packs: ["everyday", "office"] },
+  { id: "game", icon: "gamepad", templates: ["game_hud"], packs: ["gamer"] },
+  { id: "stream", icon: "broadcast", templates: ["obs_live"], packs: ["streamer"] },
+  { id: "agents", icon: "bot", templates: ["agents"], packs: ["developer"] },
+];
+const INTENT = new Map(INTENTS.map((i) => [i.id, i]));
+// A first run with nothing picked still gets a useful page instead of an empty one.
+const FIRST_PAGE = ["home"];
+
+const templatesOf = (ids: string[]) => [...new Set(ids.flatMap((id) => INTENT.get(id)?.templates ?? []))];
+
+/** The profile that covers the most picks. Ties keep the catalogue order, so Everyday wins unless one kind of use leads. */
+function bestPack(ids: string[], data: CatalogueData | null) {
+  const score = (pack: string) => ids.filter((id) => INTENT.get(id)?.packs.includes(pack)).length;
+  let best: string | undefined;
+  for (const p of data?.profiles ?? []) if (score(p.id) > (best ? score(best) : 0)) best = p.id;
+  return best;
+}
+
+type Start = "keep" | "blank" | null;
+type Wants = {
+  intents: string[]; setIntents: (ids: string[]) => void;
+  start: Start; setStart: (s: Start) => void;
+  selections: Record<string, boolean>; setSelection: (id: string, on: boolean) => void;
+  /** Extensions turned on here for a pick, turned off again if the pick is undone. */
+  turnedOn: Set<string>;
+  /** The last pages built, so going back and forth does not build them again. */
+  applied: { current: string };
+};
+
+function effectiveStart(w: Wants) {
+  return w.intents.length ? "catalogue" : w.start ?? "keep";
+}
+
+function MoreApps({ ctx, w, results }: { ctx: Ctx; w: Wants; results: Detection | null }) {
+  const [query, setQuery] = useState("");
   const available = plugins.value.filter((p) => !p.builtin && !p.removable && !p.load_error).sort((a, b) =>
     Number(!!results?.[b.id]?.detected) - Number(!!results?.[a.id]?.detected) || a.name.localeCompare(b.name, locale()));
-  const checked = (p: PluginInfo) => selections[p.id] ?? (p.enabled || (!ctx.view.settings.onboarded &&
-    !ctx.view.settings.disabled.includes(p.id) && !!results?.[p.id]?.detected));
   const needle = query.trim().toLocaleLowerCase(locale());
   const shown = available.filter((p) => `${p.name} ${p.description}`.toLocaleLowerCase(locale()).includes(needle));
-  onReady(async () => {
-    const chosen = available.filter(checked).map((p) => p.id);
-    for (const p of available) {
-      // Keep existing choices on a reopened wizard unless the owner changes them here.
-      if ((ctx.view.settings.onboarded || !results) && selections[p.id] === undefined) continue;
-      const enabled = chosen.includes(p.id);
-      if (p.enabled !== enabled) await api("PUT", `/api/admin/plugin/${p.id}`, { enabled });
-    }
-    await loadPlugins();
-    onApply(chosen.filter((id) => id in APPS || selections[id] === true || plugins.value.find((p) => p.id === id)?.missing?.length));
-  });
+  const found = available.filter((p) => results?.[p.id]?.detected).length;
   return (
-    <>
-      <h1>{t("editor.extensions")}</h1>
-      <p class="su-lead">{t("setup.apps_intro")}</p>
+    <details class="advanced su-more">
+      <summary><Icon name="chevron-down" size={14} />{t("setup.want_more")}{found > 0 && <span class="su-more-count">{t("setup.want_more_found", { n: found })}</span>}</summary>
+      <p class="su-hint su-hint-top">{t("setup.want_more_hint")}</p>
       <input type="search" class="search" value={query} aria-label={t("editor.search_extensions")}
         placeholder={t("editor.search_extensions")} onInput={(e) => setQuery(e.currentTarget.value)} />
       <div class="su-choices">
         {shown.map((p) => {
           const result = results?.[p.id];
+          const on = w.selections[p.id] ?? p.enabled;
           const image = result?.app && `/api/admin/app-icon?${new URLSearchParams(result.app)}`;
-          return <Choice key={p.id} on={!!checked(p)} icon={iconFor(p)} image={image} title={p.id === "media" ? t("setup.mac_media") : p.name}
+          return <Choice key={p.id} on={on} icon={iconFor(p)} image={image}
+            title={p.id === "media" ? t(ctx.macos ? "setup.mac_media" : "setup.media_any_app") : p.name}
             hint={result?.detected ? t("setup.detected") : result?.configured ? t("setup.already_enabled") : undefined}
-            onClick={() => setSelection(p.id, !checked(p))} />;
+            onClick={() => w.setSelection(p.id, !on)} />;
         })}
       </div>
       {!shown.length && <p class="su-hint">{t("editor.nothing_matches_query", { query })}</p>}
       {!results && <p class="su-hint" role="status">{t("setup.detecting_apps")}</p>}
+    </details>
+  );
+}
+
+/** The few settings the picked extensions can't work without, saved as they are typed. */
+function SetupApps({ ids, macos }: { ids: string[]; macos: boolean }) {
+  useEffect(() => {
+    const timer = window.setInterval(() => { void loadPlugins().catch(() => {}); }, 3000);
+    return () => window.clearInterval(timer);
+  }, []);
+  // Now playing works with no settings: on a Mac it only needs the system's permission.
+  const needed = (p: PluginInfo) => p.id === "media" ? [] : (p.settings ?? []).filter((f) => f.quick || f.required).map((f) => f.key);
+  const list = plugins.value.filter((p) => ids.includes(p.id) &&
+    (p.id === "agents" || p.id === "discord" || p.id === "spotify" || (p.id === "media" && macos) || needed(p).length));
+  if (!list.length) return null;
+  return (
+    <>
+      <h2>{t("setup.want_setup")}</h2>
+      {list.map((p) => (
+        <section class="su-app-config" key={p.id}>
+          <header><Icon name={iconFor(p)} size={23} /><h2>{p.id === "media" ? t(macos ? "setup.mac_media" : "setup.media_any_app") : p.name}</h2></header>
+          {p.id === "discord" && <DiscordGuide />}
+          {p.id === "media" && macos && <p class="su-hint">{t("setup.mac_automation_hint")}</p>}
+          {p.setup_help && <p class="su-hint">{p.setup_help}</p>}
+          {needed(p).length > 0 && <QuickSettings p={p} only={needed(p)} />}
+          {p.id === "spotify" && p.config?.connection !== "desktop" && <div class="su-row"><Link href="/p/spotify/setup">{t("setup.sign_in_spotify")}</Link></div>}
+          {p.status && <p class="su-hint" role="status">{p.status}</p>}
+          {p.id === "agents" && <AgentHooks />}
+        </section>
+      ))}
+    </>
+  );
+}
+
+function WantStep({ ctx, w, onReady, onData }: { ctx: Ctx; w: Wants; onReady: Ready; onData: (data: CatalogueData | null) => void }) {
+  const { data, error, retry } = useCatalogue();
+  const results = useDetection();
+  useEffect(() => onData(data), [data]);
+  const byId = new Map((data?.templates ?? []).map((x) => [x.id, x]));
+  const offered = INTENTS.filter((i) => i.templates.every((id) => byId.has(id)));
+  const needsOf = (ids: string[]) => [...new Set(templatesOf(ids).flatMap((id) => byId.get(id)?.needs ?? []).filter((n) => n.installed).map((n) => n.id))];
+  const onboarded = ctx.view.settings.onboarded;
+  const start = effectiveStart(w);
+
+  const setPlugins = async (ids: string[], enabled: boolean) => {
+    if (!ids.length) return;
+    await Promise.all(ids.map((id) => api("PUT", `/api/admin/plugin/${id}`, { enabled })));
+    await loadPlugins();
+  };
+  // A pick turns its extensions on at once, so their settings (a city, an address) can be filled in right here.
+  const toggle = (id: string) => {
+    const on = !w.intents.includes(id);
+    const next = on ? [...w.intents, id] : w.intents.filter((x) => x !== id);
+    w.setIntents(next);
+    if (on) w.setStart(null);
+    const still = new Set(needsOf(next));
+    const mine = needsOf([id]);
+    const change = on
+      ? mine.filter((pid) => !enabledPlugins.peek().has(pid) && w.selections[pid] !== false)
+      : mine.filter((pid) => w.turnedOn.has(pid) && !still.has(pid) && w.selections[pid] !== true);
+    for (const pid of change) on ? w.turnedOn.add(pid) : w.turnedOn.delete(pid);
+    void setPlugins(change, on).catch(() => {});
+  };
+  const alt = (s: "keep" | "blank") => {
+    void setPlugins([...w.turnedOn].filter((pid) => w.selections[pid] !== true), false).catch(() => {});
+    w.turnedOn.clear();
+    w.setIntents([]);
+    w.setStart(s);
+  };
+
+  onReady(async () => {
+    for (const [id, on] of Object.entries(w.selections)) {
+      const p = plugins.value.find((x) => x.id === id);
+      if (p && p.enabled !== on) await api("PUT", `/api/admin/plugin/${id}`, { enabled: on });
+    }
+    const templates = start === "catalogue" ? templatesOf(w.intents) : !onboarded && start === "keep" ? FIRST_PAGE : [];
+    const pack = start === "catalogue" ? bestPack(w.intents, data) : undefined;
+    const choice = JSON.stringify([start, templates, pack]);
+    if (w.applied.current !== choice && (start === "blank" || templates.length)) {
+      deck.value = (start === "blank"
+        ? await api<{ deck: Deck }>("POST", "/api/admin/starter", { kind: "blank" })
+        : await api<{ deck: Deck }>("POST", "/api/admin/catalogue/apply", {
+          templates, profile: pack ? { pack } : undefined, mode: "replace",
+        })).deck;
+      w.applied.current = choice;
+    }
+    await loadPlugins();
+  });
+
+  const setupIds = [...needsOf(w.intents), ...Object.keys(w.selections).filter((id) => w.selections[id])];
+  return (
+    <>
+      <h1>{t("setup.want_title")}</h1>
+      <p class="su-lead">{t("setup.want_lead")}</p>
+      <div class="su-alts" role="group" aria-label={t("setup.other_starts")}>
+        {onboarded && (
+          <button type="button" class={`su-alt${start === "keep" ? " on" : ""}`} aria-pressed={start === "keep"} onClick={() => alt("keep")}>
+            <Icon name="grid" size={18} />{t("setup.keep_my_pages")}
+          </button>
+        )}
+        <button type="button" class={`su-alt${start === "blank" ? " on" : ""}`} aria-pressed={start === "blank"} onClick={() => alt("blank")}>
+          <Icon name="plus" size={18} />{t("setup.blank_page")}
+        </button>
+      </div>
+      {data ? (
+        <ul class="cat-grid su-wants">
+          {offered.map((it) => {
+            const on = w.intents.includes(it.id);
+            const page = byId.get(it.templates[0])!.page;
+            const found = needsOf([it.id]).some((pid) => results?.[pid]?.detected);
+            return (
+              <li key={it.id} class="cat-cell">
+                <button type="button" class={`cat-card${on ? " on" : ""}`} aria-pressed={on} onClick={() => toggle(it.id)}>
+                  <span class="cat-shot">
+                    <PagePreview page={page} labels={false} />
+                    <span class="cat-check" aria-hidden="true"><Icon name={on ? "check" : "plus"} size={14} /></span>
+                  </span>
+                  <span class="cat-title"><Icon name={it.icon} size={18} /><span>{t(`setup.want_${it.id}`)}</span></span>
+                  <span class="cat-desc">{t(`setup.want_${it.id}_hint`)}</span>
+                  {found && <span class="su-found"><Icon name="check" size={12} />{t("setup.detected")}</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : <CatalogueState error={error} retry={retry} />}
+      {onboarded && start !== "keep" && <p class="su-hint">{t("setup.your_current_pages_are_kept_in")}</p>}
+      <SetupApps ids={setupIds} macos={ctx.macos} />
+      <MoreApps ctx={ctx} w={w} results={results} />
     </>
   );
 }
@@ -634,141 +858,12 @@ function DiscordGuide() {
   );
 }
 
-function ConfigureApps({ apps, onReady }: { apps: string[]; onReady: Ready }) {
-  const [drafts, setDrafts] = useState<Record<string, Record<string, any>>>({});
-  const [current, setCurrent] = useState(apps[0]);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    const timer = window.setInterval(() => { void loadPlugins().catch(() => {}); }, 3000);
-    return () => window.clearInterval(timer);
-  }, []);
-  const selected = plugins.value.filter((p) => apps.includes(p.id));
-  const p = selected.find((item) => item.id === current) ?? selected[0];
-  const saveDraft = async (id: string) => {
-    if (!drafts[id]) return;
-    await api("PUT", `/api/admin/plugin/${id}`, { config: drafts[id] });
-    await loadPlugins();
-    setDrafts((value) => Object.fromEntries(Object.entries(value).filter(([pid]) => pid !== id)));
-  };
-  onReady(async () => {
-    for (const id of apps) await saveDraft(id);
-  });
-  return (
-    <>
-      <h1>{t("setup.configure_apps")}</h1>
-      <p class="su-lead">{t("setup.configure_intro")}</p>
-      <div class="su-app-tabs" role="group" aria-label={t("setup.apps")}>
-        {selected.map((item) => <button key={item.id} type="button" class={`btn${item.id === p?.id ? " primary" : ""}`}
-          aria-pressed={item.id === p?.id} onClick={() => { setCurrent(item.id); setError(""); }}>
-          <Icon name={iconFor(item)} size={18} />{item.name}
-        </button>)}
-      </div>
-      {p && (
-        <section class="su-app-config" key={p.id}>
-          <header><Icon name={iconFor(p)} size={23} /><h2>{p.name}</h2></header>
-          {p.id === "discord" && <DiscordGuide />}
-          {p.id === "media" && <p class="su-hint">{t("setup.mac_automation_hint")}</p>}
-          {p.setup_help && <p class="su-hint">{p.setup_help}</p>}
-          {p.settings?.length ? <Fields fields={p.settings} values={{ ...p.config, ...drafts[p.id] }}
-            onChange={(patch) => setDrafts((value) => ({ ...value, [p.id]: { ...value[p.id], ...patch } }))} /> : null}
-          {p.secrets_set?.length ? <p class="su-hint">{t("editor.a_secret_is_already_saved_its")}</p> : null}
-          {p.settings?.length ? <div class="su-row">
-            <button type="button" class="btn" disabled={!drafts[p.id] || saving} onClick={async () => {
-              setSaving(true);
-              setError("");
-              try { await saveDraft(p.id); } catch (e) { setError((e as Error).message); } finally { setSaving(false); }
-            }}><Icon name="check" size={16} />{t("editor.save")}</button>
-            {p.id === "spotify" && { ...p.config, ...drafts[p.id] }.connection !== "desktop" && <Link href="/p/spotify/setup">{t("setup.sign_in_spotify")}</Link>}
-          </div> : null}
-          {p.status && <p class="su-hint" role="status">{p.status}</p>}
-          {error && <p class="su-error" role="alert">{error}</p>}
-          {p.id === "agents" && <AgentHooks />}
-        </section>
-      )}
-    </>
-  );
-}
-
-function ThemeStep({ ctx, accent, setAccent, theme, setTheme }: {
-  ctx: Ctx; accent: string; setAccent: (c: string) => void; theme: Theme; setTheme: (next: Theme) => void;
-}) {
-  return (
-    <>
-      <h1>{t("setup.your_theme")}</h1>
-      <p class="su-lead">{t("setup.theme_intro")}</p>
-      <h2>{t("editor.theme")}</h2>
-      <ThemeField theme={theme} set={setTheme} />
-      <h2>{t("settings.screen_accent")}</h2>
-      <ScreenAccent value={accent} onChange={setAccent} />
-      <h2>{t("settings.editor_accent")}</h2>
-      <EditorAccent screens={accentOf({ accent })!} />
-      <p class="su-hint">{editorAccent.value === "system" && systemAccent.value
-        ? t("setup.windows_colors", { os: appearance.value?.os ?? "Windows" }) : t("settings.editor_accent_hint")}</p>
-      {ctx.view.managed && (
-        <label class="su-switch">
-          <Switch checked={ctx.view.settings.autostart} label={t("setup.start_dashhub_when_you_sign_in")}
-            onChange={(autostart) => void save({ autostart }, ctx)} />
-          <span>{t("setup.start_dashhub_when_you_sign_in_2")}</span>
-        </label>
-      )}
-    </>
-  );
-}
-
-function DeckStep({ ctx, starter, setStarter, pick, setPick, onData }: {
-  ctx: Ctx; starter: Starter; setStarter: (mode: Starter) => void; pick: Pick; setPick: (pick: Pick) => void;
-  onData: (data: CatalogueData | null) => void;
-}) {
-  const { data, error, retry } = useCatalogue();
-  const onboarded = ctx.view.settings.onboarded;
-  useEffect(() => onData(data), [data]);
-  // A first run starts on the profile that best fits the apps found, its pages already picked.
-  useEffect(() => {
-    if (!data || onboarded || pick.templates.length || starter !== "catalogue") return;
-    const best = forYou(data)[0];
-    if (best) setPick({ templates: best.pages, pack: best.id });
-  }, [data]);
-  const choose = (next: Pick) => { setPick(next); setStarter("catalogue"); };
-  const usePack = (pack: Pack) => {
-    const before = data?.profiles.find((p) => p.id === pick.pack);
-    const kept = pick.templates.filter((id) => !before?.pages.includes(id));
-    if (starter === "catalogue" && pick.pack === pack.id) return choose({ templates: kept });
-    choose({ templates: [...pack.pages, ...kept.filter((id) => !pack.pages.includes(id))], pack: pack.id });
-  };
-  return (
-    <>
-      <h1>{t("setup.your_deck")}</h1>
-      <p class="su-lead">{t("setup.catalogue_intro")}</p>
-      <div class="su-alts" role="group" aria-label={t("setup.other_starts")}>
-        {onboarded && (
-          <button type="button" class={`su-alt${starter === "keep" ? " on" : ""}`} aria-pressed={starter === "keep"} onClick={() => setStarter("keep")}>
-            <Icon name="grid" size={18} />{t("setup.keep_my_pages")}
-          </button>
-        )}
-        <button type="button" class={`su-alt${starter === "blank" ? " on" : ""}`} aria-pressed={starter === "blank"} onClick={() => setStarter("blank")}>
-          <Icon name="plus" size={18} />{t("setup.blank_page")}
-        </button>
-      </div>
-      {data ? (
-        <Catalogue data={data} pick={starter === "catalogue" ? pick : { templates: [] }} onPick={choose} start={pick.pack}
-          packAction={{
-            label: (p) => t(starter === "catalogue" && pick.pack === p.id ? "editor.catalogue_profile_chosen" : "editor.catalogue_use_profile"),
-            on: (p) => starter === "catalogue" && pick.pack === p.id, run: usePack,
-          }} />
-      ) : <CatalogueState error={error} retry={retry} />}
-      {onboarded && starter !== "keep" && <p class="su-hint">{t("setup.your_current_pages_are_kept_in")}</p>}
-    </>
-  );
-}
-
 function HubPreview({ ctx, step }: { ctx: Ctx; step: Step }) {
   const s = ctx.view.settings;
   const lit = ctx.hubLit || !!ctx.seen;
   const tips: Partial<Record<Step, string>> = {
-    pc: t("setup.only_the_devices_you_allow_can"),
-    hub: ctx.mode === "cast" ? t("setup.once_the_page_shows_on_a") : ctx.mode === "app" ? t("setup.app_tip") : ctx.mode === "web" ? t("setup.a_device_allowed_to_view") : undefined,
-    done: t("setup.the_deck_you_pick_shows_here"),
+    want: t("setup.the_deck_you_pick_shows_here"),
+    connect: ctx.mode === "cast" ? t("setup.once_the_page_shows_on_a") : ctx.mode === "phone" || ctx.mode === "web" ? t("setup.a_device_allowed_to_view") : undefined,
   };
   return (
     <aside class="su-hub" aria-label={t("setup.screen_preview")}>
@@ -797,29 +892,23 @@ export function Setup() {
   const [hubLit, setHubLit] = useState(false);
   const [seen, setSeen] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode | null>(null);
+  const [intents, setIntents] = useState<string[]>([]);
+  const [start, setStart] = useState<Start>(null);
   const [selections, setSelections] = useState<Record<string, boolean>>({});
-  const apps = useRef<string[]>([]);
-  const [starter, setStarter] = useState<Starter>("catalogue");
-  const [pick, setPick] = useState<Pick>({ templates: [] });
+  const turnedOn = useRef(new Set<string>()).current;
+  const applied = useRef({ current: "" }).current;
   const [catalogue, setCatalogue] = useState<CatalogueData | null>(null);
-  // A first run follows the system light or dark choice, until the owner picks something else.
-  const first = view && !view.settings.onboarded;
-  const [picked, setAccent] = useState<string | null>(null);
-  const accent = picked ?? deck.value?.theme.accent ?? ACCENTS[0];
-  // The wizard is part of the editor: it wears the editor's accent, the screens' one shows on their swatches and preview.
-  const chrome = editorColor(accentOf({ accent })) ?? accent;
+  // The wizard is part of the editor: it wears the editor's accent, and the screens' light or dark choice (dark unless changed).
+  const theme = deck.value?.theme;
+  const chrome = editorColor(accentOf({ accent: theme?.accent ?? ACCENTS[0] })) ?? theme?.accent ?? ACCENTS[0];
   useEffect(() => document.documentElement.style.setProperty("--accent-raw", chrome), [chrome]);
-  const [themeChoice, setTheme] = useState<Theme | null>(null);
-  const pickedTheme = themeChoice ?? (first ? { ...deck.value?.theme, mode: "system" } as Theme : null);
-  const theme: Theme = { ...(pickedTheme ?? deck.value?.theme), accent };
-  const lit = lightAt(theme, new Date(), (state.value as any).weather?.sky, systemLight.value);
+  const lit = !!theme && lightAt(theme, new Date(), (state.value as any).weather?.sky, systemLight.value);
   useEffect(() => applyMode(lit ? "light" : "dark"), [lit]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [linux, setLinux] = useState<LinuxDeps | null>(null);
   const [mac, setMac] = useState<MacPermissions | null>(null);
   const pending = useRef<(() => Promise<void>) | null>(null);
-  const applied = useRef("");
   const keys = useRef<{ grid: Grid; first: string } | null>(null);
   const rail = useRef<HTMLOListElement>(null);
   const onReady = (fn: () => Promise<void>) => (pending.current = fn);
@@ -831,21 +920,24 @@ export function Setup() {
     void getSettings().then((v) => {
       setView(v);
       if (v.settings.onboarded) {
-        setStarter("keep");
+        setStart("keep");
+        // Reopened from the settings: straight to what the screen shows.
         if (new URLSearchParams(location.search).get("step") === "apps") {
-          setIndex(STEPS.indexOf("apps"));
-          setReached(STEPS.indexOf("apps"));
+          setIndex(STEPS.indexOf("want"));
+          setReached(STEPS.indexOf("want"));
         }
       }
       setHubLit(!!v.settings.hub_ip && v.settings.onboarded);
       if (v.settings.hub_ip || v.settings.casts.length) setMode("cast");
-      else if (v.settings.clients.length || v.settings.others !== "none") setMode("web");
+      else if (v.settings.clients.length || v.settings.others !== "none") setMode("phone");
     });
   }, []);
   const ready = view !== null;
   useEffect(() => {
     rail.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [index, ready]);
+  // The Stream Deck extension is turned on as soon as it is picked, so the device shows up, and off again if another screen wins.
+  const deckOn = useRef(false);
   void lang.value;
   document.title = t("setup.welcome_to_dashhub");
   if (!view || !mac) return <Boot text={t("editor.loading")} />;
@@ -854,15 +946,21 @@ export function Setup() {
     return <div class="ed su"><main class="su-main"><div class="su-step"><MacStep status={mac} setStatus={setMac} /></div><footer class="su-foot"><button class="btn primary" type="button" onClick={() => { location.href = "/edit"; }}>{t("setup.open_the_editor")}</button></footer></main></div>;
   }
   const step = STEPS[index];
-  const configurable = configurableApps(apps.current);
   // Shown on Linux when a tool was missing at launch, and kept after an install so the result stays visible.
   const showLinux = !!linux?.linux && (linux.missing.length > 0 || linux.ok !== undefined);
-  // The step that connects the apps stays in the list even when no chosen app needs it, so the count never changes on the way.
   const visibleSteps = STEPS.filter((s) => (s !== "linux" || showLinux) && (s !== "macos" || mac.macos));
   const onScreen = hubLit || !!seen;
-  const go = (s: Step) => { setError(null); pending.current = null; setIndex(STEPS.indexOf(s)); };
-  // The Stream Deck extension is turned on as soon as it is picked, so the device shows up, and off again if another screen wins.
-  const deckOn = useRef(false);
+  // Leaving the want step without saving turns off what its picks switched on, except what built pages need.
+  const release = () => {
+    if (STEPS[index] !== "want") return;
+    const built: string[] = applied.current ? JSON.parse(applied.current)[1] : [];
+    const needed = new Set(built.flatMap((id) => catalogue?.templates.find((x) => x.id === id)?.needs.map((n) => n.id) ?? []));
+    const off = [...turnedOn].filter((pid) => selections[pid] !== true && !needed.has(pid));
+    for (const pid of off) turnedOn.delete(pid);
+    if (!applied.current) setIntents([]);
+    if (off.length) void Promise.all(off.map((id) => api("PUT", `/api/admin/plugin/${id}`, { enabled: false }))).then(loadPlugins).catch(() => {});
+  };
+  const go = (s: Step) => { if (STEPS.indexOf(s) > index) release(); setError(null); pending.current = null; setIndex(STEPS.indexOf(s)); };
   const pickMode = (m: Mode) => {
     setMode(m);
     const on = m === "deck";
@@ -870,45 +968,35 @@ export function Setup() {
     deckOn.current = on;
     void api("PUT", "/api/admin/plugin/streamdeck", { enabled: on }).then(loadPlugins);
   };
-  const ctx: Ctx = { view, setView, hubLit, setHubLit, seen, setSeen, mode, setMode: pickMode };
-  const chosen = starter === "catalogue" && pick.templates.length > 0;
-  const finish = async () => {
+  const ctx: Ctx = { view, setView, hubLit, setHubLit, seen, setSeen, mode, setMode: pickMode, macos: mac.macos };
+  const wants: Wants = {
+    intents, setIntents, start, setStart, turnedOn, applied,
+    selections, setSelection: (id, on) => setSelections((choices) => ({ ...choices, [id]: on })),
+  };
+  const starts = effectiveStart(wants);
+  const finish = async (keep: boolean) => {
     setBusy(true);
     setError(null);
     try {
-      const choice = JSON.stringify([starter, pick]);
-      if (starter !== "keep" && applied.current !== choice) {
-        deck.value = (starter === "blank"
-          ? await api<{ deck: Deck }>("POST", "/api/admin/starter", { kind: "blank" })
-          : await api<{ deck: Deck }>("POST", "/api/admin/catalogue/apply", {
-            templates: pick.templates, profile: pick.pack ? { pack: pick.pack } : undefined, mode: "replace",
-          })).deck;
-        applied.current = choice;
-      }
+      if (keep && pending.current) await pending.current();
+      pending.current = null;
       let d = deck.value;
       const grid = mode === "deck" ? keys.current?.grid : null;
-      const themed = d && ((picked && d.theme.accent !== picked) || pickedTheme);
-      const profile = d && grid && !d.pages.some((p) => p.target);
-      if (d && (themed || profile)) {
-        if (grid && profile) {
-          const first = keys.current!.first;
-          const ready = first ? await api<{ page: Deck["pages"][number] }>("POST", "/api/admin/streamdeck/presets", { id: first, grid }).catch(() => null) : null;
-          d = {
-            ...d, streamdeck: { ...grid, brightness: 70 },
-            pages: [...d.pages, ready ? { ...ready.page, id: uid() }
-              : { id: uid(), name: t("editor.page_n", { n: 1 }), icon: "grid", cols: grid.cols, rows: gridRows(grid), widgets: [], target: "streamdeck" }],
-          };
-        }
-        if (themed) d = { ...d, theme };
+      if (d && grid && !d.pages.some((p) => p.target)) {
+        const first = keys.current!.first;
+        const made = first ? await api<{ page: Deck["pages"][number] }>("POST", "/api/admin/streamdeck/presets", { id: first, grid }).catch(() => null) : null;
+        d = {
+          ...d, streamdeck: { ...grid, brightness: 70 },
+          pages: [...d.pages, made ? { ...made.page, id: uid() }
+            : { id: uid(), name: t("editor.page_n", { n: 1 }), icon: "grid", cols: grid.cols, rows: gridRows(grid), widgets: [], target: "streamdeck" }],
+        };
         await api("PUT", "/api/admin/deck", d);
         deck.value = d;
       }
       const editor = mode === "deck" ? "/edit?surface=streamdeck" : "/edit";
       const v = await saveSettings({ onboarded: true });
-      if (v.restart || view.restart || sessionStorage.getItem("dashhub.setup.marketRestart")) {
-        await restartAndOpen(editor);
-        sessionStorage.removeItem("dashhub.setup.marketRestart");
-      } else location.href = editor;
+      if (v.restart || view.restart) await restartAndOpen(editor);
+      else location.href = editor;
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -919,9 +1007,9 @@ export function Setup() {
     setError(null);
     try {
       if (keep && pending.current) await pending.current();
-      if (!keep && step === "apps") apps.current = [];
+      else release();
       pending.current = null;
-      let nextIndex = step === "market" && configurableApps(apps.current).length === 0 ? STEPS.indexOf("done") : index + 1;
+      let nextIndex = index + 1;
       while (nextIndex < STEPS.length - 1 && ((STEPS[nextIndex] === "linux" && !showLinux) || (STEPS[nextIndex] === "macos" && !mac.macos))) nextIndex++;
       setIndex(nextIndex);
       setReached(Math.max(reached, nextIndex));
@@ -931,6 +1019,7 @@ export function Setup() {
       setBusy(false);
     }
   };
+  const last = step === "connect";
   return (
     <div class={`ed su${onScreen ? "" : " no-hub"}`}>
       <nav class="su-rail" aria-label={t("setup.steps")}>
@@ -941,9 +1030,9 @@ export function Setup() {
             return (
             <li key={s}>
               <button type="button" class={`su-stepbtn${i === index ? " on" : ""}`} aria-current={i === index ? "step" : undefined}
-                disabled={busy || i > reached || (s === "configure" && !configurable.length)} onClick={() => go(s)}>
+                disabled={busy || i > reached} onClick={() => go(s)}>
                 <span class="su-num">{i < index ? <Icon name="check" size={14} /> : n + 1}</span>
-                {t(s === "pc" ? `${LABELS.pc}${sv()}` : LABELS[s])}
+                {t(LABELS[s])}
               </button>
             </li>
             );
@@ -952,7 +1041,7 @@ export function Setup() {
         <a class="btn ghost su-help" href="https://discord.gg/M5Wr5Np6JK" target="_blank" rel="noreferrer" title={t("setup.help_on_discord")}>
           <Icon name="discord" size={16} /><span>{t("setup.help_on_discord")}</span>
         </a>
-        {index < STEPS.indexOf("done") && <button type="button" class="btn ghost su-skipall" disabled={busy} onClick={() => go("done")}>{t("setup.skip_setup")}</button>}
+        {!last && <button type="button" class="btn ghost su-skipall" disabled={busy} onClick={() => { go("connect"); setReached(STEPS.indexOf("connect")); }}>{t("setup.skip_setup")}</button>}
       </nav>
 
       <main class="su-main">
@@ -960,44 +1049,28 @@ export function Setup() {
           {step === "welcome" && <Welcome ctx={ctx} />}
           {step === "linux" && linux && <LinuxStep deps={linux} setDeps={setLinux} />}
           {step === "macos" && mac.macos && <MacStep status={mac} setStatus={setMac} />}
-          {step === "pc" && <ThisPc ctx={ctx} onReady={onReady} />}
-          {step === "hub" && <Hub ctx={ctx} onReady={onReady} onGrid={(grid, first) => (keys.current = { grid, first })} />}
-          {step === "apps" && <AppSelection ctx={ctx} onReady={onReady}
-            selections={selections} setSelection={(id, on) => setSelections((choices) => ({ ...choices, [id]: on }))}
-            onApply={(selected) => { apps.current = selected; }} />}
-          {step === "market" && <Market onInstalled={() => sessionStorage.setItem("dashhub.setup.marketRestart", "1")} />}
-          {step === "configure" && <ConfigureApps apps={configurable} onReady={onReady} />}
-          {step === "done" && <DeckStep ctx={ctx} starter={starter} setStarter={setStarter} pick={pick} setPick={setPick}
-            onData={setCatalogue} />}
-          {step === "theme" && <ThemeStep ctx={ctx} accent={accent} setAccent={setAccent} theme={theme} setTheme={setTheme} />}
+          {step === "device" && <DeviceStep ctx={ctx} />}
+          {step === "want" && <WantStep ctx={ctx} w={wants} onReady={onReady} onData={setCatalogue} />}
+          {step === "connect" && <Connect ctx={ctx} onReady={onReady} onGrid={(grid, first) => (keys.current = { grid, first })} />}
         </div>
         <footer class="su-foot">
-          {step === "done" ? (
-            <span class={`su-count su-picked${chosen ? " on" : ""}`} role="status">
-              <Icon name={starter === "keep" ? "grid" : starter === "blank" ? "plus" : "layers"} size={16} />
-              {starter === "keep" ? t("setup.starts_keep") : starter === "blank" ? t("setup.starts_blank")
-                : chosen ? pickedLine(pick, catalogue) : t("setup.pick_something")}
+          {step === "want" ? (
+            <span class={`su-count su-picked${starts === "catalogue" ? " on" : ""}`} role="status">
+              <Icon name={starts === "keep" ? "grid" : starts === "blank" ? "plus" : "layers"} size={16} />
+              {starts === "catalogue" ? pickedLine({ templates: templatesOf(intents), pack: bestPack(intents, catalogue) }, catalogue)
+                : starts === "blank" ? t("setup.starts_blank") : view.settings.onboarded ? t("setup.starts_keep") : t("setup.want_none")}
             </span>
           ) : <span class="su-count">{t("setup.step_n_of_total", { n: visibleSteps.indexOf(step) + 1, total: visibleSteps.length })}</span>}
-          {step === "done" && chosen && (
-            <button type="button" class="btn ghost" disabled={busy} onClick={() => setPick({ templates: [] })}>{t("editor.catalogue_clear")}</button>
-          )}
           {error && <span class="su-error" role="alert">{error}</span>}
-          {step === "theme" ? (
-            <button type="button" class="btn primary" disabled={busy || (starter === "catalogue" && !pick.templates.length)} onClick={() => void finish()}>
+          {step !== "welcome" && !last && <button type="button" class="btn su-next" disabled={busy} onClick={() => void next(false)}>{t("setup.skip")}</button>}
+          {last ? (
+            <button type="button" class={`btn${onScreen || mode === "deck" ? " primary" : ""}`} disabled={busy} onClick={() => void finish(true)}>
               {busy ? t("setup.opening") : t("setup.open_the_editor")}<Icon name="chevron-right" size={16} />
             </button>
-          ) : step === "done" ? (
-            <button type="button" class="btn su-next primary" disabled={busy || (starter === "catalogue" && !pick.templates.length)} onClick={() => void next(true)}>
-              {t("hub.continue")}<Icon name="chevron-right" size={16} />
-            </button>
           ) : (
-            <>
-              {step !== "welcome" && <button type="button" class="btn su-next" disabled={busy} onClick={() => void next(false)}>{t("setup.skip")}</button>}
-              <button type="button" class={`btn su-next${step === "hub" && !hubLit && !seen && mode !== "deck" ? "" : " primary"}`} disabled={busy} onClick={() => void next(true)}>
-                {step === "welcome" ? t("setup.get_started") : t("hub.continue")}<Icon name="chevron-right" size={16} />
-              </button>
-            </>
+            <button type="button" class={`btn su-next${step === "device" && !mode ? "" : " primary"}`} disabled={busy} onClick={() => void next(true)}>
+              {step === "welcome" ? t("setup.get_started") : t("hub.continue")}<Icon name="chevron-right" size={16} />
+            </button>
           )}
         </footer>
       </main>

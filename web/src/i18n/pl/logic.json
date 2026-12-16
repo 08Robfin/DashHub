@@ -59,5 +59,11 @@
   "logic.remove_the_group": "Usuń grupę",
   "logic.switch_to": "Przełącz na {join}",
   "logic.empty_group": "Ta grupa jest pusta. Przeciągnij tu warunek lub dodaj nowy.",
-  "logic.and_before_or": "I jest sprawdzane przed LUB: A I B LUB C oznacza (A I B) LUB C. Użyj grupy, aby to zmienić."
+  "logic.and_before_or": "I jest sprawdzane przed LUB: A I B LUB C oznacza (A I B) LUB C. Użyj grupy, aby to zmienić.",
+  "logic.yes": "Tak",
+  "logic.no": "Nie",
+  "logic.n_items": "Elementów: {n}",
+  "logic.your_variables": "Twoje zmienne",
+  "logic.typed_variable": "Typowana",
+  "logic.insert_a_variable": "Wstaw zmienną"
 }

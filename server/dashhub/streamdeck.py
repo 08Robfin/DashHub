@@ -358,7 +358,7 @@ class StreamDecks:
         self.elgato = self.sim.elgato if self.simulated() else await asyncio.to_thread(elgato_running)
         self.save(**{"yield": False})
 
-    def seen(self):
+    def watched(self):
         self.asked = time.monotonic()
 
     def nudge(self):

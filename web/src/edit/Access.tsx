@@ -2,15 +2,15 @@ import { useCallback, useEffect, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { api, hosting, say } from "../core/store";
-import { ScreenDialog, screenSummary } from "./ScreenDialog";
+import { CAN_LABEL, ScreenDialog, screenSummary } from "./ScreenDialog";
 import { deviceAddress, deviceLabel, getAccess, getSettings, saveSettings, type AccessState, type Can, type Client, type Network, type Others, type Settings, type SettingsView } from "../core/server";
 
 const sv = () => (hosting.value === "server" ? "_server" : "");
 
 const OTHERS: { value: Others; label: string; hint: string }[] = [
   { value: "none", label: "access.no_one", hint: "access.other_devices_get_an_error_page" },
-  { value: "view", label: "access.view", hint: "access.any_device_on_your_network_can_see" },
-  { value: "control", label: "access.control", hint: "access.any_device_on_your_network_can_press" },
+  { value: "view", label: CAN_LABEL.view, hint: "access.any_device_on_your_network_can_see" },
+  { value: "control", label: CAN_LABEL.control, hint: "access.any_device_on_your_network_can_press" },
 ];
 
 export function useAccess(every = 2000, enabled = true) {
@@ -66,10 +66,10 @@ export function AccessAsks() {
   };
   return (
     <div class="access-ask" role="alert">
-      <span class="access-ask-text"><b>{t("access.ip_wants_to_connect", { ip: label })}</b><span class="hint">{t("access.view_or_control_short")}</span></span>
+      <span class="access-ask-text"><b>{t("access.ip_wants_to_connect", { ip: label })}</b><span class="hint">{t(`access.shows_or_controls_short${sv()}`)}</span></span>
       <div class="row">
-        <button type="button" class="btn" disabled={busy} onClick={() => void allow("view")}>{t("access.allow_view")}</button>
-        <button type="button" class="btn" disabled={busy} onClick={() => void allow("control")}>{t("access.allow_control")}</button>
+        <button type="button" class="btn" disabled={busy} onClick={() => void allow("view")}>{t("access.allow_to_show")}</button>
+        <button type="button" class="btn" disabled={busy} onClick={() => void allow("control")}>{t("access.allow_to_control")}</button>
         <button type="button" class="mini" aria-label={t("access.not_now")} title={t("access.not_now")} onClick={() => { ignored.add(ip); setRequest(null); }}><Icon name="x" size={14} /></button>
       </div>
     </div>
@@ -175,7 +175,7 @@ export function AccessList({ settings, live, onSave, refresh, bare }: {
           <div class="access-row" role="listitem" key={c.ip}>
             <span class={`access-dot${live.connected.includes(c.ip) ? " on" : ""}`} />
             <span class="access-ip">{label(c.ip, c.name)}</span>
-            <span class="access-note">{t("access.cast_device_can_control")}</span>
+            <span class="access-note">{t("access.cast_shows_and_controls")}</span>
           </div>
         ))}
         {clients.map((c) => {
@@ -206,9 +206,15 @@ export function AccessList({ settings, live, onSave, refresh, bare }: {
           <span class="label">{t("access.tried_to_connect")}</span>
           <span class="chips">
             {asking.map((ip) => (
-              <button type="button" class="chip" key={ip} id={`set-device-${ip}`} disabled={busy} onClick={() => void allow(ip)}>
-                <Icon name="plus" size={14} />{t("access.allow_ip", { ip: label(ip) })}
-              </button>
+              <span class="access-allow" key={ip} id={`set-device-${ip}`}>
+                <button type="button" class="chip" disabled={busy} onClick={() => void allow(ip)}>
+                  <Icon name="plus" size={14} />{t("access.allow_ip_to_show", { ip: label(ip) })}
+                </button>
+                <button type="button" class="chip" disabled={busy} title={t("access.allow_ip_to_control", { ip: label(ip) })}
+                  aria-label={t("access.allow_ip_to_control", { ip: label(ip) })} onClick={() => void allow(ip, "control")}>
+                  {t("access.and_control")}
+                </button>
+              </span>
             ))}
           </span>
           {asking.includes(live.shared ?? "") && <p class="hint warn" role="note">{t("access.shared_address", { ip: live.shared! })}</p>}
@@ -226,15 +232,16 @@ export function AccessList({ settings, live, onSave, refresh, bare }: {
       {editing && (
         <ScreenDialog key={`${editing.ip}:${editing.companionId ?? ""}`} kind={editing.companionId ? "companion" : "browser"}
           device={editing.companionId ? `a:${editing.companionId}` : `b:${editing.ip}`}
-          title={label(editing.ip, editing.name)} value={editing} busy={busy} onClose={() => setOpen(null)}
+          title={label(editing.ip, editing.name)} value={editing} suggest={live.names?.[editing.ip]} busy={busy} onClose={() => setOpen(null)}
           removeLabel={t("access.remove_ip", { ip: editing.ip })}
           onRemove={editing.companionId ? undefined : () => {
             void put((saved) => saved.filter((x) => x.ip !== editing.ip)).then((ok) => { if (ok) setOpen(null); });
           }}
-          onSave={async (patch) => {
+          onSave={async ({ name, ...patch }) => {
             if (editing.companionId) {
               setBusy(true);
               try {
+                if (name) await api("PUT", "/api/admin/devices/name", { device: `a:${editing.companionId}`, name });
                 await api("PATCH", `/api/admin/companion/${encodeURIComponent(editing.companionId)}`, { screen: patch });
                 refresh();
                 setOpen(null);
@@ -243,14 +250,14 @@ export function AccessList({ settings, live, onSave, refresh, bare }: {
               } finally {
                 setBusy(false);
               }
-            } else if (await put((saved) => saved.map((x) => x.ip === editing.ip ? { ...x, ...patch, can: patch.can ?? x.can } : x))) {
+            } else if (await put((saved) => saved.map((x) => x.ip === editing.ip ? { ...x, ...patch, name: name ?? x.name, can: patch.can ?? x.can } : x))) {
               setOpen(null);
             }
           }} />
       )}
       <ul class="hint access-cans">
-        <li><b>{t("access.view")}:</b> {t("access.view_means")}</li>
-        <li><b>{t("access.control")}:</b> {t(`access.control_means${sv()}`)}</li>
+        <li><b>{t(CAN_LABEL.view)}:</b> {t("access.view_means")}</li>
+        <li><b>{t(CAN_LABEL.control)}:</b> {t(`access.control_means${sv()}`)}</li>
       </ul>
 
       <div class="field" id="set-others">

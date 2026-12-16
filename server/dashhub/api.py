@@ -33,8 +33,8 @@ PLAYER_DESIGNS = [
 
 
 # `designs` keeps only some layouts, for a source whose artwork must stay whole (no crop, no veil over it).
-def player(type, label, icon="music", fields=(), may=(), designs=None):
-    return dict(type=type, label=label, icon=icon, w=8, h=4, may=list(may), fields=[
+def player(type, label, icon="music", fields=(), may=(), designs=None, keywords=()):
+    return dict(type=type, label=label, icon=icon, w=8, h=4, may=list(may), keywords=list(keywords), fields=[
         *fields,
         field("design", "shared.player_layout", kind="variant", default=(designs or ["ambient"])[0],
               choices=[c for c in PLAYER_DESIGNS if designs is None or c[0] in designs]),
@@ -45,27 +45,27 @@ def player(type, label, icon="music", fields=(), may=(), designs=None):
     ])
 
 
-def action(id, label, fields=(), active=None, icon=None, short=None, icon_on=None, hidden=False, select=False):
+def action(id, label, fields=(), active=None, icon=None, short=None, icon_on=None, hidden=False, select=False, keywords=()):
     def wrap(fn):
         fn._dh = {"kind": "action", "id": id, "label": label, "fields": list(fields), "active": active, "icon": icon,
-                  "short": short, "iconOn": icon_on, "hidden": hidden, "select": select}
+                  "short": short, "iconOn": icon_on, "hidden": hidden, "select": select, "keywords": list(keywords)}
         return fn
     return wrap
 
 
-def button(label, icon, do, icon_on=None, **params):
+def button(label, icon, do, icon_on=None, keywords=(), **params):
     widget = {"type": "button", "w": 2, "h": 2, "label": label, "icon": icon, "actions": [{"do": do, **params}]}
     if icon_on:
         widget["iconOn"] = icon_on
-    return {"label": label, "icon": icon, "kind": "button", "widget": widget}
+    return {"label": label, "icon": icon, "kind": "button", "keywords": list(keywords), "widget": widget}
 
 
 def preset(title, glyph, type, /, w=2, h=2, **props):
     return {"label": title, "icon": glyph, "kind": "widget", "widget": {"type": type, "w": w, "h": h, **props}}
 
 
-def slider(label, icon, control, w=2, h=6, **params):
-    return {"label": label, "icon": icon, "kind": "slider",
+def slider(label, icon, control, w=2, h=6, keywords=(), **params):
+    return {"label": label, "icon": icon, "kind": "slider", "keywords": list(keywords),
             "widget": {"type": "slider", "w": w, "h": h, "label": label, "icon": icon, "control": control, **params}}
 
 

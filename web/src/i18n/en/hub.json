@@ -169,7 +169,6 @@
   "hub.n_min_left": "{n} min left",
   "hub.n_s_left": "{n} s left",
   "hub.this_screen_can_only_view_answer": "This screen can only view. Answer on the PC, on a screen that can control, or in {app}.",
-  "hub.view_only_screen": "View only",
   "hub.profiles": "Profiles",
   "hub.this_screen_shows": "What this screen shows. Each screen keeps its own choice.",
   "hub.all_pages": "All pages",
@@ -291,5 +290,9 @@
   "hub.write_some_html": "Write your HTML in the widget's settings.",
   "hub.machine_offline": "{name} is offline",
   "hub.machine_unshared": "{name} does not share its readings",
-  "hub.machine_server_readings": "{name} is offline. These readings come from the server."
+  "hub.machine_server_readings": "{name} is offline. These readings come from the server.",
+  "hub.page_empty": "This page is empty",
+  "hub.page_empty_hint": "Add items from the editor on your PC.",
+  "hub.page_empty_hint_server": "Add items from the server's editor.",
+  "hub.screen_shows_only": "Display only"
 }

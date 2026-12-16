@@ -314,6 +314,7 @@ Describes one form field, for settings, actions, controls and widgets. The edito
 | `select` | Dropdown of `choices` | the chosen value |
 | `multi` | Toggle chips of `choices` | `list` of values |
 | `list` | List of free texts. `source` is a state path that holds suggestions. | `list[str]` |
+| `entries` | Rows of free texts with add and remove buttons, one input per column. `choices` names the columns as `[[key, label], …]`, `name` and `url` by default. A plain string kept from an older `list` value is split on `|`. New after 0.4.0. | `list` of `{key: str}` |
 | `secret` | Password. Never sent back to the browser. Saving it empty keeps the stored value. | `str` |
 | `keys` | Keyboard shortcut, with a button to record it | `str`, such as `"ctrl+shift+m"` |
 | `app` | An installed app | `str` |

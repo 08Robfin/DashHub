@@ -244,8 +244,9 @@ async def main():
     await settle(lambda: decks.status()["state"] == "idle")
     assert sim.logo == logos + 1, "leaving shows the logo again"
 
-    # The editor's previews.
+    # The editor's previews. Asking for the marks also tells the scanner an editor is watching.
     host.deck = cfg
+    decks.watched()
     marks = decks.marks("sd")
     assert set(marks) == {"mic", "cpu", "next", "graph", "tea", "vol", "dc"} and all(marks.values())
     host.set_state("test", {**host.state["test"], "cpu": 20})

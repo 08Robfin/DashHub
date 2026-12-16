@@ -15,5 +15,6 @@
   "sequences.saved_reuse_it": "저장했어요. 다른 버튼에서 시퀀스 실행 동작으로 실행할 수 있어요.",
   "sequences.save": "저장",
   "sequences.imported_review_hint": "가져온 후 꺼져 있어요. 설정을 확인한 다음 켜세요.",
-  "sequences.imported_check_it": "가져옴, 확인 필요"
+  "sequences.imported_check_it": "가져옴, 확인 필요",
+  "sequences.place_as_button": "버튼으로 배치"
 }

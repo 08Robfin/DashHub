@@ -1,3 +1,4 @@
+import { signal } from "@preact/signals";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { POPOVERS } from "../core/engine";
 import { locale, t } from "../core/i18n";
@@ -18,11 +19,11 @@ import { Profiles } from "./Profiles";
 import { Settings } from "./Settings";
 import {
   addPage, carried, copied, copyWidget, currentPage, dialog, dialTop, duplicatePage, duplicateWidget, findWidget, fits, isDial, keySized, machineOptions, menu, moveWidget, mutate, onSurface, pasteWidget, patchWidget,
-  panels, redo, removePage, removeWidget, saveNow, saving, seat, selected, shiftPage, showPanel, spotUnder, stepOf, steps, surface, undo,
+  movePage, panels, redo, removePage, removeWidget, saveNow, saving, seat, selected, showPanel, spotUnder, stepOf, steps, surface, undo,
 } from "./model";
-import { DeckLink, DeckPanel, DeckSetup, DeckStatus, KeyShots, levelOf, noteOf, openScreens, openStreamDeck } from "./StreamDeck";
+import { DeckLink, DeckPanel, DeckSetup, DeckStatus, firstPage, KeyShots, levelOf, marks, marksOf, noteOf, openScreens, openStreamDeck, presets } from "./StreamDeck";
 import { AccessAsks } from "./Access";
-import { AccentPicker, Modal, Select, Switch, ThemeField, Toast, Track, type Option } from "./ui";
+import { Menu, Select, Toast, type MenuItem, type Option } from "./ui";
 import { ExtensionUpdates } from "./ExtensionUpdates";
 import { WhatsNew } from "./WhatsNew";
 import { editorColor, loadEditorAccent } from "../core/server";
@@ -88,6 +89,10 @@ const EDGES: Record<string, [number, number, number, number]> = {
 };
 
 type Ghost = { id: string; x: number; y: number; w: number; h: number; ok: boolean };
+
+/** What a tile is called for people: its own text, else the action of a button or the name of its widget, never its raw type. */
+const nameOf = (w: Widget) => w.label || (w.type === "button" && (actionLabels.value.get(w.actions?.[0]?.do) ?? actionMeta.value.get(w.actions?.[0]?.do)?.label))
+  || allWidgets().find((m) => m.type === w.type)?.label || t("editor.extension_turned_off");
 
 function Stage({ page }: { page: Page }) {
   const keys = page.target === "streamdeck";
@@ -175,7 +180,7 @@ function Stage({ page }: { page: Page }) {
         const dial = isDial(w);
         return (
           <div key={w.id} role="button" tabIndex={0}
-            aria-label={dial ? t("streamdeck.dial_n", { n: w.x / 2 + 1 }) : t("editor.name_w_by_h", { name: w.label || w.type, w: units(w.w), h: units(w.h) })}
+            aria-label={dial ? t("streamdeck.dial_n", { n: w.x / 2 + 1 }) : t("editor.name_w_by_h", { name: nameOf(w), w: units(w.w), h: units(w.h) })}
             class={`tile ed-tile${keys ? " sd-tile" : ""}${dial ? " sd-dial" : w.y >= dialTop(page) ? " sd-strip" : ""}${selected.value === w.id ? " sel" : ""}${g && !g.ok ? " bad" : ""}${g ? " moving" : ""}${isShown(w) ? "" : " cond-off"}`}
             style={{ ...place({ ...w, ...(g ?? {}) }), ...(keys ? {} : tileStyle(w)) }}
             onPointerDown={(e) => begin(e, w)}
@@ -208,6 +213,9 @@ function Stage({ page }: { page: Page }) {
     <div class={`stage${keys ? " sd-stage" : ""}`} ref={wrap} onPointerDown={(e) => { if (e.button !== 2) selected.value = null; }}>
       {keys && <DeckLink page={page.id} />}
       {keys && <DeckStatus />}
+      {keys && linkInfo.value && marksOf.value === page.id && !Object.keys(marks.value).length && page.widgets.some((w) => !isDial(w)) && (
+        <p class="stage-mirror" role="status"><Icon name="info" size={16} />{t("streamdeck.preview_still", { server: linkInfo.value.server })}</p>
+      )}
       {linkInfo.value?.shown && (
         <p class={`stage-mirror${editingServer ? " server" : ""}`} role="status">
           <Icon name={editingServer ? "cloud" : "computer"} size={16} />
@@ -248,6 +256,8 @@ function Stage({ page }: { page: Page }) {
 const APPEARANCE = new Set(["icon", "iconOn", "iconSize", "showLabel", "bg", "bgOn", "size", "align", "direction", "showValue", "compact", "seek", "hours", "design", "textSize", "look"]);
 const BEHAVIOUR = new Set(["actions", "holdActions", "holdTime", "doubleActions", "leftActions", "rightActions", "rules", "cycle", "expand"]);
 const BUTTON_LOGIC = new Set(["actions", "holdActions", "doubleActions", "leftActions", "rightActions", "rules", "cycle"]);
+// A button's look while its action is on lives with its other states, not in Appearance.
+const LIT = new Set(["iconOn", "bgOn"]);
 
 /** The machines a page or a tile can aim at: the server and each linked PC, once there is a PC to choose. */
 const withProfile = (machines: Option[]) => machines.length ? [...machines, { value: "profile", label: t("editor.machine_profile"), icon: "layers", hint: t("editor.machine_profile_hint") }] : machines;
@@ -303,12 +313,13 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
   const machines = page.target ? [] : withProfile(machineOptions());
   const owner = plugins.value.find((p) => p.id === (w.type.includes(".") ? w.type : w.control || w.actions?.[0]?.do || w.type).split(".")[0]);
   const needsSetup = owner && (!owner.enabled || missingFields(owner, w.type).length > 0);
+  const actionId = w.actions?.[0]?.do;
   const groups: [string, Field[]][] = [
     [t("editor.content"), fields.filter((f) => !APPEARANCE.has(f.key) && !BEHAVIOUR.has(f.key))],
     [t("editor.behavior"), fields.filter((f) => BEHAVIOUR.has(f.key) && !(w.type === "button" && (BUTTON_LOGIC.has(f.key) || f.key === "holdTime")))],
-    [t("editor.appearance"), fields.filter((f) => APPEARANCE.has(f.key))],
+    [t("editor.appearance"), fields.filter((f) => APPEARANCE.has(f.key) && !(w.type === "button" && LIT.has(f.key)))],
   ];
-  const actionId = w.actions?.[0]?.do;
+  const lit = w.type === "button" && (actionMeta.value.get(actionId)?.active || w.iconOn || w.bgOn);
   const what = w.type === "button" ? actionLabels.value.get(actionId) ?? actionMeta.value.get(actionId)?.label ?? t("editor.button")
     : meta?.label ?? t("editor.extension_turned_off");
   const tryBox = (patch: Partial<Widget>) => {
@@ -320,7 +331,7 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
     <>
       <header class="insp-head">
         <span class="lib-icon"><Icon name={w.icon || meta?.icon || "alert"} size={20} /></span>
-        <span class="lib-text"><span>{w.label || meta?.label || w.type}</span><span class="lib-hint">{what}</span></span>
+        <span class="lib-text"><span>{nameOf(w)}</span><span class="lib-hint">{what}</span></span>
         <button type="button" class="mini" title={t("editor.duplicate_ctrl_d")} aria-label={t("editor.duplicate")} onClick={() => duplicateWidget(w.id)}><Icon name="copy" size={16} /></button>
         <button type="button" class="mini danger" title={t("editor.delete_del")} aria-label={t("editor.delete")} onClick={() => removeWidget(w.id)}><Icon name="trash" size={16} /></button>
       </header>
@@ -339,7 +350,15 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
               hold={<Fields fields={fields.filter((f) => f.key === "holdTime")} values={w} onChange={(patch) => patchWidget(w.id, patch)} />} />
             {list.length > 0 && <Fields fields={list} values={w} onChange={(patch) => patchWidget(w.id, patch)} />}
           </Section>
-          <Section key="states" title={t("hub.states")} closed={!w.rules?.length}>
+          <Section key="states" title={t("hub.states")} closed={!w.rules?.length && !w.iconOn && !w.bgOn}>
+            {lit && (
+              <div class="state ed-lit">
+                <span class="state-name">{t("editor.state_lit")}</span>
+                <span class="hint">{t("editor.state_lit_hint", { action: what })}</span>
+                <Fields fields={fields.filter((f) => LIT.has(f.key)).map((f) => ({ ...f, label: f.key === "iconOn" ? t("editor.icon") : BACKGROUND.label }))}
+                  values={w} onChange={(patch) => patchWidget(w.id, patch)} />
+              </div>
+            )}
             <States w={w} onChange={(patch) => patchWidget(w.id, patch)} />
           </Section>
         </>
@@ -389,7 +408,7 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 const SHORTCUTS = { duplicate: "Ctrl+D", copy: "Ctrl+C", paste: "Ctrl+V" };
 
 /** The menu of a tile, of a page tab, or of the grid (only Paste): opened by a right click, the Menu key or Shift+F10. */
-function TileMenu({ at }: { at: { x: number; y: number; id?: string; page?: number } }) {
+function TileMenu({ at }: { at: { x: number; y: number; id?: string; page?: number; order?: number[] } }) {
   const el = useRef<HTMLDivElement>(null);
   const pages = deck.value!.pages;
   const close = () => (menu.value = null);
@@ -419,7 +438,9 @@ function TileMenu({ at }: { at: { x: number; y: number; id?: string; page?: numb
   const id = at.id;
   const p = at.page;
   const same = pages.filter((x) => p !== undefined && x.target === pages[p]?.target);
-  const spot = p === undefined ? -1 : same.indexOf(pages[p]);
+  const order = at.order ?? pages.flatMap((x, i) => (same.includes(x) ? [i] : []));
+  const spot = p === undefined ? -1 : order.indexOf(p);
+  const shift = (by: number) => p !== undefined && movePage(p, order[spot + by] - p);
   return (
     <div ref={el} popover="auto" role="menu" class="select-pop tile-menu" aria-label={t(p === undefined ? "editor.widget_menu" : "editor.page_menu")}
       onToggle={(e) => { if (e.newState === "closed") close(); }}
@@ -433,8 +454,8 @@ function TileMenu({ at }: { at: { x: number; y: number; id?: string; page?: numb
       }}>
       {p !== undefined && (
         <>
-          {item("chevron-left", t("editor.move_left"), () => shiftPage(p, -1), undefined, spot === 0)}
-          {item("chevron-right", t("editor.move_right"), () => shiftPage(p, 1), undefined, spot === same.length - 1)}
+          {item("chevron-left", t("editor.move_left"), () => shift(-1), undefined, spot <= 0)}
+          {item("chevron-right", t("editor.move_right"), () => shift(1), undefined, spot < 0 || spot === order.length - 1)}
           {item("copy", t("editor.duplicate"), () => duplicatePage(p))}
           <hr />
           <button type="button" role="menuitem" class={`select-opt${confirm ? " danger" : ""}`} disabled={!pages[p]?.target && same.length < 2}
@@ -456,8 +477,7 @@ function TileMenu({ at }: { at: { x: number; y: number; id?: string; page?: numb
 
 function PagePanel({ page }: { page: Page }) {
   const index = pageIndex.value;
-  const same = deck.value!.pages.filter((p) => p.target === page.target);
-  const spot = same.indexOf(page), count = same.length;
+  const count = deck.value!.pages.filter((p) => p.target === page.target).length;
   const [confirm, setConfirm] = useState(false);
   useEffect(() => setConfirm(false), [page.id]);
   const set = (patch: Partial<Page>) => mutate((d) => Object.assign(d.pages[index], patch));
@@ -475,6 +495,11 @@ function PagePanel({ page }: { page: Page }) {
       </header>
       <Section title={t("editor.page")}>
         <Fields fields={[{ key: "name", label: t("editor.name"), kind: "text" }, ...(page.target ? [] : [{ key: "icon", label: t("editor.icon_in_the_side_rail"), kind: "icon" }])]} values={page} onChange={set} />
+        <div class="row wrap">
+          <button type="button" class="btn danger" disabled={!page.target && count < 2} onClick={() => (confirm ? removePage(index) : setConfirm(true))}>
+            <Icon name="trash" size={14} />{confirm ? t("editor.confirm") : t("editor.delete_page")}
+          </button>
+        </div>
       </Section>
       {page.target ? <DeckPanel /> : (
         <Section title={t("editor.grid")}>
@@ -492,15 +517,6 @@ function PagePanel({ page }: { page: Page }) {
           <span class="hint">{t("editor.machine_page_hint")}</span>
         </Section>
       )}
-      <Section title={t("editor.order_and_delete")}>
-        <div class="row wrap">
-          <button type="button" class="btn" disabled={spot === 0} onClick={() => shiftPage(index, -1)}><Icon name="chevron-left" size={14} />{t("editor.move_left")}</button>
-          <button type="button" class="btn" disabled={spot === count - 1} onClick={() => shiftPage(index, 1)}>{t("editor.move_right")}<Icon name="chevron-right" size={14} /></button>
-          <button type="button" class="btn danger" disabled={!page.target && count < 2} onClick={() => (confirm ? removePage(index) : setConfirm(true))}>
-            <Icon name="trash" size={14} />{confirm ? t("editor.confirm") : t("editor.delete_page")}
-          </button>
-        </div>
-      </Section>
       <p class="empty">{t("editor.click_an_item_in_the_preview")}</p>
     </>
   );
@@ -538,6 +554,133 @@ function EditingWhere() {
         <span class={`ed-where-dot${link.status === "online" ? " on" : ""}`} aria-hidden="true" />
       </button>
     </span>
+  );
+}
+
+// The profile whose pages the page row shows, or "" for every page.
+const rowProfile = signal("");
+
+/** The pages of the surface being edited, above the preview: a profile on the left, its pages on the right, sorted by dragging. */
+function PageRow({ onCatalogue }: { onCatalogue: () => void }) {
+  const d = deck.value!;
+  const keys = surface.value === "streamdeck";
+  const all = d.pages.map((p, i) => ({ p, i })).filter(({ p }) => onSurface(p));
+  const here = currentPage();
+  // Profiles group screen pages only, and one without a page here has nothing to show.
+  const profiles = keys ? [] : (d.profiles ?? []).filter((x) => all.some(({ p }) => x.pages.includes(p.id)));
+  const picked = profiles.find((x) => x.id === rowProfile.value);
+  const profile = picked && here && picked.pages.includes(here.id) ? picked : undefined;
+  const tabs = profile ? all.filter(({ p }) => profile.pages.includes(p.id)) : all;
+  const remember = (id: string) => (rowProfile.value = id);
+  // The page shown is always in the row: going to a page outside the profile shows every page again.
+  useEffect(() => { if (rowProfile.value && !profile) remember(""); }, [profile?.id, here?.id]);
+  const choose = (id: string) => {
+    const next = profiles.find((x) => x.id === id);
+    const first = next && !next.pages.includes(here?.id ?? "") && (all.find(({ p }) => p.id === next.defaultPage) ?? all.find(({ p }) => next.pages.includes(p.id)));
+    if (first) {
+      pageIndex.value = first.i;
+      selected.value = null;
+    }
+    remember(id);
+  };
+  const go = (i: number) => { pageIndex.value = i; selected.value = null; };
+
+  // The strip fades on the side that still has pages to scroll to, and the current page stays in sight.
+  const strip = useRef<HTMLElement>(null);
+  const fade = () => {
+    const el = strip.current;
+    if (!el) return;
+    el.classList.toggle("more-left", el.scrollLeft > 1);
+    el.classList.toggle("more-right", el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  };
+  useEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    el.querySelector(".pagetab.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    fade();
+    const observer = new ResizeObserver(fade);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [here?.id, tabs.length, panels.value, surface.value]);
+
+  // A tab dragged along the strip follows the pointer, and the others slide aside to show where it lands.
+  const grab = (e: PointerEvent, from: number) => {
+    const el = strip.current;
+    if (e.button || !el) return;
+    const all = Array.from(el.querySelectorAll<HTMLElement>(".pagetab"));
+    const boxes = all.map((x) => x.getBoundingClientRect());
+    const x0 = e.clientX;
+    const scroll0 = el.scrollLeft;
+    const step = boxes[from].width + (parseFloat(getComputedStyle(el).columnGap) || 0);
+    let to = -1;
+    const onMove = (ev: PointerEvent) => {
+      if (to < 0 && Math.abs(ev.clientX - x0) < 6) return;
+      const edge = el.getBoundingClientRect();
+      if (ev.clientX < edge.left + 28) el.scrollLeft -= 14;
+      else if (ev.clientX > edge.right - 28) el.scrollLeft += 14;
+      const dx = ev.clientX - x0 + el.scrollLeft - scroll0;
+      el.classList.add("sorting");
+      all[from].classList.add("dragging");
+      to = from;
+      all.forEach((tab, i) => {
+        const middle = boxes[i].left + boxes[i].width / 2;
+        const shift = i === from ? dx : i > from && boxes[from].right + dx > middle ? -step : i < from && boxes[from].left + dx < middle ? step : 0;
+        if (i !== from && shift) to += shift < 0 ? 1 : -1;
+        tab.style.transform = shift ? `translateX(${shift}px)` : "";
+      });
+    };
+    const onUp = (ev: Event) => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("keydown", onKey, true);
+      el.classList.remove("sorting");
+      all[from].classList.remove("dragging");
+      for (const tab of all) tab.style.transform = "";
+      if (to < 0) return;
+      // The click that ends a drag must not also select the tab under the pointer.
+      const swallow = (c: Event) => c.stopPropagation();
+      window.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener("click", swallow, true));
+      if (ev.type === "pointerup") movePage(tabs[from].i, tabs[to].i - tabs[from].i);
+    };
+    const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") onUp(ev); };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("keydown", onKey, true);
+  };
+
+  const blank: MenuItem = { icon: "plus", label: t("streamdeck.blank_page"), run: () => addPage(undefined, profile?.id) };
+  const more: MenuItem[] = keys
+    ? presets.value.map((x) => ({ icon: x.icon, label: x.name, run: () => void firstPage(x.id, d.streamdeck) }))
+    : [{ icon: "sparkle", label: t("editor.catalogue_open"), run: onCatalogue }];
+  return (
+    <div class="ed-pages">
+      {profiles.length > 0 && (
+        <div class="ed-pages-profile">
+          <Select label={t("editor.pages_of_profile")} value={profile?.id ?? ""} onChange={choose}
+            options={[{ value: "", label: t("hub.all_pages"), icon: "grid", hint: String(all.length) },
+              ...profiles.map((x) => ({ value: x.id, label: x.name, icon: x.icon || "layers", group: t("profiles.profiles"), hint: String(all.filter(({ p }) => x.pages.includes(p.id)).length) }))]} />
+        </div>
+      )}
+      <nav class="pagetabs" ref={strip} aria-label={t("editor.pages")} onScroll={fade} onWheel={(e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }}>
+        {tabs.map(({ p, i }, n) => (
+          <button type="button" key={p.id} aria-current={i === pageIndex.value ? "page" : undefined} class={`pagetab${i === pageIndex.value ? " on" : ""}`}
+            onPointerDown={(e) => grab(e, n)} onClick={() => go(i)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              go(i);
+              const r = e.currentTarget.getBoundingClientRect();
+              menu.value = { x: e.clientX || r.left, y: e.clientY || r.bottom, page: i, order: tabs.map((x) => x.i) };
+            }}>
+            <Icon name={p.icon} size={16} /><span>{p.name}</span>
+          </button>
+        ))}
+      </nav>
+      {more.length ? <Menu class="ed-new-page" label={t("editor.new_page")} text={t("editor.new_page")} icon="plus" items={[blank, ...more]} />
+        : <button type="button" class="btn ed-new-page" onClick={blank.run}><Icon name="plus" size={16} /><span>{t("editor.new_page")}</span></button>}
+    </div>
   );
 }
 
@@ -628,24 +771,6 @@ export function Editor() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // The page tabs fade on the side that still has tabs to scroll to, and the current tab stays in sight.
-  const tabs = useRef<HTMLElement>(null);
-  const fade = () => {
-    const el = tabs.current;
-    if (!el) return;
-    el.classList.toggle("more-left", el.scrollLeft > 1);
-    el.classList.toggle("more-right", el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
-  };
-  useEffect(() => {
-    const el = tabs.current;
-    if (!el) return;
-    el.querySelector(".pagetab.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    fade();
-    const observer = new ResizeObserver(fade);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [pageIndex.value, d?.pages.length, dialog.value === "automations", panels.value, surface.value]);
-
   // The tabs of the surface being edited, each with its place in the deck's one list of pages.
   const tabsOf = (d?.pages ?? []).map((p, i) => ({ p, i })).filter(({ p }) => onSurface(p));
   const here = d?.pages[Math.min(pageIndex.value, (d?.pages.length ?? 1) - 1)];
@@ -657,53 +782,25 @@ export function Editor() {
     else if (here && !onSurface(here) && (surface.value === "screens" || tabsOf.length)) (surface.value === "screens" ? openScreens : openStreamDeck)();
   }, [here?.id, surface.value, tabsOf.length, keysOn]);
 
-  // A tab dragged along the strip follows the pointer, and the others slide aside to show where it lands.
-  const grab = (e: PointerEvent, from: number) => {
-    const strip = tabs.current;
-    if (e.button || !strip) return;
-    const all = Array.from(strip.querySelectorAll<HTMLElement>(".pagetab"));
-    const boxes = all.map((el) => el.getBoundingClientRect());
-    const x0 = e.clientX;
-    const scroll0 = strip.scrollLeft;
-    const step = boxes[from].width + (parseFloat(getComputedStyle(strip).columnGap) || 0);
-    let to = -1;
-    const onMove = (ev: PointerEvent) => {
-      if (to < 0 && Math.abs(ev.clientX - x0) < 6) return;
-      const edge = strip.getBoundingClientRect();
-      if (ev.clientX < edge.left + 28) strip.scrollLeft -= 14;
-      else if (ev.clientX > edge.right - 28) strip.scrollLeft += 14;
-      const dx = ev.clientX - x0 + strip.scrollLeft - scroll0;
-      strip.classList.add("sorting");
-      all[from].classList.add("dragging");
-      to = from;
-      all.forEach((el, i) => {
-        const middle = boxes[i].left + boxes[i].width / 2;
-        const shift = i === from ? dx : i > from && boxes[from].right + dx > middle ? -step : i < from && boxes[from].left + dx < middle ? step : 0;
-        if (i !== from && shift) to += shift < 0 ? 1 : -1;
-        el.style.transform = shift ? `translateX(${shift}px)` : "";
-      });
-    };
-    const onUp = (ev: Event) => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-      window.removeEventListener("keydown", onKey, true);
-      strip.classList.remove("sorting");
-      all[from].classList.remove("dragging");
-      for (const el of all) el.style.transform = "";
-      if (to < 0) return;
-      // The click that ends a drag must not also select the tab under the pointer.
-      const swallow = (c: Event) => c.stopPropagation();
-      window.addEventListener("click", swallow, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener("click", swallow, true));
-      if (ev.type === "pointerup") shiftPage(tabsOf[from].i, to - from);
-    };
-    const onKey = (ev: KeyboardEvent) => { if (ev.key === "Escape") onUp(ev); };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
-    window.addEventListener("keydown", onKey, true);
+  // The top bar folds step by step until it fits: first its tools go into a menu, then the labels that have an icon.
+  const top = useRef<HTMLElement>(null);
+  const fit = () => {
+    const el = top.current;
+    if (!el) return;
+    for (const level of ["wide", "menu", "tight"]) {
+      el.dataset.fit = level;
+      if (el.scrollWidth <= el.clientWidth) break;
+    }
   };
+  useLayoutEffect(fit);
+  useEffect(() => {
+    const el = top.current;
+    if (!el) return;
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    document.fonts?.ready.then(fit);
+    return () => observer.disconnect();
+  }, [!d, dialog.value === "automations"]);
 
   document.title = editingServer && linkInfo.value ? `${t("editor.dashhub_editor")} · ${linkInfo.value.server}` : t("editor.dashhub_editor");
   if (!d && editingServer) {
@@ -716,6 +813,12 @@ export function Editor() {
   const widget = setup ? undefined : findWidget(d, selected.value);
   const status = { saved: t("editor.saved"), saving: t("editor.saving"), error: t("editor.not_saved") }[saving.value];
   const { left, right } = panels.value;
+  const tools: MenuItem[] = [
+    { icon: "layers", label: t("profiles.profiles"), run: () => openDialog("profiles") },
+    { icon: "bolt", label: t("automate.studio_title"), run: () => openDialog("automations") },
+    { icon: "puzzle", label: t("editor.extensions"), run: () => openDialog("plugins") },
+    { icon: "settings", label: t("editor.settings"), run: () => openDialog("settings") },
+  ];
   const leftLabel = t(left ? "editor.hide_the_library" : "editor.show_the_library");
   const rightLabel = t(right ? "editor.hide_the_settings_panel" : "editor.show_the_settings_panel");
 
@@ -724,7 +827,7 @@ export function Editor() {
       ...(panelWidths.left && { "--left-width": `${panelWidths.left}px` }),
       ...(panelWidths.right && { "--right-width": `${panelWidths.right}px` }),
     }}>
-      <header class="ed-top">
+      <header class="ed-top" ref={top}>
         <button type="button" class="btn ed-toggle" aria-pressed={left} aria-label={leftLabel} title={leftLabel} onClick={() => showPanel("left", !left)}>
           <Icon name="panel-left" size={18} />
         </button>
@@ -737,42 +840,25 @@ export function Editor() {
           <button type="button" class={surface.value === "streamdeck" ? "on" : ""} aria-pressed={surface.value === "streamdeck"} title={t("streamdeck.title")}
             onClick={() => { selected.value = null; openStreamDeck(); }}><Icon name="grid" size={16} /><span>{t("streamdeck.title")}</span></button>
         </span>}
-        <nav class="pagetabs" ref={tabs} aria-label={t("editor.pages")} onScroll={fade} onWheel={(e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; }}>
-          {tabsOf.map(({ p, i }, n) => (
-            <button type="button" key={p.id} aria-current={i === pageIndex.value ? "page" : undefined}
-              class={`pagetab${i === pageIndex.value ? " on" : ""}`}
-              onPointerDown={(e) => grab(e, n)} onClick={() => { pageIndex.value = i; selected.value = null; }}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                pageIndex.value = i;
-                selected.value = null;
-                const r = e.currentTarget.getBoundingClientRect();
-                menu.value = { x: e.clientX || r.left, y: e.clientY || r.bottom, page: i };
-              }}>
-              <Icon name={p.icon} size={16} /><span>{p.name}</span>
-            </button>
-          ))}
-        </nav>
-        <button type="button" class="pagetab add" aria-label={t("editor.new_page")} title={t("editor.new_page")} disabled={setup} onClick={() => addPage()}><Icon name="plus" size={16} /></button>
+        <span class="ed-top-gap" />
         <button type="button" class="mini" disabled={!steps.value.undo} aria-label={t("editor.undo")} title={t("editor.undo_ctrl_z")} onClick={undo}><Icon name="undo" size={16} /></button>
         <button type="button" class="mini" disabled={!steps.value.redo} aria-label={t("editor.redo")} title={t("editor.redo_ctrl_y")} onClick={redo}><Icon name="redo" size={16} /></button>
         {saving.value === "error"
-          ? <button type="button" class="save error" title={t("editor.retry")} onClick={saveNow}><span class="save-dot" />{status} · {t("editor.retry")}</button>
-          : <span class={`save ${saving.value}`}><span class="save-dot" />{status}</span>}
-        {surface.value === "screens" && <button type="button" class="btn" aria-label={t("editor.catalogue_open")} title={t("editor.catalogue_open")} onClick={() => setCatalogueOpen(true)}><Icon name="sparkle" size={16} /></button>}
-        {catalogueOpen && <PagesFromCatalogue onClose={() => setCatalogueOpen(false)} />}
-        <button type="button" class="btn" title={t("profiles.profiles")} onClick={() => openDialog("profiles")}><Icon name="layers" size={16} /><span>{t("profiles.profiles")}</span></button>
-        <button type="button" class="btn" title={t("automate.studio_title")} onClick={() => openDialog("automations")}><Icon name="bolt" size={16} /><span>{t("automate.studio_title")}</span></button>
-        <button type="button" class="btn" title={t("editor.extensions")} onClick={() => openDialog("plugins")}><Icon name="puzzle" size={16} /><span>{t("editor.extensions")}</span></button>
-        <button type="button" class="btn" title={t("editor.settings")} onClick={() => openDialog("settings")}><Icon name="settings" size={16} /><span>{t("editor.settings")}</span></button>
-        <button type="button" class="btn" disabled={saving.value === "saving"} onClick={() => { location.href = "/"; }}
-          aria-label={t("setup.open_dashboard")} title={t("setup.open_dashboard")}>
-          <Icon name="monitor" size={16} />
+          ? <button type="button" class="save error" title={t("editor.retry")} onClick={saveNow}><span class="save-dot" /><span>{status} · {t("editor.retry")}</span></button>
+          : <span class={`save ${saving.value}`} role="status" title={status}><span class="save-dot" /><span>{status}</span></span>}
+        <span class="ed-tools">
+          {tools.map((tool) => <button type="button" key={tool.label} class="btn" onClick={tool.run}><Icon name={tool.icon} size={16} /><span>{tool.label}</span></button>)}
+        </span>
+        <Menu class="ed-more" label={t("editor.more_tools")} icon="menu" items={tools} />
+        <button type="button" class="btn ed-open" disabled={saving.value === "saving"} onClick={() => { location.href = "/"; }} title={t("setup.open_dashboard")}>
+          <Icon name="monitor" size={16} /><span>{t("editor.open_hub")}</span>
         </button>
         <button type="button" class="btn ed-toggle" aria-pressed={right} aria-label={rightLabel} title={rightLabel} onClick={() => showPanel("right", !right)}>
           <Icon name="panel-right" size={18} />
         </button>
       </header>
+      {!setup && <PageRow onCatalogue={() => setCatalogueOpen(true)} />}
+      {catalogueOpen && <PagesFromCatalogue onClose={() => setCatalogueOpen(false)} />}
 
       <Library />
       {left && <PanelResize side="left" onResize={resizePanel} />}

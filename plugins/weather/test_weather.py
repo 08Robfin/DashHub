@@ -35,4 +35,74 @@ imperial = weather.shape(DATA, air, PLACE, True, lambda key: key)
 assert imperial["visibility"] == 0.2 and imperial["units"]["wind"] == "mph" and imperial["place"]["elevation"] == 558
 assert imperial["air"]["eu"] == 49 and imperial["air"]["pm2_5"] == 30.8 and imperial["air"]["pollen"] == {"grass": 12.3}
 assert weather.shape(DATA, {"european_aqi": None}, PLACE, False, str)["air"] is None
+
+import asyncio
+
+
+class Reply:
+    def __init__(self, body):
+        self.body = body
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *a):
+        pass
+
+    async def json(self):
+        return self.body
+
+
+class Http:
+    def __init__(self, results):
+        self.results, self.calls = results, []
+
+    def get(self, url, params=None):
+        self.calls.append(params)
+        return Reply({"results": self.results})
+
+
+def plugin(city, results):
+    p = weather.Weather.__new__(weather.Weather)
+    p.config, p.error, p.place, p.missing = {"city": city}, None, None, None
+    p.host = type("Host", (), {"http": Http(results)})()
+    p.t = lambda key, **v: key
+    return p
+
+
+assert weather.label({"name": "Clermont-Ferrand", "admin1": "Auvergne-Rhône-Alpes", "country": "France"}) == "Clermont-Ferrand, Auvergne-Rhône-Alpes, France"
+assert weather.label({"name": "Paris", "admin1": "Paris", "country": "France"}) == "Paris, France"
+
+lost = plugin("Clermon Ferand", [])
+assert asyncio.run(lost.poll()) == {"missing": "Clermon Ferand"} and lost.status() == "weather.city_not_found_status"
+
+twin = [{"name": "Paris", "admin1": "Texas", "country": "United States", "latitude": 33.6, "longitude": -95.5},
+        {"name": "Paris", "admin1": "Île-de-France", "country": "France", "latitude": 48.8, "longitude": 2.3}]
+picked = plugin("Paris, Île-de-France, France", twin)
+try:
+    asyncio.run(picked.poll())
+except Exception:
+    pass
+assert picked.place["admin1"] == "Île-de-France" and picked.http.calls[0]["name"] == "Paris" and picked.missing is None
+
+# The city search answers the owner's editor only: a screen or a linked PC never makes this machine query the geocoder.
+import json
+
+from aiohttp import web
+
+
+def search(role):
+    p = plugin("Paris", twin)
+    req = type("Req", (dict,), {"query": {"q": " Par "}})(role=role)
+    try:
+        return p, asyncio.run(p._cities_route(req))
+    except web.HTTPForbidden:
+        return p, None
+
+
+for role in ("view", "control", "webhook", None):
+    asked, answer = search(role)
+    assert answer is None and asked.http.calls == [], role
+asked, answer = search("admin")
+assert asked.http.calls[0]["name"] == "Par" and [c["value"] for c in json.loads(answer.body)] == ["Paris, Texas, United States", "Paris, Île-de-France, France"]
 print("weather: ok")

@@ -204,7 +204,6 @@
   "core.unknown_access_level": "Nieznany poziom dostępu.",
   "core.refused_title": "To urządzenie nie ma jeszcze dostępu",
   "core.refused_how": "Na komputerze otwórz edytor DashHub, potem Ustawienia > Urządzenia, i zezwól na ten adres:",
-  "core.refused_how_server": "Otwórz edytor tego serwera, potem Ustawienia > Urządzenia, i zezwól na ten adres:",
   "core.refused_retry": "Ta strona sprawdza ponownie co kilka sekund.",
   "core.profile": "Profil",
   "core.sequence": "Sekwencja",
@@ -496,6 +495,7 @@
   "core.tpl_spotify_library_hint": "Wyszukiwanie w Spotify, ostatnio słuchane i twoje najczęściej słuchane utwory.",
   "core.streamdeck": "Stream Deck",
   "core.streamdeck_help": "Umieszcza twoje przyciski i widżety na klawiszach, pokrętłach i pasku dotykowym Elgato Stream Deck, przez USB. Gdy rozszerzenie jest wyłączone, DashHub w ogóle nie szuka Stream Decka.",
+  "core.streamdeck_setup_help": "Klawisze ustawiasz w edytorze: wybierz u góry Stream Deck, obok Ekranów.",
   "core.linked_pc_description": "Komputer połączony z tym serwerem. Jego akcje są wykonywane na samym komputerze, w granicach uprawnień, które przyznaje.",
   "core.pc_is_offline": "{name} jest offline.",
   "core.pc_lacks_action": "{name} nie oferuje tej akcji.",
@@ -561,5 +561,10 @@
   "core.manage_not_allowed": "Serwer DashHub nie pozwala temu komputerowi wprowadzić tej zmiany.",
   "core.edit_not_allowed": "Serwer DashHub nie pozwala temu komputerowi edytować swoich stron.",
   "core.this_pc_only": "To działa tylko na własnych stronach tego komputera. Otwórz edytor na Ten komputer.",
-  "core.device_setting_belongs_to_pc": "To urządzenie należy do połączonego komputera, który decyduje, co może ono robić."
+  "core.device_setting_belongs_to_pc": "To urządzenie należy do połączonego komputera, który decyduje, co może ono robić.",
+  "core.refused_editor_server": "Otwórz edytor tego serwera:",
+  "core.refused_allow": "Następnie w Ustawienia > Urządzenia zezwól na ten adres:",
+  "core.refused_local_server": "Ta strona została otwarta z samego serwera, prawdopodobnie przez proxy. Otwórz adres ekranów na samym urządzeniu, z własnej sieci.",
+  "core.refused_shared": "Ten serwer widzi każde urządzenie pod adresem {ip}, czyli adresem swojej sieci Docker. Zezwolenie na niego zezwoliłoby na wszystkie, więc sparuj ten ekran z połączonym komputerem.",
+  "core.link_nothing_to_send": "Ten komputer nie ma jeszcze nic na swoich stronach."
 }

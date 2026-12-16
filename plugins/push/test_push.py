@@ -264,6 +264,11 @@ async def routes_flow():
         assert (await client.post("/api/push", json=["x"])).status == 400
         r = await client.post("/api/push/count", json={"add": 2})
         assert (await r.json())["value"] == 2
+        # The last calls are kept for the editor, ten at most, refused ones too, without the query string.
+        assert (await client.post("/api/push/bad.key?token=secret123", data="1")).status == 400
+        calls = await (await client.get("/api/admin/push/calls")).json()
+        assert len(calls) == push.CALLS and calls[0]["status"] == 400 and calls[0]["path"] == "/api/push/bad.key"
+        assert "secret123" not in str(calls) and calls[1]["path"] == "/api/push/count" and calls[1]["status"] == 200
         # The PC runs any sequence; another sender only the listed ones, and an unknown name looks the same as a refused one.
         @web.middleware
         async def as_role(req, handler):

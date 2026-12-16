@@ -61,5 +61,15 @@
   "profiles.machine_auto": "自動 (画面のマシン)",
   "profiles.machine_any": "任意の PC",
   "profiles.machine_hint": "どのマシンのアプリでこのプロファイルに切り替えるか。自動は画面の PC、サーバーの画面ではそれに割り当てた PC です。",
-  "profiles.machine_any_hint": "どの PC でも最後のアプリの切り替えが優先されます。プロファイルのマシンを対象にしたページはその PC を操作します。"
+  "profiles.machine_any_hint": "どの PC でも最後のアプリの切り替えが優先されます。プロファイルのマシンを対象にしたページはその PC を操作します。",
+  "profiles.trigger_hours": "特定の時間帯",
+  "profiles.trigger_hours_hint": "選んだ曜日の 2 つの時刻の間に表示され、その後は前のプロファイルに戻ります。",
+  "profiles.start_time": "開始",
+  "profiles.end_time": "終了",
+  "profiles.from_to": "{from} から {to}",
+  "profiles.hours_hint": "この PC の時刻です。22:00 から 06:00 のように、日付をまたぐ範囲も使えます。プロファイルを選ぶアプリが優先されます。",
+  "profiles.hours_hint_server": "サーバーの時刻 ({zone}) です。日付をまたぐ範囲も使えます。プロファイルを選ぶアプリが優先されます。",
+  "profiles.morning": "朝",
+  "profiles.morning_template": "朝、6 時から 9 時",
+  "profiles.morning_hint": "毎日 6 時から 9 時に表示されるプロファイルを作成します。その後、ページを選んでください。"
 }

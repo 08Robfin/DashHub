@@ -13,8 +13,9 @@ function edits(a: string, b: string) {
 
 function hit(token: string, word: string) {
   if (word.startsWith(token)) return 3;
-  if (token.length > 2 && word.includes(token)) return 2;
-  const slack = token.length >= 7 ? 2 : token.length >= 4 ? 1 : 0;
+  // Short words only match the start of a word: "son" would otherwise find "maison" and "port" would find "sort".
+  if (token.length >= 4 && word.includes(token)) return 2;
+  const slack = token.length >= 8 ? 2 : token.length >= 5 ? 1 : 0;
   return slack && [-1, 0, 1].some((d) => edits(token, word.slice(0, token.length + d)) <= slack) ? 1 : 0;
 }
 

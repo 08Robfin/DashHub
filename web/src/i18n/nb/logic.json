@@ -59,5 +59,11 @@
   "logic.remove_the_group": "Fjern gruppen",
   "logic.switch_to": "Bytt til {join}",
   "logic.empty_group": "Denne gruppen er tom. Dra en betingelse hit eller legg til en.",
-  "logic.and_before_or": "OG sjekkes før ELLER: A OG B ELLER C betyr (A OG B) ELLER C. Bruk en gruppe for å endre det."
+  "logic.and_before_or": "OG sjekkes før ELLER: A OG B ELLER C betyr (A OG B) ELLER C. Bruk en gruppe for å endre det.",
+  "logic.yes": "Ja",
+  "logic.no": "Nei",
+  "logic.n_items": "{n} elementer",
+  "logic.your_variables": "Variablene dine",
+  "logic.typed_variable": "Typet",
+  "logic.insert_a_variable": "Sett inn en variabel"
 }

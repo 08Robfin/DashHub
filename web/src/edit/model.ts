@@ -210,7 +210,8 @@ export function duplicateWidget(id: string) {
 
 // The widget last copied, and the menu opened on a tile or on the page (no id).
 export const copied = signal<Widget | null>(null);
-export const menu = signal<{ x: number; y: number; id?: string; page?: number } | null>(null);
+// A page menu carries the order of the page row it was opened from, so Move left and Move right follow what the row shows.
+export const menu = signal<{ x: number; y: number; id?: string; page?: number; order?: number[] } | null>(null);
 
 export function copyWidget(id: string) {
   const source = deck.value && findWidget(deck.value, id);
@@ -237,12 +238,27 @@ export function moveWidget(id: string, to: number) {
   say(t("editor.moved_to_page", { page: target.name }), { label: t("editor.undo"), run: undo });
 }
 
-export function addPage(template?: Page) {
+// A new page never takes the name of another page of its kind: it gets the first free number instead.
+function freeName(d: Deck, kind: string | undefined, name: (n: number) => string, from: number) {
+  const taken = new Set(d.pages.filter((p) => !p.target === !kind).map((p) => p.name));
+  let n = from;
+  while (taken.has(name(n))) n++;
+  return name(n);
+}
+
+export function addPage(template?: Page, profile?: string) {
   const keys = surface.value === "streamdeck" && !template ? deck.value?.streamdeck : undefined;
-  mutate((d) => d.pages.push(template
-    ? { ...template, id: uid(), widgets: template.widgets.map((w) => ({ ...w, id: uid() })) }
-    : keys ? { id: uid(), name: t("editor.page_n", { n: d.pages.filter((p) => p.target).length + 1 }), icon: "grid", cols: keys.cols, rows: gridRows(keys), widgets: [], target: "streamdeck" }
-    : { id: uid(), name: t("editor.page_n", { n: d.pages.filter((p) => !p.target).length + 1 }), icon: "grid", cols: 8, rows: 5, widgets: [] }));
+  const id = uid();
+  mutate((d) => {
+    const kind = template ? template.target : keys ? "streamdeck" : undefined;
+    const count = d.pages.filter((p) => !p.target === !kind).length;
+    const name = template ? freeName(d, kind, (n) => (n === 1 ? template.name : `${template.name} (${n})`), 1) : freeName(d, kind, (n) => t("editor.page_n", { n }), count + 1);
+    d.pages.push(template
+      ? { ...template, id, name, widgets: template.widgets.map((w) => ({ ...w, id: uid() })) }
+      : keys ? { id, name, icon: "grid", cols: keys.cols, rows: gridRows(keys), widgets: [], target: "streamdeck" }
+      : { id, name, icon: "grid", cols: 8, rows: 5, widgets: [] });
+    d.profiles?.find((p) => p.id === profile)?.pages.push(id);
+  });
   pageIndex.value = (deck.value?.pages.length ?? 1) - 1;
   selected.value = null;
 }
@@ -251,7 +267,10 @@ export function duplicatePage(index: number) {
   const source = deck.value?.pages[index];
   if (!source) return;
   const copy = structuredClone(source);
-  mutate((d) => d.pages.splice(index + 1, 0, { ...copy, id: uid(), widgets: copy.widgets.map((w) => ({ ...w, id: uid() })) }));
+  mutate((d) => {
+    const name = freeName(d, source.target, (n) => `${source.name} (${n})`, 2);
+    d.pages.splice(index + 1, 0, { ...copy, id: uid(), name, widgets: copy.widgets.map((w) => ({ ...w, id: uid() })) });
+  });
   pageIndex.value = index + 1;
   selected.value = null;
 }
@@ -271,14 +290,6 @@ export function removePage(index: number) {
   left.forEach((p, i) => { if (p.target === kind && (i < index || next < 0)) next = i; });
   pageIndex.value = Math.max(0, next);
   selected.value = null;
-}
-
-// Screens and Stream Deck pages share one list: a page moves among the pages of its own kind.
-export function shiftPage(index: number, by: number) {
-  const pages = deck.value?.pages ?? [];
-  const same = pages.map((p, i) => i).filter((i) => pages[i].target === pages[index]?.target);
-  const to = same[same.indexOf(index) + by];
-  if (to !== undefined) movePage(index, to - index);
 }
 
 export function movePage(index: number, by: number) {

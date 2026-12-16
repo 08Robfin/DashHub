@@ -15,5 +15,6 @@
   "sequences.saved_reuse_it": "Saved. Other buttons can run it with the action Run a sequence.",
   "sequences.save": "Save",
   "sequences.imported_review_hint": "Imported and switched off. Read its settings, then turn it on.",
-  "sequences.imported_check_it": "Imported, check it"
+  "sequences.imported_check_it": "Imported, check it",
+  "sequences.place_as_button": "Place as a button"
 }

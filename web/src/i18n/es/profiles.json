@@ -61,5 +61,15 @@
   "profiles.machine_auto": "Auto (la máquina de la pantalla)",
   "profiles.machine_any": "Cualquier PC",
   "profiles.machine_hint": "Las apps de qué máquina cambian a este perfil. Auto es el PC de la pantalla o, para una pantalla del servidor, el PC asociado.",
-  "profiles.machine_any_hint": "Gana el último cambio de app en cualquier PC. Una página que apunta a la máquina del perfil actúa entonces sobre ese PC."
+  "profiles.machine_any_hint": "Gana el último cambio de app en cualquier PC. Una página que apunta a la máquina del perfil actúa entonces sobre ese PC.",
+  "profiles.trigger_hours": "A ciertas horas",
+  "profiles.trigger_hours_hint": "Se muestra entre dos horas los días elegidos y luego vuelve al perfil anterior.",
+  "profiles.start_time": "Inicio",
+  "profiles.end_time": "Fin",
+  "profiles.from_to": "De {from} a {to}",
+  "profiles.hours_hint": "La hora de este PC. Un intervalo que pasa de medianoche también funciona, por ejemplo de 22:00 a 06:00. Una app que elige un perfil tiene prioridad.",
+  "profiles.hours_hint_server": "La hora del servidor ({zone}). Un intervalo que pasa de medianoche también funciona. Una app que elige un perfil tiene prioridad.",
+  "profiles.morning": "Mañana",
+  "profiles.morning_template": "Mañanas, de 6 a 9",
+  "profiles.morning_hint": "Crea un perfil que se muestra cada día de 6 a 9. Luego elige sus páginas."
 }

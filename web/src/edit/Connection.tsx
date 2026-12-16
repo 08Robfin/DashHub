@@ -134,9 +134,11 @@ function Reset() {
   }
   return (
     <Group title={t("settings.start_over")}>
-      <Setting id="setup-again" label={t("setup.run_setup_again")} hint={editingServer ? t("editor.this_pc_only_hint") : t("setup.run_setup_again_hint")}>
-        {!editingServer && <a class="btn" href="/setup?step=apps"><Icon name="star" size={16} />{t("setup.run_setup_again")}</a>}
-      </Setting>
+      {hosting.value !== "server" && (
+        <Setting id="setup-again" label={t("setup.run_setup_again")} hint={editingServer ? t("editor.this_pc_only_hint") : t("setup.run_setup_again_hint")}>
+          {!editingServer && <a class="btn" href="/setup?step=apps"><Icon name="star" size={16} />{t("setup.run_setup_again")}</a>}
+        </Setting>
+      )}
       <Setting id="restore" label={t("editor.restore_default_layout")} hint={editingServer ? t("editor.this_pc_only_hint") : t("editor.restore_default_layout_hint")}>
         {editingServer ? null : confirm ? (
           <div class="row">

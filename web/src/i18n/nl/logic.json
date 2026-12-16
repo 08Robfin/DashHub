@@ -59,5 +59,11 @@
   "logic.remove_the_group": "Groep verwijderen",
   "logic.switch_to": "Wisselen naar {join}",
   "logic.empty_group": "Deze groep is leeg. Sleep hier een voorwaarde naartoe of voeg er een toe.",
-  "logic.and_before_or": "EN gaat voor OF: A EN B OF C betekent (A EN B) OF C. Gebruik een groep om dat te veranderen."
+  "logic.and_before_or": "EN gaat voor OF: A EN B OF C betekent (A EN B) OF C. Gebruik een groep om dat te veranderen.",
+  "logic.yes": "Ja",
+  "logic.no": "Nee",
+  "logic.n_items": "{n} items",
+  "logic.your_variables": "Je variabelen",
+  "logic.typed_variable": "Getypeerd",
+  "logic.insert_a_variable": "Een variabele invoegen"
 }

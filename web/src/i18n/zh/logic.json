@@ -59,5 +59,11 @@
   "logic.remove_the_group": "移除分组",
   "logic.switch_to": "切换为“{join}”",
   "logic.empty_group": "此分组为空。把条件拖到这里，或添加一个。",
-  "logic.and_before_or": "“且”先于“或”判断：A 且 B 或 C 表示 (A 且 B) 或 C。要改变顺序，请使用分组。"
+  "logic.and_before_or": "“且”先于“或”判断：A 且 B 或 C 表示 (A 且 B) 或 C。要改变顺序，请使用分组。",
+  "logic.yes": "是",
+  "logic.no": "否",
+  "logic.n_items": "{n} 个项目",
+  "logic.your_variables": "你的变量",
+  "logic.typed_variable": "带类型",
+  "logic.insert_a_variable": "插入变量"
 }

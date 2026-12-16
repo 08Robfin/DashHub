@@ -61,5 +61,15 @@
   "profiles.machine_auto": "Otomatik (ekranın makinesi)",
   "profiles.machine_any": "Herhangi bir PC",
   "profiles.machine_hint": "Hangi makinenin uygulamaları bu profile geçirir. Otomatik ekranın PC'sidir, sunucunun bir ekranı için yanına atanan PC'dir.",
-  "profiles.machine_any_hint": "Herhangi bir PC'deki son uygulama değişikliği kazanır. Profilin makinesini hedefleyen bir sayfa o PC'yi yönetir."
+  "profiles.machine_any_hint": "Herhangi bir PC'deki son uygulama değişikliği kazanır. Profilin makinesini hedefleyen bir sayfa o PC'yi yönetir.",
+  "profiles.trigger_hours": "Belirli saatlerde",
+  "profiles.trigger_hours_hint": "Seçilen günlerde iki saat arasında gösterilir, sonra önceki profile döner.",
+  "profiles.start_time": "Başlangıç",
+  "profiles.end_time": "Bitiş",
+  "profiles.from_to": "{from} ile {to} arası",
+  "profiles.hours_hint": "Bu PC'nin saati. Gece yarısını aşan bir aralık da çalışır, örneğin 22:00 ile 06:00. Profil seçen bir uygulama önceliklidir.",
+  "profiles.hours_hint_server": "Sunucunun saati ({zone}). Gece yarısını aşan bir aralık da çalışır. Profil seçen bir uygulama önceliklidir.",
+  "profiles.morning": "Sabah",
+  "profiles.morning_template": "Sabahlar, 6 ile 9 arası",
+  "profiles.morning_hint": "Her gün 6 ile 9 arasında gösterilen bir profil oluşturur. Sonra sayfalarını seç."
 }
