@@ -327,7 +327,7 @@ function Flow({ a, run, last, onChange, onRemove, onDuplicate, onRan }: {
     const out = await api("POST", `/api/admin/automation/${a.id}/run`).catch((e) => ({ errors: [e.message] }));
     const error = out.errors?.[0];
     const mine = myPc();
-    const ran = onServer() ? t("automate.ran_on_server") : mine ? t("automate.ran_on_name", { name: pcName(mine) }) : t("automate.ran_on_the_pc");
+    const ran = onServer() ? t("automate.ran_by_server") : mine ? t("automate.ran_on_name", { name: pcName(mine) }) : t("automate.ran_on_the_pc");
     say(error ? runError(error) : VISION_RUN_TEXT[out.skipped] ? t(VISION_RUN_TEXT[out.skipped]) : ran);
     onRan();
   };

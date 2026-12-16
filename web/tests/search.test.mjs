@@ -22,4 +22,12 @@ const ville = rank("ville", [{ name: "Ville", text: "Ville Météo" }, { name: "
 assert.deepEqual(ville.map((x) => x.name), ["Ville"], "a typo match hides behind an exact one");
 assert.deepEqual(rank("veile", [{ name: "Veille", text: "Veille" }]).map((x) => x.name), ["Veille"]);
 
+const port = rank("port", [{ name: "Les alertes Claude portent sur", text: "Les alertes Claude portent sur" }, { name: "Réglages réseau", text: "Réglages réseau ip port" }]);
+assert.equal(port[0].name, "Réglages réseau", "a whole word beats the start of a longer one");
+const save = rank("enregistrer", [{ name: "Spotify", text: "Spotify enregistrer", off: true }, { name: "OBS", text: "OBS enregistrer" }]);
+assert.equal(save[0].name, "OBS", "turned-off items come after at equal relevance");
+const city = rank("changer la ville", [{ name: "Ville", text: "Ville Météo" }, { name: "Langue", text: "Langue" }]);
+assert.deepEqual(city.map((x) => x.name), ["Ville"], "words nothing has are dropped when nothing is left");
+assert.deepEqual(rank("changer la ville", [{ name: "Langue", text: "Langue" }]), [], "no word found stays empty");
+
 console.log("search ok");

@@ -22,7 +22,7 @@ export const openPalette = () => (open.value = true);
 /** The automation or sequence the studio should show when it opens, set by the palette. */
 export const studioJump = signal<{ tab: "automations" | "sequences" | "profiles"; id: string } | null>(null);
 
-type Result = { key: string; name: string; text: string; icon: string; hint?: string; run: () => void };
+type Result = { key: string; name: string; text: string; icon: string; hint?: string; off?: boolean; run: () => void };
 type Group = { id: string; label: string; items: Result[] };
 
 const leave = () => { if (dialog.value) dialog.value = null; };
@@ -45,7 +45,7 @@ function commands(): Result[] {
     ] as [string, string, () => void][] : []),
     ["monitor", "editor.open_hub", () => { location.href = "/"; }],
   ];
-  return list.map(([icon, label, run, hint]) => ({ key: `cmd-${label}`, name: t(label), text: t(label), icon, hint, run }));
+  return list.map(([icon, label, run, hint]) => ({ key: `cmd-${label}`, name: t(label), text: label === "editor.new_page" ? `${t(label)} ${t("editor.cmdk_kw_new_page")}` : t(label), icon, hint, run }));
 }
 
 function Palette({ onClose }: { onClose: () => void }) {
@@ -65,6 +65,8 @@ function Palette({ onClose }: { onClose: () => void }) {
     const d = deck.value;
     const keysOn = enabledPlugins.value.has("streamdeck");
     const studio = (tab: "automations" | "sequences" | "profiles", id: string) => () => { studioJump.value = { tab, id }; reopen("automations"); };
+    const labels = vars.map((v) => v.label);
+    const twins = new Set(labels.filter((l, i) => labels.indexOf(l) !== i));
     const all: [string, string, Result[]][] = [
       ["pages", t("editor.pages"), (d?.pages ?? []).map((p, i) => ({ p, i })).filter(({ p }) => !p.target || keysOn).map(({ p, i }) => {
         const where = t(p.target ? "streamdeck.title" : "streamdeck.screens");
@@ -76,12 +78,12 @@ function Palette({ onClose }: { onClose: () => void }) {
         } };
       })],
       ["library", t("editor.cmdk_add"), libraryAdd.add ? categories.flatMap((c) => c.items.map((i) => ({
-        key: `lib-${i.key}`, name: i.label, text: `${itemWords(i)} ${c.name} ${i.source}`, icon: i.icon, hint: c.name,
+        key: `lib-${i.key}`, name: i.label, text: `${itemWords(i)} ${c.name} ${i.source}`, icon: i.icon, hint: c.off ? `${c.name} · ${t("editor.off_2")}` : c.name, off: c.off,
         run: () => { leave(); libraryAdd.add?.(i); },
       }))) : []],
       ["actions", t("editor.cmdk_actions"), commands()],
       ["settings", t("editor.settings"), settingEntries(false).map((e) => ({
-        key: `set-${e.tab ?? ""}-${e.id}`, name: e.name, text: e.text, icon: e.icon, hint: e.where, run: () => openSetting(e),
+        key: `set-${e.tab ?? ""}-${e.id}`, name: e.name, text: e.text, icon: e.icon, hint: e.where, off: e.off, run: () => openSetting(e),
       }))],
       ["automations", t("automate.tab_automations"), ((d?.automations ?? []) as { id: string; name?: string }[]).filter((a) => a.name).map((a) => ({
         key: `auto-${a.id}`, name: a.name!, text: a.name!, icon: "bolt", run: studio("automations", a.id),
@@ -93,10 +95,10 @@ function Palette({ onClose }: { onClose: () => void }) {
         key: `profile-${p.id}`, name: p.name, text: p.name, icon: p.icon || "layers", run: studio("profiles", p.id),
       }))],
       ["variables", t("editor.cmdk_variables"), vars.map((v) => ({
-        key: `var-${v.value}`, name: v.label, text: `${v.label} ${v.group ?? ""} ${v.value.replace(/[._]/g, " ")}`, icon: v.icon ?? "variable", hint: v.hint,
+        key: `var-${v.value}`, name: v.label, text: `${v.label} ${v.group ?? ""} ${v.value.replace(/[._]/g, " ")}`, icon: v.icon ?? "variable", hint: twins.has(v.label) ? `${v.group} · ${v.hint}` : v.hint,
         run: () => {
           const text = `{${v.value}}`;
-          navigator.clipboard.writeText(text).then(() => say(t("editor.cmdk_variable_copied", { name: text })), () => say(text));
+          navigator.clipboard.writeText(text).then(() => say(t("editor.cmdk_variable_copied", { name: text })), () => say(t("editor.cmdk_variable_not_copied", { name: text })));
         },
       }))],
     ];

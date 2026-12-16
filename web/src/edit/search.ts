@@ -17,6 +17,7 @@ function edits(a: string, b: string) {
 function hit(token: Word, word: Word, typos: boolean) {
   const t = token.bare, w = word.bare;
   if (t.length <= 2) return token.raw === word.raw ? 3 : 0;
+  if (w === t) return 5;
   if (w.startsWith(t)) return 3;
   if (t.length < 5) return 0;
   if (w.includes(t)) return 2;
@@ -36,10 +37,17 @@ export function fuzzy(query: string, text: string, typos = true) {
   return total;
 }
 
-/** Items found for the query, best first. A typo match only shows when nothing matches as typed, so "ville" finds the city and not "veille". */
-export function rank<T extends { text: string; name: string }>(query: string, items: T[]) {
-  const found = items.map((x) => ({ ...x, score: fuzzy(query, x.text) + fuzzy(query, x.name), typed: fuzzy(query, x.text, false) > 0 }))
-    .filter((x) => x.score > 0);
-  const typed = found.some((x) => x.typed);
-  return found.filter((x) => x.typed || !typed).sort((a, b) => b.score - a.score);
+/** Items found for the query, best first. A typo match only shows when nothing matches as typed, so "ville" finds the city and not "veille". Turned-off items come after the others of the same relevance, and a word nothing has is dropped when it would leave no result ("changer la ville"). */
+export function rank<T extends { text: string; name: string; off?: boolean }>(query: string, items: T[]): (T & { score: number })[] {
+  const run = (q: string) => {
+    const found = items.map((x) => ({ ...x, score: fuzzy(q, x.text) + (fuzzy(q, x.name) ? 1 : 0), typed: fuzzy(q, x.text, false) > 0 }))
+      .filter((x) => x.score > 0);
+    const typed = found.some((x) => x.typed);
+    return found.filter((x) => x.typed || !typed).map((x) => ({ ...x, score: x.score - (x.off ? 0.5 : 0) })).sort((a, b) => b.score - a.score);
+  };
+  const out = run(query);
+  if (out.length) return out;
+  const all = words(query).map((w) => w.raw);
+  const kept = all.filter((w) => w.length >= 3 && items.some((x) => fuzzy(w, x.text)));
+  return kept.length && kept.length < all.length ? run(kept.join(" ")) : out;
 }

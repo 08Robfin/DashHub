@@ -127,7 +127,7 @@ export function ActionList({ actions, onChange, nested, inSequence }: { actions:
         {!nested && actions.length > 0 && (
           <button type="button" class="btn" onClick={async () => {
             const out = await api("POST", "/api/admin/run", { actions }).catch((e) => ({ errors: [e.message] }));
-            say(out.errors?.length ? out.errors[0] : t(hosting.value === "server" ? "automate.ran_on_server" : "editor.actions_ran_on_the_pc"));
+            say(out.errors?.length ? out.errors[0] : t(hosting.value === "server" ? "automate.ran_by_server" : "editor.actions_ran_on_the_pc"));
           }}><Icon name="play" size={14} />{t("editor.try_it")}</button>
         )}
         {!nested && !inSequence && actions.length > 0 && !(actions.length === 1 && actions[0].do === "flow.call") && naming === null && (
@@ -176,8 +176,8 @@ function ActionCard({ a, startOpen, onChange, onRemove }: CardProps) {
   } else if (a.do === "flow.delay") {
     body = (
       <label class="act-inline">
-        <input type="number" min={0} max={10} step={0.1} value={Number(a.ms ?? 500) / 1000} aria-label={t("automate.seconds")}
-          onInput={(e) => onChange({ ...a, ms: Math.round(Math.min(10, Math.max(0, Number(e.currentTarget.value) || 0)) * 1000) })} />
+        <input key={a.ms} type="text" inputMode="decimal" defaultValue={seconds(a.ms ?? 500)} aria-label={t("automate.seconds")}
+          onInput={(e) => onChange({ ...a, ms: Math.round(Math.min(10, Math.max(0, Number(e.currentTarget.value.replace(",", ".")) || 0)) * 1000) })} />
         <span>{t("automate.seconds")}</span>
       </label>
     );

@@ -365,6 +365,8 @@ button.save:hover {
   place-items: center;
   margin: 0;
   color: var(--text-2);
+  font-size: calc(15px / var(--k, 1));
+  text-align: center;
   pointer-events: none;
 }
 
@@ -8535,7 +8537,7 @@ button.sm-key:active {
 .ed-pages { grid-area: pages; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px 20px 0; }
 .ed-pages-profile { display: flex; flex: none; }
 .ed-pages-profile .select-btn { width: auto; max-width: 220px; font-weight: 500; }
-.ed-pages .pagetabs { flex: 1 1 auto; padding: 2px 0; }
+.ed-pages .pagetabs { flex: 1 1 auto; padding: 2px 0; scroll-padding-inline: 36px; mask-image: linear-gradient(to right, var(--fl), #000 36px, #000 calc(100% - 36px), var(--fr)); }
 .ed-pages-profile + .pagetabs { padding-left: 10px; border-left: 1px solid var(--line); }
 .ed-pages .ed-new-page { flex: none; }
 .pagetab:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: -2px; }
@@ -8981,7 +8983,7 @@ button.sm-key:active {
 }
 
 /* Round 3 D: the Screens table and the one-button allow */
-.screens { display: flex; flex-direction: column; gap: 12px; }
+.screens { display: flex; flex-direction: column; gap: 12px; container-type: inline-size; }
 .screens-scroll { overflow-x: auto; margin: 0 -4px; }
 .screens-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .screens-table th, .screens-table td { padding: 8px 6px; text-align: start; vertical-align: top; border-bottom: 1px solid var(--line); }
@@ -9010,8 +9012,72 @@ button.sm-key:active {
 .ed-top:not([data-fit="wide"]) .ed-find kbd { display: none; }
 .ed-top[data-fit="tight"] .ed-find > span { display: none; }
 .ed-top[data-fit="tight"] .ed-find { width: 36px; padding: 0; }
-.ed-pages-all .select-sub { font: 400 11px/1.3 inherit; font-family: inherit; color: var(--text-2); }
+.ed-pages-all .select-sub { color: var(--text-2); font-family: inherit; font-size: 12px; }
 
 .auto-time .field > .select {
   max-width: 180px;
 }
+
+/* Round 4, A: narrow top bar */
+@media (max-width: 480px) {
+  .ed-top { gap: 4px; padding: 0 6px; }
+  .ed-top .brand { display: none; }
+}
+
+/* Round 4, C: the Screens table becomes one card per screen when it is narrow */
+.screens-device-text { flex: 1; }
+.screens-table tbody th { min-width: 200px; }
+@container (max-width: 920px) {
+  .screens-scroll { overflow: visible; margin: 0; }
+  .screens-table, .screens-table tbody { display: block; }
+  .screens-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .screens-table tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; align-items: start; padding: 12px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .screens-table th, .screens-table td { display: block; min-width: 0; padding: 0; border: 0; }
+  .screens-table tbody th { grid-column: 1 / -1; min-width: 0; }
+  .screens-table td:last-child { width: auto; }
+  .screens-table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 3px; font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+  .screens-table td:empty { display: none; }
+  .screens-table .screens-ruled { padding-top: 0; }
+  .screens-table td.screens-gear { grid-column: 1 / -1; justify-self: end; }
+}
+
+/* Extensions window: "This PC" and server tabs for a linked PC (web/src/edit/Extensions.tsx) */
+
+.ext-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.ext-bar > .ext-tabs button {
+  flex: none;
+  min-width: 112px;
+  padding: 0 14px;
+}
+
+.ext-bar > .ext-scope button {
+  gap: 6px;
+}
+
+.ext-scope-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ext-scope-panel > .ext {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.ext-side > .hint {
+  margin: 0 12px 10px 0;
+}
+
+.act-name { flex: 1 1 auto; min-width: 0; max-width: none; }
+.act-sum { display: block; flex: 0 1 auto; max-width: 40%; -webkit-line-clamp: none; text-align: right; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+.chip.day:not(.on) { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--text-2); }
+.chip.day.on { font-weight: 600; }

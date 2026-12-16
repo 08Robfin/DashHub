@@ -62,7 +62,7 @@ export function showPanel(side: "left" | "right", open: boolean) {
   if (!narrow()) localStorage.setItem(PANELS, JSON.stringify(panels.value));
 }
 
-export type Spot = { x: number; y: number };
+export type Spot = { x: number; y: number; mid?: { x: number; y: number } };
 export type Carried = { label: string; icon: string; w: number; h: number; add: (at?: Spot) => void; x: number; y: number };
 // A library item being dragged to the page, and how the page turns a pointer position into a grid spot.
 export const carried = signal<Carried | null>(null);
@@ -150,13 +150,15 @@ export function fits(page: Page, box: Box, ignore?: string) {
   return box.x >= 0 && box.y >= 0 && box.w >= 1 && box.h >= 1 && box.x + box.w <= page.cols * 2 && box.y + box.h <= page.rows * 2 && placed && !overlaps(page, box, ignore);
 }
 
-// The biggest box that still covers the middle of the one asked, from its size down to one step, the shape closest to it
-// first, then the place closest to centred.
-export function fitAround(page: Page, box: Box, ignore?: string): Box | null {
-  const step = stepOf(page), cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+// The biggest box that still covers the point aimed at (the pointer, else the middle of the box asked), from its size
+// down to half of it, the shape closest to it first, then the place closest to centred.
+export function fitAround(page: Page, box: Box, ignore?: string, mid?: { x: number; y: number }): Box | null {
+  const clamp = (n: number | undefined, lo: number, size: number) => (n === undefined ? lo + size / 2 : Math.min(Math.max(n, lo), lo + size - 0.01));
+  const step = stepOf(page), cx = clamp(mid?.x, box.x, box.w), cy = clamp(mid?.y, box.y, box.h);
+  const least = (n: number) => Math.min(n, Math.max(step, Math.ceil(n / 2 / step) * step));
   const shape = (w: number, h: number) => Math.abs(Math.log((w / h) * (box.h / box.w)));
   const sizes: [number, number][] = [];
-  for (let w = box.w; w >= Math.min(step, box.w); w -= step) for (let h = box.h; h >= Math.min(step, box.h); h -= step) sizes.push([w, h]);
+  for (let w = box.w; w >= least(box.w); w -= step) for (let h = box.h; h >= least(box.h); h -= step) sizes.push([w, h]);
   sizes.sort((a, b) => b[0] * b[1] - a[0] * a[1] || shape(...a) - shape(...b));
   const places = (mid: number, size: number, most: number) => {
     const out: number[] = [];
@@ -183,7 +185,7 @@ function drop(given: Record<string, any> & { type: string; w: number; h: number 
   if (!page) return;
   const base = { ...given, ...keySized(page, given) };
   if (at) {
-    const box = fitAround(page, seat(page, { ...at, w: base.w, h: base.h }));
+    const box = fitAround(page, seat(page, { x: at.x, y: at.y, w: base.w, h: base.h }), undefined, at.mid);
     if (!box) return say(t("editor.that_spot_is_taken_or_goes"));
     const widget = { ...structuredClone(base), id: uid(), ...box } as Widget;
     mutate((d) => d.pages[pageIndex.value].widgets.push(widget));

@@ -1,14 +1,14 @@
 import { useId, useRef, useState } from "preact/hooks";
-import { t } from "../core/i18n";
+import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { appName, type Profile, type Trigger } from "../core/profiles";
 import { allWidgets } from "../core/registry";
-import { actionMeta, api, deck, editingServer, hosting, plugins, say, state, type Action, type Deck, type Widget } from "../core/store";
+import { actionMeta, api, deck, editingServer, hosting, pageIndex, plugins, say, state, type Action, type Deck, type Widget } from "../core/store";
 import { DayChips, Fields, TimeSelect } from "./Fields";
 import { CondList } from "./Logic";
 import { addFromCatalogue, Catalogue, CatalogueState, pickedLine, useCatalogue, type Pick } from "./Catalogue";
 import { autoLine } from "./machines";
-import { machineOptions, mutate, uid } from "./model";
+import { dialog, machineOptions, mutate, uid } from "./model";
 import { Modal, Select, Switch } from "./ui";
 
 type Preview = {
@@ -54,10 +54,15 @@ function pending(d: Deck, p: Profile) {
   return { widgets: widgets.filter((w) => w.review), actions: actions.filter((a) => a.review), apis };
 }
 
+const readable = (id: string) => {
+  const text = (id.split(".").pop() ?? id).replace(/[_-]+/g, " ").trim();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
 function Review({ p }: { p: Profile }) {
   const { widgets, actions, apis } = pending(deck.value!, p);
   const label = (w: Widget) => w.label || allWidgets().find((m) => m.type === w.type)?.label || w.type;
-  const names = [...new Set([...widgets.map(label), ...actions.map((a) => actionMeta.value.get(a.do)?.label ?? a.do), ...apis.map((x) => `api.${x.name}`)])];
+  const names = [...new Set([...widgets.map(label), ...actions.map((a) => actionMeta.value.get(a.do)?.label ?? readable(a.do)), ...apis.map((x) => `api.${x.name}`)])];
   const approve = () => mutate((d) => {
     const own = d.profiles?.find((x) => x.id === p.id);
     if (!own) return;
@@ -98,7 +103,10 @@ const TRIGGER_HINTS = {
   foreground: "profiles.trigger_foreground_hint", fullscreen: "profiles.trigger_fullscreen_hint",
   launch: "profiles.trigger_launch_hint", manual: "profiles.trigger_manual_hint", any: "profiles.trigger_any_hint", hours: "profiles.trigger_hours_hint",
 };
-const hoursLine = (p: Profile) => t("profiles.from_to", { from: p.from ?? "06:00", to: p.to ?? "09:00" });
+const hoursLine = (p: Profile) => {
+  const days = p.days?.length && p.days.length < 7 ? ` · ${p.days.map((d) => new Date(2026, 0, 4 + d).toLocaleDateString(locale(), { weekday: "short" })).join(", ")}` : "";
+  return t("profiles.from_to", { from: p.from ?? "06:00", to: p.to ?? "09:00" }) + days;
+};
 
 function Hours({ p, onChange }: { p: Profile; onChange: (p: Profile) => void }) {
   const clock = state.value.clock as { zone?: string } | undefined;
@@ -356,6 +364,8 @@ export function ProfilesBody({ start }: { start?: string }) {
   };
   // The morning shortcut brings the catalogue's morning page, so the profile never opens on every page.
   const morning = async () => {
+    const had = items.find((p) => p.trigger === "hours" && p.from === "06:00" && p.to === "09:00");
+    if (had) { setCurrent(had.id); setIncoming(null); setBrowsing(false); return; }
     try {
       const out = await addFromCatalogue(["morning"], { name: t("profiles.morning"), icon: "sun" });
       const id = out.profile!.id;
@@ -363,6 +373,8 @@ export function ProfilesBody({ start }: { start?: string }) {
       setCurrent(id);
       setIncoming(null);
       setBrowsing(false);
+      const page = deck.value?.pages.findIndex((x) => x.id === out.pages[0]?.id) ?? -1;
+      say(t("profiles.morning_added"), ...(page >= 0 ? [{ label: t("profiles.show_the_page"), run: () => { dialog.value = null; pageIndex.value = page; } }] : []));
     } catch (e) {
       say((e as Error).message);
     }

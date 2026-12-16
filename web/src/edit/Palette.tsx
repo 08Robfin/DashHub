@@ -17,9 +17,18 @@ function offItems(p: PluginInfo): PaletteItem[] {
   const items = new Map<string, PaletteItem>();
   for (const x of p.presets) {
     const id = x.kind === "button" && !x.hidden && x.widget.actions?.length === 1 ? x.widget.actions[0].do : undefined;
-    if (id && !items.has(id)) items.set(id, { id, label: x.label, icon: x.icon || p.icon || "puzzle", kind: "action", setup: p.id, keywords: x.keywords });
+    if (id && !items.has(id)) items.set(id, { id, label: x.label, icon: x.icon || p.icon || "puzzle", kind: "action", setup: p.id, keywords: x.keywords?.map((k) => t(k)) });
   }
   return items.size ? [...items.values()] : [{ id: p.id, label: p.name, icon: p.icon || "puzzle", kind: "action", setup: p.id }];
+}
+
+// The words of the ready-made buttons that run an action, so "live" finds the go-live action.
+function keywordsByAction() {
+  const out = new Map<string, string[]>();
+  for (const p of plugins.value) for (const x of p.presets) for (const a of x.widget.actions ?? []) {
+    if (x.keywords) out.set(a.do, [...(out.get(a.do) ?? []), ...x.keywords.map((k) => t(k))]);
+  }
+  return out;
 }
 
 export function Palette({ triggers, onPick, autofocus }: { triggers?: PaletteItem[]; onPick: (pick: Pick) => void; autofocus?: boolean }) {
@@ -31,13 +40,14 @@ export function Palette({ triggers, onPick, autofocus }: { triggers?: PaletteIte
     const label = machineLabel(machineOf(items[0].id));
     return label === name ? undefined : label;
   };
+  const words = keywordsByAction();
   const off = plugins.value.filter((p) => !p.enabled && !p.load_error && p.adds.actions > 0 && !p.id.startsWith("pc-"));
   const groups: Group[] = [
     ...(triggers?.length ? [{ name: t("automate.palette_triggers"), icon: "bolt", items: triggers }] : []),
     ...[...editorPlugins.value.map((p) => ({ ...p, needsSetup: p.enabled && missingFields(p, "").length > 0 })), ...remoteGroups.value].map((p) => {
       const missing = "needsSetup" in p && p.needsSetup;
       const items = p.actions.filter((a) => !a.hidden).map((a): PaletteItem => ({
-        id: a.id, label: actionLabels.value.get(a.id) ?? a.label, icon: a.icon ?? p.icon, kind: "action", ...(missing ? { setup: p.id } : {}),
+        id: a.id, label: actionLabels.value.get(a.id) ?? a.label, icon: a.icon ?? p.icon, kind: "action", keywords: words.get(a.id), ...(missing ? { setup: p.id } : {}),
       }));
       return { name: p.name, icon: p.icon, items, where: where(items, p.name) };
     }).filter((g) => g.items.length),

@@ -31,9 +31,11 @@ const humanize = (key: string) => {
 };
 
 // A word of a state key in the owner's language when the dictionary has it ("deaf" reads "Sourdine du casque"), else humanized.
-const word = (key: string) => {
+// An extension can give a word its own meaning ("sonar_streaming" is a mix, "streaming" alone is a live stream).
+const word = (key: string, owner = "") => {
+  const own = `logic.var_${owner}_${key.toLowerCase()}`;
   const name = `logic.var_${key.toLowerCase()}`;
-  const known = t(name);
+  const known = t(own) !== own ? t(own) : t(name);
   return known === name ? humanize(key) : known;
 };
 
@@ -50,7 +52,7 @@ export function varLabel(path: string): string {
   const parts = path.split(".");
   if (parts[0] === "vars" && parts.length > 1) return parts.slice(1).join(".");
   if (parts[1] === "state" && parts.length > 2 && machineOf(parts[0])) return varLabel(parts.slice(2).join("."));
-  return parts.length > 1 ? parts.slice(1).map(word).join(" · ") : word(path);
+  return parts.length > 1 ? parts.slice(1).map((k) => word(k, parts[0])).join(" · ") : word(path);
 }
 
 function groupOf(top: string) {
@@ -874,8 +876,9 @@ function ProcessField({ value, set }: { value: string; set: (v: string) => void 
   );
 }
 
-// shortcut: icon names are the icon set's English words made readable ("volume-up" reads "Volume up"), add a translated list if users ask.
 const iconName = (name: string) => {
+  const key = `icons.${name}`;
+  if (t(key) !== key) return t(key);
   const text = name.replace(/[-_]+/g, " ").trim();
   return text.charAt(0).toUpperCase() + text.slice(1);
 };

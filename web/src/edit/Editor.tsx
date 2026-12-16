@@ -119,10 +119,11 @@ function Stage({ page }: { page: Page }) {
     const stepX = (r.width + gap * scale) / (page.cols * 2), stepY = (r.height + gap * scale) / (page.rows * 2);
     const x = Math.max(0, Math.min(snap((px - r.left) / stepX - w / 2), page.cols * 2 - w));
     const y = Math.max(0, Math.min(snap((py - r.top) / stepY - h / 2), page.rows * 2 - h));
+    const mid = { x: Math.min((px - r.left) / stepX, page.cols * 2 - 0.01), y: Math.min((py - r.top) / stepY, page.rows * 2 - 0.01) };
     const box = seat(page, { x, y, w, h });
-    const fit = fitAround(page, box);
+    const fit = fitAround(page, box, undefined, mid);
     // The model drops from the spot at the size asked and shrinks it the same way, so it lands where the preview shows.
-    return { x: box.x, y: box.y, ok: !!fit, box: fit ?? box };
+    return { x: box.x, y: box.y, mid, ok: !!fit, box: fit ?? box };
   };
   spotUnder.find = spotAt;
   useEffect(() => () => void (spotUnder.find = null), []);
@@ -275,7 +276,7 @@ const BUTTON_LOGIC = new Set(["actions", "holdActions", "doubleActions", "leftAc
 const LIT = new Set(["iconOn", "bgOn"]);
 
 /** The machines a page or a tile can aim at: the server and each linked PC, once there is a PC to choose. */
-const withProfile = (machines: Option[]) => machines.length ? [...machines, { value: "profile", label: t("editor.machine_profile"), icon: "layers", hint: t("editor.machine_profile_hint") }] : machines;
+const withProfile = (machines: Option[]) => machines.length ? [...machines, { value: "profile", label: t("editor.machine_profile"), icon: "layers", hint: t("editor.machine_profile_fallback") }] : machines;
 
 function Section({ title, children, closed }: { title: string; children: any; closed?: boolean }) {
   return (
@@ -544,6 +545,7 @@ function PagePanel({ page }: { page: Page }) {
 function mirrorNote(link: LinkInfo) {
   const side = editingServer ? "server" : "pc";
   if (editingServer && link.status !== "online") return t("hosting.editing_server_offline", { server: link.server });
+  if (autoLine() === t("access.machine_no_screen")) return t(`hosting.editing_${side}_note_empty`, { server: link.server });
   const odd = Object.values(link.screens).filter((p) => p !== link.pages).length;
   const key = link.pages === side ? (odd ? "except" : "all") : odd ? "some" : "none";
   return t(`hosting.editing_${side}_note_${key}${odd === 1 ? "_one" : ""}`, { server: link.server, n: odd });
@@ -558,15 +560,14 @@ function EditingWhere() {
     location.assign(url.toString());
   };
   const busy = saving.value === "saving";
-  const blocked = !editingServer && !link.edit;
   return (
     <span class="segmented ed-where" role="group" aria-label={t("hosting.editing_where")}>
       <button type="button" class={editingServer ? "" : "on"} aria-pressed={!editingServer} disabled={busy} title={t("hosting.edit_this_pc")}
         onClick={() => editingServer && go(false)}>
         <Icon name="computer" size={16} /><span>{t("hosting.edit_this_pc")}</span>
       </button>
-      <button type="button" class={editingServer ? "on" : ""} aria-pressed={editingServer} disabled={busy || blocked}
-        title={blocked ? t("hosting.edit_server_off") : link.server} onClick={() => !editingServer && go(true)}>
+      <button type="button" class={editingServer ? "on" : ""} aria-pressed={editingServer} disabled={busy}
+        title={link.server} onClick={() => !editingServer && go(true)}>
         <Icon name="cloud" size={16} /><span>{link.server}</span>
         <span class={`ed-where-dot${link.status === "online" ? " on" : ""}`} aria-hidden="true" />
       </button>
@@ -683,7 +684,7 @@ function PageRow({ onCatalogue }: { onCatalogue: () => void }) {
       {profiles.length > 0 && (
         <div class={`ed-pages-profile${profile ? " on" : ""}`}>
           <Select label={t("editor.profile_filter")} title={t("editor.profile_filter")} value={profile?.id ?? ""} onChange={choose}
-            options={[{ value: "", label: t("hub.all_pages"), icon: "layers", full: "", hint: String(all.length) },
+            options={[{ value: "", label: t("hub.all_pages"), icon: "layers", hint: String(all.length) },
               ...profiles.map((x) => ({ value: x.id, label: x.name, icon: x.icon || "layers", group: t("profiles.profiles"), hint: String(all.filter(({ p }) => x.pages.includes(p.id)).length) }))]} />
         </div>
       )}
@@ -831,7 +832,7 @@ export function Editor() {
     return () => observer.disconnect();
   }, [!d, dialog.value === "automations"]);
   // The bar's own size does not change when its content does, so these refit it too.
-  const where = !!linkInfo.value && (!!linkInfo.value.shown || editingServer);
+  const where = !!linkInfo.value && (editingServer || (!!linkInfo.value.shown && linkInfo.value.edit));
   useLayoutEffect(fit, [lang.value, where, linkInfo.value?.server, keysOn, hosting.value, saving.value]);
 
   document.title = editingServer && linkInfo.value ? `${t("editor.dashhub_editor")} · ${linkInfo.value.server}` : t("editor.dashhub_editor");
@@ -865,7 +866,7 @@ export function Editor() {
         </button>
         <span class="brand"><Logo size={24} /><span>DashHub</span></span>
         {hosting.value === "server" && <span class="chip static ed-host"><Icon name="cloud" size={14} /><span>{t("hosting.short_server")}</span></span>}
-        {linkInfo.value && (linkInfo.value.shown || editingServer) && <EditingWhere />}
+        {linkInfo.value && (editingServer || (linkInfo.value.shown && linkInfo.value.edit)) && <EditingWhere />}
         {keysOn && <span class="segmented ed-surface" role="group" aria-label={t("streamdeck.surface")}>
           <button type="button" class={surface.value === "screens" ? "on" : ""} aria-pressed={surface.value === "screens"} title={t("streamdeck.screens")}
             onClick={() => { selected.value = null; openScreens(); }}><Icon name="devices" size={16} /><span>{t("streamdeck.screens")}</span></button>

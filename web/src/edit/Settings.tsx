@@ -64,7 +64,7 @@ const INDEX: [tab: Tab, id: string, label: string][] = [
 ];
 
 /** One place a search can land on: a settings tab or one of its rows, an extension or one of its settings. */
-export type SettingEntry = { id: string; name: string; where: string; icon: string; text: string; tab?: Tab; plugin?: string; field?: string };
+export type SettingEntry = { id: string; name: string; where: string; icon: string; text: string; tab?: Tab; plugin?: string; field?: string; off?: boolean };
 
 export function settingEntries(mac: boolean): SettingEntry[] {
   const tabs = onServer() ? TABS.filter((x) => x.id !== "vision") : TABS;
@@ -75,9 +75,9 @@ export function settingEntries(mac: boolean): SettingEntry[] {
     });
   const pages = tabs.map((x): SettingEntry => ({ id: "", name: labelOf(x), where: t("editor.settings"), icon: x.icon, tab: x.id, text: `${labelOf(x)} ${t("editor.settings")}` }));
   const extensions = editorPlugins.value.flatMap((p) => [
-    { id: `ext-${p.id}`, name: p.name, where: t("editor.extensions"), icon: p.icon, plugin: p.id, text: `${p.name} ${p.id} ${p.description ?? ""}` },
+    { id: `ext-${p.id}`, name: p.name, where: p.enabled ? t("editor.extensions") : `${t("editor.extensions")} · ${t("editor.off_2")}`, icon: p.icon, plugin: p.id, off: !p.enabled, text: `${p.name} ${p.id} ${p.description ?? ""}` },
     ...(p.settings ?? []).filter((f) => f.label).map((f): SettingEntry => (
-      { id: `ext-${p.id}-${f.key}`, name: f.label, where: p.name, icon: p.icon, plugin: p.id, field: f.label, text: `${f.label} ${p.name} ${p.id}` })),
+      { id: `ext-${p.id}-${f.key}`, name: f.label, where: p.enabled ? p.name : `${p.name} · ${t("editor.off_2")}`, icon: p.icon, plugin: p.id, field: f.label, off: !p.enabled, text: `${f.label} ${p.name} ${p.id}` })),
   ]);
   return [...rows, ...pages, ...extensions];
 }

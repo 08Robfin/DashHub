@@ -143,7 +143,7 @@ function carry(e: PointerEvent, item: Item, put: (at?: Spot) => void, dragged: {
     if (!carried.value) return;
     carried.value = null;
     const spot = ev.type === "pointerup" ? spotUnder.find?.(ev.clientX, ev.clientY, w, h) : null;
-    if (spot) put({ x: spot.x, y: spot.y });
+    if (spot) put({ x: spot.x, y: spot.y, mid: spot.mid });
   };
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", end);
@@ -238,7 +238,7 @@ export function Library() {
     ? categories.map((c) => {
       const scored = c.items.map((i) => ({ i, score: fuzzy(q, `${itemWords(i)} ${c.name} ${i.hint} ${i.source}`) + fuzzy(q, i.label) }))
         .filter((x) => x.score).sort((a, b) => b.score - a.score);
-      return { ...c, items: scored.map((x) => x.i), best: scored[0]?.score ?? 0 };
+      return { ...c, items: scored.map((x) => x.i), best: (scored[0]?.score ?? 0) - (c.off ? 0.5 : 0) };
     }).filter((c) => c.items.length).sort((a, b) => b.best - a.best)
     : [];
 
