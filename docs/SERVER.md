@@ -68,14 +68,14 @@ Shutdown and restart are never forced. The PC waits for the delay set on it (60 
 
 ## Install with Docker
 
-Host networking is the recommended setup, because Cast needs it:
+On a Linux host on your home network, the root `compose.yaml` builds DashHub from the checkout and uses host networking, because Cast needs it. No environment variables are required for a typical setup. From the repository root (check out the branch you want to test):
 
 ```sh
-mkdir dashhub && cd dashhub
-curl -fsSLO https://raw.githubusercontent.com/alexistb2904/DashHub/main/packaging/docker/compose.yaml
-docker compose up -d
+docker compose up -d --build
 docker compose logs dashhub
 ```
+
+To update after pulling changes, run `docker compose up -d --build` again. The named data volume is preserved. Host networking exposes the listeners on the host's network interfaces; keep both ports private using your host/network firewall. For a remote VPS, prefer the private-address mapping below.
 
 The log shows the two addresses and the setup code:
 
@@ -89,13 +89,13 @@ DashHub server is running.
 
 Open the editor address from any device on your network. The browser warns about the certificate the first time, because it comes from the server's own authority. Check that the fingerprint matches the one in the log, then continue. Enter the setup code and choose a password of 10 characters or more.
 
-Until the image is published on GitHub Packages, build it from a checkout:
+### Coolify or a remote Docker host
 
-```sh
-git clone https://github.com/alexistb2904/DashHub && cd DashHub
-docker build -t ghcr.io/alexistb2904/dashhub-server:latest .
-docker compose -f packaging/docker/compose.yaml up -d
-```
+Use `compose.coolify.yaml` instead of the default `compose.yaml`. It builds from source, uses bridge networking and publishes both ports only on the private IPv4 address specified by `DASHHUB_ADDRESS` (for example, the host's Tailscale address). In Coolify, select Docker Compose, use `/` as the base directory and `/compose.coolify.yaml` as the Compose location, set `DASHHUB_ADDRESS` and deploy. Do not configure a public HTTP reverse proxy or generated domain: the editor and linked PCs use DashHub's native TLS. For a standalone remote Docker host, set the same variable in `.env` and run `docker compose -f compose.coolify.yaml up -d --build`.
+
+Clients must be able to reach that private address. Cast discovery on a remote VPS does not reach your home LAN; use a linked PC on the LAN for its paired screens. Keep the ports private and verify the host firewall and VPN access rules.
+
+The packaged image-based files under `packaging/docker/` are alternatives for users of the published image once it is available.
 
 Data lives in the `dashhub-data` volume (`/data` in the container): settings, profiles, the admin password hash, the certificate authority and the linked PCs. Back up that volume to keep everything.
 
