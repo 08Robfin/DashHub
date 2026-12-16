@@ -45,7 +45,7 @@ CHANNELS = (("master", "core.master", "volume"), ("game", "core.game", "gamepad"
 def available(host):
     return {
         p.id for p in host.plugins.values()
-        if host.enabled(p) and all(p.config.get(k) for k in NEEDS_CONFIG.get(p.id, ()))
+        if host.enabled(p) and (getattr(p, "desktop_mode", False) or all(p.config.get(k) for k in NEEDS_CONFIG.get(p.id, ())))
     }
 
 

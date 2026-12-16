@@ -15,7 +15,7 @@ import aiohttp
 from aiohttp import web
 
 from dashhub.api import Plugin, action, button, control, field, player, slider
-from dashhub.paths import read_json, write_json
+from dashhub.paths import DATA, read_json, write_json
 
 from . import desktop
 
@@ -34,6 +34,8 @@ CLIENT_ID = re.compile(r"[0-9a-f]{32}")
 REPEAT = {"off": "context", "context": "track", "track": "off"}
 HELD = ("quota", "rate", "offline")
 LOOKED = 75
+GLANCE = 30  # seconds between checks of the Spotify app while only a media or lyrics player shows it
+PLAYERS = ("media.player", "media.lyrics")
 MESSAGES = {
     "setup": "spotify.create_an_app",
     "signed_out": "spotify.open_login_to_sign_in",
@@ -89,9 +91,52 @@ DETAILS = [["album", "spotify.album"], ["context", "spotify.playing_from"], ["de
            ["next", "spotify.next_up"]]
 PLAYER_MAY = ["spotify.toggle", "spotify.next", "spotify.prev", "spotify.seek", "spotify.like", "spotify.shuffle",
               "spotify.repeat", "spotify.add_to", "spotify.new_playlist", "spotify.save", "spotify.follow",
-              "spotify.device", "spotify.volume_to", "spotify.play", "spotify.queue", "spotify.remove", "spotify.connect"]
+              "spotify.device", "spotify.volume_to", "spotify.play", "spotify.queue", "spotify.remove", "spotify.connect",
+              "spotify.play_next", "spotify.unqueue"]
 BROWSE_MAY = ["spotify.play", "spotify.queue", "spotify.like", "spotify.add_to", "spotify.new_playlist",
-              "spotify.remove", "spotify.save", "spotify.follow", "spotify.connect"]
+              "spotify.remove", "spotify.save", "spotify.follow", "spotify.connect", "spotify.play_next", "spotify.unqueue"]
+
+
+WIDGETS = [
+    player("spotify.player", "spotify.player", icon="spotify", may=PLAYER_MAY,
+           designs=["ambient", "classic", "minimal", "bar", "art"], fields=[
+               field("controls", "spotify.buttons_shown", kind="multi", choices=CONTROLS, default=["shuffle", "repeat", "like"]),
+               field("details", "spotify.details_shown", kind="multi", choices=DETAILS, default=[]),
+           ]),
+    dict(type="spotify.library", label="spotify.library", icon="list", w=8, h=4, may=BROWSE_MAY, fields=[
+        field("view", "spotify.show", kind="variant", default="playlists", choices=[
+            ["playlists", "spotify.playlists"], ["tracks", "spotify.liked_songs"], ["albums", "spotify.albums"],
+            ["artists", "spotify.artists"], ["shows", "spotify.podcasts"], ["recent", "spotify.recently_played"],
+            ["top_tracks", "spotify.top_tracks"], ["top_artists", "spotify.top_artists"], ["playlist", "spotify.one_playlist"]]),
+        field("playlist", "spotify.playlist", kind="remote", url="/p/spotify/playlists", when="view=playlist"),
+        field("range", "spotify.period", kind="select", default="medium_term", when="view=top_tracks|top_artists", choices=[
+            ["short_term", "spotify.last_4_weeks"], ["medium_term", "spotify.last_6_months"], ["long_term", "spotify.last_year"]]),
+        field("layout", "spotify.layout", kind="variant", default="grid", choices=[
+            ["grid", "spotify.layout_grid"], ["list", "spotify.layout_list"], ["shelf", "spotify.layout_shelf"]]),
+        field("titles", "spotify.show_titles", kind="bool", default=True),
+    ]),
+    dict(type="spotify.search", label="spotify.search", icon="search", w=8, h=5, may=BROWSE_MAY, fields=[
+        field("types", "spotify.look_for", kind="multi", default=["track", "artist", "album", "playlist"], choices=[
+            ["track", "spotify.songs"], ["artist", "spotify.artists"], ["album", "spotify.albums"],
+            ["playlist", "spotify.playlists"], ["show", "spotify.podcasts"], ["episode", "spotify.episodes"]]),
+    ]),
+    dict(type="spotify.queue", label="spotify.up_next", icon="queue", w=4, h=4, may=BROWSE_MAY, fields=[
+        field("design", "spotify.layout", kind="variant", default="list", choices=[
+            ["list", "spotify.queue_list"], ["next", "spotify.queue_next"]]),
+    ]),
+    dict(type="spotify.devices", label="spotify.devices", icon="devices", w=4, h=4,
+         may=["spotify.device", "spotify.volume_to", "spotify.connect"], fields=[
+             field("volume", "spotify.show_volume", kind="bool", default=True),
+         ]),
+]
+
+DESKTOP_WIDGETS = [
+    dict(type="spotify.jam", label="spotify.jam", icon="group", w=4, h=4, may=["spotify.jam", "spotify.jam_rules", "spotify.jam_kick"], fields=[
+        field("code", "spotify.jam_show_code", kind="bool", default=True)]),
+    dict(type="spotify.taste", label="spotify.taste", icon="sparkle", w=6, h=4, may=["spotify.play"], fields=[]),
+    dict(type="spotify.about", label="spotify.about_song", icon="info", w=6, h=5, may=["spotify.reveal"], fields=[
+        field("bio", "spotify.about_show_bio", kind="bool", default=True)]),
+]
 
 
 class SpotifyError(Exception):
@@ -166,31 +211,49 @@ class Spotify(Plugin):
     opt_in = True
     name = "spotify.name"
     description = "spotify.description"
-    setup_help = "spotify.setup_help"
     icon = "spotify"
     interval = 2  # the clock the pace below is counted on, no request is sent on most ticks
     on_demand = True
-    settings = ([field("connection", "spotify.connection", kind="select", default="web", choices=[
-        ["web", "spotify.connection_web"], ["desktop", "spotify.connection_desktop"],
-    ])] if DESKTOP_SUPPORTED else []) + [
-        field("client_id", "spotify.client_id", help="spotify.client_id_help", required=True,
-              **({"when": "connection=web"} if DESKTOP_SUPPORTED else {}))]
+    @property
+    def settings(self):
+        client_id = field("client_id", "spotify.client_id", help="spotify.client_id_help", required=True)
+        if not DESKTOP_SUPPORTED:
+            return [client_id]
+        found = desktop.detect()
+        typed = str(self.config.get("cli_path") or "").strip()
+        used = desktop.executable(typed)
+        return [
+            field("connection", "spotify.connection", kind="modes", default="desktop", recommend="desktop" if found else "web",
+                  icons={"desktop": "computer", "web": "globe"}, choices=[
+                      ["desktop", "spotify.mode_app", "spotify.mode_app_text", "spotify.mode_app_gives", "spotify.mode_app_needs"],
+                      ["web", "spotify.mode_web", "spotify.mode_web_text", "spotify.mode_web_gives", "spotify.mode_web_needs"]]),
+            field("cli_path", "spotify.cli_path", default=str(found or ""), when="connection=desktop", placeholder=str(found or ""),
+                  help=self.t("spotify.cli_found", path=str(used)) if used else None,
+                  error=None if used and (not typed or desktop.chosen(typed)) else
+                  self.t("spotify.cli_wrong_path") if typed else self.t("spotify.cli_not_found")),
+            client_id | {"when": "connection=web"},
+        ]
 
     @property
     def desktop_mode(self):
         return DESKTOP_SUPPORTED and self.config.get("connection") == "desktop"
 
+    @property
+    def setup_help(self):
+        return None if self.desktop_mode else "spotify.setup_help"
+
+    @property
+    def widgets(self):
+        return WIDGETS + (DESKTOP_WIDGETS if self.desktop_mode else [])
+
     def missing_settings(self):
         return [] if self.desktop_mode else super().missing_settings()
 
     async def configure(self):
-        self.desktop_ready = False
-        self.desktop_problem = None
         self.player = self.liked = None
         self.problem = self.message = None
         self.cache.clear()
-        if self.desktop_mode:
-            self.seen = time.monotonic()
+        self.saved.clear()
         self._soon()
     presets = [
         slider("spotify.spotify_volume", "volume", "spotify.volume"),
@@ -199,42 +262,12 @@ class Spotify(Plugin):
         button("spotify.back_15", "undo", "spotify.skip_by", seconds=-15),
         button("spotify.forward_30", "redo", "spotify.skip_by", seconds=30),
     ]
-    widgets = [
-        player("spotify.player", "spotify.player", icon="spotify", may=PLAYER_MAY,
-               designs=["ambient", "classic", "minimal", "bar", "art"], fields=[
-                   field("controls", "spotify.buttons_shown", kind="multi", choices=CONTROLS, default=["shuffle", "repeat", "like"]),
-                   field("details", "spotify.details_shown", kind="multi", choices=DETAILS, default=[]),
-               ]),
-        dict(type="spotify.library", label="spotify.library", icon="list", w=8, h=4, may=BROWSE_MAY, fields=[
-            field("view", "spotify.show", kind="variant", default="playlists", choices=[
-                ["playlists", "spotify.playlists"], ["tracks", "spotify.liked_songs"], ["albums", "spotify.albums"],
-                ["artists", "spotify.artists"], ["shows", "spotify.podcasts"], ["recent", "spotify.recently_played"],
-                ["top_tracks", "spotify.top_tracks"], ["top_artists", "spotify.top_artists"], ["playlist", "spotify.one_playlist"]]),
-            field("playlist", "spotify.playlist", kind="remote", url="/p/spotify/playlists", when="view=playlist"),
-            field("range", "spotify.period", kind="select", default="medium_term", when="view=top_tracks|top_artists", choices=[
-                ["short_term", "spotify.last_4_weeks"], ["medium_term", "spotify.last_6_months"], ["long_term", "spotify.last_year"]]),
-            field("layout", "spotify.layout", kind="variant", default="grid", choices=[
-                ["grid", "spotify.layout_grid"], ["list", "spotify.layout_list"], ["shelf", "spotify.layout_shelf"]]),
-            field("titles", "spotify.show_titles", kind="bool", default=True),
-        ]),
-        dict(type="spotify.search", label="spotify.search", icon="search", w=8, h=5, may=BROWSE_MAY, fields=[
-            field("types", "spotify.look_for", kind="multi", default=["track", "artist", "album", "playlist"], choices=[
-                ["track", "spotify.songs"], ["artist", "spotify.artists"], ["album", "spotify.albums"],
-                ["playlist", "spotify.playlists"], ["show", "spotify.podcasts"], ["episode", "spotify.episodes"]]),
-        ]),
-        dict(type="spotify.queue", label="spotify.up_next", icon="queue", w=4, h=4, may=BROWSE_MAY, fields=[
-            field("design", "spotify.layout", kind="variant", default="list", choices=[
-                ["list", "spotify.queue_list"], ["next", "spotify.queue_next"]]),
-        ]),
-        dict(type="spotify.devices", label="spotify.devices", icon="devices", w=4, h=4,
-             may=["spotify.device", "spotify.volume_to", "spotify.connect"], fields=[
-                 field("volume", "spotify.show_volume", kind="bool", default=True),
-             ]),
-    ]
     extends = ["media.player"]
     reads = ("media",)
 
     async def start(self):
+        if DESKTOP_SUPPORTED and "connection" not in read_json(DATA / "plugins" / f"{self.id}.json", {}) and self.config.get("client_id"):
+            self.config["connection"] = "web"  # set up before Spotify Desktop mode existed: keep the Web API
         self.file = self.data_dir / "spotify.token.json"
         self.tokens = read_json(self.file, None)
         self.pending = {}
@@ -247,17 +280,14 @@ class Spotify(Plugin):
         self.cache, self.flight, self.saved, self.contexts = {}, {}, {}, {}
         self.rev = 0
         self.watched = None
-        self.seen = 0
-        self.desktop_ready = False
-        self.desktop_problem = None
+        self.seen = self.glance = 0
+        self.local = desktop.Desktop(lambda: self.host.state.get("media"), lambda: self.config.get("cli_path"))
 
     def status(self):
         if self.desktop_mode:
-            if not desktop.executable():
+            if not desktop.executable(self.config.get("cli_path")):
                 return self.t("spotify.desktop_missing")
-            if self.desktop_ready:
-                return self.t("spotify.desktop_connected")
-            return self.t("spotify.desktop_open")
+            return self.message if self.problem else self.t("spotify.desktop_connected")
         if not self.config.get("client_id"):
             return self._message("setup")
         if not self.tokens:
@@ -347,7 +377,7 @@ class Spotify(Plugin):
 
     async def call(self, method, path, **kw):
         if self.desktop_mode:
-            raise SpotifyError("desktop", self.t("spotify.desktop_basic_only"))
+            return await self._desktop(method, path, kw)
         token = None
         for _ in range(2):
             token = await self._token(token)
@@ -409,52 +439,42 @@ class Spotify(Plugin):
 
     # State
 
-    async def _desktop_exec(self, command, *args):
-        path = desktop.executable()
-        if path is None:
+    async def _desktop(self, method, path, kw):
+        return await self._native(self.local.call, method, path, kw.get("params"), kw.get("json"))
+
+    async def _native(self, fn, *args):
+        if not self.desktop_mode:
+            raise ValueError(self.t("spotify.desktop_only"))
+        if not desktop.executable(self.config.get("cli_path")):
             raise SpotifyError("desktop", self.t("spotify.desktop_missing"))
         try:
-            return await desktop.run(path, command, *args)
-        except (desktop.DesktopError, asyncio.TimeoutError):
-            raise SpotifyError("desktop", self.t("spotify.desktop_open")) from None
-
-    async def _poll_desktop(self):
-        now = time.monotonic()
-        if now < self.due or not self._looked_at(now):
-            return None
-        self.due = now + 5
-        try:
-            if not self.desktop_ready:
-                status = await self._desktop_exec("status")
-                if status.get("running") is not True or status.get("logged_in") is not True:
-                    raise SpotifyError("desktop", self.t("spotify.desktop_open"))
-            self.player = desktop.playback(await self._desktop_exec("now-playing"))
-            self._follow(self.player)
-            self.desktop_ready, self.desktop_problem = True, None
-        except SpotifyError:
-            self.player = None
-            self.desktop_ready = False
-            self.desktop_problem = "spotify.desktop_open" if desktop.executable() else "spotify.desktop_missing"
-        self.problem = None if self.desktop_ready else "desktop"
-        self.liked = None
-        return self._state()
+            return await fn(*args)
+        except desktop.Unsupported:
+            raise SpotifyError("refused", self.t("spotify.desktop_unsupported")) from None
+        except desktop.DesktopError as e:
+            raise SpotifyError("desktop", self.t("spotify.desktop_failed", reason=str(e))) from None
 
     async def poll(self):
-        if self.desktop_mode:
-            return await self._poll_desktop()
-        if not self.config.get("client_id") or not self.tokens:
+        if not self.desktop_mode and (not self.config.get("client_id") or not self.tokens):
             self.player = self.liked = None
             self.problem = "setup" if not self.config.get("client_id") else "signed_out"
             self.message = self._message(self.problem)
             return self._state()
         now = time.monotonic()
-        if now < self.due or not self._looked_at(now):
+        if now < self.due:
             return None
+        if not self._looked_at(now):
+            # one look when DashHub starts, so widgets get a state to show, then only for the media and lyrics players
+            if not self.desktop_mode or now < self.glance or self.glance and not self.wanted():
+                return None
+            self.glance = now + GLANCE
         try:
             player = await self.call("GET", "/me/player", params={"additional_types": "episode"})
             await self._learn(player or {})
         except SpotifyError as e:
             self.problem, self.message = e.problem, str(e)
+            if self.desktop_mode:
+                self.message = self.t(self._desktop_hint())
             if e.problem not in HELD:
                 self.player = self.liked = None
             self.due = max(self.until, now + (30 if e.problem in ("offline", "refused", "allowlist") else 5))
@@ -462,7 +482,7 @@ class Spotify(Plugin):
         self.problem, self.player = None, player
         self.liked = self.saved.get(self._current("uri"))
         self._follow(player or {})
-        self.due = now + self._pace(player)
+        self.due = now + (min(5, self._pace(player)) if self.desktop_mode else self._pace(player))
         if self.soon > now:
             self.due, self.soon = min(self.due, self.soon), 0
         return self._state()
@@ -476,6 +496,11 @@ class Spotify(Plugin):
             return 30
         left = ((player.get("item") or {}).get("duration_ms") or 0) / 1000 - (player.get("progress_ms") or 0) / 1000
         return max(2, min(15, left + 0.6)) if left > 0 else 15
+
+    def wanted(self):
+        # The media and lyrics players show Spotify's buttons and state when the app plays on this PC.
+        pages = (getattr(self.host, "deck", None) or {}).get("pages") or []
+        return self.desktop_mode and any(w.get("type") in PLAYERS for p in pages for w in p.get("widgets") or [])
 
     def _looked_at(self, now):
         autos = (getattr(self.host, "deck", None) or {}).get("automations") or []
@@ -531,10 +556,16 @@ class Spotify(Plugin):
                 return None
         return None
 
+    def _desktop_hint(self):
+        return "spotify.desktop_open" if desktop.executable(self.config.get("cli_path")) else "spotify.desktop_missing"
+
     def _follow(self, player):
-        pos, playing, old = (player.get("progress_ms") or 0) / 1000, bool(player.get("is_playing")), self.progress
+        playing, old = bool(player.get("is_playing")), self.progress
         key = ((player.get("item") or {}).get("uri"), playing)
         expected = old["pos"] + (time.time() - old["at"] if old["playing"] else 0)
+        # Spotify Desktop may give no position: a new song starts at 0, the same one keeps counting
+        same_song = old["key"] is not None and key[0] == old["key"][0]
+        pos = player["progress_ms"] / 1000 if player.get("progress_ms") is not None else expected if same_song else 0
         if key != old["key"] or abs(pos - expected) >= 1.5:
             self.progress = {"key": key, "pos": round(pos, 1), "at": round(time.time(), 2), "playing": playing}
 
@@ -549,8 +580,8 @@ class Spotify(Plugin):
         return None
 
     def _state(self):
-        ok = self.desktop_ready if self.desktop_mode else self.problem is None and bool(self.tokens)
-        held = not self.desktop_mode and not ok and self.problem in HELD and bool(self.tokens) and bool(self.player)
+        ok = self.problem is None and (self.desktop_mode or bool(self.tokens))
+        held = not ok and self.problem in HELD and bool(self.tokens) and bool(self.player)
         p = (self.player or {}) if ok or held else {}
         known = ok or held
         item, device = p.get("item") or {}, p.get("device") or {}
@@ -563,7 +594,7 @@ class Spotify(Plugin):
         return {
             "connected": ok,
             "desktopMode": self.desktop_mode,
-            "desktopHint": self.desktop_problem if self.desktop_mode else None,
+            "desktopHint": self._desktop_hint() if self.desktop_mode and self.problem == "desktop" else None,
             "playing": bool(p.get("is_playing")) if ok else False if held else None,
             "track": item.get("name"),
             "artist": names(item.get("artists")) or (item.get("show") or {}).get("name") or None,
@@ -574,6 +605,7 @@ class Spotify(Plugin):
             "dur": (item.get("duration_ms") or 0) / 1000 if item else None,
             "liked": self.liked if known else None,
             "shuffle": p.get("shuffle_state"),
+            "smart": bool(p.get("smart_shuffle")) if p else None,
             "repeat": p.get("repeat_state"),
             "device": device.get("name"),
             "volume": volume / 100 if volume is not None and device.get("supports_volume", True) else None,
@@ -584,10 +616,11 @@ class Spotify(Plugin):
             "artist_uri": artist_uri,
             "saved": self.saved.get(album_uri) if known and album_uri else None,
             "following": self.saved.get(artist_uri) if known and artist_uri else None,
-            "context": {"uri": ctx["uri"], "type": ctx.get("type"), "name": self.contexts.get(ctx["uri"])} if ctx.get("uri") else None,
+            "context": {"uri": ctx.get("uri"), "type": ctx.get("type"), "name": ctx.get("name") or self.contexts.get(ctx.get("uri"))}
+            if ctx.get("uri") or ctx.get("name") else None,
             "device_id": device.get("id"),
             "device_type": (device.get("type") or "").lower() or None,
-            "can": {"prev": True, "next": True, "seek": False} if self.desktop_mode else {k: not disallows.get(v) for k, v in (("prev", "skipping_prev"), ("next", "skipping_next"), ("seek", "seeking"),
+            "can": {k: not disallows.get(v) for k, v in (("prev", "skipping_prev"), ("next", "skipping_next"), ("seek", "seeking"),
                                                          ("shuffle", "toggling_shuffle"), ("repeat", "toggling_repeat_context"))},
             "rev": self.rev,
             "reconnect": not self.desktop_mode and bool(self.tokens) and self._missing_scopes(),
@@ -620,7 +653,8 @@ class Spotify(Plugin):
                 ("GET", "playlists", self.playlists_route), ("GET", "devices", self.devices_route), ("GET", "find", self.find_route),
                 ("GET", "browse", self.browse_route), ("GET", "item", self.item_route), ("GET", "search", self.search_route),
                 ("GET", "queue", self.queue_route), ("GET", "connect", self.connect_route), ("GET", "contains", self.contains_route),
-                ("GET", "seen", self.seen_route)]
+                ("GET", "seen", self.seen_route), ("GET", "jam", self.jam_route), ("GET", "jam_code", self.jam_code_route),
+                ("GET", "taste", self.taste_route), ("GET", "about", self.about_route)]
 
     @staticmethod
     def _local(req):
@@ -871,8 +905,8 @@ class Spotify(Plugin):
             body = await self.get("/me/player/queue", 20, at=self._current("uri") or "-", rev=self.rev) or {}
         except SpotifyError as e:
             return self._failed(e)
-        return web.json_response({"current": card(body.get("currently_playing")),
-                                  "items": [c for c in (card(o) for o in body.get("queue") or []) if c][:30]})
+        items = [c | {k: o[k] for k in ("spot", "added") if k in o} for o in body.get("queue") or [] if (c := card(o))]
+        return web.json_response({"current": card(body.get("currently_playing")), "items": items[:30]})
 
     async def connect_route(self, req):
         self._screen(req)
@@ -898,23 +932,63 @@ class Spotify(Plugin):
             self.saved.update(zip(missing, (bool(x) for x in answer or [])))
         return web.json_response({u: self.saved.get(u) for u in uris})
 
+    async def _jam(self, ttl=4):
+        if not self.desktop_mode:
+            raise SpotifyError("refused", self.t("spotify.desktop_only"))
+        return await self.get("/jam", ttl)
+
+    async def jam_route(self, req):
+        self._screen(req)
+        try:
+            return web.json_response(await self._jam())
+        except SpotifyError as e:
+            return self._failed(e)
+
+    async def jam_code_route(self, req):
+        self._screen(req)
+        import io
+
+        import segno
+
+        try:
+            link = (await self._jam()).get("link")
+        except SpotifyError:
+            link = None
+        if not link:
+            raise web.HTTPNotFound()
+        out = io.BytesIO()
+        segno.make(link, error="m").save(out, kind="svg", scale=4, border=2, dark="#121212", light="#ffffff", xmldecl=False)
+        return web.Response(body=out.getvalue(), content_type="image/svg+xml", headers={"Cache-Control": "no-store"})
+
+    async def taste_route(self, req):
+        self._screen(req)
+        try:
+            if not self.desktop_mode:
+                raise SpotifyError("refused", self.t("spotify.desktop_only"))
+            body = await self.get("/taste", 6 * 3600)
+        except SpotifyError as e:
+            return self._failed(e)
+        return web.json_response({**body, "artists": [c for c in (card(a, 300) for a in body.get("artists") or []) if c]})
+
+    async def about_route(self, req):
+        self._screen(req)
+        uri = spotify_uri(req.query.get("uri", ""), ("track",)) or self._current("uri")
+        try:
+            if not self.desktop_mode:
+                raise SpotifyError("refused", self.t("spotify.desktop_only"))
+            body = await self._native(self.local.about, uri) if uri else {"track": None, "artist": None}
+        except SpotifyError as e:
+            return self._failed(e)
+        return web.json_response(body)
+
     # Actions
 
     async def _player(self, method, path, **kw):
-        if self.desktop_mode:
-            command = {("PUT", "/pause"): "pause", ("PUT", "/play"): "play",
-                       ("POST", "/next"): "next", ("POST", "/previous"): "previous",
-                       ("PUT", "/volume"): "volume"}.get((method, path))
-            if not command or kw.get("json") or (kw.get("params") and command != "volume"):
-                raise SpotifyError("desktop", self.t("spotify.desktop_basic_only"))
-            args = (str(kw["params"]["volume_percent"] / 100),) if command == "volume" else ()
-            await self._desktop_exec(command, *args)
-            self._soon()
-            self.host.kick(self.id)
-            return
         await self.call(method, "/me/player" + path, **kw)
         self.premium = True
         self._soon()
+        if self.desktop_mode:
+            self.host.kick(self.id)
 
     async def _keep(self, uri, mode):
         if mode == "toggle":
@@ -1056,23 +1130,16 @@ class Spotify(Plugin):
 
     @action("toggle", "spotify.play_or_pause", icon="play", icon_on="pause", active="spotify.playing")
     async def toggle(self):
-        if self.desktop_mode:
-            found = desktop.playback(await self._desktop_exec("now-playing"))
-            playing = found.get("is_playing")
-            if playing is None:
-                raise SpotifyError("desktop", self.t("spotify.desktop_open"))
-            await self._player("PUT", "/pause" if playing else "/play")
-            return
         await self._player("PUT", "/pause" if (self.player or {}).get("is_playing") else "/play")
 
     @action("pause", "spotify.pause", icon="pause")
     async def pause(self):
-        if self.desktop_mode or (self.player or {}).get("is_playing") is not False:
+        if (self.player or {}).get("is_playing") is not False:
             await self._player("PUT", "/pause")
 
     @action("resume", "spotify.resume", icon="play")
     async def resume(self):
-        if self.desktop_mode or not (self.player or {}).get("is_playing"):
+        if not (self.player or {}).get("is_playing"):
             await self._player("PUT", "/play")
 
     @action("next", "spotify.next_song", icon="next")
@@ -1090,6 +1157,8 @@ class Spotify(Plugin):
     @action("skip_by", "spotify.jump_forward_or_back", icon="redo", fields=[
         field("seconds", "spotify.seconds_to_jump", kind="number", default=15, help="spotify.seconds_to_jump_help")])
     async def skip_by(self, seconds=15):
+        if self.desktop_mode:
+            return await self._player("PUT", "/seek", params={"relative_ms": round(float(seconds) * 1000)})
         p = self.progress
         now = p["pos"] + (time.time() - p["at"] if p["playing"] else 0)
         await self.seek(max(0.0, now + float(seconds)))
@@ -1110,8 +1179,64 @@ class Spotify(Plugin):
     async def volume_to(self, level=50):
         await self._player("PUT", "/volume", params={"volume_percent": round(min(100, max(0, float(level))))})
 
+    @action("jam", "spotify.start_or_end_a_jam", icon="group", fields=[
+        field("state", "spotify.what_to_do", kind="select", default="toggle", choices=[
+            ["toggle", "spotify.switch"], ["on", "spotify.jam_start"], ["off", "spotify.jam_stop"]])])
+    async def jam(self, state="toggle"):
+        now = await self._jam(0)
+        on = not now["active"] if state == "toggle" else state == "on"
+        if on and not now["active"]:
+            await self._native(self.local.cli, "jam", "create")
+        elif not on and now["active"]:
+            await self._native(self.local.cli, "jam", "end" if now["owner"] else "leave")
+        self._changed("/jam")
+
+    @action("jam_rules", "spotify.jam_rules", icon="group", hidden=True, fields=[
+        field("queue_only", "spotify.jam_queue_only", kind="bool"), field("volume_control", "spotify.jam_volume_control", kind="bool")])
+    async def jam_rules(self, queue_only=None, volume_control=None):
+        flags = [x for key, value in (("--queue-only", queue_only), ("--volume-control", volume_control)) if value is not None
+                 for x in (key, "on" if value else "off")]
+        if flags:
+            await self._native(self.local.cli, "jam", "permissions", *flags)
+        self._changed("/jam")
+
+    @action("jam_kick", "spotify.jam_remove_member", icon="user-unfollow", hidden=True, fields=[field("user", "spotify.jam_member")])
+    async def jam_kick(self, user=""):
+        if not re.fullmatch(r"[\w.]{1,64}", str(user)):
+            raise ValueError(self.t("spotify.jam_pick_member"))
+        await self._native(self.local.cli, "jam", "kick", user)
+        self._changed("/jam")
+
+    @action("speed", "spotify.set_the_speed", icon="speed", fields=[
+        field("rate", "spotify.speed_rate", kind="number", default=1, help="spotify.speed_rate_help")])
+    async def speed(self, rate=1):
+        await self._native(self.local.cli, "speed", f"{min(2.0, max(0.5, float(rate))):.2f}")
+
+    @action("unqueue", "spotify.remove_from_queue", icon="x", hidden=True, fields=[SONG, field("spot", "spotify.queue_spot", kind="number")])
+    async def unqueue(self, uri="", spot=0):
+        await self._requeue(uri, spot, None)
+
+    @action("play_next", "spotify.play_next", icon="arrow-up", hidden=True, fields=[SONG, field("spot", "spotify.queue_spot", kind="number")])
+    async def play_next(self, uri="", spot=0):
+        await self._requeue(uri, spot, 0)
+
+    async def _requeue(self, uri, spot, to):
+        if not await self._native(self.local.requeue, self._pick(uri, SONGS), int(spot or 0), to):
+            raise ValueError(self.t("spotify.no_longer_queued"))
+        self.forget("/me/player/queue")
+        self.rev += 1
+
+    @action("reveal", "spotify.show_in_spotify", icon="spotify", fields=[
+        field("uri", "spotify.what_to_show", kind="remote", url="/p/spotify/find?q={query}&kinds=track,album,artist,playlist", custom=True,
+              help="spotify.what_to_show_help")])
+    async def reveal(self, uri=""):
+        target = self._pick(uri, ("track", "episode", "album", "artist", "playlist", "show", "audiobook"), self._current("uri"))
+        await self._native(self.local.cli, "navigate", target)
+
     @action("connect", "spotify.connect_on_the_pc", icon="spotify", hidden=True)
     async def connect(self):
+        if self.desktop_mode:
+            return await self._native(self.local.cli, "open")
         # The sign-in has to happen in a browser on the PC: Spotify only sends the answer back to this computer.
         await asyncio.to_thread(webbrowser.open, self._url("setup"))
 
