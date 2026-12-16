@@ -13,7 +13,7 @@
   "hosting.show_browser": "Tarayıcı",
   "hosting.show_browser_hint": "Ağındaki herhangi bir tarayıcı aşağıdaki adresi açabilir.",
   "hosting.show_streamdeck": "Stream Deck",
-  "hosting.show_streamdeck_hint": "Stream Deck için DashHub eklentisinde adresi {address} olarak ayarla.",
+  "hosting.show_streamdeck_hint": "USB ile bu sunucuya bağla ve Stream Deck uzantısını aç. Docker'da USB aygıtını kapsayıcıya aktar.",
   "hosting.display_address": "Ekranlar için adres",
   "hosting.pcs": "Bağlı PC'ler",
   "hosting.pcs_hint": "Bağlı bir PC, medya tuşları veya kapatma gibi yalnızca kendisinin yapabileceği işleri yapar. Her PC neye izin vereceğine kendisi karar verir.",

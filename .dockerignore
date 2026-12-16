@@ -1,0 +1,20 @@
+# Only server/, plugins/, web/ and the version file go into the image.
+.git
+.github
+data
+**/__pycache__
+**/*.pyc
+**/node_modules
+web/dist
+companion
+market
+docs
+examples
+external-plugins
+packaging/build
+desktop/*
+!desktop/src-tauri
+desktop/src-tauri/*
+!desktop/src-tauri/tauri.conf.json
+secrets
+*.log

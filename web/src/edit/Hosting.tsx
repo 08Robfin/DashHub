@@ -102,7 +102,6 @@ function Log({ entries, server }: { entries: Entry[]; server: boolean }) {
 // The server side: linked PCs, where to show the dashboards, and who may administer them.
 
 function WhereToShow({ view, onScreens }: { view: ServerView; onScreens?: () => void }) {
-  const hostPort = `${view.address}:${view.port}`;
   return (
     <Group id="where-show" title={t("hosting.where_show")} hint={t("hosting.where_show_hint")}>
       <ul class="host-show">
@@ -121,7 +120,7 @@ function WhereToShow({ view, onScreens }: { view: ServerView; onScreens?: () => 
         </li>
         <li>
           <Icon name="keyboard" size={20} />
-          <div><b>{t("hosting.show_streamdeck")}</b><span class="hint">{t("hosting.show_streamdeck_hint", { address: hostPort })}</span></div>
+          <div><b>{t("hosting.show_streamdeck")}</b><span class="hint">{t("hosting.show_streamdeck_hint")}</span></div>
         </li>
       </ul>
       <Copy value={view.display_url} label={t("hosting.display_address")} />

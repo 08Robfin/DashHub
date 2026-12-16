@@ -13,7 +13,7 @@
   "hosting.show_browser": "Przeglądarka",
   "hosting.show_browser_hint": "Każda przeglądarka w twojej sieci może otworzyć poniższy adres.",
   "hosting.show_streamdeck": "Stream Deck",
-  "hosting.show_streamdeck_hint": "We wtyczce DashHub dla Stream Deck ustaw adres na {address}.",
+  "hosting.show_streamdeck_hint": "Podłącz go przez USB do tego serwera i włącz rozszerzenie Stream Deck. W Dockerze przekaż urządzenie USB do kontenera.",
   "hosting.display_address": "Adres dla ekranów",
   "hosting.pcs": "Połączone komputery",
   "hosting.pcs_hint": "Połączony komputer wykonuje to, co tylko on może zrobić, np. klawisze multimedialne lub wyłączanie. Każdy komputer sam decyduje, na co pozwala.",

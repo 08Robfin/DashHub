@@ -13,7 +13,7 @@
   "hosting.show_browser": "Navegador",
   "hosting.show_browser_hint": "Cualquier navegador de tu red puede abrir la dirección de abajo.",
   "hosting.show_streamdeck": "Stream Deck",
-  "hosting.show_streamdeck_hint": "En el plugin de DashHub para Stream Deck, pon la dirección {address}.",
+  "hosting.show_streamdeck_hint": "Conéctalo por USB a este servidor y activa la extensión Stream Deck. Con Docker, pasa el dispositivo USB al contenedor.",
   "hosting.display_address": "Dirección para las pantallas",
   "hosting.pcs": "PC vinculados",
   "hosting.pcs_hint": "Un PC vinculado ejecuta lo que solo él puede hacer, como las teclas multimedia o el apagado. Cada PC decide lo que permite.",

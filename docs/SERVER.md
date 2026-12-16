@@ -1,0 +1,192 @@
+# DashHub Server
+
+DashHub Server is the same DashHub, running on a machine that stays on: a home lab box, a NAS, a Raspberry Pi or a small Linux server. It keeps your profiles, serves the dashboards to your screens, drives Cast and runs your automations, even when every PC is off.
+
+It is a mode of the existing server, not a second app. The editor, the profiles, the automations, screen pairing and Cast are the ones you already know. On a PC nothing changes: "This computer" stays the default and needs no migration.
+
+## Where to host, where to show
+
+These are two separate choices.
+
+- **Where to host.** This computer (DashHub runs while the PC is on) or a DashHub server (it runs day and night).
+- **Where to show.** Cast to a TV or a Nest Hub, the Android app on a phone or a tablet, any browser, or a Stream Deck plugged into the machine that hosts DashHub.
+
+A server can show on all of them. In the server's editor, Settings, Server lists the four and gives the address screens open.
+
+## What runs where
+
+The server runs everything that needs no desktop session: profiles, pages, widgets, Cast, timers, feeds, sound, Home Assistant, the network extension, webhooks, schedules and automations.
+
+What needs Windows, macOS or a signed-in desktop stays on the PC that can do it: media keys, volume, the clipboard, notifications, Discord, Voicemeeter, Steam, sleep, shutdown. The server does not pretend to do these. You link the PC, it shows up as a linked PC on the server, and its actions appear in the library under its name ("Office PC · Shut down"). The server sends the action to the PC and gets the result back.
+
+When a linked PC is offline, the editor says so, the action fails right away with "Office PC is offline, so the action did not run. It will not be run later.", and the action history keeps that line. Nothing is queued: a shutdown asked at noon never happens at 6 pm because the PC came back.
+
+## Security
+
+The defaults are safe on a home network:
+
+- **The editor is HTTPS only**, behind an admin password. Screens use plain HTTP on the first port and only display. Opening `/edit` over HTTP redirects to the HTTPS login.
+- **The first password needs a setup code** printed in the server's log and saved in `data/server/setup-code.txt` until it is used.
+- **Administration is allowed from private networks and Tailscale only** (`DASHHUB_ADMIN_FROM=lan`). Loopback is not trusted on its own, so a reverse proxy on the same machine cannot open the editor to the internet by mistake.
+- **PCs pair explicitly** with a link that holds a single-use code (valid 10 minutes) and the fingerprint of the server's certificate. The PC refuses a server whose certificate doesn't match.
+- **Transport is TLS with mutual authentication.** The server has its own small certificate authority. At pairing, it signs a certificate for the PC, and from then on both sides prove who they are with standard TLS client certificates (Python `ssl` and `cryptography`, no custom crypto).
+- **Admin, display and control are separate.** Screens get view or control as before. The editor needs an admin session. A linked PC only receives actions it allows.
+- **The PC decides.** Each PC keeps its own rights in its own data folder and checks every request. The server only sees a copy and has no way to change it. Removing a PC on the server revokes its certificate, and the PC stops at once.
+- **No remote shell.** A server can never send a command line. A PC may approve a few named commands itself ("Backup", "Open the NAS"), and the server can only ask for one of those by name.
+
+### Rights on each PC
+
+In DashHub on the PC, Settings, Linked server shows three presets with a summary of what they allow:
+
+| Right | Recommended | Refuse everything | Allow everything |
+| --- | --- | --- | --- |
+| Everyday actions (media, volume, apps, links) | on | off | on |
+| Share the status (CPU, memory, volume, song) | on | off | on |
+| Sleep | on | off | on |
+| Keyboard, mouse and clipboard | off | off | on |
+| Shut down | off | off | on |
+| Restart | off | off | on |
+| Approved commands | off | off | on |
+
+Sleep, shutdown, restart and approved commands can each be changed on their own. "Allow everything" asks for confirmation and lists what it allows.
+
+Shutdown and restart are never forced. The PC waits for the delay set on it (60 seconds by default, up to 10 minutes), shows a notification, and can cancel from Settings, Linked server. An automation can also cancel with "Cancel shutdown".
+
+## Install with Docker
+
+Host networking is the recommended setup, because Cast needs it:
+
+```sh
+mkdir dashhub && cd dashhub
+curl -fsSLO https://raw.githubusercontent.com/alexistb2904/DashHub/main/packaging/docker/compose.yaml
+docker compose up -d
+docker compose logs dashhub
+```
+
+The log shows the two addresses and the setup code:
+
+```
+DashHub server is running.
+  Screens and Cast: http://192.168.1.20:8770/
+  Editor:           https://192.168.1.20:8771/edit
+  Certificate fingerprint (SHA-256): 5c9f2e…
+  First time: open the editor and enter this setup code: FAM8-2W2N-4QAS
+```
+
+Open the editor address from any device on your network. The browser warns about the certificate the first time, because it comes from the server's own authority. Check that the fingerprint matches the one in the log, then continue. Enter the setup code and choose a password of 10 characters or more.
+
+Until the image is published on GitHub Packages, build it from a checkout:
+
+```sh
+git clone https://github.com/alexistb2904/DashHub && cd DashHub
+docker build -t ghcr.io/alexistb2904/dashhub-server:latest .
+docker compose -f packaging/docker/compose.yaml up -d
+```
+
+Data lives in the `dashhub-data` volume (`/data` in the container): settings, profiles, the admin password hash, the certificate authority and the linked PCs. Back up that volume to keep everything.
+
+### Docker networking and Cast
+
+Cast needs two things from the network:
+
+1. **Discovery.** Chromecasts and Nest Hubs announce themselves with mDNS (multicast on 224.0.0.251, UDP 5353). A container on Docker's default bridge network doesn't see this multicast traffic, so it finds no TV.
+2. **A reachable address.** The TV opens the dashboard at the server's address. That address must be one the TV can reach, not the container's internal 172.17.x.x address.
+
+With `network_mode: host`, both work with no extra setting. This is why `compose.yaml` uses it.
+
+If host networking isn't available (Docker Desktop on Windows or macOS, some NAS systems), use `packaging/docker/compose.bridge.yaml`:
+
+- Publish both ports with the same numbers on both sides (`8770:8770` and `8771:8771`).
+- Set `DASHHUB_ADDRESS` to the host's address on your network, so screens, PCs and the certificate use it.
+- Browsers, phones, the Android app, the editor and linked PCs all work.
+- Cast discovery doesn't, so the editor finds no TV. A macvlan network, which gives the container its own address on your LAN, brings discovery back.
+
+On a bridge, a device on your LAN keeps its own address as seen by DashHub. Requests sent from the Docker host itself appear to come from the bridge gateway.
+
+### Stream Deck on the server
+
+A Stream Deck plugged into the server works like on a PC once the Stream Deck extension is on. In Docker, pass the USB device and allow the container's user to open it:
+
+```yaml
+    devices:
+      - /dev/bus/usb:/dev/bus/usb
+    group_add:
+      - plugdev
+```
+
+On the host, install `packaging/linux/70-dashhub.rules` in `/etc/udev/rules.d/` and reload udev.
+
+### Settings
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `DASHHUB_MODE` | `server` in the image | `server` turns on the server mode. `--server` does the same. |
+| `DASHHUB_DATA` | `/data` in the image | Where everything is stored. |
+| `DASHHUB_PORT` | `8770` | Port for screens and Cast (HTTP). |
+| `DASHHUB_TLS_PORT` | port + 1 | Port for the editor and linked PCs (HTTPS). |
+| `DASHHUB_ADDRESS` | detected | The address screens and PCs use. Set it on a bridge network or when the server has several addresses. |
+| `DASHHUB_HOSTS` | none | Other names that reach the server, comma-separated, such as `dashhub.home.arpa` or a Tailscale name. They go into its certificate and its list of accepted hosts. |
+| `DASHHUB_ADMIN_FROM` | `lan` | Where the editor can be opened: `lan` (private networks and Tailscale), `local` (this machine only) or `any`. |
+| `DASHHUB_BIND` | `0.0.0.0` | Address the server listens on. |
+| `TZ` | UTC | Time zone of schedules and automations. Set it to yours. |
+
+### Forgot the password
+
+```sh
+docker compose exec dashhub python -m dashhub --server admin reset
+docker compose restart dashhub
+```
+
+The command erases the password and every session and prints a new setup code. `admin sessions` only signs out every browser.
+
+## Without Docker
+
+From a checkout on a Linux machine with Python 3.11 or newer and Node 22:
+
+```sh
+sudo useradd --system --home /var/lib/dashhub dashhub
+sudo git clone https://github.com/alexistb2904/DashHub /opt/dashhub
+cd /opt/dashhub
+sudo python3 -m venv .venv
+sudo .venv/bin/pip install -r server/requirements.txt
+cd web && sudo corepack pnpm install --frozen-lockfile && sudo corepack pnpm build && cd ..
+sudo cp packaging/linux/dashhub-server.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now dashhub-server
+journalctl -u dashhub-server -f
+```
+
+The service runs as the `dashhub` user with its data in `/var/lib/dashhub`, restarts after a crash and stops cleanly on shutdown.
+
+## Link a PC
+
+1. In the server's editor, open Settings, Server, then "Link a PC". Copy the link.
+2. On the PC, open DashHub, Settings, Linked server. Choose "DashHub server", paste the link, give the PC a name and press "Link this PC".
+3. Choose what the server may do there. "Recommended" is selected.
+
+The PC now appears on the server with its state. Its actions appear in the server's library and automations under its name. Opening the server's editor from a PC ("Open the server editor") never requires linking it.
+
+## Automations
+
+Each automation shows where it starts and where each action runs. On a server the trigger always comes from the server. An action of a linked PC shows the PC and whether it is online.
+
+The reference case: at noon, the server turns off the lights through Home Assistant, then asks Office PC to shut down.
+
+- Trigger: Time, 12:00.
+- Action 1: Home Assistant, Light, `light.office`, off. This runs on the server.
+- Action 2: Office PC, Power, Shut down, delay "Delay set on the PC". This runs on Office PC.
+
+If Office PC is off at noon, the lights still turn off, the automation's history says Office PC was offline, and the shutdown is not run later. If it is on, it shows a notification and shuts down after its delay unless someone cancels.
+
+Triggers that need a keyboard, a mouse or a screen (keys, clicks, screen reading) are not offered on a server.
+
+## What was tested, and how
+
+Automated, on every push that touches the server (`.github/workflows/server.yml`):
+
+- `server/test_hosting.py` starts a real server process and a real PC process on one Linux machine. It covers a headless start, the setup code, HTTPS only, loopback not trusted, profile import, a screen and a Cast entry, starting and stopping Cast from the editor API, pairing with a wrong fingerprint and a reused code, a remote action, refused actions, the delayed shutdown and its cancel, restarting the server, persistence and reconnection, the Home Assistant reference case with the PC offline (against a simulated Home Assistant), the local mode unchanged, revocation, and closing every session.
+- `packaging/docker/smoke.sh` builds the image and checks it starts with no screen as a non-root user, keeps the editor behind HTTPS and a password, stops in seconds, and keeps its session and certificate across a restart.
+
+Simulated, not real hardware: the TV and the Cast session (the tests check the editor's Cast commands and the server's state, not a picture on a TV), Home Assistant (a fake server speaking its API), the PC's shutdown (`DASHHUB_LINK_DRY_POWER=1` records it instead of shutting down), and the PC itself (a Linux process, not Windows).
+
+Needs real hardware: discovering and casting to a real Chromecast or Nest Hub from Docker with host networking, the Android app against a server, a real Windows PC shutting down from a server automation and its notification, a Stream Deck passed to the container, and arm64 boards such as a Raspberry Pi.

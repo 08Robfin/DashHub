@@ -13,7 +13,7 @@
   "hosting.show_browser": "브라우저",
   "hosting.show_browser_hint": "네트워크에 있는 어떤 브라우저든 아래 주소를 열 수 있어요.",
   "hosting.show_streamdeck": "Stream Deck",
-  "hosting.show_streamdeck_hint": "Stream Deck용 DashHub 플러그인에서 주소를 {address}(으)로 설정하세요.",
+  "hosting.show_streamdeck_hint": "USB로 이 서버에 연결하고 Stream Deck 확장 기능을 켜세요. Docker에서는 USB 장치를 컨테이너에 넘겨 주세요.",
   "hosting.display_address": "화면용 주소",
   "hosting.pcs": "연결된 PC",
   "hosting.pcs_hint": "연결된 PC는 미디어 키나 종료처럼 그 PC만 할 수 있는 일을 실행해요. 무엇을 허용할지는 각 PC가 정해요.",

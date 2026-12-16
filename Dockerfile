@@ -1,0 +1,37 @@
+# DashHub Server: the same engine as the desktop app, without a screen, for a home lab running day and night.
+# Build: docker build -t dashhub-server .
+# Run:   docker compose -f packaging/docker/compose.yaml up -d   (see docs/SERVER.md)
+
+FROM node:22-slim AS web
+WORKDIR /src/web
+RUN corepack enable && corepack prepare pnpm@10 --activate
+COPY web/package.json web/pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY web/ ./
+RUN pnpm build
+
+FROM python:3.12-slim AS app
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    DASHHUB_MODE=server \
+    DASHHUB_DATA=/data \
+    DASHHUB_PORT=8770 \
+    DASHHUB_TLS_PORT=8771
+WORKDIR /app
+COPY server/requirements.txt server/requirements.txt
+RUN pip install -r server/requirements.txt
+COPY server/ server/
+COPY plugins/ plugins/
+COPY desktop/src-tauri/tauri.conf.json desktop/src-tauri/tauri.conf.json
+COPY --from=web /src/web/dist web/dist
+RUN useradd --system --uid 1000 --home-dir /data --shell /usr/sbin/nologin dashhub \
+    && mkdir -p /data && chown dashhub:dashhub /data
+USER dashhub
+VOLUME ["/data"]
+EXPOSE 8770 8771
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD python -c "import os, urllib.request; urllib.request.urlopen(f\"http://127.0.0.1:{os.environ.get('DASHHUB_PORT', '8770')}/healthz\", timeout=4)" || exit 1
+STOPSIGNAL SIGTERM
+WORKDIR /app/server
+ENTRYPOINT ["python", "-m", "dashhub", "--server"]

@@ -311,7 +311,11 @@ async def end_to_end(base):
                 async with anon.get(f"http://127.0.0.1:{server_port}/healthz") as r:
                     return r.status == 200
             await until(healthy, 40, "the server to start")
-        code = (server_data / "server" / "setup-code.txt").read_text().strip()
+
+            async def setup_code():
+                return (server_data / "server" / "setup-code.txt").read_text().strip()
+            # The banner, and the code with it, come right after the server starts listening.
+            code = await until(setup_code, 20, "the setup code")
         assert code in server.tail(), "the setup code is printed in the log"
 
         connector = aiohttp.TCPConnector(local_addr=(source, 0), ssl=False)
@@ -536,7 +540,12 @@ async def main():
         test_admin_auth(base)
         test_pki(base)
         await test_client_checks()
-        await end_to_end(base)
+        # The server mode targets Linux and Docker. The full path with two real processes runs there (and in CI's
+        # server workflow); elsewhere the checks above still cover the rights, the passwords and the certificates.
+        if sys.platform.startswith("linux") or os.environ.get("DASHHUB_HOSTING_E2E") == "1":
+            await end_to_end(base)
+        else:
+            print("End-to-end server checks skipped: they run on Linux.")
     print("DashHub Server: all checks passed.")
 
 

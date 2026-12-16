@@ -13,7 +13,7 @@
   "hosting.show_browser": "Browser",
   "hosting.show_browser_hint": "Elke browser op je netwerk kan het adres hieronder openen.",
   "hosting.show_streamdeck": "Stream Deck",
-  "hosting.show_streamdeck_hint": "Stel in de DashHub-plug-in voor Stream Deck het adres in op {address}.",
+  "hosting.show_streamdeck_hint": "Sluit hem via USB aan op deze server en zet de extensie Stream Deck aan. Met Docker geef je het USB-apparaat door aan de container.",
   "hosting.display_address": "Adres voor schermen",
   "hosting.pcs": "Gekoppelde pc's",
   "hosting.pcs_hint": "Een gekoppelde pc doet wat alleen hij kan, zoals mediatoetsen of afsluiten. Elke pc bepaalt zelf wat hij toestaat.",

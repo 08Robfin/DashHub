@@ -13,6 +13,7 @@
 | [PRIVACY.md](PRIVACY.md)           | Who can connect, and what data leaves the PC                                |
 | [LINUX.md](LINUX.md)               | Installing and running DashHub on Linux, and what each integration needs    |
 | [MACOS.md](MACOS.md)               | Permissions, limits and the validation checklist on macOS                   |
+| [SERVER.md](SERVER.md)             | DashHub Server: Docker or systemd, linked PCs, rights, Cast networking      |
 | [ACTIVITY.md](ACTIVITY.md)         | Set up local activity tracking, widgets, privacy, and automations           |
 | [PLUGINS.md](PLUGINS.md)           | Writing a plugin: a guided tour, from the template to your own widget       |
 | [WEBHOOKS.md](WEBHOOKS.md)         | Webhooks: put values, banners and pages on the screens from any program |

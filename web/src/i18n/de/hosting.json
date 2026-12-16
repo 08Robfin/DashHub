@@ -13,7 +13,7 @@
   "hosting.show_browser": "Browser",
   "hosting.show_browser_hint": "Jeder Browser in deinem Netzwerk kann die Adresse unten öffnen.",
   "hosting.show_streamdeck": "Stream Deck",
-  "hosting.show_streamdeck_hint": "Stell im DashHub-Plugin für Stream Deck die Adresse auf {address} ein.",
+  "hosting.show_streamdeck_hint": "Schließe es per USB an diesen Server an und aktiviere die Erweiterung Stream Deck. Mit Docker gibst du das USB-Gerät an den Container weiter.",
   "hosting.display_address": "Adresse für Bildschirme",
   "hosting.pcs": "Verknüpfte PCs",
   "hosting.pcs_hint": "Ein verknüpfter PC übernimmt, was nur er kann, etwa Medientasten oder das Herunterfahren. Jeder PC entscheidet selbst, was er erlaubt.",

@@ -13,7 +13,7 @@
   "hosting.show_browser": "Nettleser",
   "hosting.show_browser_hint": "Alle nettlesere på nettverket ditt kan åpne adressen nedenfor.",
   "hosting.show_streamdeck": "Stream Deck",
-  "hosting.show_streamdeck_hint": "I DashHub-utvidelsen for Stream Deck setter du adressen til {address}.",
+  "hosting.show_streamdeck_hint": "Koble den til denne serveren med USB og slå på utvidelsen Stream Deck. Med Docker sender du USB-enheten videre til containeren.",
   "hosting.display_address": "Adresse for skjermer",
   "hosting.pcs": "Tilkoblede PC-er",
   "hosting.pcs_hint": "En tilkoblet PC utfører det bare den kan gjøre, som medietaster eller avslutning. Hver PC bestemmer selv hva den tillater.",

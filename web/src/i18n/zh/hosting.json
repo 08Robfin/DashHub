@@ -13,7 +13,7 @@
   "hosting.show_browser": "浏览器",
   "hosting.show_browser_hint": "你网络中的任何浏览器都能打开下面的地址。",
   "hosting.show_streamdeck": "Stream Deck",
-  "hosting.show_streamdeck_hint": "在 Stream Deck 的 DashHub 插件中，将地址设为 {address}。",
+  "hosting.show_streamdeck_hint": "用 USB 把它接到这台服务器上，并开启 Stream Deck 扩展。使用 Docker 时，请把 USB 设备传给容器。",
   "hosting.display_address": "屏幕使用的地址",
   "hosting.pcs": "已关联的电脑",
   "hosting.pcs_hint": "已关联的电脑负责执行只有它能做的事，比如媒体键或关机。每台电脑自行决定允许哪些操作。",

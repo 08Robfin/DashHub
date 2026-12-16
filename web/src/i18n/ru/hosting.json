@@ -13,7 +13,7 @@
   "hosting.show_browser": "Браузер",
   "hosting.show_browser_hint": "Любой браузер в вашей сети может открыть адрес ниже.",
   "hosting.show_streamdeck": "Stream Deck",
-  "hosting.show_streamdeck_hint": "В плагине DashHub для Stream Deck укажите адрес {address}.",
+  "hosting.show_streamdeck_hint": "Подключите его к этому серверу по USB и включите расширение Stream Deck. В Docker передайте USB-устройство в контейнер.",
   "hosting.display_address": "Адрес для экранов",
   "hosting.pcs": "Связанные ПК",
   "hosting.pcs_hint": "Связанный ПК выполняет то, что может только он, например медиаклавиши или выключение. Каждый ПК сам решает, что разрешить.",

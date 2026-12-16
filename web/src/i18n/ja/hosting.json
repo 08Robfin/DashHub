@@ -13,7 +13,7 @@
   "hosting.show_browser": "ブラウザー",
   "hosting.show_browser_hint": "ネットワーク上のどのブラウザーでも下のアドレスを開けます。",
   "hosting.show_streamdeck": "Stream Deck",
-  "hosting.show_streamdeck_hint": "Stream Deck 用の DashHub プラグインで、アドレスを {address} に設定します。",
+  "hosting.show_streamdeck_hint": "USB でこのサーバーに接続し、Stream Deck 拡張機能をオンにしてください。Docker では USB デバイスをコンテナーに渡してください。",
   "hosting.display_address": "画面用のアドレス",
   "hosting.pcs": "リンクされた PC",
   "hosting.pcs_hint": "リンクされた PC は、メディアキーやシャットダウンなど、その PC でしかできないことを実行します。何を許可するかは各 PC が決めます。",

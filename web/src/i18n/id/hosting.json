@@ -13,7 +13,7 @@
   "hosting.show_browser": "Browser",
   "hosting.show_browser_hint": "Browser apa pun di jaringan Anda dapat membuka alamat di bawah.",
   "hosting.show_streamdeck": "Stream Deck",
-  "hosting.show_streamdeck_hint": "Di plugin DashHub untuk Stream Deck, atur alamat ke {address}.",
+  "hosting.show_streamdeck_hint": "Colokkan ke server ini lewat USB dan aktifkan ekstensi Stream Deck. Dengan Docker, teruskan perangkat USB ke container.",
   "hosting.display_address": "Alamat untuk layar",
   "hosting.pcs": "PC tertaut",
   "hosting.pcs_hint": "PC tertaut menjalankan hal yang hanya bisa dilakukannya, seperti tombol media atau mematikan PC. Setiap PC menentukan sendiri apa yang diizinkannya.",
