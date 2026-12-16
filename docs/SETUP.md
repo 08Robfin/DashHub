@@ -65,7 +65,7 @@ The starter pages use the extensions you enabled. You can skip the app steps and
 
 <img src="media/themes.webp" alt="The same DashHub page split in two: dark on the left, light on the right" width="100%">
 
-You can choose Light or Dark mode during setup or in **Settings → Appearance**, or switch between them at set hours or with sunrise and sunset.
+You can choose Light or Dark mode during setup or in **Settings → Appearance**, switch between them at set hours or with sunrise and sunset, or follow your PC's choice.
 
 In **Settings → Appearance**, **Restore default pages and profiles** rebuilds the starter pages for your current extensions. It backs up the old deck in `deck.backup.json` and keeps your connections and credentials.
 

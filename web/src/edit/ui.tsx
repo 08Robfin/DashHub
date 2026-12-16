@@ -320,9 +320,9 @@ export function ThemeField({ theme, set }: { theme: Theme; set: (next: Theme) =>
       {shown === "auto" && (
         <>
           <div class="segmented" role="radiogroup" aria-label={t("editor.theme_auto")}>
-            {(["hours", "sun"] as const).map((by) => (
+            {(["hours", "sun", "system"] as const).map((by) => (
               <button type="button" key={by} role="radio" aria-checked={theme.mode === by} class={theme.mode === by ? "on" : ""} onClick={() => set({ ...theme, mode: by })}>
-                <Icon name={by === "hours" ? "timer" : "sun"} size={16} />{t(`editor.theme_by_${by}`)}
+                <Icon name={{ hours: "timer", sun: "sun", system: "monitor" }[by]} size={16} />{t(`editor.theme_by_${by}`)}
               </button>
             ))}
           </div>
@@ -333,7 +333,7 @@ export function ThemeField({ theme, set }: { theme: Theme; set: (next: Theme) =>
               <label for="light-to">{t("editor.theme_light_to")}</label>
               <input id="light-to" type="time" value={theme.to ?? "18:00"} onInput={(e) => set({ ...theme, to: e.currentTarget.value })} />
             </div>
-          ) : (
+          ) : theme.mode === "sun" && (
             <span class="hint">{t("editor.theme_sun_hint", { from: theme.from ?? "09:00", to: theme.to ?? "18:00" })}</span>
           )}
         </>

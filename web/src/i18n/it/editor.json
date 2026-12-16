@@ -54,6 +54,7 @@
   "editor.theme_auto": "Automatico",
   "editor.theme_by_hours": "Orari fissi",
   "editor.theme_by_sun": "Dall'alba al tramonto",
+  "editor.theme_by_system": "Come il PC",
   "editor.theme_light_from": "Chiaro dalle",
   "editor.theme_light_to": "alle",
   "editor.theme_sun_hint": "Chiaro finché c'è il sole nella città del meteo. Senza l'estensione Meteo, chiaro dalle {from} alle {to}.",

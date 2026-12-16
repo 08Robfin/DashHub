@@ -54,6 +54,7 @@
   "editor.theme_auto": "自動",
   "editor.theme_by_hours": "時間指定",
   "editor.theme_by_sun": "日の出から日の入りまで",
+  "editor.theme_by_system": "PCに合わせる",
   "editor.theme_light_from": "ライトにする時間",
   "editor.theme_light_to": "〜",
   "editor.theme_sun_hint": "天気の都市で日が出ている間はライトになります。天気拡張機能がない場合は {from}〜{to} がライトになります。",

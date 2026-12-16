@@ -54,6 +54,7 @@
   "editor.theme_auto": "Auto",
   "editor.theme_by_hours": "Still inn timer",
   "editor.theme_by_sun": "Soloppgang til solnedgang",
+  "editor.theme_by_system": "Som PC-en",
   "editor.theme_light_from": "Lys fra",
   "editor.theme_light_to": "til",
   "editor.theme_sun_hint": "Lys mens solen er oppe i værbyen din. Uten værforlengelsen, lys fra {from} til {to}.",

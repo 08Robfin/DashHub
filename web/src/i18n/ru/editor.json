@@ -54,6 +54,7 @@
   "editor.theme_auto": "Авто",
   "editor.theme_by_hours": "По часам",
   "editor.theme_by_sun": "От восхода до заката",
+  "editor.theme_by_system": "Как на ПК",
   "editor.theme_light_from": "Светлая с",
   "editor.theme_light_to": "до",
   "editor.theme_sun_hint": "Светлая, пока в городе из погоды светит солнце. Без расширения «Погода» — светлая с {from} до {to}.",

@@ -120,6 +120,8 @@ jobs:
           if [ "$RUNNER_OS" = Linux ]; then
             libs=$(find "$GITHUB_WORKSPACE/desktop/src-tauri/resources/server/_internal" -maxdepth 1 -type d -name '*.libs' | paste -sd: -)
             echo "LD_LIBRARY_PATH=$libs" >> "$GITHUB_ENV"
+            # linuxdeploy embeds it in the AppImage and writes the .zsync, for AppImageUpdate and similar tools.
+            echo "LDAI_UPDATE_INFORMATION=gh-releases-zsync|${RELEASES%%/*}|${RELEASES##*/}|latest|DashHub_*_amd64.AppImage.zsync" >> "$GITHUB_ENV"
           fi
 
       - name: Verify native macOS build architecture
@@ -203,6 +205,16 @@ jobs:
           releaseBody: Installers for Windows, macOS and Linux, and the Android Companion APK.
           releaseDraft: true
           prerelease: ${{ contains(github.ref_name, '-beta.') }}
+
+      - name: AppImage .zsync
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+          RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
+        run: |
+          version=$(jq -r .version desktop/src-tauri/tauri.conf.json)
+          gh release upload "v$version" "desktop/src-tauri/target/release/bundle/appimage/DashHub_${version}_amd64.AppImage.zsync" --clobber -R "$RELEASES"
 
       # Runs after the upload: if it fails, the updater job doesn't run and installed apps never see this version.
       - name: Smoke test (macOS)

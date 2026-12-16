@@ -54,6 +54,7 @@
   "editor.theme_auto": "Automatisch",
   "editor.theme_by_hours": "Vaste tijden",
   "editor.theme_by_sun": "Zonsopgang tot zonsondergang",
+  "editor.theme_by_system": "Zoals de pc",
   "editor.theme_light_from": "Licht van",
   "editor.theme_light_to": "tot",
   "editor.theme_sun_hint": "Licht zolang de zon op is in je weerstad. Zonder de weerextensie licht van {from} tot {to}.",

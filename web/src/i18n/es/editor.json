@@ -54,6 +54,7 @@
   "editor.theme_auto": "Automático",
   "editor.theme_by_hours": "Horas fijas",
   "editor.theme_by_sun": "Del amanecer al atardecer",
+  "editor.theme_by_system": "Como el PC",
   "editor.theme_light_from": "Claro de",
   "editor.theme_light_to": "a",
   "editor.theme_sun_hint": "Claro mientras hay sol en tu ciudad del tiempo. Sin la extensión del tiempo, claro de {from} a {to}.",
