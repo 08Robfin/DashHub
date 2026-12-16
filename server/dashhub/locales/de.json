@@ -492,5 +492,7 @@
   "core.tpl_github_inbox": "GitHub-Eingang",
   "core.tpl_github_inbox_hint": "Benachrichtigungen, dir zugewiesene Issues und Reviews, die auf dich warten.",
   "core.tpl_spotify_library": "Spotify-Bibliothek",
-  "core.tpl_spotify_library_hint": "Spotify durchsuchen, zuletzt Gehörtes und deine meistgehörten Songs."
+  "core.tpl_spotify_library_hint": "Spotify durchsuchen, zuletzt Gehörtes und deine meistgehörten Songs.",
+  "core.streamdeck": "Stream Deck",
+  "core.streamdeck_help": "Zeigt deine DashHub-Tasten und Widgets per USB auf den Tasten, Drehreglern und der Touch-Leiste eines Elgato Stream Deck. Solange die Erweiterung aus ist, sucht DashHub gar nicht nach einem Stream Deck."
 }

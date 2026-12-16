@@ -492,5 +492,7 @@
   "core.tpl_github_inbox": "Boîte GitHub",
   "core.tpl_github_inbox_hint": "Les notifications, les issues qui te sont assignées et les revues qui t'attendent.",
   "core.tpl_spotify_library": "Bibliothèque Spotify",
-  "core.tpl_spotify_library_hint": "La recherche Spotify, tes écoutes récentes et tes titres les plus écoutés."
+  "core.tpl_spotify_library_hint": "La recherche Spotify, tes écoutes récentes et tes titres les plus écoutés.",
+  "core.streamdeck": "Stream Deck",
+  "core.streamdeck_help": "Met tes boutons et tes widgets sur les touches, les molettes et la bande tactile d'un Elgato Stream Deck, en USB. Tant qu'elle est désactivée, DashHub ne cherche aucun Stream Deck."
 }

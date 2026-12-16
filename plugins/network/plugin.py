@@ -10,7 +10,7 @@ import time
 import aiohttp
 from aiohttp import web
 
-from dashhub import power
+from dashhub import keyart, power
 from dashhub.api import Plugin, action, field, preset
 from dashhub.deck import all_actions
 from dashhub.xdg import clean_env
@@ -146,6 +146,8 @@ class Network(Plugin):
         dict(type="network.loss", may=[], label="network.packet_loss", icon="wifi", w=2, h=2, fields=[ADDRESS]),
     ]
 
+    stream_deck_support = {"network.monitor": "simple", "network.latency": "simple", "network.loss": "simple"}
+
     async def start(self):
         self.targets, self.devices, self.wol, self.waits, self.lines = {}, {}, {}, {}, []
         await self.configure()
@@ -188,6 +190,31 @@ class Network(Plugin):
 
     async def targets_route(self, _):
         return web.json_response([{"value": t["name"], "label": t["name"], "icon": "wifi"} for t in self.targets.values()])
+
+    # Stream Deck
+
+    def stream_deck(self, w, wide, high):
+        known, kind, keys = (self.host.state.get("network") or {}).get("targets") or {}, w.get("type"), wide * high
+
+        def face(x, loss=False):
+            icmp, top = x["kind"] == "icmp", x["name"].removeprefix("https://")
+            if loss:
+                return keyart.big(f"{round(x.get('loss') or 0)} %" if icmp else str(x.get("failed") or 0), top, foot="" if icmp else self.t("network.failed", count="").strip(),
+                                  fill=keyart.ALERT if (x.get("loss") if icmp else x.get("failed")) else None)
+            return keyart.big("-" if x.get("latency") is None else str(round(x["latency"])), top, foot=self.t("network.ms", ms="").strip(),
+                              fill=keyart.ALERT if x["status"] == "down" else None)
+
+        if kind == "network.monitor":
+            listed = [known[slug(n)] for n in w.get("targets") or [] if isinstance(n, str) and slug(n) in known] if w.get("targets") else list(known.values())
+            listed = sorted(listed, key=lambda x: x["status"] != "down") if keys < len(listed) else listed
+            return {"faces": [face(x) for x in listed[:keys]]} if listed else keyart.away("wifi")
+        x = known.get(slug(str(w.get("target") or "")))
+        if not x:
+            return keyart.away("wifi")
+        if kind == "network.loss":
+            return {"faces": [face(x, True), face(x)][:keys]}
+        trail = [v for v in x.get("history") or [] if v is not None]
+        return {"faces": [face(x)], "body": {"t": "plot", "series": [trail]}} if keys > 1 and len(trail) > 1 else {"faces": [face(x)]}
 
     # Deck-driven config
 

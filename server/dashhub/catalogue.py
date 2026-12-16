@@ -636,6 +636,78 @@ def build(template, ctx):
     return page, [ctx.need(pid) for pid in needs]
 
 
+# ---- Ready-made Stream Deck pages: a wish list per page, most useful first, laid on whatever grid the device has ----
+
+def _wish(build, wide=1, high=1, spare=False):
+    """One item and its size in keys. A spare one is only laid out on a device without dials, where no dial does its job."""
+    return (build, wide, high, spare)
+
+
+def _pc_cpu(x, y, w, h):
+    return tile("gauge", x, y, w, h, path="system.cpu", label="core.cpu", max=100, unit="%")
+
+
+def _level(*box):
+    return volume(*box, direction="h")
+
+
+VOLUME_DIAL = {"mode": "control", "control": "windows.volume", "label": "core.pc_sound", "icon": "volume"}
+LIGHT_DIAL = {"mode": "control", "control": "brightness.level", "display": "all", "label": "core.brightness", "icon": "sun"}
+# id: (name, icon, extension it is about, wishes for the keys, jobs of the dials from the left)
+DECK_PAGES = {
+    "pc": ("core.tpl_pc_controls", "monitor", None, (
+        _wish(_level, 2, spare=True), _wish(pc_mute), _wish(pc_mic), _wish(lambda *box: tile("media.player", *box), 3),
+        _wish(lambda *box: tile("clock", *box), 2), _wish(_pc_cpu, 2), _wish(lambda *box: tile("rings", *box, metrics=["cpu", "ram", "gpu"]), 3)),
+        (VOLUME_DIAL, {"mode": "media"}, LIGHT_DIAL, {"mode": "pages"})),
+    "music": ("core.tpl_music", "music", "media", (
+        _wish(lambda *box: tile("media.player", *box), 4, 2), _wish(_level, 2, spare=True), _wish(pc_mute), _wish(lambda *box: tile("clock", *box), 2)),
+        ({"mode": "media"}, VOLUME_DIAL, {"mode": "follow"}, {"mode": "pages"})),
+    "discord": ("core.tpl_discord_voice", "discord", "discord", (
+        _wish(lambda *box: tile("discord.controls", *box), 3), _wish(lambda *box: tile("discord.voice", *box), 3), _wish(_level, 2, spare=True),
+        _wish(lambda *box: tile("discord.soundboard", *box), 3), _wish(lambda *box: tile("discord.lobby", *box), 3)),
+        (VOLUME_DIAL, {"mode": "media"}, {"mode": "follow"}, {"mode": "pages"})),
+    "live": ("core.tpl_obs_live", "broadcast", "obs", (
+        _wish(go_live), _wish(record), _wish(discord_mic), _wish(pc_mute), _wish(_level, 2, spare=True),
+        _wish(lambda *box: tile("timer", *box, mode="up"), 2), _wish(_pc_cpu, 2), _wish(lambda *box: tile("media.player", *box), 3)),
+        (VOLUME_DIAL, {"mode": "media"}, {"mode": "follow"}, {"mode": "pages"})),
+    "health": ("core.tpl_pc_health", "cpu", None, (
+        _wish(lambda *box: tile("rings", *box, metrics=["cpu", "ram", "gpu"]), 3), _wish(_pc_cpu, 2),
+        _wish(lambda *box: tile("graph", *box, path="system.cpu", label="core.cpu", max=100, unit="%"), 3), _wish(lambda *box: tile("clock", *box), 2)),
+        (VOLUME_DIAL, LIGHT_DIAL, {"mode": "follow"}, {"mode": "pages"})),
+    "focus": ("core.tpl_focus", "target", None, (
+        _wish(lambda *box: tile("pomodoro", *box), 2), _wish(lambda *box: tile("timer", *box, mode="down", minutes=5), 2),
+        _wish(lambda *box: tile("clock", *box), 2), _wish(pc_mute), _wish(_level, 2, spare=True), _wish(lambda *box: tile("media.player", *box), 3)),
+        (VOLUME_DIAL, {"mode": "media"}, {"mode": "follow"}, {"mode": "pages"})),
+}
+
+
+def deck_pages(ctx):
+    return [{"id": pid, "name": i18n.t(page[0]), "icon": page[1]} for pid, page in DECK_PAGES.items() if not page[2] or page[2] in ctx.ready]
+
+
+def deck_page(pid, ctx, cols, rows, dials=0):
+    """One ready-made page for a Stream Deck of this grid. What does not fit is left out, the first wishes win."""
+    name, icon, _, wishes, jobs = DECK_PAGES[pid]
+    taken, slots = set(), []
+    for make, wide, high, spare in wishes:
+        while wide and not (spare and dials):
+            wide, high = min(wide, cols), min(high, rows)
+            spot = next(((col, row) for row in range(rows - high + 1) for col in range(cols - wide + 1)
+                         if not {(col + dx, row + dy) for dx in range(wide) for dy in range(high)} & taken), None)
+            if spot:
+                taken.update((spot[0] + dx, spot[1] + dy) for dx in range(wide) for dy in range(high))
+                slots.append(make(spot[0] * 2, spot[1] * 2, wide * 2, high * 2))
+                break
+            wide -= 1
+    page, _ = build(Template(pid, name, "", icon, tuple(slots)), ctx)
+    # The last dial turns the pages whatever their number, the others take their jobs from the left.
+    knobs = [jobs[-1] if cell == dials - 1 else jobs[cell] if cell < len(jobs) - 1 else {"mode": "follow"} for cell in range(dials)]
+    page["widgets"] += [{"id": deck.new_id(), "type": "dial", "x": cell * 2, "y": rows * 2 + 1, "w": 2, "h": 1,
+                         **{k: ctx.label(v) if k == "label" else v for k, v in job.items()}}
+                        for cell, job in enumerate(knobs)]
+    return {**page, "target": "streamdeck", "cols": cols, "rows": rows + bool(dials)}
+
+
 def match(pack, ctx, detected):
     """How strongly this setup points to a profile: extensions turned on and set up, and programs found."""
     plugins = sum(1 for pid in pack.plugins if pid in ctx.ready and (ctx.host.plugins[pid].opt_in or pid in starters.NEEDS_CONFIG))

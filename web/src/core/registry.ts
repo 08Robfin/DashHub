@@ -313,8 +313,20 @@ const liveStats = (m: WidgetMeta): WidgetMeta => m.type !== "system.stats" ? m :
   ...m, fields: m.fields.map((f) => f.key === "metrics" ? { ...f, choicesFrom: statChoices, help: t("hub.each_disk_graphics_card_and_network") } : f),
 };
 
+// A dial of a Stream Deck. Every page holds one per dial, so the library never offers it.
+const DIAL: WidgetMeta = {
+  type: "dial", label: "streamdeck.dial", icon: "sliders", w: 2, h: 1,
+  fields: [
+    choice("mode", "streamdeck.dial_job", [["follow", "streamdeck.dial_follow"], ["control", "streamdeck.dial_control"], ["media", "streamdeck.dial_media"],
+      ["pages", "streamdeck.dial_pages"], ["actions", "streamdeck.dial_actions"]], "follow"),
+    { key: "control", label: "hub.setting", kind: "control", when: "mode=control" },
+    text("label", "hub.text", { when: "mode=control|actions" }),
+    { key: "icon", label: "editor.icon", kind: "icon", when: "mode=control|actions" },
+  ],
+};
+
 export function allWidgets(): WidgetMeta[] {
-  const core = CORE_WIDGETS.map((m) => ({ ...m, label: t(m.label), fields: m.fields.map(translateField) }));
+  const core = [...CORE_WIDGETS, DIAL].map((m) => ({ ...m, label: t(m.label), fields: m.fields.map(translateField) }));
   return [...core, ...plugins.value.flatMap((p) => p.widgets).map(liveStats)];
 }
 

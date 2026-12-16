@@ -15,7 +15,7 @@ from urllib.parse import quote, urlsplit
 import aiohttp
 from aiohttp import web
 
-from dashhub import xdg
+from dashhub import keyart, xdg
 from dashhub.api import Plugin, action, field, preset
 
 API = "https://api.trello.com/1"
@@ -111,6 +111,7 @@ class Trello(Plugin):
             field("where", "trello.show_board_and_list", kind="bool", default=True),
         ]),
     ]
+    stream_deck_support = {"trello.board": "simple"}
     presets = [
         preset("trello.overdue_cards", "alert", "value", w=2, h=2, label="trello.overdue_cards", icon="alert", text="{trello.overdue}"),
         preset("trello.due_today_cards", "clock", "value", w=2, h=2, label="trello.due_today_cards", icon="clock", text="{trello.due_today}"),
@@ -299,6 +300,23 @@ class Trello(Plugin):
                         actions=[{"do": "trello.open_card", "id": c["id"]}] if c["url"] else None)
         else:
             self.notify(self.t("trello.n_cards_are_due", n=len(fresh)), ", ".join(c["name"] for c in fresh[:3]))
+
+    def stream_deck(self, w, wide, high):
+        s = self.host.state.get("trello") or {}
+        if not s.get("connected"):
+            return keyart.away("list")
+        cards, now = ((s.get("by_board") or {}).get(w["board"]) if w.get("board") else s.get("cards")) or [], time.time()
+        tomorrow = (datetime.now().replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)).timestamp()
+        late, today = sum(c["due"] < now for c in cards), sum(now <= c["due"] < tomorrow for c in cards)
+        if wide * high == 1:
+            return {"faces": [keyart.big(str(late), icon="alert", fill=keyart.ALERT) if late else keyart.big(str(today), icon="clock")]}
+
+        def due(c):
+            at = datetime.fromtimestamp(c["due"])
+            return at.strftime("%H:%M") if at.date() == datetime.now().date() else f"{at.day}/{at.month:02}"
+
+        return {"faces": [keyart.big(str(late), icon="alert", fill=keyart.ALERT if late else None), keyart.big(str(today), icon="clock")]
+                + [{"t": "words", "text": c["name"], "top": due(c), "fill": keyart.ALERT if c["due"] < now else None} for c in cards]}
 
     # Actions
 

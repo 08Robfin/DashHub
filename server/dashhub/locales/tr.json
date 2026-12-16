@@ -492,5 +492,7 @@
   "core.tpl_github_inbox": "GitHub gelen kutusu",
   "core.tpl_github_inbox_hint": "Bildirimler, sana atanan issue'lar ve seni bekleyen incelemeler.",
   "core.tpl_spotify_library": "Spotify kitaplığı",
-  "core.tpl_spotify_library_hint": "Spotify'da arama, son dinlediklerin ve en çok dinlediğin şarkılar."
+  "core.tpl_spotify_library_hint": "Spotify'da arama, son dinlediklerin ve en çok dinlediğin şarkılar.",
+  "core.streamdeck": "Stream Deck",
+  "core.streamdeck_help": "DashHub tuşlarını ve widget'larını USB üzerinden bir Elgato Stream Deck'in tuşlarına, döner düğmelerine ve dokunmatik şeridine yerleştirir. Kapalıyken DashHub hiç Stream Deck aramaz."
 }

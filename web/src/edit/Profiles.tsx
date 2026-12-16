@@ -40,7 +40,7 @@ function* walk(list?: Action[]): Generator<Action> {
 /** What an imported profile keeps turned off until the owner approves it: its sensitive widgets, the actions they and their sequences run, and its API requests. */
 function pending(d: Deck, p: Profile) {
   const widgets = d.pages.filter((x) => p.pages.includes(x.id)).flatMap((x) => x.widgets);
-  const actions = widgets.flatMap((w) => [...walk(w.actions), ...walk(w.holdActions), ...walk(w.doubleActions)]);
+  const actions = widgets.flatMap((w) => [...walk(w.actions), ...walk(w.holdActions), ...walk(w.doubleActions), ...walk(w.leftActions), ...walk(w.rightActions)]);
   const called = new Set<string>();
   for (let i = 0; i < actions.length; i++) {
     const a = actions[i];
