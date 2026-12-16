@@ -20,7 +20,7 @@
   "settings.restore": "Gjenopprett",
   "settings.autostart_hint": "Sidene dine er der så snart PC-en er på.",
   "settings.network": "Nettverksinnstillinger",
-  "settings.pc_address_hint": "Endre den bare hvis denne PC-en har flere nettverkstilkoblinger og skjermene ikke finner den.",
+  "settings.pc_address_hint": "Automatisk gir hver enhet adressen til sitt eget nettverk. Velg tilkoblinger for å bruke bare dem, for eksempel Wi-Fi og Tailscale.",
   "settings.port_hint": "Endre den bare hvis en annen app bruker den samme. DashHub starter på nytt for å bruke den.",
   "settings.browsers": "Nettbrett, telefoner og datamaskiner",
   "settings.browsers_hint": "Åpne adressen i enhetens nettleser, og tillat enheten her.",
@@ -82,5 +82,7 @@
   "settings.screen_name_placeholder": "Nettbrett i stua",
   "settings.screen_can": "Hva den kan gjøre",
   "settings.cast_always_controls": "En Cast-skjerm kan alltid trykke på knapper.",
-  "settings.screen_remove_confirm": "Fjerne denne skjermen?"
+  "settings.screen_remove_confirm": "Fjerne denne skjermen?",
+  "settings.choose_networks": "Velg",
+  "settings.disconnected": "Frakoblet"
 }

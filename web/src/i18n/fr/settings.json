@@ -20,7 +20,7 @@
   "settings.restore": "Restaurer",
   "settings.autostart_hint": "Tes pages sont là dès que le PC est allumé.",
   "settings.network": "Réglages réseau",
-  "settings.pc_address_hint": "À changer seulement si ce PC a plusieurs connexions réseau et que les écrans ne le trouvent pas.",
+  "settings.pc_address_hint": "En automatique, chaque appareil reçoit l'adresse de son propre réseau. Choisissez des connexions pour n'utiliser qu'elles, par exemple Wi-Fi et Tailscale.",
   "settings.port_hint": "À changer seulement si une autre application utilise le même. DashHub redémarre pour l'appliquer.",
   "settings.browsers": "Tablettes, téléphones et ordinateurs",
   "settings.browsers_hint": "Ouvre l'adresse dans le navigateur de l'appareil, puis autorise-le ici.",
@@ -82,5 +82,7 @@
   "settings.screen_name_placeholder": "Tablette du salon",
   "settings.screen_can": "Ce qu'il peut faire",
   "settings.cast_always_controls": "Un écran Cast peut toujours appuyer sur les boutons.",
-  "settings.screen_remove_confirm": "Retirer cet écran ?"
+  "settings.screen_remove_confirm": "Retirer cet écran ?",
+  "settings.choose_networks": "Choisir",
+  "settings.disconnected": "Déconnectée"
 }

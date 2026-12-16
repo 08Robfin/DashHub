@@ -20,7 +20,7 @@
   "settings.restore": "Geri yükle",
   "settings.autostart_hint": "PC açılır açılmaz sayfaların hazır olur.",
   "settings.network": "Ağ ayarları",
-  "settings.pc_address_hint": "Yalnızca bu PC'nin birden fazla ağ bağlantısı varsa ve ekranlar onu bulamıyorsa değiştir.",
+  "settings.pc_address_hint": "Otomatikte her cihaz kendi ağının adresini alır. Yalnızca bunları kullanmak için Wi-Fi ve Tailscale gibi bağlantılar seçin.",
   "settings.port_hint": "Yalnızca başka bir uygulama aynı bağlantı noktasını kullanıyorsa değiştir. Uygulamak için DashHub yeniden başlar.",
   "settings.browsers": "Tabletler, telefonlar ve bilgisayarlar",
   "settings.browsers_hint": "Adresi cihazın tarayıcısında aç, sonra cihaza buradan izin ver.",
@@ -82,5 +82,7 @@
   "settings.screen_name_placeholder": "Salondaki tablet",
   "settings.screen_can": "Neler yapabilir",
   "settings.cast_always_controls": "Bir Cast ekranı her zaman düğmelere basabilir.",
-  "settings.screen_remove_confirm": "Bu ekran kaldırılsın mı?"
+  "settings.screen_remove_confirm": "Bu ekran kaldırılsın mı?",
+  "settings.choose_networks": "Seç",
+  "settings.disconnected": "Bağlantı kesik"
 }

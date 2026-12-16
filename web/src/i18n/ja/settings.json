@@ -20,7 +20,7 @@
   "settings.restore": "復元",
   "settings.autostart_hint": "PC の電源を入れるとすぐにページが表示されます。",
   "settings.network": "ネットワーク設定",
-  "settings.pc_address_hint": "この PC に複数のネットワーク接続があり、画面から見つけられない場合にのみ変更してください。",
+  "settings.pc_address_hint": "自動では、各デバイスに自分のネットワークのアドレスが渡されます。Wi-Fi や Tailscale など、使う接続だけを選ぶこともできます。",
   "settings.port_hint": "別のアプリが同じポートを使っている場合にのみ変更してください。適用するために DashHub が再起動します。",
   "settings.browsers": "タブレット、スマートフォン、コンピューター",
   "settings.browsers_hint": "デバイスのブラウザーでアドレスを開き、ここでデバイスを許可してください。",
@@ -82,5 +82,7 @@
   "settings.screen_name_placeholder": "リビングのタブレット",
   "settings.screen_can": "できること",
   "settings.cast_always_controls": "Cast 画面はいつでもボタンを押せます。",
-  "settings.screen_remove_confirm": "この画面を削除しますか？"
+  "settings.screen_remove_confirm": "この画面を削除しますか？",
+  "settings.choose_networks": "選択",
+  "settings.disconnected": "切断中"
 }

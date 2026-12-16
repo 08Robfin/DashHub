@@ -20,7 +20,7 @@
   "settings.restore": "Przywróć",
   "settings.autostart_hint": "Strony są gotowe, gdy tylko włączysz komputer.",
   "settings.network": "Ustawienia sieci",
-  "settings.pc_address_hint": "Zmieniaj tylko wtedy, gdy komputer ma kilka połączeń sieciowych, a ekrany go nie znajdują.",
+  "settings.pc_address_hint": "Tryb automatyczny daje każdemu urządzeniu adres z jego własnej sieci. Wybierz połączenia, aby używać tylko ich, na przykład Wi-Fi i Tailscale.",
   "settings.port_hint": "Zmieniaj tylko wtedy, gdy inna aplikacja używa tego samego portu. DashHub uruchomi się ponownie, aby go zastosować.",
   "settings.browsers": "Tablety, telefony i komputery",
   "settings.browsers_hint": "Otwórz adres w przeglądarce urządzenia, a potem zezwól mu tutaj.",
@@ -82,5 +82,7 @@
   "settings.screen_name_placeholder": "Tablet w salonie",
   "settings.screen_can": "Co może robić",
   "settings.cast_always_controls": "Ekran Cast zawsze może naciskać przyciski.",
-  "settings.screen_remove_confirm": "Usunąć ten ekran?"
+  "settings.screen_remove_confirm": "Usunąć ten ekran?",
+  "settings.choose_networks": "Wybierz",
+  "settings.disconnected": "Rozłączone"
 }

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { deviceAddress, deviceLabel, discoverDevices, type CastDevice, type CastScreen, type Settings } from "../core/server";
+import { deviceAddress, deviceLabel, discoverDevices, getNetwork, type CastDevice, type CastScreen, type Network, type Settings } from "../core/server";
+import { usePhoneAddress } from "./Access";
 import { api, say } from "../core/store";
 import { ScreenDialog, screenSummary } from "./ScreenDialog";
 
@@ -39,12 +40,16 @@ export function useCast(every = 3000) {
 }
 
 export function PageCode({ url }: { url: string }) {
+  const [net, setNet] = useState<Network | null>(null);
+  useEffect(() => void getNetwork().then(setNet).catch(() => {}), []);
+  const phone = usePhoneAddress(net);
   return (
     <div class="cast-qr">
-      <img src="/api/admin/qr" width={148} height={148} alt={t("setup.qr_code_of_the_page_address")} />
+      <img src={phone.qr} width={148} height={148} alt={t("setup.qr_code_of_the_page_address")} />
       <div class="cast-qr-text">
         <strong>{t("setup.open_it_in_a_browser")}</strong>
-        <code dir="ltr">{url}</code>
+        {phone.picker}
+        <code dir="ltr">{phone.ip ? url.replace(/\/\/[^/:]+/, `//${phone.ip}`) : url}</code>
         <span class="hint">{t("setup.scan_it_or_type_the_address")}</span>
       </div>
     </div>

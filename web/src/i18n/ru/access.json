@@ -49,5 +49,6 @@
   "access.size_0": "Тонкая",
   "access.size_1": "Обычная",
   "access.size_2": "Широкая",
-  "access.size_3": "Очень широкая"
+  "access.size_3": "Очень широкая",
+  "access.network_to_show": "Показываемая сеть"
 }

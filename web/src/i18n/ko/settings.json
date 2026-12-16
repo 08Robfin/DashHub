@@ -20,7 +20,7 @@
   "settings.restore": "복원",
   "settings.autostart_hint": "PC를 켜자마자 페이지가 표시돼요.",
   "settings.network": "네트워크 설정",
-  "settings.pc_address_hint": "이 PC에 네트워크 연결이 여러 개 있고 화면이 PC를 찾지 못할 때만 바꾸세요.",
+  "settings.pc_address_hint": "자동으로 두면 각 기기가 자신의 네트워크 주소를 받습니다. Wi-Fi와 Tailscale처럼 사용할 연결만 고를 수도 있습니다.",
   "settings.port_hint": "다른 앱이 같은 포트를 쓸 때만 바꾸세요. 적용하려면 DashHub가 다시 시작돼요.",
   "settings.browsers": "태블릿, 휴대폰, 컴퓨터",
   "settings.browsers_hint": "기기의 브라우저에서 주소를 연 다음 여기서 기기를 허용하세요.",
@@ -82,5 +82,7 @@
   "settings.screen_name_placeholder": "거실 태블릿",
   "settings.screen_can": "할 수 있는 일",
   "settings.cast_always_controls": "Cast 화면은 항상 버튼을 누를 수 있습니다.",
-  "settings.screen_remove_confirm": "이 화면을 제거할까요?"
+  "settings.screen_remove_confirm": "이 화면을 제거할까요?",
+  "settings.choose_networks": "선택",
+  "settings.disconnected": "연결 끊김"
 }

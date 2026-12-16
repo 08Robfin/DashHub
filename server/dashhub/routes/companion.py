@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from aiohttp import web
 
 from ..companion import clean_screen, clean_settings, integer
-from ..paths import save_settings
+from ..paths import page_url, save_settings
 
 routes = web.RouteTableDef()
 NO_STORE = {"Cache-Control": "no-store"}
@@ -76,7 +76,7 @@ async def sync(req):
 
 
 def _url(req, ticket):
-    return req.app["settings"]["hub_url"] + "?" + urlencode({"companion_pair": ticket["ticket"]})
+    return page_url(req.app["settings"], req.query.get("ip"), req.url.host) + "?" + urlencode({"companion_pair": ticket["ticket"]})
 
 
 @routes.post("/api/admin/companion/pair")

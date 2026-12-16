@@ -49,5 +49,6 @@
   "access.size_0": "Schmal",
   "access.size_1": "Normal",
   "access.size_2": "Breit",
-  "access.size_3": "Sehr breit"
+  "access.size_3": "Sehr breit",
+  "access.network_to_show": "Angezeigtes Netzwerk"
 }

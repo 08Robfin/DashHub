@@ -20,7 +20,7 @@
   "settings.restore": "Terugzetten",
   "settings.autostart_hint": "Je pagina's staan klaar zodra de pc aan is.",
   "settings.network": "Netwerkinstellingen",
-  "settings.pc_address_hint": "Wijzig dit alleen als deze pc meerdere netwerkverbindingen heeft en de schermen hem niet vinden.",
+  "settings.pc_address_hint": "Automatisch geeft elk apparaat het adres van zijn eigen netwerk. Kies verbindingen om alleen die te gebruiken, zoals wifi en Tailscale.",
   "settings.port_hint": "Wijzig dit alleen als een andere app dezelfde gebruikt. DashHub start opnieuw om het toe te passen.",
   "settings.browsers": "Tablets, telefoons en computers",
   "settings.browsers_hint": "Open het adres in de browser van het apparaat en sta het apparaat hier toe.",
@@ -82,5 +82,7 @@
   "settings.screen_name_placeholder": "Tablet in de woonkamer",
   "settings.screen_can": "Wat het mag",
   "settings.cast_always_controls": "Een Cast-scherm kan altijd op knoppen drukken.",
-  "settings.screen_remove_confirm": "Dit scherm verwijderen?"
+  "settings.screen_remove_confirm": "Dit scherm verwijderen?",
+  "settings.choose_networks": "Kiezen",
+  "settings.disconnected": "Verbroken"
 }

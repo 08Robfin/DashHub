@@ -1,3 +1,4 @@
+import ipaddress
 import json
 import os
 import random
@@ -47,7 +48,8 @@ SETTINGS = DATA / "settings.json"
 LOG = DATA / "dashhub.log"
 
 DEFAULTS = {"hub_ip": "", "pc_ip": "auto", "port": 0, "language": "en", "onboarded": False, "autostart": True, "disabled": [], "opted": [],
-            "clients": [], "others": "none", "casts": [], "keyboard": "auto", "api_limits": {}, "seen_version": "", "editor_accent": "system"}
+            "clients": [], "others": "none", "casts": [], "keyboard": "auto", "api_limits": {}, "seen_version": "", "editor_accent": "system",
+            "interfaces": []}
 KEYBOARDS = ("auto", "azerty", "qwerty", "qwertz")
 PORTS = range(40000, 49000)
 
@@ -105,11 +107,11 @@ def save_settings(patch):
 
 def load_settings():
     settings = raw_settings()
+    settings["_pc_choice"] = settings["pc_ip"]
     if SERVER and os.environ.get("DASHHUB_ADDRESS", "").strip():
-        settings["pc_ip"] = os.environ["DASHHUB_ADDRESS"].strip()
-    if settings["pc_ip"] in ("", "auto"):
-        settings["pc_ip"] = local_ip(settings["hub_ip"] or "192.168.0.1")
+        settings["_pc_choice"] = os.environ["DASHHUB_ADDRESS"].strip()
     settings["_server"] = SERVER
+    settings.update(locate(settings))
     return settings
 
 
@@ -122,6 +124,61 @@ def local_ip(toward):
             except OSError:
                 continue
     return "127.0.0.1"
+
+
+def up_addresses():
+    """This PC's IPv4 addresses by interface, for the interfaces that are up. Loopback and link-local left out."""
+    import psutil
+
+    stats = psutil.net_if_stats()
+    out = {}
+    for name, addrs in psutil.net_if_addrs().items():
+        ips = [a.address for a in addrs if a.family == socket.AF_INET and not a.address.startswith(("127.", "169.254."))]
+        if ips and (name not in stats or stats[name].isup):
+            out[name] = ips
+    return out
+
+
+def locate(settings, up=None):
+    """The addresses this PC gives out, from the choice in settings: a fixed address, some interfaces, or automatic.
+    `pc_ip` is the preferred one, `_addresses` those a device may be given (empty: any of `_local`, the route decides)."""
+    up = up_addresses() if up is None else up
+    local = sorted({ip for ips in up.values() for ip in ips})
+    choice = settings.get("_pc_choice", settings["pc_ip"])
+    route = local_ip(settings["hub_ip"] or "192.168.0.1")
+    if choice not in ("", "auto"):
+        chosen = [choice]
+    else:
+        # A chosen interface that is down or has lost its address gives none: the others, or the route, take over.
+        chosen = list(dict.fromkeys(ip for name in settings.get("interfaces") or () for ip in up.get(name, ())))
+    primary = route if not chosen or route in chosen else chosen[0]
+    return {"pc_ip": primary, "_addresses": chosen, "_local": local, "hub_url": f"http://{primary}:{settings['port']}/"}
+
+
+def address_for(settings, peer):
+    """The address a device at `peer` reaches this PC by: the one its route leaves from, when this PC gives that one out."""
+    try:
+        if ipaddress.ip_address(peer).version != 4:
+            return settings["pc_ip"]
+    except ValueError:
+        return settings["pc_ip"]
+    route = local_ip(peer)
+    return route if route in (settings.get("_addresses") or settings.get("_local") or ()) else settings["pc_ip"]
+
+
+def hub_url(settings, peer=""):
+    return f"http://{address_for(settings, peer) if peer else settings['pc_ip']}:{settings['port']}/"
+
+
+def offered(settings):
+    """The addresses a phone may be shown, in a QR code: the preferred one, then the other chosen interfaces'."""
+    return list(dict.fromkeys([settings["pc_ip"], *(settings.get("_addresses") or ())]))
+
+
+def page_url(settings, *wanted):
+    """The page address for a device not known yet: the first of `wanted` this PC gives out, else the preferred one."""
+    ip = next((w for w in wanted if w in offered(settings)), settings["pc_ip"])
+    return f"http://{ip}:{settings['port']}/"
 
 
 def port_free(port):

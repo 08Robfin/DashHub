@@ -49,5 +49,6 @@
   "access.size_0": "얇게",
   "access.size_1": "보통",
   "access.size_2": "넓게",
-  "access.size_3": "아주 넓게"
+  "access.size_3": "아주 넓게",
+  "access.network_to_show": "표시할 네트워크"
 }

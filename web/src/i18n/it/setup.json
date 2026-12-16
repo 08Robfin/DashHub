@@ -257,5 +257,6 @@
   "setup.use_a_browser_instead": "Usa invece un browser",
   "setup.android_app": "App Android",
   "setup.android_app_hint": "Telefono o tablet, a schermo intero, sempre acceso",
-  "setup.app_tip": "Il telefono o il tablet compare nell'elenco una volta associato. Potrai gestirlo più tardi nelle Impostazioni."
+  "setup.app_tip": "Il telefono o il tablet compare nell'elenco una volta associato. Potrai gestirlo più tardi nelle Impostazioni.",
+  "setup.several_networks_hint": "Scegli più connessioni per raggiungere questo PC da ogni rete, come Wi-Fi e Tailscale. Ogni dispositivo riceve l'indirizzo della propria rete."
 }

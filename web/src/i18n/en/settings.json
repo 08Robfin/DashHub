@@ -20,7 +20,7 @@
   "settings.restore": "Restore",
   "settings.autostart_hint": "Your pages are there as soon as the PC is on.",
   "settings.network": "Network settings",
-  "settings.pc_address_hint": "Change it only if this PC has several network connections and the screens can't find it.",
+  "settings.pc_address_hint": "Automatic gives each device the address of its own network. Choose connections to use only those, such as Wi-Fi and Tailscale.",
   "settings.port_hint": "Change it only if another app uses the same one. DashHub restarts to apply it.",
   "settings.browsers": "Tablets, phones and computers",
   "settings.browsers_hint": "Open the address in the device's browser, then allow the device here.",
@@ -82,5 +82,7 @@
   "settings.screen_name_placeholder": "Living room tablet",
   "settings.screen_can": "What it can do",
   "settings.cast_always_controls": "A Cast screen can always press buttons.",
-  "settings.screen_remove_confirm": "Remove this screen?"
+  "settings.screen_remove_confirm": "Remove this screen?",
+  "settings.choose_networks": "Choose",
+  "settings.disconnected": "Disconnected"
 }

@@ -257,5 +257,6 @@
   "setup.use_a_browser_instead": "代わりにブラウザーを使う",
   "setup.android_app": "Android アプリ",
   "setup.android_app_hint": "スマートフォンやタブレットで全画面、常時表示",
-  "setup.app_tip": "ペアリングが終わると、スマートフォンやタブレットがリストに表示されます。あとから設定で管理できます。"
+  "setup.app_tip": "ペアリングが終わると、スマートフォンやタブレットがリストに表示されます。あとから設定で管理できます。",
+  "setup.several_networks_hint": "複数の接続を選ぶと、Wi-Fi や Tailscale など各ネットワークからこの PC に届きます。各デバイスには自分のネットワークのアドレスが渡されます。"
 }

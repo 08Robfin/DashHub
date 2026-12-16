@@ -3,7 +3,7 @@ import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { api, say } from "../core/store";
 import { ScreenDialog, screenSummary } from "./ScreenDialog";
-import { deviceAddress, deviceLabel, getAccess, getSettings, saveSettings, type AccessState, type Can, type Client, type Others, type Settings, type SettingsView } from "../core/server";
+import { deviceAddress, deviceLabel, getAccess, getSettings, saveSettings, type AccessState, type Can, type Client, type Network, type Others, type Settings, type SettingsView } from "../core/server";
 
 const OTHERS: { value: Others; label: string; hint: string }[] = [
   { value: "none", label: "access.no_one", hint: "access.other_devices_get_an_error_page" },
@@ -72,6 +72,33 @@ export function AccessAsks() {
       </div>
     </div>
   );
+}
+
+/** This PC's connections by name and the chosen ones, kept while disconnected so they can be unchecked.
+ * An older fixed address counts as the connection that carries it. */
+export function connections(net: Network | null, s: Settings) {
+  const byName = new Map<string, string[]>();
+  for (const i of net?.interfaces ?? []) byName.set(i.name, [...(byName.get(i.name) ?? []), i.ip]);
+  const chosen = s.interfaces.length ? s.interfaces : s.pc_ip === "auto" ? [] : [...byName].filter(([, ips]) => ips.includes(s.pc_ip)).map(([n]) => n);
+  for (const n of chosen) if (!byName.has(n)) byName.set(n, []);
+  return { list: [...byName].map(([name, ips]) => ({ name, ips })), chosen };
+}
+
+/** The address a phone is shown when this PC is on several chosen networks: one tab per network, the editor's own first. */
+export function usePhoneAddress(net: Network | null) {
+  const [picked, pick] = useState("");
+  const list = net?.addresses ?? [];
+  const ip = list.includes(picked) ? picked : list.includes(location.hostname) ? location.hostname : list[0];
+  const picker = list.length > 1 && (
+    <div class="segmented small phone-address" role="radiogroup" aria-label={t("access.network_to_show")}>
+      {list.map((a) => (
+        <button type="button" key={a} role="radio" aria-checked={a === ip} class={a === ip ? "on" : ""} title={a} onClick={() => pick(a)}>
+          {net?.interfaces.find((i) => i.ip === a)?.name ?? a}
+        </button>
+      ))}
+    </div>
+  );
+  return { ip, picker, qr: `/api/admin/qr${ip ? `?ip=${encodeURIComponent(ip)}` : ""}` };
 }
 
 export function pageAddress(view: SettingsView, detected?: string) {

@@ -20,7 +20,7 @@
   "settings.restore": "恢复",
   "settings.autostart_hint": "电脑一开机，你的页面就已就绪。",
   "settings.network": "网络设置",
-  "settings.pc_address_hint": "只有当这台电脑有多个网络连接且屏幕找不到它时才需要修改。",
+  "settings.pc_address_hint": "自动模式下，每台设备会获得其所在网络的地址。也可以只选择要使用的连接，例如 Wi-Fi 和 Tailscale。",
   "settings.port_hint": "只有当其他应用占用了同一端口时才需要修改。DashHub 会重启以应用更改。",
   "settings.browsers": "平板、手机和电脑",
   "settings.browsers_hint": "在设备的浏览器中打开该地址，然后在这里允许该设备。",
@@ -82,5 +82,7 @@
   "settings.screen_name_placeholder": "客厅平板",
   "settings.screen_can": "可执行的操作",
   "settings.cast_always_controls": "Cast 屏幕始终可以按按钮。",
-  "settings.screen_remove_confirm": "移除此屏幕？"
+  "settings.screen_remove_confirm": "移除此屏幕？",
+  "settings.choose_networks": "选择",
+  "settings.disconnected": "已断开"
 }

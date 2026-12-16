@@ -667,7 +667,7 @@ async def sounds():
     real._add(Speakers, None)
     play = real.plugins["sound"].play
     await play("screens", "ding")
-    assert hub.get_nowait() == other.get_nowait() == ("sound", {"url": "http://192.168.1.10:4000/sounds/ding.wav"})
+    assert hub.get_nowait() == other.get_nowait() == ("sound", {"url": "/sounds/ding.wav"})
     await play("screen:192.168.1.20", "url", " https://x.test/a.mp3 ")
     assert hub.get_nowait() == ("sound", {"url": "https://x.test/a.mp3"}) and other.empty()
     await play("speakers:mini", "beep")
@@ -687,7 +687,7 @@ async def sounds():
         real.notify("Test", "hello", kind=kind)
         await asyncio.gather(*real.chimes)
         got = [q for q in (other.get_nowait() for _ in range(other.qsize())) if q[0] == "sound"]
-        assert got == ([("sound", {"url": f"http://192.168.1.10:4000/sounds/{heard}.wav"})] if heard else []), (kind, got)
+        assert got == ([("sound", {"url": f"/sounds/{heard}.wav"})] if heard else []), (kind, got)
         assert not any(e == "sound" for e, _ in (hub.get_nowait() for _ in range(hub.qsize())))
     real.clients -= {hub, other}
     del real.plugins["speakers"]

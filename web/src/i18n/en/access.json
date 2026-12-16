@@ -49,5 +49,6 @@
   "access.size_0": "Thin",
   "access.size_1": "Normal",
   "access.size_2": "Wide",
-  "access.size_3": "Extra wide"
+  "access.size_3": "Extra wide",
+  "access.network_to_show": "Network to show"
 }

@@ -257,5 +257,6 @@
   "setup.use_a_browser_instead": "대신 브라우저 사용",
   "setup.android_app": "Android 앱",
   "setup.android_app_hint": "휴대폰 또는 태블릿, 전체 화면, 항상 켜짐",
-  "setup.app_tip": "페어링이 끝나면 휴대폰이나 태블릿이 목록에 나타나요. 나중에 설정에서 관리할 수 있어요."
+  "setup.app_tip": "페어링이 끝나면 휴대폰이나 태블릿이 목록에 나타나요. 나중에 설정에서 관리할 수 있어요.",
+  "setup.several_networks_hint": "여러 연결을 고르면 Wi-Fi와 Tailscale처럼 각 네트워크에서 이 PC에 접속할 수 있습니다. 각 기기는 자신의 네트워크 주소를 받습니다."
 }

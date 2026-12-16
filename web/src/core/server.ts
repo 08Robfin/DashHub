@@ -8,7 +8,7 @@ export type Client = Rail & { ip: string; can: Can; commands?: boolean; name?: s
 /** show: "" follows the PC, "profile:<id>" or "pages:<id>,<id>" pins the screen. */
 export type CastScreen = Rail & { ip: string; name: string; show: string; patient?: boolean; commands?: boolean };
 export type Settings = {
-  hub_ip: string; casts: CastScreen[]; pc_ip: string; port: number; language: string; keyboard: "auto" | "azerty" | "qwerty" | "qwertz"; onboarded: boolean; autostart: boolean; disabled: string[];
+  hub_ip: string; casts: CastScreen[]; pc_ip: string; interfaces: string[]; port: number; language: string; keyboard: "auto" | "azerty" | "qwerty" | "qwertz"; onboarded: boolean; autostart: boolean; disabled: string[];
   clients: Client[]; others: Others; api_limits?: Record<string, number>; editor_accent: string;
 };
 export type AccessState = {
@@ -27,7 +27,7 @@ export type SettingsView = {
   restart?: boolean;
 };
 export type CastDevice = { name: string; model: string; ip: string; screen: boolean; touch: boolean };
-export type Network = { detected: string; interfaces: { name: string; ip: string }[] };
+export type Network = { detected: string; interfaces: { name: string; ip: string }[]; addresses: string[] };
 
 export const getSettings = () => api<SettingsView>("GET", "/api/admin/settings");
 export const getAccess = () => api<AccessState>("GET", "/api/admin/access");

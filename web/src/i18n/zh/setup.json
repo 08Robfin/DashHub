@@ -257,5 +257,6 @@
   "setup.use_a_browser_instead": "改用浏览器",
   "setup.android_app": "Android 应用",
   "setup.android_app_hint": "手机或平板，全屏，保持常亮",
-  "setup.app_tip": "配对完成后，手机或平板会出现在列表中。之后可在设置中管理。"
+  "setup.app_tip": "配对完成后，手机或平板会出现在列表中。之后可在设置中管理。",
+  "setup.several_networks_hint": "选择多个连接后，可从各个网络访问这台电脑，例如 Wi-Fi 和 Tailscale。每台设备会获得其所在网络的地址。"
 }

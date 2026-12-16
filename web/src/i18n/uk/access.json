@@ -49,5 +49,6 @@
   "access.size_0": "Тонка",
   "access.size_1": "Звичайна",
   "access.size_2": "Широка",
-  "access.size_3": "Дуже широка"
+  "access.size_3": "Дуже широка",
+  "access.network_to_show": "Мережа для показу"
 }

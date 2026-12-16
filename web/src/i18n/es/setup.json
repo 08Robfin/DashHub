@@ -257,5 +257,6 @@
   "setup.use_a_browser_instead": "Usar un navegador",
   "setup.android_app": "App de Android",
   "setup.android_app_hint": "Teléfono o tablet, pantalla completa, siempre encendida",
-  "setup.app_tip": "El teléfono o la tablet aparece en la lista una vez vinculado. Podrás gestionarlo más tarde en Ajustes."
+  "setup.app_tip": "El teléfono o la tablet aparece en la lista una vez vinculado. Podrás gestionarlo más tarde en Ajustes.",
+  "setup.several_networks_hint": "Elige varias conexiones para llegar a este PC desde cada red, como Wi-Fi y Tailscale. Cada dispositivo recibe la dirección de su propia red."
 }

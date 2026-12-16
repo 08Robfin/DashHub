@@ -20,7 +20,7 @@
   "settings.restore": "Ripristina",
   "settings.autostart_hint": "Le tue pagine sono pronte appena accendi il PC.",
   "settings.network": "Impostazioni di rete",
-  "settings.pc_address_hint": "Cambiala solo se questo PC ha più connessioni di rete e gli schermi non lo trovano.",
+  "settings.pc_address_hint": "In automatico, ogni dispositivo riceve l'indirizzo della propria rete. Scegli delle connessioni per usare solo quelle, come Wi-Fi e Tailscale.",
   "settings.port_hint": "Cambiala solo se un'altra app usa la stessa. DashHub si riavvia per applicarla.",
   "settings.browsers": "Tablet, telefoni e computer",
   "settings.browsers_hint": "Apri l'indirizzo nel browser del dispositivo, poi consenti il dispositivo qui.",
@@ -82,5 +82,7 @@
   "settings.screen_name_placeholder": "Tablet del soggiorno",
   "settings.screen_can": "Cosa può fare",
   "settings.cast_always_controls": "Uno schermo Cast può sempre premere i pulsanti.",
-  "settings.screen_remove_confirm": "Rimuovere questo schermo?"
+  "settings.screen_remove_confirm": "Rimuovere questo schermo?",
+  "settings.choose_networks": "Scegli",
+  "settings.disconnected": "Disconnessa"
 }

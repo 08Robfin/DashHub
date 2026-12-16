@@ -49,5 +49,6 @@
   "access.size_0": "Cienki",
   "access.size_1": "Normalny",
   "access.size_2": "Szeroki",
-  "access.size_3": "Bardzo szeroki"
+  "access.size_3": "Bardzo szeroki",
+  "access.network_to_show": "Sieć do pokazania"
 }

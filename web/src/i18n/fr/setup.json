@@ -257,5 +257,6 @@
   "setup.use_a_browser_instead": "Utiliser un navigateur à la place",
   "setup.android_app": "Appli Android",
   "setup.android_app_hint": "Téléphone ou tablette, plein écran, toujours allumé",
-  "setup.app_tip": "Le téléphone ou la tablette apparaît dans la liste une fois associé. Tu pourras le gérer plus tard dans Réglages."
+  "setup.app_tip": "Le téléphone ou la tablette apparaît dans la liste une fois associé. Tu pourras le gérer plus tard dans Réglages.",
+  "setup.several_networks_hint": "Choisissez plusieurs connexions pour joindre ce PC depuis chaque réseau, par exemple Wi-Fi et Tailscale. Chaque appareil reçoit l'adresse de son propre réseau."
 }

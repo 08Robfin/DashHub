@@ -257,5 +257,6 @@
   "setup.use_a_browser_instead": "Stattdessen einen Browser verwenden",
   "setup.android_app": "Android-App",
   "setup.android_app_hint": "Smartphone oder Tablet, Vollbild, bleibt an",
-  "setup.app_tip": "Das Smartphone oder Tablet erscheint nach dem Koppeln in der Liste. Verwalten kannst du es später in den Einstellungen."
+  "setup.app_tip": "Das Smartphone oder Tablet erscheint nach dem Koppeln in der Liste. Verwalten kannst du es später in den Einstellungen.",
+  "setup.several_networks_hint": "Wähle mehrere Verbindungen, um diesen PC aus jedem Netzwerk zu erreichen, etwa WLAN und Tailscale. Jedes Gerät erhält die Adresse seines eigenen Netzwerks."
 }

@@ -257,5 +257,6 @@
   "setup.use_a_browser_instead": "Usar um navegador",
   "setup.android_app": "App Android",
   "setup.android_app_hint": "Celular ou tablet, em tela cheia, sempre ligado",
-  "setup.app_tip": "O celular ou tablet aparece na lista depois de pareado. Você pode gerenciá-lo depois em Configurações."
+  "setup.app_tip": "O celular ou tablet aparece na lista depois de pareado. Você pode gerenciá-lo depois em Configurações.",
+  "setup.several_networks_hint": "Escolha várias conexões para chegar a este PC a partir de cada rede, como Wi-Fi e Tailscale. Cada dispositivo recebe o endereço da sua própria rede."
 }

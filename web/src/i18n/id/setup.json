@@ -257,5 +257,6 @@
   "setup.use_a_browser_instead": "Gunakan browser saja",
   "setup.android_app": "Aplikasi Android",
   "setup.android_app_hint": "Ponsel atau tablet, layar penuh, tetap menyala",
-  "setup.app_tip": "Ponsel atau tablet muncul di daftar setelah dipasangkan. Anda bisa mengelolanya nanti di Pengaturan."
+  "setup.app_tip": "Ponsel atau tablet muncul di daftar setelah dipasangkan. Anda bisa mengelolanya nanti di Pengaturan.",
+  "setup.several_networks_hint": "Pilih beberapa koneksi agar PC ini bisa dijangkau dari tiap jaringan, seperti Wi-Fi dan Tailscale. Setiap perangkat mendapat alamat dari jaringannya sendiri."
 }

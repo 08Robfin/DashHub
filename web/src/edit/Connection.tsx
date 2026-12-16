@@ -4,7 +4,7 @@ import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { checkPort, getNetwork, getSettings, restartAndOpen, saveSettings, type AccessState, type Network, type Settings, type SettingsView } from "../core/server";
 import { api, deck, pageIndex, say, type Deck as DeckConfig } from "../core/store";
-import { AccessList, WebAddress } from "./Access";
+import { AccessList, connections, usePhoneAddress, WebAddress } from "./Access";
 import { CastScreens } from "./Cast";
 import { mutate, saving, selected } from "./model";
 import { Group, Select, Setting, Switch } from "./ui";
@@ -212,22 +212,45 @@ function Network({ view, save, children }: { view: SettingsView; save: Save; chi
     }
   };
   const changed = Number(port) !== s.port || view.restart;
+  const phone = usePhoneAddress(net);
+  const { list, chosen } = connections(net, s);
+  const auto = !chosen.length;
+  const pick = async (interfaces: string[]) => {
+    if (await save({ interfaces, pc_ip: "auto" })) setNet(await getNetwork());
+  };
+  const first = list.find((c) => net && c.ips.includes(net.detected)) ?? list[0];
   return (
     <>
       <Setting id="address" stack label={t("access.address_to_open")}>
         <div class="set-address">
-          <img src="/api/admin/qr" width={96} height={96} alt={t("setup.qr_code_of_the_page_address")} />
-          <WebAddress view={view} detected={net?.detected} bare />
+          <img src={phone.qr} width={96} height={96} alt={t("setup.qr_code_of_the_page_address")} />
+          <div class="set-address-text">
+            {phone.picker}
+            <WebAddress view={view} detected={phone.ip ?? net?.detected} bare />
+          </div>
         </div>
       </Setting>
       {children}
       <details class="advanced set-more" id="set-network">
         <summary><Icon name="chevron-down" size={14} />{t("settings.network")}</summary>
-        <Setting id="pc-address" label={t("setup.this_pcs_address")} hint={t("settings.pc_address_hint")}>
-          <Select label={t("setup.this_pcs_address")} value={s.pc_ip}
-            options={[{ value: "auto", label: t("setup.automatic_ip", { ip: net?.detected ?? view.running.pc_ip }) }, ...(net?.interfaces ?? []).map((i) => ({ value: i.ip, label: i.ip, hint: i.name }))]}
-            onChange={(pc_ip) => void save({ pc_ip })} />
+        <Setting id="pc-address" label={t("setup.this_pcs_address")}
+          hint={auto ? t("setup.automatic_ip", { ip: net?.detected ?? view.running.pc_ip }) : t("settings.pc_address_hint")}>
+          <div class="segmented small" role="radiogroup" aria-label={t("setup.this_pcs_address")}>
+            <button type="button" role="radio" aria-checked={auto} class={auto ? "on" : ""} onClick={() => !auto && void pick([])}>
+              {t("setup.automatic")}
+            </button>
+            <button type="button" role="radio" aria-checked={!auto} class={auto ? "" : "on"} disabled={!first}
+              onClick={() => auto && first && void pick([first.name])}>
+              {t("settings.choose_networks")}
+            </button>
+          </div>
         </Setting>
+        {!auto && list.map((c) => (
+          <Setting key={c.name} label={c.name} hint={c.ips.join(", ") || t("settings.disconnected")}>
+            <Switch checked={chosen.includes(c.name)} label={c.name} disabled={chosen.length === 1 && chosen[0] === c.name}
+              onChange={(on) => void pick(on ? [...chosen, c.name] : chosen.filter((n) => n !== c.name))} />
+          </Setting>
+        ))}
         <Setting id="port" for="conn-port" label={t("setup.port")}
           hint={portFree === false ? <span class="hint warn">{t("setup.another_app_already_uses_this_port_2")}</span> : t("settings.port_hint")}>
           <div class="row">

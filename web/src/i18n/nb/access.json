@@ -49,5 +49,6 @@
   "access.size_0": "Tynn",
   "access.size_1": "Normal",
   "access.size_2": "Bred",
-  "access.size_3": "Ekstra bred"
+  "access.size_3": "Ekstra bred",
+  "access.network_to_show": "Nettverk som vises"
 }

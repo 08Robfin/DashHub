@@ -27,7 +27,7 @@ PC_ONLY = {"/edit", "/setup", "/app"}
 READ_ONLY = {"GET", "HEAD"}
 ROLES = ("none", "view", "control")
 RESTART = "restart"
-VIRTUAL = re.compile(r"vEthernet|WSL|Hyper-V|VirtualBox|VMware|Loopback|docker|veth|virbr", re.I)
+VIRTUAL = re.compile(r"vEthernet|WSL|Hyper-V|VirtualBox|vboxnet|VMware|Loopback|docker|veth|virbr|^br-[0-9a-f]{12}$", re.I)
 ICON_TYPES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
 EXT_TYPES = {".js", ".css", ".svg", ".png", ".webp"}
 NO_CACHE = {"Cache-Control": "no-cache"}
@@ -138,6 +138,13 @@ def refused_page(ip, server=False):
 
 
 TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
+
+
+def _tailnet(ip):
+    try:
+        return ipaddress.ip_address(ip) in TAILSCALE
+    except ValueError:
+        return False
 
 
 def _webhook_path(path):
@@ -273,7 +280,9 @@ def guard(settings):
     # The PC's own name, bare or under a zone no public site can have, so a screen may be given the name instead of the address.
     name = socket.gethostname().lower().split(".")[0]
     names = (name, *(f"{name}.{zone}" for zone in ("local", "lan", "home", "home.arpa"))) if name else ()
-    hosts = {f"{h}:{settings['port']}" for h in ("127.0.0.1", "localhost", settings["pc_ip"], *names)}
+    # Every address of this PC: a bare IP can't be a rebinding name. follow_addresses adds those that appear later.
+    hosts = {f"{h}:{settings['port']}" for h in ("127.0.0.1", "localhost", settings["pc_ip"], *settings.get("_local", ()), *names)}
+    settings["_hosts"] = hosts
     server = bool(settings.get("_server"))
     if server:
         hosts |= server_hosts(settings, settings["_tls_port"])
@@ -294,7 +303,7 @@ def guard(settings):
                 if not bridge.screen:
                     raise web.HTTPForbidden()
                 req["companion_link"] = bridge.screen
-            elif not _private(address) or req.host.lower() not in hosts:
+            elif not (_private(address) or _tailnet(address)) or req.host.lower() not in hosts:
                 raise web.HTTPForbidden()
             elif req.headers.get("Origin", f"http://{req.host}") not in (f"http://{req.host}", f"https://{req.host}"):
                 raise web.HTTPForbidden()

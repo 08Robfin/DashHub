@@ -49,5 +49,6 @@
   "access.size_0": "Smal",
   "access.size_1": "Normaal",
   "access.size_2": "Breed",
-  "access.size_3": "Extra breed"
+  "access.size_3": "Extra breed",
+  "access.network_to_show": "Netwerk om te tonen"
 }

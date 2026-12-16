@@ -20,7 +20,7 @@
   "settings.restore": "Відновити",
   "settings.autostart_hint": "Ваші сторінки доступні, щойно ввімкнеться ПК.",
   "settings.network": "Налаштування мережі",
-  "settings.pc_address_hint": "Змінюйте, лише якщо цей ПК має кілька мережевих підключень і екрани не можуть його знайти.",
+  "settings.pc_address_hint": "В автоматичному режимі кожен пристрій отримує адресу своєї мережі. Виберіть підключення, щоб використовувати лише їх, наприклад Wi-Fi і Tailscale.",
   "settings.port_hint": "Змінюйте, лише якщо інша програма використовує той самий порт. Щоб застосувати зміни, DashHub перезапуститься.",
   "settings.browsers": "Планшети, телефони й комп'ютери",
   "settings.browsers_hint": "Відкрийте адресу в браузері пристрою, потім дозвольте пристрій тут.",
@@ -82,5 +82,7 @@
   "settings.screen_name_placeholder": "Планшет у вітальні",
   "settings.screen_can": "Що він може",
   "settings.cast_always_controls": "Екран Cast завжди може натискати кнопки.",
-  "settings.screen_remove_confirm": "Видалити цей екран?"
+  "settings.screen_remove_confirm": "Видалити цей екран?",
+  "settings.choose_networks": "Вибрати",
+  "settings.disconnected": "Відключено"
 }

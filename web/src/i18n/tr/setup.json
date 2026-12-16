@@ -257,5 +257,6 @@
   "setup.use_a_browser_instead": "Bunun yerine tarayıcı kullan",
   "setup.android_app": "Android uygulaması",
   "setup.android_app_hint": "Telefon veya tablet, tam ekran, hep açık",
-  "setup.app_tip": "Telefon veya tablet eşlendikten sonra listede görünür. Daha sonra Ayarlar'dan yönetebilirsin."
+  "setup.app_tip": "Telefon veya tablet eşlendikten sonra listede görünür. Daha sonra Ayarlar'dan yönetebilirsin.",
+  "setup.several_networks_hint": "Bu PC'ye her ağdan ulaşmak için Wi-Fi ve Tailscale gibi birkaç bağlantı seçin. Her cihaz kendi ağının adresini alır."
 }

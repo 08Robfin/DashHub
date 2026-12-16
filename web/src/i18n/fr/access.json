@@ -49,5 +49,6 @@
   "access.size_0": "Fine",
   "access.size_1": "Normale",
   "access.size_2": "Large",
-  "access.size_3": "Très large"
+  "access.size_3": "Très large",
+  "access.network_to_show": "Réseau à afficher"
 }

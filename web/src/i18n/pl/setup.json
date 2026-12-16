@@ -257,5 +257,6 @@
   "setup.use_a_browser_instead": "Użyj przeglądarki",
   "setup.android_app": "Aplikacja na Androida",
   "setup.android_app_hint": "Telefon lub tablet, pełny ekran, zawsze włączony",
-  "setup.app_tip": "Telefon lub tablet pojawi się na liście po sparowaniu. Później zarządzasz nim w Ustawieniach."
+  "setup.app_tip": "Telefon lub tablet pojawi się na liście po sparowaniu. Później zarządzasz nim w Ustawieniach.",
+  "setup.several_networks_hint": "Wybierz kilka połączeń, aby łączyć się z tym komputerem z każdej sieci, na przykład Wi-Fi i Tailscale. Każde urządzenie dostaje adres ze swojej sieci."
 }

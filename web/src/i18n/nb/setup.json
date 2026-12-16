@@ -257,5 +257,6 @@
   "setup.use_a_browser_instead": "Bruk en nettleser i stedet",
   "setup.android_app": "Android-app",
   "setup.android_app_hint": "Telefon eller nettbrett, fullskjerm, alltid på",
-  "setup.app_tip": "Telefonen eller nettbrettet dukker opp i listen når det er paret. Du kan administrere det senere i Innstillinger."
+  "setup.app_tip": "Telefonen eller nettbrettet dukker opp i listen når det er paret. Du kan administrere det senere i Innstillinger.",
+  "setup.several_networks_hint": "Velg flere tilkoblinger for å nå denne PC-en fra hvert nettverk, for eksempel Wi-Fi og Tailscale. Hver enhet får adressen til sitt eget nettverk."
 }

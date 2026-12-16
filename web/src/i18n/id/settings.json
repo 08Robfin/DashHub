@@ -20,7 +20,7 @@
   "settings.restore": "Pulihkan",
   "settings.autostart_hint": "Halaman Anda langsung tersedia begitu PC menyala.",
   "settings.network": "Pengaturan jaringan",
-  "settings.pc_address_hint": "Ubah hanya jika PC ini memiliki beberapa koneksi jaringan dan layar tidak dapat menemukannya.",
+  "settings.pc_address_hint": "Otomatis memberi setiap perangkat alamat dari jaringannya sendiri. Pilih koneksi untuk hanya memakai itu, seperti Wi-Fi dan Tailscale.",
   "settings.port_hint": "Ubah hanya jika aplikasi lain memakai port yang sama. DashHub dimulai ulang untuk menerapkannya.",
   "settings.browsers": "Tablet, ponsel, dan komputer",
   "settings.browsers_hint": "Buka alamat di browser perangkat, lalu izinkan perangkat di sini.",
@@ -82,5 +82,7 @@
   "settings.screen_name_placeholder": "Tablet ruang tamu",
   "settings.screen_can": "Yang bisa dilakukan",
   "settings.cast_always_controls": "Layar Cast selalu bisa menekan tombol.",
-  "settings.screen_remove_confirm": "Hapus layar ini?"
+  "settings.screen_remove_confirm": "Hapus layar ini?",
+  "settings.choose_networks": "Pilih",
+  "settings.disconnected": "Terputus"
 }

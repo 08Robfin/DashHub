@@ -20,7 +20,7 @@
   "settings.restore": "Wiederherstellen",
   "settings.autostart_hint": "Deine Seiten sind da, sobald der PC an ist.",
   "settings.network": "Netzwerkeinstellungen",
-  "settings.pc_address_hint": "Ändere sie nur, wenn dieser PC mehrere Netzwerkverbindungen hat und die Bildschirme ihn nicht finden.",
+  "settings.pc_address_hint": "Automatisch erhält jedes Gerät die Adresse seines eigenen Netzwerks. Wähle Verbindungen, um nur diese zu nutzen, etwa WLAN und Tailscale.",
   "settings.port_hint": "Ändere ihn nur, wenn eine andere App denselben verwendet. DashHub startet zum Übernehmen neu.",
   "settings.browsers": "Tablets, Smartphones und Computer",
   "settings.browsers_hint": "Öffne die Adresse im Browser des Geräts und erlaube das Gerät dann hier.",
@@ -82,5 +82,7 @@
   "settings.screen_name_placeholder": "Tablet im Wohnzimmer",
   "settings.screen_can": "Was es darf",
   "settings.cast_always_controls": "Ein Cast-Bildschirm kann immer Tasten drücken.",
-  "settings.screen_remove_confirm": "Diesen Bildschirm entfernen?"
+  "settings.screen_remove_confirm": "Diesen Bildschirm entfernen?",
+  "settings.choose_networks": "Auswählen",
+  "settings.disconnected": "Getrennt"
 }

@@ -257,5 +257,6 @@
   "setup.use_a_browser_instead": "Liever een browser gebruiken",
   "setup.android_app": "Android-app",
   "setup.android_app_hint": "Telefoon of tablet, schermvullend, blijft aan",
-  "setup.app_tip": "De telefoon of tablet verschijnt in de lijst zodra hij gekoppeld is. Je beheert hem later in Instellingen."
+  "setup.app_tip": "De telefoon of tablet verschijnt in de lijst zodra hij gekoppeld is. Je beheert hem later in Instellingen.",
+  "setup.several_networks_hint": "Kies meerdere verbindingen om deze pc vanuit elk netwerk te bereiken, zoals wifi en Tailscale. Elk apparaat krijgt het adres van zijn eigen netwerk."
 }

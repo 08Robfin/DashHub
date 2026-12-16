@@ -257,5 +257,6 @@
   "setup.use_a_browser_instead": "Use a browser instead",
   "setup.android_app": "Android app",
   "setup.android_app_hint": "Phone or tablet, full screen, stays on",
-  "setup.app_tip": "The phone or tablet shows up in the list once it's paired. You can manage it later in Settings."
+  "setup.app_tip": "The phone or tablet shows up in the list once it's paired. You can manage it later in Settings.",
+  "setup.several_networks_hint": "Pick several connections to reach this PC from each network, such as Wi-Fi and Tailscale. Each device gets the address of its own network."
 }

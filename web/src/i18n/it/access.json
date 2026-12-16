@@ -49,5 +49,6 @@
   "access.size_0": "Sottile",
   "access.size_1": "Normale",
   "access.size_2": "Larga",
-  "access.size_3": "Molto larga"
+  "access.size_3": "Molto larga",
+  "access.network_to_show": "Rete da mostrare"
 }

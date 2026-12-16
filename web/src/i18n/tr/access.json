@@ -49,5 +49,6 @@
   "access.size_0": "İnce",
   "access.size_1": "Normal",
   "access.size_2": "Geniş",
-  "access.size_3": "Çok geniş"
+  "access.size_3": "Çok geniş",
+  "access.network_to_show": "Gösterilecek ağ"
 }

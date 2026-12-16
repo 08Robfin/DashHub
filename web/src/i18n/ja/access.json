@@ -49,5 +49,6 @@
   "access.size_0": "細い",
   "access.size_1": "標準",
   "access.size_2": "太い",
-  "access.size_3": "とても太い"
+  "access.size_3": "とても太い",
+  "access.network_to_show": "表示するネットワーク"
 }

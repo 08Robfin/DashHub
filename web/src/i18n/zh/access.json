@@ -49,5 +49,6 @@
   "access.size_0": "细",
   "access.size_1": "标准",
   "access.size_2": "宽",
-  "access.size_3": "很宽"
+  "access.size_3": "很宽",
+  "access.network_to_show": "要显示的网络"
 }

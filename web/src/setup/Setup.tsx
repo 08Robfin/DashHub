@@ -11,7 +11,7 @@ import {
 } from "../core/server";
 import { lightAt, type Theme } from "../core/theme";
 import { accentOf, api, appearance, applyMode, deck, enabledPlugins, loadPlugins, plugins, state, systemAccent, systemLight, type Deck, type PluginInfo } from "../core/store";
-import { AccessList, useAccess, WebAddress } from "../edit/Access";
+import { AccessList, connections, useAccess, WebAddress } from "../edit/Access";
 import { PageCode, useCast } from "../edit/Cast";
 import { CompanionApps } from "../edit/CompanionApps";
 import { AgentHooks } from "../edit/AgentHooks";
@@ -255,7 +255,7 @@ function MacStep({ status, setStatus }: { status: MacPermissions; setStatus: (va
 function ThisPc({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void>) => void }) {
   const s = ctx.view.settings;
   const [net, setNet] = useState<Network | null>(null);
-  const [pcIp, setPcIp] = useState(s.pc_ip);
+  const [picked, setPicked] = useState<string[] | null>(null);
   const [port, setPort] = useState(String(s.port));
   const [free, setFree] = useState<boolean | null>(null);
   useEffect(() => void getNetwork().then(setNet), []);
@@ -268,18 +268,24 @@ function ThisPc({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void
     if (!Number.isInteger(n) || n < 1024 || n > 65535 || free === false) {
       throw new Error(t("setup.this_port_cant_be_used_pick"));
     }
-    if (pcIp !== s.pc_ip || n !== s.port) await save({ pc_ip: pcIp, port: n }, ctx);
+    if (picked || n !== s.port) await save({ ...(picked && { interfaces: picked, pc_ip: "auto" }), port: n }, ctx);
   });
-  const others = (net?.interfaces ?? []).filter((i) => i.ip !== net?.detected);
+  const { list, chosen: saved } = connections(net, s);
+  const chosen = picked ?? saved;
+  const toggle = (name: string) => setPicked(chosen.includes(name) ? chosen.filter((n) => n !== name) : [...chosen, name]);
   return (
     <>
       <h1>{t("setup.this_pc")}</h1>
       <p class="su-lead">{t("setup.the_screen_loads_its_pages_from")}</p>
       <h2>{t("setup.this_pcs_address")}</h2>
       <div class="su-keys">
-        <Choice on={pcIp === "auto"} icon="monitor" title={net?.detected ?? "…"} hint={t("setup.automatic")} onClick={() => setPcIp("auto")} />
-        {others.map((i) => <Choice key={i.ip} on={pcIp === i.ip} icon="plug" title={i.ip} hint={i.name} onClick={() => setPcIp(i.ip)} />)}
+        <Choice on={!chosen.length} icon="monitor" title={net?.detected ?? "…"} hint={t("setup.automatic")} onClick={() => setPicked([])} />
+        {list.map((c) => (
+          <Choice key={c.name} on={chosen.includes(c.name)} icon="plug" title={c.ips.join(", ") || t("settings.disconnected")} hint={c.name}
+            onClick={() => toggle(c.name)} />
+        ))}
       </div>
+      {list.length > 1 && <p class="su-hint">{t("setup.several_networks_hint")}</p>}
       <FixedNote text={t("setup.if_you_can_give_this_pc")} />
       <h2>{t("setup.port")}</h2>
       <div class="su-row">

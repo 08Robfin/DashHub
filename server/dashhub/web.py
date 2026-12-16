@@ -21,11 +21,11 @@ from .market import app_version
 from .streamdeck import StreamDecks
 from .updates import Updates
 from .usage import EDITORS
-from .paths import DATA, ICONS, PLUGINS, WEB, free_port, load_settings, local_ip, raw_settings, save_settings, server_ports
+from .paths import DATA, ICONS, PLUGINS, WEB, free_port, load_settings, raw_settings, save_settings, server_ports
 from .routes import TABLES
 from .routes.base import LOCAL, RESTART, EXT_TYPES, NO_CACHE, CLOCK_SYNC_INTERVAL, access, follow_names, guard, lens, screen_of, _host, _widget, _sse, _announce
 from .routes.extensions import _extension_updates
-from .routes.preferences import _keepers
+from .routes.preferences import _keepers, follow_addresses
 
 routes = web.RouteTableDef()
 BIND = os.environ.get("DASHHUB_BIND", "0.0.0.0")
@@ -424,14 +424,7 @@ async def _watch_address(app):
     while True:
         await asyncio.sleep(10)
         app["companion"].sweep(app["android"].screen)
-        if raw_settings()["pc_ip"] not in ("", "auto") or app["settings"].get("_fixed_address"):
-            continue
-        current = await asyncio.to_thread(local_ip, app["settings"]["hub_ip"] or "192.168.0.1")
-        if current != app["settings"]["pc_ip"] and current != "127.0.0.1":
-            print(f"PC address changed: {app['settings']['pc_ip']} -> {current}, restarting.", flush=True)
-            app["exit"] = RESTART
-            app["stop"].set()
-            return
+        await follow_addresses(app)
 
 
 async def _lifecycle(app):
@@ -478,7 +471,6 @@ def make_app(settings, managed=False):
     settings["hub_url"] = f"http://{settings['pc_ip']}:{settings['port']}/"
     if settings.get("_server"):
         settings["_tls_port"] = server_ports(settings)[1]
-        settings["_fixed_address"] = bool(os.environ.get("DASHHUB_ADDRESS", "").strip())
     app = web.Application(middlewares=[guard(settings)], client_max_size=2_000_000)
     app["settings"] = settings
     app["android"] = AndroidBridge()
@@ -549,7 +541,8 @@ async def _run(state):
         if settings.get("_server"):
             authority = app["link_hub"].authority
             await asyncio.to_thread(authority.ensure)
-            await web.TCPSite(runner, BIND, app["tls_port"], ssl_context=authority.server_context()).start()
+            app["tls_context"] = authority.server_context()
+            await web.TCPSite(runner, BIND, app["tls_port"], ssl_context=app["tls_context"]).start()
     except OSError as e:
         await runner.cleanup()
         if settings.get("_server"):
