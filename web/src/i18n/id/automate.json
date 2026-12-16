@@ -195,7 +195,6 @@
   "automate.api_kind_text": "Teks",
   "automate.api_kind_empty": "Kosong",
   "automate.api_used_by": "Ditampilkan di {pages}",
-  "automate.api_not_used": "Belum ada widget yang menampilkannya. Ketik {name} di kolom Variabel atau Daftar pada widget.",
   "automate.api_failed_status": "API merespons dengan status {status}, jadi widget Anda tetap menampilkan nilai terakhir.",
   "automate.api_imported_check": "Permintaan ini berasal dari profil yang diimpor dan tetap nonaktif sampai Anda mengaktifkannya. Periksa alamatnya dan tambahkan kunci Anda sendiri terlebih dahulu.",
   "automate.api_run_auto": "Otomatis",
@@ -494,7 +493,6 @@
   "automate.runs_on_server": "Otomatisasi ini berjalan di server, siang dan malam, bahkan saat PC Anda mati.",
   "automate.automations_intro_server": "Otomatisasi menjalankan tindakan dengan sendirinya: pada waktu tertentu, dengan pengatur waktu, atau saat sesuatu berubah di server atau PC tertaut.",
   "automate.source_pc": "Dipicu oleh PC ini",
-  "automate.palette_to_set_up": "Perlu diatur",
   "automate.to_set_up": "perlu diatur",
   "automate.palette_set_up_hint": "Klik untuk mengaturnya, lalu pilih aksinya.",
   "automate.server_time_zone": "Waktu server, format 24 jam ({zone}).",
@@ -524,5 +522,8 @@
   "automate.show_in_widget": "Tampilkan di widget",
   "automate.added_to_page": "Ditambahkan ke halaman {page}.",
   "automate.api_every_hint": "Nilai 0 hanya menjalankannya saat DashHub mulai, saat halaman dibuka, atau dari tombol. Yang tercepat 5 detik, kecuali kamu mengubahnya di Pengaturan, Kinerja, Batas permintaan API.",
-  "automate.api_js_help": "data berisi jawabannya. Kembalikan apa yang harus ditampilkan widgetmu. Skrip berjalan di PC ini tanpa akses jaringan atau file, paling lama satu detik secara bawaan (Pengaturan, Kinerja, Batas permintaan API)."
+  "automate.api_js_help": "data berisi jawabannya. Kembalikan apa yang harus ditampilkan widgetmu. Skrip berjalan di PC ini tanpa akses jaringan atau file, paling lama satu detik secara bawaan (Pengaturan, Kinerja, Batas permintaan API).",
+  "automate.ran_on_server": "Dijalankan di server.",
+  "automate.ran_on_name": "Dijalankan di {name}.",
+  "automate.api_not_shown": "Belum ada widget yang menampilkannya. Tekan \"Tampilkan di widget\" atau pilih {name} di kolom Variabel widget."
 }

@@ -5,7 +5,6 @@
   "streamdeck.intro": "DashHub tuşlarını bir Elgato Stream Deck'in tuşlarına yerleştir. DashHub onunla USB üzerinden konuşur, bu yüzden DashHub tuşları kullanırken Elgato uygulaması kapalı olmalı. Elgato profillerin hiçbir zaman değiştirilmez.",
   "streamdeck.setup_first": "Önce Stream Deck ızgarasını oluştur. Tuşları sonra burada görünür.",
   "streamdeck.detected_grid": "Algılanan Stream Deck",
-  "streamdeck.prepare_offline": "Stream Deck olmadan bir ızgara hazırla",
   "streamdeck.setup_hint": "Elgato tuşları, USB ile",
   "streamdeck.setup_next": "DashHub işini bitirince Stream Deck ızgarasını oluşturur ve düzenleyici tuşlarında açılır.",
   "streamdeck.model": "Model",

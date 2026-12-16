@@ -5,7 +5,6 @@
   "streamdeck.intro": "Zet je DashHub-knoppen op de toetsen van een Elgato Stream Deck. DashHub praat er via USB mee, dus de Elgato-app moet dicht zijn zolang DashHub de toetsen gebruikt. Je Elgato-profielen worden nooit gewijzigd.",
   "streamdeck.setup_first": "Maak eerst het Stream Deck-raster. De toetsen verschijnen dan hier.",
   "streamdeck.detected_grid": "Gevonden Stream Deck",
-  "streamdeck.prepare_offline": "Een raster voorbereiden zonder de Stream Deck",
   "streamdeck.setup_hint": "Elgato-toetsen, via USB",
   "streamdeck.setup_next": "DashHub maakt het Stream Deck-raster als je klaar bent en de editor opent bij de toetsen.",
   "streamdeck.model": "Model",

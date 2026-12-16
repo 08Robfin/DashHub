@@ -209,6 +209,7 @@
   "core.sequence": "序列",
   "core.sequence_calls_itself": "序列 {name} 最终会运行自身。请删除回调它的步骤。",
   "core.all_pages": "所有页面",
+  "core.pages_of_pc": "来自 {name} 的页面",
   "core.this_file_isnt_a_dashhub_profile": "此文件不是 DashHub 配置文件或页面集。",
   "core.this_profile_comes_from_a_newer": "此配置文件来自更新版本的 DashHub。请更新 DashHub 后再导入。",
   "core.this_file_has_no_page": "此文件中没有可导入的页面。",
@@ -566,5 +567,7 @@
   "core.refused_allow": "然后在设置 > 设备中允许此地址：",
   "core.refused_local_server": "此页面是从服务器本机打开的，很可能经过了代理。请在设备本机上用你的网络打开屏幕的地址。",
   "core.refused_shared": "此服务器把所有设备都识别为 {ip}，即其 Docker 网络的地址。允许它就等于允许全部设备，所以请改为将此屏幕与已关联的电脑配对。",
-  "core.link_nothing_to_send": "这台电脑的页面上还没有任何内容。"
+  "core.link_nothing_to_send": "这台电脑的页面上还没有任何内容。",
+  "core.push_bad_json": "发送的内容不是有效的 JSON。",
+  "core.push_turn_on": "请先在编辑器中开启 Webhooks 扩展。"
 }

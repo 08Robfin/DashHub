@@ -195,7 +195,6 @@
   "automate.api_kind_text": "Text",
   "automate.api_kind_empty": "Nothing",
   "automate.api_used_by": "Shown on {pages}",
-  "automate.api_not_used": "No widget shows it yet. Type {name} in the Variable or List field of a widget.",
   "automate.api_failed_status": "The API answered with status {status}, so your widgets keep their last value.",
   "automate.api_imported_check": "This request came with an imported profile and stays off until you turn it on. Check the address and add your own key first.",
   "automate.api_run_auto": "On its own",
@@ -494,7 +493,6 @@
   "automate.runs_on_server": "These automations run on the server, day and night, even when your PCs are off.",
   "automate.automations_intro_server": "An automation runs actions by itself: at a set time, on a timer, or when something changes on the server or a linked PC.",
   "automate.source_pc": "Triggered by this PC",
-  "automate.palette_to_set_up": "To set up",
   "automate.to_set_up": "to set up",
   "automate.palette_set_up_hint": "Click to set it up, then pick the action.",
   "automate.server_time_zone": "The server's time, 24-hour clock ({zone}).",
@@ -524,5 +522,8 @@
   "automate.show_in_widget": "Show in a widget",
   "automate.added_to_page": "Added to the {page} page.",
   "automate.api_every_hint": "0 runs it only when DashHub starts, when a page opens or from a button. The shortest is 5 seconds unless you change it in Settings, Performance, API request limits.",
-  "automate.api_js_help": "data holds the answer. Return what your widgets should show. The script runs on this PC with no network or file access, for one second at most by default (Settings, Performance, API request limits)."
+  "automate.api_js_help": "data holds the answer. Return what your widgets should show. The script runs on this PC with no network or file access, for one second at most by default (Settings, Performance, API request limits).",
+  "automate.ran_on_server": "Ran on the server.",
+  "automate.ran_on_name": "Ran on {name}.",
+  "automate.api_not_shown": "No widget shows it yet. Press \"Show in a widget\", or pick {name} in the Variable field of a widget."
 }

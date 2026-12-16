@@ -195,7 +195,6 @@
   "automate.api_kind_text": "Du texte",
   "automate.api_kind_empty": "Rien",
   "automate.api_used_by": "Affichée sur {pages}",
-  "automate.api_not_used": "Aucun widget ne l'affiche encore. Saisis {name} dans le champ Variable ou Liste d'un widget.",
   "automate.api_failed_status": "L'API a répondu avec le code {status}, tes widgets gardent donc leur dernière valeur.",
   "automate.api_imported_check": "Cette requête vient d'un profil importé et reste coupée tant que tu ne l'actives pas. Vérifie l'adresse et ajoute ta propre clé avant.",
   "automate.api_run_auto": "Toute seule",
@@ -494,7 +493,6 @@
   "automate.runs_on_server": "Ces automatisations tournent sur le serveur, jour et nuit, même quand tes PC sont éteints.",
   "automate.automations_intro_server": "Une automatisation lance des actions toute seule : à une heure précise, à intervalle régulier ou quand quelque chose change sur le serveur ou un PC lié.",
   "automate.source_pc": "Déclenché par ce PC",
-  "automate.palette_to_set_up": "À configurer",
   "automate.to_set_up": "à configurer",
   "automate.palette_set_up_hint": "Clique pour la configurer, puis choisis l'action.",
   "automate.server_time_zone": "Heure du serveur, 24 h ({zone}).",
@@ -524,5 +522,8 @@
   "automate.show_in_widget": "Afficher dans un widget",
   "automate.added_to_page": "Ajouté à la page {page}.",
   "automate.api_every_hint": "0 la lance seulement au démarrage de DashHub, à l'ouverture d'une page ou depuis un bouton. Le minimum est de 5 secondes, sauf si tu le changes dans Réglages, Performances, Limites des requêtes API.",
-  "automate.api_js_help": "data contient la réponse. Renvoie ce que tes widgets doivent afficher. Le script tourne sur ce PC, sans réseau ni accès aux fichiers, une seconde au plus par défaut (Réglages, Performances, Limites des requêtes API)."
+  "automate.api_js_help": "data contient la réponse. Renvoie ce que tes widgets doivent afficher. Le script tourne sur ce PC, sans réseau ni accès aux fichiers, une seconde au plus par défaut (Réglages, Performances, Limites des requêtes API).",
+  "automate.ran_on_server": "Lancée sur le serveur.",
+  "automate.ran_on_name": "Lancée sur {name}.",
+  "automate.api_not_shown": "Aucun widget ne l'affiche encore. Appuie sur « Afficher dans un widget », ou choisis {name} dans le champ Variable d'un widget."
 }

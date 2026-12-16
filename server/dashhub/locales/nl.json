@@ -209,6 +209,7 @@
   "core.sequence": "Reeks",
   "core.sequence_calls_itself": "De reeks {name} voert zichzelf uit. Verwijder de stap die hem opnieuw aanroept.",
   "core.all_pages": "Alle pagina's",
+  "core.pages_of_pc": "Pagina's van {name}",
   "core.this_file_isnt_a_dashhub_profile": "Dit bestand is geen DashHub-profiel of set pagina's.",
   "core.this_profile_comes_from_a_newer": "Dit profiel komt uit een nieuwere DashHub. Werk DashHub bij om het te importeren.",
   "core.this_file_has_no_page": "Dit bestand bevat geen pagina om te importeren.",
@@ -566,5 +567,7 @@
   "core.refused_allow": "Sta daarna onder Instellingen > Apparaten dit adres toe:",
   "core.refused_local_server": "Deze pagina is vanaf de server zelf geopend, waarschijnlijk via een proxy. Open het adres van de schermen op het apparaat zelf, vanuit je netwerk.",
   "core.refused_shared": "Deze server ziet elk apparaat op {ip}, het adres van zijn Docker-netwerk. Dat toestaan zou ze allemaal toestaan, dus koppel dit scherm aan een gekoppelde pc.",
-  "core.link_nothing_to_send": "Deze pc heeft nog niets op zijn pagina's."
+  "core.link_nothing_to_send": "Deze pc heeft nog niets op zijn pagina's.",
+  "core.push_bad_json": "De verzonden inhoud is geen geldige JSON.",
+  "core.push_turn_on": "Zet eerst de extensie Webhooks aan in de editor."
 }

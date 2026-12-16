@@ -5,7 +5,6 @@
   "streamdeck.intro": "Legg DashHub-knappene dine på tastene til en Elgato Stream Deck. DashHub snakker med den over USB, så Elgato-appen må være lukket mens DashHub bruker tastene. Elgato-profilene dine blir aldri endret.",
   "streamdeck.setup_first": "Lag Stream Deck-rutenettet først. Tastene vises deretter her.",
   "streamdeck.detected_grid": "Stream Deck funnet",
-  "streamdeck.prepare_offline": "Forbered et rutenett uten Stream Deck",
   "streamdeck.setup_hint": "Elgato-taster, over USB",
   "streamdeck.setup_next": "DashHub lager Stream Deck-rutenettet når du er ferdig, og redigeringsprogrammet åpnes på tastene.",
   "streamdeck.model": "Modell",

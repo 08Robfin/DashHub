@@ -209,6 +209,7 @@
   "core.sequence": "Urutan",
   "core.sequence_calls_itself": "Urutan {name} akhirnya menjalankan dirinya sendiri. Hapus langkah yang memanggilnya kembali.",
   "core.all_pages": "Semua halaman",
+  "core.pages_of_pc": "Halaman dari {name}",
   "core.this_file_isnt_a_dashhub_profile": "File ini bukan profil atau kumpulan halaman DashHub.",
   "core.this_profile_comes_from_a_newer": "Profil ini berasal dari DashHub yang lebih baru. Perbarui DashHub untuk mengimpornya.",
   "core.this_file_has_no_page": "File ini tidak berisi halaman untuk diimpor.",
@@ -566,5 +567,7 @@
   "core.refused_allow": "Lalu, di Pengaturan > Perangkat, izinkan alamat ini:",
   "core.refused_local_server": "Halaman ini dibuka dari server itu sendiri, kemungkinan lewat proxy. Buka alamat layar di perangkatnya langsung, dari jaringanmu.",
   "core.refused_shared": "Server ini melihat semua perangkat di {ip}, yaitu alamat jaringan Docker-nya. Mengizinkannya berarti mengizinkan semuanya, jadi pasangkan layar ini ke PC tertaut.",
-  "core.link_nothing_to_send": "PC ini belum punya apa pun di halamannya."
+  "core.link_nothing_to_send": "PC ini belum punya apa pun di halamannya.",
+  "core.push_bad_json": "Isi yang dikirim bukan JSON yang valid.",
+  "core.push_turn_on": "Aktifkan dulu ekstensi Webhooks di editor."
 }

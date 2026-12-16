@@ -195,7 +195,6 @@
   "automate.api_kind_text": "Texto",
   "automate.api_kind_empty": "Nada",
   "automate.api_used_by": "Exibida em {pages}",
-  "automate.api_not_used": "Nenhum widget a exibe ainda. Digite {name} no campo Variável ou Lista de um widget.",
   "automate.api_failed_status": "A API respondeu com o status {status}, então seus widgets mantêm o último valor.",
   "automate.api_imported_check": "Esta requisição veio com um perfil importado e fica desativada até você ativá-la. Confira o endereço e adicione sua própria chave antes.",
   "automate.api_run_auto": "Sozinha",
@@ -494,7 +493,6 @@
   "automate.runs_on_server": "Estas automações rodam no servidor, dia e noite, mesmo com seus PCs desligados.",
   "automate.automations_intro_server": "Uma automação executa ações sozinha: em um horário definido, com um temporizador ou quando algo muda no servidor ou em um PC vinculado.",
   "automate.source_pc": "Acionado por este PC",
-  "automate.palette_to_set_up": "A configurar",
   "automate.to_set_up": "a configurar",
   "automate.palette_set_up_hint": "Clique para configurar e depois escolha a ação.",
   "automate.server_time_zone": "A hora do servidor, formato de 24 horas ({zone}).",
@@ -524,5 +522,8 @@
   "automate.show_in_widget": "Mostrar em um widget",
   "automate.added_to_page": "Adicionado à página {page}.",
   "automate.api_every_hint": "Com 0 ela só roda quando o DashHub inicia, quando uma página abre ou por um botão. O mínimo é 5 segundos, a menos que você mude em Configurações, Desempenho, Limites de requisições de API.",
-  "automate.api_js_help": "data contém a resposta. Retorne o que seus widgets devem mostrar. O script roda neste PC sem acesso à rede nem a arquivos, por no máximo um segundo por padrão (Configurações, Desempenho, Limites de requisições de API)."
+  "automate.api_js_help": "data contém a resposta. Retorne o que seus widgets devem mostrar. O script roda neste PC sem acesso à rede nem a arquivos, por no máximo um segundo por padrão (Configurações, Desempenho, Limites de requisições de API).",
+  "automate.ran_on_server": "Executada no servidor.",
+  "automate.ran_on_name": "Executada em {name}.",
+  "automate.api_not_shown": "Nenhum widget a mostra ainda. Toque em \"Mostrar em um widget\" ou escolha {name} no campo Variável de um widget."
 }

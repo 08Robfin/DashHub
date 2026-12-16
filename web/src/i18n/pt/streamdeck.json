@@ -5,7 +5,6 @@
   "streamdeck.intro": "Coloque seus botões do DashHub nas teclas de um Stream Deck da Elgato. O DashHub conversa com ele por USB, então o app da Elgato precisa estar fechado enquanto o DashHub usa as teclas. Seus perfis da Elgato nunca são alterados.",
   "streamdeck.setup_first": "Primeiro crie a grade do Stream Deck. As teclas dele aparecem aqui depois.",
   "streamdeck.detected_grid": "Stream Deck detectado",
-  "streamdeck.prepare_offline": "Preparar uma grade sem o Stream Deck",
   "streamdeck.setup_hint": "Teclas Elgato, por USB",
   "streamdeck.setup_next": "O DashHub cria a grade do Stream Deck quando você termina, e o editor abre nas teclas dele.",
   "streamdeck.model": "Modelo",

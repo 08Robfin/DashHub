@@ -51,5 +51,6 @@
   "calendar.setup_help": "Kalendarz Google: otwórz Ustawienia, kliknij swój kalendarz w „Ustawienia moich kalendarzy”, potem „Zintegruj kalendarz” i skopiuj „Tajny adres w formacie iCal”. Outlook: Ustawienia, Kalendarz, Udostępnione kalendarze, „Opublikuj kalendarz”, wybierz kalendarz i „Może wyświetlać wszystkie szczegóły”, a potem skopiuj link ICS. iCloud: w Kalendarzu kliknij ikonę udostępniania obok kalendarza, zaznacz „Kalendarz publiczny” i skopiuj link. Nie logujesz się, a DashHub niczego nie zmieni. Każdy, kto ma link, może czytać Twój kalendarz, więc zachowaj go dla siebie. Jeśli wycieknie, utwórz nowy w ustawieniach kalendarza.",
   "calendar.link": "Link",
   "calendar.entry_name": "Nazwa",
-  "calendar.rows_help": "Jeden wiersz na kalendarz: nazwa, jeśli chcesz, i jego prywatny link. Plik .ics na tym komputerze też działa."
+  "calendar.rows_help": "Jeden wiersz na kalendarz: nazwa, jeśli chcesz, i jego prywatny link. Plik .ics na tym komputerze też działa.",
+  "calendar.agenda_unreachable": "Kalendarz niedostępny"
 }

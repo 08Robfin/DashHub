@@ -195,7 +195,6 @@
   "automate.api_kind_text": "Texto",
   "automate.api_kind_empty": "Nada",
   "automate.api_used_by": "Se muestra en {pages}",
-  "automate.api_not_used": "Ningún widget la muestra todavía. Escribe {name} en el campo Variable o Lista de un widget.",
   "automate.api_failed_status": "La API respondió con el código {status}, así que tus widgets conservan su último valor.",
   "automate.api_imported_check": "Esta solicitud vino con un perfil importado y sigue desactivada hasta que la actives. Revisa antes la dirección y añade tu propia clave.",
   "automate.api_run_auto": "Sola",
@@ -494,7 +493,6 @@
   "automate.runs_on_server": "Estas automatizaciones se ejecutan en el servidor, día y noche, incluso con tus PC apagados.",
   "automate.automations_intro_server": "Una automatización ejecuta acciones por sí sola: a una hora fija, con un temporizador o cuando algo cambia en el servidor o en un PC vinculado.",
   "automate.source_pc": "Activado por este PC",
-  "automate.palette_to_set_up": "Por configurar",
   "automate.to_set_up": "por configurar",
   "automate.palette_set_up_hint": "Haz clic para configurarlo y luego elige la acción.",
   "automate.server_time_zone": "La hora del servidor, formato de 24 horas ({zone}).",
@@ -524,5 +522,8 @@
   "automate.show_in_widget": "Mostrar en un widget",
   "automate.added_to_page": "Añadido a la página {page}.",
   "automate.api_every_hint": "Con 0 solo se ejecuta cuando arranca DashHub, cuando se abre una página o desde un botón. El mínimo es de 5 segundos, salvo que lo cambies en Ajustes, Rendimiento, Límites de solicitudes API.",
-  "automate.api_js_help": "data contiene la respuesta. Devuelve lo que deben mostrar tus widgets. El script se ejecuta en este PC sin acceso a la red ni a archivos, durante un segundo como máximo por defecto (Ajustes, Rendimiento, Límites de solicitudes API)."
+  "automate.api_js_help": "data contiene la respuesta. Devuelve lo que deben mostrar tus widgets. El script se ejecuta en este PC sin acceso a la red ni a archivos, durante un segundo como máximo por defecto (Ajustes, Rendimiento, Límites de solicitudes API).",
+  "automate.ran_on_server": "Ejecutada en el servidor.",
+  "automate.ran_on_name": "Ejecutada en {name}.",
+  "automate.api_not_shown": "Ningún widget la muestra todavía. Pulsa \"Mostrar en un widget\" o elige {name} en el campo Variable de un widget."
 }

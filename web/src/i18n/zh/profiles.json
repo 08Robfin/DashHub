@@ -58,7 +58,6 @@
   "profiles.from_catalogue": "从目录新建配置文件",
   "profiles.profile_created": "已创建配置文件：{name}",
   "profiles.machine": "跟随的机器",
-  "profiles.machine_auto": "自动 (屏幕的机器)",
   "profiles.machine_any": "任意电脑",
   "profiles.machine_hint": "哪台机器的应用会切换到此配置文件。自动指屏幕的电脑，服务器的屏幕则指与之关联的电脑。",
   "profiles.machine_any_hint": "任意电脑上最近一次应用切换优先。指向配置文件机器的页面随后作用于那台电脑。",
@@ -71,5 +70,6 @@
   "profiles.hours_hint_server": "服务器的时间（{zone}）。跨越午夜的时段也可以。选择配置文件的应用优先。",
   "profiles.morning": "早晨",
   "profiles.morning_template": "早晨，6 点到 9 点",
-  "profiles.morning_hint": "创建一个每天 6 点到 9 点显示的配置文件。然后选择它的页面。"
+  "profiles.screens_on_this_profile_show_one": "使用此配置文件的屏幕会显示此页面。",
+  "profiles.morning_page_hint": "创建一个带早晨页面的配置文件，每天 6 点到 9 点显示。"
 }

@@ -51,5 +51,6 @@
   "calendar.setup_help": "Google Calendar: open Settings, click your calendar under \"Settings for my calendars\", then \"Integrate calendar\" and copy \"Secret address in iCal format\". Outlook: Settings, Calendar, Shared calendars, \"Publish a calendar\", pick your calendar and \"Can view all details\", then copy the ICS link. iCloud: in Calendar, click the share icon next to the calendar, tick \"Public Calendar\" and copy the link. You don't sign in and DashHub can't change anything. Anyone with the link can read your calendar, so keep it to yourself. If it leaks, make a new one in the calendar's settings.",
   "calendar.link": "Link",
   "calendar.entry_name": "Name",
-  "calendar.rows_help": "One row per calendar: a name if you like, and its private link. A .ics file on this PC works too."
+  "calendar.rows_help": "One row per calendar: a name if you like, and its private link. A .ics file on this PC works too.",
+  "calendar.agenda_unreachable": "Calendar unreachable"
 }

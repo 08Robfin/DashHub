@@ -5,7 +5,6 @@
   "streamdeck.intro": "Mets tes boutons DashHub sur les touches d'un Stream Deck Elgato. DashHub lui parle en USB, donc l'application Elgato doit être fermée pendant que DashHub utilise les touches. Tes profils Elgato ne sont jamais modifiés.",
   "streamdeck.setup_first": "Crée d'abord la grille du Stream Deck. Ses touches s'afficheront ici.",
   "streamdeck.detected_grid": "Stream Deck détecté",
-  "streamdeck.prepare_offline": "Préparer une grille sans le Stream Deck",
   "streamdeck.setup_hint": "Touches Elgato, en USB",
   "streamdeck.setup_next": "DashHub crée la grille du Stream Deck à la fin de l'assistant, et l'éditeur s'ouvre sur ses touches.",
   "streamdeck.model": "Modèle",

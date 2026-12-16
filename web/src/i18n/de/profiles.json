@@ -58,7 +58,6 @@
   "profiles.from_catalogue": "Neues Profil aus dem Katalog",
   "profiles.profile_created": "Profil erstellt: {name}",
   "profiles.machine": "Beobachtetes Gerät",
-  "profiles.machine_auto": "Auto (das Gerät des Bildschirms)",
   "profiles.machine_any": "Beliebiger PC",
   "profiles.machine_hint": "Wessen Apps zu diesem Profil wechseln. Auto ist der PC des Bildschirms, bei einem Bildschirm des Servers der ihm zugeordnete PC.",
   "profiles.machine_any_hint": "Der letzte App-Wechsel auf einem beliebigen PC gewinnt. Eine Seite, die auf das Gerät des Profils zielt, steuert dann diesen PC.",
@@ -71,5 +70,6 @@
   "profiles.hours_hint_server": "Die Zeit des Servers ({zone}). Ein Bereich über Mitternacht funktioniert auch. Eine App, die ein Profil wählt, hat Vorrang.",
   "profiles.morning": "Morgen",
   "profiles.morning_template": "Morgens, 6 bis 9",
-  "profiles.morning_hint": "Erstellt ein Profil, das täglich von 6 bis 9 Uhr angezeigt wird. Wähle danach seine Seiten."
+  "profiles.screens_on_this_profile_show_one": "Bildschirme mit diesem Profil zeigen diese Seite an.",
+  "profiles.morning_page_hint": "Erstellt ein Profil mit einer Morgenseite, die jeden Tag von 6 bis 9 Uhr angezeigt wird."
 }

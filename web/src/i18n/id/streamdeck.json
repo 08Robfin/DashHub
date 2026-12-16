@@ -5,7 +5,6 @@
   "streamdeck.intro": "Taruh tombol DashHub Anda di Elgato Stream Deck. DashHub berkomunikasi dengannya lewat USB, jadi aplikasi Elgato harus ditutup selama DashHub memakai tombolnya. Profil Elgato Anda tidak pernah diubah.",
   "streamdeck.setup_first": "Buat grid Stream Deck terlebih dahulu. Tombolnya lalu muncul di sini.",
   "streamdeck.detected_grid": "Stream Deck terdeteksi",
-  "streamdeck.prepare_offline": "Siapkan grid tanpa Stream Deck",
   "streamdeck.setup_hint": "Tombol Elgato, lewat USB",
   "streamdeck.setup_next": "DashHub membuat grid Stream Deck saat kamu selesai, dan editor terbuka di tombolnya.",
   "streamdeck.model": "Model",

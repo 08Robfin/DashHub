@@ -58,7 +58,6 @@
   "profiles.from_catalogue": "New profile from the catalogue",
   "profiles.profile_created": "Profile created: {name}",
   "profiles.machine": "Machine watched",
-  "profiles.machine_auto": "Auto (the screen's machine)",
   "profiles.machine_any": "Any PC",
   "profiles.machine_hint": "Whose apps switch to this profile. Auto is the screen's PC, or for a screen of the server, the PC set beside it.",
   "profiles.machine_any_hint": "The latest app change on any PC wins. A page aimed at the profile's machine then acts on that PC.",
@@ -71,5 +70,6 @@
   "profiles.hours_hint_server": "The server's time ({zone}). A range past midnight works too. An app that picks a profile comes first.",
   "profiles.morning": "Morning",
   "profiles.morning_template": "Mornings, 6 to 9",
-  "profiles.morning_hint": "Creates a profile shown every day from 6 to 9. Then pick its pages."
+  "profiles.screens_on_this_profile_show_one": "Screens on this profile show this page.",
+  "profiles.morning_page_hint": "Creates a profile with a morning page, shown every day from 6 to 9."
 }

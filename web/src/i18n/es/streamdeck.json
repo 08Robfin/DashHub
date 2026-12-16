@@ -5,7 +5,6 @@
   "streamdeck.intro": "Pon tus botones de DashHub en las teclas de un Stream Deck de Elgato. DashHub se comunica con él por USB, así que la app de Elgato tiene que estar cerrada mientras DashHub usa las teclas. Tus perfiles de Elgato nunca se modifican.",
   "streamdeck.setup_first": "Primero crea la cuadrícula del Stream Deck. Sus teclas aparecerán aquí.",
   "streamdeck.detected_grid": "Stream Deck detectado",
-  "streamdeck.prepare_offline": "Preparar una cuadrícula sin el Stream Deck",
   "streamdeck.setup_hint": "Teclas Elgato, por USB",
   "streamdeck.setup_next": "DashHub crea la cuadrícula del Stream Deck al terminar y el editor se abre en sus teclas.",
   "streamdeck.model": "Modelo",

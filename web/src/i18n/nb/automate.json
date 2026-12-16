@@ -195,7 +195,6 @@
   "automate.api_kind_text": "Tekst",
   "automate.api_kind_empty": "Ingenting",
   "automate.api_used_by": "Vist på {pages}",
-  "automate.api_not_used": "Ingen widget viser det ennå. Skriv inn {name} i Variabel- eller Listefeltet til en widget.",
   "automate.api_failed_status": "API svarte med status {status}, slik at widgetene dine beholder sin siste verdi.",
   "automate.api_imported_check": "Denne forespørselen kom med en importert profil og forblir av til du slår den på. Sjekk adressen og legg til din egen nøkkel først.",
   "automate.api_run_auto": "På egen hånd",
@@ -494,7 +493,6 @@
   "automate.runs_on_server": "Disse automatiseringene kjører på serveren, dag og natt, selv når PC-ene dine er av.",
   "automate.automations_intro_server": "En automatisering kjører handlinger av seg selv: til et bestemt tidspunkt, med en tidtaker eller når noe endrer seg på serveren eller en tilkoblet PC.",
   "automate.source_pc": "Utløst av denne PC-en",
-  "automate.palette_to_set_up": "Må settes opp",
   "automate.to_set_up": "må settes opp",
   "automate.palette_set_up_hint": "Klikk for å sette det opp, og velg deretter handlingen.",
   "automate.server_time_zone": "Serverens tid, 24-timersklokke ({zone}).",
@@ -524,5 +522,8 @@
   "automate.show_in_widget": "Vis i en widget",
   "automate.added_to_page": "Lagt til på siden {page}.",
   "automate.api_every_hint": "0 kjører den bare når DashHub starter, når en side åpnes eller fra en knapp. Det korteste er 5 sekunder, med mindre du endrer det under Innstillinger, Ytelse, Grenser for API-forespørsler.",
-  "automate.api_js_help": "data inneholder svaret. Returner det widgetene dine skal vise. Skriptet kjører på denne PC-en uten tilgang til nettverk eller filer, som standard i høyst ett sekund (Innstillinger, Ytelse, Grenser for API-forespørsler)."
+  "automate.api_js_help": "data inneholder svaret. Returner det widgetene dine skal vise. Skriptet kjører på denne PC-en uten tilgang til nettverk eller filer, som standard i høyst ett sekund (Innstillinger, Ytelse, Grenser for API-forespørsler).",
+  "automate.ran_on_server": "Kjørt på serveren.",
+  "automate.ran_on_name": "Kjørt på {name}.",
+  "automate.api_not_shown": "Ingen widget viser den ennå. Trykk «Vis i en widget», eller velg {name} i Variabel-feltet til en widget."
 }

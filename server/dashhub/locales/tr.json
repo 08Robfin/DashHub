@@ -209,6 +209,7 @@
   "core.sequence": "Dizi",
   "core.sequence_calls_itself": "{name} dizisi sonunda kendini çalıştırıyor. Onu yeniden çağıran adımı kaldır.",
   "core.all_pages": "Tüm sayfalar",
+  "core.pages_of_pc": "{name} sayfaları",
   "core.this_file_isnt_a_dashhub_profile": "Bu dosya bir DashHub profili veya sayfa kümesi değil.",
   "core.this_profile_comes_from_a_newer": "Bu profil DashHub'ın daha yeni bir sürümünden geliyor. İçe aktarmak için DashHub'ı güncelle.",
   "core.this_file_has_no_page": "Bu dosyada içe aktarılacak sayfa yok.",
@@ -566,5 +567,7 @@
   "core.refused_allow": "Sonra Ayarlar > Cihazlar bölümünde şu adrese izin ver:",
   "core.refused_local_server": "Bu sayfa sunucunun kendisinden, muhtemelen bir proxy üzerinden açılmış. Ekranların adresini cihazın kendisinde, ağından aç.",
   "core.refused_shared": "Bu sunucu her cihazı {ip} adresinde görüyor, yani Docker ağının adresinde. Ona izin vermek hepsine izin vermek olur, bu yüzden bu ekranı bağlı bir PC ile eşleştir.",
-  "core.link_nothing_to_send": "Bu PC'nin sayfalarında henüz bir şey yok."
+  "core.link_nothing_to_send": "Bu PC'nin sayfalarında henüz bir şey yok.",
+  "core.push_bad_json": "Gönderilen içerik geçerli bir JSON değil.",
+  "core.push_turn_on": "Önce düzenleyicide Webhooks uzantısını aç."
 }

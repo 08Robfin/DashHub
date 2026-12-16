@@ -51,5 +51,6 @@
   "calendar.setup_help": "Google Agenda: abra Configurações, clique na sua agenda em “Configurações das minhas agendas”, depois em “Integrar agenda” e copie o “Endereço secreto no formato iCal”. Outlook: Configurações, Calendário, Calendários compartilhados, “Publicar um calendário”, escolha sua agenda e “Pode ver todos os detalhes”, e copie o link ICS. iCloud: no Calendário, clique no ícone de compartilhar ao lado da agenda, marque “Calendário público” e copie o link. Você não faz login e o DashHub não pode alterar nada. Qualquer pessoa com o link pode ler sua agenda, então guarde-o para você. Se vazar, crie um novo nas configurações da agenda.",
   "calendar.link": "Link",
   "calendar.entry_name": "Nome",
-  "calendar.rows_help": "Uma linha por agenda: um nome, se quiser, e seu link privado. Um arquivo .ics neste PC também funciona."
+  "calendar.rows_help": "Uma linha por agenda: um nome, se quiser, e seu link privado. Um arquivo .ics neste PC também funciona.",
+  "calendar.agenda_unreachable": "Calendário inacessível"
 }

@@ -51,5 +51,6 @@
   "calendar.setup_help": "Google Kalender: buka Pengaturan, klik kalendermu di bawah “Pengaturan untuk kalender saya”, lalu “Integrasikan kalender” dan salin “Alamat rahasia dalam format iCal”. Outlook: Pengaturan, Kalender, Kalender bersama, “Publikasikan kalender”, pilih kalendermu dan “Dapat melihat semua detail”, lalu salin tautan ICS. iCloud: di Kalender, klik ikon bagikan di samping kalender, centang “Kalender Publik” dan salin tautannya. Kamu tidak perlu masuk dan DashHub tidak bisa mengubah apa pun. Siapa pun yang punya tautan bisa membaca kalendermu, jadi jangan bagikan ke siapa pun. Jika bocor, buat yang baru di pengaturan kalender.",
   "calendar.link": "Tautan",
   "calendar.entry_name": "Nama",
-  "calendar.rows_help": "Satu baris per kalender: nama jika mau, dan tautan privatnya. File .ics di PC ini juga bisa."
+  "calendar.rows_help": "Satu baris per kalender: nama jika mau, dan tautan privatnya. File .ics di PC ini juga bisa.",
+  "calendar.agenda_unreachable": "Kalender tidak terjangkau"
 }

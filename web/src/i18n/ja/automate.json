@@ -195,7 +195,6 @@
   "automate.api_kind_text": "テキスト",
   "automate.api_kind_empty": "なし",
   "automate.api_used_by": "表示先: {pages}",
-  "automate.api_not_used": "まだどのウィジェットにも表示されていません。ウィジェットの [変数] または [リスト] 欄に {name} と入力してください。",
   "automate.api_failed_status": "API がステータス {status} を返したため、ウィジェットは前回の値を表示し続けます。",
   "automate.api_imported_check": "このリクエストはインポートしたプロファイルに含まれていたもので、オンにするまでオフのままです。先にアドレスを確認し、自分のキーを追加してください。",
   "automate.api_run_auto": "自動",
@@ -494,7 +493,6 @@
   "automate.runs_on_server": "これらのオートメーションは、PC の電源が切れていても、サーバー上で昼も夜も動きます。",
   "automate.automations_intro_server": "オートメーションは、決まった時刻、タイマー、またはサーバーやリンクされた PC で何かが変わったときに、自動でアクションを実行します。",
   "automate.source_pc": "この PC がトリガー",
-  "automate.palette_to_set_up": "設定が必要",
   "automate.to_set_up": "設定が必要",
   "automate.palette_set_up_hint": "クリックして設定し、アクションを選びます。",
   "automate.server_time_zone": "サーバーの時刻、24 時間表示 ({zone})。",
@@ -524,5 +522,8 @@
   "automate.show_in_widget": "ウィジェットに表示",
   "automate.added_to_page": "{page} ページに追加しました。",
   "automate.api_every_hint": "0 にすると、DashHub の起動時、ページを開いたとき、またはボタンからのみ実行されます。最短は 5 秒です。設定、パフォーマンス、API リクエストの制限で変更できます。",
-  "automate.api_js_help": "data には応答が入っています。ウィジェットに表示したい内容を返してください。スクリプトはこの PC 上でネットワークやファイルにアクセスせずに実行され、既定では最大 1 秒です (設定、パフォーマンス、API リクエストの制限)。"
+  "automate.api_js_help": "data には応答が入っています。ウィジェットに表示したい内容を返してください。スクリプトはこの PC 上でネットワークやファイルにアクセスせずに実行され、既定では最大 1 秒です (設定、パフォーマンス、API リクエストの制限)。",
+  "automate.ran_on_server": "サーバーで実行しました。",
+  "automate.ran_on_name": "{name} で実行しました。",
+  "automate.api_not_shown": "まだどのウィジェットにも表示されていません。「ウィジェットに表示」を押すか、ウィジェットの変数欄で {name} を選んでください。"
 }

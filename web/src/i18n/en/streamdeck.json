@@ -5,7 +5,6 @@
   "streamdeck.intro": "Put your DashHub buttons on the keys of an Elgato Stream Deck. DashHub talks to it over USB, so the Elgato app has to be closed while DashHub uses the keys. Your Elgato profiles are never changed.",
   "streamdeck.setup_first": "Create the Stream Deck grid first. Its keys then show up here.",
   "streamdeck.detected_grid": "Detected Stream Deck",
-  "streamdeck.prepare_offline": "Prepare a grid without the Stream Deck",
   "streamdeck.setup_hint": "Elgato keys, over USB",
   "streamdeck.setup_next": "DashHub creates the Stream Deck grid when you finish, and the editor opens on its keys.",
   "streamdeck.model": "Model",

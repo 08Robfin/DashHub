@@ -5,7 +5,6 @@
   "streamdeck.intro": "DashHub のボタンを Elgato Stream Deck のキーに割り当てます。DashHub は USB で直接やり取りするため、DashHub がキーを使っている間は Elgato アプリを閉じておく必要があります。Elgato のプロファイルが変更されることはありません。",
   "streamdeck.setup_first": "先に Stream Deck のグリッドを作成してください。キーがここに表示されます。",
   "streamdeck.detected_grid": "検出された Stream Deck",
-  "streamdeck.prepare_offline": "Stream Deck なしでグリッドを準備",
   "streamdeck.setup_hint": "Elgato のキー、USB 接続",
   "streamdeck.setup_next": "完了すると DashHub が Stream Deck のグリッドを作成し、エディターがそのキーで開きます。",
   "streamdeck.model": "モデル",

@@ -209,6 +209,7 @@
   "core.sequence": "Sequenz",
   "core.sequence_calls_itself": "Die Sequenz {name} ruft sich am Ende selbst auf. Entferne den Schritt, der sie erneut aufruft.",
   "core.all_pages": "Alle Seiten",
+  "core.pages_of_pc": "Seiten von {name}",
   "core.this_file_isnt_a_dashhub_profile": "Diese Datei ist kein DashHub-Profil und keine Seitensammlung.",
   "core.this_profile_comes_from_a_newer": "Dieses Profil stammt aus einer neueren DashHub-Version. Aktualisiere DashHub, um es zu importieren.",
   "core.this_file_has_no_page": "Diese Datei enthält keine Seite zum Importieren.",
@@ -566,5 +567,7 @@
   "core.refused_allow": "Erlaube dann unter Einstellungen > Geräte diese Adresse:",
   "core.refused_local_server": "Diese Seite wurde vom Server selbst aus geöffnet, wahrscheinlich über einen Proxy. Öffne die Adresse der Bildschirme direkt auf dem Gerät, aus deinem Netzwerk.",
   "core.refused_shared": "Dieser Server sieht jedes Gerät unter {ip}, der Adresse seines Docker-Netzwerks. Sie zu erlauben würde alle erlauben. Verknüpfe diesen Bildschirm stattdessen mit einem verknüpften PC.",
-  "core.link_nothing_to_send": "Dieser PC hat noch nichts auf seinen Seiten."
+  "core.link_nothing_to_send": "Dieser PC hat noch nichts auf seinen Seiten.",
+  "core.push_bad_json": "Der Inhalt ist kein gültiges JSON.",
+  "core.push_turn_on": "Aktiviere zuerst die Erweiterung Webhooks im Editor."
 }

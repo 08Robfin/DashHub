@@ -5,7 +5,6 @@
   "streamdeck.intro": "Разместите кнопки DashHub на клавишах Elgato Stream Deck. DashHub общается с ним по USB, поэтому, пока DashHub использует клавиши, приложение Elgato должно быть закрыто. Ваши профили Elgato никогда не изменяются.",
   "streamdeck.setup_first": "Сначала создайте сетку Stream Deck. Её клавиши затем появятся здесь.",
   "streamdeck.detected_grid": "Обнаруженный Stream Deck",
-  "streamdeck.prepare_offline": "Подготовить сетку без Stream Deck",
   "streamdeck.setup_hint": "Клавиши Elgato по USB",
   "streamdeck.setup_next": "DashHub создаёт сетку Stream Deck, когда вы закончите, и редактор откроется на её клавишах.",
   "streamdeck.model": "Модель",

@@ -195,7 +195,6 @@
   "automate.api_kind_text": "Testo",
   "automate.api_kind_empty": "Niente",
   "automate.api_used_by": "Mostrata in {pages}",
-  "automate.api_not_used": "Nessun widget la mostra ancora. Scrivi {name} nel campo Variabile o Lista di un widget.",
   "automate.api_failed_status": "L'API ha risposto con lo stato {status}, quindi i widget mantengono l'ultimo valore.",
   "automate.api_imported_check": "Questa richiesta è arrivata con un profilo importato e resta disattivata finché non la attivi. Prima controlla l'indirizzo e aggiungi la tua chiave.",
   "automate.api_run_auto": "Da sola",
@@ -494,7 +493,6 @@
   "automate.runs_on_server": "Queste automazioni girano sul server, giorno e notte, anche quando i tuoi PC sono spenti.",
   "automate.automations_intro_server": "Un'automazione esegue azioni da sola: a un orario preciso, con un timer o quando cambia qualcosa sul server o su un PC collegato.",
   "automate.source_pc": "Attivata da questo PC",
-  "automate.palette_to_set_up": "Da configurare",
   "automate.to_set_up": "da configurare",
   "automate.palette_set_up_hint": "Clicca per configurarlo, poi scegli l'azione.",
   "automate.server_time_zone": "L'ora del server, formato 24 ore ({zone}).",
@@ -524,5 +522,8 @@
   "automate.show_in_widget": "Mostra in un widget",
   "automate.added_to_page": "Aggiunto alla pagina {page}.",
   "automate.api_every_hint": "Con 0 viene eseguita solo all'avvio di DashHub, all'apertura di una pagina o da un pulsante. Il minimo è 5 secondi, a meno che tu non lo cambi in Impostazioni, Prestazioni, Limiti delle richieste API.",
-  "automate.api_js_help": "data contiene la risposta. Restituisci ciò che i tuoi widget devono mostrare. Lo script viene eseguito su questo PC senza accesso a rete e file, per al massimo un secondo per impostazione predefinita (Impostazioni, Prestazioni, Limiti delle richieste API)."
+  "automate.api_js_help": "data contiene la risposta. Restituisci ciò che i tuoi widget devono mostrare. Lo script viene eseguito su questo PC senza accesso a rete e file, per al massimo un secondo per impostazione predefinita (Impostazioni, Prestazioni, Limiti delle richieste API).",
+  "automate.ran_on_server": "Eseguita sul server.",
+  "automate.ran_on_name": "Eseguita su {name}.",
+  "automate.api_not_shown": "Nessun widget la mostra ancora. Premi \"Mostra in un widget\" oppure scegli {name} nel campo Variabile di un widget."
 }

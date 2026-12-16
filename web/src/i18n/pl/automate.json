@@ -195,7 +195,6 @@
   "automate.api_kind_text": "Tekst",
   "automate.api_kind_empty": "Nic",
   "automate.api_used_by": "Widoczne na: {pages}",
-  "automate.api_not_used": "Żaden widżet go jeszcze nie pokazuje. Wpisz {name} w polu Zmienna lub Lista widżetu.",
   "automate.api_failed_status": "API odpowiedziało kodem {status}, więc widżety zachowują ostatnią wartość.",
   "automate.api_imported_check": "To żądanie pochodzi z zaimportowanego profilu i pozostaje wyłączone, dopóki go nie włączysz. Najpierw sprawdź adres i dodaj własny klucz.",
   "automate.api_run_auto": "Samodzielnie",
@@ -494,7 +493,6 @@
   "automate.runs_on_server": "Te automatyzacje działają na serwerze, dzień i noc, nawet gdy twoje komputery są wyłączone.",
   "automate.automations_intro_server": "Automatyzacja uruchamia akcje sama: o określonej godzinie, według timera lub gdy coś zmieni się na serwerze albo połączonym komputerze.",
   "automate.source_pc": "Uruchomione przez ten komputer",
-  "automate.palette_to_set_up": "Do skonfigurowania",
   "automate.to_set_up": "do skonfigurowania",
   "automate.palette_set_up_hint": "Kliknij, aby to skonfigurować, a potem wybierz akcję.",
   "automate.server_time_zone": "Czas serwera, zegar 24-godzinny ({zone}).",
@@ -524,5 +522,8 @@
   "automate.show_in_widget": "Pokaż w widżecie",
   "automate.added_to_page": "Dodano do strony {page}.",
   "automate.api_every_hint": "Wartość 0 uruchamia je tylko przy starcie DashHub, po otwarciu strony lub z przycisku. Minimum to 5 sekund, chyba że zmienisz je w Ustawienia, Wydajność, Limity zapytań API.",
-  "automate.api_js_help": "data zawiera odpowiedź. Zwróć to, co mają pokazywać Twoje widżety. Skrypt działa na tym komputerze bez dostępu do sieci i plików, domyślnie najwyżej przez sekundę (Ustawienia, Wydajność, Limity zapytań API)."
+  "automate.api_js_help": "data zawiera odpowiedź. Zwróć to, co mają pokazywać Twoje widżety. Skrypt działa na tym komputerze bez dostępu do sieci i plików, domyślnie najwyżej przez sekundę (Ustawienia, Wydajność, Limity zapytań API).",
+  "automate.ran_on_server": "Uruchomiona na serwerze.",
+  "automate.ran_on_name": "Uruchomiona na {name}.",
+  "automate.api_not_shown": "Żaden widżet jej jeszcze nie pokazuje. Naciśnij \"Pokaż w widżecie\" albo wybierz {name} w polu Zmienna widżetu."
 }

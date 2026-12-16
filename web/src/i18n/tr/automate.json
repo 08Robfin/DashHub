@@ -195,7 +195,6 @@
   "automate.api_kind_text": "Metin",
   "automate.api_kind_empty": "Hiçbir şey",
   "automate.api_used_by": "Gösterildiği yer: {pages}",
-  "automate.api_not_used": "Henüz hiçbir widget göstermiyor. Bir widget'ın Değişken veya Liste alanına {name} yaz.",
   "automate.api_failed_status": "API {status} durum koduyla yanıt verdi, bu yüzden widget'ların son değerlerini koruyor.",
   "automate.api_imported_check": "Bu istek içe aktarılan bir profille geldi ve sen açana kadar kapalı kalır. Önce adresi kontrol et ve kendi anahtarını ekle.",
   "automate.api_run_auto": "Kendi kendine",
@@ -494,7 +493,6 @@
   "automate.runs_on_server": "Bu otomasyonlar, PC'lerin kapalıyken bile gece gündüz sunucuda çalışır.",
   "automate.automations_intro_server": "Otomasyon eylemleri kendiliğinden çalıştırır: belirli bir saatte, bir zamanlayıcıyla veya sunucuda ya da bağlı bir PC'de bir şey değiştiğinde.",
   "automate.source_pc": "Bu PC tarafından tetiklendi",
-  "automate.palette_to_set_up": "Kurulacak",
   "automate.to_set_up": "kurulacak",
   "automate.palette_set_up_hint": "Kurmak için tıkla, sonra eylemi seç.",
   "automate.server_time_zone": "Sunucunun saati, 24 saatlik düzen ({zone}).",
@@ -524,5 +522,8 @@
   "automate.show_in_widget": "Widget'ta göster",
   "automate.added_to_page": "{page} sayfasına eklendi.",
   "automate.api_every_hint": "0 değeri yalnızca DashHub başlarken, bir sayfa açılırken veya bir düğmeden çalıştırır. Ayarlar, Performans, API isteği sınırları bölümünden değiştirmezsen en kısa süre 5 saniyedir.",
-  "automate.api_js_help": "data yanıtı tutar. Widget'larının göstermesi gerekeni döndür. Betik bu PC'de ağ ve dosya erişimi olmadan, varsayılan olarak en fazla bir saniye çalışır (Ayarlar, Performans, API isteği sınırları)."
+  "automate.api_js_help": "data yanıtı tutar. Widget'larının göstermesi gerekeni döndür. Betik bu PC'de ağ ve dosya erişimi olmadan, varsayılan olarak en fazla bir saniye çalışır (Ayarlar, Performans, API isteği sınırları).",
+  "automate.ran_on_server": "Sunucuda çalıştırıldı.",
+  "automate.ran_on_name": "{name} üzerinde çalıştırıldı.",
+  "automate.api_not_shown": "Henüz hiçbir widget göstermiyor. \"Bir widget'ta göster\"e bas veya bir widget'ın Değişken alanında {name} seç."
 }

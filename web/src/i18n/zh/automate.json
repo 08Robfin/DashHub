@@ -195,7 +195,6 @@
   "automate.api_kind_text": "文本",
   "automate.api_kind_empty": "空",
   "automate.api_used_by": "显示在 {pages}",
-  "automate.api_not_used": "还没有小组件显示它。在小组件的“变量”或“列表”字段中输入 {name}。",
   "automate.api_failed_status": "API 返回了状态码 {status}，小组件会保留上一次的值。",
   "automate.api_imported_check": "此请求随导入的配置文件而来，在你开启之前保持关闭。请先检查地址并填入你自己的密钥。",
   "automate.api_run_auto": "自动运行",
@@ -494,7 +493,6 @@
   "automate.runs_on_server": "这些自动化在服务器上全天运行，即使你的电脑已关机。",
   "automate.automations_intro_server": "自动化会自行运行操作：在设定的时间、按计时器，或当服务器或已关联电脑上有变化时。",
   "automate.source_pc": "由这台电脑触发",
-  "automate.palette_to_set_up": "待设置",
   "automate.to_set_up": "待设置",
   "automate.palette_set_up_hint": "点击设置，然后选择操作。",
   "automate.server_time_zone": "服务器的时间，24 小时制（{zone}）。",
@@ -524,5 +522,8 @@
   "automate.show_in_widget": "在小组件中显示",
   "automate.added_to_page": "已添加到 {page} 页面。",
   "automate.api_every_hint": "设为 0 时只在 DashHub 启动、打开页面或通过按钮时运行。最短为 5 秒，除非你在设置、性能、API 请求限制中更改。",
-  "automate.api_js_help": "data 保存响应内容。请返回你的小组件应显示的内容。脚本在这台电脑上运行，无法访问网络和文件，默认最多运行一秒（设置、性能、API 请求限制）。"
+  "automate.api_js_help": "data 保存响应内容。请返回你的小组件应显示的内容。脚本在这台电脑上运行，无法访问网络和文件，默认最多运行一秒（设置、性能、API 请求限制）。",
+  "automate.ran_on_server": "已在服务器上运行。",
+  "automate.ran_on_name": "已在 {name} 上运行。",
+  "automate.api_not_shown": "还没有小组件显示它。点击“在小组件中显示”，或在小组件的变量字段中选择 {name}。"
 }

@@ -5,7 +5,6 @@
   "streamdeck.intro": "Metti i tuoi pulsanti DashHub sui tasti di uno Stream Deck Elgato. DashHub comunica con lo Stream Deck via USB, quindi l'app Elgato deve restare chiusa mentre DashHub usa i tasti. I tuoi profili Elgato non vengono mai modificati.",
   "streamdeck.setup_first": "Crea prima la griglia dello Stream Deck. I suoi tasti appariranno poi qui.",
   "streamdeck.detected_grid": "Stream Deck rilevato",
-  "streamdeck.prepare_offline": "Prepara una griglia senza lo Stream Deck",
   "streamdeck.setup_hint": "Tasti Elgato, via USB",
   "streamdeck.setup_next": "DashHub crea la griglia dello Stream Deck quando finisci e l'editor si apre sui suoi tasti.",
   "streamdeck.model": "Modello",

@@ -195,7 +195,6 @@
   "automate.api_kind_text": "텍스트",
   "automate.api_kind_empty": "없음",
   "automate.api_used_by": "{pages}에 표시됨",
-  "automate.api_not_used": "아직 이 값을 표시하는 위젯이 없어요. 위젯의 변수 또는 목록 필드에 {name}을(를) 입력하세요.",
   "automate.api_failed_status": "API가 상태 {status}(으)로 응답해서 위젯은 마지막 값을 유지해요.",
   "automate.api_imported_check": "이 요청은 가져온 프로필에 포함돼 있어서 직접 켜기 전까지 꺼져 있어요. 먼저 주소를 확인하고 본인 키를 추가하세요.",
   "automate.api_run_auto": "자동으로",
@@ -494,7 +493,6 @@
   "automate.runs_on_server": "이 자동화는 PC가 꺼져 있어도 서버에서 밤낮으로 실행돼요.",
   "automate.automations_intro_server": "자동화는 정해진 시간, 타이머, 또는 서버나 연결된 PC에서 무언가 바뀔 때 스스로 작업을 실행해요.",
   "automate.source_pc": "이 PC에서 실행됨",
-  "automate.palette_to_set_up": "설정 필요",
   "automate.to_set_up": "설정 필요",
   "automate.palette_set_up_hint": "클릭해서 설정한 다음 동작을 선택하세요.",
   "automate.server_time_zone": "서버의 시간, 24시간제 ({zone}).",
@@ -524,5 +522,8 @@
   "automate.show_in_widget": "위젯에 표시",
   "automate.added_to_page": "{page} 페이지에 추가했어요.",
   "automate.api_every_hint": "0이면 DashHub가 시작될 때, 페이지를 열 때 또는 버튼으로만 실행돼요. 설정, 성능, API 요청 제한에서 바꾸지 않으면 최소 5초예요.",
-  "automate.api_js_help": "data에 응답이 들어 있어요. 위젯에 표시할 내용을 반환하세요. 스크립트는 이 PC에서 네트워크와 파일 접근 없이 실행되며, 기본값은 최대 1초예요 (설정, 성능, API 요청 제한)."
+  "automate.api_js_help": "data에 응답이 들어 있어요. 위젯에 표시할 내용을 반환하세요. 스크립트는 이 PC에서 네트워크와 파일 접근 없이 실행되며, 기본값은 최대 1초예요 (설정, 성능, API 요청 제한).",
+  "automate.ran_on_server": "서버에서 실행했어요.",
+  "automate.ran_on_name": "{name}에서 실행했어요.",
+  "automate.api_not_shown": "아직 어떤 위젯도 표시하지 않아요. \"위젯에 표시\"를 누르거나 위젯의 변수 필드에서 {name}을 선택하세요."
 }

@@ -58,7 +58,6 @@
   "profiles.from_catalogue": "카탈로그에서 새 프로필",
   "profiles.profile_created": "프로필을 만들었어요: {name}",
   "profiles.machine": "지켜볼 기기",
-  "profiles.machine_auto": "자동 (화면의 기기)",
   "profiles.machine_any": "아무 PC",
   "profiles.machine_hint": "어느 기기의 앱이 이 프로필로 전환할지 정합니다. 자동은 화면의 PC이고, 서버 화면이라면 그 옆에 둔 PC입니다.",
   "profiles.machine_any_hint": "어느 PC든 마지막 앱 변경이 우선합니다. 프로필의 기기를 대상으로 하는 페이지는 그 PC를 조작합니다.",
@@ -71,5 +70,6 @@
   "profiles.hours_hint_server": "서버의 시간 ({zone})이에요. 자정을 넘는 범위도 사용할 수 있어요. 프로필을 선택하는 앱이 우선해요.",
   "profiles.morning": "아침",
   "profiles.morning_template": "아침, 6시부터 9시",
-  "profiles.morning_hint": "매일 6시부터 9시까지 표시되는 프로필을 만들어요. 그런 다음 페이지를 선택하세요."
+  "profiles.screens_on_this_profile_show_one": "이 프로필의 화면은 이 페이지를 표시해요.",
+  "profiles.morning_page_hint": "매일 6시부터 9시까지 표시되는 아침 페이지가 있는 프로필을 만들어요."
 }

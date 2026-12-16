@@ -209,6 +209,7 @@
   "core.sequence": "Sekvens",
   "core.sequence_calls_itself": "Sekvensen {name} ender opp med å kjøre seg selv. Fjern trinnet som kaller det tilbake.",
   "core.all_pages": "Alle sider",
+  "core.pages_of_pc": "Sider fra {name}",
   "core.this_file_isnt_a_dashhub_profile": "Denne filen er ikke en DashHub-profil eller et sett med sider.",
   "core.this_profile_comes_from_a_newer": "Denne profilen kommer fra en nyere DashHub. Oppdater DashHub for å importere den.",
   "core.this_file_has_no_page": "Denne filen har ingen side å importere.",
@@ -566,5 +567,7 @@
   "core.refused_allow": "Tillat deretter denne adressen under Innstillinger > Enheter:",
   "core.refused_local_server": "Denne siden ble åpnet fra selve serveren, sannsynligvis via en proxy. Åpne skjermenes adresse på selve enheten, fra nettverket ditt.",
   "core.refused_shared": "Denne serveren ser alle enheter på {ip}, adressen til Docker-nettverket sitt. Å tillate den ville tillatt dem alle, så par denne skjermen med en tilkoblet PC i stedet.",
-  "core.link_nothing_to_send": "Denne PC-en har ingenting på sidene sine ennå."
+  "core.link_nothing_to_send": "Denne PC-en har ingenting på sidene sine ennå.",
+  "core.push_bad_json": "Innholdet som ble sendt er ikke gyldig JSON.",
+  "core.push_turn_on": "Slå først på utvidelsen Webhooks i redigeringsvisningen."
 }

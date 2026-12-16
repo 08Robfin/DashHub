@@ -5,7 +5,6 @@
   "streamdeck.intro": "Bring deine DashHub-Tasten auf ein Elgato Stream Deck. DashHub steuert es per USB, deshalb muss die Elgato-App geschlossen sein, solange DashHub die Tasten nutzt. Deine Elgato-Profile bleiben unverändert.",
   "streamdeck.setup_first": "Erstelle zuerst das Stream-Deck-Raster. Seine Tasten erscheinen dann hier.",
   "streamdeck.detected_grid": "Erkanntes Stream Deck",
-  "streamdeck.prepare_offline": "Raster ohne das Stream Deck vorbereiten",
   "streamdeck.setup_hint": "Elgato-Tasten, per USB",
   "streamdeck.setup_next": "DashHub erstellt das Stream-Deck-Raster, wenn du fertig bist, und der Editor öffnet sich bei seinen Tasten.",
   "streamdeck.model": "Modell",

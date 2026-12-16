@@ -209,6 +209,7 @@
   "core.sequence": "シーケンス",
   "core.sequence_calls_itself": "シーケンス {name} が自分自身を実行しています。このシーケンスを呼び出しているステップを削除してください。",
   "core.all_pages": "すべてのページ",
+  "core.pages_of_pc": "{name} のページ",
   "core.this_file_isnt_a_dashhub_profile": "このファイルは DashHub のプロファイルまたはページセットではありません。",
   "core.this_profile_comes_from_a_newer": "このプロファイルは新しいバージョンの DashHub で作成されています。DashHub を更新してからインポートしてください。",
   "core.this_file_has_no_page": "このファイルにはインポートするページがありません。",
@@ -566,5 +567,7 @@
   "core.refused_allow": "次に、設定 > デバイスでこのアドレスを許可してください:",
   "core.refused_local_server": "このページはサーバー自体から、おそらくプロキシ経由で開かれています。画面のアドレスは、ネットワーク内のデバイス自体で開いてください。",
   "core.refused_shared": "このサーバーはすべてのデバイスを Docker ネットワークのアドレスである {ip} として認識します。これを許可するとすべて許可することになるため、この画面はリンクされた PC とペアリングしてください。",
-  "core.link_nothing_to_send": "この PC のページにはまだ何もありません。"
+  "core.link_nothing_to_send": "この PC のページにはまだ何もありません。",
+  "core.push_bad_json": "送信された内容は有効な JSON ではありません。",
+  "core.push_turn_on": "まずエディターで Webhooks 拡張機能をオンにしてください。"
 }

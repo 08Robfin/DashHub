@@ -58,7 +58,6 @@
   "profiles.from_catalogue": "Nieuw profiel uit de catalogus",
   "profiles.profile_created": "Profiel gemaakt: {name}",
   "profiles.machine": "Gevolgde machine",
-  "profiles.machine_auto": "Auto (de machine van het scherm)",
   "profiles.machine_any": "Elke pc",
   "profiles.machine_hint": "Welke machine met haar apps naar dit profiel wisselt. Auto is de pc van het scherm, of voor een scherm van de server, de pc ernaast.",
   "profiles.machine_any_hint": "De laatste appwissel op welke pc dan ook wint. Een pagina gericht op de machine van het profiel bedient dan die pc.",
@@ -71,5 +70,6 @@
   "profiles.hours_hint_server": "De tijd van de server ({zone}). Een bereik na middernacht werkt ook. Een app die een profiel kiest gaat voor.",
   "profiles.morning": "Ochtend",
   "profiles.morning_template": "Ochtenden, 6 tot 9",
-  "profiles.morning_hint": "Maakt een profiel dat elke dag van 6 tot 9 wordt getoond. Kies daarna de pagina's."
+  "profiles.screens_on_this_profile_show_one": "Schermen met dit profiel tonen deze pagina.",
+  "profiles.morning_page_hint": "Maakt een profiel met een ochtendpagina, elke dag getoond van 6 tot 9 uur."
 }

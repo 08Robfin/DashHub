@@ -5,7 +5,6 @@
   "streamdeck.intro": "Розмістіть кнопки DashHub на клавішах Elgato Stream Deck. DashHub зв'язується з ним через USB, тому, поки DashHub використовує клавіші, програма Elgato має бути закрита. Ваші профілі Elgato ніколи не змінюються.",
   "streamdeck.setup_first": "Спершу створіть сітку Stream Deck. Її клавіші потім з'являться тут.",
   "streamdeck.detected_grid": "Виявлений Stream Deck",
-  "streamdeck.prepare_offline": "Підготувати сітку без Stream Deck",
   "streamdeck.setup_hint": "Клавіші Elgato через USB",
   "streamdeck.setup_next": "DashHub створює сітку Stream Deck, коли ви закінчите, і редактор відкриється на її клавішах.",
   "streamdeck.model": "Модель",

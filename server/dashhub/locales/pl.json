@@ -209,6 +209,7 @@
   "core.sequence": "Sekwencja",
   "core.sequence_calls_itself": "Sekwencja {name} uruchamia samą siebie. Usuń krok, który ją wywołuje.",
   "core.all_pages": "Wszystkie strony",
+  "core.pages_of_pc": "Strony z {name}",
   "core.this_file_isnt_a_dashhub_profile": "Ten plik nie jest profilem ani zestawem stron DashHub.",
   "core.this_profile_comes_from_a_newer": "Ten profil pochodzi z nowszej wersji DashHub. Zaktualizuj DashHub, aby go zaimportować.",
   "core.this_file_has_no_page": "Ten plik nie zawiera stron do zaimportowania.",
@@ -566,5 +567,7 @@
   "core.refused_allow": "Następnie w Ustawienia > Urządzenia zezwól na ten adres:",
   "core.refused_local_server": "Ta strona została otwarta z samego serwera, prawdopodobnie przez proxy. Otwórz adres ekranów na samym urządzeniu, z własnej sieci.",
   "core.refused_shared": "Ten serwer widzi każde urządzenie pod adresem {ip}, czyli adresem swojej sieci Docker. Zezwolenie na niego zezwoliłoby na wszystkie, więc sparuj ten ekran z połączonym komputerem.",
-  "core.link_nothing_to_send": "Ten komputer nie ma jeszcze nic na swoich stronach."
+  "core.link_nothing_to_send": "Ten komputer nie ma jeszcze nic na swoich stronach.",
+  "core.push_bad_json": "Wysłana treść nie jest poprawnym JSON-em.",
+  "core.push_turn_on": "Najpierw włącz rozszerzenie Webhooks w edytorze."
 }
