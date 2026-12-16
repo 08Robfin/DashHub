@@ -288,5 +288,8 @@
   "hub.html_actions": "Azioni eseguite da dashhub.press()",
   "hub.html_actions_help": "Cosa la pagina può chiedere al PC di fare. dashhub.press() le avvia tutte, dashhub.press(1) solo la prima. Nient'altro è consentito.",
   "hub.html_transparent": "Sfondo trasparente",
-  "hub.write_some_html": "Scrivi il tuo HTML nelle impostazioni del widget."
+  "hub.write_some_html": "Scrivi il tuo HTML nelle impostazioni del widget.",
+  "hub.machine_offline": "{name} è offline",
+  "hub.machine_unshared": "{name} non condivide i suoi dati",
+  "hub.machine_server_readings": "{name} è offline. Questi dati arrivano dal server."
 }

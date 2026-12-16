@@ -965,6 +965,10 @@ def view(host, w):
     accent = (host.deck.get("theme") or {}).get("accent")
     if accent == "system":
         accent = (host.state.get("appearance") or {}).get("accent")
+    blocked = getattr(host, "blocked", None)
+    away = blocked(w) if blocked else None
+    if away:
+        return {"kind": "keys", "bg": w.get("bg"), **_empty({"icon": "wifi-off", "label": away}, "wifi-off"), "accent": accent or ACCENT}
     out = {"kind": "keys", "bg": w.get("bg"), **VIEWS.get(w.get("type"), _extension)(host, w, *_size(w)), "accent": accent or ACCENT}
     if w.get("look") == "styled":
         return _dressed({**out, "look": "styled", "strip": bool(w.get("strip"))}, w)

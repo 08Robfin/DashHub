@@ -436,5 +436,13 @@
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "Linje {line}: {message}",
   "editor.code_more": "+{n} til",
-  "editor.recommended": "Anbefalt"
+  "editor.recommended": "Anbefalt",
+  "editor.machine": "Maskin",
+  "editor.machine_auto": "Auto",
+  "editor.machine_here": "{name} (her)",
+  "editor.machine_page_hint": "Handlingene og verdiene på denne siden gjelder denne maskinen. Auto er skjermens PC, eller for en skjerm på serveren, PC-en som er knyttet til den. Svarer ikke maskinen, virker ikke flisene. Bare systemverdiene kommer da fra serveren.",
+  "editor.machine_like_page": "Som siden ({name})",
+  "editor.machine_tile_hint": "For å rette bare denne flisen mot en annen maskin enn siden.",
+  "editor.machine_profile": "Profilens maskin",
+  "editor.machine_profile_hint": "PC-en der en app valgte profilen på skjermen, ellers Auto"
 }

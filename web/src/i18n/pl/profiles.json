@@ -56,5 +56,10 @@
   "profiles.turn_them_on": "Włącz je",
   "profiles.one_page": "1 strona",
   "profiles.from_catalogue": "Nowy profil z katalogu",
-  "profiles.profile_created": "Utworzono profil: {name}"
+  "profiles.profile_created": "Utworzono profil: {name}",
+  "profiles.machine": "Obserwowana maszyna",
+  "profiles.machine_auto": "Auto (maszyna ekranu)",
+  "profiles.machine_any": "Dowolny PC",
+  "profiles.machine_hint": "Aplikacje której maszyny przełączają na ten profil. Auto to PC ekranu, a dla ekranu serwera przypisany do niego PC.",
+  "profiles.machine_any_hint": "Wygrywa ostatnia zmiana aplikacji na dowolnym PC. Strona skierowana na maszynę profilu steruje wtedy tym PC."
 }

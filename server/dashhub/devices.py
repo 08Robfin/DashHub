@@ -15,6 +15,11 @@ from .paths import read_json, write_json
 
 # The device whose press is being run, so that an action meant for a linked PC can check that this device may control it.
 acting = contextvars.ContextVar("dashhub_acting_device", default=None)
+# The machine a press is meant for, from its widget or its page: "server", "pc:<id>", or None to run as usual.
+aim = contextvars.ContextVar("dashhub_aimed_machine", default=None)
+MACHINE = re.compile(r"server|pc:[0-9a-f]{8}")
+# A page or a widget may also aim at "profile": the machine whose app chose the screen's profile.
+TARGET = re.compile(r"server|profile|pc:[0-9a-f]{8}")
 
 KINDS = ("cast", "android", "browser", "streamdeck")
 DEVICE = re.compile(r"[cabs]:[\w.:%-]{1,80}")
@@ -78,7 +83,8 @@ def clean_list(devices):
         kind = d.get("kind") if d.get("kind") in KINDS else "browser"
         out.append({"id": d["id"], "kind": kind, "name": str(d.get("name") or d["id"])[:80],
                     "can": d.get("can") if d.get("can") in ("view", "control") else "view",
-                    "online": d["online"] if isinstance(d.get("online"), bool) else None})
+                    "online": d["online"] if isinstance(d.get("online"), bool) else None,
+                    **({"pages": d["pages"]} if d.get("pages") in ("server", "pc") else {})})
         if len(out) >= MAX:
             break
     return out
@@ -125,6 +131,33 @@ class Rules:
 
     def denied(self):
         return {device: sorted(pcs) for device, pcs in self.rules.items()}
+
+
+class Partners:
+    """The linked PC each screen of the server stands beside: what "Auto" means on the pages it shows."""
+
+    def __init__(self, path):
+        self.path = path
+        stored = read_json(path, {})
+        self.map = {k: v for k, v in (stored if isinstance(stored, dict) else {}).items()
+                    if DEVICE.fullmatch(k) and isinstance(v, str) and re.fullmatch(r"[0-9a-f]{8}", v)}
+
+    def get(self, device):
+        return self.map.get(device) if device else None
+
+    def set(self, device, cid):
+        if not DEVICE.fullmatch(str(device or "")) or (cid and not re.fullmatch(r"[0-9a-f]{8}", str(cid))):
+            raise ValueError("device")
+        if cid:
+            self.map[device] = cid
+        else:
+            self.map.pop(device, None)
+        write_json(self.path, self.map)
+
+    def forget_pc(self, cid):
+        if cid in self.map.values():
+            self.map = {k: v for k, v in self.map.items() if v != cid}
+            write_json(self.path, self.map)
 
 
 def set_can(app, device, can):

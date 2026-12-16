@@ -498,6 +498,7 @@
   "core.streamdeck_help": "Met tes boutons et tes widgets sur les touches, les molettes et la bande tactile d'un Elgato Stream Deck, en USB. Tant qu'elle est désactivée, DashHub ne cherche aucun Stream Deck.",
   "core.linked_pc_description": "Un PC lié à ce serveur. Ses actions s'exécutent sur le PC lui-même, dans la limite des permissions qu'il accorde.",
   "core.pc_is_offline": "{name} est hors ligne.",
+  "core.pc_lacks_action": "{name} ne propose pas cette action.",
   "core.pc_went_offline": "{name} est passé hors ligne.",
   "core.pc_not_linked": "Ce PC n'est plus lié au serveur.",
   "core.pc_offline_not_replayed": "{name} est hors ligne, l'action n'a donc pas été exécutée. Elle ne sera pas rejouée plus tard.",
@@ -558,5 +559,6 @@
   "core.server_refused_control": "Le serveur DashHub ne permet pas à ce PC de contrôler ses appareils et ses actions.",
   "core.device_may_not_control": "{device} n'a pas le droit de contrôler {name}.",
   "core.manage_not_allowed": "Le serveur DashHub ne permet pas à ce PC de faire ce changement.",
+  "core.edit_not_allowed": "Le serveur DashHub ne permet pas à ce PC de modifier ses pages.",
   "core.device_setting_belongs_to_pc": "Cet appareil dépend d'un PC lié, c'est lui qui décide de ce qu'il peut faire."
 }

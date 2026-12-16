@@ -422,6 +422,51 @@ button {
   transition: opacity 240ms var(--ease), transform 240ms var(--ease), visibility 0s 240ms;
 }
 
+/* A tile aimed at a machine that can't answer: only the reason shows, and a press only says why. */
+.tile.away > :not(.tile-away) {
+  visibility: hidden;
+}
+
+.tile-away {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: calc(12px * var(--ts, 1));
+  line-height: 1.25;
+  text-align: center;
+  cursor: not-allowed;
+}
+
+.tile-away span {
+  max-width: 22ch;
+  text-wrap: balance;
+}
+
+.tile-from {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raise);
+  color: var(--text-2);
+  font-size: 10.5px;
+  line-height: 16px;
+}
+
 .missing {
   position: absolute;
   inset: 0;

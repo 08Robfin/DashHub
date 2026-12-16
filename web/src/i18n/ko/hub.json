@@ -288,5 +288,8 @@
   "hub.html_actions": "dashhub.press()로 실행할 동작",
   "hub.html_actions_help": "페이지가 PC에 요청할 수 있는 작업이에요. dashhub.press()는 전부, dashhub.press(1)은 첫 번째만 실행해요. 그 밖의 작업은 허용되지 않아요.",
   "hub.html_transparent": "투명 배경",
-  "hub.write_some_html": "위젯 설정에서 HTML을 작성하세요."
+  "hub.write_some_html": "위젯 설정에서 HTML을 작성하세요.",
+  "hub.machine_offline": "{name}이(가) 오프라인입니다",
+  "hub.machine_unshared": "{name}이(가) 정보를 공유하지 않습니다",
+  "hub.machine_server_readings": "{name}이(가) 오프라인입니다. 이 정보는 서버에서 옵니다."
 }

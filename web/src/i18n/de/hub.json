@@ -288,5 +288,8 @@
   "hub.html_actions": "Von dashhub.press() ausgeführte Aktionen",
   "hub.html_actions_help": "Was die Seite den PC tun lassen darf. dashhub.press() startet alle, dashhub.press(1) nur die erste. Alles andere ist nicht erlaubt.",
   "hub.html_transparent": "Transparenter Hintergrund",
-  "hub.write_some_html": "Schreib dein HTML in die Einstellungen des Widgets."
+  "hub.write_some_html": "Schreib dein HTML in die Einstellungen des Widgets.",
+  "hub.machine_offline": "{name} ist offline",
+  "hub.machine_unshared": "{name} teilt seine Werte nicht",
+  "hub.machine_server_readings": "{name} ist offline. Diese Werte kommen vom Server."
 }

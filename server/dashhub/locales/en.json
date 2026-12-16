@@ -498,6 +498,7 @@
   "core.streamdeck_help": "Puts your buttons and widgets on the keys, dials and touch strip of an Elgato Stream Deck, over USB. While it's off, DashHub doesn't look for a Stream Deck at all.",
   "core.linked_pc_description": "A PC linked to this server. Its actions run on the PC itself, within the permissions it grants.",
   "core.pc_is_offline": "{name} is offline.",
+  "core.pc_lacks_action": "{name} does not offer this action.",
   "core.pc_went_offline": "{name} went offline.",
   "core.pc_not_linked": "This PC is no longer linked to the server.",
   "core.pc_offline_not_replayed": "{name} is offline, so the action did not run. It will not be run later.",
@@ -558,5 +559,6 @@
   "core.server_refused_control": "The DashHub server does not let this PC control its devices and actions.",
   "core.device_may_not_control": "{device} may not control {name}.",
   "core.manage_not_allowed": "The DashHub server does not let this PC make this change.",
+  "core.edit_not_allowed": "The DashHub server does not let this PC edit its pages.",
   "core.device_setting_belongs_to_pc": "This device belongs to a linked PC, which sets what it may do."
 }

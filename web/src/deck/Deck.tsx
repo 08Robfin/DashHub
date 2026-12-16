@@ -10,9 +10,9 @@ import { openNotification, TEXT_SIZES, widgetFor } from "../core/registry";
 import { Approval } from "../widgets/Approval";
 import { LinkLayer } from "./Link";
 import { STACK_COLS, stack } from "./stack";
-import { activeProfile, eligible, follow, hidesNav, pick } from "../core/profiles";
+import { activeProfile, eligible, followAll, hidesNav, pick, watches } from "../core/profiles";
 import {
-  access, accentOf, ambient, banner, ink, pinnedPages, closeSheet, effectiveProfile, enabledPlugins, openProfile, openSheet, profileChoice, say, shownPages, deck, editing, goToPage, online, pageIndex, sheet, state, toast,
+  access, accentOf, aimOf, ambient, machinesInSight, systemOf, banner, reachable, readings, scoped, ink, pinnedPages, closeSheet, effectiveProfile, enabledPlugins, openProfile, openSheet, profileChoice, say, shownPages, deck, editing, goToPage, online, pageIndex, sheet, state, toast,
   type Deck as DeckConfig, type Page, type Widget,
 } from "../core/store";
 
@@ -84,14 +84,50 @@ export function tileStyle(w: Widget) {
   return { ...ink(w.bg), ...(scale !== 1 ? { "--ts": scale } : {}) };
 }
 
-export function Tile({ w, box }: { w: Widget; box?: Box }) {
+const plugin = (id?: unknown) => String(id ?? "").split(".")[0];
+const GESTURES = ["actions", "holdActions", "doubleActions", "leftActions", "rightActions"];
+
+/** Whether a widget acts on a machine or shows its readings, so it can only work while that machine answers. */
+function machineUse(w: Widget, bound: string[]) {
+  const acts = GESTURES.some((k) => (w[k] ?? []).some((a: any) => bound.includes(plugin(a?.do)))) || bound.includes(plugin(w.control));
+  const rest = JSON.stringify(Object.fromEntries(Object.entries(w).filter(([k]) => !GESTURES.includes(k))));
+  const own = bound.includes(plugin(w.type)) && plugin(w.type) !== "system";
+  const reads = w.type === "rings" || /\b(system|media|windows)\./.test(rest);
+  return { acts, reads: reads || own, onlySystem: !own && !/\b(media|windows)\./.test(rest) };
+}
+
+/** A tile aimed at a machine that can't answer: offline, or online without sharing its readings. Readings of the system
+ * alone come from the server instead, and say so. Nothing else falls back: the tile stops working. */
+function machineStatus(w: Widget, pageMachine?: string) {
+  const bound = deck.value?.machine?.bound;
+  const found = bound && aimOf(w.machine || pageMachine);
+  // Only a tile aimed elsewhere follows the readings here: the others redraw from their own widget, as before.
+  if (!found || (readings(), reachable(found.from))) return null;
+  const { acts, reads, onlySystem } = machineUse(w, bound);
+  if (!acts && !reads) return null;
+  const name = found.from?.name ?? (found.aim === "server" ? t("hosting.short_server") : "PC");
+  if (found.from?.online && !reads) return null;
+  if (!acts && onlySystem && found.aim !== "server") return { kind: "server" as const, name };
+  return { kind: found.from?.online ? ("unshared" as const) : ("offline" as const), name };
+}
+
+export function Tile({ w, box, machine }: { w: Widget; box?: Box; machine?: string }) {
   const Component = widgetFor(w.type);
   const shown = isShown(w);
+  const away = machineStatus(w, machine);
+  const own = w.machine && w.machine !== machine ? scoped(readings(), w.machine) : undefined;
+  const why = away && t(away.kind === "unshared" ? "hub.machine_unshared" : away.kind === "server" ? "hub.machine_server_readings" : "hub.machine_offline", { name: away.name });
   return (
-    <div class={`tile${shown ? "" : " gone"}`} data-type={w.type} data-id={w.id} inert={!shown}
+    <div class={`tile${shown ? "" : " gone"}${away && away.kind !== "server" ? " away" : ""}`} data-type={w.type} data-id={w.id} inert={!shown}
       style={{ ...place(box ?? w), ...tileStyle(w) }}>
+      {away?.kind === "server" && <span class="tile-from" title={why!}>{t("hosting.short_server")}</span>}
+      {away && away.kind !== "server" && (
+        <button type="button" class="tile-away" title={why!} onClick={() => say(why!)}>
+          <Icon name={away.kind === "offline" ? "wifi-off" : "eye-off"} size={18} /><span>{why}</span>
+        </button>
+      )}
       {Component ? (
-        <Component w={w} />
+        <Component w={w} data={own} />
       ) : (
         <div class="missing">
           <Icon name="alert" size={22} />
@@ -126,7 +162,7 @@ export function PageGrid({ page, live = true }: { page: Page; live?: boolean }) 
   }, [key, live]);
   return (
     <div class={`grid${stacked ? " stack" : ""}`} ref={grid} style={{ "--cols": stacked ? STACK_COLS : page.cols * 2, "--rows": page.rows * 2 }}>
-      {page.widgets.map((w) => <Tile key={w.id} w={w} box={boxes.get(w.id)} />)}
+      {page.widgets.map((w) => <Tile key={w.id} w={w} box={boxes.get(w.id)} machine={page.machine} />)}
     </div>
   );
 }
@@ -228,7 +264,11 @@ function Banner() {
   );
 }
 
-const foreground = () => ({ app: String(state.value.system?.focus ?? ""), fullscreen: state.value.system?.fullscreen as boolean | undefined });
+const autoMachine = () => deck.peek()?.machine?.auto ?? deck.peek()?.machine?.me ?? "";
+const frontOf = (system?: Record<string, any>) => ({ app: String(system?.focus ?? ""), fullscreen: system?.fullscreen as boolean | undefined });
+const foreground = () => frontOf(systemOf(profileChoice.peek().by ?? autoMachine()));
+// A machine that drops off keeps its profile this long, so a short network hiccup does not flip the screen.
+const GONE_MS = 15000;
 
 function ProfileSheet() {
   const d = deck.value!;
@@ -280,30 +320,33 @@ function useFollow() {
   const every = checks === "custom" ? Math.min(Math.max((deck.value?.checks_custom?.focus ?? 0.25) * 1500, 250), 3000)
     : { minimal: 3000, light: 1500, balanced: 400, fast: 250 }[checks] ?? 400;
   useEffect(() => {
-    let seen = "";
-    let launches: Record<string, number> | undefined;
-    const pending = new Set<string>();
+    const seen = new Map<string, { sample: string; changed: number; launches?: Record<string, number>; pending: Set<string>; away?: number }>();
     const touch = () => (touched.current = Date.now());
     window.addEventListener("pointerdown", touch, true);
     const id = setInterval(() => {
       const d = deck.value, choice = profileChoice.value;
       if (!d?.profiles?.length || editing.value || !online.value) return;
       const busy = Date.now() - touched.current < 5000 || !!sheet.value || !!banner.value?.approval_id || (state.value.agents?.attention ?? 0) > 0;
-      const current = state.value.system?.profile_launches as Record<string, number> | undefined;
-      if (current) {
-        if (launches) {
-          for (const [app, event] of Object.entries(current)) if (event && launches[app] !== event) pending.add(app);
+      const now = Date.now(), auto = autoMachine();
+      readings();
+      const machines = machinesInSight().filter((m) => d.profiles!.some((p) => watches(p, m, auto))).map((m) => {
+        const s = seen.get(m) ?? { sample: "", changed: now, pending: new Set<string>() };
+        seen.set(m, s);
+        const system = systemOf(m);
+        const current = system?.profile_launches as Record<string, number> | undefined;
+        if (current) {
+          if (s.launches) for (const [app, event] of Object.entries(current)) if (event && s.launches[app] !== event) s.pending.add(app);
+          s.launches = current;
         }
-        launches = current;
-      }
-      if (!choice.follow || choice.locked) pending.clear();
-      const front = foreground();
-      const sample = JSON.stringify(front);
-      const steady = sample === seen;
-      seen = sample;
-      if (!steady) return;
-      const next = follow(eligible(d.profiles, (only) => testAll(state.value, only.conds, only.join)), { ...front, started: [...pending] }, choice, busy);
-      if (!busy) pending.clear();
+        if (!choice.follow || choice.locked) s.pending.clear();
+        const front = frontOf(system), sample = JSON.stringify(front), steady = sample === s.sample;
+        if (!steady) s.changed = now;
+        s.sample = sample;
+        s.away = system ? undefined : s.away ?? now;
+        return { ...front, id: m, started: [...s.pending], changed: s.changed, steady, gone: s.away !== undefined && now - s.away > GONE_MS };
+      });
+      const next = followAll(eligible(d.profiles, (only) => testAll(state.value, only.conds, only.join)), machines, auto, choice, busy);
+      if (!busy) for (const m of machines) if (m.steady) seen.get(m.id)!.pending.clear();
       if (next !== choice) {
         const switched = activeProfile(d.profiles, next, d.defaultProfile) !== effectiveProfile.value;
         profileChoice.value = next;

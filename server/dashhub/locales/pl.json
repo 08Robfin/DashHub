@@ -498,6 +498,7 @@
   "core.streamdeck_help": "Umieszcza twoje przyciski i widżety na klawiszach, pokrętłach i pasku dotykowym Elgato Stream Deck, przez USB. Gdy rozszerzenie jest wyłączone, DashHub w ogóle nie szuka Stream Decka.",
   "core.linked_pc_description": "Komputer połączony z tym serwerem. Jego akcje są wykonywane na samym komputerze, w granicach uprawnień, które przyznaje.",
   "core.pc_is_offline": "{name} jest offline.",
+  "core.pc_lacks_action": "{name} nie oferuje tej akcji.",
   "core.pc_went_offline": "{name} jest teraz offline.",
   "core.pc_not_linked": "Ten komputer nie jest już połączony z serwerem.",
   "core.pc_offline_not_replayed": "{name} jest offline, więc akcja nie została wykonana. Nie zostanie też wykonana później.",
@@ -558,5 +559,6 @@
   "core.server_refused_control": "Serwer DashHub nie pozwala temu komputerowi sterować swoimi urządzeniami i akcjami.",
   "core.device_may_not_control": "{device} nie może sterować komputerem {name}.",
   "core.manage_not_allowed": "Serwer DashHub nie pozwala temu komputerowi wprowadzić tej zmiany.",
+  "core.edit_not_allowed": "Serwer DashHub nie pozwala temu komputerowi edytować swoich stron.",
   "core.device_setting_belongs_to_pc": "To urządzenie należy do połączonego komputera, który decyduje, co może ono robić."
 }

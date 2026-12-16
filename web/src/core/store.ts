@@ -19,8 +19,8 @@ export type Rule = {
 	color?: string;
 	active?: boolean;
 };
-export type Widget = { id: string; type: string; x: number; y: number; w: number; h: number; [key: string]: any };
-export type Page = { id: string; name: string; icon: string; cols: number; rows: number; widgets: Widget[]; requires?: string; target?: "streamdeck" };
+export type Widget = { id: string; type: string; x: number; y: number; w: number; h: number; machine?: string; [key: string]: any };
+export type Page = { id: string; name: string; icon: string; cols: number; rows: number; widgets: Widget[]; requires?: string; target?: "streamdeck"; machine?: string };
 export type Sequence = { id: string; name: string; actions: Action[] };
 export type ApiSource = {
 	id: string;
@@ -55,8 +55,11 @@ export type Deck = {
 	automations?: any[];
 	sounds?: Record<string, string>;
 	screen?: Rail & { show?: string };
+	/** What "server" and "pc:<id>" mean for this screen: the machine it talks to and the one Auto stands for. */
+	machine?: MachineInfo;
 	streamdeck?: { model: string; cols: number; rows: number; dials?: number; brightness: number };
 };
+export type MachineInfo = { me: string; auto: string; bound: string[] };
 export type Side = "left" | "right" | "top" | "bottom";
 export type Rail = { side?: Side; size?: number };
 export type Field = {
@@ -182,6 +185,11 @@ export const effectiveProfile = computed(() => {
 	const choice = forced ? { active: forced, manual: true, locked: true, follow: false } : profileChoice.value;
 	return activeProfile(deck.value?.profiles ?? [], choice, deck.value?.defaultProfile);
 });
+/** The machine whose app chose the profile on screen, what a page aimed at "profile" acts on. */
+export const profileBy = computed(() => {
+	const choice = profileChoice.value, shown = effectiveProfile.value;
+	return shown && (shown === choice.automatic || shown === choice.active) ? choice.by : undefined;
+});
 export const enabledPlugins = computed(() => new Set(plugins.value.filter((p) => p.enabled).map((p) => p.id)));
 /** The pages this screen shows: its profile's, or all of them (always all in the editor). */
 export const shownPages = computed(() => {
@@ -206,8 +214,11 @@ export const ambient = signal<string | null>(null);
 export const access = signal<"admin" | "control" | "view">("control");
 /** "server" when this editor belongs to a DashHub server running without a screen, "local" on a PC. */
 export const hosting = signal<"local" | "server">("local");
-/** This PC's screens show the pages of the DashHub server it is linked to. */
-export const mirroring = signal(false);
+/** On a PC linked to a DashHub server: its name, whether its pages reach this PC and whether this PC may edit them. */
+export type LinkInfo = { server: string; status: string; shown: boolean; edit: boolean; pages: "server" | "pc" };
+export const linkInfo = signal<LinkInfo | null>(null);
+/** The editor of a linked PC edits the server's pages when it was opened with ?deck=server. */
+export const editingServer = typeof location !== "undefined" && new URLSearchParams(location.search).get("deck") === "server";
 
 export function openSheet(component: ComponentType<any>, props: Record<string, any> = {}) {
 	if (!editing.value) sheet.value = { component, props };
@@ -238,10 +249,11 @@ window.addEventListener("unhandledrejection", (e) => report(e.reason?.stack ?? e
 
 export async function api<T = any>(method: string, url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
 	if (viewOnly && method !== "GET") throw new Error(t("hub.this_screen_can_only_view"));
+	const by = method === "GET" ? undefined : profileBy.peek();
 	const res = await fetch(url, {
 		method,
 		signal,
-		headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+		headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(by ? { "X-DashHub-By": by } : {}) },
 		body: body === undefined ? undefined : JSON.stringify(body),
 	}).catch((e) => {
 		// A fetch that never reached the PC: the browser's own wording ("Failed to fetch") says nothing to the owner.
@@ -292,11 +304,75 @@ function setIn(node: any, [key, ...rest]: string[], value: unknown): any {
 	return copy;
 }
 
+export type Machine = { name?: string; online?: boolean; state?: State };
+// The readings a linked PC shares, the ones a page aimed at another machine shows from there.
+const SHARED = ["system", "media", "windows"] as const;
+
+/** The machine a page or a widget aims at on this screen, and where its readings come from: null when it is the one this screen talks to. */
+export function aimOf(target?: string): { aim: string; from: Machine | undefined } | null {
+	const m = deck.peek()?.machine;
+	const aim = m && ((target === "profile" ? profileBy.value : target) || m.auto);
+	if (!m || !aim || aim === m.me) return null;
+	return { aim, from: machineAt(aim) };
+}
+
+const machineAt = (aim: string) => real[aim === "server" ? "server" : `pc-${aim.slice(3)}`] as Machine | undefined;
+
+/** A machine's system readings, this screen's own included: none while it is offline or keeps them to itself. */
+export function systemOf(aim: string): Record<string, any> | undefined {
+	const me = deck.peek()?.machine?.me ?? "";
+	if (aim === me) return real.system as Record<string, any> | undefined;
+	const there = machineAt(aim);
+	return there?.online ? (there.state?.system as Record<string, any> | undefined) : undefined;
+}
+
+/** Every machine this screen can see: itself, its server, and the PCs linked to it. */
+export function machinesInSight() {
+	const me = deck.peek()?.machine?.me ?? "";
+	const pcs = Object.keys(real).filter((k) => /^pc-[0-9a-f]{8}$/.test(k)).map((k) => `pc:${k.slice(3)}`);
+	return [...new Set([me, ...(real.server ? ["server"] : []), ...pcs])];
+}
+
+/** An action or a level as the machine a widget aims at names it: "pc-<id>.<name>" for a PC this screen does not talk to. */
+export function aimedId(name: string | undefined, w: Widget) {
+	const m = deck.value?.machine;
+	if (!name || !m?.bound.includes(name.split(".")[0])) return name;
+	let aim = w.machine || shownPages.value[pageIndex.value]?.machine || m.auto;
+	if (aim === "profile") aim = profileBy.value || m.auto;
+	return aim === m.me || aim === "server" ? name : `pc-${aim.slice(3)}.${name}`;
+}
+
+/** The readings as the PC sends them, for a widget aimed elsewhere than its page. Reading it follows the live state. */
+export function readings() {
+	void state.value;
+	return real;
+}
+
+/** Whether a machine can answer: online, and sharing its readings. */
+export const reachable = (from?: Machine) => !!from?.online && Object.keys(from.state ?? {}).length > 0;
+
+/** The readings as a page or a widget aimed at another machine sees them. A PC that can't answer shows nothing of its own,
+ * except the system readings, which come from the server when it has them. */
+export function scoped(base: State, target?: string): State {
+	const found = aimOf(target);
+	if (!found) return base;
+	const next = { ...base };
+	const live = reachable(found.from);
+	const me = deck.peek()?.machine?.me;
+	for (const key of SHARED) next[key] = live ? found.from!.state![key] : undefined;
+	if (!live && found.aim !== "server") next.system = me === "server" ? base.system : (real.server as Machine | undefined)?.state?.system;
+	return next;
+}
+
 function show() {
-	let next = real;
+	let next = scoped(real, shownPages.peek()[pageIndex.peek()]?.machine);
 	for (const g of guesses.values()) next = setIn(next, g.path, g.value);
 	state.value = next;
 }
+effect(() => {
+	void [deck.value, pageIndex.value, shownPages.value, profileBy.value];
+	show();
+});
 
 export function guess(path: string[], value: unknown, done?: Promise<unknown>) {
 	const key = JSON.stringify(path);
@@ -324,14 +400,14 @@ export function goToPage(target: string | number) {
 const loaded = new Set<string>();
 
 export async function loadPlugins() {
-	const data = await api<{ plugins: PluginInfo[]; lang: string; keyboard?: Layout; access?: string; hosting?: string; mirror?: boolean; strings?: Record<string, string>; shared?: string[] }>(
+	const data = await api<{ plugins: PluginInfo[]; lang: string; keyboard?: Layout; access?: string; hosting?: string; link?: LinkInfo | null; strings?: Record<string, string>; shared?: string[] }>(
 		"GET",
 		"/api/manifest"
 	);
 	viewOnly = data.access === "view";
 	access.value = (data.access as typeof access.value) ?? "control";
 	hosting.value = data.hosting === "server" ? "server" : "local";
-	mirroring.value = data.mirror === true;
+	linkInfo.value = data.link ?? null;
 	document.documentElement.toggleAttribute("data-view-only", viewOnly);
 	setLanguage(data.lang, Object.assign({}, data.strings, ...data.plugins.map((p) => p.strings ?? {})));
 	keyboardLayout.value = data.keyboard ?? "auto";

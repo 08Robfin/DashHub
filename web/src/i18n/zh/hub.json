@@ -288,5 +288,8 @@
   "hub.html_actions": "dashhub.press() 运行的操作",
   "hub.html_actions_help": "页面可以要求电脑执行的操作。dashhub.press() 运行全部动作，dashhub.press(1) 只运行第一个。其他操作一律不允许。",
   "hub.html_transparent": "透明背景",
-  "hub.write_some_html": "请在小组件设置中编写 HTML。"
+  "hub.write_some_html": "请在小组件设置中编写 HTML。",
+  "hub.machine_offline": "{name} 已离线",
+  "hub.machine_unshared": "{name} 未共享其信息",
+  "hub.machine_server_readings": "{name} 已离线。这些信息来自服务器。"
 }

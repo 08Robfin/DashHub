@@ -436,5 +436,13 @@
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "Satır {line}: {message}",
   "editor.code_more": "+{n} tane daha",
-  "editor.recommended": "Önerilen"
+  "editor.recommended": "Önerilen",
+  "editor.machine": "Makine",
+  "editor.machine_auto": "Otomatik",
+  "editor.machine_here": "{name} (burası)",
+  "editor.machine_page_hint": "Bu sayfanın eylemleri ve bilgileri bu makineyi hedefler. Otomatik, ekranın bilgisayarıdır, sunucunun bir ekranında ise ona eşlenen bilgisayardır. Makine yanıt vermezse kutucukları çalışmaz. O zaman yalnızca sistem bilgileri sunucudan gelir.",
+  "editor.machine_like_page": "Sayfa gibi ({name})",
+  "editor.machine_tile_hint": "Yalnızca bu kutucuğu sayfadan farklı bir makineye yöneltmek için.",
+  "editor.machine_profile": "Profilin makinesi",
+  "editor.machine_profile_hint": "Ekrandaki profili uygulaması seçen PC, yoksa Otomatik"
 }

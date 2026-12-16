@@ -498,6 +498,7 @@
   "core.streamdeck_help": "Menaruh tombol dan widget DashHub Anda di tombol, kenop, dan strip sentuh Elgato Stream Deck, lewat USB. Selama nonaktif, DashHub sama sekali tidak mencari Stream Deck.",
   "core.linked_pc_description": "PC yang ditautkan ke server ini. Tindakannya dijalankan di PC itu sendiri, sesuai izin yang diberikannya.",
   "core.pc_is_offline": "{name} sedang offline.",
+  "core.pc_lacks_action": "{name} tidak menyediakan aksi ini.",
   "core.pc_went_offline": "{name} menjadi offline.",
   "core.pc_not_linked": "PC ini tidak lagi ditautkan ke server.",
   "core.pc_offline_not_replayed": "{name} sedang offline, jadi tindakan tidak dijalankan. Tindakan ini juga tidak akan dijalankan nanti.",
@@ -558,5 +559,6 @@
   "core.server_refused_control": "Server DashHub tidak mengizinkan PC ini mengendalikan perangkat dan tindakannya.",
   "core.device_may_not_control": "{device} tidak boleh mengendalikan {name}.",
   "core.manage_not_allowed": "Server DashHub tidak mengizinkan PC ini membuat perubahan ini.",
+  "core.edit_not_allowed": "Server DashHub tidak mengizinkan PC ini mengubah halamannya.",
   "core.device_setting_belongs_to_pc": "Perangkat ini milik PC tertaut, yang menentukan apa yang boleh dilakukannya."
 }

@@ -11,7 +11,7 @@ from urllib.parse import urlencode, urlsplit
 
 from aiohttp import web
 
-from . import devices, i18n, overlay, power
+from . import devices, i18n, overlay, permissions, power
 from .android import AndroidBridge
 from .automations import Automations
 from .cast import shown
@@ -79,7 +79,18 @@ async def events(req):
     queue = asyncio.Queue()
     queue.ip = req.remote
     queue.editing = urlsplit(req.headers.get("Referer", "")).path.startswith(EDITORS)
+    device = devices.for_ip(req.app, req.remote)
+    mirror = host.mirror
+    wants_server = req.query.get("deck") == "server" and req["role"] == "admin" and host.mirror is not None
+
+    def deck_now():
+        # The editor of a linked PC edits this PC's pages, or the server's with ?deck=server. A screen gets the pages chosen for it.
+        if queue.editing and wants_server:
+            # Never this PC's deck in their place: saved, it would replace the server's. The editor waits for them.
+            return mirror.editor_deck() if mirror and mirror.on else None
+        return host.deck if queue.editing and req["role"] == "admin" else host.deck_for(device)
     host.clients.add(queue)
+    _viewers_changed(req.app)
     viewers[req.remote] = viewers.get(req.remote, 0) + 1
     req.app["shown"][req.remote] = shown(req.query)
     host.kick()
@@ -89,7 +100,9 @@ async def events(req):
         next_sync = loop.time() + CLOCK_SYNC_INTERVAL
         index = WEB / "index.html"
         await resp.write(_sse("build", index.stat().st_mtime if index.exists() else 0))
-        await resp.write(_sse("deck", _screen_deck(host.deck, req["role"], req)) + _sse("state", host.visible(host.state, req["see"], req["commands"])))
+        first = deck_now()
+        await resp.write((_sse("deck", _screen_deck(first, req["role"], req)) if first is not None else b"")
+                         + _sse("state", host.visible(host.state, req["see"], req["commands"])))
         held = None
         while True:
             delay = next_sync - loop.time()
@@ -112,6 +125,8 @@ async def events(req):
             see, commands = lens(settings, req.remote)
             if event is None or see == "none" or not _session_alive(req):
                 break
+            if event == "deck" and (data := deck_now()) is None:
+                continue
             visible = (host.visible(data, see, commands) if event == "state" else _screen_deck(data, see, req) if event == "deck"
                        else host.notice(data, commands) if event == "notify" else data)
             if visible or event != "state":
@@ -120,11 +135,19 @@ async def events(req):
         pass
     finally:
         host.clients.discard(queue)
+        _viewers_changed(req.app)
         viewers[req.remote] -= 1
         if not viewers[req.remote]:
             del viewers[req.remote]
             req.app["shown"].pop(req.remote, None)
     return resp
+
+
+def _viewers_changed(app):
+    if "link_hub" in app:
+        app["link_hub"].tell_watched()
+    elif "link_client" in app:
+        app["link_client"].viewers_changed()
 
 
 def _session_alive(req):
@@ -139,11 +162,21 @@ def _activity_shared(req):
     return bool(plugin and host.enabled(plugin) and plugin.screen_access(req) == "full")
 
 
+def _machines(req):
+    """What the pages' machines mean for this screen: which one it talks to, and what Auto stands for here."""
+    host = _host(req)
+    if not host.me:
+        return None
+    cid = host.hub.partners.get(devices.for_ip(req.app, req.remote)) if host.hub else None
+    return {"me": host.me, "auto": f"pc:{cid}" if cid else host.me, "bound": sorted(permissions.MACHINE_PLUGINS)}
+
+
 def _screen_deck(cfg, role, req):
     """A screen only needs the result of an API request: its headers and body may hold a key, so only the PC sees them."""
+    machine = _machines(req)
     if role == "admin":
-        return cfg
-    out = dict(cfg)
+        return {**cfg, "machine": machine} if machine else cfg
+    out = dict(cfg, **({"machine": machine} if machine else {}))
     if cfg.get("apis"):
         out["apis"] = [{k: src[k] for k in ("id", "name", "every", "open", "enabled") if k in src} for src in cfg["apis"]]
     from .profiles import activity_share
@@ -232,18 +265,26 @@ async def manifest(req):
     role = access(req.app["settings"], req.remote)
     hosting = "server" if req.app["settings"].get("_server") else "local"
     host = _host(req)
-    mirror = bool(host.mirror and host.mirror.on)
-    return web.json_response({**host.manifest(admin=role == "admin"), "access": role, "hosting": hosting, "mirror": mirror})
+    client = req.app.get("link_client")
+    link = None
+    if role == "admin" and client is not None and client.linked:
+        mirror = host.mirror
+        link = {"server": client.server_name(), "status": client.status, "shown": bool(mirror and mirror.on),
+                "edit": bool(mirror and mirror.editable), "pages": client.config["pages"]}
+    return web.json_response({**host.manifest(admin=role == "admin"), "access": role, "hosting": hosting, "link": link})
 
 
-def _acting(req):
-    devices.acting.set(devices.for_ip(req.app, req.remote))
+def _acting(req, widget=None):
+    device = devices.for_ip(req.app, req.remote)
+    devices.acting.set(device)
+    if widget is not None:
+        devices.aim.set(_host(req).machine_of(widget, device, req.headers.get("X-DashHub-By")))
 
 
 @routes.post("/api/press/{wid}")
 async def press(req):
     host, widget = _host(req), _widget(req)
-    _acting(req)
+    _acting(req, widget)
     gesture = req.query.get("gesture") or ("hold" if req.query.get("hold") else "tap")
     only = req.query.get("only", "")
     return web.json_response(await host.press(widget, gesture, int(only) if only.isdigit() else 0))
@@ -252,15 +293,15 @@ async def press(req):
 @routes.post("/api/control/{wid}")
 async def control(req):
     host, widget = _host(req), _widget(req)
-    _acting(req)
+    _acting(req, widget)
     mirrored = host.mirror and host.mirror.on and widget.get("control") in host.mirror.controls
-    if widget.get("control") not in host.controls and not mirrored:
+    if widget.get("control") not in host.controls and not mirrored and not host.aimed(widget.get("control")):
         raise web.HTTPNotFound()
     if widget.get("review"):
         raise web.HTTPForbidden()
     try:
         await host.set_control(widget, (await req.json())["value"])
-    except OSError as e:
+    except (OSError, RuntimeError) as e:
         said = plain(e, widget.get("control"))
         raise web.HTTPBadRequest(text=said[:1].upper() + said[1:]) from None
     return web.json_response({"ok": True})
@@ -275,7 +316,9 @@ async def tap(req):
     if attached:
         return web.json_response(await host.run(attached))
     widget = _widget(req)
-    entry = host.controls.get(widget.get("control"))
+    _acting(req, widget)
+    aimed = host.aimed(widget.get("control"))
+    entry = (aimed and not aimed[1] and host.controls.get(aimed[0])) or host.controls.get(widget.get("control"))
     if not entry or not entry[0].get("tap"):
         raise web.HTTPNotFound()
     if widget.get("review"):
@@ -286,7 +329,7 @@ async def tap(req):
 @routes.post("/api/do/{wid}")
 async def widget_do(req):
     host, widget = _host(req), _widget(req)
-    _acting(req)
+    _acting(req, widget)
     body = await req.json()
     if not host.widget_may(widget, body.get("do", "")):
         raise web.HTTPForbidden()
@@ -506,7 +549,7 @@ def make_app(settings, managed=False):
         app["tls_port"] = settings["_tls_port"]
         app["extra_names"] = [h.strip() for h in os.environ.get("DASHHUB_HOSTS", "").split(",") if h.strip()]
         app["admin_auth"] = AdminAuth(folder / "admin.json")
-        app["link_hub"] = LinkHub(app, folder)
+        app["link_hub"] = app["host"].hub = LinkHub(app, folder)
         app["link_hub"].authority = Authority(folder / "pki", [settings["pc_ip"], *app["extra_names"]])
     else:
         from .link_client import LinkClient

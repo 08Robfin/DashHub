@@ -4,7 +4,7 @@ import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
 import { allWidgets, BACKGROUND, SHOW_WHEN, TEXT_SIZE, widgetFor } from "../core/registry";
-import { accentOf, actionMeta, api, deck, enabledPlugins, mirroring, pageIndex, plugins, say, state, type Deck as DeckConfig, type Field, type Page, type Widget } from "../core/store";
+import { accentOf, actionMeta, api, deck, editingServer, enabledPlugins, linkInfo, pageIndex, plugins, say, state, type Deck as DeckConfig, type Field, type Page, type Widget } from "../core/store";
 import { isShown, place, tileStyle, useTheme } from "../deck/Deck";
 import { AutomationStudio } from "./Automations";
 import { Gestures, States } from "./Logic";
@@ -17,12 +17,12 @@ import { missingFields, WidgetSetup } from "./WidgetSetup";
 import { Profiles } from "./Profiles";
 import { Settings } from "./Settings";
 import {
-  addPage, carried, copied, copyWidget, currentPage, dialog, dialTop, duplicatePage, duplicateWidget, findWidget, fits, isDial, keySized, menu, moveWidget, mutate, onSurface, pasteWidget, patchWidget,
+  addPage, carried, copied, copyWidget, currentPage, dialog, dialTop, duplicatePage, duplicateWidget, findWidget, fits, isDial, keySized, machineOptions, menu, moveWidget, mutate, onSurface, pasteWidget, patchWidget,
   panels, redo, removePage, removeWidget, saveNow, saving, seat, selected, shiftPage, showPanel, spotUnder, stepOf, steps, surface, undo,
 } from "./model";
 import { DeckLink, DeckPanel, DeckSetup, DeckStatus, KeyShots, levelOf, noteOf, openScreens, openStreamDeck } from "./StreamDeck";
 import { AccessAsks } from "./Access";
-import { AccentPicker, Modal, Select, Switch, ThemeField, Toast, Track } from "./ui";
+import { AccentPicker, Modal, Select, Switch, ThemeField, Toast, Track, type Option } from "./ui";
 import { ExtensionUpdates } from "./ExtensionUpdates";
 import { WhatsNew } from "./WhatsNew";
 import { editorColor, loadEditorAccent } from "../core/server";
@@ -208,7 +208,12 @@ function Stage({ page }: { page: Page }) {
     <div class={`stage${keys ? " sd-stage" : ""}`} ref={wrap} onPointerDown={(e) => { if (e.button !== 2) selected.value = null; }}>
       {keys && <DeckLink page={page.id} />}
       {keys && <DeckStatus />}
-      {mirroring.value && <p class="stage-mirror" role="status"><Icon name="cloud" size={16} />{t("hosting.mirror_note")}</p>}
+      {linkInfo.value?.shown && !keys && (
+        <p class={`stage-mirror${editingServer ? " server" : ""}`} role="status">
+          <Icon name={editingServer ? "cloud" : "computer"} size={16} />
+          {t(editingServer ? "hosting.editing_server_note" : "hosting.editing_pc_note", { server: linkInfo.value.server })}
+        </p>
+      )}
       <div class={`hub-frame deck-tint${keys ? " sd-frame" : ""}`} style={{ width: `${frame.w * scale}px`, height: `${frame.h * scale}px`, "--accent-raw": accentOf(deck.value!.theme) }}>
         {keys ? (
           <div class="sd" style={{ width: `${frame.w}px`, height: `${frame.h}px`, transform: `scale(${scale})`, "--k": scale }}>
@@ -243,6 +248,9 @@ function Stage({ page }: { page: Page }) {
 const APPEARANCE = new Set(["icon", "iconOn", "iconSize", "showLabel", "bg", "bgOn", "size", "align", "direction", "showValue", "compact", "seek", "hours", "design", "textSize", "look"]);
 const BEHAVIOUR = new Set(["actions", "holdActions", "holdTime", "doubleActions", "leftActions", "rightActions", "rules", "cycle", "expand"]);
 const BUTTON_LOGIC = new Set(["actions", "holdActions", "doubleActions", "leftActions", "rightActions", "rules", "cycle"]);
+
+/** The machines a page or a tile can aim at: the server and each linked PC, once there is a PC to choose. */
+const withProfile = (machines: Option[]) => machines.length ? [...machines, { value: "profile", label: t("editor.machine_profile"), icon: "layers", hint: t("editor.machine_profile_hint") }] : machines;
 
 function Section({ title, children, closed }: { title: string; children: any; closed?: boolean }) {
   return (
@@ -292,6 +300,7 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
   const fields: Field[] = [...(meta?.fields ?? []), ...(w.type === "text" ? [] : [TEXT_SIZE]), BACKGROUND,
     ...(styled ? [{ key: "look", label: t("streamdeck.look"), kind: "select", help: t("streamdeck.look_help"),
       choices: [["", t("streamdeck.look_clear")], ["styled", t("streamdeck.look_styled")]] } as Field] : [])];
+  const machines = page.target ? [] : withProfile(machineOptions());
   const owner = plugins.value.find((p) => p.id === (w.type.includes(".") ? w.type : w.control || w.actions?.[0]?.do || w.type).split(".")[0]);
   const needsSetup = owner && (!owner.enabled || missingFields(owner, w.type).length > 0);
   const groups: [string, Field[]][] = [
@@ -343,6 +352,14 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
         <Section title={t("editor.name_settings", { name: owner.name })}>
           <QuickSettings p={owner} />
           <span class="hint">{t("editor.these_settings_apply_to_the_whole")}</span>
+        </Section>
+      )}
+      {machines.length > 0 && (
+        <Section title={t("editor.machine")} closed={!w.machine}>
+          <Select label={t("editor.machine")} value={w.machine ?? ""}
+            options={[{ value: "", label: t("editor.machine_like_page", { name: machines.find((m) => m.value === page.machine)?.label ?? t("editor.machine_auto") }) }, ...machines]}
+            onChange={(v) => patchWidget(w.id, { machine: v || undefined })} />
+          <span class="hint">{t("editor.machine_tile_hint")}</span>
         </Section>
       )}
       <Section title={t("editor.conditional_display")} closed={!w.showWhen?.path}>
@@ -444,6 +461,7 @@ function PagePanel({ page }: { page: Page }) {
   const [confirm, setConfirm] = useState(false);
   useEffect(() => setConfirm(false), [page.id]);
   const set = (patch: Partial<Page>) => mutate((d) => Object.assign(d.pages[index], patch));
+  const machines = page.target ? [] : withProfile(machineOptions());
   const resize = (patch: { cols?: number; rows?: number }) => {
     const next = { cols: page.cols, rows: page.rows, ...patch };
     if (page.widgets.some((w) => w.x + w.w > next.cols * 2 || w.y + w.h > next.rows * 2)) return say(t("editor.some_items_wouldnt_fit_move_them"));
@@ -467,6 +485,13 @@ function PagePanel({ page }: { page: Page }) {
           <span class="hint">{t("editor.how_many_buttons_fit_across_and")}</span>
         </Section>
       )}
+      {machines.length > 0 && (
+        <Section title={t("editor.machine")}>
+          <Select label={t("editor.machine")} value={page.machine ?? ""} options={[{ value: "", label: t("editor.machine_auto") }, ...machines]}
+            onChange={(v) => set({ machine: v || undefined })} />
+          <span class="hint">{t("editor.machine_page_hint")}</span>
+        </Section>
+      )}
       <Section title={t("editor.order_and_delete")}>
         <div class="row wrap">
           <button type="button" class="btn" disabled={spot === 0} onClick={() => shiftPage(index, -1)}><Icon name="chevron-left" size={14} />{t("editor.move_left")}</button>
@@ -481,6 +506,32 @@ function PagePanel({ page }: { page: Page }) {
   );
 }
 
+
+/** On a PC linked to a DashHub server: which pages the editor changes, this PC's or the server's. */
+function EditingWhere() {
+  const link = linkInfo.value!;
+  const go = (server: boolean) => {
+    const url = new URL(location.href);
+    if (server) url.searchParams.set("deck", "server");
+    else url.searchParams.delete("deck");
+    location.assign(url.toString());
+  };
+  const busy = saving.value === "saving";
+  const blocked = !editingServer && !link.edit;
+  return (
+    <span class="segmented ed-where" role="group" aria-label={t("hosting.editing_where")}>
+      <button type="button" class={editingServer ? "" : "on"} aria-pressed={!editingServer} disabled={busy} title={t("hosting.edit_this_pc")}
+        onClick={() => editingServer && go(false)}>
+        <Icon name="computer" size={16} /><span>{t("hosting.edit_this_pc")}</span>
+      </button>
+      <button type="button" class={editingServer ? "on" : ""} aria-pressed={editingServer} disabled={busy || blocked}
+        title={blocked ? t("hosting.edit_server_off") : link.server} onClick={() => !editingServer && go(true)}>
+        <Icon name="cloud" size={16} /><span>{link.server}</span>
+        <span class={`ed-where-dot${link.status === "online" ? " on" : ""}`} aria-hidden="true" />
+      </button>
+    </span>
+  );
+}
 
 export function Editor() {
   const [catalogueOpen, setCatalogueOpen] = useState(false);
@@ -646,7 +697,10 @@ export function Editor() {
     window.addEventListener("keydown", onKey, true);
   };
 
-  document.title = t("editor.dashhub_editor");
+  document.title = editingServer && linkInfo.value ? `${t("editor.dashhub_editor")} · ${linkInfo.value.server}` : t("editor.dashhub_editor");
+  if (!d && editingServer) {
+    return <><Boot text={t("hosting.waiting_server")} /><a class="btn boot-back" href="/edit"><Icon name="computer" size={16} />{t("hosting.back_to_pc")}</a></>;
+  }
   if (!d) return <Boot text={t("editor.loading_your_setup")} />;
   if (dialog.value === "automations") return <AutomationStudio onClose={() => (dialog.value = null)} />;
   const page = currentPage()!;
@@ -658,7 +712,7 @@ export function Editor() {
   const rightLabel = t(right ? "editor.hide_the_settings_panel" : "editor.show_the_settings_panel");
 
   return (
-    <div class={`ed${left ? "" : " no-left"}${right ? "" : " no-right"}`} style={{
+    <div class={`ed${left ? "" : " no-left"}${right ? "" : " no-right"}${editingServer ? " on-server" : ""}`} style={{
       ...(panelWidths.left && { "--left-width": `${panelWidths.left}px` }),
       ...(panelWidths.right && { "--right-width": `${panelWidths.right}px` }),
     }}>
@@ -667,6 +721,7 @@ export function Editor() {
           <Icon name="panel-left" size={18} />
         </button>
         <span class="brand"><Logo size={24} /><span>DashHub</span></span>
+        {linkInfo.value && (linkInfo.value.shown || editingServer) && <EditingWhere />}
         {keysOn && <span class="segmented ed-surface" role="group" aria-label={t("streamdeck.surface")}>
           <button type="button" class={surface.value === "screens" ? "on" : ""} aria-pressed={surface.value === "screens"} title={t("streamdeck.screens")}
             onClick={() => { selected.value = null; openScreens(); }}><Icon name="monitor" size={16} /><span>{t("streamdeck.screens")}</span></button>

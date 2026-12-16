@@ -56,5 +56,10 @@
   "profiles.turn_them_on": "Увімкнути їх",
   "profiles.one_page": "1 сторінка",
   "profiles.from_catalogue": "Новий профіль із каталогу",
-  "profiles.profile_created": "Профіль створено: {name}"
+  "profiles.profile_created": "Профіль створено: {name}",
+  "profiles.machine": "Відстежувана машина",
+  "profiles.machine_auto": "Авто (машина екрана)",
+  "profiles.machine_any": "Будь-який ПК",
+  "profiles.machine_hint": "Застосунки якої машини перемикають на цей профіль. Авто означає ПК екрана, а для екрана сервера призначений йому ПК.",
+  "profiles.machine_any_hint": "Перемагає остання зміна застосунку на будь-якому ПК. Сторінка, спрямована на машину профілю, керує тоді цим ПК."
 }

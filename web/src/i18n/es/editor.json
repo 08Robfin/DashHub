@@ -436,5 +436,13 @@
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "Línea {line}: {message}",
   "editor.code_more": "+{n} más",
-  "editor.recommended": "Recomendado"
+  "editor.recommended": "Recomendado",
+  "editor.machine": "Equipo",
+  "editor.machine_auto": "Auto",
+  "editor.machine_here": "{name} (aquí)",
+  "editor.machine_page_hint": "Las acciones y los datos de esta página apuntan a este equipo. Auto es el PC de la pantalla o, para una pantalla del servidor, el PC asociado a ella. Si el equipo no responde, sus mosaicos no funcionan. Solo los datos del sistema llegan entonces del servidor.",
+  "editor.machine_like_page": "Como la página ({name})",
+  "editor.machine_tile_hint": "Para que solo este mosaico apunte a otro equipo que la página.",
+  "editor.machine_profile": "Máquina del perfil",
+  "editor.machine_profile_hint": "El PC cuya app eligió el perfil en pantalla, si no Auto"
 }

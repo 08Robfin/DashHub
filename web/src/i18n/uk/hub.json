@@ -288,5 +288,8 @@
   "hub.html_actions": "Дії, що запускає dashhub.press()",
   "hub.html_actions_help": "Що сторінка може попросити зробити ПК. dashhub.press() запускає всі дії, dashhub.press(1) лише першу. Більше нічого не дозволено.",
   "hub.html_transparent": "Прозорий фон",
-  "hub.write_some_html": "Напишіть свій HTML у налаштуваннях віджета."
+  "hub.write_some_html": "Напишіть свій HTML у налаштуваннях віджета.",
+  "hub.machine_offline": "{name} не в мережі",
+  "hub.machine_unshared": "{name} не ділиться своїми даними",
+  "hub.machine_server_readings": "{name} не в мережі. Ці дані надходять із сервера."
 }

@@ -288,5 +288,8 @@
   "hub.html_actions": "Actions lancées par dashhub.press()",
   "hub.html_actions_help": "Ce que la page peut demander au PC. dashhub.press() les lance toutes, dashhub.press(1) seulement la première. Rien d'autre n'est permis.",
   "hub.html_transparent": "Fond transparent",
-  "hub.write_some_html": "Écris ton HTML dans les réglages du widget."
+  "hub.write_some_html": "Écris ton HTML dans les réglages du widget.",
+  "hub.machine_offline": "{name} est hors ligne",
+  "hub.machine_unshared": "{name} ne partage pas ses infos",
+  "hub.machine_server_readings": "{name} est hors ligne. Ces infos viennent du serveur."
 }

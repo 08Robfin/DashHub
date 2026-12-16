@@ -436,5 +436,13 @@
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "Строка {line}: {message}",
   "editor.code_more": "ещё {n}",
-  "editor.recommended": "Рекомендуется"
+  "editor.recommended": "Рекомендуется",
+  "editor.machine": "Устройство",
+  "editor.machine_auto": "Авто",
+  "editor.machine_here": "{name} (здесь)",
+  "editor.machine_page_hint": "Действия и данные этой страницы относятся к этому устройству. Авто означает ПК экрана, а для экрана сервера связанный с ним ПК. Если устройство не отвечает, его плитки не работают. Тогда с сервера приходят только системные данные.",
+  "editor.machine_like_page": "Как у страницы ({name})",
+  "editor.machine_tile_hint": "Чтобы только эта плитка относилась к другому устройству, чем страница.",
+  "editor.machine_profile": "Машина профиля",
+  "editor.machine_profile_hint": "ПК, чьё приложение выбрало профиль на экране, иначе Авто"
 }

@@ -5,7 +5,7 @@ import { Icon } from "../core/icons";
 import { lookup, pathOf, render, resolve, test, testAll } from "../core/logic";
 import { registerWidget, type WidgetProps } from "../core/registry";
 import { numpad } from "../core/numpad";
-import { actionMeta, ambient, api, controlMeta, editing, guess, ink, legible, now as clockNow, playSound, say, send, state, type Rule } from "../core/store";
+import { actionMeta, aimedId, ambient, api, controlMeta, editing, guess, ink, legible, now as clockNow, playSound, say, send, state, type Rule } from "../core/store";
 import { keyLabels, LABEL_SIZES } from "./labels";
 import { chosen, DEFAULT_METRICS, stats } from "./measures";
 import { inWords, wallTime, ZONES, zoneOk } from "./clocks";
@@ -135,10 +135,10 @@ export function Key(props: KeyProps) {
   );
 }
 
-function Button({ w }: WidgetProps) {
-  const s = state.value;
+function Button({ w, data }: WidgetProps) {
+  const s = data ?? state.value;
   const first = (w.actions ?? [])[0];
-  const meta = first && actionMeta.value.get(first.do);
+  const meta = first && (actionMeta.value.get(aimedId(first.do, w)!) ?? actionMeta.value.get(first.do));
   let active = meta?.active ? Boolean(lookup(s, meta.active, first)) : false;
   const on = active;
   let { icon } = w;
@@ -182,9 +182,9 @@ function Button({ w }: WidgetProps) {
   );
 }
 
-function Slider({ w }: WidgetProps) {
-  const meta = controlMeta.value.get(w.control);
-  const s = state.value;
+function Slider({ w, data }: WidgetProps) {
+  const meta = controlMeta.value.get(aimedId(w.control, w)!) ?? controlMeta.value.get(w.control);
+  const s = data ?? state.value;
   const brightness = w.control === "brightness.level";
   const display = w.display || "all";
   const level = brightness ? s.brightness?.levels?.[display] : meta?.value ? lookup(s, meta.value, w) : 0;
@@ -594,8 +594,8 @@ function useFit(on: boolean, text: string, min = 9) {
   return ref;
 }
 
-function Value({ w }: WidgetProps) {
-  const text = render(w.text ?? "", state.value) || "…";
+function Value({ w, data }: WidgetProps) {
+  const text = render(w.text ?? "", data ?? state.value) || "…";
   const ref = useFit(w.fit !== false, text);
   return (
     <div class="value">
@@ -632,12 +632,14 @@ function Gauge({ w, data }: WidgetProps) {
   );
 }
 
-function Graph({ w }: WidgetProps) {
+function Graph({ w, data }: WidgetProps) {
   const [points, setPoints] = useState<number[]>([]);
   const max = Number(w.max) || 100;
+  const from = useRef(data);
+  from.current = data;
   useEffect(() => {
     setPoints([]);
-    const sample = () => setPoints((p) => [...p.slice(-59), Number(resolve(state.peek(), w.path ?? "")) || 0]);
+    const sample = () => setPoints((p) => [...p.slice(-59), Number(resolve(from.current ?? state.peek(), w.path ?? "")) || 0]);
     sample();
     const id = setInterval(sample, 2000);
     return () => clearInterval(id);
@@ -656,8 +658,8 @@ function Graph({ w }: WidgetProps) {
   );
 }
 
-function Text({ w }: WidgetProps) {
-  return <div class={`note note-${w.size ?? "m"} note-${w.align ?? "left"}`}>{render(w.text ?? "", state.value)}</div>;
+function Text({ w, data }: WidgetProps) {
+  return <div class={`note note-${w.size ?? "m"} note-${w.align ?? "left"}`}>{render(w.text ?? "", data ?? state.value)}</div>;
 }
 
 function Web({ w }: WidgetProps) {
@@ -744,8 +746,8 @@ function CustomHtml({ w }: WidgetProps) {
   return <iframe ref={frame} class={`html-frame${w.transparent ? " is-clear" : ""}`} srcdoc={doc} title={w.label || t("hub.custom_html")} sandbox="allow-scripts" onLoad={() => { paint(); post(); }} />;
 }
 
-function SystemStats({ w }: WidgetProps) {
-  const all = stats(state.value);
+function SystemStats({ w, data }: WidgetProps) {
+  const all = stats(data ?? state.value);
   const keys: string[] = w.metrics?.length ? w.metrics : ["cpu", "ram", "vram"];
   return <div class="bars">{keys.map((k) => {
     const m = all.find((x) => x.key === k);
@@ -773,8 +775,8 @@ function useBox(on: boolean) {
   return [ref, size] as const;
 }
 
-function Rings({ w }: WidgetProps) {
-  const rings = chosen(state.value, w.metrics?.length ? w.metrics : DEFAULT_METRICS, w.device);
+function Rings({ w, data }: WidgetProps) {
+  const rings = chosen(data ?? state.value, w.metrics?.length ? w.metrics : DEFAULT_METRICS, w.device);
   const [box, size] = useBox(rings.length > 0);
   if (!rings.length) {
     return <Empty icon="battery" title={w.device ? t("hub.name_isnt_connected", { name: w.device }) : t("hub.no_wireless_device")}

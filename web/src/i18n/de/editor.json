@@ -436,5 +436,13 @@
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "Zeile {line}: {message}",
   "editor.code_more": "+{n} weitere",
-  "editor.recommended": "Empfohlen"
+  "editor.recommended": "Empfohlen",
+  "editor.machine": "Gerät",
+  "editor.machine_auto": "Auto",
+  "editor.machine_here": "{name} (hier)",
+  "editor.machine_page_hint": "Die Aktionen und Werte dieser Seite zielen auf dieses Gerät. Auto ist der PC des Bildschirms, bei einem Bildschirm des Servers der ihm zugeordnete PC. Antwortet das Gerät nicht, funktionieren seine Kacheln nicht. Nur die Systemwerte kommen dann vom Server.",
+  "editor.machine_like_page": "Wie die Seite ({name})",
+  "editor.machine_tile_hint": "Damit nur diese Kachel auf ein anderes Gerät als die Seite zielt.",
+  "editor.machine_profile": "Gerät des Profils",
+  "editor.machine_profile_hint": "Der PC, dessen App das angezeigte Profil gewählt hat, sonst Auto"
 }

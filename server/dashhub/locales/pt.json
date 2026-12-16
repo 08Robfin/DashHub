@@ -498,6 +498,7 @@
   "core.streamdeck_help": "Coloca seus botões e widgets nas teclas, nos botões giratórios e na barra touch de um Stream Deck da Elgato, por USB. Enquanto está desativada, o DashHub não procura nenhum Stream Deck.",
   "core.linked_pc_description": "Um PC vinculado a este servidor. As ações dele são executadas no próprio PC, dentro das permissões que ele concede.",
   "core.pc_is_offline": "{name} está offline.",
+  "core.pc_lacks_action": "{name} não oferece esta ação.",
   "core.pc_went_offline": "{name} ficou offline.",
   "core.pc_not_linked": "Este PC não está mais vinculado ao servidor.",
   "core.pc_offline_not_replayed": "{name} está offline, então a ação não foi executada. Ela não será executada depois.",
@@ -558,5 +559,6 @@
   "core.server_refused_control": "O servidor DashHub não permite que este PC controle os dispositivos e as ações dele.",
   "core.device_may_not_control": "{device} não pode controlar {name}.",
   "core.manage_not_allowed": "O servidor DashHub não permite que este PC faça esta alteração.",
+  "core.edit_not_allowed": "O servidor DashHub não permite que este PC edite as suas páginas.",
   "core.device_setting_belongs_to_pc": "Este dispositivo pertence a um PC vinculado, que define o que ele pode fazer."
 }

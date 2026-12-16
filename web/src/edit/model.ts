@@ -1,7 +1,8 @@
 import { signal } from "@preact/signals";
 import { t } from "../core/i18n";
 import { allWidgets } from "../core/registry";
-import { api, deck, pageIndex, say, type Deck, type Page, type Widget } from "../core/store";
+import { api, deck, editingServer, pageIndex, say, state, type Deck, type Page, type Widget } from "../core/store";
+import type { Option } from "./ui";
 import { moving, without } from "./drag";
 
 export const selected = signal<string | null>(null);
@@ -73,7 +74,7 @@ function scheduleSave(wait = 350) {
   clearTimeout(timer);
   timer = window.setTimeout(async () => {
     try {
-      await api("PUT", "/api/admin/deck", deck.value);
+      await api("PUT", editingServer ? "/api/admin/deck?deck=server" : "/api/admin/deck", deck.value);
       saving.value = "saved";
     } catch (e) {
       saving.value = "error";
@@ -285,4 +286,16 @@ export function movePage(index: number, by: number) {
   if (!by || target < 0 || target >= (deck.value?.pages.length ?? 0)) return;
   mutate((d) => d.pages.splice(target, 0, d.pages.splice(index, 1)[0]), true);
   pageIndex.value = target;
+}
+
+/** The machines a page, a widget or a profile can aim at, once this screen sees a linked PC. */
+export function machineOptions(): Option[] {
+  const info = deck.value?.machine;
+  const pcs = Object.entries(state.value).filter(([k, v]) => k.startsWith("pc-") && (v as any)?.name) as [string, { name: string; online?: boolean }][];
+  if (!info || !pcs.length) return [];
+  const here = (id: string, name: string) => (id === info.me ? t("editor.machine_here", { name }) : name);
+  return [
+    { value: "server", label: here("server", t("hosting.short_server")), icon: "cloud" },
+    ...pcs.map(([k, v]) => ({ value: `pc:${k.slice(3)}`, label: here(`pc:${k.slice(3)}`, v.name), icon: "computer", hint: v.online ? undefined : t("hosting.device_off") })),
+  ];
 }

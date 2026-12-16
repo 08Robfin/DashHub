@@ -606,7 +606,8 @@ async def notification_tap():
 
     app = web.Application()
     app.add_routes(hub.routes)
-    app["host"] = SimpleNamespace(taps={"x17.5": [{"do": "notifications.open_app", "id": "7"}]}, deck={"pages": []}, run=run)
+    app["host"] = SimpleNamespace(taps={"x17.5": [{"do": "notifications.open_app", "id": "7"}]}, deck={"pages": []}, run=run,
+                                  deck_for=lambda device: {"pages": []})
     async with TestClient(TestServer(app)) as client:
         assert (await client.post("/api/tap/x17.5")).status == 200
         assert ran == [[{"do": "notifications.open_app", "id": "7"}]]

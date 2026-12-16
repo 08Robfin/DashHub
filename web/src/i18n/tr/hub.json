@@ -288,5 +288,8 @@
   "hub.html_actions": "dashhub.press() ile çalışan eylemler",
   "hub.html_actions_help": "Sayfanın PC'den isteyebilecekleri. dashhub.press() hepsini, dashhub.press(1) yalnızca ilkini çalıştırır. Başka hiçbir şeye izin verilmez.",
   "hub.html_transparent": "Saydam arka plan",
-  "hub.write_some_html": "HTML'ini widget'ın ayarlarına yaz."
+  "hub.write_some_html": "HTML'ini widget'ın ayarlarına yaz.",
+  "hub.machine_offline": "{name} çevrimdışı",
+  "hub.machine_unshared": "{name} bilgilerini paylaşmıyor",
+  "hub.machine_server_readings": "{name} çevrimdışı. Bu bilgiler sunucudan geliyor."
 }

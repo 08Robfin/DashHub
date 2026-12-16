@@ -498,6 +498,7 @@
   "core.streamdeck_help": "USB 経由で、Elgato Stream Deck のキー、ダイヤル、タッチストリップにボタンやウィジェットを表示します。オフの間、DashHub は Stream Deck を一切探しません。",
   "core.linked_pc_description": "このサーバーにリンクされた PC です。アクションは、その PC が許可する権限の範囲内で PC 上で実行されます。",
   "core.pc_is_offline": "{name} はオフラインです。",
+  "core.pc_lacks_action": "{name} はこのアクションを提供していません。",
   "core.pc_went_offline": "{name} がオフラインになりました。",
   "core.pc_not_linked": "この PC はサーバーとリンクされていません。",
   "core.pc_offline_not_replayed": "{name} がオフラインのため、アクションは実行されませんでした。後から実行されることもありません。",
@@ -558,5 +559,6 @@
   "core.server_refused_control": "DashHub サーバーは、この PC によるデバイスとアクションの操作を許可していません。",
   "core.device_may_not_control": "{device} は {name} を操作できません。",
   "core.manage_not_allowed": "DashHub サーバーは、この PC によるこの変更を許可していません。",
+  "core.edit_not_allowed": "DashHub サーバーはこの PC にページの編集を許可していません。",
   "core.device_setting_belongs_to_pc": "このデバイスはリンクされた PC に属しており、できることはその PC が決めます。"
 }

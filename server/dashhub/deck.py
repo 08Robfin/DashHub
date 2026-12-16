@@ -2,7 +2,7 @@ import json
 import re
 import uuid
 
-from . import i18n
+from . import devices, i18n
 from .paths import DATA, read_json, write_json
 
 FILE = DATA / "deck.json"
@@ -76,14 +76,19 @@ def clean(cfg):
     sounds = cfg.get("sounds")
     cfg["sounds"] = {k: v for k, v in (sounds if isinstance(sounds, dict) else {}).items()
                      if k in ("where", *SOUND_EVENTS) and isinstance(v, str) and len(v) <= 200}
+    cfg.pop("machine", None)
     for page in cfg["pages"]:
         page.setdefault("id", new_id())
+        if not devices.TARGET.fullmatch(str(page.get("machine") or "")):
+            page.pop("machine", None)
         page.setdefault("name", i18n.t("core.page"))
         page.setdefault("icon", "grid")
         page.setdefault("cols", 8)
         page.setdefault("rows", 5)
         for widget in page.setdefault("widgets", []):
             widget.setdefault("id", new_id())
+            if not devices.TARGET.fullmatch(str(widget.get("machine") or "")):
+                widget.pop("machine", None)
             # After 0.3.6 Custom HTML moved from the Webhooks extension to the core, and its web page mode to the Web page widget.
             if widget.get("type") == "push.html":
                 widget["type"] = "web" if widget.pop("mode", None) == "url" else "html"
@@ -253,6 +258,8 @@ def _profiles(cfg):
         else:
             profile.pop("only", None)
         profile["trigger"] = profile_trigger(profile)
+        if profile.get("machine") != "any" and not devices.MACHINE.fullmatch(str(profile.get("machine") or "")):
+            profile.pop("machine", None)
 
 
 def _sequences(cfg):

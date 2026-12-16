@@ -498,6 +498,7 @@
   "core.streamdeck_help": "Zeigt deine DashHub-Tasten und Widgets per USB auf den Tasten, Drehreglern und der Touch-Leiste eines Elgato Stream Deck. Solange die Erweiterung aus ist, sucht DashHub gar nicht nach einem Stream Deck.",
   "core.linked_pc_description": "Ein mit diesem Server verknüpfter PC. Seine Aktionen laufen auf dem PC selbst, im Rahmen der Berechtigungen, die er gewährt.",
   "core.pc_is_offline": "{name} ist offline.",
+  "core.pc_lacks_action": "{name} bietet diese Aktion nicht an.",
   "core.pc_went_offline": "{name} ist offline gegangen.",
   "core.pc_not_linked": "Dieser PC ist nicht mehr mit dem Server verknüpft.",
   "core.pc_offline_not_replayed": "{name} ist offline, daher wurde die Aktion nicht ausgeführt. Sie wird auch später nicht nachgeholt.",
@@ -558,5 +559,6 @@
   "core.server_refused_control": "Der DashHub-Server erlaubt diesem PC nicht, seine Geräte und Aktionen zu steuern.",
   "core.device_may_not_control": "{device} darf {name} nicht steuern.",
   "core.manage_not_allowed": "Der DashHub-Server erlaubt diesem PC diese Änderung nicht.",
+  "core.edit_not_allowed": "Der DashHub-Server erlaubt diesem PC nicht, seine Seiten zu bearbeiten.",
   "core.device_setting_belongs_to_pc": "Dieses Gerät gehört zu einem verknüpften PC, der festlegt, was es darf."
 }

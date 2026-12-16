@@ -436,5 +436,13 @@
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "Рядок {line}: {message}",
   "editor.code_more": "ще {n}",
-  "editor.recommended": "Рекомендовано"
+  "editor.recommended": "Рекомендовано",
+  "editor.machine": "Пристрій",
+  "editor.machine_auto": "Авто",
+  "editor.machine_here": "{name} (тут)",
+  "editor.machine_page_hint": "Дії та дані цієї сторінки стосуються цього пристрою. Авто означає ПК екрана, а для екрана сервера пов'язаний із ним ПК. Якщо пристрій не відповідає, його плитки не працюють. Тоді із сервера надходять лише системні дані.",
+  "editor.machine_like_page": "Як у сторінки ({name})",
+  "editor.machine_tile_hint": "Щоб лише ця плитка стосувалася іншого пристрою, ніж сторінка.",
+  "editor.machine_profile": "Машина профілю",
+  "editor.machine_profile_hint": "ПК, чий застосунок вибрав профіль на екрані, інакше Авто"
 }

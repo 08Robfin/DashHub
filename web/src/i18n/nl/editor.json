@@ -436,5 +436,13 @@
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "Regel {line}: {message}",
   "editor.code_more": "+{n} meer",
-  "editor.recommended": "Aanbevolen"
+  "editor.recommended": "Aanbevolen",
+  "editor.machine": "Machine",
+  "editor.machine_auto": "Auto",
+  "editor.machine_here": "{name} (hier)",
+  "editor.machine_page_hint": "De acties en gegevens van deze pagina richten zich op deze machine. Auto is de pc van het scherm, of voor een scherm van de server de pc die eraan gekoppeld is. Antwoordt de machine niet, dan werken de tegels niet. Alleen de systeemgegevens komen dan van de server.",
+  "editor.machine_like_page": "Zoals de pagina ({name})",
+  "editor.machine_tile_hint": "Om alleen deze tegel op een andere machine te richten dan de pagina.",
+  "editor.machine_profile": "Machine van het profiel",
+  "editor.machine_profile_hint": "De pc waarvan een app het getoonde profiel koos, anders Auto"
 }

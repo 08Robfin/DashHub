@@ -433,7 +433,7 @@ class System(Plugin):
                 pass
         if "gpus" in out:
             out["card"] = {str(i + 1): card for i, card in enumerate(out["gpus"])}
-        profiles = self.host.deck.get("profiles") or []
+        profiles = self.host.profiles()
         watched = {focus.app_name(app) for p in profiles if deck.profile_trigger(p) == "launch" for app in p["apps"]} - {""}
         running = await asyncio.to_thread(focus.running_names) if watched else set()
         out["profile_launches"] = self.launches.update(watched, running)
@@ -456,10 +456,10 @@ class System(Plugin):
     async def _follow(self, wake):
         woke, detailed_at, detailed = True, 0.0, None
         while True:
-            profiles = self.host.deck.get("profiles") or []
+            profiles = self.host.profiles()
             modes = {deck.profile_trigger(p) for p in profiles if p.get("apps")}
             modes |= {"fullscreen" for p in profiles if p.get("anyFullscreen")}
-            profiles_need = bool(self.host.clients and modes & {"foreground", "fullscreen"})
+            profiles_need = bool(self.host.watched() and modes & {"foreground", "fullscreen"})
             watchers = self.focus_listeners
             details = True if any(v is True for v in watchers.values()) else "app" if any(watchers.values()) else False
             due = not details or woke or time.monotonic() - detailed_at >= WATCH_EVERY
@@ -483,7 +483,7 @@ class System(Plugin):
                         listener(window, now)
                     except Exception:
                         print("Could not deliver a foreground notification.", flush=True)
-            if self.host.clients:
+            if self.host.watched():
                 front = window if profiles_need else None
                 found = {} if front is None else {"focus": front.app, **({} if front.fullscreen is None else {"fullscreen": front.fullscreen})}
                 if found != self.front:

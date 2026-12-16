@@ -56,5 +56,10 @@
   "profiles.turn_them_on": "Les activer",
   "profiles.one_page": "1 page",
   "profiles.from_catalogue": "Nouveau profil depuis le catalogue",
-  "profiles.profile_created": "Profil créé : {name}"
+  "profiles.profile_created": "Profil créé : {name}",
+  "profiles.machine": "Machine suivie",
+  "profiles.machine_auto": "Auto (la machine de l'écran)",
+  "profiles.machine_any": "N'importe quel PC",
+  "profiles.machine_hint": "Les applis de quelle machine passent à ce profil. Auto désigne le PC de l'écran, ou pour un écran du serveur, le PC qui lui est associé.",
+  "profiles.machine_any_hint": "Le dernier changement d'appli sur n'importe quel PC l'emporte. Une page qui vise la machine du profil agit alors sur ce PC."
 }

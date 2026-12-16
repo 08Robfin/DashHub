@@ -56,5 +56,10 @@
   "profiles.turn_them_on": "Einschalten",
   "profiles.one_page": "1 Seite",
   "profiles.from_catalogue": "Neues Profil aus dem Katalog",
-  "profiles.profile_created": "Profil erstellt: {name}"
+  "profiles.profile_created": "Profil erstellt: {name}",
+  "profiles.machine": "Beobachtetes Gerät",
+  "profiles.machine_auto": "Auto (das Gerät des Bildschirms)",
+  "profiles.machine_any": "Beliebiger PC",
+  "profiles.machine_hint": "Wessen Apps zu diesem Profil wechseln. Auto ist der PC des Bildschirms, bei einem Bildschirm des Servers der ihm zugeordnete PC.",
+  "profiles.machine_any_hint": "Der letzte App-Wechsel auf einem beliebigen PC gewinnt. Eine Seite, die auf das Gerät des Profils zielt, steuert dann diesen PC."
 }

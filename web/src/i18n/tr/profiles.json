@@ -56,5 +56,10 @@
   "profiles.turn_them_on": "Aç",
   "profiles.one_page": "1 sayfa",
   "profiles.from_catalogue": "Katalogdan yeni profil",
-  "profiles.profile_created": "Profil oluşturuldu: {name}"
+  "profiles.profile_created": "Profil oluşturuldu: {name}",
+  "profiles.machine": "İzlenen makine",
+  "profiles.machine_auto": "Otomatik (ekranın makinesi)",
+  "profiles.machine_any": "Herhangi bir PC",
+  "profiles.machine_hint": "Hangi makinenin uygulamaları bu profile geçirir. Otomatik ekranın PC'sidir, sunucunun bir ekranı için yanına atanan PC'dir.",
+  "profiles.machine_any_hint": "Herhangi bir PC'deki son uygulama değişikliği kazanır. Profilin makinesini hedefleyen bir sayfa o PC'yi yönetir."
 }

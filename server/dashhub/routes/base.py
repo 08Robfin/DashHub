@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 from aiohttp import web
 
-from .. import deck, i18n
+from .. import deck, devices, i18n
 from ..host import Host
 from ..android import SCREEN_PREFIX
 from .companion import NATIVE
@@ -368,7 +368,7 @@ def _host(req) -> Host:
 
 
 def _widget(req):
-    widget = deck.find(_host(req).deck, req.match_info["wid"])
+    widget = deck.find(_host(req).deck_for(devices.for_ip(req.app, req.remote)), req.match_info["wid"])
     if not widget:
         raise web.HTTPNotFound()
     return widget

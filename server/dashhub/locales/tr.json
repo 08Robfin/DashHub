@@ -498,6 +498,7 @@
   "core.streamdeck_help": "DashHub tuşlarını ve widget'larını USB üzerinden bir Elgato Stream Deck'in tuşlarına, döner düğmelerine ve dokunmatik şeridine yerleştirir. Kapalıyken DashHub hiç Stream Deck aramaz.",
   "core.linked_pc_description": "Bu sunucuya bağlı bir PC. Eylemleri, verdiği izinler dahilinde doğrudan PC'nin kendisinde çalışır.",
   "core.pc_is_offline": "{name} çevrimdışı.",
+  "core.pc_lacks_action": "{name} bu eylemi sunmuyor.",
   "core.pc_went_offline": "{name} çevrimdışı oldu.",
   "core.pc_not_linked": "Bu PC artık sunucuya bağlı değil.",
   "core.pc_offline_not_replayed": "{name} çevrimdışı olduğu için eylem çalıştırılmadı. Daha sonra da çalıştırılmayacak.",
@@ -558,5 +559,6 @@
   "core.server_refused_control": "DashHub sunucusu bu PC'nin cihazlarını ve eylemlerini kontrol etmesine izin vermiyor.",
   "core.device_may_not_control": "{device}, {name} adlı PC'yi kontrol edemez.",
   "core.manage_not_allowed": "DashHub sunucusu bu PC'nin bu değişikliği yapmasına izin vermiyor.",
+  "core.edit_not_allowed": "DashHub sunucusu bu bilgisayarın sayfalarını düzenlemesine izin vermiyor.",
   "core.device_setting_belongs_to_pc": "Bu cihaz bağlı bir PC'ye ait ve neler yapabileceğine o PC karar verir."
 }

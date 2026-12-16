@@ -288,5 +288,8 @@
   "hub.html_actions": "dashhub.press() で実行するアクション",
   "hub.html_actions_help": "ページが PC に頼める操作です。dashhub.press() はすべてを、dashhub.press(1) は最初の 1 つだけを実行します。それ以外は許可されません。",
   "hub.html_transparent": "背景を透明にする",
-  "hub.write_some_html": "ウィジェットの設定で HTML を書いてください。"
+  "hub.write_some_html": "ウィジェットの設定で HTML を書いてください。",
+  "hub.machine_offline": "{name} はオフラインです",
+  "hub.machine_unshared": "{name} は情報を共有していません",
+  "hub.machine_server_readings": "{name} はオフラインです。この情報はサーバーのものです。"
 }

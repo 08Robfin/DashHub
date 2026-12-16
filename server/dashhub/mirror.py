@@ -1,20 +1,20 @@
 """The server's pages on the screens of a linked PC.
 
-When this PC is linked to a DashHub server and its owner picks the server's pages, every screen paired to this PC
-(its Cast displays, browsers, Android phones and Stream Deck) shows the pages the server keeps. Nothing else changes
-for those screens: they still talk to this PC and keep the access the owner gave them here.
+When this PC is linked to a DashHub server, each screen paired to this PC (its Cast displays, browsers, Android phones
+and Stream Deck) shows either the pages the server keeps or this PC's own, as its owner chose for that screen or for
+every screen at once. Nothing else changes for those screens: they still talk to this PC and keep the access the owner
+gave them here. The PC's editor can edit the server's pages too, when the server lets this PC do it.
 
 The PC acts as the relay. A press on one of its screens runs on the server, except the actions only this PC can run
 (its own media keys, volume, apps), which run here, and the steps that belong to the screen itself (go to a page,
 a notification on the screens, a pause). The server sends its readings, so the widgets show the server's lights,
-timers and linked PCs. The PC's own pages and automations stay in its data folder, untouched: picking "this PC's
-pages" again brings them back as they were.
+timers and linked PCs. The PC's own pages and automations stay in its data folder, untouched, and keep running.
 """
 
 import asyncio
 import copy
 
-from . import deck, devices, i18n
+from . import deck, devices, i18n, permissions
 
 # Run where the press happens: the logic of a sequence and what belongs to the screens.
 HERE = {"flow.if", "flow.repeat", "flow.delay", "flow.notify", "flow.pc_notify", "flow.desktop_message", "flow.page",
@@ -31,6 +31,7 @@ class Mirror:
         self.controls = set()
         self.saved = {}
         self.on = False
+        self.deck = None
 
     # What the server sends
 
@@ -40,17 +41,38 @@ class Mirror:
         self.enabled = {str(p) for p in data.get("enabled") or [] if isinstance(p, str)}
         self.actions = {str(a) for a in data.get("actions") or [] if isinstance(a, str)}
         self.controls = {str(c) for c in data.get("controls") or [] if isinstance(c, str)}
+        self.host.usage.changed()
         self.apply()
 
     def readings(self, data):
         if not self.on or not isinstance(data, dict):
             return
+        own = {}
         for key, value in data.items():
-            if not isinstance(key, str) or self.owned(key):
+            if not isinstance(key, str):
+                continue
+            if self.owned(key):
+                if key in permissions.SHARED_STATE:
+                    own[key] = value
                 continue
             if key not in self.saved:
                 self.saved[key] = self.host.state.get(key)
             self.host.set_state(key, value)
+        if own:
+            self.saved.setdefault("server", None)
+            before = self.host.state.get("server") or {}
+            self.host.set_state("server", {"online": True, "name": self.client.server_name(), "state": {**(before.get("state") or {}), **own}})
+
+    def link_down(self):
+        """The server's own readings, kept under "server" for the pages aimed at it, go stale with the link."""
+        before = self.host.state.get("server")
+        if before:
+            self.host.set_state("server", {**before, "online": False})
+
+    @property
+    def me(self):
+        cid = self.client.config.get("id")
+        return f"pc:{cid}" if cid and self.client.config.get("server") else None
 
     def owned(self, key):
         """A reading this PC makes itself: its own extensions win over the server's."""
@@ -61,16 +83,23 @@ class Mirror:
 
     @property
     def wanted(self):
-        return (self.client.linked and self.client.config.get("pages", "server") == "server"
-                and self.client.grants.get("show", False) and self.server_deck is not None)
+        return self.client.linked and self.client.grants.get("show", False) and self.server_deck is not None
+
+    def serves(self, device):
+        """Whether this screen shows the server's pages. None is this PC itself: its own window and its automations."""
+        return self.on and self.client.pages_of(device) == "server"
+
+    @property
+    def editable(self):
+        return self.on and self.client.grants.get("edit", False)
 
     def apply(self):
+        """Called when the server's pages, this PC's own deck or a screen's choice change."""
         if self.wanted:
-            self.host.deck = self.merged()
             self.on = True
+            self.deck = self.merged()
         elif self.on:
-            self.on = False
-            self.host.deck = deck.load()
+            self.on, self.deck = False, None
             for key, value in self.saved.items():
                 self.host.set_state(key, value)
             self.saved = {}
@@ -78,38 +107,58 @@ class Mirror:
             return
         self.host.publish("deck", self.host.deck)
         self.host.publish("manifest", {})
-        automations = getattr(self.host, "automations", None)
-        if automations:
-            automations.wake.set()
         self.host.kick()
 
     def merged(self):
-        """The server's pages with this PC's own automations, which keep running here and only here."""
-        own = deck.load()
+        """The server's pages with this PC's own sequences, which its screens may call."""
+        own = self.host.deck
         cfg = copy.deepcopy(self.server_deck)
-        cfg["automations"] = own.get("automations") or []
         theirs = [s for s in cfg.get("sequences") or [] if isinstance(s, dict)]
         ids = {s.get("id") for s in theirs}
-        cfg["sequences"] = theirs + [s for s in own.get("sequences") or [] if isinstance(s, dict) and s.get("id") not in ids]
+        cfg["sequences"] = theirs + copy.deepcopy([s for s in own.get("sequences") or [] if isinstance(s, dict) and s.get("id") not in ids])
         try:
             return deck.clean(cfg)
         except Exception:
             return cfg
 
-    def keep_own(self, cfg):
-        """The editor of this PC saved while it shows the server's pages: keep its automations, leave the pages alone."""
-        own = deck.load()
-        own["automations"] = cfg.get("automations") or []
-        server_ids = {s.get("id") for s in (self.server_deck or {}).get("sequences") or [] if isinstance(s, dict)}
-        own["sequences"] = [s for s in cfg.get("sequences") or [] if isinstance(s, dict) and s.get("id") not in server_ids]
-        own = deck.clean(own)
-        deck.save(own)
-        self.apply()
+    # Editing the server's pages from this PC
+
+    def _renamed(self, cfg, change):
+        def walk(node):
+            if isinstance(node, dict):
+                if isinstance(node.get("do"), str):
+                    node["do"] = change(node["do"])
+                for value in node.values():
+                    walk(value)
+            elif isinstance(node, list):
+                for value in node:
+                    walk(value)
+        cfg = copy.deepcopy(cfg)
+        walk(cfg)
+        return cfg
+
+    def editor_deck(self):
+        """The server's deck as this PC's editor shows it: an action the server names for this PC goes by its own name here."""
+        mine = f"pc-{self.client.config.get('id')}."
+        return self._renamed(self.server_deck, lambda do: do[len(mine):] if do.startswith(mine) else do)
+
+    async def save(self, cfg):
+        """Send the server's deck edited here. An action only this PC has goes back under this PC's name on the server."""
+        mine = f"pc-{self.client.config.get('id')}"
+        theirs = self.actions
+
+        def named(do):
+            if do in theirs or do.startswith("pc-") or do not in self.host.actions or do.partition(".")[0] == "flow":
+                return do
+            return f"{mine}.{do}" if f"{mine}.{do}" in theirs else do
+        cfg = deck.clean(self._renamed(cfg, named))
+        await self.client.save_deck(cfg)
 
     # Where an action runs
 
-    def route(self, do):
-        """"server", "self" (this PC, named by the server) or None (here, as usual)."""
+    def route(self, do, serving=True):
+        """"server", "self" (this PC, named by the server) or None (here, as usual). On the server's pages an action
+        the server has runs there. On this PC's pages an action runs here, unless only the server has it."""
         do = str(do or "")
         plugin = do.partition(".")[0]
         mine = f"pc-{self.client.config.get('id')}"
@@ -119,11 +168,11 @@ class Mirror:
             return "server"
         if do in HERE:
             return None
-        if do in self.actions:
+        if serving and do in self.actions:
             return "server"
         if do in self.host.actions:
             return None
-        return "server"
+        return "server" if serving or do in self.actions else None
 
     def shows(self, plugin):
         """A widget of this extension can be drawn here because the server runs it."""
@@ -144,9 +193,9 @@ class Mirror:
             answer = await self.client.request({"t": "control", "widget": widget, "value": value, "device": devices.acting.get()},
                                                REQUEST_SECONDS)
         except (ConnectionError, asyncio.TimeoutError, TimeoutError):
-            raise OSError(i18n.t("core.server_no_answer")) from None
+            raise RuntimeError(i18n.t("core.server_no_answer")) from None
         if answer.get("refused") or answer.get("errors"):
-            raise OSError((answer.get("errors") or [i18n.t("core.server_refused_control")])[0])
+            raise RuntimeError((answer.get("errors") or [i18n.t("core.server_refused_control")])[0])
 
     async def fetch(self, url):
         try:

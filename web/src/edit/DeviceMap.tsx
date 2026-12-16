@@ -2,22 +2,24 @@ import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 
 /** One screen of the setup: a Cast display, an Android phone, a browser or a Stream Deck. */
-export type Device = { id: string; kind: "cast" | "android" | "browser" | "streamdeck"; name: string; can: "view" | "control"; online: boolean | null };
+export type Device = { id: string; kind: "cast" | "android" | "browser" | "streamdeck"; name: string; can: "view" | "control"; online: boolean | null; pages?: "server" | "pc" };
 export type Grants = Record<string, boolean>;
 export type OverviewPC = { id: string; name: string; os?: string; online: boolean; pages?: string; devices: Device[]; grants: Grants };
-export type Overview = { server: { name: string; devices: Device[] }; pcs: OverviewPC[]; denied: Record<string, string[]>; me?: string; grants?: Grants };
+export type Overview = {
+  server: { name: string; devices: Device[] }; pcs: OverviewPC[]; denied: Record<string, string[]>; partners?: Record<string, string>; me?: string; grants?: Grants;
+};
 
 // Written out so the catalog checks can see every key.
 const KIND_LABEL: Record<string, string> = {
   cast: "hosting.kind_cast", android: "hosting.kind_android", browser: "hosting.kind_browser", streamdeck: "hosting.kind_streamdeck",
 };
-const KIND_ICON: Record<string, string> = { cast: "broadcast", android: "smartphone", browser: "globe", streamdeck: "keyboard" };
+export const KIND_ICON: Record<string, string> = { cast: "broadcast", android: "smartphone", browser: "globe", streamdeck: "keyboard" };
 export const GRANT_LABEL: Record<string, string> = {
-  show: "hosting.grant_show", control: "hosting.grant_control", see_devices: "hosting.grant_see_devices",
+  show: "hosting.grant_show", edit: "hosting.grant_edit", control: "hosting.grant_control", see_devices: "hosting.grant_see_devices",
   manage_devices: "hosting.grant_manage_devices", manage_pcs: "hosting.grant_manage_pcs",
 };
 export const GRANT_HINT: Record<string, string> = {
-  show: "hosting.grant_show_hint", control: "hosting.grant_control_hint", see_devices: "hosting.grant_see_devices_hint",
+  show: "hosting.grant_show_hint", edit: "hosting.grant_edit_hint", control: "hosting.grant_control_hint", see_devices: "hosting.grant_see_devices_hint",
   manage_devices: "hosting.grant_manage_devices_hint", manage_pcs: "hosting.grant_manage_pcs_hint",
 };
 
@@ -30,9 +32,11 @@ type Props = {
   onCan: (key: string, can: "view" | "control") => void;
   /** This PC's own screens are set in its Devices tab. */
   onOwnScreens?: () => void;
+  /** On the server: the PC a screen of the server stands beside, the one its pages on Auto act on. */
+  onPartner?: (key: string, pc: string) => void;
 };
 
-function DeviceRow({ device, owner, overview, mayRule, mayCan, onRule, onCan, onOwnScreens }: Props & { device: Device; owner: string | null }) {
+function DeviceRow({ device, owner, overview, mayRule, mayCan, onRule, onCan, onOwnScreens, onPartner }: Props & { device: Device; owner: string | null }) {
   const key = owner ? `${owner}/${device.id}` : device.id;
   const denied = overview.denied[key] ?? [];
   const pcs = overview.pcs;
@@ -45,7 +49,10 @@ function DeviceRow({ device, owner, overview, mayRule, mayCan, onRule, onCan, on
       <Icon name={KIND_ICON[device.kind] ?? "globe"} size={20} />
       <div class="host-device-text">
         <b>{device.name}</b>
-        <span class="hint">{t(KIND_LABEL[device.kind] ?? "hosting.kind_browser")}{state && ` · ${state}`}{mayCan(key, owner) ? "" : ` · ${canLabel}`}</span>
+        <span class="hint">
+          {t(KIND_LABEL[device.kind] ?? "hosting.kind_browser")}{state && ` · ${state}`}{mayCan(key, owner) ? "" : ` · ${canLabel}`}
+          {owner && device.pages && ` · ${t(device.pages === "server" ? "hosting.shows_server" : "hosting.shows_its_pc")}`}
+        </span>
         {mayCan(key, owner) && (
           <div class="chips host-device-can" role="radiogroup" aria-label={t("hosting.device_can", { name: device.name })}>
             {(["view", "control"] as const).map((c) => (
@@ -58,6 +65,21 @@ function DeviceRow({ device, owner, overview, mayRule, mayCan, onRule, onCan, on
         )}
         {own && onOwnScreens && device.kind !== "streamdeck" && (
           <button type="button" class="btn ghost host-device-here" onClick={onOwnScreens}>{t("hosting.device_set_here")}</button>
+        )}
+        {owner === null && onPartner && pcs.length > 0 && (
+          <div class="host-device-pcs">
+            <span class="hint">{t("hosting.partner")}</span>
+            <div class="chips" role="radiogroup" aria-label={t("hosting.partner_of", { name: device.name })}>
+              {[{ id: "", name: t("hosting.partner_none") }, ...pcs].map((pc) => {
+                const on = (overview.partners?.[key] ?? "") === pc.id;
+                return (
+                  <button key={pc.id || "server"} type="button" role="radio" aria-checked={on} class={`chip${on ? " on" : ""}`} onClick={() => !on && onPartner(key, pc.id)}>
+                    {pc.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         )}
         {pcs.length > 0 && device.can === "control" && (
           <div class="host-device-pcs">

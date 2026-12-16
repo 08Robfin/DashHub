@@ -436,5 +436,13 @@
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "Riga {line}: {message}",
   "editor.code_more": "+{n} altri",
-  "editor.recommended": "Consigliato"
+  "editor.recommended": "Consigliato",
+  "editor.machine": "Macchina",
+  "editor.machine_auto": "Auto",
+  "editor.machine_here": "{name} (qui)",
+  "editor.machine_page_hint": "Le azioni e i dati di questa pagina puntano a questa macchina. Auto è il PC dello schermo o, per uno schermo del server, il PC associato. Se la macchina non risponde, i suoi riquadri non funzionano. Solo i dati di sistema arrivano allora dal server.",
+  "editor.machine_like_page": "Come la pagina ({name})",
+  "editor.machine_tile_hint": "Per far puntare solo questo riquadro a una macchina diversa dalla pagina.",
+  "editor.machine_profile": "Macchina del profilo",
+  "editor.machine_profile_hint": "Il PC la cui app ha scelto il profilo mostrato, altrimenti Auto"
 }

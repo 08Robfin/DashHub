@@ -1,7 +1,7 @@
 import type { Cond } from "./logic";
 
 export type Trigger = "foreground" | "fullscreen" | "launch" | "manual";
-export type Profile = { id: string; name: string; icon: string; pages: string[]; defaultPage?: string; apps: string[]; trigger?: Trigger; anyFullscreen?: boolean; exclude?: string[]; immersive?: boolean; review?: boolean; only?: { conds: Cond[]; join?: "and" | "or" } };
+export type Profile = { id: string; name: string; icon: string; pages: string[]; defaultPage?: string; apps: string[]; trigger?: Trigger; anyFullscreen?: boolean; exclude?: string[]; immersive?: boolean; review?: boolean; machine?: string; only?: { conds: Cond[]; join?: "and" | "or" } };
 export type Foreground = { app: string; fullscreen?: boolean };
 type Activity = Foreground & { started: string[] };
 
@@ -12,6 +12,8 @@ export type Choice = {
   locked: boolean;
   follow: boolean;
   manual?: boolean;
+  /** The machine whose app chose the profile on screen, for pages aimed at "profile". */
+  by?: string;
 };
 
 export const START: Choice = { active: null, locked: false, follow: true };
@@ -29,11 +31,11 @@ export const appName = (app: string) => app.trim().toLowerCase().split(/[\\/]/).
 const context = (front: Foreground) => `${appName(front.app)}:${front.fullscreen === true}`;
 const mode = (p: Profile) => p.trigger ?? "foreground";
 
-export function follow(profiles: Profile[], activity: Activity, now: Choice, busy: boolean): Choice {
+export function follow(profiles: Profile[], activity: Activity, now: Choice, busy: boolean, by?: string): Choice {
   if (!now.follow || now.locked || busy) return now;
   const started = new Set(activity.started.map(appName));
   const launched = profiles.find((p) => mode(p) === "launch" && p.apps.some((app) => started.has(appName(app))));
-  if (launched) return pick(now, launched.id, activity);
+  if (launched) return { ...pick(now, launched.id, activity), by };
   const name = appName(activity.app);
   const focus = name ? context(activity) : undefined;
   if (focus === now.dismissed && focus !== undefined) return now;
@@ -48,11 +50,37 @@ export function follow(profiles: Profile[], activity: Activity, now: Choice, bus
     : activity.fullscreen === undefined && previous && (anyFull(previous) || (mode(previous) === "fullscreen" && matching.includes(previous))) ? previous.id
     : (match ?? matching.find((p) => mode(p) === "foreground") ?? any)?.id;
   const dismissed = name ? undefined : now.dismissed;
-  return automatic === now.automatic && dismissed === now.dismissed ? now : { ...now, automatic, dismissed };
+  return automatic === now.automatic && dismissed === now.dismissed ? now : { ...now, automatic, dismissed, by: automatic ? by : now.automatic ? undefined : now.by };
+}
+
+/** Whether a profile follows a machine: by default the screen's own (its Auto), "any" for every machine in sight. */
+export const watches = (p: Profile, machine: string, auto: string) => p.machine === "any" || (p.machine || auto) === machine;
+
+export type Watched = Foreground & { id: string; started: string[]; changed: number; steady: boolean; gone: boolean };
+
+/** Follows every machine the profiles watch, oldest change first so the latest one wins. Another machine's app that
+ * chooses no profile leaves the shown one alone, and a profile whose machine is gone goes back to the default. */
+export function followAll(profiles: Profile[], machines: Watched[], auto: string, now: Choice, busy: boolean): Choice {
+  if (!now.follow || now.locked || busy) return now;
+  let choice = now;
+  if (choice.by && machines.find((m) => m.id === choice.by)?.gone !== false)
+    choice = { ...choice, automatic: undefined, by: undefined, ...(choice.automatic ? {} : { active: null, manual: false }) };
+  for (const m of [...machines].sort((a, b) => a.changed - b.changed)) {
+    const mine = profiles.filter((p) => watches(p, m.id, auto));
+    if (!m.steady || !mine.length) continue;
+    const activity = { app: m.app, fullscreen: m.fullscreen, started: m.started };
+    const lead = machines.find((x) => x.id === choice.by);
+    if (!choice.by || choice.by === m.id) choice = follow(mine, activity, choice, busy, m.id);
+    else if (!lead || lead.changed < m.changed) {
+      const next = follow(mine, activity, { ...choice, automatic: undefined, dismissed: undefined }, busy, m.id);
+      if (next.by === m.id) choice = next;
+    }
+  }
+  return choice;
 }
 
 export function pick(now: Choice, id: string | null, front?: Foreground): Choice {
-  return { ...now, active: id, automatic: undefined, dismissed: front?.app ? context(front) : undefined, manual: true };
+  return { ...now, active: id, automatic: undefined, dismissed: front?.app ? context(front) : undefined, manual: true, by: undefined };
 }
 
 export function activeProfile(profiles: Profile[], choice: Choice, fallback?: string) {

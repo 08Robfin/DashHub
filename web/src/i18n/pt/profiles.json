@@ -56,5 +56,10 @@
   "profiles.turn_them_on": "Ativar",
   "profiles.one_page": "1 página",
   "profiles.from_catalogue": "Novo perfil a partir do catálogo",
-  "profiles.profile_created": "Perfil criado: {name}"
+  "profiles.profile_created": "Perfil criado: {name}",
+  "profiles.machine": "Máquina seguida",
+  "profiles.machine_auto": "Auto (a máquina do ecrã)",
+  "profiles.machine_any": "Qualquer PC",
+  "profiles.machine_hint": "As apps de que máquina mudam para este perfil. Auto é o PC do ecrã ou, para um ecrã do servidor, o PC associado.",
+  "profiles.machine_any_hint": "Vence a última mudança de app em qualquer PC. Uma página que aponta para a máquina do perfil age então sobre esse PC."
 }

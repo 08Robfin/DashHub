@@ -34,14 +34,17 @@ class Usage:
     def refresh(self):
         self.timer = None
         cfg, plugins = self.host.deck, self.host.plugins
-        self.words = frozenset(WORD.findall(json.dumps(cfg, ensure_ascii=False)))
-        self.types = frozenset(w["type"] for page in cfg["pages"] for w in page["widgets"] if isinstance(w.get("type"), str))
+        # A PC that shares its readings with its server also keeps fresh what the server's pages show of it.
+        mirror = getattr(self.host, "mirror", None)
+        theirs = mirror.server_deck if mirror and mirror.server_deck and mirror.client.config["permissions"].get("status") else {"pages": []}
+        self.words = frozenset(WORD.findall(json.dumps([cfg, theirs], ensure_ascii=False)))
+        self.types = frozenset(w["type"] for c in (cfg, theirs) for page in c["pages"] for w in page.get("widgets") or [] if isinstance(w.get("type"), str))
         enabled = [p for p in plugins.values() if self.host.enabled(p)]
         prefixes = {w.partition("_")[0] for w in self.words} | self.words
         used = {p.id for p in plugins.values() if p.id in prefixes}
         for kind in self.types:
             used.update(IMPLICIT.get(kind, ()))
-        if cfg.get("profiles"):
+        if cfg.get("profiles") or theirs.get("profiles"):
             used.add("system")
         used.update(p.id for p in enabled if p.wanted())
         every = any(p.reads is None and not bundled(p) or "*" in (p.reads or ()) for p in enabled) or any(

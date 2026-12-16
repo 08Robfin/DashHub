@@ -288,5 +288,8 @@
   "hub.html_actions": "Handlinger som dashhub.press() kjører",
   "hub.html_actions_help": "Det siden kan be PC-en om å gjøre. dashhub.press() kjører alle, dashhub.press(1) bare den første. Ingenting annet er tillatt.",
   "hub.html_transparent": "Gjennomsiktig bakgrunn",
-  "hub.write_some_html": "Skriv HTML-koden i widgetens innstillinger."
+  "hub.write_some_html": "Skriv HTML-koden i widgetens innstillinger.",
+  "hub.machine_offline": "{name} er frakoblet",
+  "hub.machine_unshared": "{name} deler ikke verdiene sine",
+  "hub.machine_server_readings": "{name} er frakoblet. Disse verdiene kommer fra serveren."
 }

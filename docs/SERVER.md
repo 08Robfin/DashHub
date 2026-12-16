@@ -36,11 +36,12 @@ The defaults are safe on a home network:
 
 ### What the server lets each PC do
 
-The PC decides what the server may do on it. The other way round, the server decides what each linked PC may do with the server. In the server's editor, Settings, Server, each PC has a "Rights" button:
+The PC decides what the server may do on it. The other way round, the server decides what each linked PC may do with the server. These rights are chosen when the link is made, in "Link a PC", and stay editable afterwards with the "Rights" button of each PC in the server's editor, Settings, Server:
 
 | Right | Default | What it does |
 | --- | --- | --- |
 | Show the server's pages | on | The screens paired to this PC can show the server's pages. |
+| Edit the server's pages | on | The editor on this PC can change the server's pages, as the server's own editor would. |
 | Control from its screens | on | A press on a screen of this PC can run the server's actions and those of the other PCs. |
 | See every device | on | The PC lists the devices of the server and of the other PCs. |
 | Manage the devices | off | The PC can change what the server's devices may do and which PCs each device may control. |
@@ -219,9 +220,10 @@ The first time, make the `dashhub-server` package public in the repository's Pac
 
 ## Link a PC
 
-1. In the server's editor, open Settings, Server, then "Link a PC". Copy the link.
-2. On the PC, open DashHub, Settings, Linked server. Choose "DashHub server", paste the link, give the PC a name and press "Link this PC".
-3. Choose what the server may do there. "Recommended" is selected.
+1. In the server's editor, open Settings, Server, then "Link a PC". Choose what this PC may do with the server, then "Create the link" and copy it.
+2. On the PC, open DashHub, Settings, Linked server. Choose "DashHub server", paste the link, give the PC a name, choose what the server may do there ("Recommended" is selected) and press "Link this PC".
+
+Both sides have their rights from the first second, and both can change them later.
 
 The PC now appears on the server with its state. Its actions appear in the server's library and automations under its name. Opening the server's editor from a PC ("Open the server editor") never requires linking it.
 
@@ -230,11 +232,40 @@ The PC now appears on the server with its state. Its actions appear in the serve
 A screen can be paired to the server or to a linked PC. Both work, for different needs.
 
 - **Paired to the server.** It stays on day and night. When it runs an action of a PC, the server sends it to that PC as soon as the PC is online. When the PC is off, the history says so and the action is not run later.
-- **Paired to a PC.** It turns off with the PC. A Stream Deck plugged into a desk PC is the usual case. In DashHub on the PC, Settings, Linked server, "Pages on this PC's screens" chooses what these screens show:
+- **Paired to a PC.** It turns off with the PC. A Stream Deck plugged into a desk PC is the usual case. In DashHub on the PC, Settings, Linked server, "Pages on this PC's screens" chooses what these screens show: once for every screen ("By default", which also applies to DashHub's own window on the PC), then for each screen on its own, so a tablet can show the server's pages while the Stream Deck keeps the PC's.
   - **The server's pages** (default). The PC is the relay. A press runs on the server, except what only this PC can do (its media keys, volume, apps, its own extensions), which runs on the PC. Going to a page, notifications on the screens, pauses and the logic of a sequence stay on the screen as usual. The server sends its readings, so the widgets show the server's lights, timers and linked PCs. The PC keeps the server's pages while it is away from it and shows them again at the next start.
   - **This PC's pages.** The pages made on the PC, as before linking it. They are kept untouched while the server's pages show, and come back as they were.
 
-The PC's own automations keep running on the PC in both cases.
+The PC's own automations keep running on the PC in both cases. On the PC's pages, an action runs on the PC, unless only the server has it.
+
+### Edit the server's pages from a PC
+
+When the server gives the PC "Edit the server's pages", the editor on the PC shows a switch next to the DashHub name: "This PC" or the server's name. Picking the server opens the server's pages in the same editor, with a note that says so. Each change is saved on the server and reaches every screen that shows its pages. An action only this PC can run (its volume, its apps) is saved under the PC's name, so the server's screens run it on this PC too. "Edit the server's pages" in Settings, Linked server opens the same view.
+
+### Which machine a page acts on
+
+Each page has a machine, in its panel in the editor: Auto, the server, or one linked PC. A tile can aim at another machine than its page under Machine in its own panel. The choice only shows once a PC is linked.
+
+- **Auto** (default) is the PC of the screen. For a screen paired to the server it is the PC set beside that screen in Settings, Server, Devices ("Its pages on Auto act on"), and the server itself when none is set.
+- **What follows the machine.** The actions and levels that act on a computer (sound, microphone, media, keyboard and mouse, apps, power, brightness, the system) and the readings a PC shares (system, media, volume). A PC's volume slider set on a page for that PC moves that PC's volume. Everything else runs where it always did: page changes, sequences, timers, API requests, and extensions such as Home Assistant.
+- **Nothing falls back.** When the machine is offline, does not share its readings, or lacks the action, the tile says so ("Office PC is offline") and a press fails with that message. It never runs on another machine instead. The one exception is a tile that only shows CPU, memory or disks: it shows the server's with a "Server" badge.
+- An action saved with a PC's name (`pc-<id>.windows.mute`) always goes to that PC, whatever the page says.
+
+The Stream Deck follows the same rules: its keys show the readings and the states of the machine their page aims at, and say "offline" the same way. A PC sends its levels (volume, brightness) with its actions, so a slider aimed at it shows its level, moves it, and mutes it with a tap.
+
+### Profiles across machines
+
+A profile that switches on an app watches one machine, set under Machine watched in its editor:
+
+- **Auto** (default) is the screen's Auto machine above, whatever machine the shown page aims at.
+- **A PC** or **the server** watches that machine only.
+- **Any PC** watches every machine in sight. The latest app change wins, and an app that matches no profile on another PC leaves the shown profile alone.
+
+A page or a tile can aim at **Profile's machine**: the PC whose app chose the profile on screen. A "Game" profile on Any PC with a page on Profile's machine makes its media and volume buttons control whichever PC runs the game. When no app chose the profile (picked by hand, or the default), it acts on Auto. The Stream Deck always takes Auto for it.
+
+When the machine that chose a profile goes offline, the screen keeps the profile for 15 seconds, then goes back to the default profile. A linked PC that shares its status watches its apps for the server's profiles too, not only its own.
+
+A PC only works for its server while someone looks. It shares its readings while a screen of the server or of a linked PC is open, and the server sends its own readings to a PC only while a screen of that PC is open. A linked PC with no screen open anywhere costs about what it costs alone.
 
 ### Devices
 

@@ -425,8 +425,20 @@ class StreamDecks:
 
     # ---- Which device, and who holds it ----
 
+    @property
+    def device_key(self):
+        return f"s:{self.info['serial']}" if isinstance(self.info, dict) and self.info.get("serial") else None
+
+    @property
+    def deck(self):
+        """The server's pages or this PC's own, as chosen for this Stream Deck on a PC linked to a server."""
+        return self.host.deck_for(self.device_key)
+
+    def seen(self, w):
+        return self.host.seen_by(w, self.device_key)
+
     def pages(self):
-        return [p for p in self.host.deck["pages"] if p.get("target") == TARGET]
+        return [p for p in self.deck["pages"] if p.get("target") == TARGET]
 
     def simulated(self):
         return bool(self.saved.get("sim"))
@@ -466,7 +478,7 @@ class StreamDecks:
                 "model": next((mid for mid, (_, cls) in MODELS.items() if isinstance(device, cls)), "custom")}
 
     def brightness(self):
-        return int((self.host.deck.get("streamdeck") or {}).get("brightness", 70))
+        return int((self.deck.get("streamdeck") or {}).get("brightness", 70))
 
     async def drop(self, reset):
         device, self.device = self.device, None
@@ -578,7 +590,7 @@ class StreamDecks:
         return not rule.get("path") or logic.test(self.host.state, rule["path"], rule.get("op") or "true", rule.get("value"))
 
     def grid(self):
-        return self.host.deck.get("streamdeck") or {}
+        return self.deck.get("streamdeck") or {}
 
     def on_strip(self, w):
         # With dials, the half row under the keys is the touch strip, and the half row under it holds the dials themselves.
@@ -596,7 +608,7 @@ class StreamDecks:
     def face(self, knob, page):
         # What a dial with a job of its own shows on its part of the strip while no item is placed there, as a widget keyart can draw.
         mode, box = knob.get("mode"), {"id": knob["id"], "x": knob["x"], "y": knob["y"] - 1, "w": 4, "h": 2}
-        if mode == "control" and knob.get("control") in self.host.controls:
+        if mode == "control" and knob.get("control") in self.seen(knob).controls:
             return {**knob, **box, "type": "slider", "direction": "h", "dial": True}
         if mode == "media":
             return {**box, "type": "media.player", "dial": True}
@@ -612,8 +624,8 @@ class StreamDecks:
         placed = [w for w in (page["widgets"] if page else []) if self.on_strip(w) and self.visible(w) and w["x"] // 2 < device.DIAL_COUNT]
         covered = {cell for w in placed for cell in range(w["x"] // 2, (w["x"] + w["w"]) // 2)}
         faces = [(cell, self.face(knob, page)) for cell, knob in self.knobs(page).items() if cell not in covered and cell < device.DIAL_COUNT]
-        return ([(w["x"] // 2 * part, keyart.signature(self.host, self.shaped(w)), max(w["w"], 2)) for w in placed]
-                + [(cell * part, keyart.signature(self.host, face), 2) for cell, face in faces if face])
+        return ([(w["x"] // 2 * part, keyart.signature(self.seen(w), self.shaped(w)), max(w["w"], 2)) for w in placed]
+                + [(cell * part, keyart.signature(self.seen(face), face), 2) for cell, face in faces if face])
 
     def frames(self, page, cols, rows):
         # {key: (signature, keys wide, keys high, column in the widget, row in the widget)}
@@ -622,7 +634,7 @@ class StreamDecks:
             if not self.visible(w) or self.on_strip(w) or w.get("type") == "dial":
                 continue
             wide, high = max(w["w"] // 2, 1), max(w["h"] // 2, 1)
-            signature = keyart.signature(self.host, w)
+            signature = keyart.signature(self.seen(w), w)
             for dy in range(high):
                 for dx in range(wide):
                     col, row = w["x"] // 2 + dx, w["y"] // 2 + dy
@@ -693,7 +705,7 @@ class StreamDecks:
             return (face, STRIP) if face else None
         if "y" in w and self.on_strip(w):
             return self.shaped(w), STRIP
-        return w, key_size(self.host.deck)
+        return w, key_size(self.deck)
 
     def preview(self, widget):
         page = next((p for p in self.pages() if any(w["id"] == widget.get("id") for w in p["widgets"])), None)
@@ -703,7 +715,7 @@ class StreamDecks:
         widget, px = shown
         wide, high = max(int(widget.get("w", 2)) // 2, 1), max(int(widget.get("h", 2)) // 2, 1)
         out = io.BytesIO()
-        keyart.draw(keyart.signature(self.host, widget), min(wide, 16), min(high, 8), px).save(out, "PNG")
+        keyart.draw(keyart.signature(self.seen(widget), widget), min(wide, 16), min(high, 8), px).save(out, "PNG")
         return out.getvalue()
 
     def marks(self, page_id):
@@ -711,7 +723,7 @@ class StreamDecks:
         out = {}
         for w in page["widgets"] if page else []:
             shown = self.drawn(w, page) if self.visible(w) else None
-            out[w["id"]] = hashlib.md5(keyart.signature(self.host, shown[0]).encode()).hexdigest()[:10] if shown else ""
+            out[w["id"]] = hashlib.md5(keyart.signature(self.seen(shown[0]), shown[0]).encode()).hexdigest()[:10] if shown else ""
         return out
 
     # ---- Keys ----
@@ -785,7 +797,7 @@ class StreamDecks:
                 return
             if w.get("type") not in PRESSED:
                 # Any other widget says itself what each of its keys does.
-                do = (keyart.face_at(self.host, w, dx, dy) or {}).get("do")
+                do = (keyart.face_at(self.seen(w), w, dx, dy) or {}).get("do")
                 return self.fire(w["id"], do) if do and not w.get("review") else None
             self.down[key] = w["id"]
             if w["type"] == "slider":
@@ -798,7 +810,7 @@ class StreamDecks:
         timer = self.holds.pop(key, None)
         if timer:
             timer.cancel()
-        w = decks.find(self.host.deck, wid) if wid else None
+        w = decks.find(self.deck, wid) if wid else None
         if not w or w.get("type") == "slider" or w.get("mode") == "control":
             return
         if not w.get("doubleActions"):
@@ -824,9 +836,9 @@ class StreamDecks:
             self.holds[key] = self.loop.call_later(wait, self.slide, key, wid, part, REPEAT_EVERY)
 
     async def step(self, w, part):
-        level, _, meta = keyart.level_of(self.host, w)
+        level, _, meta = keyart.level_of(self.seen(w), w)
         out = {"client": [], "errors": []}
-        if w.get("review") or w.get("control") not in self.host.controls:
+        if w.get("review") or (w.get("control") not in self.host.controls and not self.host.aimed(w.get("control"))):
             return out
         if part == "mute":
             return await self.host.run([{**w, "do": meta["tap"]}]) if meta.get("tap") else out
@@ -834,7 +846,7 @@ class StreamDecks:
         keyart.HELD[w["id"]] = (level, time.monotonic() + 2)
         try:
             await self.host.set_control(w, level)
-        except OSError as e:
+        except (OSError, RuntimeError) as e:
             out["errors"].append(str(e))
         self.host.kick()
         return out
@@ -867,10 +879,11 @@ class StreamDecks:
         job.add_done_callback(self.jobs.discard)
 
     async def press(self, wid, gesture):
-        devices.acting.set(f"s:{self.info['serial']}" if isinstance(self.info, dict) and self.info.get("serial") else None)
-        w = decks.find(self.host.deck, wid)
+        devices.acting.set(self.device_key)
+        w = decks.find(self.deck, wid)
         if not w:
             return
+        devices.aim.set(self.host.machine_of(w, devices.acting.get()))
         if w.get("type") == "dial" and w.get("mode") == "control":
             # A dial set on a level acts as the slider of that level.
             w = {**w, "type": "slider"}

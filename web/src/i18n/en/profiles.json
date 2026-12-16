@@ -56,5 +56,10 @@
   "profiles.turn_them_on": "Turn them on",
   "profiles.one_page": "1 page",
   "profiles.from_catalogue": "New profile from the catalogue",
-  "profiles.profile_created": "Profile created: {name}"
+  "profiles.profile_created": "Profile created: {name}",
+  "profiles.machine": "Machine watched",
+  "profiles.machine_auto": "Auto (the screen's machine)",
+  "profiles.machine_any": "Any PC",
+  "profiles.machine_hint": "Whose apps switch to this profile. Auto is the screen's PC, or for a screen of the server, the PC set beside it.",
+  "profiles.machine_any_hint": "The latest app change on any PC wins. A page aimed at the profile's machine then acts on that PC."
 }

@@ -352,13 +352,15 @@ async def hosting(req):
 @routes.post("/api/admin/hosting/pair")
 async def hosting_pair(req):
     hub, _ = _server(req)
-    code, expires = hub.new_code()
+    body = await _json(req) if req.can_read_body else {}
+    code, expires = hub.new_code(body.get("grants") if isinstance(body.get("grants"), dict) else None)
     settings = req.app["settings"]
     host = urlsplit(f"https://{req.host}").hostname if req.secure else settings["pc_ip"]
     host = host if host and host not in ("localhost",) and not host.startswith("127.") else settings["pc_ip"]
     shown = f"[{host}]" if ":" in host else host
     link = f"https://{shown}:{req.app['tls_port']}/link#ca={hub.authority.ca_fingerprint()}&code={quote(code)}"
-    return web.json_response({"code": code, "link": link, "expires": expires, "fingerprint": hub.authority.ca_fingerprint()})
+    return web.json_response({"code": code, "link": link, "expires": expires, "fingerprint": hub.authority.ca_fingerprint(),
+                              "grants": permissions.clean_grants(body.get("grants"))})
 
 
 @routes.patch("/api/admin/hosting/pcs/{cid}")
@@ -399,6 +401,22 @@ async def hosting_rules(req):
         raise web.HTTPBadRequest() from None
     for cid in list(hub.sockets):
         hub.send_overview(cid)
+    return web.json_response({"ok": True, "overview": hub.overview()})
+
+
+@routes.put("/api/admin/hosting/partner")
+async def hosting_partner(req):
+    """The PC a screen of the server stands beside: its pages on Auto act on that PC."""
+    hub, _ = _server(req)
+    body = await _json(req)
+    pc = str(body.get("pc") or "")
+    if pc and pc not in hub.clients:
+        raise web.HTTPNotFound()
+    try:
+        hub.partners.set(str(body.get("device") or ""), pc)
+    except ValueError:
+        raise web.HTTPBadRequest() from None
+    hub.host.publish("deck", hub.host.deck)
     return web.json_response({"ok": True, "overview": hub.overview()})
 
 
@@ -454,8 +472,10 @@ async def hosting_close_sessions(req):
 async def link_client_pair(req):
     client = _client(req)
     body = await _json(req)
+    rights = permissions.PRESETS.get(body.get("preset")) if body.get("preset") else body.get("permissions")
     try:
-        return web.json_response(await client.pair(body.get("link"), str(body.get("name") or "").strip()[:40]))
+        return web.json_response(await client.pair(body.get("link"), str(body.get("name") or "").strip()[:40],
+                                                   rights if isinstance(rights, dict) else None))
     except ValueError:
         return web.json_response({"ok": False, "error": i18n.t("core.link_bad_link")}, status=400)
     except PermissionError as e:
@@ -502,9 +522,12 @@ async def link_client_delay(req):
 async def link_client_pages(req):
     client = _client(req)
     body = await _json(req)
-    if body.get("pages") not in ("server", "pc"):
+    device = body.get("device")
+    if device is None and body.get("pages") not in ("server", "pc"):
         raise web.HTTPBadRequest()
-    client.set_pages(body["pages"])
+    if device is not None and not (isinstance(device, str) and devices.DEVICE.fullmatch(device)):
+        raise web.HTTPBadRequest()
+    client.set_pages(body.get("pages"), device)
     return web.json_response(client.snapshot())
 
 
@@ -551,7 +574,7 @@ def server_banner(app):
     """What the log says when a server starts: where the screens and the editor are, and the setup code the first time."""
     settings, auth, hub = app["settings"], app["admin_auth"], app["link_hub"]
     address, port, tls = settings["pc_ip"], settings["port"], app["tls_port"]
-    lines = ["", "DashHub server is running.", f"  Screens and Cast: http://{address}:{port}/", f"  Editor:           https://{address}:{tls}/edit",
+    lines = ["", "DashHub server is running.", f"  Version:          {app['updates'].snapshot()['current']}", f"  Screens and Cast: http://{address}:{port}/", f"  Editor:           https://{address}:{tls}/edit",
              f"  Certificate fingerprint (SHA-256): {hub.authority.ca_fingerprint()}"]
     path = app["server_folder"] / "setup-code.txt"
     try:

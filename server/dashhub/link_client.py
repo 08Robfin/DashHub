@@ -79,6 +79,8 @@ class LinkClient:
         self.config.setdefault("delay", DEFAULT_DELAY)
         if self.config.get("pages") not in PAGES:
             self.config["pages"] = "server"
+        screens = self.config.get("screens")
+        self.config["screens"] = {k: v for k, v in screens.items() if v in PAGES} if isinstance(screens, dict) else {}
         self.grants = permissions.clean_grants(self.config.get("grants"))
         self.overview = None
         self.requests = {}
@@ -90,6 +92,8 @@ class LinkClient:
         self.pending = None
         self.power_task = None
         self.listener = None
+        self.watched = True  # until a server says nobody looks: an older one never does
+        self.viewing = None
         self.unsubscribe = []
         self.last_state = None
         self.recent = []
@@ -112,7 +116,8 @@ class LinkClient:
                 "rights": list(permissions.RIGHTS), "sensitive": list(permissions.SENSITIVE_RIGHTS),
                 "commands": [{"name": c["name"], "cmd": c["cmd"]} for c in self.config["commands"]], "delay": self.config["delay"],
                 "delays": list(DELAYS), "pending": self.pending, "recent": self.recent[:20], "summary": self.summary(rights),
-                "pages": self.config["pages"], "mirroring": bool(self.host.mirror and self.host.mirror.on), "grants": self.grants,
+                "pages": self.config["pages"], "screens": self.devices(), "grants": self.grants,
+                "mirroring": bool(self.host.mirror and self.host.mirror.on and (self.config["pages"] == "server" or "server" in self.config["screens"].values())),
                 "overview": self.overview if self.linked and self.grants.get("see_devices") else None}
 
     def summary(self, rights):
@@ -127,7 +132,7 @@ class LinkClient:
 
     # Pairing
 
-    async def pair(self, link, name):
+    async def pair(self, link, name, rights=None):
         found = parse_link(link)
         timeout = aiohttp.ClientTimeout(total=10)
         async with aiohttp.ClientSession(timeout=timeout) as http:
@@ -154,6 +159,8 @@ class LinkClient:
         pki.write_private(CERT, answer["cert"])
         self.config.update({"server": found["server"], "ca": ca_pem, "id": answer["id"], "name": answer.get("name") or name,
                             "paired": time.time()})
+        if rights is not None:
+            self.config["permissions"] = permissions.clean(rights)
         self.save()
         self.start()
         return self.snapshot()
@@ -177,8 +184,14 @@ class LinkClient:
 
     # Which pages this PC's screens show, and the devices of the whole setup
 
-    def set_pages(self, pages):
-        self.config["pages"] = pages if pages in PAGES else "server"
+    def set_pages(self, pages, device=None):
+        """Which pages this PC's screens show: for one device, or for every screen that has no choice of its own."""
+        if device is None:
+            self.config["pages"] = pages if pages in PAGES else "server"
+        elif pages in PAGES:
+            self.config["screens"][device] = pages
+        else:
+            self.config["screens"].pop(device, None)
         self.save()
         if self.host.mirror:
             self.host.mirror.apply()
@@ -190,8 +203,24 @@ class LinkClient:
             raise PermissionError(answer.get("error") or i18n.t("core.manage_not_allowed"))
         return answer
 
+    def pages_of(self, device):
+        return self.config["screens"].get(device) or self.config["pages"]
+
     def devices(self):
-        return devices.listed(self.app) if self.app is not None else []
+        listed = devices.listed(self.app) if self.app is not None else []
+        return [{**d, "pages": self.pages_of(d["id"]), "own": d["id"] in self.config["screens"]} for d in listed]
+
+    def server_name(self):
+        named = ((self.overview or {}).get("server") or {}).get("name")
+        return named or urlsplit(self.config.get("server") or "").hostname or "DashHub Server"
+
+    async def save_deck(self, cfg):
+        """Save the server's pages, edited in this PC's editor. The server checks that it lets this PC do it."""
+        answer = await self.request({"t": "deck", "deck": cfg}, 20)
+        if answer.get("refused"):
+            raise PermissionError(answer.get("error") or i18n.t("core.edit_not_allowed"))
+        if not answer.get("ok"):
+            raise ValueError(answer.get("error") or i18n.t("core.edit_not_allowed"))
 
     async def request(self, message, timeout):
         """Send one message to the server and wait for its answer."""
@@ -212,9 +241,10 @@ class LinkClient:
 
     async def set_permissions(self, rights):
         self.config["permissions"] = permissions.clean(rights)
+        self.host.usage.changed()
         self.save()
         self._share_status()
-        await self._send({"t": "permissions", **self._rights_message(), "catalog": self.catalog(), "state": self._state()})
+        await self._send({"t": "permissions", **self._rights_message(), "catalog": self.catalog(), "levels": self.levels(), "state": self._state()})
 
     async def set_commands(self, commands):
         out, seen = [], set()
@@ -228,7 +258,7 @@ class LinkClient:
                 out.append({"name": name, "cmd": cmd})
         self.config["commands"] = out[:MAX_COMMANDS]
         self.save()
-        await self._send({"t": "permissions", **self._rights_message(), "catalog": self.catalog()})
+        await self._send({"t": "permissions", **self._rights_message(), "catalog": self.catalog(), "levels": self.levels()})
 
     def set_delay(self, delay):
         self.config["delay"] = delay if delay in DELAYS else DEFAULT_DELAY
@@ -262,6 +292,20 @@ class LinkClient:
             out.append({"id": "link.command", "label": i18n.t("core.link_command"), "right": "commands", "group": "DashHub", "icon": "terminal",
                         "fields": [{"key": "name", "label": i18n.t("core.link_command_name"), "kind": "select",
                                     "default": self.config["commands"][0]["name"], "choices": [[c["name"], c["name"]] for c in self.config["commands"]]}]})
+        return out
+
+    def levels(self):
+        """The levels a server could set here (the volume, a screen's brightness), labelled in this PC's language."""
+        from .host import Host
+
+        out = []
+        for name, (meta, _) in self.host.controls.items():
+            if name.startswith("pc-") or permissions.right_for(name) is None:
+                continue
+            plugin = self.host.plugins.get(name.partition(".")[0])
+            shown = Host._meta(meta, plugin.folder / "locales" if plugin and plugin.folder else None)
+            out.append({"id": name, "label": shown["label"], "icon": meta.get("icon") or (plugin.icon if plugin else None),
+                        "value": meta.get("value"), "muted": meta.get("muted"), "tap": meta.get("tap"), "fields": shown["fields"]})
         return out
 
     # The connection
@@ -304,6 +348,8 @@ class LinkClient:
                 self.error = "certificate" if isinstance(e, ssl.SSLError) or "certificate" in str(e).lower() else "unreachable"
             self.status = "offline"
             self.ws = None
+            if self.host.mirror:
+                self.host.mirror.link_down()
             await asyncio.sleep(wait)
             wait = min(wait * 2, RETRY_MAX)
 
@@ -319,9 +365,11 @@ class LinkClient:
                 self._share_status()
                 self.sent_devices = self.devices()
                 await ws.send_json({"t": "hello", "name": self.config.get("name") or platform.node(), "os": _os_name(),
-                                    "version": self.settings.get("version", ""), "catalog": self.catalog(), **self._rights_message(),
+                                    "version": self.settings.get("version", ""), "catalog": self.catalog(), "levels": self.levels(), **self._rights_message(),
                                     "state": self._state(), "pending": self.pending, "devices": self.sent_devices,
                                     "pages": self.config["pages"]})
+                self.viewing = None
+                self.viewers_changed()
                 watcher = asyncio.get_running_loop().create_task(self._watch_devices(ws))
                 try:
                     await self._read(ws)
@@ -334,9 +382,17 @@ class LinkClient:
                     raise _Revoked
         self._share_status(off=True)
 
+    def viewers_changed(self):
+        """Tell the server whether a screen of this PC is open: it sends its readings only then."""
+        viewing = any(getattr(c, "ip", None) != "link" for c in self.host.clients)
+        if self.ws is not None and viewing != self.viewing:
+            self.viewing = viewing
+            asyncio.get_running_loop().create_task(self._send({"t": "watching", "on": viewing}))
+
     async def _watch_devices(self, ws):
         while not ws.closed:
             await asyncio.sleep(DEVICES_EVERY)
+            self.viewers_changed()
             now = self.devices()
             if now != self.sent_devices:
                 self.sent_devices = now
@@ -363,6 +419,9 @@ class LinkClient:
                 self.save()
                 if self.host.mirror:
                     self.host.mirror.apply()
+        elif kind == "watched":
+            self.watched = data.get("on") is not False
+            self._share_status()
         elif kind == "notify" and self.host.mirror and self.host.mirror.on and isinstance(data.get("item"), dict):
             self.host.publish("notify", data["item"])
 
@@ -414,6 +473,19 @@ class LinkClient:
             return self.schedule_power(params.get("what"), params.get("delay"))
         if do == "link.cancel_power":
             self.cancel_power(by="server")
+            return {"errors": [], "client": []}
+        if do == "link.control":
+            control = str(params.get("control") or "")
+            if control not in self.host.controls:
+                self._remember(do, "failed")
+                return {"errors": [i18n.t("core.not_available_on_this_pc")], "client": []}
+            try:
+                widget = params.get("widget") if isinstance(params.get("widget"), dict) else {}
+                await self.host.set_control({**widget, "control": control}, float(params.get("value") or 0))
+            except (OSError, RuntimeError, ValueError, TypeError) as e:
+                self._remember(do, "failed")
+                return {"errors": [str(e)[:300]], "client": []}
+            self._remember(do, "ok")
             return {"errors": [], "client": []}
         if do == "link.command":
             found = next((c for c in self.config["commands"] if c["name"] == params.get("name")), None)
@@ -514,13 +586,14 @@ class LinkClient:
         return permissions.shared_state(self.host.state)
 
     def _share_status(self, off=False):
-        sharing = not off and self.linked and self.config["permissions"].get("status") and self.ws is not None
+        sharing = not off and self.watched and self.linked and self.config["permissions"].get("status") and self.ws is not None
         if sharing and self.listener is None:
             self.listener = _Listener()
             self.host.clients.add(self.listener)
             for key in permissions.SHARED_STATE:
                 self.unsubscribe.append(self.host.observe_state(key, lambda *_: self._state_changed()))
             self.host.kick()
+            self._state_changed()
         elif not sharing and self.listener is not None:
             self.host.clients.discard(self.listener)
             self.listener = None

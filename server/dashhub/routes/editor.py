@@ -53,10 +53,20 @@ async def agents_install(req):
 
 @routes.put("/api/admin/deck")
 async def put_deck(req):
+    host = _host(req)
     try:
-        _host(req).set_deck(await req.json())
+        if req.query.get("deck") == "server":
+            if not (host.mirror and host.mirror.editable):
+                raise web.HTTPForbidden(text=i18n.t("core.edit_not_allowed"))
+            await host.mirror.save(await req.json())
+        else:
+            host.set_deck(await req.json())
     except ValueError as e:
         raise web.HTTPBadRequest(text=str(e))
+    except PermissionError as e:
+        raise web.HTTPForbidden(text=str(e)) from None
+    except (ConnectionError, TimeoutError):
+        raise web.HTTPServiceUnavailable(text=i18n.t("core.server_no_answer")) from None
     return web.json_response({"ok": True})
 
 

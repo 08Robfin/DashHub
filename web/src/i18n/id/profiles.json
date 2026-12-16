@@ -56,5 +56,10 @@
   "profiles.turn_them_on": "Aktifkan",
   "profiles.one_page": "1 halaman",
   "profiles.from_catalogue": "Profil baru dari katalog",
-  "profiles.profile_created": "Profil dibuat: {name}"
+  "profiles.profile_created": "Profil dibuat: {name}",
+  "profiles.machine": "Mesin yang dipantau",
+  "profiles.machine_auto": "Auto (mesin layar)",
+  "profiles.machine_any": "PC mana pun",
+  "profiles.machine_hint": "Aplikasi dari mesin mana yang beralih ke profil ini. Auto adalah PC layar, atau untuk layar server, PC yang dipasangkan dengannya.",
+  "profiles.machine_any_hint": "Perubahan aplikasi terakhir di PC mana pun yang menang. Halaman yang mengarah ke mesin profil lalu bertindak pada PC itu."
 }

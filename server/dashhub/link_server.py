@@ -86,6 +86,23 @@ def clean_catalog(items):
     return out
 
 
+def clean_levels(items):
+    out = []
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str) or "." not in item["id"] or len(item["id"]) > 80:
+            continue
+        right = permissions.right_for(item["id"])
+        if right is None:
+            continue
+        text = lambda key: str(item[key])[:120] if isinstance(item.get(key), str) and item[key] else None  # noqa: E731
+        out.append({"id": item["id"], "label": str(item.get("label") or item["id"])[:120], "right": right,
+                    "icon": item["icon"] if ICON.fullmatch(str(item.get("icon") or "")) else None,
+                    "value": text("value"), "muted": text("muted"), "tap": text("tap"), "fields": [f for f in map(_field, item.get("fields") or []) if f]})
+        if len(out) >= MAX_ACTIONS:
+            break
+    return out
+
+
 class RemotePC(Plugin):
     """One linked PC, as the editor and the screens see it."""
 
@@ -108,9 +125,8 @@ class RemotePC(Plugin):
         return None if self.hub.online(self.cid) else i18n.t("core.pc_is_offline", name=self.name)
 
     def declared(self, kind):
-        if kind != "action":
-            return {}
-        return {item["id"]: (meta, fn) for item, meta, fn in self.hub.remote_actions(self.cid)}
+        found = self.hub.remote_actions(self.cid) if kind == "action" else self.hub.remote_levels(self.cid) if kind == "control" else []
+        return {item["id"]: (meta, fn) for item, meta, fn in found}
 
     def redact(self, key, value):
         if not isinstance(value, dict):
@@ -130,9 +146,13 @@ class _Forward:
         self.readings = {}
         self.timer = None
 
+    @property
+    def idle(self):
+        return not self.hub.watching.get(self.cid, True)
+
     def put_nowait(self, item):
         event, data = item
-        if event == "state" and isinstance(data, dict):
+        if event == "state" and isinstance(data, dict) and not self.idle:
             private = self.hub.host.private_state_ids
             self.readings.update({k: v for k, v in data.items() if k.partition("_")[0] not in private})
             if self.timer is None and self.readings:
@@ -168,7 +188,11 @@ class LinkHub:
         self.limits = Limits()
         self.authority = None
         self.rules = devices.Rules(folder / "device_rules.json")
+        self.partners = devices.Partners(folder / "screen_pcs.json")
         self.forwards = {}
+        # Whether each PC has a screen open (old PCs never say: they count as looking), and what each PC was told last.
+        self.watching = {}
+        self.told = {}
         self.overviews = {}
         self.mirrors = {}
         self.loop_task = None
@@ -224,10 +248,11 @@ class LinkHub:
 
     async def _refresh_actions(self, cid):
         pid = f"pc-{cid}"
-        for key in [k for k in self.host.actions if k.startswith(pid + ".")]:
-            del self.host.actions[key]
-        for item, meta, fn in self.remote_actions(cid):
-            self.host.actions[f"{pid}.{item['id']}"] = (meta, fn)
+        for registry, found in ((self.host.actions, self.remote_actions(cid)), (self.host.controls, self.remote_levels(cid))):
+            for key in [k for k in registry if k.startswith(pid + ".")]:
+                del registry[key]
+            for item, meta, fn in found:
+                registry[f"{pid}.{item['id']}"] = (meta, fn)
         self.host.publish("manifest", {})
 
     def remote_actions(self, cid):
@@ -255,12 +280,32 @@ class LinkHub:
             out.append((item, meta, run))
         return out
 
+    def remote_levels(self, cid):
+        """The levels of one PC as the host registers them: setting one asks the PC, which checks its rights."""
+        client = self.clients.get(cid) or {}
+        rights = permissions.clean(client.get("permissions"))
+        pid = f"pc-{cid}"
+        out = []
+        for item in client.get("levels") or []:
+            meta = {"kind": "control", "id": item["id"], "label": f"{client.get('name') or 'PC'} · {item['label']}", "fields": item["fields"],
+                    "icon": item.get("icon"), "hidden": not rights.get(item["right"], False), "target": pid,
+                    "value": f"{pid}.state.{item['value']}" if item.get("value") else None,
+                    "muted": f"{pid}.state.{item['muted']}" if item.get("muted") else None,
+                    "tap": f"{pid}.{item['tap']}" if item.get("tap") else None}
+
+            async def set_level(value, _id=item["id"], **params):
+                await self.relay(cid, "link.control", {"control": _id, "value": value, "widget": params})
+
+            out.append((item, meta, set_level))
+        return out
+
     async def remove(self, cid, *, notify=True):
         client = self.clients.pop(cid, None)
         if not client:
             return False
         self.save()
         self.rules.forget_pc(cid)
+        self.partners.forget_pc(cid)
         self._drop_forward(cid)
         ws = self.sockets.pop(cid, None)
         if ws is not None:
@@ -303,36 +348,39 @@ class LinkHub:
 
     # Pairing
 
-    def new_code(self):
+    def new_code(self, grants=None):
+        """A one-time code, with what the PC that uses it may do here, chosen when the link is made."""
         now = time.time()
-        self.codes = {k: v for k, v in self.codes.items() if v > now}
+        self.codes = {k: v for k, v in self.codes.items() if v[0] > now}
         code = _code()
-        self.codes[_digest(code)] = now + CODE_MINUTES * 60
+        self.codes[_digest(code)] = (now + CODE_MINUTES * 60, permissions.clean_grants(grants))
         return code, now + CODE_MINUTES * 60
 
     def take_code(self, code):
+        """The grants the code was made with, or None for a wrong or expired code."""
         given = str(code or "").strip().upper().replace(" ", "")
         if len(given) == 8:
             given = f"{given[:4]}-{given[4:]}"
         now = time.time()
-        for key, expires in list(self.codes.items()):
+        for key, (expires, grants) in list(self.codes.items()):
             if expires <= now:
                 self.codes.pop(key, None)
             elif hmac.compare_digest(key, _digest(given)):
                 self.codes.pop(key, None)
-                return True
-        return False
+                return grants
+        return None
 
     def pair(self, code, name, os_name, csr):
         cid = secrets.token_hex(4)
         while cid in self.clients:
             cid = secrets.token_hex(4)
         cert, fp = self.authority.sign_request(csr, cid)
-        if not self.take_code(code):
+        grants = self.take_code(code)
+        if grants is None:
             raise PermissionError("code")
         self.clients[cid] = {"name": _name(name), "os": str(os_name or "")[:20], "fingerprint": fp, "paired": time.time(),
                              "lastSeen": None, "catalog": [], "permissions": permissions.clean({}), "commands": [], "state": {},
-                             "grants": permissions.clean_grants({}), "devices": []}
+                             "grants": grants, "devices": []}
         self.save()
         self._note(cid, self.clients[cid]["name"], "", "paired")
         return cid, cert
@@ -366,6 +414,9 @@ class LinkHub:
             if self.sockets.get(cid) is ws:
                 del self.sockets[cid]
                 self._drop_forward(cid)
+                self.watching.pop(cid, None)
+                self.told.pop(cid, None)
+                self.tell_watched()
                 if cid in self.clients:
                     self.clients[cid]["lastSeen"] = time.time()
                     self.save()
@@ -395,11 +446,21 @@ class LinkHub:
         if kind == "bye":  # the PC unlinked itself
             asyncio.get_running_loop().create_task(self.remove(cid, notify=False))
             return
-        if kind in ("press", "control", "fetch", "manage"):
+        if kind == "watching":
+            on = data.get("on") is True
+            if on and not self.watching.get(cid, True):
+                self._send_readings(cid)
+            self.watching[cid] = on
+            self.host.kick()
+            self.tell_watched()
+            return
+        if kind in ("press", "control", "fetch", "manage", "deck"):
             asyncio.get_running_loop().create_task(self._answer(cid, data))
             return
         if kind in ("hello", "catalog") and "catalog" in data:
             client["catalog"] = clean_catalog(data.get("catalog"))
+        if kind in ("hello", "permissions") and "levels" in data:
+            client["levels"] = clean_levels(data.get("levels"))
         if kind in ("hello", "permissions") and "permissions" in data:
             client["permissions"] = permissions.clean(data.get("permissions"))
             client["commands"] = [_name(c, "") for c in data.get("commands") or [] if _name(c, "")][:50]
@@ -522,10 +583,23 @@ class LinkHub:
         self.forwards[cid] = forward
         self.host.clients.add(forward)
         self.send_mirror(cid)
-        private = self.host.private_state_ids
-        self.send(cid, {"t": "readings", "data": {k: v for k, v in self.host.state.items() if k.partition("_")[0] not in private}})
+        self._send_readings(cid)
         self.overviews.pop(cid, None)
         self.send_overview(cid)
+        self.told.pop(cid, None)
+        self.tell_watched()
+
+    def _send_readings(self, cid):
+        private = self.host.private_state_ids
+        self.send(cid, {"t": "readings", "data": {k: v for k, v in self.host.state.items() if k.partition("_")[0] not in private}})
+
+    def tell_watched(self):
+        """Tell each PC whether a screen anywhere looks at the readings, so an unwatched PC rests instead of polling for nobody."""
+        on = any(getattr(c, "ip", None) != "link" for c in self.host.clients) or any(self.watching.get(cid, True) for cid in self.sockets)
+        for cid in list(self.sockets):
+            if self.told.get(cid) != on:
+                self.told[cid] = on
+                self.send(cid, {"t": "watched", "on": on})
 
     def _drop_forward(self, cid):
         forward = self.forwards.pop(cid, None)
@@ -552,7 +626,7 @@ class LinkHub:
                 "grants": permissions.clean_grants(c.get("grants"))} for cid, c in self.clients.items()]
         pcs.sort(key=lambda p: (p["id"] != viewer, not p["online"], p["name"].lower()))
         out = {"server": {"name": self.app["settings"].get("server_name") or "DashHub Server", "devices": devices.listed(self.app)},
-               "pcs": pcs, "denied": self.rules.denied()}
+               "pcs": pcs, "denied": self.rules.denied(), "partners": dict(self.partners.map)}
         if viewer is not None:
             out["me"] = viewer
             out["grants"] = permissions.clean_grants((self.clients.get(viewer) or {}).get("grants"))
@@ -571,6 +645,8 @@ class LinkHub:
             for cid in list(self.sockets):
                 with contextlib.suppress(Exception):
                     self.send_overview(cid)
+            with contextlib.suppress(Exception):
+                self.tell_watched()
 
     def set_grants(self, cid, grants):
         client = self.clients.get(cid)
@@ -619,12 +695,13 @@ class LinkHub:
             return {"ok": not result["errors"], "client": result["client"], "errors": result["errors"]}
         if kind == "control":
             widget = data.get("widget") if isinstance(data.get("widget"), dict) else {}
-            if not grants["control"] or widget.get("control") not in self.host.controls:
+            named = str(widget.get("control") or "")
+            if not grants["control"] or (named not in self.host.controls and not named.startswith("pc-")):
                 return {"refused": True}
             token = devices.acting.set(acting)
             try:
                 await self.host.set_control(widget, float(data.get("value") or 0))
-            except OSError as e:
+            except (OSError, RuntimeError) as e:
                 return {"errors": [str(e)[:300]]}
             finally:
                 devices.acting.reset(token)
@@ -633,6 +710,15 @@ class LinkHub:
             return await self._fetch(grants, str(data.get("url") or ""))
         if kind == "manage":
             return self._manage(cid, grants, data)
+        if kind == "deck":
+            if not grants["show"] or not grants["edit"] or not isinstance(data.get("deck"), dict):
+                raise PermissionError(i18n.t("core.edit_not_allowed"))
+            try:
+                self.host.set_deck(data["deck"])
+            except ValueError as e:
+                return {"ok": False, "error": str(e)}
+            self._note(cid, client.get("name"), "", "edited")
+            return {"ok": True}
         raise ValueError(kind)
 
     async def _fetch(self, grants, url):

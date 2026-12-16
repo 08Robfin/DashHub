@@ -13,7 +13,8 @@ from dashhub import web as hub
 
 async def _check_clock_under_continuous_updates():
     app = web.Application()
-    host = SimpleNamespace(clients=set(), kick=lambda: None, state={}, deck={}, visible=lambda data, role, commands=True: data,
+    host = SimpleNamespace(clients=set(), kick=lambda: None, state={}, deck={}, mirror=None, me=None, deck_for=lambda device: {},
+                          visible=lambda data, role, commands=True: data,
                           notice=lambda item, commands=True: item)
     app.update(host=host, settings={}, viewers={}, shown={})
 
@@ -57,7 +58,8 @@ def test_clock_under_continuous_updates():
 
 async def _check_burst_is_one_message():
     app = web.Application()
-    host = SimpleNamespace(clients=set(), kick=lambda: None, state={}, deck={}, visible=lambda data, role, commands=True: data,
+    host = SimpleNamespace(clients=set(), kick=lambda: None, state={}, deck={}, mirror=None, me=None, deck_for=lambda device: {},
+                          visible=lambda data, role, commands=True: data,
                           notice=lambda item, commands=True: item)
     app.update(host=host, settings={}, viewers={}, shown={})
 

@@ -2,6 +2,8 @@ import asyncio
 from collections import OrderedDict
 import importlib.util
 import inspect
+import json
+import re
 import sys
 import time
 import traceback
@@ -9,7 +11,7 @@ from contextvars import ContextVar
 
 import aiohttp
 
-from . import appearance, deck, i18n, market
+from . import appearance, deck, devices, i18n, market, permissions
 from .api import Plugin
 from .audio import AudioFeatures
 from .vision import VisionService
@@ -52,6 +54,7 @@ class Host:
         self.vision = VisionService()
         self.usage = Usage(self)
         self.mirror = None  # on a PC linked to a server: the server's pages on this PC's screens
+        self.hub = None  # on a DashHub server: its linked PCs
 
     def _audio_track(self):
         media = self.state.get("media") or {}
@@ -167,11 +170,15 @@ class Host:
             self._state_observed(key, None)
             self._publish_state(key, None)
 
+    def watched(self):
+        """Whether a screen shows the readings. A link to a server or a PC counts only while a screen there looks."""
+        return any(not getattr(c, "idle", False) for c in self.clients)
+
     async def _poll(self, plugin):
         kick = self.kicks[plugin.id]
         task = asyncio.current_task()
         while True:
-            if (plugin.always or self.clients) and self.usage.wants(plugin):
+            if (plugin.always or self.watched()) and self.usage.wants(plugin):
                 try:
                     state = await plugin.poll()
                     if task.cancelling():
@@ -420,11 +427,51 @@ class Host:
         self.chimes.add(task)
         task.add_done_callback(self.chimes.discard)
 
+    def deck_for(self, device):
+        """The deck one screen shows: on a PC linked to a server, the server's pages or this PC's own."""
+        return self.mirror.deck if self.mirror and self.mirror.serves(device) else self.deck
+
+    @property
+    def me(self):
+        """This machine as the pages name it: "server", "pc:<id>" on a linked PC, None on a PC alone."""
+        return "server" if self.hub else self.mirror.me if self.mirror else None
+
+    def machine_of(self, widget, device, by=None):
+        """The machine a widget acts on for the screen that pressed it. Auto is the PC beside a screen of the server,
+        or the server itself, and on a PC the PC. "profile" is `by`, the machine the screen says chose its profile."""
+        page = next((p for p in self.deck_for(device).get("pages") or [] if any(w.get("id") == widget.get("id") for w in p.get("widgets") or [])), {})
+        target = str(widget.get("machine") or page.get("machine") or "")
+        if target == "profile":
+            target = str(by or "")
+        if devices.MACHINE.fullmatch(target):
+            return target
+        if self.hub and (cid := self.hub.partners.get(device)):
+            return f"pc:{cid}"
+        return self.me
+
+    def aimed(self, name):
+        """Where an action or a control of a machine goes for the press being run: (its name there, "server" when the
+        server runs it for this PC, or None here). None when it runs as usual. It never falls back to another machine."""
+        target = devices.aim.get()
+        if not target or str(name or "").partition(".")[0] not in permissions.MACHINE_PLUGINS:
+            return None
+        if target == self.me:
+            return name, None
+        named = name if target == "server" else f"pc-{target[3:]}.{name}"
+        return named, None if self.hub else "server"
+
+    def profiles(self):
+        """The profiles that may follow this machine's apps: its own, and on a PC sharing its status, the server's."""
+        mine = ("", "any", self.me)
+        theirs = self.mirror.server_deck if self.mirror and self.mirror.server_deck and self.mirror.client.config["permissions"].get("status") else {}
+        return [p for cfg in (self.deck, theirs) for p in cfg.get("profiles") or [] if p.get("machine", "") in mine]
+
+    def seen_by(self, widget, device):
+        """This host as one widget sees it: itself, or the machine the widget aims at."""
+        target = self.machine_of(widget, device)
+        return Aimed(self, target) if target and target != self.me else self
+
     def set_deck(self, cfg):
-        if self.mirror and self.mirror.on:
-            # The pages are the server's: keep this PC's automations, leave the pages to the server's editor.
-            self.mirror.keep_own(cfg)
-            return
         cfg = deck.clean(cfg)
         deck.save(cfg)
         self.deck = cfg
@@ -433,6 +480,8 @@ class Host:
         if automations:
             automations.wake.set()
         self.publish("deck", cfg)
+        if self.mirror:
+            self.mirror.apply()
         self.kick()
 
 
@@ -453,7 +502,11 @@ class Host:
                 if left[0] < 0:
                     out["errors"].append(i18n.t("core.too_many_actions_at_once_max", max=MAX_ACTIONS))
                     break
-                where = self.mirror.route(a.get("do")) if self.mirror and self.mirror.on else None
+                aimed = self.aimed(a.get("do"))
+                if aimed:
+                    a, where = {**a, "do": aimed[0]}, aimed[1]
+                else:
+                    where = self.mirror.route(a.get("do"), self.mirror.serves(devices.acting.get())) if self.mirror and self.mirror.on else None
                 if where == "server":
                     result = await self.mirror.forward([a])
                     out["client"] += result["client"]
@@ -463,7 +516,12 @@ class Host:
                     a = {**a, "do": a["do"].partition(".")[2]}
                 entry = self.actions.get(a.get("do"))
                 if not entry:
-                    out["errors"].append(i18n.t("core.action_unavailable_action", action=a.get("do")))
+                    if aimed and self.hub:
+                        who = ((self.hub.clients.get(a["do"][3:11]) or {}).get("name") or "PC" if a["do"].startswith("pc-")
+                               else self.hub.app["settings"].get("server_name") or "DashHub Server")
+                        out["errors"].append(i18n.t("core.pc_lacks_action", name=who))
+                    else:
+                        out["errors"].append(i18n.t("core.action_unavailable_action", action=a.get("do")))
                     continue
                 meta, fn = entry
                 self.usage.touch(a["do"].partition(".")[0])
@@ -502,9 +560,16 @@ class Host:
         return await self.run(chosen or widget.get("actions"))
 
     async def set_control(self, widget, value):
-        if widget.get("control") not in self.controls and self.mirror and self.mirror.on:
+        name = widget.get("control")
+        aimed = self.aimed(name)
+        if aimed and aimed[1] == "server":
+            return await self.mirror.control({**widget, "control": aimed[0]}, value)
+        name = aimed[0] if aimed else name
+        if name not in self.controls and not aimed and self.mirror and self.mirror.on:
             return await self.mirror.control(widget, value)
-        meta, fn = self.controls[widget.get("control")]
+        if name not in self.controls:
+            raise OSError(i18n.t("core.not_available_on_this_pc"))
+        meta, fn = self.controls[name]
         params = {f["key"]: widget[f["key"]] for f in meta["fields"] if f["key"] in widget}
         await fn(value=min(max(float(value), 0.0), 1.0), **params)
 
@@ -517,7 +582,7 @@ class Host:
         owner = do.split(".")[0]
         if widget.get("review"):
             return False
-        if do not in self.actions and self.mirror and self.mirror.on and self.mirror.route(do) == "server":
+        if do not in self.actions and self.mirror and self.mirror.on and self.mirror.route(do, self.mirror.serves(devices.acting.get())) == "server":
             return owner == str(widget.get("type")).split(".")[0]
         if do not in self.actions:
             return False
@@ -525,6 +590,65 @@ class Host:
             return True
         meta = self.widget_meta(widget["type"])
         return do in meta["may"] if meta and "may" in meta else owner == widget["type"].split(".")[0]
+
+
+GESTURES = ("actions", "holdActions", "doubleActions", "leftActions", "rightActions")
+
+
+def machine_use(w):
+    """(acts on a machine, shows its readings, shows only its system readings), like machineUse in deck/Deck.tsx."""
+    plugin = lambda value: str(value or "").partition(".")[0]  # noqa: E731
+    acts = any(plugin(a.get("do")) in permissions.MACHINE_PLUGINS for k in GESTURES for a in w.get(k) or [] if isinstance(a, dict)) \
+        or plugin(w.get("control")) in permissions.MACHINE_PLUGINS
+    rest = json.dumps({k: v for k, v in w.items() if k not in GESTURES}, default=str)
+    own = plugin(w.get("type")) in permissions.MACHINE_PLUGINS and plugin(w.get("type")) != "system"
+    reads = own or w.get("type") == "rings" or bool(re.search(r"\b(system|media|windows)\.", rest))
+    return acts, reads, not own and not re.search(r"\b(media|windows)\.", rest)
+
+
+class _Named:
+    """Actions or levels looked up as the machine a widget aims at names them. A machine's own has no fallback here."""
+
+    def __init__(self, base, prefix):
+        self.base, self.prefix = base, prefix
+
+    def get(self, name, default=None):
+        if self.prefix and str(name or "").partition(".")[0] in permissions.MACHINE_PLUGINS:
+            return self.base.get(self.prefix + name, default)
+        return self.base.get(name, default)
+
+    def __contains__(self, name):
+        return self.get(name) is not None
+
+
+class Aimed:
+    """The host as a widget aimed at another machine sees it: that machine's readings, its actions and levels.
+    A machine that can't answer shows nothing of its own, except the system readings, which come from the server."""
+
+    def __init__(self, host, target):
+        self._host, self.target = host, target
+        self.source = host.state.get("server" if target == "server" else f"pc-{target[3:]}") or {}
+        self.live = bool(self.source.get("online") and self.source.get("state"))
+        state = dict(host.state)
+        for key in permissions.SHARED_STATE:
+            state[key] = self.source["state"].get(key) if self.live else None
+        if not self.live and target != "server":
+            state["system"] = host.state.get("system") if host.hub else ((host.state.get("server") or {}).get("state") or {}).get("system")
+        self.state = state
+        prefix = "" if target == "server" else f"pc-{target[3:]}."
+        self.actions, self.controls = _Named(host.actions, prefix), _Named(host.controls, prefix)
+
+    def __getattr__(self, name):
+        return getattr(self._host, name)
+
+    def blocked(self, w):
+        """The machine's name when this widget can't work, as the tiles of the screens say it. None when it works."""
+        if self.live:
+            return None
+        acts, reads, only_system = machine_use(w)
+        if (not acts and not reads) or (self.source.get("online") and not reads) or (not acts and only_system and self.target != "server"):
+            return None
+        return self.source.get("name") or ("DashHub Server" if self.target == "server" else "PC")
 
 
 def _dict(value):

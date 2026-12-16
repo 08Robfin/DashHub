@@ -56,5 +56,10 @@
   "profiles.turn_them_on": "开启它们",
   "profiles.one_page": "1 个页面",
   "profiles.from_catalogue": "从目录新建配置文件",
-  "profiles.profile_created": "已创建配置文件：{name}"
+  "profiles.profile_created": "已创建配置文件：{name}",
+  "profiles.machine": "跟随的机器",
+  "profiles.machine_auto": "自动 (屏幕的机器)",
+  "profiles.machine_any": "任意电脑",
+  "profiles.machine_hint": "哪台机器的应用会切换到此配置文件。自动指屏幕的电脑，服务器的屏幕则指与之关联的电脑。",
+  "profiles.machine_any_hint": "任意电脑上最近一次应用切换优先。指向配置文件机器的页面随后作用于那台电脑。"
 }

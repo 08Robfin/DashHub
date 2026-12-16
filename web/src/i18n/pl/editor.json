@@ -436,5 +436,13 @@
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "Wiersz {line}: {message}",
   "editor.code_more": "+{n} więcej",
-  "editor.recommended": "Zalecane"
+  "editor.recommended": "Zalecane",
+  "editor.machine": "Urządzenie",
+  "editor.machine_auto": "Auto",
+  "editor.machine_here": "{name} (tutaj)",
+  "editor.machine_page_hint": "Akcje i dane tej strony dotyczą tego urządzenia. Auto to komputer ekranu, a dla ekranu serwera komputer do niego przypisany. Gdy urządzenie nie odpowiada, jego kafelki nie działają. Wtedy tylko dane systemowe pochodzą z serwera.",
+  "editor.machine_like_page": "Jak strona ({name})",
+  "editor.machine_tile_hint": "Aby tylko ten kafelek dotyczył innego urządzenia niż strona.",
+  "editor.machine_profile": "Maszyna profilu",
+  "editor.machine_profile_hint": "PC, którego aplikacja wybrała profil na ekranie, w innym razie Auto"
 }

@@ -288,5 +288,8 @@
   "hub.html_actions": "Acciones ejecutadas por dashhub.press()",
   "hub.html_actions_help": "Lo que la página puede pedir al PC. dashhub.press() las lanza todas, dashhub.press(1) solo la primera. No se permite nada más.",
   "hub.html_transparent": "Fondo transparente",
-  "hub.write_some_html": "Escribe tu HTML en los ajustes del widget."
+  "hub.write_some_html": "Escribe tu HTML en los ajustes del widget.",
+  "hub.machine_offline": "{name} está desconectado",
+  "hub.machine_unshared": "{name} no comparte sus datos",
+  "hub.machine_server_readings": "{name} está desconectado. Estos datos vienen del servidor."
 }

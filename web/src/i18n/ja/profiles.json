@@ -56,5 +56,10 @@
   "profiles.turn_them_on": "オンにする",
   "profiles.one_page": "1 ページ",
   "profiles.from_catalogue": "カタログから新しいプロファイル",
-  "profiles.profile_created": "プロファイルを作成しました: {name}"
+  "profiles.profile_created": "プロファイルを作成しました: {name}",
+  "profiles.machine": "監視するマシン",
+  "profiles.machine_auto": "自動 (画面のマシン)",
+  "profiles.machine_any": "任意の PC",
+  "profiles.machine_hint": "どのマシンのアプリでこのプロファイルに切り替えるか。自動は画面の PC、サーバーの画面ではそれに割り当てた PC です。",
+  "profiles.machine_any_hint": "どの PC でも最後のアプリの切り替えが優先されます。プロファイルのマシンを対象にしたページはその PC を操作します。"
 }

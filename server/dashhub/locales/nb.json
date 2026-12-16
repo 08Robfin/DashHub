@@ -498,6 +498,7 @@
   "core.streamdeck_help": "Legger knappene og widgetene dine på tastene, hjulene og berøringsstripen til en Elgato Stream Deck, over USB. Så lenge den er av, leter ikke DashHub etter noen Stream Deck.",
   "core.linked_pc_description": "En PC som er koblet til denne serveren. Handlingene kjøres på selve PC-en, innenfor tillatelsene den gir.",
   "core.pc_is_offline": "{name} er frakoblet.",
+  "core.pc_lacks_action": "{name} tilbyr ikke denne handlingen.",
   "core.pc_went_offline": "{name} ble frakoblet.",
   "core.pc_not_linked": "Denne PC-en er ikke lenger koblet til serveren.",
   "core.pc_offline_not_replayed": "{name} er frakoblet, så handlingen ble ikke kjørt. Den blir heller ikke kjørt senere.",
@@ -558,5 +559,6 @@
   "core.server_refused_control": "DashHub-serveren lar ikke denne PC-en styre enhetene og handlingene sine.",
   "core.device_may_not_control": "{device} kan ikke styre {name}.",
   "core.manage_not_allowed": "DashHub-serveren lar ikke denne PC-en gjøre denne endringen.",
+  "core.edit_not_allowed": "DashHub-serveren lar ikke denne PC-en redigere sidene sine.",
   "core.device_setting_belongs_to_pc": "Denne enheten hører til en tilkoblet PC, som bestemmer hva den kan gjøre."
 }

@@ -436,5 +436,13 @@
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "{line}번째 줄: {message}",
   "editor.code_more": "외 {n}개",
-  "editor.recommended": "추천"
+  "editor.recommended": "추천",
+  "editor.machine": "기기",
+  "editor.machine_auto": "자동",
+  "editor.machine_here": "{name} (여기)",
+  "editor.machine_page_hint": "이 페이지의 동작과 정보는 이 기기를 대상으로 합니다. 자동은 화면의 PC이며, 서버의 화면이면 그 화면에 연결한 PC입니다. 기기가 응답하지 않으면 타일이 작동하지 않습니다. 그때는 시스템 정보만 서버에서 가져옵니다.",
+  "editor.machine_like_page": "페이지와 같음 ({name})",
+  "editor.machine_tile_hint": "이 타일만 페이지와 다른 기기를 대상으로 합니다.",
+  "editor.machine_profile": "프로필의 기기",
+  "editor.machine_profile_hint": "표시된 프로필을 고른 앱의 PC, 없으면 자동"
 }

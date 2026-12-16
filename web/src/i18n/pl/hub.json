@@ -288,5 +288,8 @@
   "hub.html_actions": "Akcje uruchamiane przez dashhub.press()",
   "hub.html_actions_help": "O co strona może poprosić komputer. dashhub.press() uruchamia wszystkie akcje, dashhub.press(1) tylko pierwszą. Nic innego nie jest dozwolone.",
   "hub.html_transparent": "Przezroczyste tło",
-  "hub.write_some_html": "Wpisz swój HTML w ustawieniach widżetu."
+  "hub.write_some_html": "Wpisz swój HTML w ustawieniach widżetu.",
+  "hub.machine_offline": "{name} jest offline",
+  "hub.machine_unshared": "{name} nie udostępnia swoich danych",
+  "hub.machine_server_readings": "{name} jest offline. Te dane pochodzą z serwera."
 }

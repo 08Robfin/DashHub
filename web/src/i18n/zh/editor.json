@@ -436,5 +436,13 @@
   "editor.code_js_error": "JavaScript：{message}",
   "editor.code_problem_at": "第 {line} 行：{message}",
   "editor.code_more": "另外 {n} 个",
-  "editor.recommended": "推荐"
+  "editor.recommended": "推荐",
+  "editor.machine": "设备",
+  "editor.machine_auto": "自动",
+  "editor.machine_here": "{name}（此处）",
+  "editor.machine_page_hint": "此页面的操作和信息都指向这台设备。自动指屏幕所属的电脑，服务器的屏幕则指与它关联的电脑。设备没有响应时，它的磁贴无法使用。此时只有系统信息会改由服务器提供。",
+  "editor.machine_like_page": "与页面相同（{name}）",
+  "editor.machine_tile_hint": "仅让这个磁贴指向与页面不同的设备。",
+  "editor.machine_profile": "配置文件的机器",
+  "editor.machine_profile_hint": "其应用选中当前配置文件的电脑，否则为自动"
 }

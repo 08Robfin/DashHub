@@ -288,5 +288,8 @@
   "hub.html_actions": "Действия для dashhub.press()",
   "hub.html_actions_help": "Что страница может попросить сделать ПК. dashhub.press() запускает все действия, dashhub.press(1) только первое. Ничего другого не разрешено.",
   "hub.html_transparent": "Прозрачный фон",
-  "hub.write_some_html": "Напишите свой HTML в настройках виджета."
+  "hub.write_some_html": "Напишите свой HTML в настройках виджета.",
+  "hub.machine_offline": "{name} не в сети",
+  "hub.machine_unshared": "{name} не делится своими данными",
+  "hub.machine_server_readings": "{name} не в сети. Эти данные приходят с сервера."
 }

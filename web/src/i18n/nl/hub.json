@@ -288,5 +288,8 @@
   "hub.html_actions": "Acties uitgevoerd door dashhub.press()",
   "hub.html_actions_help": "Wat de pagina de pc mag laten doen. dashhub.press() start ze allemaal, dashhub.press(1) alleen de eerste. Verder is niets toegestaan.",
   "hub.html_transparent": "Transparante achtergrond",
-  "hub.write_some_html": "Schrijf je HTML in de instellingen van de widget."
+  "hub.write_some_html": "Schrijf je HTML in de instellingen van de widget.",
+  "hub.machine_offline": "{name} is offline",
+  "hub.machine_unshared": "{name} deelt zijn gegevens niet",
+  "hub.machine_server_readings": "{name} is offline. Deze gegevens komen van de server."
 }

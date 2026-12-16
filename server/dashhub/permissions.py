@@ -20,6 +20,9 @@ NEVER_PLUGINS = {"flow", "agents", "activity", "push", "link", "api"}
 ALLOWED_FLOW = {"flow.pc_notify", "flow.desktop_message"}
 ADVANCED_PLUGINS = {"keyboard", "mouse", "clipboard", *SENSITIVE_PLUGINS}
 POWER = {"shutdown": "shutdown", "signout": "shutdown", "restart": "restart", "sleep": "sleep", "hibernate": "sleep"}
+# What acts on the machine it runs on: on a page meant for another machine, these actions and controls go there.
+MACHINE_PLUGINS = {"windows", "keyboard", "mouse", "brightness", "system", "link", "media", "notifications", "clipboard",
+                   "battery", "discord", "voicemeeter", "sonar", "soundboard", "steam"}
 # The readings a PC shares with the right "status": nothing that names a window, a file or a person.
 SHARED_STATE = {"system": None, "media": ("has", "playing", "title", "artist", "album", "app"),
                 "windows": ("muted", "mic_muted", "volume", "mic_volume")}
@@ -44,6 +47,9 @@ def right_for(do, params=None):
         return POWER.get(str((params or {}).get("what") or "shutdown"))
     if do == "link.cancel_power":
         return "control"
+    if do == "link.control":
+        control = str((params or {}).get("control") or "")
+        return None if control.startswith("link.") else right_for(control)
     if do == "link.command":
         return "commands"
     if do in NEVER or (plugin in NEVER_PLUGINS and do not in ALLOWED_FLOW):
@@ -71,8 +77,8 @@ def shared_state(state):
 
 # What the server lets each linked PC do, set in the server's editor. These are the server's to give, the way the
 # rights above are the PC's: a PC can never grant itself one of them.
-GRANTS = ("show", "control", "see_devices", "manage_devices", "manage_pcs")
-GRANTS_DEFAULT = {"show": True, "control": True, "see_devices": True, "manage_devices": False, "manage_pcs": False}
+GRANTS = ("show", "edit", "control", "see_devices", "manage_devices", "manage_pcs")
+GRANTS_DEFAULT = {"show": True, "edit": True, "control": True, "see_devices": True, "manage_devices": False, "manage_pcs": False}
 
 
 def clean_grants(grants):

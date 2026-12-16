@@ -436,5 +436,13 @@
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "{line} 行目: {message}",
   "editor.code_more": "ほか {n} 件",
-  "editor.recommended": "おすすめ"
+  "editor.recommended": "おすすめ",
+  "editor.machine": "マシン",
+  "editor.machine_auto": "自動",
+  "editor.machine_here": "{name}（ここ）",
+  "editor.machine_page_hint": "このページのアクションと情報はこのマシンを対象にします。自動は画面の PC、サーバーの画面ではその画面に紐づけた PC です。マシンが応答しないとタイルは動きません。システム情報だけはサーバーから表示します。",
+  "editor.machine_like_page": "ページと同じ（{name}）",
+  "editor.machine_tile_hint": "このタイルだけをページとは別のマシンに向けます。",
+  "editor.machine_profile": "プロファイルのマシン",
+  "editor.machine_profile_hint": "表示中のプロファイルを選んだアプリの PC、なければ自動"
 }

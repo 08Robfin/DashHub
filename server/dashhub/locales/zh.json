@@ -498,6 +498,7 @@
   "core.streamdeck_help": "通过 USB 把你的 DashHub 按键和小组件放到 Elgato Stream Deck 的按键、旋钮和触摸条上。关闭期间，DashHub 完全不会查找 Stream Deck。",
   "core.linked_pc_description": "已关联到此服务器的电脑。它的操作在该电脑本机上运行，并受其授予的权限限制。",
   "core.pc_is_offline": "{name} 处于离线状态。",
+  "core.pc_lacks_action": "{name} 不提供此操作。",
   "core.pc_went_offline": "{name} 已离线。",
   "core.pc_not_linked": "此电脑已不再关联到服务器。",
   "core.pc_offline_not_replayed": "{name} 处于离线状态，因此操作未执行，之后也不会再执行。",
@@ -558,5 +559,6 @@
   "core.server_refused_control": "DashHub 服务器不允许这台电脑控制它的设备和操作。",
   "core.device_may_not_control": "{device} 不能控制 {name}。",
   "core.manage_not_allowed": "DashHub 服务器不允许这台电脑进行此更改。",
+  "core.edit_not_allowed": "DashHub 服务器不允许此电脑编辑其页面。",
   "core.device_setting_belongs_to_pc": "此设备属于一台已关联的电脑，由该电脑决定它能做什么。"
 }

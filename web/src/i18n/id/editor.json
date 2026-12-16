@@ -436,5 +436,13 @@
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "Baris {line}: {message}",
   "editor.code_more": "+{n} lagi",
-  "editor.recommended": "Disarankan"
+  "editor.recommended": "Disarankan",
+  "editor.machine": "Mesin",
+  "editor.machine_auto": "Otomatis",
+  "editor.machine_here": "{name} (di sini)",
+  "editor.machine_page_hint": "Aksi dan data di halaman ini mengarah ke mesin ini. Otomatis berarti PC milik layar, atau untuk layar server, PC yang dipasangkan dengannya. Jika mesin tidak menjawab, ubinnya tidak berfungsi. Hanya data sistem yang lalu diambil dari server.",
+  "editor.machine_like_page": "Seperti halaman ({name})",
+  "editor.machine_tile_hint": "Agar hanya ubin ini mengarah ke mesin lain dari halamannya.",
+  "editor.machine_profile": "Mesin profil",
+  "editor.machine_profile_hint": "PC yang aplikasinya memilih profil di layar, jika tidak Auto"
 }

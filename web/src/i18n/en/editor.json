@@ -436,5 +436,13 @@
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "Line {line}: {message}",
   "editor.code_more": "+{n} more",
-  "editor.recommended": "Recommended"
+  "editor.recommended": "Recommended",
+  "editor.machine": "Machine",
+  "editor.machine_auto": "Auto",
+  "editor.machine_here": "{name} (here)",
+  "editor.machine_page_hint": "The actions and readings of this page aim at this machine. Auto is the screen's PC, or for a screen of the server, the PC set beside it. When the machine does not answer, its tiles stop working. Only the system readings then come from the server.",
+  "editor.machine_like_page": "Like the page ({name})",
+  "editor.machine_tile_hint": "To aim this tile alone at another machine than its page.",
+  "editor.machine_profile": "Profile's machine",
+  "editor.machine_profile_hint": "The PC whose app chose the profile on screen, else Auto"
 }

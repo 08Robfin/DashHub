@@ -498,6 +498,7 @@
   "core.streamdeck_help": "Zet je knoppen en widgets via USB op de toetsen, draaiknoppen en aanraakstrook van een Elgato Stream Deck. Zolang deze extensie uit staat, zoekt DashHub helemaal niet naar een Stream Deck.",
   "core.linked_pc_description": "Een pc die aan deze server is gekoppeld. De acties ervan worden op de pc zelf uitgevoerd, binnen de rechten die de pc toestaat.",
   "core.pc_is_offline": "{name} is offline.",
+  "core.pc_lacks_action": "{name} biedt deze actie niet aan.",
   "core.pc_went_offline": "{name} is offline gegaan.",
   "core.pc_not_linked": "Deze pc is niet meer aan de server gekoppeld.",
   "core.pc_offline_not_replayed": "{name} is offline, dus de actie is niet uitgevoerd. Ze wordt later ook niet alsnog uitgevoerd.",
@@ -558,5 +559,6 @@
   "core.server_refused_control": "De DashHub-server laat deze pc zijn apparaten en acties niet bedienen.",
   "core.device_may_not_control": "{device} mag {name} niet bedienen.",
   "core.manage_not_allowed": "De DashHub-server laat deze pc deze wijziging niet maken.",
+  "core.edit_not_allowed": "De DashHub-server staat niet toe dat deze pc zijn pagina's bewerkt.",
   "core.device_setting_belongs_to_pc": "Dit apparaat hoort bij een gekoppelde pc, die bepaalt wat het mag."
 }

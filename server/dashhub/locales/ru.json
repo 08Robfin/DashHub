@@ -498,6 +498,7 @@
   "core.streamdeck_help": "Показывает ваши кнопки и виджеты на клавишах, регуляторах и сенсорной полосе Elgato Stream Deck по USB. Пока расширение выключено, DashHub вообще не ищет Stream Deck.",
   "core.linked_pc_description": "ПК, связанный с этим сервером. Его действия выполняются на самом ПК в пределах разрешений, которые он даёт.",
   "core.pc_is_offline": "{name} не в сети.",
+  "core.pc_lacks_action": "{name} не предлагает это действие.",
   "core.pc_went_offline": "{name} вышел из сети.",
   "core.pc_not_linked": "Этот ПК больше не связан с сервером.",
   "core.pc_offline_not_replayed": "{name} не в сети, поэтому действие не выполнено. Позже оно тоже не будет выполнено.",
@@ -558,5 +559,6 @@
   "core.server_refused_control": "Сервер DashHub не разрешает этому ПК управлять его устройствами и действиями.",
   "core.device_may_not_control": "{device} не может управлять ПК {name}.",
   "core.manage_not_allowed": "Сервер DashHub не разрешает этому ПК вносить это изменение.",
+  "core.edit_not_allowed": "Сервер DashHub не разрешает этому ПК изменять его страницы.",
   "core.device_setting_belongs_to_pc": "Это устройство принадлежит связанному ПК, который решает, что ему можно делать."
 }

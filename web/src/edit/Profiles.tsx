@@ -7,8 +7,8 @@ import { actionMeta, api, deck, plugins, say, type Action, type Deck, type Widge
 import { Fields } from "./Fields";
 import { CondList } from "./Logic";
 import { addFromCatalogue, Catalogue, CatalogueState, pickedLine, useCatalogue, type Pick } from "./Catalogue";
-import { mutate, uid } from "./model";
-import { Modal, Switch } from "./ui";
+import { machineOptions, mutate, uid } from "./model";
+import { Modal, Select, Switch } from "./ui";
 
 type Preview = {
   name: string; pages: { name: string; widgets: number }[]; sequences: string[]; automations: number;
@@ -127,6 +127,7 @@ function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) 
   const pages = deck.value!.pages;
   const [confirm, setConfirm] = useState(false);
   const mode = modeOf(p);
+  const machines = machineOptions();
   const defaultId = useId();
   const own = pages.filter((x) => p.pages.includes(x.id));
   const togglePage = (id: string) => onChange({ ...p, pages: p.pages.includes(id) ? p.pages.filter((x) => x !== id) : pages.filter((x) => x.id === id || p.pages.includes(x.id)).map((x) => x.id) });
@@ -186,6 +187,13 @@ function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) 
             <h4>{t("profiles.apps_that_switch_to_it")}</h4>
             <AppList apps={p.apps} onChange={(apps) => onChange({ ...p, apps })} />
             <span class="hint">{t("profiles.apps_hint")}</span>
+          </div>}
+          {machines.length > 0 && <div class="prof-sub">
+            <h4>{t("profiles.machine")}</h4>
+            <Select label={t("profiles.machine")} value={p.machine ?? ""}
+              options={[{ value: "", label: t("profiles.machine_auto") }, { value: "any", label: t("profiles.machine_any"), icon: "computer" }, ...machines]}
+              onChange={(v) => onChange({ ...p, machine: v || undefined })} />
+            <span class="hint">{t(p.machine === "any" ? "profiles.machine_any_hint" : "profiles.machine_hint")}</span>
           </div>}
           <div class="prof-sub">
             <h4>{t("profiles.only_if")}</h4>

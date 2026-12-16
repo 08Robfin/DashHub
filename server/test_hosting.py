@@ -54,6 +54,61 @@ def test_permissions():
     assert shared == {"system": {"cpu": 3}, "media": {"title": "Song"}, "windows": {"muted": True}}
 
 
+def test_aim():
+    """Where a machine's action goes for the machine a page aims at: never to another one than asked."""
+    from dashhub.host import Host
+
+    pc, server = SimpleNamespace(me="pc:0000000a", hub=None), SimpleNamespace(me="server", hub=object())
+    for host, target, name, want in [
+        (pc, "pc:0000000a", "windows.mute", ("windows.mute", None)),
+        (pc, "server", "windows.mute", ("windows.mute", "server")),
+        (pc, "pc:0000000b", "media.next", ("pc-0000000b.media.next", "server")),
+        (pc, "pc:0000000b", "flow.page", None),
+        (server, "server", "system.lock", ("system.lock", None)),
+        (server, "pc:0000000b", "windows.volume", ("pc-0000000b.windows.volume", None)),
+        (server, None, "windows.mute", None),
+    ]:
+        token = devices.aim.set(target)
+        try:
+            assert Host.aimed(host, name) == want, (host.me, target, name)
+        finally:
+            devices.aim.reset(token)
+
+    # What a key aimed at a PC shows: that PC's readings and the looks of its actions, or why it can't work.
+    from dashhub.host import Aimed
+    mute = {"type": "button", "actions": [{"do": "windows.mute"}]}
+    remote = ({"active": "pc-0000000b.state.windows.muted"}, None)
+    host = SimpleNamespace(me="server", hub=object(), state={"system": {"cpu": 5}, "pc-0000000b": {"online": False, "name": "Fixe", "state": {}}},
+                           actions={"pc-0000000b.windows.mute": remote}, controls={})
+    seen = Aimed(host, "pc:0000000b")
+    assert seen.blocked(mute) == "Fixe" and seen.blocked({"type": "clock"}) is None
+    assert seen.blocked({"type": "system.stats"}) is None and seen.state["system"] == {"cpu": 5}, "the system readings come from the server"
+    assert seen.blocked({"type": "text", "text": "{windows.volume}"}) == "Fixe"
+    host.state["pc-0000000b"] = {"online": True, "name": "Fixe", "state": {"windows": {"muted": True}, "system": {"cpu": 70}}}
+    seen = Aimed(host, "pc:0000000b")
+    assert seen.blocked(mute) is None and seen.state["system"] == {"cpu": 70} and seen.state["windows"]["muted"]
+    assert seen.actions.get("windows.mute") is remote and seen.actions.get("flow.page") is None
+
+    # "profile" is the machine the screen says chose its profile, else Auto. Nothing else passes for a machine.
+    from dashhub import deck
+    page = {"id": "p", "machine": "profile", "widgets": [{"id": "w"}]}
+    host = SimpleNamespace(me="server", hub=SimpleNamespace(partners=SimpleNamespace(get=lambda d: "0000000c" if d == "tab" else None)),
+                           deck_for=lambda device: {"pages": [page]})
+    assert Host.machine_of(host, {"id": "w"}, "tab", "pc:0000000b") == "pc:0000000b"
+    assert Host.machine_of(host, {"id": "w"}, "tab", None) == "pc:0000000c"
+    assert Host.machine_of(host, {"id": "w"}, None, "pc:../etc") == "server"
+    cfg = deck.clean({"pages": [page], "profiles": [{"machine": "any"}, {"machine": "pc:0000000b"}, {"machine": "profile"}, {"machine": "x"}]})
+    assert [p.get("machine") for p in cfg["profiles"]] == ["any", "pc:0000000b", None, None] and cfg["pages"][0]["machine"] == "profile"
+
+    # A PC watches its own profiles and the server's that may follow it, never those of another PC.
+    mirror = SimpleNamespace(server_deck={"profiles": [{"id": "a"}, {"id": "b", "machine": "pc:0000000b"}, {"id": "c", "machine": "any"}, {"id": "d", "machine": "server"}]},
+                             client=SimpleNamespace(config={"permissions": {"status": True}}))
+    pc = SimpleNamespace(me="pc:0000000a", mirror=mirror, deck={"profiles": [{"id": "e"}, {"id": "f", "machine": "pc:0000000a"}]})
+    assert [p["id"] for p in Host.profiles(pc)] == ["e", "f", "a", "c"]
+    mirror.client.config["permissions"]["status"] = False
+    assert [p["id"] for p in Host.profiles(pc)] == ["e", "f"]
+
+
 def test_admin_auth(folder):
     now = [1_000.0]
     auth = AdminAuth(folder / "admin.json", clock=lambda: now[0])
@@ -400,8 +455,10 @@ async def end_to_end(base):
             assert r.status == 200 and (await r.json())["ok"] is False
 
             # 5. A PC is linked with a one-time code and mutual TLS.
-            pairing = await (await device.post(f"{https}/api/admin/hosting/pair", ssl=pinned)).json()
-            assert pairing["fingerprint"] == fp and pairing["code"] in pairing["link"]
+            # What the PC may do on the server is chosen with the link, so it has it from the start.
+            pairing = await (await device.post(f"{https}/api/admin/hosting/pair", json={"grants": {"edit": True, "manage_pcs": False}},
+                                               ssl=pinned)).json()
+            assert pairing["fingerprint"] == fp and pairing["code"] in pairing["link"] and pairing["grants"]["edit"]
             pc.start()
             async with aiohttp.ClientSession() as owner:
                 async def pc_ready():
@@ -412,7 +469,7 @@ async def end_to_end(base):
                 r = await owner.post(f"{local_pc}/api/admin/link/pair", json={"link": bad, "name": "PC Bureau"})
                 assert r.status == 502, "a PC refuses a server whose certificate is not the one in the link"
                 link = pairing["link"].replace(target, "127.0.0.1") if lan else pairing["link"]
-                r = await owner.post(f"{local_pc}/api/admin/link/pair", json={"link": link, "name": "PC Bureau"})
+                r = await owner.post(f"{local_pc}/api/admin/link/pair", json={"link": link, "name": "PC Bureau", "preset": "recommended"})
                 assert r.status == 200, await r.text()
                 r = await owner.post(f"{local_pc}/api/admin/link/pair", json={"link": link, "name": "PC Bureau"})
                 assert r.status in (403, 502), "a pairing code works once"
@@ -651,6 +708,92 @@ async def relay_checks(device, owner, https, http, pinned, local_pc, cid, source
     out = await (await device.post(f"{http}/api/press/relay-button")).json()
     assert out["errors"] == [], out
 
+    # A page aimed at a PC sends that PC its actions, and Auto on a screen of the server means the PC beside it.
+    # Nothing falls back: a restart the PC's rights refuse fails, it never runs on the server instead.
+    pc_name = hosting["pcs"][0]["name"]
+    base, _ = await live(device, https, ssl=pinned)
+    power = {"id": "aim-power", "type": "button", "x": 0, "y": 0, "w": 2, "h": 2, "actions": [{"do": "link.power", "what": "restart"}]}
+    missing = {"id": "aim-missing", "type": "button", "x": 2, "y": 0, "w": 2, "h": 2, "actions": [{"do": "windows.no_such_thing"}]}
+    aimed_page = {"id": "aimed", "name": "Aimed", "icon": "grid", "cols": 8, "rows": 5, "machine": f"pc:{cid}", "widgets": [power, missing]}
+    auto_page = {"id": "auto", "name": "Auto", "icon": "grid", "cols": 8, "rows": 5, "machine": "nowhere",
+                 "widgets": [{**power, "id": "auto-power"}]}
+    r = await device.put(f"{https}/api/admin/deck", json={**base, "pages": [*base["pages"], aimed_page, auto_page]}, ssl=pinned)
+    assert r.status == 200, await r.text()
+    saved, _ = await live(device, https, ssl=pinned)
+    assert "machine" not in saved["pages"][-1] and saved["pages"][-2]["machine"] == f"pc:{cid}", "an unknown machine is dropped"
+    out = await (await device.post(f"{http}/api/press/aim-power")).json()
+    assert len(out["errors"]) == 1 and pc_name in out["errors"][0], out
+    log = (await (await device.get(f"{https}/api/admin/hosting", ssl=pinned)).json())["log"]
+    assert log[0]["result"] == "refused", log[0]
+    out = await (await device.post(f"{http}/api/press/aim-missing")).json()
+    assert len(out["errors"]) == 1 and pc_name in out["errors"][0], out
+    out = await (await device.post(f"{http}/api/press/auto-power")).json()
+    assert len(out["errors"]) == 1 and pc_name not in out["errors"][0], "Auto on a screen of the server alone is the server"
+    r = await device.put(f"{https}/api/admin/hosting/partner", json={"device": f"b:{source}", "pc": cid}, ssl=pinned)
+    assert r.status == 200 and (await r.json())["overview"]["partners"] == {f"b:{source}": cid}
+    tablet_deck, _ = await live(device, http)
+    assert tablet_deck["machine"] == {"me": "server", "auto": f"pc:{cid}", "bound": tablet_deck["machine"]["bound"]}, tablet_deck.get("machine")
+    out = await (await device.post(f"{http}/api/press/auto-power")).json()
+    assert len(out["errors"]) == 1 and pc_name in out["errors"][0], "Auto follows the PC beside the screen"
+    # A level of the PC on a page aimed at it: the slider and its tap go to the PC, which checks its own rights.
+    rights = (await (await owner.get(f"{local_pc}/api/admin/link")).json())["permissions"]
+    await owner.put(f"{local_pc}/api/admin/link/permissions", json={"permissions": {**rights, "control": False}})
+
+    async def no_control():
+        data = await (await device.get(f"{https}/api/admin/hosting", ssl=pinned)).json()
+        return not data["pcs"][0]["permissions"]["control"]
+    await until(no_control, 10, "the PC to stop letting the server control it")
+    slider = {"id": "aim-volume", "type": "slider", "x": 4, "y": 0, "w": 2, "h": 6, "control": "windows.volume"}
+    r = await device.put(f"{https}/api/admin/deck", json={**base, "pages": [*base["pages"], {**aimed_page, "widgets": [slider]}]}, ssl=pinned)
+    assert r.status == 200
+    r = await device.post(f"{http}/api/control/aim-volume", json={"value": 0.3})
+    assert r.status == 400 and pc_name in await r.text(), (r.status, await r.text())
+    out = await (await device.post(f"{http}/api/tap/aim-volume")).json()
+    assert len(out["errors"]) == 1 and pc_name in out["errors"][0], out
+    await owner.put(f"{local_pc}/api/admin/link/permissions", json={"permissions": rights})
+    r = await device.put(f"{https}/api/admin/hosting/partner", json={"device": f"b:{source}", "pc": "deadbeef"}, ssl=pinned)
+    assert r.status == 404
+    r = await device.put(f"{https}/api/admin/hosting/partner", json={"device": f"b:{source}", "pc": ""}, ssl=pinned)
+    assert r.status == 200 and (await r.json())["overview"]["partners"] == {}
+    r = await device.put(f"{https}/api/admin/deck", json=base, ssl=pinned)
+    assert r.status == 200
+
+    # The PC's editor edits the server's pages when the server lets it, and its own pages stay apart.
+    edited = await (await device.get(f"{https}/api/admin/hosting", ssl=pinned)).json()
+    assert edited["pcs"][0]["grants"]["edit"]
+    server_deck, _ = await live(device, https, ssl=pinned)
+    renamed = {**server_deck, "pages": [{**server_deck["pages"][0], "name": "Salon"}, *server_deck["pages"][1:]]}
+    r = await owner.put(f"{local_pc}/api/admin/deck?deck=server", json=renamed)
+    assert r.status == 200, await r.text()
+    server_deck, _ = await live(device, https, ssl=pinned)
+    assert server_deck["pages"][0]["name"] == "Salon"
+    server_pages = [p.get("name") for p in server_deck["pages"]]
+    log = (await (await device.get(f"{https}/api/admin/hosting", ssl=pinned)).json())["log"]
+    assert log[0]["result"] == "edited", log[0]
+    r = await device.put(f"{https}/api/admin/hosting/pcs/{cid}/grants", json={"grants": {"edit": False}}, ssl=pinned)
+    assert r.status == 200
+
+    async def no_edit():
+        return not (await (await owner.get(f"{local_pc}/api/admin/link")).json())["grants"]["edit"]
+    await until(no_edit, 10, "the PC to lose the right to edit")
+    r = await owner.put(f"{local_pc}/api/admin/deck?deck=server", json=server_deck)
+    assert r.status == 403, "a PC edits the server's pages only when the server lets it"
+    await device.put(f"{https}/api/admin/hosting/pcs/{cid}/grants", json={"grants": {"edit": True}}, ssl=pinned)
+
+    # Each screen of the PC can show the server's pages or the PC's own, whatever the others show.
+    r = await owner.put(f"{local_pc}/api/admin/link/pages", json={"pages": "pc"})
+    assert r.status == 200 and not (await r.json())["mirroring"]
+    r = await owner.put(f"{local_pc}/api/admin/link/pages", json={"device": "b:10.9.8.7", "pages": "server"})
+    assert r.status == 200 and (await r.json())["mirroring"], "one screen on the server's pages keeps the relay on"
+    pc_deck, _ = await live(owner, local_pc)
+    assert [p.get("name") for p in pc_deck["pages"]] != server_pages, "the other screens keep this PC's pages"
+    r = await owner.put(f"{local_pc}/api/admin/link/pages", json={"device": "b:10.9.8.7"})
+    assert r.status == 200 and not (await r.json())["mirroring"]
+    r = await owner.put(f"{local_pc}/api/admin/link/pages", json={"device": "../etc", "pages": "server"})
+    assert r.status == 400
+    r = await owner.put(f"{local_pc}/api/admin/link/pages", json={"pages": "server"})
+    assert (await r.json())["mirroring"]
+
     # This PC's own pages come back as they were, and the server's pages again after.
     r = await owner.put(f"{local_pc}/api/admin/link/pages", json={"pages": "pc"})
     assert r.status == 200 and not (await r.json())["mirroring"]
@@ -688,7 +831,7 @@ async def add_automation(device, https, pinned, automation):
 def test_devices(folder):
     # A linked PC sees devices but cannot manage them, unless the server says so. Unknown rights are refused.
     grants = permissions.clean_grants({"manage_pcs": "yes", "nonsense": True})
-    assert grants == {"show": True, "control": True, "see_devices": True, "manage_devices": False, "manage_pcs": False}
+    assert grants == {"show": True, "edit": True, "control": True, "see_devices": True, "manage_devices": False, "manage_pcs": False}
     rules = devices.Rules(folder / "rules.json")
     assert rules.allowed("b:192.168.1.5", "0a1b2c3d") and rules.allowed(None, "0a1b2c3d")
     rules.set("0a1b2c3d/s:DECK", "11112222", False)
@@ -724,6 +867,7 @@ async def test_relayed_device():
 
 async def main():
     test_permissions()
+    test_aim()
     with tempfile.TemporaryDirectory(prefix="dashhub-hosting-") as tmp:
         base = Path(tmp)
         test_admin_auth(base)
