@@ -3,6 +3,7 @@ import copy
 import hashlib
 import os
 import re
+from urllib.parse import urlencode
 
 from aiohttp import web
 
@@ -233,6 +234,53 @@ async def put_plugin(req):
     if "enabled" in body:
         await host.set_enabled(pid, bool(body["enabled"]))
     return web.json_response({"ok": True})
+
+
+async def _server_plugins(req, message):
+    """The server's extensions, for the Extensions window of a linked PC. The server checks the grants."""
+    client = req.app.get("link_client")
+    if client is None or not client.linked:
+        raise web.HTTPNotFound()
+    try:
+        answer = await client.request(message, 15)
+    except (ConnectionError, TimeoutError):
+        raise web.HTTPServiceUnavailable(text=i18n.t("core.server_no_answer")) from None
+    if answer.get("refused"):
+        raise web.HTTPForbidden(text=answer.get("error") or i18n.t("core.server_extensions_admin_only"))
+    if answer.get("missing"):
+        raise web.HTTPNotFound()
+    if message.get("op") == "fetch":
+        if answer.get("status") != 200:
+            raise web.HTTPServiceUnavailable(text=i18n.t("core.server_no_answer"))
+        return web.json_response(answer.get("data"))
+    if not answer.get("ok"):
+        raise web.HTTPBadRequest(text=answer.get("error") or i18n.t("core.manage_not_allowed"))
+    return web.json_response({**(answer.get("data") or {}), "server": client.server_name()})
+
+
+@routes.get("/api/admin/server-plugins")
+async def server_plugins(req):
+    return await _server_plugins(req, {"t": "plugins", "op": "list"})
+
+
+@routes.put("/api/admin/server-plugins/{pid}")
+async def put_server_plugin(req):
+    body, pid = await req.json(), req.match_info["pid"]
+    if not isinstance(body, dict):
+        raise web.HTTPBadRequest()
+    if "config" in body:
+        await _server_plugins(req, {"t": "plugins", "op": "config", "pid": pid, "values": body["config"]})
+    if "enabled" in body:
+        await _server_plugins(req, {"t": "plugins", "op": "enable", "pid": pid, "on": bool(body["enabled"])})
+    return web.json_response({"ok": True})
+
+
+@routes.get("/api/admin/server-plugins/p/{pid}/{name}")
+async def server_plugin_route(req):
+    """A list a setting of a server extension offers, read on the server through the link."""
+    query = urlencode([(k, v) for k, v in req.query.items() if k != "deck"])
+    url = f"/p/{req.match_info['pid']}/{req.match_info['name']}" + (f"?{query}" if query else "")
+    return await _server_plugins(req, {"t": "plugins", "op": "fetch", "url": url})
 
 
 @routes.get("/api/admin/apps")

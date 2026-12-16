@@ -71,6 +71,7 @@ export type Field = {
 	help?: string;
 	source?: string;
 	url?: string;
+	server_only?: boolean;
 	advanced?: boolean;
 	quick?: boolean;
 	required?: boolean;
@@ -126,6 +127,7 @@ export type PluginInfo = {
 	settings?: Field[];
 	config?: Record<string, any>;
 	secrets_set?: string[];
+	opens_here?: boolean;
 	strings?: Record<string, string>;
 	credits?: { name: string; url: string }[];
 	adds: { widgets: number; presets: number; actions: number; controls: number };

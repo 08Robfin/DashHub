@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { restartAndOpen } from "../core/server";
-import { api, plugins, say, state, type PluginInfo } from "../core/store";
+import { api, editingServer, plugins, say, state, type PluginInfo } from "../core/store";
 import { AgentHooks } from "./AgentHooks";
 import { ActivityHistory } from "./ActivityHistory";
 import { computerBrightness, editorPlugins } from "./catalog";
 import { UpdatesPane, type ExtensionUpdate } from "./ExtensionUpdates";
 import { Fields } from "./Fields";
+import { loadSetup, setupView } from "./machines";
 import { fuzzy } from "./search";
 import { Market } from "./Market";
 import { SoundManager } from "./SoundManager";
@@ -16,7 +17,10 @@ import { openStreamDeck } from "./StreamDeck";
 import { Modal, Switch } from "./ui";
 import { ExtensionVision } from "./Vision";
 
-const put = (id: string, body: unknown) => api("PUT", `/api/admin/plugin/${id}`, body).catch((e) => say(e.message));
+const LOCAL_BASE = "/api/admin/plugin";
+const SERVER_BASE = "/api/admin/server-plugins";
+// The server's extensions: read-only unless this PC is an Admin there, and reloaded after each change since no event says so.
+type ServerSide = { admin: boolean; reload: () => void };
 
 function UpdateCheck({ p }: { p: PluginInfo }) {
   const [busy, setBusy] = useState(false);
@@ -65,7 +69,7 @@ const linked = (text: string) => text.split(/(https?:\/\/[^\s"<>]+[^\s"<>.,;:!?)
   i % 2 ? <a key={i} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : part);
 
 // Settings save themselves a moment after the last change, like the rest of the editor.
-function useAutosave(p: PluginInfo) {
+function useAutosave(p: PluginInfo, base = LOCAL_BASE, onSaved?: () => void) {
   const [draft, setDraft] = useState<Record<string, any>>(p.config ?? {});
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
@@ -74,8 +78,8 @@ function useAutosave(p: PluginInfo) {
   const flush = () => {
     if (!timer.current) return;
     clearTimeout(timer.current);
-    api("PUT", `/api/admin/plugin/${p.id}`, { config: latest.current })
-      .then(() => { setSaved(true); setError(""); })
+    api("PUT", `${base}/${p.id}`, { config: latest.current })
+      .then(() => { setSaved(true); setError(""); onSaved?.(); })
       .catch((e: Error) => { setSaved(false); setError(e.message); })
       .finally(() => { if (timer.current === -1) timer.current = 0; });
   };
@@ -100,9 +104,14 @@ function useAutosave(p: PluginInfo) {
   return { draft, change, saved, error };
 }
 
-function Detail({ p }: { p: PluginInfo }) {
-  const { draft, change, saved, error } = useAutosave(p);
-  const brightness = p.id === "windows" ? computerBrightness.value : undefined;
+function Detail({ p, server }: { p: PluginInfo; server?: ServerSide }) {
+  const local = !server;
+  const { draft, change, saved, error } = useAutosave(p, local ? LOCAL_BASE : SERVER_BASE, server?.reload);
+  const toggle = (on: boolean) => api("PUT", `${local ? LOCAL_BASE : SERVER_BASE}/${p.id}`, { enabled: on }).then(server?.reload).catch((e) => say(e.message));
+  const brightness = local && p.id === "windows" ? computerBrightness.value : undefined;
+  const here = (p.settings ?? []).filter((f) => local || !f.server_only)
+    .map((f) => (local || f.kind !== "remote" ? f : { ...f, url: SERVER_BASE + f.url }));
+  const elsewhere = local ? [] : (p.settings ?? []).filter((f) => f.server_only);
   const { widgets, presets, actions, controls } = p.adds;
   const provides = [
     widgets && (widgets > 1 ? t("editor.n_widgets", { n: widgets }) : t("editor.n_widget", { n: widgets })),
@@ -125,21 +134,23 @@ function Detail({ p }: { p: PluginInfo }) {
           <h3>{p.name}{p.version && <span class="ext-version">v{p.version.replace(/^v/, "")}</span>}</h3>
           <p>{p.description}</p>
         </div>
-        {p.builtin ? <span class="tag">{t("editor.always_on")}</span> : <Switch checked={p.enabled} label={t("editor.turn_on_name", { name: p.name })} onChange={(on) => put(p.id, { enabled: on })} />}
+        {p.builtin ? <span class="tag">{t("editor.always_on")}</span>
+          : (local || server.admin) && <Switch checked={p.enabled} label={t("editor.turn_on_name", { name: p.name })} onChange={toggle} />}
       </header>
-      {p.version && <UpdateCheck key={p.id} p={p} />}
-      {p.enabled ? p.status && <p class={`plugin-status${p.status_level ? ` st-${p.status_level}` : ""}`}>{p.status_level && <span class="st-dot" aria-hidden="true" />}{linked(p.status)}</p>
+      {local && p.version && <UpdateCheck key={p.id} p={p} />}
+      {p.enabled ? p.status && <p class={`plugin-status${p.status_level ? ` st-${p.status_level}` : ""}`}>{p.status_level && <span class="st-dot" aria-hidden="true" />}{local ? linked(p.status) : p.status}</p>
         : <p class="plugin-off">{t("editor.off_it_does_nothing")}</p>}
+      {p.enabled && p.opens_here && <p class="hint">{t("editor.ext_set_on_server")}</p>}
       <section class={p.enabled ? undefined : "ext-off"}>
         <h4>{t("editor.what_it_adds")}</h4>
         {provides.length ? <span class="chips">{provides.map((x) => <span key={x} class="chip static">{x}</span>)}</span>
           : p.id === "streamdeck" ? (
             <>
               <p class="hint">{t("editor.ext_adds_streamdeck")}</p>
-              {p.enabled && <div class="row"><button type="button" class="btn" onClick={() => { openStreamDeck(); dialog.value = null; }}><Icon name="grid" size={16} />{t("editor.ext_open_streamdeck")}</button></div>}
+              {local && p.enabled && <div class="row"><button type="button" class="btn" onClick={() => { openStreamDeck(); dialog.value = null; }}><Icon name="grid" size={16} />{t("editor.ext_open_streamdeck")}</button></div>}
             </>
           ) : <p class="hint">{t("editor.nothing_to_add_to_a_page")}</p>}
-        {p.id === "activity" && p.enabled && <p class="act-start"><Icon name="grid" size={16} />{t("activity.how_to_start")}</p>}
+        {local && p.id === "activity" && p.enabled && <p class="act-start"><Icon name="grid" size={16} />{t("activity.how_to_start")}</p>}
       </section>
       {brightness && (
         <section>
@@ -147,28 +158,29 @@ function Detail({ p }: { p: PluginInfo }) {
           <p class="hint">{brightness.description}</p>
         </section>
       )}
-      {p.id === "activity" && p.enabled && <ActivityHistory />}
-      <section>
+      {local && p.id === "activity" && p.enabled && <ActivityHistory />}
+      {(local || server.admin) && <section>
         <h4>{t("editor.settings")}</h4>
         {p.setup_help && <p class="hint">{p.setup_help}</p>}
         {!(p.settings?.length) ? !p.setup_help && <p class="hint">{t("editor.this_extension_has_no_settings")}</p>
           : (
             <>
-              <Fields fields={p.settings!.map((f) => (f.key === p.status_field && p.status_level === "error" && p.status ? { ...f, error: p.status } : f))} values={draft} onChange={change} />
+              {elsewhere.map((f) => <p key={f.key} class="hint">{f.label} : {t("editor.ext_set_on_server")}</p>)}
+              <Fields fields={here.map((f) => (f.key === p.status_field && p.status_level === "error" && p.status ? { ...f, error: p.status } : f))} values={draft} onChange={change} />
               {p.secrets_set?.length ? <span class="hint">{t("editor.a_secret_is_already_saved_its")}</span> : null}
               {error ? <p class="hint warn" role="alert">{error}</p>
                 : <p class="hint ext-saved" role="status">{saved && <><Icon name="check" size={14} />{t("editor.saved")}</>}</p>}
             </>
           )}
-      </section>
-      {p.id === "soundboard" && p.enabled && (
+      </section>}
+      {local && p.id === "soundboard" && p.enabled && (
         <section>
           <h4>{t("sounds.manager")}</h4>
           <p class="hint">{t("sounds.manage_hint")}</p>
           <ManageSounds />
         </section>
       )}
-      <ExtensionVision key={p.id} plugin={p.id} />
+      {local && <ExtensionVision key={p.id} plugin={p.id} />}
       {p.credits?.length ? (
         <section>
           <h4>{t("editor.credits")}</h4>
@@ -178,13 +190,57 @@ function Detail({ p }: { p: PluginInfo }) {
           </span>
         </section>
       ) : null}
-      {p.id === "agents" && (
+      {local && p.id === "agents" && (
         <section>
           <h4>{t("hooks.agent_hooks")}</h4>
           <AgentHooks />
         </section>
       )}
-      {p.removable && <Uninstall p={p} />}
+      {local && p.removable && <Uninstall p={p} />}
+    </div>
+  );
+}
+
+function Row({ p, on, pick }: { p: PluginInfo; on: boolean; pick: (id: string) => void }) {
+  return (
+    <li>
+      <button type="button" aria-current={on ? "true" : undefined} class={`ext-row${on ? " on" : ""}${p.enabled ? "" : " off"}`}
+        onClick={() => pick(p.id)}>
+        <Icon name={p.icon} size={18} />
+        <span class="ext-name">{p.name}</span>
+        {p.enabled && p.status_level && p.status_level !== "ok" && <span class={`st-dot st-${p.status_level}`} role="img" aria-label={p.status ?? ""} />}
+        {!p.enabled && <span class="tag">{t(p.load_error ? "editor.ext_error" : "editor.off_2")}</span>}
+      </button>
+    </li>
+  );
+}
+
+type ServerList = { plugins: PluginInfo[]; admin: boolean; server: string };
+
+function ServerExtensions({ list, offline, reload }: { list: ServerList | null; offline: boolean; reload: () => void }) {
+  const [current, setCurrent] = useState<string>();
+  if (offline) return (
+    <div class="ext-pane">
+      <p class="hint warn" role="status">{t("editor.ext_server_offline")}</p>
+      <div class="row"><button type="button" class="btn" onClick={reload}>{t("editor.retry")}</button></div>
+    </div>
+  );
+  if (!list) return <div class="ext-pane"><p class="hint" role="status">{t("editor.loading")}</p></div>;
+  const all = list.plugins;
+  const selected = all.find((p) => p.id === current) ?? all.find((p) => !p.builtin) ?? all[0];
+  const system = all.filter((p) => p.builtin);
+  const row = (p: PluginInfo) => <Row key={p.id} p={p} on={p.id === selected?.id} pick={setCurrent} />;
+  return (
+    <div class="ext">
+      <div class="settings-side ext-side">
+        {!list.admin && <p class="hint" role="note">{t("editor.ext_server_read_only")}</p>}
+        <ul class="ext-list" aria-label={list.server}>
+          {all.filter((p) => !p.builtin).map(row)}
+          {system.length > 0 && <li class="ext-group"><h4>{t("editor.ext_group_system")}</h4></li>}
+          {system.map(row)}
+        </ul>
+      </div>
+      {selected && <Detail key={selected.id} p={selected} server={{ admin: list.admin, reload }} />}
     </div>
   );
 }
@@ -246,30 +302,50 @@ export function Extensions({ onClose, install }: { onClose: () => void; install?
         (p.id === "windows" ? fuzzy(query, brightnessName) : 0),
     })).filter((r) => r.score > 0).sort((a, b) => b.score - a.score).map((r) => r.p)
     : catalog;
-  const row = (p: PluginInfo) => (
-    <li key={p.id}>
-      <button type="button" aria-current={p.id === selected?.id ? "true" : undefined} class={`ext-row${p.id === selected?.id ? " on" : ""}${p.enabled ? "" : " off"}`}
-        onClick={() => selectExtension(p.id)}>
-        <Icon name={p.icon} size={18} />
-        <span class="ext-name">{p.name}</span>
-        {p.enabled && p.status_level && p.status_level !== "ok" && <span class={`st-dot st-${p.status_level}`} role="img" aria-label={p.status ?? ""} />}
-        {!p.enabled && <span class="tag">{t(p.load_error ? "editor.ext_error" : "editor.off_2")}</span>}
-      </button>
-    </li>
-  );
+  const row = (p: PluginInfo) => <Row key={p.id} p={p} on={p.id === selected?.id} pick={selectExtension} />;
+  const view = setupView.value;
+  const linkedPc = editingServer || (view?.mode === "local" && view.link.linked);
+  const [scope, setScope] = useState<"pc" | "server">(editingServer && !install ? "server" : "pc");
+  const [serverList, setServerList] = useState<ServerList | null>(null);
+  const [offline, setOffline] = useState(false);
+  const loadServer = () => {
+    setOffline(false);
+    api<ServerList>("GET", SERVER_BASE).then(setServerList).catch(() => setOffline(true));
+  };
+  useEffect(() => { if (!view) loadSetup(); }, []);
+  useEffect(() => { if (linkedPc) loadServer(); }, [linkedPc]);
+  const serverName = serverList?.server || t("editor.ext_scope_server");
+  const onServerTab = linkedPc && scope === "server";
   const system = shown.filter((p) => p.builtin);
   const tabs: [Tab, string, number][] = [["installed", "editor.ext_tab_installed", 0], ["store", "editor.ext_tab_store", 0], ["updates", "editor.ext_tab_updates", updates]];
   return (
     <Modal title={t("editor.extensions")} wide onClose={onClose}>
       <div class="ext-shell">
-        <div class="segmented ext-tabs" role="tablist" aria-label={t("editor.extensions")}>
-          {tabs.map(([id, label, n]) => (
-            <button type="button" key={id} role="tab" id={`ext-tab-${id}`} aria-selected={tab === id} aria-controls="ext-panel" class={tab === id ? "on" : ""} onClick={() => setTab(id)}>
-              {t(label)}{n > 0 && <span class="badge">{n}</span>}
-            </button>
-          ))}
+        <div class="ext-bar">
+          {linkedPc && (
+            <div class="segmented ext-tabs ext-scope" role="tablist" aria-label={t("editor.extensions")}>
+              {(["pc", "server"] as const).map((id) => (
+                <button type="button" key={id} role="tab" id={`ext-scope-${id}`} aria-selected={scope === id} aria-controls="ext-scope-panel" class={scope === id ? "on" : ""} onClick={() => setScope(id)}>
+                  <Icon name={id === "pc" ? "computer" : "cloud"} size={16} />{id === "pc" ? t("editor.ext_scope_pc") : serverName}
+                </button>
+              ))}
+            </div>
+          )}
+          {!onServerTab && (
+            <div class="segmented ext-tabs" role="tablist" aria-label={t("editor.extensions")}>
+              {tabs.map(([id, label, n]) => (
+                <button type="button" key={id} role="tab" id={`ext-tab-${id}`} aria-selected={tab === id} aria-controls="ext-panel" class={tab === id ? "on" : ""} onClick={() => setTab(id)}>
+                  {t(label)}{n > 0 && <span class="badge">{n}</span>}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        <div id="ext-panel" role="tabpanel" aria-labelledby={`ext-tab-${tab}`} class={tab === "installed" ? "ext" : "ext-pane"}>
+        {onServerTab ? (
+          <div id="ext-scope-panel" role="tabpanel" aria-labelledby="ext-scope-server" class="ext-scope-panel">
+            <ServerExtensions list={serverList} offline={offline} reload={loadServer} />
+          </div>
+        ) : <div id="ext-panel" role="tabpanel" aria-labelledby={`ext-tab-${tab}`} class={tab === "installed" ? "ext" : "ext-pane"}>
           {tab === "installed" ? (
             <>
               <div class="settings-side ext-side">
@@ -292,7 +368,7 @@ export function Extensions({ onClose, install }: { onClose: () => void; install?
               {selected && <Detail key={selected.id} p={selected} />}
             </>
           ) : tab === "store" ? <Market initial={install} /> : <UpdatesPane />}
-        </div>
+        </div>}
       </div>
     </Modal>
   );
@@ -309,7 +385,8 @@ export function ManageSounds() {
 }
 
 export function QuickSettings({ p, only }: { p: PluginInfo; only?: string[] }) {
-  const fields = (p.settings ?? []).filter((f) => (only ? only.includes(f.key) : f.quick));
+  const fields = (p.settings ?? []).filter((f) => (only ? only.includes(f.key) : f.quick))
+    .map((f) => (only && f.key === p.status_field && p.status_level && p.status_level !== "ok" && p.status ? { ...f, error: p.status } : f));
   const { draft, change, error } = useAutosave(p);
   if (!fields.length) return null;
   return (

@@ -1103,6 +1103,92 @@ def test_catalogue_from_another_pc():
     assert [a["id"] for a in groups[0]["actions"]] == ["pc-11112222.media.play"], "the action the other PC's rights hide stays out"
 
 
+async def test_server_extensions():
+    """A linked PC lists the server's extensions without their secrets or the PCs' own, and only an Admin PC changes them."""
+    from collections import deque
+    from types import MethodType
+
+    from dashhub.api import Plugin, field
+    from dashhub.host import Host
+
+    class Tool(Plugin):
+        id, name = "tool", "Tool"
+        settings = [field("token", "Token", kind="secret"), field("room", "Room", kind="remote", url="/p/tool/rooms?q={query}"),
+                    field("app", "App", kind="app"), field("count", "Count", kind="number"), field("key", "Key")]
+
+        def status(self):
+            return "warn", "Open http://127.0.0.1:1/p/tool/rpc?key=l0cal"
+
+    class Clock(Plugin):
+        id, name = "clock", "Clock"
+
+    class Remote(Plugin):
+        id, name = "pc-0a1b2c3d", "PC"
+
+    toggled, fetched, on = [], [], {"tool"}
+
+    async def set_enabled(pid, on):
+        toggled.append((pid, on))
+
+    async def fetch(grants, url, role=None):
+        fetched.append((url, role))
+        return {"status": 200, "data": []}
+
+    host = SimpleNamespace(mirror=None, extension_errors={}, plugins={}, enabled=lambda p: p.id in on, publish=lambda *_: None,
+                           set_enabled=set_enabled, _meta=Host._meta, _presets=Host._presets)
+    for cls in (Tool, Clock, Remote):
+        host.plugins[cls.id] = cls(host, None)
+        host.plugins[cls.id].builtin = cls is Clock
+    host.plugins["tool"].config = {"token": "s3cret", "count": 1, "key": "pla1n"}
+    for name in ("_status", "manifest", "set_config"):
+        setattr(host, name, MethodType(getattr(Host, name), host))
+    hub = SimpleNamespace(clients={"0a1b2c3d": {"name": "Labo"}}, host=host, log=deque())
+    hub._note = lambda *a: LinkHub._note(hub, *a)
+    hub._fetch = fetch
+    cid = "0a1b2c3d"
+    editor = {**dict.fromkeys(permissions.GRANTS, False), "show": True, "edit": True}
+    admin = {**editor, "manage_pcs": True}
+
+    listed = await LinkHub._plugins(hub, cid, editor, {"op": "list"})
+    plugins = {p["id"]: p for p in listed["data"]["plugins"]}
+    assert set(plugins) == {"tool", "clock"} and listed["data"]["admin"] is False, plugins
+    assert not {"settings", "config", "secrets_set"} & set(plugins["tool"]), "saved values are for an Admin PC only"
+    assert plugins["tool"]["status"] is None and plugins["tool"]["opens_here"], "a local link can carry a key"
+    assert not [s for s in ("s3cret", "pla1n", "l0cal") if s in json.dumps(listed)], listed
+    listed = await LinkHub._plugins(hub, cid, admin, {"op": "list"})
+    tool = next(p for p in listed["data"]["plugins"] if p["id"] == "tool")
+    assert tool["config"]["token"] == "" and tool["secrets_set"] == ["token"] and "s3cret" not in json.dumps(listed), tool
+    assert tool["config"]["key"] == "pla1n" and "l0cal" in tool["status"] and listed["data"]["admin"] is True, tool
+    on.clear()
+    only = {f["key"] for f in tool["settings"] if f.get("server_only")}
+    assert only == {"app"}, "a setting that reads this PC's apps stays on the server, its own remote list does not"
+    for op in ({"op": "enable", "pid": "tool", "on": True}, {"op": "config", "pid": "tool", "values": {"count": 2}},
+               {"op": "fetch", "url": "/p/tool/rooms"}):
+        try:
+            await LinkHub._plugins(hub, cid, editor, op)
+            raise AssertionError(f"changed without manage_pcs: {op}")
+        except PermissionError:
+            pass
+    assert (await LinkHub._plugins(hub, cid, admin, {"op": "fetch", "url": "/p/tool/rooms?q=a"}))["status"] == 200
+    for url in ("/p/tool/export", "/p/clock/rooms", "/p/tool/rooms/x", "/p/pc-0a1b2c3d/rooms", "/api/admin/deck", ""):
+        assert (await LinkHub._plugins(hub, cid, admin, {"op": "fetch", "url": url})) == {"status": 404}, url
+    assert fetched == [("/p/tool/rooms?q=a", "admin")], "the admin role only reads the lists the extension's settings offer"
+    assert (await LinkHub._plugins(hub, cid, admin, {"op": "enable", "pid": "tool", "on": True})) == {"ok": True}
+    assert toggled == [("tool", True)]
+    for bad in ({"op": "enable", "pid": "clock", "on": False}, {"op": "config", "pid": "tool", "values": "x"}):
+        try:
+            await LinkHub._plugins(hub, cid, admin, bad)
+            raise AssertionError(f"accepted {bad}")
+        except ValueError:
+            pass
+    assert (await LinkHub._plugins(hub, cid, admin, {"op": "enable", "pid": "pc-0a1b2c3d", "on": False}))["missing"]
+    assert (await LinkHub._plugins(hub, cid, admin, {"op": "enable", "pid": "gone", "on": True}))["missing"]
+    assert toggled == [("tool", True)], "a builtin or a PC's own extension is never toggled"
+    await LinkHub._plugins(hub, cid, admin, {"op": "config", "pid": "tool", "values": {"token": "", "count": 3}})
+    assert host.plugins["tool"].config == {"token": "s3cret", "count": 3, "key": "pla1n"}, "the empty placeholder keeps the saved secret"
+    assert hub.log[0]["do"] == "tool" and hub.log[0]["name"] == "Labo"
+
+
 async def main():
     test_permissions()
     test_aim()
@@ -1118,6 +1204,7 @@ async def main():
         test_pages_before_access()
         await test_server_automations_from_pc()
         test_catalogue_from_another_pc()
+        await test_server_extensions()
         test_pki(base)
         await test_client_checks()
         await test_relayed_device()

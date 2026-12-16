@@ -35,6 +35,11 @@ MAX_ACTIONS = 400
 MAX_PRESS = 50
 READINGS_DELAY = 0.3
 OVERVIEW_EVERY = 3.0
+# Settings a PC can edit for the server as they are. Others read this PC's own pages, apps or state, so they stay on the server.
+SHARED_KINDS = {"text", "textarea", "number", "bool", "select", "variant", "range", "secret", "entries", "icon", "multi"}
+LOCAL_LINK = re.compile(r"https?://(localhost|127\.0\.0\.1)\b")
+PLUGIN_KEYS = ("id", "name", "icon", "description", "builtin", "enabled", "status", "status_level", "status_field", "version",
+               "setup_help", "adds", "credits", "settings", "config", "secrets_set")
 
 
 class RemoteError(RuntimeError):
@@ -462,7 +467,7 @@ class LinkHub:
             self.host.kick()
             self.tell_watched()
             return
-        if kind in ("press", "control", "fetch", "manage", "deck", "automation"):
+        if kind in ("press", "control", "fetch", "manage", "deck", "automation", "plugins"):
             asyncio.get_running_loop().create_task(self._answer(cid, data))
             return
         if kind in ("hello", "catalog") and "catalog" in data:
@@ -671,6 +676,8 @@ class LinkHub:
     def send_overview(self, cid):
         grants = permissions.clean_grants((self.clients.get(cid) or {}).get("grants"))
         message = {"t": "overview", **self.overview(cid)} if grants["see_devices"] else {"t": "overview", "grants": grants}
+        if grants["show"] and not grants["see_devices"]:
+            message["server"] = {"name": self.app["settings"].get("server_name") or "DashHub Server"}
         if self.overviews.get(cid) != message:
             self.overviews[cid] = message
             self.send(cid, message)
@@ -706,6 +713,8 @@ class LinkHub:
             out = {"ok": False, "refused": True, "error": str(e) or i18n.t("core.manage_not_allowed")}
         except (ValueError, KeyError, TypeError):
             out = {"ok": False, "error": i18n.t("core.manage_not_allowed")}
+        except Exception as e:
+            out = {"ok": False, "error": str(e)[:300] or type(e).__name__}
         ws = self.sockets.get(cid)
         if ws is not None and not ws.closed:
             with contextlib.suppress(Exception):
@@ -769,9 +778,60 @@ class LinkHub:
                 return {"ok": False, "error": str(e)}
             self._note(cid, client.get("name"), "", "edited")
             return {"ok": True}
+        if kind == "plugins":
+            return await self._plugins(cid, grants, data)
         raise ValueError(kind)
 
-    async def _fetch(self, grants, url):
+    async def _plugins(self, cid, grants, data):
+        """The server's extensions, for the Extensions window of a linked PC. Only an Admin PC changes them."""
+        op = data.get("op")
+        admin = grants["edit"] and grants["manage_pcs"]
+        if op == "list":
+            if not grants["show"]:
+                raise PermissionError(i18n.t("core.edit_not_allowed"))
+            out = []
+            for entry in self.host.manifest(True)["plugins"]:
+                if entry["id"].startswith("pc-") or entry.get("load_error"):
+                    continue
+                entry = {k: entry[k] for k in PLUGIN_KEYS if k in entry}
+                own = f"/p/{entry['id']}/"
+                entry["settings"] = [{**f, "server_only": True} if f.get("kind", "text") not in SHARED_KINDS
+                                     and not (f.get("kind") == "remote" and str(f.get("url") or "").startswith(own)) else f
+                                     for f in entry.get("settings") or []]
+                entry["opens_here"] = bool(LOCAL_LINK.search(entry.get("status") or ""))
+                if not admin:
+                    # Saved values hold keys, addresses and accounts as plain text, and a local link can carry a key.
+                    for key in ("settings", "config", "secrets_set"):
+                        entry.pop(key, None)
+                    if entry["opens_here"]:
+                        entry.update(status=None, status_level=None, status_field=None)
+                out.append(entry)
+            return {"ok": True, "data": {"plugins": out, "admin": admin}}
+        if not admin:
+            raise PermissionError(i18n.t("core.server_extensions_admin_only"))
+        if op == "fetch":
+            # The lists a setting offers answer the owner's editor only, which an Admin PC stands for here.
+            # Only those lists: the admin role must not open the extension's other routes.
+            url = str(data.get("url") or "")
+            path = urlsplit(url).path
+            plugin = self.host.plugins.get(path.split("/")[2]) if path.count("/") == 3 else None
+            if plugin is None or not any(f.get("kind") == "remote" and urlsplit(str(f.get("url") or "")).path == path for f in plugin.settings):
+                return {"status": 404}
+            return await self._fetch(grants, url, "admin")
+        pid = str(data.get("pid") or "")
+        plugin = self.host.plugins.get(pid)
+        if plugin is None or pid.startswith("pc-"):
+            return {"ok": False, "missing": True}
+        if op == "enable" and not plugin.builtin:
+            await self.host.set_enabled(pid, data.get("on") is True)
+        elif op == "config" and isinstance(data.get("values"), dict):
+            await self.host.set_config(pid, data["values"])
+        else:
+            raise ValueError(op)
+        self._note(cid, self.clients[cid].get("name"), pid, "edited")
+        return {"ok": True}
+
+    async def _fetch(self, grants, url, role=None):
         """The data a widget of a server extension reads, for a PC that shows the server's pages. It runs the
         extension's own handler, as a screen of the server with the rights this PC has here would."""
         path = urlsplit(url).path
@@ -785,7 +845,7 @@ class LinkHub:
         from aiohttp.test_utils import make_mocked_request
 
         req = make_mocked_request("GET", url, app=self.app, match_info={"pid": parts[2], "name": parts[3]})
-        role = "control" if grants["control"] else "view"
+        role = role or ("control" if grants["control"] else "view")
         req["role"] = req["see"] = role
         req["commands"] = grants["control"]
         try:

@@ -86,6 +86,7 @@ class LinkClient:
         self.config["screens"] = {k: v for k, v in screens.items() if v in PAGES} if isinstance(screens, dict) else {}
         self.grants = permissions.clean_grants(self.config.get("grants"))
         self.overview = None
+        self.named = None
         self.requests = {}
         self.sent_devices = None
         self.ws = None
@@ -185,7 +186,7 @@ class LinkClient:
             self.config.pop(key, None)
         self.save()
         self.status, self.error = "off", None
-        self.grants, self.overview = permissions.clean_grants({}), None
+        self.grants, self.overview, self.named = permissions.clean_grants({}), None, None
         if self.host.mirror:
             self.host.mirror.server_deck = None
             self.host.mirror.apply()
@@ -225,7 +226,7 @@ class LinkClient:
         return [{**d, "pages": self.pages_of(d["id"]), "own": d["id"] in self.config["screens"]} for d in listed]
 
     def server_name(self):
-        named = ((self.overview or {}).get("server") or {}).get("name")
+        named = ((self.overview or {}).get("server") or {}).get("name") or self.named
         return named or urlsplit(self.config.get("server") or "").hostname or "DashHub Server"
 
     async def save_deck(self, cfg):
@@ -435,6 +436,8 @@ class LinkClient:
         elif kind == "overview":
             self.grants = permissions.clean_grants(data.get("grants"))
             self.overview = data if self.grants["see_devices"] else None
+            named = (data.get("server") or {}).get("name") if isinstance(data.get("server"), dict) else None
+            self.named = named if isinstance(named, str) and named else None
             if self.config.get("grants") != self.grants:
                 self.config["grants"] = self.grants
                 self.save()
