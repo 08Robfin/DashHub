@@ -5,7 +5,7 @@ import { Icon } from "../core/icons";
 import { deviceLabel } from "../core/server";
 import { api, hosting } from "../core/store";
 import { AndroidDebugTools } from "./AndroidCompanion";
-import { CAN_LABEL, ScreenDialog, screenSummary, type ScreenPrefs } from "./ScreenDialog";
+import { CAN_LABEL, openScreen, ScreenDialog, screenSummary, type ScreenPrefs } from "./ScreenDialog";
 import { Group, Modal, Select, Setting, Switch, Track } from "./ui";
 
 const ENDPOINT = "/api/admin/companion";
@@ -486,6 +486,18 @@ export function CompanionApps() {
     document.addEventListener("visibilitychange", wake);
     return () => { controller.abort(); clearInterval(timer); document.removeEventListener("visibilitychange", wake); };
   }, [epoch, busy]);
+
+  // The Screens table asks for a phone's settings window, or for a new pairing.
+  const asked = openScreen.value;
+  useEffect(() => {
+    if (asked === "pair" && devices) {
+      openScreen.value = null;
+      setPair({ before: new Set(devices.map((row) => row.id)) });
+    } else if (asked?.startsWith("a:") && devices?.some((d) => d.id === asked.slice(2))) {
+      openScreen.value = null;
+      setSelected(asked.slice(2));
+    }
+  }, [asked, devices]);
 
   const update = (next: Device) => {
     version.current++;

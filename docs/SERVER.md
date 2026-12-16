@@ -27,6 +27,8 @@ You need a Linux machine with Docker on your home network. The published image r
 
    Change `TZ: Europe/Paris` in `compose.yaml` first if you live elsewhere. Schedules and automations follow it.
 
+   If `curl` gets a 404 or `docker compose` can't pull the image, no server release is out yet. Use [Build it yourself](#build-it-yourself) below instead, then come back to step 2.
+
 2. The log shows the two addresses and a setup code:
 
    ```
@@ -39,10 +41,10 @@ You need a Linux machine with Docker on your home network. The published image r
 
 3. Open the editor address from any device on your network. The browser warns about the certificate the first time, because it comes from the server's own authority. Check that the fingerprint matches the one in the log, then continue. Enter the setup code and choose a password of 10 characters or more. The editor starts in your browser's language.
 
-4. In the editor, Settings, Server shows three first steps until they are done:
+4. In the editor, Settings, Server shows three first steps. Each one ticks itself once it is done, and the list stays until all three are done or you hide it:
    1. **Link a PC and copy its pages.** See [Move my pages to the server](#move-my-pages-to-the-server).
    2. **Add a screen.** Scan the QR code or open the screens' address on a phone, a tablet or a TV browser, then allow it in Settings, Devices.
-   3. **Check the time zone.** The server shows the zone it runs on. Change `TZ` in `compose.yaml` and run `docker compose up -d` again if it is wrong.
+   3. **Check the time zone.** The server shows the zone it runs on. Press "It's right" if it is, or change `TZ` in `compose.yaml` and run `docker compose up -d` again.
 
 The file uses host networking, because Cast needs it to find your TVs. If host networking isn't available (Docker Desktop on Windows or macOS, some NAS systems), use `packaging/docker/compose.bridge.yaml` instead and read [Docker networking and Cast](#docker-networking-and-cast).
 
@@ -152,6 +154,8 @@ Triggers that need a keyboard, a mouse or a screen (keys, clicks, screen reading
 - An action that could act on its own (a command, a keyboard shortcut, an extension the server lacks) is turned off and marked for review. Check it in the server's editor and turn it back on.
 - An action only the PC can run (its volume, its apps) is saved under the PC's name, so the server's screens run it on that PC.
 - Automations and settings are not copied. Pressing the button again adds another copy.
+- On a fresh server, the copy replaces its single empty page, so the screens open on your pages. When the PC's pages are not all in profiles, they arrive in one profile named after the PC ("Pages from Office PC").
+- The message after the copy says how many actions wait for review, with a button that opens them.
 
 The button needs the "Edit the server's pages" right. Right after linking, DashHub offers the same copy when the server is empty.
 
@@ -179,7 +183,17 @@ Then remove the screen from the PC's Devices.
 
 ### What the server lets each PC do
 
-The server decides what each linked PC may do with it. These rights are chosen in "Link a PC" and stay editable with the "Rights" button of each PC in Settings, Server. Each PC's row shows both directions: "Office PC allows: Recommended (50 actions)" and "Office PC may here: 4 of 6".
+The server decides what each linked PC may do with it. These rights are chosen in "Link a PC" and stay editable with the "Rights" button of each PC in Settings, Server. Each PC's row shows both directions: "Office PC allows: Recommended (50 actions)" and "Role of Office PC here: Editor".
+
+The "Rights" button offers three roles. Each one is only a set of the rights below:
+
+| Role | Rights it turns on |
+| --- | --- |
+| Screens only | Show the server's pages, Control from its screens |
+| Editor | Same, plus Edit the server's pages and See every device |
+| Admin | Every right |
+
+"Details" under the roles shows each right as a switch. A mix that matches no role shows as "Custom". "Link a PC" offers the same roles and starts on "Editor", which matches the Default column below.
 
 | Right | Default | What it does |
 | --- | --- | --- |

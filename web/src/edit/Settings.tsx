@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { signal } from "@preact/signals";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { OldEngine } from "../core/engine";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
@@ -8,11 +9,13 @@ import { useAccess } from "./Access";
 import { ApiLimits } from "./Apis";
 import { CheckSpeed, Devices, General } from "./Connection";
 import { CompanionApps } from "./CompanionApps";
+import { Screens } from "./DeviceMap";
 import { Hosting, hostingTab } from "./Hosting";
-import { ManageSounds, QuickSettings } from "./Extensions";
+import { LAST_EXTENSION, ManageSounds, QuickSettings } from "./Extensions";
+import { editorPlugins } from "./catalog";
 import { Fields } from "./Fields";
-import { mutate } from "./model";
-import { fuzzy } from "./search";
+import { dialog, mutate } from "./model";
+import { rank } from "./search";
 import { AccentPicker, Group, Modal, Select, Setting, Switch, ThemeField, Track } from "./ui";
 import { Updates } from "./Updates";
 import { Vision } from "./Vision";
@@ -59,6 +62,64 @@ const INDEX: [tab: Tab, id: string, label: string][] = [
   ["suggest", "suggest", "updates.suggest_label"],
   ["help", "discord", "setup.help_on_discord"], ["help", "logs", "editor.app_logs"], ["help", "macos", "setup.mac_title"],
 ];
+
+/** One place a search can land on: a settings tab or one of its rows, an extension or one of its settings. */
+export type SettingEntry = { id: string; name: string; where: string; icon: string; text: string; tab?: Tab; plugin?: string; field?: string };
+
+export function settingEntries(mac: boolean): SettingEntry[] {
+  const tabs = onServer() ? TABS.filter((x) => x.id !== "vision") : TABS;
+  const rows = INDEX.filter(([at, id]) => (id !== "macos" || mac) && !(onServer() && (at === "vision" || id === "android-debug" || id === "setup-again")))
+    .map(([at, id, label]): SettingEntry => {
+      const tab = TABS.find((x) => x.id === at)!, name = t(label), where = labelOf(tab);
+      return { id, name, where, icon: tab.icon, tab: at, text: `${name} ${where} ${t(`settings.kw_${id.replace(/-/g, "_")}`)}` };
+    });
+  const pages = tabs.map((x): SettingEntry => ({ id: "", name: labelOf(x), where: t("editor.settings"), icon: x.icon, tab: x.id, text: `${labelOf(x)} ${t("editor.settings")}` }));
+  const extensions = editorPlugins.value.flatMap((p) => [
+    { id: `ext-${p.id}`, name: p.name, where: t("editor.extensions"), icon: p.icon, plugin: p.id, text: `${p.name} ${p.id} ${p.description ?? ""}` },
+    ...(p.settings ?? []).filter((f) => f.label).map((f): SettingEntry => (
+      { id: `ext-${p.id}-${f.key}`, name: f.label, where: p.name, icon: p.icon, plugin: p.id, field: f.label, text: `${f.label} ${p.name} ${p.id}` })),
+  ]);
+  return [...rows, ...pages, ...extensions];
+}
+
+/** Where the settings window opens next: its tab and the row to show. */
+export const settingsJump = signal<{ tab: Tab; id: string } | null>(null);
+
+export function reopen(name: NonNullable<typeof dialog.value>) {
+  dialog.value = null;
+  queueMicrotask(() => (dialog.value = name));
+}
+
+// A panel may still be loading when a search lands on it, so the row is looked for until it shows up. Returns the cleanup.
+export function reveal(find: () => HTMLElement | null | undefined, done?: () => void) {
+  let tries = 0;
+  const id = setInterval(() => {
+    const el = find();
+    if (!el && ++tries < 30) return;
+    clearInterval(id);
+    done?.();
+    if (!el) return;
+    const fold = el.closest("details");
+    if (fold) fold.open = true;
+    el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    el.querySelector<HTMLElement>(".set-control input, .set-control select, .set-control textarea, .set-control button, .field input, .field select, .field textarea, .field button")?.focus({ preventScroll: true });
+    el.classList.remove("found");
+    void el.offsetWidth;
+    el.classList.add("found");
+  }, 60);
+  return () => clearInterval(id);
+}
+
+/** Opens what a search result points to, from anywhere in the editor. */
+export function openSetting(e: SettingEntry) {
+  if (e.tab) {
+    settingsJump.value = { tab: e.tab, id: e.id };
+    return reopen("settings");
+  }
+  try { localStorage.setItem(LAST_EXTENSION, e.plugin!); } catch { /* Storage may be unavailable. */ }
+  reopen("plugins");
+  if (e.field) reveal(() => [...document.querySelectorAll<HTMLElement>("#ext-panel .field")].find((x) => x.querySelector(".label")?.textContent === e.field));
+}
 
 const SLEEP_LABELS: Record<string, string> = { date: "editor.sleep_show_date", weather: "editor.sleep_show_weather", hours: "editor.sleep_show_hours" };
 
@@ -237,59 +298,33 @@ function Help({ mac }: { mac: boolean }) {
 }
 
 function SettingsBody() {
-  const [tab, setTab] = useState<Tab>("general");
+  const [jump] = useState(() => { const j = settingsJump.peek(); settingsJump.value = null; return j; });
+  const [tab, setTab] = useState<Tab>(jump?.tab ?? "general");
   const [mac, setMac] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
-  const [target, setTarget] = useState<string | null>(null);
-  const search = useRef<HTMLInputElement>(null);
+  const [target, setTarget] = useState<string | null>(jump?.id || null);
   const searching = query.trim() !== "";
   const [live, refreshAccess] = useAccess(3000, tab === "devices" || searching);
   useEffect(() => { void api<{ macos: boolean }>("GET", "/api/admin/macos/permissions").then((v) => setMac(v.macos), () => {}); }, []);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); search.current?.focus(); }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-  // A panel may still be loading when the search lands on it, so the row is looked for until it shows up.
-  useEffect(() => {
-    if (!target) return;
-    let tries = 0;
-    const id = setInterval(() => {
-      const el = document.getElementById(`set-${target}`);
-      if (!el && ++tries < 30) return;
-      clearInterval(id);
-      setTarget(null);
-      if (!el) return;
-      const fold = el.closest("details");
-      if (fold) fold.open = true;
-      el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-      el.classList.remove("found");
-      void el.offsetWidth;
-      el.classList.add("found");
-    }, 60);
-    return () => clearInterval(id);
-  }, [target]);
+  useEffect(() => (target ? reveal(() => document.getElementById(`set-${target}`), () => setTarget(null)) : undefined), [target]);
 
   const found = useMemo(() => {
     if (!searching) return [];
-    const settings = INDEX.filter(([at, id]) => (id !== "macos" || mac) && !(onServer() && (at === "vision" || id === "android-debug" || id === "setup-again")))
-      .map(([at, id, label]) => {
-        const name = t(label), where = labelOf(TABS.find((x) => x.id === at)!);
-        return { at, id, name, where, score: fuzzy(query, `${name} ${where} ${t(`settings.kw_${id.replace(/-/g, "_")}`)}`) + fuzzy(query, name) };
-      });
     const casts = new Set(live.casts ?? []);
     const ips = new Set([...(live.clients ?? []).map((c) => c.ip), ...live.refused, ...casts]);
-    const devices = [...ips].map((ip) => {
+    const devices = [...ips].map((ip): SettingEntry => {
       const name = deviceLabel(ip, live.names?.[ip]);
-      return { at: "devices" as const, id: `${casts.has(ip) ? "cast" : "device"}-${ip}`, name,
-        where: t("settings.devices"), score: 2 * fuzzy(query, name) };
+      return { tab: "devices", id: `${casts.has(ip) ? "cast" : "device"}-${ip}`, name, icon: "devices", where: t("settings.devices"), text: name };
     });
-    return [...settings, ...devices].filter((r) => r.score > 0).sort((a, b) => b.score - a.score).slice(0, 8);
-  }, [query, mac, live, searching]);
-  const go = (r: (typeof found)[number]) => { setTab(r.at); setQuery(""); setTarget(r.id); };
+    return rank(query, [...settingEntries(mac), ...devices]).slice(0, 8);
+  }, [query, mac, live, searching, editorPlugins.value]);
+  const go = (r: SettingEntry) => {
+    setQuery("");
+    if (!r.tab) return openSetting(r);
+    setTab(r.tab);
+    setTarget(r.id || null);
+  };
   const current = TABS.find((x) => x.id === tab)!;
   const tabs = onServer() ? TABS.filter((x) => x.id !== "vision") : TABS;
   const sv = onServer() ? "_server" : "";
@@ -299,7 +334,7 @@ function SettingsBody() {
       <div class="settings-side">
         <label class="settings-search">
           <Icon name="search" size={16} />
-          <input ref={search} type="search" value={query} placeholder={t("settings.search")} aria-label={t("settings.search")}
+          <input type="search" value={query} placeholder={t("settings.search")} aria-label={t("settings.search")}
             aria-controls="settings-panel" onInput={(e) => { setQuery(e.currentTarget.value); setActive(0); }}
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") { e.preventDefault(); setActive(Math.min(active + 1, found.length - 1)); }
@@ -307,7 +342,6 @@ function SettingsBody() {
               else if (e.key === "Enter" && found[active]) go(found[active]);
               else if (e.key === "Escape" && query) { e.preventDefault(); setQuery(""); }
             }} />
-          {!query && <kbd>Ctrl K</kbd>}
         </label>
         <ul class={`ext-list${searching ? " quiet" : ""}`} role="tablist" aria-label={t("editor.settings")} style={{ "--at": tabs.findIndex((x) => x.id === tab) }}>
           {tabs.map((s) => (
@@ -330,9 +364,9 @@ function SettingsBody() {
             </header>
             <ul class="settings-found">
               {found.map((r, i) => (
-                <li key={r.id}>
+                <li key={`${r.tab ?? ""}${r.id}`}>
                   <button type="button" class={i === active ? "active" : ""} onPointerMove={() => i !== active && setActive(i)} onClick={() => go(r)}>
-                    <Icon name={TABS.find((x) => x.id === r.at)!.icon} size={18} />
+                    <Icon name={r.icon} size={18} />
                     <span class="settings-found-name">{r.name}</span>
                     <span class="settings-found-where">{r.where}</span>
                     <Icon name="chevron-right" size={16} />
@@ -353,7 +387,7 @@ function SettingsBody() {
                 <p class="hint">{DECK_TABS.includes(tab) ? t("settings.saved_on_server", { server: linkInfo.value.server }) : t("settings.saved_on_this_pc")}</p>
               )}
             </header>
-            {tab === "general" ? <General /> : tab === "appearance" ? <Appearance /> : tab === "sounds" ? <><Sounds /><Soundboard /></> : tab === "devices" ? <Devices live={live} refresh={refreshAccess} /> : tab === "companions" ? <CompanionApps /> : tab === "hosting" ? <Hosting onScreens={() => setTab("devices")} />
+            {tab === "general" ? <General /> : tab === "appearance" ? <Appearance /> : tab === "sounds" ? <><Sounds /><Soundboard /></> : tab === "devices" ? <><Group id="screen-table" title={t("access.screens_title")} hint={t("access.screens_hint")}><Screens go={setTab} /></Group><Devices live={live} refresh={refreshAccess} /></> : tab === "companions" ? <CompanionApps /> : tab === "hosting" ? <Hosting onScreens={(to) => setTab(to ?? "devices")} />
               : tab === "performance" ? <Performance /> : tab === "vision" ? <Vision /> : tab === "updates" ? <><OldEngine /><Updates /></> : tab === "suggest" ? <div id="set-suggest"><Suggest plain /></div> : <Help mac={mac} />}
           </>
         )}

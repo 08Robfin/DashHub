@@ -8,6 +8,7 @@ import contextlib
 import copy
 import html
 import os
+import platform
 import time
 from datetime import datetime
 from urllib.parse import quote, urlsplit
@@ -16,6 +17,7 @@ from aiohttp import web
 
 from .. import devices, i18n, permissions, pki, profiles
 from ..admin_auth import COOKIE, MIN_PASSWORD, SESSION_DAYS, network_allowed
+from ..deck import walk
 from ..link_client import parse_link
 from ..link_server import _name
 from ..mirror import filled
@@ -23,6 +25,13 @@ from ..paths import raw_settings, save_settings
 from .base import shared_address
 
 routes = web.RouteTableDef()
+
+# What each role of a linked PC turns on, among the grants it already had: a role is only a set of grants.
+ROLES = {
+    "screens": {"show": True, "control": True, "edit": False, "see_devices": False, "manage_devices": False, "manage_pcs": False},
+    "editor": {"show": True, "control": True, "edit": True, "see_devices": True, "manage_devices": False, "manage_pcs": False},
+    "admin": dict.fromkeys(permissions.GRANTS, True),
+}
 
 
 def scope():
@@ -397,7 +406,7 @@ def _timezone():
 async def hosting(req):
     settings = req.app["settings"]
     if not settings.get("_server"):
-        return web.json_response({"mode": "local", "link": _client(req).snapshot()})
+        return web.json_response({"mode": "local", "link": {**_client(req).snapshot(), "roles": ROLES}})
     hub, auth = _server(req)
     port, tls = settings["port"], req.app["tls_port"]
     address = settings["pc_ip"]
@@ -408,7 +417,21 @@ async def hosting(req):
         "display_url": f"http://{address}:{port}/", "editor_url": f"https://{address}:{tls}/edit",
         "fingerprint": hub.authority.ca_fingerprint(), "pcs": hub.summary(), "sessions": auth.count(), "scope": scope(),
         "log": list(hub.log)[:50], "docker": os.path.exists("/.dockerenv"), "rights": list(permissions.RIGHTS),
-        "sensitive": list(permissions.SENSITIVE_RIGHTS), "grants": list(permissions.GRANTS), "overview": hub.overview()})
+        "sensitive": list(permissions.SENSITIVE_RIGHTS), "grants": list(permissions.GRANTS), "roles": ROLES, "overview": hub.overview(),
+        "start": {"timezone": settings.get("start_timezone") is True, "dismissed": settings.get("start_dismissed") is True}})
+
+
+@routes.put("/api/admin/hosting/start")
+async def hosting_start(req):
+    """The getting-started steps the owner ticks: the time zone is right, or the whole list is no longer wanted."""
+    _server(req)
+    body = await _json(req)
+    patch = {f"start_{k}": True for k in ("timezone", "dismissed") if body.get(k) is True}
+    if not patch:
+        raise web.HTTPBadRequest()
+    save_settings(patch)
+    req.app["settings"].update(patch)
+    return web.json_response({"ok": True})
 
 
 @routes.put("/api/admin/hosting/name")
@@ -457,7 +480,8 @@ async def hosting_remove(req):
 async def hosting_grants(req):
     hub, _ = _server(req)
     body = await _json(req)
-    if not isinstance(body.get("grants"), dict) or not hub.set_grants(req.match_info["cid"], body["grants"]):
+    grants = ROLES.get(body["role"]) if isinstance(body.get("role"), str) else body.get("grants")
+    if not isinstance(grants, dict) or not hub.set_grants(req.match_info["cid"], grants):
         raise web.HTTPNotFound()
     return web.json_response({"ok": True, "overview": hub.overview()})
 
@@ -623,6 +647,28 @@ async def link_client_pages(req):
     return web.json_response(client.snapshot())
 
 
+def _to_review(cfg):
+    """How many widgets, actions and API requests wait for the owner to turn them on."""
+    widgets = [w for p in cfg.get("pages") or [] for w in p.get("widgets") or [] if isinstance(w, dict)]
+    actions = [a for w in widgets for key in profiles.GESTURES for a in walk(w.get(key))]
+    actions += [a for s in cfg.get("sequences") or [] if isinstance(s, dict) for a in walk(s.get("actions"))]
+    return sum(x.get("review") is True for x in [*widgets, *actions, *(cfg.get("apis") or [])] if isinstance(x, dict))
+
+
+def copy_pages(cfg, deck, host, name):
+    """Add the PC's pages to the server's deck, in place of a fresh server's lone empty page so its screens open on them.
+    Returns how many things the copy left off for review."""
+    if len(cfg.get("pages") or []) == 1 and not filled(cfg):
+        cfg["pages"] = []
+    before = _to_review(cfg)
+    for pid in _sent(deck):
+        data = profiles.export(deck, host, pid)
+        if pid is None:
+            data["profile"]["name"] = i18n.t("core.pages_of_pc", name=name)
+        profiles.apply(cfg, data, host)
+    return _to_review(cfg) - before
+
+
 def _sent(deck):
     """The PC's pages as profile exports: one per profile when the profiles hold every page, else all of them at once."""
     profiles_ = [p for p in deck.get("profiles") or [] if isinstance(p, dict) and p.get("id")]
@@ -645,8 +691,7 @@ async def link_client_send_pages(req):
         return web.json_response({"ok": False, "error": i18n.t("core.link_nothing_to_send")}, status=400)
     cfg = copy.deepcopy(mirror.editor_deck())
     try:
-        for pid in _sent(host.deck):
-            profiles.apply(cfg, profiles.export(host.deck, host, pid), host)
+        review = copy_pages(cfg, host.deck, host, client.config.get("name") or platform.node())
         await mirror.save(cfg)
     except ValueError as e:
         return web.json_response({"ok": False, "error": str(e)}, status=400)
@@ -654,6 +699,14 @@ async def link_client_send_pages(req):
         return web.json_response({"ok": False, "error": str(e)}, status=403)
     except (ConnectionError, TimeoutError):
         return web.json_response({"ok": False, "error": i18n.t("core.server_no_answer")}, status=503)
+    client.after_done()
+    return web.json_response({**client.snapshot(), "review": review})
+
+
+@routes.post("/api/admin/link/after-done")
+async def link_client_after_done(req):
+    client = _client(req)
+    client.after_done()
     return web.json_response(client.snapshot())
 
 

@@ -295,6 +295,83 @@ async def test_rules_belong_to_their_pc(folder):
         pass
 
 
+def test_partner_from_pc(folder):
+    """A PC sets the machine of a server's screen only with the right to manage devices, and never for a PC's own screen."""
+    published = []
+    hub = SimpleNamespace(clients={"0a1b2c3d": {}, "11112222": {}}, partners=devices.Partners(folder / "partners.json"),
+                          host=SimpleNamespace(publish=lambda *a: published.append(a[0]), deck={}), sockets={}, send_overview=lambda _: None,
+                          app={"settings": {"casts": [], "clients": [{"ip": "192.168.1.5", "can": "control"}]}})
+    every, none = dict.fromkeys(permissions.GRANTS, True), dict.fromkeys(permissions.GRANTS, False)
+    change = {"op": "partner", "device": "b:192.168.1.5", "pc": "11112222"}
+    for grants, data in ((none, change), (every, {**change, "device": "0a1b2c3d/b:10.0.0.2"}), (every, {**change, "device": "11112222/b:10.0.0.3"})):
+        try:
+            LinkHub._manage(hub, "0a1b2c3d", grants, data)
+            raise AssertionError(data)
+        except PermissionError:
+            pass
+    assert hub.partners.map == {}
+    # An address nobody allowed on the server is not one of its screens: no machine is kept for it.
+    for bad in ({**change, "pc": "deadbeef"}, {**change, "device": "..\\etc"}, {**change, "device": "b:192.168.1.99"}):
+        try:
+            LinkHub._manage(hub, "0a1b2c3d", every, bad)
+            raise AssertionError(bad)
+        except ValueError:
+            pass
+    assert hub.partners.map == {}
+    assert LinkHub._manage(hub, "0a1b2c3d", every, change) == {"ok": True}
+    assert hub.partners.map == {"b:192.168.1.5": "11112222"} and "deck" in published
+    LinkHub._manage(hub, "0a1b2c3d", every, {**change, "pc": ""})
+    assert hub.partners.map == {}
+
+
+async def test_roles_set_exact_grants():
+    """A role on a linked PC sets exactly its grants, whatever the PC had before, and an unknown role changes nothing."""
+    from dashhub.routes import hosting as routes
+
+    hub = SimpleNamespace(clients={"0a1b2c3d": {"grants": dict.fromkeys(permissions.GRANTS, True)}}, save=lambda: None,
+                          send_mirror=lambda _: None, send_actions=lambda _: None, send_overview=lambda _: None,
+                          host=SimpleNamespace(publish=lambda *_: None), overview=lambda: {})
+    hub.set_grants = lambda cid, grants: LinkHub.set_grants(hub, cid, grants)
+
+    def request(body):
+        async def read():
+            return body
+        return SimpleNamespace(app={"settings": {"_server": True}, "link_hub": hub, "admin_auth": None}, json=read,
+                               match_info={"cid": "0a1b2c3d"})
+    expected = {
+        "screens": {"show": True, "control": True, "edit": False, "see_devices": False, "manage_devices": False, "manage_pcs": False},
+        "editor": {"show": True, "control": True, "edit": True, "see_devices": True, "manage_devices": False, "manage_pcs": False},
+        "admin": {"show": True, "control": True, "edit": True, "see_devices": True, "manage_devices": True, "manage_pcs": True},
+    }
+    for role in ("admin", "screens", "editor", "admin", "screens"):
+        await routes.hosting_grants(request({"role": role}))
+        assert hub.clients["0a1b2c3d"]["grants"] == expected[role], role
+    try:
+        await routes.hosting_grants(request({"role": "owner"}))
+        raise AssertionError("an unknown role must be refused")
+    except web.HTTPNotFound:
+        pass
+    assert hub.clients["0a1b2c3d"]["grants"] == expected["screens"]
+
+
+def test_copy_pages():
+    """Sending a PC's pages to a fresh server replaces its lone empty page, names the copy after the PC and counts what waits for review."""
+    from dashhub.routes.hosting import copy_pages
+
+    flow = SimpleNamespace(id="flow", builtin=True, declared=lambda _: {"page": ({"fields": [{"key": "page", "kind": "page"}]}, None)})
+    host = SimpleNamespace(plugins={"flow": flow}, enabled=lambda _: True, widget_meta=lambda _: None)
+    pc = {"pages": [{"id": "p1", "name": "Bureau", "widgets": [
+        {"id": "w1", "type": "button", "actions": [{"do": "windows.command", "cmd": "x"}, {"do": "flow.page", "page": "p1"}]},
+        {"id": "w2", "type": "clock"}]}], "profiles": [], "sequences": []}
+    fresh = {"pages": [{"id": "empty", "name": "Page", "widgets": []}], "profiles": []}
+    assert copy_pages(fresh, pc, host, "PC Nadia") == 1
+    assert [p["name"] for p in fresh["pages"]] == ["Bureau"], "the lone empty page makes way"
+    assert "PC Nadia" in fresh["profiles"][0]["name"]
+    filled = {"pages": [{"id": "a", "name": "Salon", "widgets": [{"id": "c", "type": "clock"}]}], "profiles": []}
+    assert copy_pages(filled, pc, host, "PC Nadia") == 1
+    assert [p["name"] for p in filled["pages"]] == ["Salon", "Bureau"], "a server with pages keeps them first"
+
+
 def test_pages_before_access():
     """The access page shows the real address to allow, and on a server the editor's address too. The sign-in page speaks
     the browser's language."""
@@ -1035,6 +1112,9 @@ async def main():
         test_devices(base)
         test_pages_after_link(base)
         await test_rules_belong_to_their_pc(base)
+        test_partner_from_pc(base)
+        await test_roles_set_exact_grants()
+        test_copy_pages()
         test_pages_before_access()
         await test_server_automations_from_pc()
         test_catalogue_from_another_pc()

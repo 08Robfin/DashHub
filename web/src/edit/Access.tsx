@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { api, hosting, say } from "../core/store";
-import { CAN_LABEL, ScreenDialog, screenSummary } from "./ScreenDialog";
+import { api, deck, hosting, say } from "../core/store";
+import { CAN_LABEL, openScreen, ScreenDialog, screenSummary } from "./ScreenDialog";
+import { Select } from "./ui";
 import { deviceAddress, deviceLabel, getAccess, getSettings, saveSettings, type AccessState, type Can, type Client, type Network, type Others, type Settings, type SettingsView } from "../core/server";
 
 const sv = () => (hosting.value === "server" ? "_server" : "");
@@ -26,6 +27,27 @@ export function useAccess(every = 2000, enabled = true) {
     return () => { alive = false; clearInterval(id); };
   }, [every, enabled, revision]);
   return [state, refresh] as const;
+}
+
+/** The right offered first to a new screen: its pages have buttons or controls, so a screen that only shows would press in vain.
+ * shortcut: looks at every page of the deck being edited, not the ones this screen will show, and only at buttons and sliders. */
+function suggestedCan(): Can {
+  const pages = (deck.value?.pages ?? []).filter((p) => p.target !== "streamdeck");
+  return pages.some((p) => p.widgets.some((w) => w.actions?.length || w.hold?.length || w.control)) ? "control" : "view";
+}
+
+/** One "Autoriser" button and the right it gives, beside it. Nothing is granted until the button is pressed. */
+export function Allow({ label, busy, onAllow }: { label: string; busy: boolean; onAllow: (can: Can) => void }) {
+  const [can, setCan] = useState<Can>(suggestedCan);
+  return (
+    <span class="row access-allow">
+      <button type="button" class="btn primary" disabled={busy} aria-label={t("access.allow_ip", { ip: label })} onClick={() => onAllow(can)}>
+        <Icon name="plus" size={14} />{t("access.allow")}
+      </button>
+      <Select label={t("access.allow_can", { ip: label })} value={can}
+        options={(["view", "control"] as const).map((c) => ({ value: c, label: t(CAN_LABEL[c]) }))} onChange={(c) => setCan(c as Can)} />
+    </span>
+  );
 }
 
 // Devices the owner said "not now" to, until the editor is reloaded.
@@ -68,8 +90,7 @@ export function AccessAsks() {
     <div class="access-ask" role="alert">
       <span class="access-ask-text"><b>{t("access.ip_wants_to_connect", { ip: label })}</b><span class="hint">{t(`access.shows_or_controls_short${sv()}`)}</span></span>
       <div class="row">
-        <button type="button" class="btn" disabled={busy} onClick={() => void allow("view")}>{t("access.allow_to_show")}</button>
-        <button type="button" class="btn" disabled={busy} onClick={() => void allow("control")}>{t("access.allow_to_control")}</button>
+        <Allow key={ip} label={label} busy={busy} onAllow={(can) => void allow(can)} />
         <button type="button" class="mini" aria-label={t("access.not_now")} title={t("access.not_now")} onClick={() => { ignored.add(ip); setRequest(null); }}><Icon name="x" size={14} /></button>
       </div>
     </div>
@@ -142,6 +163,14 @@ export function AccessList({ settings, live, onSave, refresh, bare }: {
   const clients: NonNullable<AccessState["clients"]> = live.clients ?? settings.clients;
   const label = (ip: string, name?: string) => deviceLabel(ip, name || live.names?.[ip]);
   const editing = clients.find((c) => c.ip === open);
+  const asked = openScreen.value;
+  useEffect(() => {
+    const ip = asked?.startsWith("b:") && asked.slice(2);
+    if (ip && clients.some((c) => c.ip === ip)) {
+      setOpen(ip);
+      openScreen.value = null;
+    }
+  }, [asked, clients]);
   const put = async (next: (saved: Client[]) => Client[]) => {
     setBusy(true);
     try {
@@ -178,7 +207,7 @@ export function AccessList({ settings, live, onSave, refresh, bare }: {
             <span class="access-note">{t("access.cast_shows_and_controls")}</span>
           </div>
         ))}
-        {clients.map((c) => {
+        {!bare && clients.map((c) => {
           const on = live.connected.includes(c.ip);
           const name = label(c.ip, c.name);
           return (
@@ -198,25 +227,20 @@ export function AccessList({ settings, live, onSave, refresh, bare }: {
             </div>
           );
         })}
-        {!clients.length && (bare || !settings.casts.length) && <p class="hint access-empty">{t("access.no_device_allowed_yet")}</p>}
+        {!bare && !clients.length && !settings.casts.length && <p class="hint access-empty">{t("access.no_device_allowed_yet")}</p>}
       </div>
 
       {asking.length > 0 && (
         <div class="field access-asks" aria-live="polite">
           <span class="label">{t("access.tried_to_connect")}</span>
-          <span class="chips">
+          <ul class="access-asking">
             {asking.map((ip) => (
-              <span class="access-allow" key={ip} id={`set-device-${ip}`}>
-                <button type="button" class="chip" disabled={busy} onClick={() => void allow(ip)}>
-                  <Icon name="plus" size={14} />{t("access.allow_ip_to_show", { ip: label(ip) })}
-                </button>
-                <button type="button" class="chip" disabled={busy} title={t("access.allow_ip_to_control", { ip: label(ip) })}
-                  aria-label={t("access.allow_ip_to_control", { ip: label(ip) })} onClick={() => void allow(ip, "control")}>
-                  {t("access.and_control")}
-                </button>
-              </span>
+              <li key={ip} id={`set-device-${ip}`}>
+                <b>{label(ip)}</b>
+                <Allow label={label(ip)} busy={busy} onAllow={(can) => void allow(ip, can)} />
+              </li>
             ))}
-          </span>
+          </ul>
           {asking.includes(live.shared ?? "") && <p class="hint warn" role="note">{t("access.shared_address", { ip: live.shared! })}</p>}
         </div>
       )}

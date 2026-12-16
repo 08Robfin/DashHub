@@ -4,7 +4,7 @@ import { Icon } from "../core/icons";
 import { deviceAddress, deviceLabel, discoverDevices, getNetwork, type CastDevice, type CastScreen, type Network, type Settings } from "../core/server";
 import { usePhoneAddress } from "./Access";
 import { api, say } from "../core/store";
-import { ScreenDialog, screenSummary } from "./ScreenDialog";
+import { openScreen, ScreenDialog } from "./ScreenDialog";
 
 type Phase = "off" | "idle" | "connecting" | "showing" | "waiting" | "failed";
 type Reason = "loading" | "missing" | "wrong" | "busy" | "unreachable" | "refused" | null;
@@ -55,15 +55,6 @@ export function PageCode({ url }: { url: string }) {
     </div>
   );
 }
-
-/** What the owner needs to know about a screen: it shows our pages, we are still finding out, something else plays, or it is not ours. */
-function link(c?: Screen): "ok" | "checking" | "waiting" | "lost" {
-  if (!c) return "checking";
-  if (c.phase === "showing" && c.page && c.confirmed) return "ok";
-  if (c.phase === "waiting") return "waiting";
-  return c.lost || c.reachable === false || c.phase === "failed" || c.phase === "idle" || c.phase === "off" ? "lost" : "checking";
-}
-const LINKS = { ok: "access.connected", checking: "settings.checking", waiting: "setup.cast_phase_waiting", lost: "access.not_connected" };
 
 function diagnose(c: Screen): string | null {
   if (c.reachable === false || c.reason === "unreachable") return t("setup.the_device_doesnt_answer_at_ip", { ip: c.ip });
@@ -148,7 +139,7 @@ function CastStatus({ screen, url, check }: { screen: Screen; url: string; check
   );
 }
 
-/** The Cast screens DashHub keeps showing. A click on one opens what it shows: what the PC follows, one profile or some pages. */
+/** Adding a Cast screen, by search or by address. The Screens table lists them and opens their settings window here. */
 export function CastScreens({ settings, onSave, names }: {
   settings: Settings; onSave: (patch: Partial<Settings>) => Promise<boolean>; names?: Record<string, string>;
 }) {
@@ -157,18 +148,15 @@ export function CastScreens({ settings, onSave, names }: {
   const [scanning, setScanning] = useState(false);
   const [draft, setDraft] = useState("");
   const [open, setOpen] = useState<string | null>(null);
-  const [taking, setTaking] = useState<string | null>(null);
   const saved = settings.casts;
-  const reconnect = async (ip: string) => {
-    setTaking(ip);
-    try {
-      const out = await api<{ ok: boolean; error?: string }>("POST", "/api/admin/cast", { ip });
-      if (!out.ok) say(out.error ? t("setup.cast_failed_because", { error: out.error }) : t("setup.the_device_didnt_answer_check_that"));
-      await check();
-    } finally {
-      setTaking(null);
+  const asked = openScreen.value;
+  useEffect(() => {
+    const ip = asked?.startsWith("c:") && asked.slice(2);
+    if (ip && saved.some((c) => c.ip === ip)) {
+      setOpen(ip);
+      openScreen.value = null;
     }
-  };
+  }, [asked, saved]);
   const live = new Map((cast?.casts ?? []).map((c) => [c.ip, c]));
   const put = async (casts: CastScreen[]) => {
     const ok = await onSave({ casts });
@@ -193,34 +181,6 @@ export function CastScreens({ settings, onSave, names }: {
 
   return (
     <div class="access">
-      <div class="access-list" role="list">
-        {saved.map((c) => {
-          const screen = live.get(c.ip);
-          const state = link(screen);
-          const name = deviceLabel(c.ip, c.name || names?.[c.ip]);
-          return (
-            <div role="listitem" key={c.ip} id={`set-cast-${c.ip}`} class="access-row cast-row">
-              <button type="button" class="cast-open" aria-haspopup="dialog" onClick={() => setOpen(c.ip)}>
-                <span class={`access-dot ${state}`} />
-                <span class="cast-name">
-                  <strong>{name}</strong>
-                  <span>{screenSummary(c, "cast", `c:${c.ip}`)}</span>
-                </span>
-              </button>
-              <span class={`cast-link ${state}`} role="status">{t(screen?.phase === "idle" ? PHASES.idle : LINKS[state])}</span>
-              {(state === "lost" || state === "waiting") && (
-                <button type="button" class="btn small" disabled={taking === c.ip} title={t("settings.reconnect_hint")} onClick={() => void reconnect(c.ip)}>
-                  <Icon name="refresh" size={14} />{taking === c.ip ? t("settings.reconnecting") : t("settings.reconnect")}
-                </button>
-              )}
-              <button type="button" class="mini" aria-label={t("settings.manage_name", { name })} title={t("settings.manage_name", { name })} onClick={() => setOpen(c.ip)}>
-                <Icon name="settings" size={16} />
-              </button>
-            </div>
-          );
-        })}
-        {!saved.length && <p class="hint access-empty">{t("setup.no_cast_device_chosen")}</p>}
-      </div>
       {found.length > 0 && (
         <div class="field">
           <span class="label">{t("setup.found_on_the_network")}</span>

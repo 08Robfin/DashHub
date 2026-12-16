@@ -119,7 +119,7 @@ class LinkClient:
                 "rights": list(permissions.RIGHTS), "sensitive": list(permissions.SENSITIVE_RIGHTS),
                 "commands": [{"name": c["name"], "cmd": c["cmd"]} for c in self.config["commands"]], "delay": self.config["delay"],
                 "delays": list(DELAYS), "pending": self.pending, "recent": self.recent[:20], "summary": self.summary(rights),
-                "pages": self.config["pages"], "pages_set": self.config["pages_set"], "screens": self.devices(), "grants": self.grants,
+                "pages": self.config["pages"], "pages_set": self.config["pages_set"], "after": bool(self.config.get("after")), "screens": self.devices(), "grants": self.grants,
                 "server_filled": filled(self.host.mirror.server_deck) if self.host.mirror and self.host.mirror.server_deck is not None else None,
                 "pc_filled": filled(getattr(self.host, "deck", None)),
                 "mirroring": bool(self.host.mirror and self.host.mirror.on and (self.config["pages"] == "server" or "server" in self.config["screens"].values())),
@@ -166,7 +166,7 @@ class LinkClient:
         pki.write_private(KEY, key_pem)
         pki.write_private(CERT, answer["cert"])
         self.config.update({"server": found["server"], "ca": ca_pem, "id": answer["id"], "name": answer.get("name") or name,
-                            "paired": time.time(), "pages": "pc", "pages_set": False, "screens": {}})
+                            "paired": time.time(), "pages": "pc", "pages_set": False, "screens": {}, "after": True})
         if rights is not None:
             self.config["permissions"] = permissions.clean(rights)
         self.save()
@@ -181,7 +181,7 @@ class LinkClient:
         self.cancel_power(by="unlink")
         for path in (KEY, CERT, MIRROR):
             path.unlink(missing_ok=True)
-        for key in ("server", "ca", "id", "paired", "grants"):
+        for key in ("server", "ca", "id", "paired", "grants", "after"):
             self.config.pop(key, None)
         self.save()
         self.status, self.error = "off", None
@@ -204,6 +204,11 @@ class LinkClient:
         self.save()
         if self.host.mirror:
             self.host.mirror.apply()
+
+    def after_done(self):
+        """The owner has made the choice offered right after the link: the step stops showing."""
+        if self.config.pop("after", None) is not None:
+            self.save()
 
     async def manage(self, change):
         """Ask the server to change a device or a linked PC. The server checks that it lets this PC do it."""

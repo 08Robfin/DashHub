@@ -821,6 +821,20 @@ class LinkHub:
                 raise PermissionError(i18n.t("core.device_setting_belongs_to_pc"))
             if not devices.set_can(self.app, device, data.get("can")):
                 raise ValueError(device)
+        elif op == "partner":
+            # The machine a screen of the server acts on when its pages say Auto. A PC's own screens are not the server's to set.
+            if not grants["manage_devices"]:
+                raise PermissionError(i18n.t("core.manage_not_allowed"))
+            device, pc = str(data.get("device") or ""), str(data.get("pc") or "")
+            if "/" in device:
+                raise PermissionError(i18n.t("core.device_setting_belongs_to_pc"))
+            if pc and pc not in self.clients:
+                raise ValueError(pc)
+            # Only a screen paired here gets a machine: a PC must not fill the list with addresses nobody allowed yet.
+            if pc and device not in {d["id"] for d in devices.listed(self.app)}:
+                raise ValueError(device)
+            self.partners.set(device, pc)
+            self.host.publish("deck", self.host.deck)
         elif op in ("rename_pc", "remove_pc", "grants"):
             pc = str(data.get("pc") or "")
             if not grants["manage_pcs"] or (op != "rename_pc" and pc == cid):

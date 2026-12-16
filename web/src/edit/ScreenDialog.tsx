@@ -1,9 +1,10 @@
+import { signal } from "@preact/signals";
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import type { Can } from "../core/server";
-import { api, deck, editingServer, hosting, linkInfo, say, type DeckSummary, type Rail, type Side } from "../core/store";
+import { deck, editingServer, hosting, linkInfo, type DeckSummary, type Rail, type Side } from "../core/store";
 import { Modal, Select, Switch } from "./ui";
 
 /** What the owner sets for any screen, whether it is a Cast device, a browser or the Android companion. */
@@ -14,6 +15,9 @@ export type ScreenKind = "cast" | "browser" | "companion";
 export const CAN_LABEL: Record<Can, string> = { view: "access.shows_only", control: "access.shows_and_controls" };
 const SIDES: Side[] = ["left", "right", "top", "bottom"];
 const SIZES = [48, 60, 76, 96];
+
+/** The screen whose settings window the Screens table asked for ("c:<ip>", "b:<ip>", "a:<id>"), or "pair" for a new Android phone. */
+export const openScreen = signal<string | null>(null);
 
 export function RailPicker({ value, onChange }: { value: Rail; onChange: (rail: Rail) => void }) {
   return (
@@ -88,7 +92,7 @@ function Option({ title, hint, children }: { title: string; hint: string; childr
 
 type Props = {
   kind: ScreenKind;
-  /** The device as the link names it ("c:<ip>", "b:<ip>", "a:<id>"), so a linked PC can pick whose pages it shows. */
+  /** The device as the link names it ("c:<ip>", "b:<ip>", "a:<id>"), for the pages it picks from on a linked PC. */
   device?: string;
   title: string;
   value: ScreenPrefs;
@@ -110,9 +114,7 @@ type Props = {
 
 /** The settings window every screen shares, so a phone, a tablet, a PC browser and a Cast device are set up the same way. */
 export function ScreenDialog({ kind, device, title, value, suggest, status, children, dirty, busy, note, removeLabel, onSave, onRemove, onClose }: Props) {
-  const link = linkInfo.value;
-  const initial = sourceOf(device);
-  const [source, setSource] = useState(initial);
+  const source = sourceOf(device);
   const { profiles, pages } = choicesFor(source);
   const [name, setName] = useState(value.name ?? "");
   const [show, setShow] = useState<Show>(showOf(value.show));
@@ -136,20 +138,7 @@ export function ScreenDialog({ kind, device, title, value, suggest, status, chil
     ...(kind === "cast" && { patient: !!s.patient }),
   });
   const next = tidy({ name, show: shown, can, commands, patient, ...rail });
-  const moved = source !== initial;
-  const changed = moved || JSON.stringify(next) !== JSON.stringify(tidy(value));
-  const save = async () => {
-    if (moved && device && source) {
-      // The same as this PC's default clears the screen's own choice, so it keeps following the default.
-      try {
-        await api("PUT", "/api/admin/link/pages", { device, pages: source === link?.pages ? null : source });
-      } catch (e) {
-        say(String((e as Error).message ?? e));
-        return;
-      }
-    }
-    onSave(next);
-  };
+  const changed = JSON.stringify(next) !== JSON.stringify(tidy(value));
 
   return (
     <Modal title={title} class="screen-modal" onClose={onClose} footer={<>
@@ -161,7 +150,7 @@ export function ScreenDialog({ kind, device, title, value, suggest, status, chil
         {onRemove && <button type="button" class="btn ghost danger cast-remove" disabled={busy} onClick={() => setRemoving(true)}><Icon name="x" size={16} />{removeLabel}</button>}
         {note}
         <button type="button" class="btn" onClick={onClose}>{t("setup.cancel")}</button>
-        <button type="button" class="btn primary" disabled={busy || !ready || !(changed || dirty)} onClick={() => void save()}>{t("editor.save")}</button>
+        <button type="button" class="btn primary" disabled={busy || !ready || !(changed || dirty)} onClick={() => onSave(next)}>{t("editor.save")}</button>
       </>}
     </>}>
       {status}
@@ -170,22 +159,8 @@ export function ScreenDialog({ kind, device, title, value, suggest, status, chil
         <input value={name} maxLength={80} placeholder={suggest || t("settings.screen_name_placeholder")} onInput={(e) => setName(e.currentTarget.value)} />
         {suggest && !name.trim() && <button type="button" class="btn ghost" onClick={() => setName(suggest)}>{t("access.use_name", { name: suggest })}</button>}
       </label>
-      {source && device && link && (
-        <section class="cast-part" aria-label={t("setup.pages_source")}>
-          <span class="label">{t("setup.pages_source")}</span>
-          <div class="segmented" role="radiogroup" aria-label={t("setup.pages_source")}>
-            {(["server", "pc"] as const).map((id) => (
-              <button type="button" key={id} role="radio" aria-checked={source === id} class={source === id ? "on" : ""} onClick={() => setSource(id)}>
-                <Icon name={id === "server" ? "cloud" : "computer"} size={16} />{t(id === "server" ? "hosting.shows_server" : "hosting.shows_this_pc")}
-              </button>
-            ))}
-          </div>
-          <p class="hint">{source === link.pages ? t("setup.pages_source_default")
-            : t("setup.pages_source_own", { pages: t(link.pages === "server" ? "hosting.shows_server" : "hosting.shows_this_pc") })}</p>
-        </section>
-      )}
       <section class="cast-part" aria-label={t("setup.what_this_screen_shows")}>
-        <span class="label">{t(source ? "setup.which_of_them" : "setup.what_this_screen_shows")}</span>
+        <span class="label">{t("setup.what_this_screen_shows")}</span>
         <div class="segmented" role="radiogroup" aria-label={t("setup.what_this_screen_shows")}>
           {SHOWS.map(([id, label]) => (
             <button type="button" key={id} role="radio" aria-checked={show === id} class={show === id ? "on" : ""} onClick={() => setShow(id)}>{t(label)}</button>

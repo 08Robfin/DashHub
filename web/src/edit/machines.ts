@@ -1,5 +1,6 @@
 import { computed, signal } from "@preact/signals";
-import { t } from "../core/i18n";
+import { locale, t } from "../core/i18n";
+import type { Device, Grants, Overview } from "./DeviceMap";
 import { actionMeta, api, deck, editingServer, hosting, state, type Meta } from "../core/store";
 
 // Where an action of the server's automations runs, seen from the server's own editor or from a linked PC editing them.
@@ -68,3 +69,55 @@ export const remoteGroups = computed((): RemoteGroup[] => {
 });
 
 export const remoteMeta = (id: string) => remoteGroups.value.flatMap((g) => g.actions).find((a) => a.id === id);
+
+// What "Machine de l'écran" stands for on each screen, from the same view as the Screens table.
+
+/** GET /api/admin/hosting: the server's view, or a PC's link with its own screens. */
+export type SetupView = { mode: "server"; name: string; overview: Overview } | { mode: "local"; link: LinkSnapshot };
+export type LinkSnapshot = {
+  linked: boolean; status: string; name: string | null; pages: "server" | "pc"; grants: Grants; overview: Overview | null;
+  screens: (Device & { pages: "server" | "pc"; own: boolean })[];
+};
+export const setupView = signal<SetupView | null>(null);
+let setupLoading = false;
+
+export function loadSetup() {
+  if (setupLoading) return;
+  setupLoading = true;
+  api<SetupView>("GET", "/api/admin/hosting").then((v) => (setupView.value = v)).catch(() => {}).finally(() => (setupLoading = false));
+}
+
+/** Every screen of the setup as one overview. A PC alone, or one the server shows no devices to, sees its own screens. */
+export const setupOverview = computed((): Overview | null => {
+  const v = setupView.value;
+  if (!v) return null;
+  if (v.mode === "server") return v.overview;
+  const { link } = v;
+  const me = link.overview?.me ?? "";
+  const here = { id: me, name: link.name || t("hosting.edit_this_pc"), online: true, devices: link.screens, grants: link.grants };
+  if (!link.overview) return { server: { name: "", devices: [] }, pcs: [here], denied: {}, me };
+  return { ...link.overview, pcs: link.overview.pcs.map((pc) => (pc.id === me ? { ...pc, devices: link.screens } : pc)) };
+});
+
+/** "Ici : PC Labo sur Nest Hub cuisine, Serveur sur Téléphone": the machine each screen showing these pages acts on. */
+// One try per editor load: a failing fetch must not repeat on every render.
+let setupTried = false;
+export function autoLine() {
+  if (!setupView.value && !setupTried) { setupTried = true; loadSetup(); }
+  const ov = setupOverview.value;
+  if (!ov) return null;
+  const by = new Map<string, string[]>();
+  const add = (machine: string, screen: string) => by.set(machine, [...(by.get(machine) ?? []), screen]);
+  if (onServer()) {
+    for (const d of ov.server.devices) {
+      const partner = ov.partners?.[d.id];
+      add(partner ? ov.pcs.find((pc) => pc.id === partner)?.name ?? "PC" : t("hosting.short_server"), d.name);
+    }
+    for (const pc of ov.pcs) for (const d of pc.devices) if (d.pages === "server") add(pc.name, d.name);
+  } else {
+    for (const pc of ov.pcs.filter((p) => p.id === ov.me)) for (const d of pc.devices) if (d.pages !== "server") add(pc.name, d.name);
+  }
+  if (!by.size) return t("access.machine_no_screen");
+  const list = new Intl.ListFormat(locale(), { type: "conjunction" });
+  return t("access.machine_here", { list: [...by].map(([machine, screens]) => t("access.machine_on", { machine, screens: list.format(screens) })).join(", ") });
+}
