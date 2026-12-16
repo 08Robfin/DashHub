@@ -29,6 +29,7 @@ APPS = {
     "elgato": (),
     "hue": (),
     "weather": (),
+    "streamdeck": ("streamdeck", "stream deck"),
 }
 
 NEEDS_CONFIG = {
@@ -50,7 +51,8 @@ def available(host):
 
 
 def restore(current, defaults):
-    return {**current, "pages": defaults["pages"], "profiles": defaults["profiles"],
+    kept = [p for p in current.get("pages", []) if p.get("target")]
+    return {**current, "pages": [*defaults["pages"], *kept], "profiles": defaults["profiles"],
             "defaultProfile": defaults.get("defaultProfile")}
 
 

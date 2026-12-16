@@ -11,6 +11,7 @@ import tempfile
 import time
 from unittest.mock import patch
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
 import aiohttp
@@ -282,6 +283,11 @@ async def test_desktop_mode():
         assert plugin.wanted() and (await plugin.poll())["track"] == "Song", "a media player gets Spotify's state with no Spotify widget in view"
         plugin.due = 0
         assert await plugin.poll() is None and plugin.glance - time.monotonic() > 25
+        plugin.host.deck = {"pages": [{"target": "streamdeck", "widgets": [{"type": "spotify.player"}]}]}
+        assert not plugin._looked_at(time.monotonic()), "Stream Deck keys count only while a Stream Deck is plugged"
+        plugin.host.streamdeck = SimpleNamespace(device=object())
+        assert plugin._looked_at(time.monotonic()), "a plugged Stream Deck with a Spotify key keeps the state fresh"
+        del plugin.host.streamdeck
         plugin.host.deck = None
 
     with patch.object(spotify.desktop, "executable", return_value=None):

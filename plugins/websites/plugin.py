@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 import aiohttp
 from aiohttp import web
 
+from dashhub import keyart
 from dashhub.api import Plugin, action, button, field, preset
 
 # Injected in the tests: `clock` paces the checks, `wall` dates the changes shown to the user.
@@ -111,6 +112,29 @@ class Websites(Plugin):
                showWhen={"path": "websites.all_up", "op": "false"}),
         button("websites.check_now", "refresh", "websites.check"),
     ]
+
+    stream_deck_support = {"websites.status": "keys"}
+
+    def stream_deck(self, w, wide, high):
+        s = self.host.state.get("websites") or {}
+        sites = [x for x in s.get("sites") or [] if not w.get("site") or x["id"] == w["site"]]
+        if not sites:
+            return keyart.away("globe")
+        check, down = [{"do": "websites.check"}], [x for x in sites if x["up"] is False]
+        head = keyart.big(str(len(down)) if down else f"{sum(x['up'] is True for x in sites)}/{len(sites)}", icon="alert" if down else "globe",
+                          fill=keyart.ALERT if down else None, do=check)
+
+        def face(x):
+            cert = x["cert_days"] is not None and x["cert_days"] < 14
+            if x["up"] is False:
+                return keyart.big(duration(int(wall() - x["since"]), self.t) if x["since"] else "-", x["name"], icon="alert", fill=keyart.ALERT, do=check)
+            return keyart.big("…" if x["ms"] is None else str(x["ms"]), x["name"], foot=self.t("websites.cert_short", n=x["cert_days"]) if cert else self.t("websites.ms", n="").strip(),
+                              tone="down" if cert or x["failing"] else "", do=check)
+
+        rows = [x for x in sites if x["up"] is False or x["failing"]] if w.get("only_down") else sites
+        if len(sites) == 1:
+            return {"faces": [face(sites[0])]}
+        return {"faces": [head, *map(face, rows)][:wide * high]}
 
     async def start(self):
         self.lock = asyncio.Lock()

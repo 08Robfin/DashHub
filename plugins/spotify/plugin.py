@@ -14,6 +14,7 @@ from urllib.parse import urlencode
 import aiohttp
 from aiohttp import web
 
+from dashhub import keyart
 from dashhub.api import Plugin, action, button, control, field, player, slider
 from dashhub.paths import DATA, read_json, write_json
 
@@ -93,6 +94,8 @@ PLAYER_MAY = ["spotify.toggle", "spotify.next", "spotify.prev", "spotify.seek", 
               "spotify.repeat", "spotify.add_to", "spotify.new_playlist", "spotify.save", "spotify.follow",
               "spotify.device", "spotify.volume_to", "spotify.play", "spotify.queue", "spotify.remove", "spotify.connect",
               "spotify.play_next", "spotify.unqueue"]
+DEVICE_ICONS = {"computer": "computer", "smartphone": "smartphone", "tablet": "tablet", "tv": "tv", "castvideo": "tv", "stb": "tv",
+                "automobile": "car", "gameconsole": "gamepad"}
 BROWSE_MAY = ["spotify.play", "spotify.queue", "spotify.like", "spotify.add_to", "spotify.new_playlist",
               "spotify.remove", "spotify.save", "spotify.follow", "spotify.connect", "spotify.play_next", "spotify.unqueue"]
 
@@ -264,6 +267,7 @@ class Spotify(Plugin):
     ]
     extends = ["media.player"]
     reads = ("media",)
+    stream_deck_support = {"spotify.player": "keys", "spotify.devices": "keys"}
 
     async def start(self):
         if DESKTOP_SUPPORTED and "connection" not in read_json(DATA / "plugins" / f"{self.id}.json", {}) and self.config.get("client_id"):
@@ -504,7 +508,15 @@ class Spotify(Plugin):
 
     def _looked_at(self, now):
         autos = (getattr(self.host, "deck", None) or {}).get("automations") or []
-        return now - self.seen < LOOKED or '"spotify' in json.dumps(autos)
+        return now - self.seen < LOOKED or '"spotify' in json.dumps(autos) or self._on_keys()
+
+    def _on_keys(self):
+        # No screen tells when a Stream Deck page is in view: a plugged Stream Deck with a Spotify key counts as looking.
+        keys = getattr(self.host, "streamdeck", None)
+        if not getattr(keys, "device", None):
+            return False
+        pages = (getattr(self.host, "deck", None) or {}).get("pages") or []
+        return any(str(w.get("type", "")).startswith("spotify.") for p in pages if p.get("target") == "streamdeck" for w in p.get("widgets") or [])
 
     async def seen_route(self, req):
         if (req.get("role") or ("admin" if req.remote in LOCAL else "none")) == "none":
@@ -1243,3 +1255,63 @@ class Spotify(Plugin):
     @control("volume", "spotify.spotify_volume", icon="volume", value="spotify.volume")
     async def volume(self, value):
         await self._player("PUT", "/volume", params={"volume_percent": round(value * 100)})
+
+    # ---- Stream Deck keys ----
+
+    def stream_deck(self, w, wide, high):
+        s = self.host.state.get("spotify") or {}
+        if w.get("type") == "spotify.devices":
+            return self._deck_devices(s, wide if wide > 1 else high)
+        if not (s.get("connected") and s.get("track")) and (self.host.state.get("media") or {}).get("has"):
+            # Nothing live on Spotify: the player shows what this PC plays, as on the screens.
+            return keyart.VIEWS["media.player"](self.host, w, wide, high)
+        if not s.get("track"):
+            return keyart.away("spotify")
+        return self._deck_player(s, w, wide, high)
+
+    def _deck_player(self, s, w, wide, high):
+        can, keys = s.get("can") or {}, wide * high
+
+        def key(icon, name, ok=True, on=None):
+            return {"t": "icon", "icon": icon, "off": not ok, "fill": "on" if on else None, "do": [{"do": f"spotify.{name}"}] if ok else None}
+
+        toggle = key("pause" if s.get("playing") else "play", "toggle")
+        back, on = key("prev", "prev", can.get("prev") is not False), key("next", "next", can.get("next") is not False)
+        cover = {"t": "cover", "src": keyart.image(s.get("art")), "icon": "spotify", "do": toggle["do"]}
+        both = {**cover, "over": toggle["icon"]}
+        repeat = s.get("repeat") not in (None, "off")
+        extras = {"shuffle": key("shuffle", "shuffle", can.get("shuffle") is not False, s.get("shuffle")),
+                  "repeat": key("repeat-one" if s.get("repeat") == "track" else "repeat", "repeat", can.get("repeat") is not False, repeat),
+                  "like": key("heart-fill" if s.get("liked") else "heart", "like", s.get("kind") == "track", s.get("liked")),
+                  "save": key("check" if s.get("saved") else "album", "save", bool(s.get("album_uri")), s.get("saved")),
+                  "follow": key("user-unfollow" if s.get("following") else "user-follow", "follow", bool(s.get("artist_uri")), s.get("following"))}
+        extras = [extras[k] for k in w.get("controls") or ["shuffle", "repeat", "like"] if k in extras]
+
+        def names(room):
+            return (keyart.say(s.get("track") or "", max(room - 1, 1)) + [{**f, "off": True} for f in keyart.say(s.get("artist") or "", 1)])[:room]
+
+        if w.get("dial"):
+            return {"faces": [both] + [{**face, "do": toggle["do"]} for face in names(2)[:1]]}
+        if 1 in (wide, high):
+            line = [[both], [both, on], [back, both, on]][keys - 1] if keys < 4 else ([cover, back, toggle, on] + extras)[:keys]
+            line += names(keys - len(line))
+            return {"faces": [{**face, "at": [i, 0] if high == 1 else [0, i]} for i, face in enumerate(line)]}
+        dur = keyart.number(s.get("dur"))
+        spent = min(max(keyart.number(s.get("pos")) + (time.time() - keyart.number(s.get("at")) if s.get("playing") else 0), 0), dur)
+        clock = [keyart.big(keyart.span(spent), foot=keyart.span(dur), bar=keyart.part(spent / dur))] if dur else []
+        low = ([toggle, on] if wide == 2 else [back, toggle, on] + clock + (extras if high == 2 else []))[:wide]
+        middle = [{**face, "at": [i % wide, 1 + i // wide]} for i, face in enumerate(extras[:wide * (high - 2)])]
+        return {"faces": [{**face, "at": [i, 0]} for i, face in enumerate([cover] + names(wide - 1))] + middle
+                + [{**face, "at": [i, high - 1]} for i, face in enumerate(low)]}
+
+    def _deck_devices(self, s, keys):
+        if not s.get("connected") or not s.get("device"):
+            return keyart.away("devices")
+        device = {"t": "icon", "icon": DEVICE_ICONS.get(s.get("device_type"), "speaker"), "foot": s["device"]}
+        if s.get("volume") is None:
+            return {"faces": [device]}
+        level = keyart.part(s["volume"])
+        ring = {"t": "ring", "ratio": level, "icon": device["icon"] if keys < 4 else "volume", "foot": f"{round(level * 100)} %"}
+        step = lambda icon, n: {"t": "icon", "icon": icon, "do": [{"do": "spotify.volume_step", "step": n}]}
+        return {"faces": [[ring], [device, ring], [step("minus", -10), ring, step("plus", 10)]][keys - 1] if keys < 4
+                else [device, step("minus", -10), ring, step("plus", 10)]}

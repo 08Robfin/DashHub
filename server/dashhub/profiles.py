@@ -15,7 +15,7 @@ SENSITIVE = {"windows.command", "windows.open", "windows.app", "windows.power", 
              "windows.recycle", "keyboard.text", "keyboard.hotkey", "network.wake", "youtube.chat",
              "twitch.chat", "twitch.announce", "twitch.raid", "twitch.ad", "twitch.shoutout", "twitch.title", "twitch.category"}
 SENSITIVE_PLUGINS = {"homeassistant", "googlehome"}
-GESTURES = ("actions", "holdActions", "doubleActions")
+GESTURES = ("actions", "holdActions", "doubleActions", "leftActions", "rightActions")
 API_REF = re.compile(r"\bapi\.(\w+)")
 API_KEYS = ("name", "method", "url", "headers", "body", "path", "map", "whole", "mode", "script", "every", "open", "manual")
 API_PRIVATE = ("url", "headers", "body", "script")

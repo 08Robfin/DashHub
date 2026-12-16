@@ -19,7 +19,8 @@ groups = [([ROOT / "server/dashhub/locales"], list((ROOT / "server/dashhub").rgl
 groups += [([p / "locales"], list(p.rglob("*.py")) + list(p.rglob("*.js"))) for p in sorted((ROOT / "plugins").iterdir()) if (p / "locales").is_dir()]
 errors = []
 warnings = []
-for ns in {f.stem for f in web} & ({p.name for p in (ROOT / "plugins").iterdir()} | {"core"}):
+# An extension without a catalog of its own (the Stream Deck) cannot clash with a web namespace.
+for ns in {f.stem for f in web} & ({p.name for p in (ROOT / "plugins").iterdir() if (p / "locales").is_dir()} | {"core"}):
     errors.append(f"web/src/i18n/*/{ns}.json uses the prefix of an extension or of the server")
 
 

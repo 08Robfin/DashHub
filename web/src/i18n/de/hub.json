@@ -282,11 +282,11 @@
   "hub.tries_again": "DashHub versucht es alle 10 Sekunden erneut und verbindet sich von selbst wieder.",
   "hub.custom_html": "Eigenes HTML",
   "hub.html_code": "HTML, CSS und JavaScript",
-  "hub.html_code_help": "Läuft in einer Sandbox ohne Zugriff auf DashHub. Lies Variablen mit dashhub.state oder dashhub.on(state => …) und starte die Aktionen des Widgets mit dashhub.press().",
+  "hub.html_code_help": "Läuft in einer Sandbox ohne Zugriff auf DashHub. Lies Variablen mit dashhub.state oder dashhub.on(state => …) und starte die Aktionen des Widgets mit dashhub.press(). dashhub.press(2) startet nur die zweite Aktion. dashhub.now() gibt die Uhrzeit des PCs in Millisekunden, um einer Position wie media.pos zu folgen.",
   "hub.html_paths": "Mit der Seite geteilter Zustand",
   "hub.html_paths_help": "Variablen, die die Seite lesen darf, etwa media.title. Eine Variable, die dein Code in Anführungszeichen nennt, wie dashhub.state[\"media.artist\"], wird ebenfalls geteilt. Mehr sieht die Seite nicht.",
   "hub.html_actions": "Von dashhub.press() ausgeführte Aktionen",
-  "hub.html_actions_help": "Was die Seite den PC tun lassen darf. Alles andere ist nicht erlaubt.",
+  "hub.html_actions_help": "Was die Seite den PC tun lassen darf. dashhub.press() startet alle, dashhub.press(1) nur die erste. Alles andere ist nicht erlaubt.",
   "hub.html_transparent": "Transparenter Hintergrund",
   "hub.write_some_html": "Schreib dein HTML in die Einstellungen des Widgets."
 }

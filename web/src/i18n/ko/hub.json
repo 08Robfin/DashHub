@@ -282,11 +282,11 @@
   "hub.tries_again": "DashHub가 10초마다 다시 시도하고 자동으로 다시 연결돼요.",
   "hub.custom_html": "사용자 지정 HTML",
   "hub.html_code": "HTML, CSS, JavaScript",
-  "hub.html_code_help": "DashHub에 접근할 수 없는 샌드박스에서 실행됩니다. 변수는 dashhub.state나 dashhub.on(state => …)로 읽고, 위젯 동작은 dashhub.press()로 실행합니다.",
+  "hub.html_code_help": "DashHub에 접근할 수 없는 샌드박스에서 실행됩니다. 변수는 dashhub.state나 dashhub.on(state => …)로 읽고, 위젯 동작은 dashhub.press()로 실행합니다. dashhub.press(2)는 두 번째 동작만 실행합니다. dashhub.now()는 PC 시계를 밀리초로 알려 주어 media.pos 같은 위치를 따라갈 수 있습니다.",
   "hub.html_paths": "페이지와 공유할 상태",
   "hub.html_paths_help": "페이지가 읽을 수 있는 변수입니다(예: media.title). 코드에서 따옴표로 쓴 변수도 공유됩니다(dashhub.state[\"media.artist\"] 등). 페이지는 그 밖의 것을 볼 수 없습니다.",
   "hub.html_actions": "dashhub.press()로 실행할 동작",
-  "hub.html_actions_help": "페이지가 PC에 요청할 수 있는 작업이에요. 그 밖의 작업은 허용되지 않아요.",
+  "hub.html_actions_help": "페이지가 PC에 요청할 수 있는 작업이에요. dashhub.press()는 전부, dashhub.press(1)은 첫 번째만 실행해요. 그 밖의 작업은 허용되지 않아요.",
   "hub.html_transparent": "투명 배경",
   "hub.write_some_html": "위젯 설정에서 HTML을 작성하세요."
 }

@@ -492,5 +492,7 @@
   "core.tpl_github_inbox": "Входящие GitHub",
   "core.tpl_github_inbox_hint": "Уведомления, назначенные вам issues и ревью, которые ждут вас.",
   "core.tpl_spotify_library": "Медиатека Spotify",
-  "core.tpl_spotify_library_hint": "Поиск в Spotify, недавно прослушанное и ваши любимые треки."
+  "core.tpl_spotify_library_hint": "Поиск в Spotify, недавно прослушанное и ваши любимые треки.",
+  "core.streamdeck": "Stream Deck",
+  "core.streamdeck_help": "Показывает ваши кнопки и виджеты на клавишах, регуляторах и сенсорной полосе Elgato Stream Deck по USB. Пока расширение выключено, DashHub вообще не ищет Stream Deck."
 }

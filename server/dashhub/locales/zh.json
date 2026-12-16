@@ -492,5 +492,7 @@
   "core.tpl_github_inbox": "GitHub 收件箱",
   "core.tpl_github_inbox_hint": "通知、分配给你的 issue 以及等你处理的审查。",
   "core.tpl_spotify_library": "Spotify 音乐库",
-  "core.tpl_spotify_library_hint": "搜索 Spotify、最近播放和你最常听的歌曲。"
+  "core.tpl_spotify_library_hint": "搜索 Spotify、最近播放和你最常听的歌曲。",
+  "core.streamdeck": "Stream Deck",
+  "core.streamdeck_help": "通过 USB 把你的 DashHub 按键和小组件放到 Elgato Stream Deck 的按键、旋钮和触摸条上。关闭期间，DashHub 完全不会查找 Stream Deck。"
 }

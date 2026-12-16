@@ -1,6 +1,8 @@
+import math
+import time
 from datetime import datetime, timezone
 
-from dashhub import i18n
+from dashhub import i18n, keyart
 from dashhub.api import Plugin, field
 
 GEOCODE = "https://geocoding-api.open-meteo.com/v1/search"
@@ -22,6 +24,14 @@ CODES = [
 METRICS = [["feels", "weather.feels_like"], ["humidity", "weather.humidity"], ["wind", "weather.wind"], ["gusts", "weather.gusts"],
            ["pressure", "weather.pressure"], ["uv", "weather.uv_index"], ["visibility", "weather.visibility"],
            ["dew", "weather.dew_point"], ["clouds", "weather.cloud_cover"], ["precip", "weather.precipitation"]]
+DECK_METRICS = {"feels": ("thermometer", "feels", "°"), "humidity": ("drop", "humidity", "%"), "wind": ("windy", "wind", "wind"),
+                "gusts": ("windy", "gusts", "wind"), "pressure": ("speed", "pressure", "hPa"), "uv": ("sun", "uv", ""),
+                "visibility": ("eye", "visibility", "distance"), "dew": ("drop", "dew", "°"), "clouds": ("cloud", "clouds", "%"),
+                "precip": ("rain", "precip", "rain")}
+CARDINALS = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+AQI = {"eu": (100, ((20, "good"), (40, "fair"), (60, "moderate"), (80, "poor"), (100, "very_poor"), (math.inf, "extremely_poor"))),
+       "us": (300, ((51, "good"), (101, "moderate"), (151, "sensitive"), (201, "unhealthy"), (301, "very_unhealthy"), (math.inf, "hazardous")))}
+MOON = ("new", "waxing_crescent", "first_quarter", "waxing_gibbous", "full", "waning_gibbous", "last_quarter", "waning_crescent")
 EXPAND = field("expand", "weather.open_the_forecast_on_tap", kind="bool", default=True)
 
 
@@ -56,6 +66,8 @@ class Weather(Plugin):
                field("pollen", "weather.show_pollen", kind="bool", default=True)),
         widget("place", "weather.location", "map-pin", 4, 2),
     ]
+
+    stream_deck_support = {f"weather.{kind}": "simple" for kind in ("now", "hours", "days", "details", "wind", "sun", "moon", "rain", "air", "place")}
 
     async def start(self):
         self.place = None
@@ -94,6 +106,97 @@ class Weather(Plugin):
             air = None
         return shape(data, air, self.place, imperial, self.t)
 
+
+    # ---- Stream Deck keys ----
+
+    def stream_deck(self, w, wide, high):
+        x = self.host.state.get("weather") or {}
+        if x.get("temp") is None:
+            return keyart.away("cloud-sun")
+        kind, keys, units = w.get("type", "").partition(".")[2], wide * high, x.get("units") or {}
+        if kind == "now":
+            head = keyart.big(f"{x['temp']}°", x.get("city") or "", icon=x.get("icon"), foot=f"{x.get('low')}° / {x.get('high')}°")
+            if keys == 1:
+                return {"faces": [head]}
+            more = keyart.say(x.get("condition") or "", 1) + [self._deck_metric(x, "feels"), self._deck_metric(x, "humidity"), self._deck_metric(x, "wind")]
+            return {"faces": [{"t": "icon", "icon": x.get("icon") or "cloud", "foot": x.get("city") or ""},
+                              keyart.big(f"{x['temp']}°", foot=f"{x.get('low')}° / {x.get('high')}°")] + more[:keys - 2]}
+        if kind == "hours":
+            return {"faces": [keyart.big(f"{h['temp']}°", self.t("weather.now") if i == 0 else h["time"], icon=h["icon"],
+                                         foot=self.t("weather.n", n=h["rain"]) if w.get("rain") is not False and h.get("rain") is not None else "")
+                              for i, h in enumerate((x.get("hours") or [])[:keys])]}
+        if kind == "days":
+            return {"faces": [keyart.big(f"{d['high']}°", self.t("weather.today") if i == 0 else str(int(d["date"][8:10])), icon=d["icon"], foot=f"{d['low']}°")
+                              for i, d in enumerate((x.get("days") or [])[:keys])]}
+        if kind == "details":
+            names = [m for m in (w.get("metrics") or ["feels", "humidity", "wind", "uv", "pressure", "visibility"]) if m in DECK_METRICS]
+            return {"faces": [self._deck_metric(x, m) for m in names[:keys]]}
+        if kind == "wind":
+            towards = self.t(f"weather.dir_{CARDINALS[round((x.get('wind_dir') or 0) % 360 / 45) % 8]}")
+            return {"faces": [keyart.big(str(x.get("wind")), towards, icon="windy", foot=units.get("wind") or ""), self._deck_metric(x, "gusts")][:keys]}
+        if kind == "sun":
+            return self._deck_sun(x, keys)
+        if kind == "moon":
+            return self._deck_moon(x, keys)
+        if kind == "rain":
+            soon = [keyart.number(s.get("mm")) for s in x.get("soon") or []]
+            wet = [mm >= 0.1 for mm in soon]
+            change = next((i for i, v in enumerate(wet) if v != (wet[0] if wet else False)), None)
+            text = x["soon"][change]["time"] if change is not None else keyart.fmt(sum(soon), unit=units.get("rain") or "")
+            bars = {"t": "bars", "values": soon or [0]}
+            head = keyart.big(text, icon="rain" if any(wet) else "cloud")
+            return {"faces": [{**head, "mini": bars}]} if keys == 1 else {"faces": [head], "body": bars}
+        if kind == "air":
+            return self._deck_air(x, w, keys)
+        p = x.get("place") or {}
+        here = time.strftime("%H:%M", time.gmtime(time.time() + keyart.number(p.get("offset"))))
+        faces = [keyart.big(here, p.get("name") or x.get("city") or "", icon="map-pin")] + keyart.say(p.get("country") or "", 1)
+        if p.get("elevation") is not None:
+            faces.append(keyart.big(str(p["elevation"]), icon="flag", foot=units.get("height") or ""))
+        return {"faces": faces[:keys]}
+
+    def _deck_metric(self, x, name):
+        icon, key, unit = DECK_METRICS[name]
+        value, units = x.get(key), x.get("units") or {}
+        text = "…" if value is None else f"{value}°" if unit == "°" else keyart.fmt(value, "full")
+        label = [m[1] for m in METRICS if m[0] == name][0]
+        return keyart.big(text, self.t(label), icon=icon, foot="" if unit == "°" else units.get(unit, unit))
+
+    def _deck_sun(self, x, keys):
+        sky, offset = x.get("sky") or {}, keyart.number((x.get("place") or {}).get("offset"))
+        rise, down, now = sky.get("rise"), sky.get("set"), time.time()
+        if not rise or not down:
+            return keyart.away("sun")
+        at = lambda ts: time.strftime("%H:%M", time.gmtime(ts + offset))
+        up = rise <= now < down
+        if keys == 1:
+            nxt = down if up else rise if now < rise else sky.get("next_rise") or rise
+            return {"faces": [keyart.big(at(nxt), icon="moon" if up else "sun", **({"bar": keyart.part((now - rise) / (down - rise))} if up else {}))]}
+        light = sky.get("daylight") or down - rise
+        return {"faces": [keyart.big(at(rise), icon="sun"), keyart.big(at(down), icon="moon"),
+                          keyart.big(f"{int(light // 3600)}:{int(light % 3600 // 60):02}", icon="clock", bar=keyart.part((now - rise) / (down - rise)))][:keys]}
+
+    def _deck_moon(self, x, keys):
+        p = ((time.time() - 947182440) / 86400 / 29.530588853) % 1
+        lit, name = (1 - math.cos(2 * math.pi * p)) / 2, MOON[round(p * 8) % 8]
+        days = round((0.5 - p) % 1 * 29.530588853)
+        ring = {"t": "ring", "ratio": keyart.part(lit), "icon": "moon", "foot": f"{round(lit * 100)} %"}
+        later = [] if name == "full" else keyart.say(self.t("weather.full_moon_tomorrow") if days <= 1 else self.t("weather.full_moon_in_n_days", n=days), 1)
+        return {"faces": ([ring] + keyart.say(self.t(f"weather.moon_{name}"), 1) + later)[:keys]}
+
+    def _deck_air(self, x, w, keys):
+        air = x.get("air")
+        if not air:
+            return keyart.away("leaf")
+        scale = "us" if w.get("index") == "us" else "eu"
+        top, steps = AQI[scale]
+        value = keyart.number(air.get(scale))
+        rank = next(i for i, (below, _) in enumerate(steps) if value < below)
+        ring = {"t": "ring", "ratio": keyart.part(value / top), "text": str(round(value)), "foot": self.t(f"weather.aqi_{steps[rank][1]}"), "alert": rank >= 3}
+        parts = [keyart.big(keyart.fmt(air.get(k)) if air.get(k) is not None else "…", label) for k, label in (("pm2_5", "PM2.5"), ("pm10", "PM10"), ("ozone", "O₃"), ("no2", "NO₂"))]
+        pollen = sorted(((v, k) for k, v in (air.get("pollen") or {}).items() if v >= 1), reverse=True) if w.get("pollen") is not False else []
+        parts += [keyart.big(keyart.fmt(v), self.t(f"weather.pollen_{k}"), icon="leaf") for v, k in pollen]
+        return {"faces": ([ring] + parts)[:keys]}
 
 def look(t, code, is_day=True):
     label, icon = next(((l, i) for codes, l, i in CODES if code in codes), ("", "cloud"))
