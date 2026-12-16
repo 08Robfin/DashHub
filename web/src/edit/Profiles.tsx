@@ -1,12 +1,13 @@
 import { useId, useRef, useState } from "preact/hooks";
-import { locale, t } from "../core/i18n";
+import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { appName, type Profile, type Trigger } from "../core/profiles";
 import { allWidgets } from "../core/registry";
 import { actionMeta, api, deck, editingServer, hosting, plugins, say, state, type Action, type Deck, type Widget } from "../core/store";
-import { Fields } from "./Fields";
+import { DayChips, Fields, TimeSelect } from "./Fields";
 import { CondList } from "./Logic";
 import { addFromCatalogue, Catalogue, CatalogueState, pickedLine, useCatalogue, type Pick } from "./Catalogue";
+import { autoLine } from "./machines";
 import { machineOptions, mutate, uid } from "./model";
 import { Modal, Select, Switch } from "./ui";
 
@@ -97,38 +98,26 @@ const TRIGGER_HINTS = {
   foreground: "profiles.trigger_foreground_hint", fullscreen: "profiles.trigger_fullscreen_hint",
   launch: "profiles.trigger_launch_hint", manual: "profiles.trigger_manual_hint", any: "profiles.trigger_any_hint", hours: "profiles.trigger_hours_hint",
 };
-const dayName = (d: number, style: "long" | "narrow") => new Date(2026, 0, 4 + d).toLocaleDateString(locale(), { weekday: style });
 const hoursLine = (p: Profile) => t("profiles.from_to", { from: p.from ?? "06:00", to: p.to ?? "09:00" });
 
 function Hours({ p, onChange }: { p: Profile; onChange: (p: Profile) => void }) {
   const clock = state.value.clock as { zone?: string } | undefined;
+  const id = useId();
   return (
     <div class="prof-sub prof-hours">
       <div class="row wrap">
-        <label class="field">
-          <span class="label">{t("profiles.start_time")}</span>
-          <input type="time" value={p.from ?? "06:00"} onInput={(e) => onChange({ ...p, from: e.currentTarget.value || "06:00" })} />
-        </label>
-        <label class="field">
-          <span class="label">{t("profiles.end_time")}</span>
-          <input type="time" value={p.to ?? "09:00"} onInput={(e) => onChange({ ...p, to: e.currentTarget.value || "09:00" })} />
-        </label>
+        <div class="field">
+          <label class="label" for={`${id}-from`}>{t("profiles.start_time")}</label>
+          <TimeSelect id={`${id}-from`} value={p.from ?? "06:00"} onChange={(from) => onChange({ ...p, from })} />
+        </div>
+        <div class="field">
+          <label class="label" for={`${id}-to`}>{t("profiles.end_time")}</label>
+          <TimeSelect id={`${id}-to`} value={p.to ?? "09:00"} onChange={(to) => onChange({ ...p, to })} />
+        </div>
       </div>
       <div class="field">
         <span class="label">{t("logic.days")}</span>
-        <span class="chips">
-          {[1, 2, 3, 4, 5, 6, 7].map((d) => {
-            const on = !p.days?.length || p.days.includes(d);
-            return (
-              <button type="button" key={d} class={`chip day${on ? " on" : ""}`} aria-pressed={on} aria-label={dayName(d, "long")} title={dayName(d, "long")}
-                onClick={() => {
-                  const all = p.days?.length ? p.days : [1, 2, 3, 4, 5, 6, 7];
-                  const days = on ? all.filter((x) => x !== d) : [...all, d].sort();
-                  onChange({ ...p, days: days.length === 7 || !days.length ? [] : days });
-                }}>{dayName(d, "narrow")}</button>
-            );
-          })}
-        </span>
+        <DayChips days={p.days} onChange={(days) => onChange({ ...p, days })} />
       </div>
       <span class="hint">{t(hosting.value === "server" || editingServer ? "profiles.hours_hint_server" : "profiles.hours_hint", { zone: clock?.zone ?? "" })}</span>
     </div>
@@ -186,7 +175,7 @@ function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) 
       <section class="prof-card">
         <div class="prof-card-head">
           <h3>{t("editor.pages")}</h3>
-          <span class="hint">{p.pages.length ? t("profiles.screens_on_this_profile_show_n", { n: p.pages.length }) : t("profiles.no_page_yet_screens_show_all")}</span>
+          <span class="hint">{p.pages.length ? t(p.pages.length === 1 ? "profiles.screens_on_this_profile_show_one" : "profiles.screens_on_this_profile_show_n", { n: p.pages.length }) : t("profiles.no_page_yet_screens_show_all")}</span>
         </div>
         <span class="chips">
           {pages.map((page) => (
@@ -198,10 +187,8 @@ function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) 
         {own.length > 1 && <div class="prof-sub">
           <div class="field inline">
             <label class="label" for={defaultId}>{t("profiles.default_page")}</label>
-            <select id={defaultId} class="select-btn" name="defaultPage" value={own.some((x) => x.id === p.defaultPage) ? p.defaultPage : own[0].id} aria-describedby={`${defaultId}-hint`}
-              onChange={(e) => onChange({ ...p, defaultPage: e.currentTarget.value })}>
-              {own.map((page) => <option key={page.id} value={page.id}>{page.name}</option>)}
-            </select>
+            <Select id={defaultId} label={t("profiles.default_page")} value={own.some((x) => x.id === p.defaultPage) ? p.defaultPage! : own[0].id}
+              options={own.map((page) => ({ value: page.id, label: page.name, icon: page.icon }))} onChange={(defaultPage) => onChange({ ...p, defaultPage })} />
           </div>
           <span class="hint" id={`${defaultId}-hint`}>{t("profiles.default_page_hint")}</span>
         </div>}
@@ -211,7 +198,7 @@ function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) 
         <div class="prof-card-head"><h3>{t("profiles.switch_mode")}</h3></div>
         <div class="prof-triggers" role="radiogroup" aria-label={t("profiles.switch_mode")}>
           {TRIGGERS.map(([value, label, icon]) => (
-            <button type="button" key={value} role="radio" aria-checked={mode === value} class={`prof-trigger${mode === value ? " on" : ""}`}
+            <button type="button" key={value} role="radio" aria-checked={mode === value} class={`prof-trigger choice${mode === value ? " on" : ""}`}
               onClick={() => onChange({ ...p, trigger: value === "any" ? "fullscreen" : value, anyFullscreen: value === "any",
                 ...(value === "hours" ? { from: p.from ?? "06:00", to: p.to ?? "09:00", days: p.days ?? [] } : {}) })}>
               <Icon name={icon} size={18} />
@@ -233,9 +220,10 @@ function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) 
           {machines.length > 0 && <div class="prof-sub">
             <h4>{t("profiles.machine")}</h4>
             <Select label={t("profiles.machine")} value={p.machine ?? ""}
-              options={[{ value: "", label: t("profiles.machine_auto") }, { value: "any", label: t("profiles.machine_any"), icon: "computer" }, ...machines]}
+              options={[{ value: "", label: t("access.machine_of_screen") }, { value: "any", label: t("profiles.machine_any"), icon: "computer" }, ...machines]}
               onChange={(v) => onChange({ ...p, machine: v || undefined })} />
             <span class="hint">{t(p.machine === "any" ? "profiles.machine_any_hint" : "profiles.machine_hint")}</span>
+            {!p.machine && <span class="hint">{autoLine()}</span>}
           </div>}
           <div class="prof-sub">
             <h4>{t("profiles.only_if")}</h4>
@@ -351,9 +339,9 @@ function FromCatalogue({ onDone, onCancel }: { onDone: (id: string) => void; onC
   );
 }
 
-export function Profiles({ onClose }: { onClose: () => void }) {
+export function ProfilesBody({ start }: { start?: string }) {
   const items = list();
-  const [current, setCurrent] = useState<string | undefined>(items[0]?.id);
+  const [current, setCurrent] = useState<string | undefined>(start ?? items[0]?.id);
   const [incoming, setIncoming] = useState<{ file: unknown; preview: Preview } | null>(null);
   const [browsing, setBrowsing] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -365,6 +353,19 @@ export function Profiles({ onClose }: { onClose: () => void }) {
     setCurrent(p.id);
     setIncoming(null);
     setBrowsing(false);
+  };
+  // The morning shortcut brings the catalogue's morning page, so the profile never opens on every page.
+  const morning = async () => {
+    try {
+      const out = await addFromCatalogue(["morning"], { name: t("profiles.morning"), icon: "sun" });
+      const id = out.profile!.id;
+      mutate((d) => { const own = d.profiles?.find((x) => x.id === id); if (own) Object.assign(own, { trigger: "hours", from: "06:00", to: "09:00", days: [] }); });
+      setCurrent(id);
+      setIncoming(null);
+      setBrowsing(false);
+    } catch (e) {
+      say((e as Error).message);
+    }
   };
   const read = async (file?: File) => {
     if (!file) return;
@@ -379,8 +380,7 @@ export function Profiles({ onClose }: { onClose: () => void }) {
     }
   };
   return (
-    <Modal title={t("profiles.profiles")} wide onClose={onClose}>
-      <div class="ext prof">
+    <div class="ext prof">
         <div class="auto-side">
           <ul class="ext-list" role="tablist" aria-label={t("profiles.profiles")}>
             {items.map((p) => (
@@ -397,8 +397,7 @@ export function Profiles({ onClose }: { onClose: () => void }) {
             ))}
           </ul>
           <button type="button" class="btn dashed" onClick={() => add()}><Icon name="plus" size={14} />{t("profiles.new_profile")}</button>
-          <button type="button" class="btn ghost" title={t("profiles.morning_hint")}
-            onClick={() => add({ name: t("profiles.morning"), icon: "sun", trigger: "hours", from: "06:00", to: "09:00", days: [] })}>
+          <button type="button" class="btn ghost" title={t("profiles.morning_page_hint")} onClick={() => void morning()}>
             <Icon name="clock" size={14} />{t("profiles.morning_template")}
           </button>
           <button type="button" class={`btn${browsing ? " primary" : ""}`} aria-pressed={browsing}
@@ -425,7 +424,10 @@ export function Profiles({ onClose }: { onClose: () => void }) {
             </div>
           </div>
         )}
-      </div>
-    </Modal>
+    </div>
   );
+}
+
+export function Profiles({ onClose }: { onClose: () => void }) {
+  return <Modal title={t("profiles.profiles")} wide onClose={onClose}><ProfilesBody /></Modal>;
 }

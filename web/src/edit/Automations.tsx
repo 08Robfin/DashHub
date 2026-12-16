@@ -7,8 +7,10 @@ import { ActionList, CondList, condsText, root, type Cond } from "./Logic";
 import { Palette, type PaletteItem } from "./Palette";
 import { zone } from "./drag";
 import { dialog, mutate, saving, uid } from "./model";
-import { KeysField, VariableSelect, varLabel } from "./Fields";
-import { loadServerActions, machineLabel, machineOf, onServer, pcOf, serverZone } from "./machines";
+import { ago, DayChips, KeysField, TimeSelect, VariableSelect, varLabel } from "./Fields";
+import { loadServerActions, machineLabel, machineOf, myPc, onServer, pcName, pcOf, serverZone } from "./machines";
+import { ProfilesBody } from "./Profiles";
+import { studioJump } from "./CommandPalette";
 import { Webhooks } from "./Webhooks";
 import { Apis } from "./Apis";
 import { Sequences } from "./Sequences";
@@ -26,7 +28,10 @@ export type Automation = {
 };
 type Run = { id: string; name: string; at: number; ms: number; source: "trigger" | "manual"; errors: string[] };
 export type Activity = { runs: Run[]; running: string[] };
-type Tab = "automations" | "sequences" | "apis" | "webhooks" | "templates" | "history";
+type Tab = "automations" | "sequences" | "apis" | "webhooks" | "profiles" | "templates" | "history";
+
+// The tab the studio opens on, set by whoever opens it (the top bar opens Profiles here).
+export const studioStart: { tab: Tab } = { tab: "automations" };
 
 const KINDS: { kind: Kind; icon: string; name: string; hint: string }[] = [
   { kind: "time", icon: "clock", name: "automate.kind_time", hint: "automate.kind_time_hint" },
@@ -112,16 +117,6 @@ const timerWidgets = () => (deck.value?.pages ?? []).flatMap((p) => p.widgets.fi
   .map((w) => ({ value: w.id, label: `${w.label || t("hub.timer")} · ${p.name}` })));
 const list = (): Automation[] => (deck.value?.automations as Automation[]) ?? [];
 const save = (next: Automation[]) => mutate((d) => (d.automations = next));
-
-export function ago(at: number) {
-  const s = Math.round(at - Date.now() / 1000);
-  const rtf = new Intl.RelativeTimeFormat(locale(), { numeric: "auto" });
-  const abs = Math.abs(s);
-  if (abs < 45) return rtf.format(0, "second");
-  if (abs < 3600) return rtf.format(Math.round(s / 60), "minute");
-  if (abs < 86400) return rtf.format(Math.round(s / 3600), "hour");
-  return rtf.format(Math.round(s / 86400), "day");
-}
 
 function nextTime(tr: Trigger): Date | null {
   const m = /^(\d{1,2}):(\d{2})$/.exec(tr.at ?? "");
@@ -225,7 +220,7 @@ function TriggerStep({ tr, onChange, onVision }: { tr: Trigger; onChange: (p: Pa
       <div class={`kinds${shown.length === 1 ? " one" : ""}`} role="radiogroup" aria-label={t("logic.trigger")}
         ref={zone({ accepts: (c) => c.kind === "trigger", drop: (c) => { if (c.kind === "trigger") onChange(withKind(tr, c.id as Kind)); } })}>
         {shown.map(({ kind, icon, name, hint }) => (
-          <button type="button" key={kind} role="radio" aria-checked={tr.kind === kind} class={`kind${tr.kind === kind ? " on" : ""}`}
+          <button type="button" key={kind} role="radio" aria-checked={tr.kind === kind} class={`kind choice${tr.kind === kind ? " on" : ""}`}
             onClick={() => {
               setChanging(false);
               if (kind === "vision") onVision();
@@ -243,25 +238,13 @@ function TriggerStep({ tr, onChange, onVision }: { tr: Trigger; onChange: (p: Pa
       </button>}
       {tr.kind === "time" && (
         <div class="auto-time">
-          <label class="field">
+          <div class="field">
             <span class="label">{t("logic.time")}</span>
-            <input type="time" value={tr.at ?? ""} onInput={(e) => onChange({ at: e.currentTarget.value })} />
-          </label>
+            <TimeSelect value={tr.at ?? ""} label={t("logic.time")} onChange={(at) => onChange({ at })} />
+          </div>
           <div class="field">
             <span class="label">{t("logic.days")}</span>
-            <span class="chips">
-              {[1, 2, 3, 4, 5, 6, 7].map((d) => {
-                const on = !tr.days?.length || tr.days.includes(d);
-                return (
-                  <button type="button" key={d} class={`chip day${on ? " on" : ""}`} aria-pressed={on} aria-label={dayName(d, "long")} title={dayName(d, "long")}
-                    onClick={() => {
-                      const all = tr.days?.length ? tr.days : [1, 2, 3, 4, 5, 6, 7];
-                      const days = on ? all.filter((x) => x !== d) : [...all, d].sort();
-                      onChange({ days: days.length === 7 || !days.length ? [] : days });
-                    }}>{dayName(d, "narrow")}</button>
-                );
-              })}
-            </span>
+            <DayChips days={tr.days} onChange={(days) => onChange({ days })} />
             <span class="hint">{clockHint()}</span>
           </div>
         </div>
@@ -343,7 +326,9 @@ function Flow({ a, run, last, onChange, onRemove, onDuplicate, onRan }: {
   const runNow = async () => {
     const out = await api("POST", `/api/admin/automation/${a.id}/run`).catch((e) => ({ errors: [e.message] }));
     const error = out.errors?.[0];
-    say(error ? runError(error) : t(VISION_RUN_TEXT[out.skipped] ?? "automate.ran_on_the_pc"));
+    const mine = myPc();
+    const ran = onServer() ? t("automate.ran_on_server") : mine ? t("automate.ran_on_name", { name: pcName(mine) }) : t("automate.ran_on_the_pc");
+    say(error ? runError(error) : VISION_RUN_TEXT[out.skipped] ? t(VISION_RUN_TEXT[out.skipped]) : ran);
     onRan();
   };
   return (
@@ -644,8 +629,10 @@ function ActivityTab({ activity, onOpen }: { activity: Activity; onOpen: (id: st
 }
 
 export function AutomationStudio({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState<Tab>("automations");
-  const [pick, setPick] = useState<string>();
+  // Opened on a tab (the top bar's Profiles) or on one item (picked in the Ctrl K palette), once.
+  const [jump] = useState(() => { const j = studioJump.peek(); studioJump.value = null; return j; });
+  const [tab, setTab] = useState<Tab>(() => { const first = (jump?.tab as Tab | undefined) ?? studioStart.tab; studioStart.tab = "automations"; return first; });
+  const [pick, setPick] = useState<string | undefined>(jump?.id);
   const { activity, reload } = useActivity();
   useEffect(() => {
     history.replaceState(null, "", "#automations");
@@ -673,6 +660,7 @@ export function AutomationStudio({ onClose }: { onClose: () => void }) {
     { id: "sequences", icon: "play", label: "automate.tab_sequences", count: deck.value?.sequences?.length ?? 0 },
     { id: "apis", icon: "api", label: "automate.tab_apis", count: deck.value?.apis?.length ?? 0 },
     ...(editingServer ? [] : [{ id: "webhooks" as Tab, icon: "send", label: "automate.tab_webhooks" }]),
+    { id: "profiles", icon: "layers", label: "profiles.profiles", count: deck.value?.profiles?.length ?? 0 },
     { id: "templates", icon: "sparkle", label: "automate.tab_templates" },
     { id: "history", icon: "pulse", label: "automate.tab_history", alert: failed > 0 },
   ];
@@ -700,6 +688,7 @@ export function AutomationStudio({ onClose }: { onClose: () => void }) {
         {tab === "sequences" && <Sequences pick={pick} setPick={setPick} onTemplates={() => go("templates")} />}
         {tab === "apis" && <Apis pick={pick} setPick={setPick} />}
         {tab === "webhooks" && <Webhooks />}
+        {tab === "profiles" && <div class="studio-page studio-profiles"><ProfilesBody start={pick} /></div>}
         {tab === "templates" && <Templates onUse={use} />}
         {tab === "history" && <ActivityTab activity={activity} onOpen={(id) => go("automations", id)} />}
       </main>

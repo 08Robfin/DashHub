@@ -19,6 +19,7 @@ import json
 
 from aiohttp import web
 
+from .. import i18n
 from .base import _host
 
 routes = web.RouteTableDef()
@@ -29,7 +30,7 @@ def _plugin(req):
     host = _host(req)
     plugin = host.plugins.get("push")
     if not plugin or not host.enabled(plugin) or not hasattr(plugin, "put"):
-        raise web.HTTPServiceUnavailable(text="Turn on the Webhooks extension in the editor first.\n")
+        raise web.HTTPServiceUnavailable(text=i18n.t("core.push_turn_on") + "\n")
     return plugin
 
 
@@ -46,7 +47,7 @@ async def _body(req):
             return json.loads(text) if text.strip() else {}
         except json.JSONDecodeError:
             if "json" in kind:
-                raise web.HTTPBadRequest(text="The body is not valid JSON.\n") from None
+                raise web.HTTPBadRequest(text=i18n.t("core.push_bad_json") + "\n") from None
     if kind == "application/x-www-form-urlencoded" and "value" in (form := await _form(text)):
         return form
     return text

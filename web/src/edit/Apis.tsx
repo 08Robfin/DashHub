@@ -3,7 +3,8 @@ import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { getSettings, saveSettings } from "../core/server";
 import { api, deck, say, state, type ApiSource } from "../core/store";
-import { ago, Empty } from "./Automations";
+import { Empty } from "./Automations";
+import { ago } from "./Fields";
 import { addPreset, currentPage, mutate, uid } from "./model";
 import { Select, Setting, Switch } from "./ui";
 
@@ -457,7 +458,7 @@ export function Apis({ pick, setPick }: { pick?: string; setPick: (id?: string) 
                 <Icon name="grid" size={14} />
                 {uses.length
                   ? t("automate.api_used_by", { pages: uses.map((u) => `${u.page} (${u.n})`).join(", ") })
-                  : t("automate.api_not_used", { name: variable })}
+                  : t("automate.api_not_shown", { name: variable })}
               </p>
             </div>
           </section>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { plugins } from "../core/store";
+import { plugins, type PluginInfo } from "../core/store";
 import { actionLabels, editorPlugins } from "./catalog";
 import { fuzzy } from "./search";
 import { grab } from "./drag";
@@ -9,12 +9,22 @@ import { loadServerActions, machineLabel, machineOf, onServer, remoteGroups } fr
 import { missingFields, WidgetSetup } from "./WidgetSetup";
 
 export type Pick = { kind: "action" | "trigger"; id: string };
-export type PaletteItem = { id: string; label: string; icon: string; kind: Pick["kind"]; setup?: string };
+export type PaletteItem = { id: string; label: string; icon: string; kind: Pick["kind"]; setup?: string; keywords?: string[] };
 type Group = { name: string; icon: string; items: PaletteItem[]; where?: string };
+
+// A turned-off extension sends no actions, only its ready-made buttons: their actions stand for it, found by their keywords too.
+function offItems(p: PluginInfo): PaletteItem[] {
+  const items = new Map<string, PaletteItem>();
+  for (const x of p.presets) {
+    const id = x.kind === "button" && !x.hidden && x.widget.actions?.length === 1 ? x.widget.actions[0].do : undefined;
+    if (id && !items.has(id)) items.set(id, { id, label: x.label, icon: x.icon || p.icon || "puzzle", kind: "action", setup: p.id, keywords: x.keywords });
+  }
+  return items.size ? [...items.values()] : [{ id: p.id, label: p.name, icon: p.icon || "puzzle", kind: "action", setup: p.id }];
+}
 
 export function Palette({ triggers, onPick, autofocus }: { triggers?: PaletteItem[]; onPick: (pick: Pick) => void; autofocus?: boolean }) {
   const [query, setQuery] = useState("");
-  const [setup, setSetup] = useState<{ plugin: string; then?: string }>();
+  const [setup, setSetup] = useState<{ plugin: string; then?: string; again?: boolean }>();
   useEffect(loadServerActions, []);
   const where = (items: PaletteItem[], name: string) => {
     if (!onServer() || !items[0]) return undefined;
@@ -31,10 +41,7 @@ export function Palette({ triggers, onPick, autofocus }: { triggers?: PaletteIte
       }));
       return { name: p.name, icon: p.icon, items, where: where(items, p.name) };
     }).filter((g) => g.items.length),
-    ...(off.length ? [{
-      name: t("automate.palette_to_set_up"), icon: "puzzle",
-      items: off.map((p): PaletteItem => ({ id: p.id, label: p.name, icon: p.icon || "puzzle", kind: "action", setup: p.id })),
-    }] : []),
+    ...off.map((p) => ({ name: p.name, icon: p.icon || "puzzle", items: offItems(p) })),
   ];
   const choose = (item: PaletteItem) => {
     if (item.setup) setSetup({ plugin: item.setup, then: item.id === item.setup ? undefined : item.id });
@@ -44,7 +51,7 @@ export function Palette({ triggers, onPick, autofocus }: { triggers?: PaletteIte
   const found = q
     ? groups.map((g) => ({
       ...g,
-      items: g.items.map((item) => ({ item, score: fuzzy(q, `${item.label} ${g.name}`) })).filter((x) => x.score).sort((a, b) => b.score - a.score).map((x) => x.item),
+      items: g.items.map((item) => ({ item, score: fuzzy(q, `${item.label} ${g.name} ${item.keywords?.join(" ") ?? ""}`) })).filter((x) => x.score).sort((a, b) => b.score - a.score).map((x) => x.item),
     })).filter((g) => g.items.length)
     : groups;
   const rows = (g: Group) => (
@@ -89,8 +96,14 @@ export function Palette({ triggers, onPick, autofocus }: { triggers?: PaletteIte
           </details>
         ))}
       </div>
-      {setupPlugin && <WidgetSetup plugin={setupPlugin} type="" close={() => setSetup(undefined)}
-        done={() => { if (setup.then) onPick({ kind: "action", id: setup.then }); }} />}
+      {setupPlugin && <WidgetSetup key={`${setupPlugin.id}-${setupPlugin.enabled}`} plugin={setupPlugin} type=""
+        close={() => setSetup((s) => (s?.again ? { ...s, again: false } : undefined))}
+        done={() => {
+          // Turned on but still missing a setting: its setup comes next, then the action picked.
+          const now = plugins.value.find((p) => p.id === setup.plugin);
+          if (!setupPlugin.enabled && now?.enabled && missingFields(now, "").length) setSetup({ ...setup, again: true });
+          else if (setup.then) onPick({ kind: "action", id: setup.then });
+        }} />}
     </div>
   );
 }

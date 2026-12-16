@@ -2,8 +2,8 @@ import { useEffect, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { api, plugins, say, state } from "../core/store";
-import { ago, Empty } from "./Automations";
-import { formatValue } from "./Fields";
+import { Empty } from "./Automations";
+import { ago, formatValue } from "./Fields";
 import { addPreset, currentPage, dialog } from "./model";
 import { Select } from "./ui";
 

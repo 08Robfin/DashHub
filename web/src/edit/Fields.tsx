@@ -30,19 +30,65 @@ const humanize = (key: string) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
-/** A variable as people read it: its name where an extension gives one, else its last words, never the raw key alone. */
-export function varLabel(path: string) {
+// A word of a state key in the owner's language when the dictionary has it ("deaf" reads "Sourdine du casque"), else humanized.
+const word = (key: string) => {
+  const name = `logic.var_${key.toLowerCase()}`;
+  const known = t(name);
+  return known === name ? humanize(key) : known;
+};
+
+// A linked PC or the server keeps its own state under pc-xxx.state or server.state, named by the machine.
+const machineOf = (top: string): string | undefined => {
+  const node = state.value[top];
+  return (top === "server" || top.startsWith("pc-")) && node && typeof node === "object" && typeof node.name === "string" ? node.name : undefined;
+};
+
+/** A variable as people read it: its name where an extension gives one, else its words in the owner's language, never the raw key alone. */
+export function varLabel(path: string): string {
   const named = varNames.value.get(path);
   if (named) return named;
   const parts = path.split(".");
   if (parts[0] === "vars" && parts.length > 1) return parts.slice(1).join(".");
-  return parts.length > 1 ? parts.slice(1).map(humanize).join(" · ") : humanize(path);
+  if (parts[1] === "state" && parts.length > 2 && machineOf(parts[0])) return varLabel(parts.slice(2).join("."));
+  return parts.length > 1 ? parts.slice(1).map(word).join(" · ") : word(path);
 }
 
-/** A live value as text: yes or no, a number in the user's format, "no value" instead of null. */
-export function formatValue(v: unknown): string {
+function groupOf(top: string) {
+  const ext = plugins.value.find((p) => p.id === top) ?? plugins.value.find((p) => top.startsWith(`${p.id}_`));
+  if (ext) return { name: ext.name, icon: ext.icon };
+  if (top === "vars") return { name: t("logic.your_variables") };
+  const machine = machineOf(top);
+  if (machine) return { name: machine, icon: top === "server" ? "cloud" : "computer" };
+  const name = `logic.var_group_${top}`;
+  return { name: t(name) === name ? humanize(top) : t(name) };
+}
+
+export function ago(at: number) {
+  const s = Math.round(at - Date.now() / 1000);
+  const rtf = new Intl.RelativeTimeFormat(locale(), { numeric: "auto" });
+  const abs = Math.abs(s);
+  if (abs < 45) return rtf.format(0, "second");
+  if (abs < 3600) return rtf.format(Math.round(s / 60), "minute");
+  if (abs < 86400) return rtf.format(Math.round(s / 3600), "hour");
+  return rtf.format(Math.round(s / 86400), "day");
+}
+
+function duration(seconds: number) {
+  const s = Math.round(seconds), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h ? `${h} h ${String(m).padStart(2, "0")}` : m ? `${m} min ${String(s % 60).padStart(2, "0")} s` : `${s} s`;
+}
+
+// Epoch seconds between 2001 and 2096: what the extensions write for "when".
+const isMoment = (v: number) => v > 1e9 && v < 4e9;
+const DURATION = /(^|_)(seconds|dur|pos|daylight)$/i;
+
+/** A live value as text: yes or no, a number in the user's format, a moment or a duration when its key says so, "no value" instead of null. */
+export function formatValue(v: unknown, path?: string): string {
   if (v === undefined || v === null || v === "") return t("editor.no_value");
   if (typeof v === "boolean") return t(v ? "logic.yes" : "logic.no");
+  const last = path?.split(".").pop() ?? "";
+  if (typeof v === "number" && path && isMoment(v)) return ago(v);
+  if (typeof v === "number" && DURATION.test(last) && v >= 0) return duration(v);
   if (typeof v === "number") return v.toLocaleString(locale(), { maximumFractionDigits: 2 });
   if (Array.isArray(v)) return t("logic.n_items", { n: v.length });
   const text = typeof v === "object" ? JSON.stringify(v) : String(v);
@@ -57,12 +103,18 @@ export function variableOptions(): Option[] {
     if (!keys.includes(key)) keys.push(key);
   }
   return keys.map((path) => {
-    const top = path.split(".")[0];
-    const ext = plugins.value.find((p) => p.id === top);
-    const group = ext?.name ?? (top === "vars" ? t("logic.your_variables") : humanize(top));
+    const group = groupOf(path.split(".")[0]);
     const label = varLabel(path);
-    return { value: path, label, sub: path, group, icon: ext?.icon, hint: formatValue(resolve(state.value, path)), full: `${label} · ${group}` };
+    return { value: path, label, sub: path, group: group.name, icon: group.icon, hint: formatValue(resolve(state.value, path), path), full: `${label} · ${group.name}` };
   });
+}
+
+// The list searched by what it shows and by its key, word by word: "ci main valeur" or "push ci_main" both find {push.ci_main.value}.
+function useVarSearch(options: Option[]) {
+  const [query, setQuery] = useState("");
+  const q = query.trim();
+  const shown = q ? options.filter((o) => fuzzy(q, `${o.label} ${o.group ?? ""} ${o.value}`)) : options;
+  return { options: shown, onQuery: setQuery };
 }
 
 /** Picks a variable: its name, its live value and its key, and also takes a typed key. */
@@ -72,14 +124,14 @@ export function VariableSelect({ id, value, onChange, placeholder, extra = [] }:
   const vars = variableOptions();
   const options = value && !vars.some((v) => v.value === value) && !extra.some((v) => v.value === value)
     ? [...extra, { value, label: varLabel(value), sub: value, group: t("logic.typed_variable") }, ...vars] : [...extra, ...vars];
-  return <Select id={id} value={value} custom search options={options} placeholder={placeholder ?? t("editor.choose_a_variable")} onChange={onChange} />;
+  return <Select id={id} value={value} custom search {...useVarSearch(options)} selected={options.find((o) => o.value === value)} placeholder={placeholder ?? t("editor.choose_a_variable")} onChange={onChange} />;
 }
 
 /** The { } button beside a text field: puts a variable where the cursor was, written the way the text fields read it. */
 export function VarButton({ target, value, set }: { target: { current: HTMLInputElement | HTMLTextAreaElement | null }; value: string; set: (v: string) => void }) {
   return (
     <span class="var-insert">
-      <Select value="" adder search custom options={variableOptions()} placeholder="{ }" label={t("logic.insert_a_variable")}
+      <Select value="" adder search custom {...useVarSearch(variableOptions())} placeholder="{ }" label={t("logic.insert_a_variable")}
         onChange={(path) => {
           if (!path) return;
           const at = target.current?.selectionStart ?? value.length;
@@ -90,6 +142,43 @@ export function VarButton({ target, value, set }: { target: { current: HTMLInput
   );
 }
 
+
+// "7", "7h30", "730" or "07:30" read as 07:30, in 24 h. Undefined when it is not a time.
+export function readTime(text: string): string | undefined {
+  const m = /^(\d{1,2})(?:\s*[:hH.]\s*|(?=\d{2}$))?(\d{2})?\s*$/.exec(text.trim());
+  if (!m || Number(m[1]) > 23 || Number(m[2] ?? 0) > 59) return undefined;
+  return `${m[1].padStart(2, "0")}:${m[2] ?? "00"}`;
+}
+
+const QUARTERS = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4)).padStart(2, "0")}:${String((i % 4) * 15).padStart(2, "0")}`);
+
+/** A time of day: every quarter hour in the list, and any typed time. */
+export function TimeSelect({ id, value, label, onChange }: { id?: string; value: string; label?: string; onChange: (time: string) => void }) {
+  const options = (QUARTERS.includes(value) || !value ? QUARTERS : [...QUARTERS, value].sort()).map((x) => ({ value: x, label: x }));
+  return <Select id={id} value={value} label={label} custom options={options} onChange={(v) => { const time = readTime(v); if (time) onChange(time); else say(t("logic.not_a_time")); }} />;
+}
+
+const dayName = (d: number, style: "long" | "narrow") => new Date(2026, 0, 4 + d).toLocaleDateString(locale(), { weekday: style });
+
+/** Days of the week, 1 Monday to 7 Sunday, none stored as every day. The last day on stays on. */
+export function DayChips({ days, onChange }: { days?: number[]; onChange: (days: number[]) => void }) {
+  return (
+    <span class="chips">
+      {[1, 2, 3, 4, 5, 6, 7].map((d) => {
+        const on = !days?.length || days.includes(d);
+        return (
+          <button type="button" key={d} class={`chip day${on ? " on" : ""}`} aria-pressed={on} aria-label={dayName(d, "long")} title={dayName(d, "long")}
+            onClick={() => {
+              const all = days?.length ? days : [1, 2, 3, 4, 5, 6, 7];
+              const next = on ? all.filter((x) => x !== d) : [...all, d].sort();
+              if (!next.length) return say(t("logic.keep_one_day"));
+              onChange(next.length === 7 ? [] : next);
+            }}>{dayName(d, "narrow")}</button>
+        );
+      })}
+    </span>
+  );
+}
 
 type Values = Record<string, any>;
 type Change = (patch: Values) => void;
@@ -244,7 +333,7 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
       control = (
         <>
           <VariableSelect id={id} value={value ?? ""} onChange={set} />
-          {value && <span class="hint">{t("editor.current_value_value", { value: formatValue(resolve(state.value, value)) })}</span>}
+          {value && <span class="hint">{t("editor.current_value_value", { value: formatValue(resolve(state.value, value), value) })}</span>}
         </>
       );
       break;
@@ -551,7 +640,7 @@ function ConditionField({ value, set }: { value?: { path?: string; op?: string; 
           )}
         </span>
       )}
-      {rule.path && <span class="hint">{t("editor.right_now_value_the_item_fades", { value: formatValue(resolve(state.value, rule.path)) })}</span>}
+      {rule.path && <span class="hint">{t("editor.right_now_value_the_item_fades", { value: formatValue(resolve(state.value, rule.path), rule.path) })}</span>}
     </>
   );
 }

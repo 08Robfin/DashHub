@@ -1,8 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
-import { t } from "../core/i18n";
+import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { resolve } from "../core/logic";
-import { actionMeta, api, deck, ink, plugins, say, state, type Action, type Field, type Widget } from "../core/store";
+import { actionMeta, api, deck, hosting, ink, plugins, say, state, type Action, type Field, type Widget } from "../core/store";
 import { MAX_LABELS } from "../widgets/labels";
 import { saveAsSequence } from "./Sequences";
 import { Fields, formatValue, VariableSelect, varLabel } from "./Fields";
@@ -54,6 +54,9 @@ export function condsText(conds: Cond[], join?: string): string {
     .map((x, i) => (i ? ` ${t((x.c.link ?? join) === "or" ? "logic.or" : "logic.and")} ${x.text}` : x.text)).join("");
 }
 
+// The wait action keeps milliseconds, people read and type seconds.
+const seconds = (ms: unknown) => (Number(ms) / 1000).toLocaleString(locale(), { maximumFractionDigits: 2 });
+
 export function summarize(a: Action): string {
   if (a.do === "flow.if") {
     const first = branchesOf(a).branches[0];
@@ -64,6 +67,7 @@ export function summarize(a: Action): string {
     const k = (a.actions ?? []).length;
     return t(k === 1 ? "logic.n_times_1_action" : "logic.n_times_k_actions", { n: a.times ?? 2, k });
   }
+  if (a.do === "flow.delay") return `${seconds(a.ms ?? 500)} s`;
   const meta = metaOf(a.do);
   if (!meta) return "";
   return meta.fields
@@ -123,7 +127,7 @@ export function ActionList({ actions, onChange, nested, inSequence }: { actions:
         {!nested && actions.length > 0 && (
           <button type="button" class="btn" onClick={async () => {
             const out = await api("POST", "/api/admin/run", { actions }).catch((e) => ({ errors: [e.message] }));
-            say(out.errors?.length ? out.errors[0] : t("editor.actions_ran_on_the_pc"));
+            say(out.errors?.length ? out.errors[0] : t(hosting.value === "server" ? "automate.ran_on_server" : "editor.actions_ran_on_the_pc"));
           }}><Icon name="play" size={14} />{t("editor.try_it")}</button>
         )}
         {!nested && !inSequence && actions.length > 0 && !(actions.length === 1 && actions[0].do === "flow.call") && naming === null && (
@@ -169,6 +173,14 @@ function ActionCard({ a, startOpen, onChange, onRemove }: CardProps) {
         <ActionList nested actions={a.actions ?? []} onChange={(actions) => onChange({ ...a, actions })} />
       </>
     );
+  } else if (a.do === "flow.delay") {
+    body = (
+      <label class="act-inline">
+        <input type="number" min={0} max={10} step={0.1} value={Number(a.ms ?? 500) / 1000} aria-label={t("automate.seconds")}
+          onInput={(e) => onChange({ ...a, ms: Math.round(Math.min(10, Math.max(0, Number(e.currentTarget.value) || 0)) * 1000) })} />
+        <span>{t("automate.seconds")}</span>
+      </label>
+    );
   } else if (meta?.fields.length) {
     body = <Fields fields={meta.fields} values={a} onChange={(p: Values) => onChange({ ...a, ...p })} />;
   }
@@ -185,8 +197,8 @@ function ActionCard({ a, startOpen, onChange, onRemove }: CardProps) {
         <button type="button" class="act-main" aria-expanded={open} disabled={!body} onClick={() => setOpen(!open)}>
           <Icon name={meta?.icon ?? "alert"} size={16} />
           <span class="act-name" title={label}>{label ?? t("editor.action_unavailable_id", { id: a.do })}</span>
-          {a.review ? <span class="act-review" title={t("sequences.imported_review_hint")}>{t("sequences.imported_check_it")}</span>
-            : <span class="act-sum" title={sum}>{sum}</span>}
+          {a.review && <span class="act-review" role="img" aria-label={t("sequences.imported_check_it")} title={t("sequences.imported_review_hint")}><Icon name="shield" size={14} /></span>}
+          <span class="act-sum" title={sum}>{sum}</span>
           {body && <span class={`act-chev${open ? " open" : ""}`}><Icon name="chevron-right" size={14} /></span>}
         </button>
         <button type="button" class={`mini act-notebtn${noting ? " on" : ""}`} aria-label={t("logic.note")} title={t("logic.note")} aria-pressed={noting}
@@ -269,7 +281,7 @@ export function CondList({ conds, join, onChange, onVision, onEditVision, flat, 
               <Select value={c.op ?? "true"} options={ops().map(([value, label]) => ({ value, label }))} onChange={(op) => set(i, { op })} />
               {needsValue(c.op ?? "true") && <input value={c.value ?? ""} placeholder={t("editor.value_2")} aria-label={t("editor.value_2")} onInput={(e) => set(i, { value: e.currentTarget.value })} />}
             </div>
-            {c.path && <span class="cond-now">{t("logic.now_value", { value: formatValue(now) })}</span>}
+            {c.path && <span class="cond-now">{t("logic.now_value", { value: formatValue(now, c.path) })}</span>}
           </div>
         )];
       })}
@@ -363,6 +375,16 @@ const TURNS: typeof GESTURES = [
   ["rightActions", "streamdeck.turn_right", "streamdeck.turn_hint"],
 ];
 
+// A new button still called "Button" with the star takes the name and icon of its first action.
+function namedAfter(w: Widget, key: string, next: Action[]): Values {
+  const meta = key === "actions" && w.type === "button" && !w.actions?.length && next[0] ? metaOf(next[0].do) : undefined;
+  if (!meta) return {};
+  return {
+    ...(w.label === t("editor.button") && !w.labels?.length ? { label: meta.short || meta.label } : {}),
+    ...(w.icon === "star" && meta.icon ? { icon: meta.icon } : {}),
+  };
+}
+
 export function Gestures({ w, onChange, hold }: { w: Widget; onChange: (patch: Values) => void; hold?: ComponentChildren }) {
   const [tab, setTab] = useState(0);
   const gestures = w.y >= dialTop(currentPage()) ? [...GESTURES, ...TURNS] : GESTURES;
@@ -377,7 +399,7 @@ export function Gestures({ w, onChange, hold }: { w: Widget; onChange: (patch: V
         ))}
       </div>
       {hint && <span class="hint">{t(hint)}</span>}
-      <ActionList key={key} actions={w[key] ?? []} onChange={(v) => onChange({ [key]: v })} />
+      <ActionList key={key} actions={w[key] ?? []} onChange={(v) => onChange({ [key]: v, ...namedAfter(w, key, v) })} />
       {key === "holdActions" && hold}
     </div>
   );
