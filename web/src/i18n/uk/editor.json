@@ -434,5 +434,6 @@
   "editor.code_css_extra": "Ця } нічого не закриває",
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "Рядок {line}: {message}",
-  "editor.code_more": "ще {n}"
+  "editor.code_more": "ще {n}",
+  "editor.recommended": "Рекомендовано"
 }

@@ -434,5 +434,6 @@
   "editor.code_css_extra": "이 }에 맞는 {가 없습니다",
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "{line}번째 줄: {message}",
-  "editor.code_more": "외 {n}개"
+  "editor.code_more": "외 {n}개",
+  "editor.recommended": "추천"
 }

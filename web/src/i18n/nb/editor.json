@@ -434,5 +434,6 @@
   "editor.code_css_extra": "Denne } lukker ingenting",
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "Linje {line}: {message}",
-  "editor.code_more": "+{n} til"
+  "editor.code_more": "+{n} til",
+  "editor.recommended": "Anbefalt"
 }

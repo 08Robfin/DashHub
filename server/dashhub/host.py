@@ -89,7 +89,7 @@ class Host:
     def _add(self, cls, folder):
         plugin = cls(self, folder)
         plugin.builtin = folder is None
-        plugin.config = {f["key"]: f.get("default") for f in cls.settings}
+        plugin.config = {f["key"]: f.get("default") for f in plugin.settings}
         stored = read_json(DATA / "plugins" / f"{cls.id}.json", {})
         if [k for k in cls.retired if stored.pop(k, None) is not None]:
             write_json(DATA / "plugins" / f"{cls.id}.json", stored)
