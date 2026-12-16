@@ -494,5 +494,8 @@
   "automate.source_server": "서버가 실행",
   "automate.target_server": "서버에서 실행",
   "automate.target_online": "온라인",
-  "automate.target_offline": "오프라인이라 실행되지 않아요"
+  "automate.target_offline": "오프라인이라 실행되지 않아요",
+  "automate.runs_on_server": "이 자동화는 PC가 꺼져 있어도 서버에서 밤낮으로 실행돼요.",
+  "automate.automations_intro_server": "자동화는 정해진 시간, 타이머, 또는 서버나 연결된 PC에서 무언가 바뀔 때 스스로 작업을 실행해요.",
+  "automate.source_pc": "이 PC에서 실행됨"
 }

@@ -560,5 +560,6 @@
   "core.device_may_not_control": "{device} 不能控制 {name}。",
   "core.manage_not_allowed": "DashHub 服务器不允许这台电脑进行此更改。",
   "core.edit_not_allowed": "DashHub 服务器不允许此电脑编辑其页面。",
+  "core.this_pc_only": "这只在这台电脑自己的页面上有效。请在“此电脑”上打开编辑器。",
   "core.device_setting_belongs_to_pc": "此设备属于一台已关联的电脑，由该电脑决定它能做什么。"
 }

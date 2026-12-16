@@ -34,6 +34,7 @@
   "android.error_open": "DashHub를 열지 못했어요. Companion이 설치되어 있고 기기가 계속 연결되어 있는지 확인하세요.",
   "android.apps_title": "컴패니언 앱",
   "android.about": "Android 화면을 이 PC와 페어링하고 디스플레이와 사운드 설정을 관리하세요.",
+  "android.about_server": "Android 화면을 이 서버와 페어링하고 화면 및 소리 설정을 관리하세요.",
   "android.android": "Android",
   "android.screen_settings": "Companion 설정",
   "android.pair_device": "Android 기기 페어링",

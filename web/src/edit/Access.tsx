@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { api, say } from "../core/store";
+import { api, hosting, say } from "../core/store";
 import { ScreenDialog, screenSummary } from "./ScreenDialog";
 import { deviceAddress, deviceLabel, getAccess, getSettings, saveSettings, type AccessState, type Can, type Client, type Network, type Others, type Settings, type SettingsView } from "../core/server";
+
+const sv = () => (hosting.value === "server" ? "_server" : "");
 
 const OTHERS: { value: Others; label: string; hint: string }[] = [
   { value: "none", label: "access.no_one", hint: "access.other_devices_get_an_error_page" },
@@ -38,7 +40,7 @@ export function AccessAsks() {
     const poll = () => {
       if (document.visibilityState !== "visible") return;
       getAccess().then((s) => {
-        const ip = s.refused.find((x) => !ignored.has(x));
+        const ip = s.refused.find((x) => !ignored.has(x) && x !== s.shared);
         if (alive) setRequest(ip ? { ip, label: deviceLabel(ip, s.names?.[ip]) } : null);
       }).catch(() => {});
     };
@@ -125,7 +127,7 @@ export function WebAddress({ view, detected, bare }: { view: SettingsView; detec
           <Icon name={copied ? "check" : "copy"} size={16} />{copied ? t("access.copied") : t("access.copy")}
         </button>
       </div>
-      <span class="hint">{later ? t("access.it_will_work_after_dashhub_restarts") : t("access.open_it_in_the_browser_of")}</span>
+      <span class="hint">{later ? t("access.it_will_work_after_dashhub_restarts") : t(`access.open_it_in_the_browser_of${sv()}`)}</span>
     </div>
   );
 }
@@ -185,7 +187,8 @@ export function AccessList({ settings, live, onSave, refresh, bare }: {
                 <span class={`access-dot${on ? " ok" : ""}`} />
                 <span class="cast-name">
                   <strong>{name}</strong>
-                  <span>{screenSummary(c, c.companionId ? "companion" : "browser")}</span>
+                  <span>{screenSummary(c, c.companionId ? "companion" : "browser", c.companionId ? `a:${c.companionId}` : `b:${c.ip}`)}</span>
+                  {c.ip === live.shared && <span class="hint warn">{t("access.shared_address", { ip: c.ip })}</span>}
                 </span>
               </button>
               <span class={`cast-link${on ? " ok" : ""}`} role="status">{t(on ? "access.connected" : "access.not_connected")}</span>
@@ -208,6 +211,7 @@ export function AccessList({ settings, live, onSave, refresh, bare }: {
               </button>
             ))}
           </span>
+          {asking.includes(live.shared ?? "") && <p class="hint warn" role="note">{t("access.shared_address", { ip: live.shared! })}</p>}
         </div>
       )}
 
@@ -221,6 +225,7 @@ export function AccessList({ settings, live, onSave, refresh, bare }: {
       </div>
       {editing && (
         <ScreenDialog key={`${editing.ip}:${editing.companionId ?? ""}`} kind={editing.companionId ? "companion" : "browser"}
+          device={editing.companionId ? `a:${editing.companionId}` : `b:${editing.ip}`}
           title={label(editing.ip, editing.name)} value={editing} busy={busy} onClose={() => setOpen(null)}
           removeLabel={t("access.remove_ip", { ip: editing.ip })}
           onRemove={editing.companionId ? undefined : () => {
@@ -245,7 +250,7 @@ export function AccessList({ settings, live, onSave, refresh, bare }: {
       )}
       <ul class="hint access-cans">
         <li><b>{t("access.view")}:</b> {t("access.view_means")}</li>
-        <li><b>{t("access.control")}:</b> {t("access.control_means")}</li>
+        <li><b>{t("access.control")}:</b> {t(`access.control_means${sv()}`)}</li>
       </ul>
 
       <div class="field" id="set-others">
@@ -260,16 +265,16 @@ export function AccessList({ settings, live, onSave, refresh, bare }: {
         </div>
         {risky ? (
           <div class="access-risk" role="alert">
-            <span class="hint warn">{t("access.any_device_on_your_network_can_press")}</span>
+            <span class="hint warn">{t(`access.any_device_on_your_network_can_press${sv()}`)}</span>
             <div class="row">
               <button type="button" class="btn danger" disabled={busy} onClick={() => void onSave({ others: "control" }).then(() => setRisky(false))}>
-                {t("access.let_every_device_control_this_pc")}
+                {t(`access.let_every_device_control_this_pc${sv()}`)}
               </button>
               <button type="button" class="btn ghost" onClick={() => setRisky(false)}>{t("access.cancel")}</button>
             </div>
           </div>
         ) : (
-          <span class={`hint${settings.others === "control" ? " warn" : ""}`}>{t(others.hint)}</span>
+          <span class={`hint${settings.others === "control" ? " warn" : ""}`}>{t(others.value === "control" ? `${others.hint}${sv()}` : others.hint)}</span>
         )}
       </div>
     </div>

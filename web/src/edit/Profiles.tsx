@@ -3,7 +3,7 @@ import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { appName, type Profile, type Trigger } from "../core/profiles";
 import { allWidgets } from "../core/registry";
-import { actionMeta, api, deck, plugins, say, type Action, type Deck, type Widget } from "../core/store";
+import { actionMeta, api, deck, editingServer, plugins, say, type Action, type Deck, type Widget } from "../core/store";
 import { Fields } from "./Fields";
 import { CondList } from "./Logic";
 import { addFromCatalogue, Catalogue, CatalogueState, pickedLine, useCatalogue, type Pick } from "./Catalogue";
@@ -19,7 +19,8 @@ const list = (): Profile[] => deck.value?.profiles ?? [];
 const save = (next: Profile[]) => mutate((d) => (d.profiles = next));
 
 async function download(profile?: string) {
-  const data = await api("GET", `/api/admin/export${profile ? `?profile=${profile}` : ""}`);
+  const query = [profile && `profile=${profile}`, editingServer && "deck=server"].filter(Boolean).join("&");
+  const data = await api("GET", `/api/admin/export${query && `?${query}`}`);
   const text = JSON.stringify(data, null, 1);
   const name = `dashhub-${String(data.profile.name).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "profile"}.json`;
   const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([text], { type: "application/json" })), download: name });
@@ -227,7 +228,7 @@ function ImportPreview({ file, preview, onDone, onCancel }: { file: unknown; pre
   const run = async () => {
     setBusy(true);
     try {
-      const out = await api<{ profile: string; deck: Deck }>("POST", "/api/admin/import", file);
+      const out = await api<{ profile: string; deck: Deck }>("POST", editingServer ? "/api/admin/import?deck=server" : "/api/admin/import", file);
       deck.value = out.deck;
       onDone(out.profile);
     } catch (e) {

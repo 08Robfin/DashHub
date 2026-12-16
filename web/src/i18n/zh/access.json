@@ -4,6 +4,7 @@
   "access.copy": "复制",
   "access.copied": "已复制",
   "access.open_it_in_the_browser_of": "在平板、手机或其他电脑的浏览器中打开。仅在本地网络中有效。",
+  "access.open_it_in_the_browser_of_server": "在平板、手机或电脑的浏览器中打开它。它可在你的本地网络或 VPN（Tailscale）中使用。",
   "access.it_will_work_after_dashhub_restarts": "DashHub 重启后生效。",
   "access.view": "查看",
   "access.control": "控制",
@@ -22,7 +23,9 @@
   "access.other_devices_get_an_error_page": "其他设备会看到错误页面。这是最安全的设置。",
   "access.any_device_on_your_network_can_see": "本地网络中的任何设备都能看到你的页面（包括通知和消息），但无法进行任何操作。",
   "access.any_device_on_your_network_can_press": "本地网络中的任何设备都能按下你的按键，从而在这台电脑上启动应用和命令。请仅在你认识所有人的网络中使用。",
+  "access.any_device_on_your_network_can_press_server": "你本地网络中的任何设备都能按下你的按钮，从而运行已关联电脑的操作。只在你认识所有人的网络中开启。",
   "access.let_every_device_control_this_pc": "允许整个网络控制这台电脑",
+  "access.let_every_device_control_this_pc_server": "允许整个网络控制此服务器",
   "access.cancel": "取消",
   "access.who_can_use_it": "谁可以使用",
   "access.only_devices_you_allow": "只有这台电脑和列表中的设备可以访问页面。设置只能在这台电脑上打开。",
@@ -38,6 +41,7 @@
   "access.ip_can_now_control": "{ip} 现在可以控制这台电脑。",
   "access.view_means": "设备能看到页面，但点按不起作用。",
   "access.control_means": "它可以执行所有操作，包括在这台电脑上启动应用和命令。",
+  "access.control_means_server": "它可以做任何事，包括已关联电脑的操作。",
   "access.rail": "导航栏",
   "access.rail_hint": "此屏幕显示页面按钮的位置以及导航栏的粗细。竖握手机时，在你选择位置之前它会显示在底部。",
   "access.rail_side": "导航栏位置",
@@ -50,5 +54,6 @@
   "access.size_1": "标准",
   "access.size_2": "宽",
   "access.size_3": "很宽",
-  "access.network_to_show": "要显示的网络"
+  "access.network_to_show": "要显示的网络",
+  "access.shared_address": "{ip} 是 Docker 网络的地址：经由它的所有设备都以这个地址到达。允许它就等于允许它们全部。"
 }

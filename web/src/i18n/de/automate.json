@@ -494,5 +494,8 @@
   "automate.source_server": "Vom Server ausgelöst",
   "automate.target_server": "Läuft auf dem Server",
   "automate.target_online": "online",
-  "automate.target_offline": "offline, läuft nicht"
+  "automate.target_offline": "offline, läuft nicht",
+  "automate.runs_on_server": "Diese Automatisierungen laufen auf dem Server, Tag und Nacht, auch wenn deine PCs aus sind.",
+  "automate.automations_intro_server": "Eine Automatisierung führt Aktionen von selbst aus: zu einer festen Uhrzeit, nach einem Timer oder wenn sich etwas auf dem Server oder einem verknüpften PC ändert.",
+  "automate.source_pc": "Ausgelöst von diesem PC"
 }

@@ -4,6 +4,7 @@
   "access.copy": "Copiar",
   "access.copied": "Copiado",
   "access.open_it_in_the_browser_of": "Abra no navegador do tablet, celular ou outro computador. Só funciona na sua rede local.",
+  "access.open_it_in_the_browser_of_server": "Abra no navegador do tablet, do celular ou do computador. Funciona na sua rede local ou na sua VPN (Tailscale).",
   "access.it_will_work_after_dashhub_restarts": "Vai funcionar quando o DashHub reiniciar.",
   "access.view": "Ver",
   "access.control": "Controlar",
@@ -22,7 +23,9 @@
   "access.other_devices_get_an_error_page": "Os outros dispositivos recebem uma página de erro. Esta é a opção mais segura.",
   "access.any_device_on_your_network_can_see": "Qualquer dispositivo da sua rede local pode ver suas páginas, incluindo notificações e mensagens, sem poder tocar em nada.",
   "access.any_device_on_your_network_can_press": "Qualquer dispositivo da sua rede local poderá tocar nos seus botões e, assim, abrir apps e comandos neste PC. Use só em uma rede onde você conhece todo mundo.",
+  "access.any_device_on_your_network_can_press_server": "Qualquer dispositivo da sua rede local poderá apertar seus botões e, assim, executar as ações dos seus PCs vinculados. Reserve isso para uma rede em que você conhece todo mundo.",
   "access.let_every_device_control_this_pc": "Deixar a rede toda controlar este PC",
+  "access.let_every_device_control_this_pc_server": "Permitir que a rede inteira controle este servidor",
   "access.cancel": "Cancelar",
   "access.who_can_use_it": "Quem pode usar",
   "access.only_devices_you_allow": "Só este PC e os dispositivos desta lista acessam as páginas. As configurações só abrem neste PC.",
@@ -38,6 +41,7 @@
   "access.ip_can_now_control": "{ip} agora pode controlar este PC.",
   "access.view_means": "o dispositivo vê as páginas, mas os toques não fazem nada.",
   "access.control_means": "ele pode fazer tudo, inclusive abrir apps e comandos neste PC.",
+  "access.control_means_server": "ele pode fazer tudo, inclusive as ações dos PCs vinculados.",
   "access.rail": "Barra de navegação",
   "access.rail_hint": "O lado em que esta tela mostra os botões das páginas e a espessura da barra. Num celular na vertical ela fica embaixo até você escolher um lado.",
   "access.rail_side": "Posição da barra",
@@ -50,5 +54,6 @@
   "access.size_1": "Normal",
   "access.size_2": "Larga",
   "access.size_3": "Muito larga",
-  "access.network_to_show": "Rede a mostrar"
+  "access.network_to_show": "Rede a mostrar",
+  "access.shared_address": "{ip} é o endereço da rede do Docker: todo dispositivo que passa por ela chega com esse endereço. Permiti-lo permite todos."
 }

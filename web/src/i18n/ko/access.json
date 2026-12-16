@@ -4,6 +4,7 @@
   "access.copy": "복사",
   "access.copied": "복사됨",
   "access.open_it_in_the_browser_of": "태블릿, 휴대폰 또는 다른 컴퓨터의 브라우저에서 여세요. 로컬 네트워크에서만 작동해요.",
+  "access.open_it_in_the_browser_of_server": "태블릿, 휴대폰 또는 컴퓨터의 브라우저에서 여세요. 로컬 네트워크나 VPN(Tailscale)에서 작동해요.",
   "access.it_will_work_after_dashhub_restarts": "DashHub를 다시 시작하면 적용돼요.",
   "access.view": "보기",
   "access.control": "제어",
@@ -22,7 +23,9 @@
   "access.other_devices_get_an_error_page": "다른 기기에는 오류 페이지가 표시돼요. 가장 안전한 설정이에요.",
   "access.any_device_on_your_network_can_see": "로컬 네트워크의 모든 기기가 알림과 메시지를 포함한 페이지를 볼 수 있지만 아무것도 누를 수는 없어요.",
   "access.any_device_on_your_network_can_press": "로컬 네트워크의 모든 기기가 버튼을 눌러 이 PC에서 앱과 명령을 실행할 수 있어요. 모든 사용자를 아는 네트워크에서만 사용하세요.",
+  "access.any_device_on_your_network_can_press_server": "로컬 네트워크의 모든 기기가 버튼을 누를 수 있고, 연결된 PC의 작업도 실행할 수 있어요. 모두가 아는 사람인 네트워크에서만 사용하세요.",
   "access.let_every_device_control_this_pc": "네트워크 전체에 이 PC 제어 허용",
+  "access.let_every_device_control_this_pc_server": "네트워크 전체가 이 서버를 제어하도록 허용",
   "access.cancel": "취소",
   "access.who_can_use_it": "사용할 수 있는 기기",
   "access.only_devices_you_allow": "이 PC와 목록에 있는 기기만 페이지에 접근할 수 있어요. 설정은 이 PC에서만 열려요.",
@@ -38,6 +41,7 @@
   "access.ip_can_now_control": "이제 {ip}에서 이 PC를 제어할 수 있어요.",
   "access.view_means": "기기에서 페이지를 볼 수 있지만 탭해도 아무 일도 일어나지 않아요.",
   "access.control_means": "이 PC에서 앱과 명령 실행을 포함해 모든 작업을 할 수 있어요.",
+  "access.control_means_server": "연결된 PC의 작업을 포함해 모든 걸 할 수 있어요.",
   "access.rail": "탐색 바",
   "access.rail_hint": "이 화면이 페이지 버튼을 표시하는 위치와 바의 두께입니다. 세로로 든 휴대폰에서는 위치를 고르기 전까지 아래에 표시됩니다.",
   "access.rail_side": "바 위치",
@@ -50,5 +54,6 @@
   "access.size_1": "보통",
   "access.size_2": "넓게",
   "access.size_3": "아주 넓게",
-  "access.network_to_show": "표시할 네트워크"
+  "access.network_to_show": "표시할 네트워크",
+  "access.shared_address": "{ip}는 Docker 네트워크의 주소예요. 그곳을 거치는 모든 기기가 이 주소로 도착해요. 허용하면 모두 허용하는 셈이에요."
 }

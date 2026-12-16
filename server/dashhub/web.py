@@ -85,10 +85,12 @@ async def events(req):
 
     def deck_now():
         # The editor of a linked PC edits this PC's pages, or the server's with ?deck=server. A screen gets the pages chosen for it.
-        if queue.editing and wants_server:
+        # An explicit ?deck decides, whatever the Referer says: a stream on the wrong deck would save over the other one.
+        if wants_server:
             # Never this PC's deck in their place: saved, it would replace the server's. The editor waits for them.
             return mirror.editor_deck() if mirror and mirror.on else None
-        return host.deck if queue.editing and req["role"] == "admin" else host.deck_for(device)
+        mine = req["role"] == "admin" and (queue.editing or req.query.get("deck") == "pc")
+        return host.deck if mine else host.deck_for(device)
     host.clients.add(queue)
     _viewers_changed(req.app)
     viewers[req.remote] = viewers.get(req.remote, 0) + 1
@@ -260,6 +262,18 @@ async def ping(_):
     return web.Response(text="ok", headers=NO_CACHE)
 
 
+def _deck_summary(cfg):
+    """The profiles and screen pages of a deck, by name, for the settings of a screen that shows it."""
+    if not isinstance(cfg, dict):
+        return None
+    pages = [{"id": p["id"], "name": p.get("name") or ""} for p in cfg.get("pages") or []
+             if isinstance(p, dict) and isinstance(p.get("id"), str) and p.get("target") != "streamdeck"]
+    profiles = [{"id": p["id"], "name": p.get("name") or "", "icon": p.get("icon") or "layers",
+                 "pages": [x for x in p.get("pages") or [] if isinstance(x, str)]}
+                for p in cfg.get("profiles") or [] if isinstance(p, dict) and isinstance(p.get("id"), str)]
+    return {"pages": pages, "profiles": profiles}
+
+
 @routes.get("/api/manifest")
 async def manifest(req):
     role = access(req.app["settings"], req.remote)
@@ -270,7 +284,8 @@ async def manifest(req):
     if role == "admin" and client is not None and client.linked:
         mirror = host.mirror
         link = {"server": client.server_name(), "status": client.status, "shown": bool(mirror and mirror.on),
-                "edit": bool(mirror and mirror.editable), "pages": client.config["pages"]}
+                "edit": bool(mirror and mirror.editable), "pages": client.config["pages"], "screens": dict(client.config["screens"]),
+                "decks": {"pc": _deck_summary(host.deck), "server": _deck_summary(mirror.server_deck if mirror and mirror.on else None)}}
     return web.json_response({**host.manifest(admin=role == "admin"), "access": role, "hosting": hosting, "link": link})
 
 
@@ -397,7 +412,12 @@ async def app_entry(_):
 
 
 @routes.get("/edit")
-async def edit_page(_):
+async def edit_page(req):
+    # A linked PC whose screens show the server's pages by default opens on them while the server answers. ?deck=pc keeps this PC's.
+    mirror, client = _host(req).mirror, req.app.get("link_client")
+    if ("deck" not in req.query and mirror and mirror.editable and client is not None and client.config["pages"] == "server"
+            and client.status == "online"):
+        raise web.HTTPFound(req.rel_url.update_query(deck="server"), headers=NO_CACHE)
     return web.FileResponse(WEB / "edit.html", headers=NO_CACHE)
 
 

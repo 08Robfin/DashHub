@@ -494,5 +494,8 @@
   "automate.source_server": "Acionada pelo servidor",
   "automate.target_server": "Executada no servidor",
   "automate.target_online": "online",
-  "automate.target_offline": "offline, não será executada"
+  "automate.target_offline": "offline, não será executada",
+  "automate.runs_on_server": "Estas automações rodam no servidor, dia e noite, mesmo com seus PCs desligados.",
+  "automate.automations_intro_server": "Uma automação executa ações sozinha: em um horário definido, com um temporizador ou quando algo muda no servidor ou em um PC vinculado.",
+  "automate.source_pc": "Acionado por este PC"
 }

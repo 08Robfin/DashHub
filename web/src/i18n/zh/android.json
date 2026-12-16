@@ -34,6 +34,7 @@
   "android.error_open": "无法打开 DashHub。请检查 Companion 是否已安装，以及设备是否仍处于连接状态。",
   "android.apps_title": "配套应用",
   "android.about": "将 Android 屏幕与这台电脑配对，并管理它的显示和声音设置。",
+  "android.about_server": "将 Android 屏幕与此服务器配对，并管理其显示和声音设置。",
   "android.android": "Android",
   "android.screen_settings": "Companion 设置",
   "android.pair_device": "配对 Android 设备",

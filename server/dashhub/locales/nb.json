@@ -560,5 +560,6 @@
   "core.device_may_not_control": "{device} kan ikke styre {name}.",
   "core.manage_not_allowed": "DashHub-serveren lar ikke denne PC-en gjøre denne endringen.",
   "core.edit_not_allowed": "DashHub-serveren lar ikke denne PC-en redigere sidene sine.",
+  "core.this_pc_only": "Dette fungerer bare på denne PC-ens egne sider. Åpne redigeringsprogrammet på Denne PC-en.",
   "core.device_setting_belongs_to_pc": "Denne enheten hører til en tilkoblet PC, som bestemmer hva den kan gjøre."
 }

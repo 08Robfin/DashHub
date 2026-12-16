@@ -182,9 +182,16 @@ async def get_catalogue(req):
     return web.json_response(catalogue.catalogue(ctx, detected), headers=NO_CACHE)
 
 
+def _this_pc_only(req):
+    if req.query.get("deck") == "server":
+        raise web.HTTPForbidden(text=i18n.t("core.this_pc_only"))
+
+
 async def _apply(req, ids, profile=None, mode="add"):
     """Turn on the extensions the templates use, build their pages, and add them to the deck or replace it.
     `build` only returns the pages and the profile, for the editor to add them itself."""
+    if mode != "build":
+        _this_pc_only(req)
     host = _host(req)
     installed = await _installed(req.app)
     ctx = catalogue.Context(host, installed)
@@ -238,6 +245,7 @@ async def apply_catalogue(req):
 
 @routes.post("/api/admin/starter")
 async def use_starter(req):
+    _this_pc_only(req)
     try:
         body = await req.json()
     except ValueError:
@@ -266,6 +274,7 @@ async def use_starter(req):
 
 @routes.post("/api/admin/deck/restore")
 async def restore_starter(req):
+    _this_pc_only(req)
     defaults = await _starter(req, save_icons=True)
     host = _host(req)
     deck.backup(host.deck)

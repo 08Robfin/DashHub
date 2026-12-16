@@ -83,5 +83,31 @@ async def live():
         await client.close()
 
 
+def gateway():
+    """In a container the default gateway stands for every device Docker's network rewrote: the editor warns about it."""
+    import os
+    import tempfile
+    from unittest import mock
+    from dashhub.routes.base import container_gateway
+    route = os.path.join(tempfile.mkdtemp(), "route")
+    with open(route, "w", encoding="ascii") as f:
+        f.write("Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\n"
+                "eth0\t000D000A\t00000000\t0001\t0\t0\t0\t00FFFFFF\neth0\t00000000\t010D000A\t0003\t0\t0\t0\t00000000\n")
+    assert container_gateway(route) is None, "outside a container no address stands for the others"
+    with mock.patch("os.path.exists", lambda path: path == "/.dockerenv"):
+        assert container_gateway(route) == "10.0.13.1"
+        assert container_gateway(route + ".missing") is None
+    # "Every other device" never covers that address. An explicit entry for it still works.
+    from dashhub.routes import base
+    base.shared_address.cache_clear()
+    with mock.patch.object(base, "container_gateway", lambda: "10.0.13.1"):
+        state = {"casts": [], "clients": [], "others": "control"}
+        assert base.access(state, "10.0.13.1") == "none" and base.access(state, "10.0.13.7") == "control"
+        state["clients"] = [{"ip": "10.0.13.1", "can": "view"}]
+        assert base.access(state, "10.0.13.1") == "view"
+    base.shared_address.cache_clear()
+
+
+gateway()
 asyncio.run(live())
 print("network: ok")

@@ -34,6 +34,7 @@
   "android.error_open": "Impossibile aprire DashHub. Controlla che l'app companion sia installata e che il dispositivo sia ancora collegato.",
   "android.apps_title": "App companion",
   "android.about": "Associa uno schermo Android a questo PC e gestisci le sue impostazioni di schermo e audio.",
+  "android.about_server": "Associa uno schermo Android a questo server e gestisci le sue impostazioni di schermo e audio.",
   "android.android": "Android",
   "android.screen_settings": "Impostazioni di Companion",
   "android.pair_device": "Associa un dispositivo Android",

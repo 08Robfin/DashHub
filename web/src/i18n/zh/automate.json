@@ -494,5 +494,8 @@
   "automate.source_server": "由服务器触发",
   "automate.target_server": "在服务器上运行",
   "automate.target_online": "在线",
-  "automate.target_offline": "离线，不会运行"
+  "automate.target_offline": "离线，不会运行",
+  "automate.runs_on_server": "这些自动化在服务器上全天运行，即使你的电脑已关机。",
+  "automate.automations_intro_server": "自动化会自行运行操作：在设定的时间、按计时器，或当服务器或已关联电脑上有变化时。",
+  "automate.source_pc": "由这台电脑触发"
 }

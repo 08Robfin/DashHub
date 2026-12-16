@@ -494,5 +494,8 @@
   "automate.source_server": "Startes av serveren",
   "automate.target_server": "Kjører på serveren",
   "automate.target_online": "tilkoblet",
-  "automate.target_offline": "frakoblet, kjøres ikke"
+  "automate.target_offline": "frakoblet, kjøres ikke",
+  "automate.runs_on_server": "Disse automatiseringene kjører på serveren, dag og natt, selv når PC-ene dine er av.",
+  "automate.automations_intro_server": "En automatisering kjører handlinger av seg selv: til et bestemt tidspunkt, med en tidtaker eller når noe endrer seg på serveren eller en tilkoblet PC.",
+  "automate.source_pc": "Utløst av denne PC-en"
 }

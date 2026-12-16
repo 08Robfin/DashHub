@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { OldEngine } from "../core/engine";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { accentOf, actionMeta, api, appearance, deck, hosting, plugins, say, state, systemAccent } from "../core/store";
+import { accentOf, actionMeta, api, appearance, deck, editingServer, hosting, linkInfo, plugins, say, state, systemAccent } from "../core/store";
 import { SLEEP_SHOWS, SleepFace, sleepShows } from "../deck/Link";
 import { useAccess } from "./Access";
 import { ApiLimits } from "./Apis";
@@ -33,6 +33,9 @@ const TABS = [
   { id: "help", icon: "help", label: "settings.help" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
+const DECK_TABS: Tab[] = ["appearance", "sounds", "performance"];
+const NO_SAVE_TABS: Tab[] = ["suggest", "help"];
+const onServer = () => hosting.value === "server";
 /** The Server tab is called Linked server on a PC. */
 const labelOf = (s: (typeof TABS)[number]) => t(s.id === "hosting" ? hostingTab() : s.label);
 
@@ -272,7 +275,7 @@ function SettingsBody() {
 
   const found = useMemo(() => {
     if (!searching) return [];
-    const settings = INDEX.filter(([, id]) => id !== "macos" || mac)
+    const settings = INDEX.filter(([at, id]) => (id !== "macos" || mac) && !(onServer() && (at === "vision" || id === "android-debug")))
       .map(([at, id, label]) => {
         const name = t(label), where = labelOf(TABS.find((x) => x.id === at)!);
         return { at, id, name, where, score: fuzzy(query, `${name} ${where} ${t(`settings.kw_${id.replace(/-/g, "_")}`)}`) + fuzzy(query, name) };
@@ -288,6 +291,8 @@ function SettingsBody() {
   }, [query, mac, live, searching]);
   const go = (r: (typeof found)[number]) => { setTab(r.at); setQuery(""); setTarget(r.id); };
   const current = TABS.find((x) => x.id === tab)!;
+  const tabs = onServer() ? TABS.filter((x) => x.id !== "vision") : TABS;
+  const sv = onServer() ? "_server" : "";
 
   return (
     <div class={`ext settings${tab === "vision" && !searching ? " vision-settings" : ""}`}>
@@ -304,8 +309,8 @@ function SettingsBody() {
             }} />
           {!query && <kbd>Ctrl K</kbd>}
         </label>
-        <ul class={`ext-list${searching ? " quiet" : ""}`} role="tablist" aria-label={t("editor.settings")} style={{ "--at": TABS.findIndex((x) => x.id === tab) }}>
-          {TABS.map((s) => (
+        <ul class={`ext-list${searching ? " quiet" : ""}`} role="tablist" aria-label={t("editor.settings")} style={{ "--at": tabs.findIndex((x) => x.id === tab) }}>
+          {tabs.map((s) => (
             <li key={s.id}>
               <button type="button" role="tab" aria-selected={tab === s.id} aria-controls="settings-panel" class={`ext-row${tab === s.id ? " on" : ""}`}
                 onClick={() => { setTab(s.id); setQuery(""); }}>
@@ -343,7 +348,10 @@ function SettingsBody() {
           <>
             <header class="settings-head">
               <h3>{labelOf(current)}</h3>
-              <p>{t(tab === "companions" ? "android.about" : tab === "hosting" ? (hosting.value === "server" ? "hosting.about_server" : "hosting.about_linked") : `settings.about_${tab}`)}</p>
+              <p>{t(tab === "companions" ? `android.about${sv}` : tab === "hosting" ? (sv ? "hosting.about_server" : "hosting.about_linked") : tab === "performance" ? `settings.about_performance${sv}` : `settings.about_${tab}`)}</p>
+              {editingServer && linkInfo.value && !NO_SAVE_TABS.includes(tab) && (
+                <p class="hint">{DECK_TABS.includes(tab) ? t("settings.saved_on_server", { server: linkInfo.value.server }) : t("settings.saved_on_this_pc")}</p>
+              )}
             </header>
             {tab === "general" ? <General /> : tab === "appearance" ? <Appearance /> : tab === "sounds" ? <><Sounds /><Soundboard /></> : tab === "devices" ? <Devices live={live} refresh={refreshAccess} /> : tab === "companions" ? <CompanionApps /> : tab === "hosting" ? <Hosting onScreens={() => setTab("devices")} />
               : tab === "performance" ? <Performance /> : tab === "vision" ? <Vision /> : tab === "updates" ? <><OldEngine /><Updates /></> : tab === "suggest" ? <div id="set-suggest"><Suggest plain /></div> : <Help mac={mac} />}

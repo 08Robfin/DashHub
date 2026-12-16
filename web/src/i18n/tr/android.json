@@ -34,6 +34,7 @@
   "android.error_open": "DashHub açılamadı. Yardımcı uygulamanın yüklü olduğunu ve cihazın hâlâ bağlı olduğunu kontrol et.",
   "android.apps_title": "Yardımcı uygulamalar",
   "android.about": "Bir Android ekranı bu PC ile eşle, görüntü ve ses ayarlarını buradan yönet.",
+  "android.about_server": "Bir Android ekranı bu sunucuyla eşleştir ve ekran ile ses ayarlarını yönet.",
   "android.android": "Android",
   "android.screen_settings": "Companion ayarları",
   "android.pair_device": "Android cihaz eşle",

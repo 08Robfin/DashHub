@@ -4,6 +4,7 @@
   "access.copy": "Kopyala",
   "access.copied": "Kopyalandı",
   "access.open_it_in_the_browser_of": "Tabletin, telefonun veya diğer bilgisayarın tarayıcısında aç. Yalnızca yerel ağında çalışır.",
+  "access.open_it_in_the_browser_of_server": "Tabletin, telefonun veya bilgisayarın tarayıcısında aç. Yerel ağında veya VPN'inde (Tailscale) çalışır.",
   "access.it_will_work_after_dashhub_restarts": "DashHub yeniden başladığında çalışacak.",
   "access.view": "Görüntüleme",
   "access.control": "Kontrol",
@@ -22,7 +23,9 @@
   "access.other_devices_get_an_error_page": "Diğer cihazlar bir hata sayfası görür. En güvenli ayar budur.",
   "access.any_device_on_your_network_can_see": "Yerel ağındaki her cihaz, bildirimlerin ve mesajların dahil sayfalarını görebilir ama hiçbir şeye basamaz.",
   "access.any_device_on_your_network_can_press": "Yerel ağındaki her cihaz tuşlarına basabilecek, yani bu PC'de uygulama ve komut başlatabilecek. Bunu yalnızca herkesi tanıdığın bir ağda kullan.",
+  "access.any_device_on_your_network_can_press_server": "Yerel ağındaki her cihaz düğmelerine basabilir ve böylece bağlı PC'lerinin eylemlerini çalıştırabilir. Bunu yalnızca herkesi tanıdığın bir ağda aç.",
   "access.let_every_device_control_this_pc": "Tüm ağın bu PC'yi kontrol etmesine izin ver",
+  "access.let_every_device_control_this_pc_server": "Tüm ağın bu sunucuyu kontrol etmesine izin ver",
   "access.cancel": "İptal",
   "access.who_can_use_it": "Kimler kullanabilir",
   "access.only_devices_you_allow": "Sayfalara yalnızca bu PC ve bu listedeki cihazlar erişebilir. Ayarlar hiçbir zaman bu PC dışında açılmaz.",
@@ -38,6 +41,7 @@
   "access.ip_can_now_control": "{ip} artık bu PC'yi kontrol edebilir.",
   "access.view_means": "cihaz sayfaları görür ama dokunuşları hiçbir şey yapmaz.",
   "access.control_means": "bu PC'de uygulama ve komut başlatmak dahil her şeyi yapabilir.",
+  "access.control_means_server": "her şeyi yapabilir, bağlı PC'lerin eylemleri dahil.",
   "access.rail": "Gezinme çubuğu",
   "access.rail_hint": "Bu ekranın sayfa düğmelerini hangi kenarda gösterdiği ve çubuğun kalınlığı. Dik tutulan bir telefonda sen bir kenar seçene kadar altta durur.",
   "access.rail_side": "Çubuğun konumu",
@@ -50,5 +54,6 @@
   "access.size_1": "Normal",
   "access.size_2": "Geniş",
   "access.size_3": "Çok geniş",
-  "access.network_to_show": "Gösterilecek ağ"
+  "access.network_to_show": "Gösterilecek ağ",
+  "access.shared_address": "{ip}, Docker ağının adresidir: ondan geçen her cihaz bu adresle gelir. Buna izin vermek hepsine izin vermektir."
 }

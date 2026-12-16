@@ -4,6 +4,7 @@
   "access.copy": "Kopiuj",
   "access.copied": "Skopiowano",
   "access.open_it_in_the_browser_of": "Otwórz go w przeglądarce tabletu, telefonu lub innego komputera. Działa tylko w twojej sieci lokalnej.",
+  "access.open_it_in_the_browser_of_server": "Otwórz go w przeglądarce na tablecie, telefonie lub komputerze. Działa w twojej sieci lokalnej lub VPN (Tailscale).",
   "access.it_will_work_after_dashhub_restarts": "Zadziała po ponownym uruchomieniu DashHub.",
   "access.view": "Podgląd",
   "access.control": "Sterowanie",
@@ -22,7 +23,9 @@
   "access.other_devices_get_an_error_page": "Inne urządzenia zobaczą stronę błędu. To najbezpieczniejsze ustawienie.",
   "access.any_device_on_your_network_can_see": "Każde urządzenie w twojej sieci lokalnej może oglądać twoje strony, łącznie z powiadomieniami i wiadomościami, ale nie może niczego naciskać.",
   "access.any_device_on_your_network_can_press": "Każde urządzenie w twojej sieci lokalnej będzie mogło naciskać twoje przyciski, a więc uruchamiać aplikacje i polecenia na tym komputerze. Używaj tego tylko w sieci, w której znasz wszystkich.",
+  "access.any_device_on_your_network_can_press_server": "Każde urządzenie w twojej sieci lokalnej będzie mogło naciskać twoje przyciski, a więc uruchamiać akcje połączonych komputerów. Zostaw to dla sieci, w której znasz wszystkich.",
   "access.let_every_device_control_this_pc": "Pozwól całej sieci sterować tym komputerem",
+  "access.let_every_device_control_this_pc_server": "Pozwól całej sieci sterować tym serwerem",
   "access.cancel": "Anuluj",
   "access.who_can_use_it": "Kto może z tego korzystać",
   "access.only_devices_you_allow": "Strony są dostępne tylko z tego komputera i z urządzeń z tej listy. Ustawienia otwierają się wyłącznie na tym komputerze.",
@@ -38,6 +41,7 @@
   "access.ip_can_now_control": "{ip} może teraz sterować tym komputerem.",
   "access.view_means": "urządzenie widzi strony, ale jego dotknięcia nic nie robią.",
   "access.control_means": "może wszystko, łącznie z uruchamianiem aplikacji i poleceń na tym komputerze.",
+  "access.control_means_server": "może wszystko, także uruchamiać akcje połączonych komputerów.",
   "access.rail": "Pasek nawigacji",
   "access.rail_hint": "Strona, po której ten ekran pokazuje przyciski stron, i grubość paska. Na telefonie trzymanym pionowo pasek jest na dole, dopóki nie wybierzesz strony.",
   "access.rail_side": "Położenie paska",
@@ -50,5 +54,6 @@
   "access.size_1": "Normalny",
   "access.size_2": "Szeroki",
   "access.size_3": "Bardzo szeroki",
-  "access.network_to_show": "Sieć do pokazania"
+  "access.network_to_show": "Sieć do pokazania",
+  "access.shared_address": "{ip} to adres sieci Docker: każde urządzenie, które przez nią przechodzi, przychodzi z tym adresem. Zezwolenie na niego zezwala na wszystkie."
 }

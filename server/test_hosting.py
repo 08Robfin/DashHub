@@ -530,7 +530,8 @@ async def end_to_end(base):
 
                 # 9. The server restarts: the profile, the password, the PC and its link are all kept, and the PC reconnects.
                 server.stop()
-                assert server.proc.returncode == 0, server.tail()
+                # Windows has no SIGTERM: terminate() kills the process, so only elsewhere does the exit code tell a clean stop.
+                assert server.proc.returncode == 0 or os.name == "nt", server.tail()
                 server.start()
 
                 async def back():
@@ -770,6 +771,13 @@ async def relay_checks(device, owner, https, http, pinned, local_pc, cid, source
     server_pages = [p.get("name") for p in server_deck["pages"]]
     log = (await (await device.get(f"{https}/api/admin/hosting", ssl=pinned)).json())["log"]
     assert log[0]["result"] == "edited", log[0]
+    # What the editor does on the server's pages goes to them: the export is theirs, and what only works on this PC's pages is refused.
+    exported = await (await owner.get(f"{local_pc}/api/admin/export?deck=server")).json()
+    assert [p.get("name") for p in exported["pages"]] == server_pages, exported["pages"]
+    for path in ("/api/admin/deck/restore", "/api/admin/starter"):
+        r = await owner.post(f"{local_pc}{path}?deck=server", json={"kind": "general"})
+        assert r.status == 403, (path, r.status)
+    assert (await live(device, https, ssl=pinned))[0]["pages"] == server_deck["pages"], "the server's pages are untouched"
     r = await device.put(f"{https}/api/admin/hosting/pcs/{cid}/grants", json={"grants": {"edit": False}}, ssl=pinned)
     assert r.status == 200
 
@@ -787,6 +795,12 @@ async def relay_checks(device, owner, https, http, pinned, local_pc, cid, source
     assert r.status == 200 and (await r.json())["mirroring"], "one screen on the server's pages keeps the relay on"
     pc_deck, _ = await live(owner, local_pc)
     assert [p.get("name") for p in pc_deck["pages"]] != server_pages, "the other screens keep this PC's pages"
+    # The PC's editor knows whose pages each screen shows, and the profiles and pages it may pick among on either side.
+    link = (await (await owner.get(f"{local_pc}/api/manifest")).json())["link"]
+    assert link["pages"] == "pc" and link["screens"] == {"b:10.9.8.7": "server"}, link
+    assert [p["name"] for p in link["decks"]["server"]["pages"]] == server_pages
+    assert [p["name"] for p in link["decks"]["pc"]["pages"]] == [p.get("name") for p in pc_deck["pages"] if p.get("target") != "streamdeck"]
+    assert all(set(p) == {"id", "name", "icon", "pages"} for p in link["decks"]["server"]["profiles"])
     r = await owner.put(f"{local_pc}/api/admin/link/pages", json={"device": "b:10.9.8.7"})
     assert r.status == 200 and not (await r.json())["mirroring"]
     r = await owner.put(f"{local_pc}/api/admin/link/pages", json={"device": "../etc", "pages": "server"})

@@ -560,5 +560,6 @@
   "core.device_may_not_control": "{device} tidak boleh mengendalikan {name}.",
   "core.manage_not_allowed": "Server DashHub tidak mengizinkan PC ini membuat perubahan ini.",
   "core.edit_not_allowed": "Server DashHub tidak mengizinkan PC ini mengubah halamannya.",
+  "core.this_pc_only": "Ini hanya berfungsi di halaman milik PC ini sendiri. Buka editor di PC ini.",
   "core.device_setting_belongs_to_pc": "Perangkat ini milik PC tertaut, yang menentukan apa yang boleh dilakukannya."
 }

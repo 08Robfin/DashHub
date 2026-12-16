@@ -34,6 +34,7 @@
   "android.error_open": "DashHub を開けませんでした。Companion がインストールされていて、デバイスが接続されたままか確認してください。",
   "android.apps_title": "コンパニオンアプリ",
   "android.about": "Android の画面をこの PC とペアリングし、表示と音の設定を管理します。",
+  "android.about_server": "Android 画面をこのサーバーとペアリングし、表示とサウンドの設定を管理します。",
   "android.android": "Android",
   "android.screen_settings": "Companion の設定",
   "android.pair_device": "Android デバイスをペアリング",

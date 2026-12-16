@@ -494,5 +494,8 @@
   "automate.source_server": "Uruchamiane przez serwer",
   "automate.target_server": "Działa na serwerze",
   "automate.target_online": "online",
-  "automate.target_offline": "offline, nie zostanie wykonane"
+  "automate.target_offline": "offline, nie zostanie wykonane",
+  "automate.runs_on_server": "Te automatyzacje działają na serwerze, dzień i noc, nawet gdy twoje komputery są wyłączone.",
+  "automate.automations_intro_server": "Automatyzacja uruchamia akcje sama: o określonej godzinie, według timera lub gdy coś zmieni się na serwerze albo połączonym komputerze.",
+  "automate.source_pc": "Uruchomione przez ten komputer"
 }

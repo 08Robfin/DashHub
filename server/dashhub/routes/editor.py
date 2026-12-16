@@ -113,11 +113,21 @@ async def builtin_sound(req):
                         headers={"Cache-Control": "max-age=86400"})
 
 
+def _server_deck(req):
+    """The server's deck as the editor shows it when asked with ?deck=server, else None."""
+    host = _host(req)
+    if req.query.get("deck") != "server":
+        return None
+    if not (host.mirror and host.mirror.editable and host.mirror.server_deck):
+        raise web.HTTPForbidden(text=i18n.t("core.edit_not_allowed"))
+    return host.mirror.editor_deck()
+
+
 @routes.get("/api/admin/export")
 async def export_profile(req):
     host = _host(req)
     try:
-        data = profiles.export(host.deck, host, req.query.get("profile") or None)
+        data = profiles.export(_server_deck(req) or host.deck, host, req.query.get("profile") or None)
     except KeyError:
         raise web.HTTPNotFound()
     name = re.sub(r"[^\w-]+", "-", data["profile"]["name"]).strip("-").lower() or "profile"
@@ -142,13 +152,21 @@ async def import_preview(req):
 @routes.post("/api/admin/import")
 async def import_profile(req):
     host = _host(req)
-    cfg = copy.deepcopy(host.deck)
+    remote = _server_deck(req)
+    cfg = copy.deepcopy(remote or host.deck)
     try:
         pid = profiles.apply(cfg, await _import_body(req), host)
-        host.set_deck(cfg)
+        if remote:
+            await host.mirror.save(cfg)
+        else:
+            host.set_deck(cfg)
     except ValueError as e:
         raise web.HTTPBadRequest(text=str(e)) from None
-    return web.json_response({"ok": True, "profile": pid, "deck": host.deck})
+    except PermissionError as e:
+        raise web.HTTPForbidden(text=str(e)) from None
+    except (ConnectionError, TimeoutError):
+        raise web.HTTPServiceUnavailable(text=i18n.t("core.server_no_answer")) from None
+    return web.json_response({"ok": True, "profile": pid, "deck": cfg if remote else host.deck})
 
 
 @routes.post("/api/admin/run")

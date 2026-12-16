@@ -560,5 +560,6 @@
   "core.device_may_not_control": "{device} nie może sterować komputerem {name}.",
   "core.manage_not_allowed": "Serwer DashHub nie pozwala temu komputerowi wprowadzić tej zmiany.",
   "core.edit_not_allowed": "Serwer DashHub nie pozwala temu komputerowi edytować swoich stron.",
+  "core.this_pc_only": "To działa tylko na własnych stronach tego komputera. Otwórz edytor na Ten komputer.",
   "core.device_setting_belongs_to_pc": "To urządzenie należy do połączonego komputera, który decyduje, co może ono robić."
 }

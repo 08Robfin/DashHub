@@ -4,6 +4,7 @@
   "access.copy": "Copia",
   "access.copied": "Copiato",
   "access.open_it_in_the_browser_of": "Aprilo nel browser del tablet, del telefono o di un altro computer. Funziona solo sulla tua rete locale.",
+  "access.open_it_in_the_browser_of_server": "Aprila nel browser del tablet, del telefono o del computer. Funziona sulla tua rete locale o sulla tua VPN (Tailscale).",
   "access.it_will_work_after_dashhub_restarts": "Funzionerà dopo il riavvio di DashHub.",
   "access.view": "Visualizza",
   "access.control": "Controlla",
@@ -22,7 +23,9 @@
   "access.other_devices_get_an_error_page": "Gli altri dispositivi ricevono una pagina di errore. È l'impostazione più sicura.",
   "access.any_device_on_your_network_can_see": "Qualsiasi dispositivo della tua rete locale può vedere le tue pagine, notifiche e messaggi compresi, senza poter premere nulla.",
   "access.any_device_on_your_network_can_press": "Qualsiasi dispositivo della tua rete locale potrà premere i tuoi pulsanti, e quindi avviare app e comandi su questo PC. Usalo solo su una rete in cui conosci tutti.",
+  "access.any_device_on_your_network_can_press_server": "Qualsiasi dispositivo della tua rete locale potrà premere i tuoi pulsanti, e quindi eseguire le azioni dei tuoi PC collegati. Usalo solo in una rete in cui conosci tutti.",
   "access.let_every_device_control_this_pc": "Lascia che tutta la rete controlli questo PC",
+  "access.let_every_device_control_this_pc_server": "Consenti a tutta la rete di controllare questo server",
   "access.cancel": "Annulla",
   "access.who_can_use_it": "Chi può usarlo",
   "access.only_devices_you_allow": "Solo questo PC e i dispositivi di questo elenco possono aprire le pagine. Le impostazioni si aprono solo su questo PC.",
@@ -38,6 +41,7 @@
   "access.ip_can_now_control": "{ip} ora può controllare questo PC.",
   "access.view_means": "il dispositivo vede le pagine, ma i suoi tocchi non fanno nulla.",
   "access.control_means": "può fare tutto, compreso avviare app e comandi su questo PC.",
+  "access.control_means_server": "può fare tutto, comprese le azioni dei PC collegati.",
   "access.rail": "Barra di navigazione",
   "access.rail_hint": "Il lato in cui questo schermo mostra i pulsanti delle pagine e lo spessore della barra. Su un telefono tenuto in verticale resta in basso finché non scegli un lato.",
   "access.rail_side": "Posizione della barra",
@@ -50,5 +54,6 @@
   "access.size_1": "Normale",
   "access.size_2": "Larga",
   "access.size_3": "Molto larga",
-  "access.network_to_show": "Rete da mostrare"
+  "access.network_to_show": "Rete da mostrare",
+  "access.shared_address": "{ip} è l'indirizzo della rete Docker: ogni dispositivo che passa da lì arriva con questo indirizzo. Consentirlo li consente tutti."
 }

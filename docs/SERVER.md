@@ -96,6 +96,8 @@ Use `docker-compose-coolify.yaml` instead of the default `docker-compose.yaml`. 
 
 Clients must be able to reach that private address. Cast discovery on a remote VPS does not reach your home LAN; use a linked PC on the LAN for its paired screens. Keep the ports private and verify the host firewall and VPN access rules.
 
+On some hosts Docker rewrites the address of every device on the way in, so the server sees them all at its gateway, for example `10.0.13.1`. Settings, Devices then marks that address: allowing it would allow every device that reaches the server, and per-device rights no longer mean anything. Pair those screens to a linked PC on your home network instead, or run the root `docker-compose.yaml`, whose host networking keeps the real addresses. Linked PCs are not affected: they prove who they are with their certificate.
+
 `packaging/docker/compose.yaml` and `packaging/docker/compose.bridge.yaml` use the published image `ghcr.io/alexistb2904/dashhub-server` instead of building it (amd64 and arm64).
 
 Data lives in the `dashhub-data` volume (`/data` in the container): settings, profiles, the admin password hash, the certificate authority and the linked PCs. Back up that volume to keep everything.

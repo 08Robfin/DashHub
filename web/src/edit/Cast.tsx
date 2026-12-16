@@ -204,7 +204,7 @@ export function CastScreens({ settings, onSave, names }: {
                 <span class={`access-dot ${state}`} />
                 <span class="cast-name">
                   <strong>{name}</strong>
-                  <span>{screenSummary(c, "cast")}</span>
+                  <span>{screenSummary(c, "cast", `c:${c.ip}`)}</span>
                 </span>
               </button>
               <span class={`cast-link ${state}`} role="status">{t(screen?.phase === "idle" ? PHASES.idle : LINKS[state])}</span>
@@ -246,7 +246,7 @@ export function CastScreens({ settings, onSave, names }: {
         </div>
       </div>
       {editing && (
-        <ScreenDialog key={editing.ip} kind="cast" title={deviceLabel(editing.ip, editing.name || names?.[editing.ip])} value={editing}
+        <ScreenDialog key={editing.ip} kind="cast" device={`c:${editing.ip}`} title={deviceLabel(editing.ip, editing.name || names?.[editing.ip])} value={editing}
           status={live.get(editing.ip) && cast?.url ? <CastStatus screen={live.get(editing.ip)!} url={cast.url} check={check} /> : null}
           removeLabel={t("setup.remove_this_screen")} onClose={() => setOpen(null)}
           onRemove={() => void put(saved.filter((x) => x.ip !== editing.ip)).then(() => setOpen(null))}

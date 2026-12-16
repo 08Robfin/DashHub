@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { deviceLabel } from "../core/server";
-import { api } from "../core/store";
+import { api, hosting } from "../core/store";
 import { AndroidDebugTools } from "./AndroidCompanion";
 import { ScreenDialog, screenSummary, type ScreenPrefs } from "./ScreenDialog";
 import { Group, Modal, Select, Setting, Switch, Track } from "./ui";
@@ -441,7 +441,7 @@ function DeviceDialog({ device, onClose, onSaved, onForgot, onAction }: {
     } catch { setError("forget"); setBusy(false); }
   }
   return (
-    <ScreenDialog kind="companion" title={nameOf(device)} value={device.screen ?? {}} busy={busy} dirty={Object.keys(change).length > 0}
+    <ScreenDialog kind="companion" device={`a:${device.id}`} title={nameOf(device)} value={device.screen ?? {}} busy={busy} dirty={Object.keys(change).length > 0}
       status={<DeviceStatus device={device} onAction={onAction} />} removeLabel={label("forget")} onSave={(screen) => void save(screen)}
       onRemove={() => void forget()} onClose={onClose}
       note={error ? <span class="hint warn" role="alert">{label(error === "save" ? "save_failed" : "forget_failed")}</span>
@@ -510,7 +510,7 @@ export function CompanionApps() {
                 <span class={`access-dot${d.online && !failed ? " ok" : ""}`} />
                 <span class="cast-name">
                   <strong>{d.online && d.address ? deviceLabel(d.address, nameOf(d)) : nameOf(d)}</strong>
-                  <span>{screenSummary(d.screen ?? {}, "companion")}{d.online && d.state?.battery != null ? ` · ${percent(d.state.battery)}` : ""}</span>
+                  <span>{screenSummary(d.screen ?? {}, "companion", `a:${d.id}`)}{d.online && d.state?.battery != null ? ` · ${percent(d.state.battery)}` : ""}</span>
                 </span>
               </button>
               <span class={`cast-link${d.online && !failed ? " ok" : ""}`} role="status">
@@ -530,9 +530,11 @@ export function CompanionApps() {
           </button>
         </div>
       </Group>
-      <Group id="android-debug" title={label("wired_title")} hint={label("wired_hint")}>
-        <AndroidDebugTools />
-      </Group>
+      {hosting.value !== "server" && (
+        <Group id="android-debug" title={label("wired_title")} hint={label("wired_hint")}>
+          <AndroidDebugTools />
+        </Group>
+      )}
       {pair && <PairWizard linked={linked || undefined} onRights={rights} onClose={() => { setPair(null); setEpoch((n) => n + 1); }} />}
       {device && !failed && <DeviceDialog key={device.id} device={device} onClose={() => setSelected(null)}
         onAction={(action) => {

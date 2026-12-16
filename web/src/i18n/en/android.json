@@ -34,6 +34,7 @@
   "android.error_open": "Couldn't open DashHub. Check that the companion is installed and the device is still connected.",
   "android.apps_title": "Companion Apps",
   "android.about": "Pair an Android screen with this PC and manage its display and sound settings.",
+  "android.about_server": "Pair an Android screen with this server and manage its display and sound settings.",
   "android.android": "Android",
   "android.screen_settings": "Companion settings",
   "android.pair_device": "Pair an Android device",

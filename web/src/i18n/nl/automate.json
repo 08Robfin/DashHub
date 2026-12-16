@@ -494,5 +494,8 @@
   "automate.source_server": "Gestart door de server",
   "automate.target_server": "Draait op de server",
   "automate.target_online": "online",
-  "automate.target_offline": "offline, wordt niet uitgevoerd"
+  "automate.target_offline": "offline, wordt niet uitgevoerd",
+  "automate.runs_on_server": "Deze automatiseringen draaien op de server, dag en nacht, ook als je pc's uit staan.",
+  "automate.automations_intro_server": "Een automatisering voert zelf acties uit: op een vast tijdstip, met een timer of wanneer er iets verandert op de server of een gekoppelde pc.",
+  "automate.source_pc": "Gestart door deze pc"
 }

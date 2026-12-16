@@ -494,5 +494,8 @@
   "automate.source_server": "Déclenché par le serveur",
   "automate.target_server": "S'exécute sur le serveur",
   "automate.target_online": "en ligne",
-  "automate.target_offline": "hors ligne, ne s'exécutera pas"
+  "automate.target_offline": "hors ligne, ne s'exécutera pas",
+  "automate.runs_on_server": "Ces automatisations tournent sur le serveur, jour et nuit, même quand tes PC sont éteints.",
+  "automate.automations_intro_server": "Une automatisation lance des actions toute seule : à une heure précise, à intervalle régulier ou quand quelque chose change sur le serveur ou un PC lié.",
+  "automate.source_pc": "Déclenché par ce PC"
 }

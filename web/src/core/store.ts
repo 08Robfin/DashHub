@@ -215,7 +215,13 @@ export const access = signal<"admin" | "control" | "view">("control");
 /** "server" when this editor belongs to a DashHub server running without a screen, "local" on a PC. */
 export const hosting = signal<"local" | "server">("local");
 /** On a PC linked to a DashHub server: its name, whether its pages reach this PC and whether this PC may edit them. */
-export type LinkInfo = { server: string; status: string; shown: boolean; edit: boolean; pages: "server" | "pc" };
+export type DeckSummary = { pages: { id: string; name: string }[]; profiles: { id: string; name: string; icon: string; pages: string[] }[] };
+export type LinkInfo = {
+	server: string; status: string; shown: boolean; edit: boolean; pages: "server" | "pc";
+	/** The screens with a choice of their own, by device ("c:<ip>", "b:<ip>", "a:<id>"). The others follow `pages`. */
+	screens: Record<string, "server" | "pc">;
+	decks: { pc: DeckSummary | null; server: DeckSummary | null };
+};
 export const linkInfo = signal<LinkInfo | null>(null);
 /** The editor of a linked PC edits the server's pages when it was opened with ?deck=server. */
 export const editingServer = typeof location !== "undefined" && new URLSearchParams(location.search).get("deck") === "server";
@@ -250,6 +256,8 @@ window.addEventListener("unhandledrejection", (e) => report(e.reason?.stack ?? e
 export async function api<T = any>(method: string, url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
 	if (viewOnly && method !== "GET") throw new Error(t("hub.this_screen_can_only_view"));
 	const by = method === "GET" ? undefined : profileBy.peek();
+	// The server's routes refuse what only works on this PC's pages, so the editor of the server's pages names them on every call.
+	if (editingServer && url.startsWith("/api/admin/") && !/[?&]deck=/.test(url)) url += `${url.includes("?") ? "&" : "?"}deck=server`;
 	const res = await fetch(url, {
 		method,
 		signal,

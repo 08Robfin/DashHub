@@ -14,6 +14,7 @@ from aiohttp import web
 from .. import devices, i18n, permissions, pki
 from ..admin_auth import COOKIE, MIN_PASSWORD, SESSION_DAYS, network_allowed
 from ..link_client import parse_link
+from .base import shared_address
 
 routes = web.RouteTableDef()
 
@@ -576,6 +577,8 @@ def server_banner(app):
     address, port, tls = settings["pc_ip"], settings["port"], app["tls_port"]
     lines = ["", "DashHub server is running.", f"  Version:          {app['updates'].snapshot()['current']}", f"  Screens and Cast: http://{address}:{port}/", f"  Editor:           https://{address}:{tls}/edit",
              f"  Certificate fingerprint (SHA-256): {hub.authority.ca_fingerprint()}"]
+    if shared_address():
+        lines.append(f"  Warning: devices reach this container through {shared_address()}, so it cannot tell them apart. See docs/SERVER.md.")
     path = app["server_folder"] / "setup-code.txt"
     try:
         saved = path.read_text("ascii")

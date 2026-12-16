@@ -494,5 +494,8 @@
   "automate.source_server": "Triggered by the server",
   "automate.target_server": "Runs on the server",
   "automate.target_online": "online",
-  "automate.target_offline": "offline, won't run"
+  "automate.target_offline": "offline, won't run",
+  "automate.runs_on_server": "These automations run on the server, day and night, even when your PCs are off.",
+  "automate.automations_intro_server": "An automation runs actions by itself: at a set time, on a timer, or when something changes on the server or a linked PC.",
+  "automate.source_pc": "Triggered by this PC"
 }

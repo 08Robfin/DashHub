@@ -34,6 +34,7 @@
   "android.error_open": "Не вдалося відкрити DashHub. Перевірте, що застосунок-компаньйон установлено, а пристрій досі підключено.",
   "android.apps_title": "Застосунки-компаньйони",
   "android.about": "Сполучіть екран Android із цим ПК і керуйте його налаштуваннями екрана та звуку.",
+  "android.about_server": "З'єднайте екран Android із цим сервером і керуйте його налаштуваннями дисплея та звуку.",
   "android.android": "Android",
   "android.screen_settings": "Налаштування Companion",
   "android.pair_device": "Сполучити пристрій Android",

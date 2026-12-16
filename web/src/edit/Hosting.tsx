@@ -523,7 +523,9 @@ function PagesChoice({ value, shared, label, onPick }: { value: "server" | "pc";
 
 function Pages({ view, set }: { view: LinkView; set: (body: object, url?: string) => Promise<void> }) {
   const shared = !!view.grants.show;
-  const pick = (pages: "server" | "pc", device?: string) => void set(device ? { device, pages } : { pages }, "/api/admin/link/pages");
+  // A screen set to the same pages as the default drops its own choice, so it keeps following the default.
+  const pick = (pages: "server" | "pc", device?: string) =>
+    void set(device ? { device, pages: pages === view.pages ? null : pages } : { pages }, "/api/admin/link/pages");
   return (
     <Group id="link-pages" title={t("hosting.pages")} hint={t("hosting.pages_hint")}>
       {!shared && <p class="hint host-note" role="status">{t("hosting.pages_not_shared")}</p>}
@@ -538,7 +540,7 @@ function Pages({ view, set }: { view: LinkView; set: (body: object, url?: string
               <Icon name={KIND_ICON[d.kind] ?? "globe"} size={18} />
               <div class="host-screen-text">
                 <b>{d.name}</b>
-                <span class="hint">{d.own ? t(d.pages === "server" ? "hosting.shows_server" : "hosting.shows_this_pc") : t("hosting.pages_follows")}</span>
+                <span class="hint">{[t(shared && d.pages === "server" ? "hosting.shows_server" : "hosting.shows_this_pc"), !d.own && t("hosting.pages_follows")].filter(Boolean).join(" · ")}</span>
               </div>
               <PagesChoice value={shared ? d.pages : "pc"} shared={shared} label={t("hosting.pages_of", { name: d.name })} onPick={(p) => pick(p, d.id)} />
             </li>

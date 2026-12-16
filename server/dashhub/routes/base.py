@@ -7,6 +7,7 @@ import json
 import os
 import re
 import socket
+import functools
 import sys
 import time
 import traceback
@@ -32,6 +33,28 @@ ICON_TYPES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
 EXT_TYPES = {".js", ".css", ".svg", ".png", ".webp"}
 NO_CACHE = {"Cache-Control": "no-cache"}
 CLOCK_SYNC_INTERVAL = 20
+
+
+def container_gateway(route="/proc/net/route"):
+    """In a container, its default gateway: a device seen at this address was rewritten by Docker's network, so every
+    device that reaches the server the same way shares it."""
+    if not (os.path.exists("/.dockerenv") or os.path.exists("/run/.containerenv")):
+        return None
+    try:
+        with open(route, encoding="ascii") as f:
+            for line in f.read().splitlines()[1:]:
+                fields = line.split()
+                if len(fields) > 7 and fields[1] == "00000000" and fields[7] == "00000000":
+                    gateway = socket.inet_ntoa(int(fields[2], 16).to_bytes(4, sys.byteorder))
+                    return None if gateway == "0.0.0.0" else gateway
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+@functools.cache
+def shared_address():
+    return container_gateway()
 
 
 def _private(ip):
@@ -85,7 +108,8 @@ def access(settings, ip):
     screen = companion(ip) if ip and companion else None
     if screen:
         return screen["can"]
-    if settings["others"] != "none" and _private(ip):
+    # Docker's gateway stands for every device it rewrote, so "every other device" never covers it: only an explicit entry does.
+    if settings["others"] != "none" and _private(ip) and ip != shared_address():
         return settings["others"]
     return "none"
 

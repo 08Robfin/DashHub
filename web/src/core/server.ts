@@ -13,6 +13,8 @@ export type Settings = {
 };
 export type AccessState = {
   refused: string[];
+  /** In a container, the address Docker gives every device it rewrote: allowing it allows them all. */
+  shared?: string | null;
   connected: string[];
   clients?: (Client & { companionId?: string })[];
   casts?: string[];

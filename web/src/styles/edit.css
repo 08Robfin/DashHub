@@ -8434,7 +8434,9 @@ button.sm-key:active {
 .ed-where-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--text-2); opacity: 0.6; }
 .ed-where-dot.on { background: oklch(74% 0.15 150); opacity: 1; }
 .stage-mirror.server { background: color-mix(in oklab, var(--accent) 22%, var(--field)); color: var(--text); }
+.ed.on-server .ed-top { background: color-mix(in oklab, var(--accent) 10%, var(--shell)); }
+.chip.static.ed-host, .chip.static.ed-host:hover { flex: none; gap: 6px; margin-left: -6px; background: color-mix(in oklab, var(--accent) 32%, var(--field)); color: var(--text); font-weight: 500; }
 .boot-back { position: fixed; bottom: 40px; left: 50%; z-index: 1; translate: -50% 0; }
-@media (max-width: 1179px) { .ed-where button > span:not(.ed-where-dot) { display: none; } }
+@media (max-width: 1179px) { .ed-where button > span:not(.ed-where-dot), .ed-host > span { display: none; } }
 .flow-where { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; color: var(--text-2); }
 .flow-where .chip.off { color: var(--warn); }

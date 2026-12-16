@@ -10,7 +10,7 @@ import {
   type CastDevice, type Network, type SettingsView,
 } from "../core/server";
 import { lightAt, type Theme } from "../core/theme";
-import { accentOf, api, appearance, applyMode, deck, enabledPlugins, loadPlugins, plugins, state, systemAccent, systemLight, type Deck, type PluginInfo } from "../core/store";
+import { accentOf, api, appearance, applyMode, deck, enabledPlugins, hosting, loadPlugins, plugins, state, systemAccent, systemLight, type Deck, type PluginInfo } from "../core/store";
 import { AccessList, connections, useAccess, WebAddress } from "../edit/Access";
 import { PageCode, useCast } from "../edit/Cast";
 import { CompanionApps } from "../edit/CompanionApps";
@@ -28,6 +28,7 @@ type Step = (typeof STEPS)[number];
 const LABELS: Record<Step, string> = {
   welcome: "setup.welcome", linux: "setup.linux", macos: "setup.mac_title", pc: "setup.this_pc", hub: "setup.screen", apps: "editor.extensions", market: "editor.market_get", configure: "setup.configure_apps", done: "setup.your_deck", theme: "setup.your_theme",
 };
+const sv = () => (hosting.value === "server" ? "_server" : "");
 
 type Mode = "cast" | "web" | "app" | "deck";
 type Ctx = {
@@ -275,9 +276,9 @@ function ThisPc({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void
   const toggle = (name: string) => setPicked(chosen.includes(name) ? chosen.filter((n) => n !== name) : [...chosen, name]);
   return (
     <>
-      <h1>{t("setup.this_pc")}</h1>
-      <p class="su-lead">{t("setup.the_screen_loads_its_pages_from")}</p>
-      <h2>{t("setup.this_pcs_address")}</h2>
+      <h1>{t(`setup.this_pc${sv()}`)}</h1>
+      <p class="su-lead">{t(`setup.the_screen_loads_its_pages_from${sv()}`)}</p>
+      <h2>{t(`setup.this_pcs_address${sv()}`)}</h2>
       <div class="su-keys">
         <Choice on={!chosen.length} icon="monitor" title={net?.detected ?? "…"} hint={t("setup.automatic")} onClick={() => setPicked([])} />
         {list.map((c) => (
@@ -285,8 +286,8 @@ function ThisPc({ ctx, onReady }: { ctx: Ctx; onReady: (save: () => Promise<void
             onClick={() => toggle(c.name)} />
         ))}
       </div>
-      {list.length > 1 && <p class="su-hint">{t("setup.several_networks_hint")}</p>}
-      <FixedNote text={t("setup.if_you_can_give_this_pc")} />
+      {list.length > 1 && <p class="su-hint">{t(`setup.several_networks_hint${sv()}`)}</p>}
+      <FixedNote text={t(`setup.if_you_can_give_this_pc${sv()}`)} />
       <h2>{t("setup.port")}</h2>
       <div class="su-row">
         <input class="su-port" inputMode="numeric" aria-label={t("setup.port")} value={port} onInput={(e) => setPort(e.currentTarget.value.replace(/\D/g, ""))} />
@@ -568,6 +569,8 @@ function AppSelection({ ctx, onReady, onApply, selections, setSelection }: {
   const [results, setResults] = useState<Detection | null>(null);
   const [query, setQuery] = useState("");
   useEffect(() => {
+    // A headless server has no desktop apps to detect.
+    if (hosting.value === "server") { setResults({}); return; }
     let live = true;
     api<Detection>("GET", "/api/admin/setup/apps").then(
       (found) => { if (live) setResults(found); },
@@ -940,7 +943,7 @@ export function Setup() {
               <button type="button" class={`su-stepbtn${i === index ? " on" : ""}`} aria-current={i === index ? "step" : undefined}
                 disabled={busy || i > reached || (s === "configure" && !configurable.length)} onClick={() => go(s)}>
                 <span class="su-num">{i < index ? <Icon name="check" size={14} /> : n + 1}</span>
-                {t(LABELS[s])}
+                {t(s === "pc" ? `${LABELS.pc}${sv()}` : LABELS[s])}
               </button>
             </li>
             );

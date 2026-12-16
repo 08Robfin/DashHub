@@ -4,6 +4,7 @@
   "access.copy": "Copy",
   "access.copied": "Copied",
   "access.open_it_in_the_browser_of": "Open it in the browser of the tablet, phone or other computer. It only works on your local network.",
+  "access.open_it_in_the_browser_of_server": "Open it in the browser of the tablet, phone or computer. It works on your local network or your VPN (Tailscale).",
   "access.it_will_work_after_dashhub_restarts": "It will work once DashHub restarts.",
   "access.view": "View",
   "access.control": "Control",
@@ -22,7 +23,9 @@
   "access.other_devices_get_an_error_page": "Other devices get an error page. This is the safest setting.",
   "access.any_device_on_your_network_can_see": "Any device on your local network can see your pages, notifications and messages included, without being able to press anything.",
   "access.any_device_on_your_network_can_press": "Any device on your local network will be able to press your buttons, and so start apps and commands on this PC. Keep this for a network where you know everyone.",
+  "access.any_device_on_your_network_can_press_server": "Any device on your local network will be able to press your buttons, and so run the actions of your linked PCs. Keep this for a network where you know everyone.",
   "access.let_every_device_control_this_pc": "Let the whole network control this PC",
+  "access.let_every_device_control_this_pc_server": "Let the whole network control this server",
   "access.cancel": "Cancel",
   "access.who_can_use_it": "Who can use it",
   "access.only_devices_you_allow": "Only this PC and the devices in this list can reach the pages. Settings never open anywhere but on this PC.",
@@ -38,6 +41,7 @@
   "access.ip_can_now_control": "{ip} can now control this PC.",
   "access.view_means": "the device sees the pages, but its taps do nothing.",
   "access.control_means": "it can do everything, starting apps and commands on this PC included.",
+  "access.control_means_server": "it can do everything, linked PCs' actions included.",
   "access.rail": "Navigation bar",
   "access.rail_hint": "The side where this screen shows its page buttons, and how thick the bar is. On a phone held upright it sits at the bottom until you pick a side.",
   "access.rail_side": "Bar position",
@@ -50,5 +54,6 @@
   "access.size_1": "Normal",
   "access.size_2": "Wide",
   "access.size_3": "Extra wide",
-  "access.network_to_show": "Network to show"
+  "access.network_to_show": "Network to show",
+  "access.shared_address": "{ip} is the Docker network's address: every device that comes through it arrives with it. Allowing it allows them all."
 }

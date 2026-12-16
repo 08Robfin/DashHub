@@ -34,6 +34,7 @@
   "android.error_open": "Kunne ikke åpne DashHub. Sjekk at Companion er installert og at enheten er tilkoblet.",
   "android.apps_title": "Companion-apper",
   "android.about": "Koble en Android-skjerm til denne PC-en og administrer skjerm- og lydinnstillingene.",
+  "android.about_server": "Koble en Android-skjerm til denne serveren og administrer innstillingene for visning og lyd.",
   "android.android": "Android",
   "android.screen_settings": "Companion-innstillinger",
   "android.pair_device": "Koble til en Android-enhet",

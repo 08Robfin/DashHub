@@ -494,5 +494,8 @@
   "automate.source_server": "Dipicu oleh server",
   "automate.target_server": "Berjalan di server",
   "automate.target_online": "online",
-  "automate.target_offline": "offline, tidak akan dijalankan"
+  "automate.target_offline": "offline, tidak akan dijalankan",
+  "automate.runs_on_server": "Otomatisasi ini berjalan di server, siang dan malam, bahkan saat PC Anda mati.",
+  "automate.automations_intro_server": "Otomatisasi menjalankan tindakan dengan sendirinya: pada waktu tertentu, dengan pengatur waktu, atau saat sesuatu berubah di server atau PC tertaut.",
+  "automate.source_pc": "Dipicu oleh PC ini"
 }

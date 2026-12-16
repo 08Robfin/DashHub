@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { api, appearance, deck, hosting, say, state, type Action, type PluginInfo, type Sequence } from "../core/store";
+import { api, appearance, deck, editingServer, hosting, say, state, type Action, type PluginInfo, type Sequence } from "../core/store";
 import { ActionList, CondList, condsText, root, type Cond } from "./Logic";
 import { Palette, type PaletteItem } from "./Palette";
 import { zone } from "./drag";
@@ -56,7 +56,9 @@ const withKind = (tr: Trigger, kind: Kind): Partial<Trigger> => ({
 const triggerItems = (): PaletteItem[] => kindsHere().filter((k) => k.kind !== "vision").map((k) => ({ id: k.kind, label: t(k.name), icon: k.icon, kind: "trigger" }));
 // A server has no keyboard, mouse or screen of its own: those triggers belong to a PC.
 const SESSION_KINDS: Kind[] = ["keys", "click", "vision"];
-const kindsHere = () => (hosting.value === "server" ? KINDS.filter((k) => !SESSION_KINDS.includes(k.kind)) : KINDS);
+// The server's automations run on the server, also when a linked PC edits them.
+const onServer = () => hosting.value === "server" || editingServer;
+const kindsHere = () => (onServer() ? KINDS.filter((k) => !SESSION_KINDS.includes(k.kind)) : KINDS);
 
 /** The linked PCs an automation's actions run on, found anywhere in its steps. */
 function targetsOf(actions: unknown): string[] {
@@ -75,11 +77,12 @@ function targetsOf(actions: unknown): string[] {
 
 function Where({ a }: { a: Automation }) {
   const pcs = targetsOf(a.actions);
-  if (hosting.value !== "server" && !pcs.length) return null;
+  if (!onServer() && !pcs.length) return null;
   const all = state.value as Record<string, { name?: string; online?: boolean } | undefined>;
   return (
     <p class="flow-where">
-      <span class="chip"><Icon name="cloud" size={14} />{t("automate.source_server")}</span>
+      {onServer() ? <span class="chip"><Icon name="cloud" size={14} />{t("automate.source_server")}</span>
+        : <span class="chip"><Icon name="computer" size={14} />{t("automate.source_pc")}</span>}
       <Icon name="chevron-right" size={14} />
       {(pcs.length ? pcs : [""]).map((id) => {
         const pc = id ? all[id] : undefined;
@@ -359,7 +362,7 @@ function Flow({ a, run, last, onChange, onRemove, onDuplicate, onRan }: {
             onClick={() => onChange({ ...a, only: undefined })}><Icon name="x" size={14} /></button> : undefined}>
           <CondList conds={a.only?.conds ?? []} join={a.only?.join}
             onChange={(conds, join) => onChange({ ...a, only: conds.length ? { conds, join } : undefined })}
-            onVision={() => setEditVision({ role: "condition" })}
+            onVision={onServer() ? undefined : () => setEditVision({ role: "condition" })}
             onEditVision={(index) => <button type="button" class="btn" onClick={() => setEditVision({ role: "condition", index })}>
               <Icon name="eye" size={14} />{describeVision(a.only?.conds[index].vision)}
               <Icon name="chevron-right" size={14} />
@@ -421,7 +424,7 @@ function AutomationsTab({ activity, reload, pick, setPick, onTemplates }: {
   };
   if (!selected) {
     return (
-      <Empty icon="bolt" title={t("logic.no_automations")} text={t("automate.automations_intro")}>
+      <Empty icon="bolt" title={t("logic.no_automations")} text={t(onServer() ? "automate.automations_intro_server" : "automate.automations_intro")}>
         <button type="button" class="btn primary" onClick={() => add()}><Icon name="plus" size={14} />{t("logic.create_an_automation")}</button>
         <button type="button" class="btn" onClick={onTemplates}><Icon name="sparkle" size={14} />{t("automate.start_from_a_template")}</button>
       </Empty>
@@ -672,7 +675,7 @@ export function AutomationStudio({ onClose }: { onClose: () => void }) {
             {x.alert && <span class="dot bad" title={t("automate.n_failed_today", { n: failed })} />}
           </button>
         ))}
-        <p class="studio-note"><Icon name="cpu" size={14} />{t("automate.runs_in_the_background")}</p>
+        <p class="studio-note"><Icon name={onServer() ? "cloud" : "cpu"} size={14} />{t(onServer() ? "automate.runs_on_server" : "automate.runs_in_the_background")}</p>
       </nav>
       <main class="studio-main">
         {tab === "automations" && <AutomationsTab activity={activity} reload={reload} pick={pick} setPick={setPick} onTemplates={() => go("templates")} />}

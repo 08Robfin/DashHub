@@ -15,7 +15,7 @@ from ..cast import SHOW, CastKeeper, cast_url
 from ..market import app_version
 from ..updates import ACTIONS
 from ..paths import KEYBOARDS, LOG, hub_url, locate, port_free, raw_settings, save_settings, up_addresses
-from .base import LOCAL, ROLES, RESTART, VIRTUAL, access, device_address, _host, _announce
+from .base import LOCAL, ROLES, RESTART, VIRTUAL, access, shared_address, device_address, _host, _announce
 from .device_names import known_names
 
 routes = web.RouteTableDef()
@@ -160,6 +160,9 @@ def _release(app):
 async def whats_new(req):
     (version, tag), settings = _release(req.app), raw_settings()
     if not version or version == "dev" or not settings["onboarded"] or settings["seen_version"] == version:
+        return web.json_response({"show": False})
+    if not settings["seen_version"] and req.app["updates"].snapshot().get("server"):
+        save_settings({"seen_version": version})
         return web.json_response({"show": False})
     try:
         sections = await whatsnew.release(tag)
@@ -328,7 +331,7 @@ async def access_route(req):
     connected = sorted(ip for ip in set(app["viewers"]) | wifi.keys() if ip not in LOCAL and not ip.startswith(SCREEN_PREFIX))
     names = known_names(app, dict.fromkeys([*clients, *casts, *refused, *connected]), wifi)
     return web.json_response({"refused": refused, "connected": connected, "clients": list(clients.values()),
-                              "casts": casts, "names": names}, headers={"Cache-Control": "no-store"})
+                              "casts": casts, "names": names, "shared": shared_address()}, headers={"Cache-Control": "no-store"})
 
 
 @routes.post("/api/admin/restart")

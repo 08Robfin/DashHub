@@ -494,5 +494,8 @@
   "automate.source_server": "Sunucu tarafından tetiklenir",
   "automate.target_server": "Sunucuda çalışır",
   "automate.target_online": "çevrimiçi",
-  "automate.target_offline": "çevrimdışı, çalışmayacak"
+  "automate.target_offline": "çevrimdışı, çalışmayacak",
+  "automate.runs_on_server": "Bu otomasyonlar, PC'lerin kapalıyken bile gece gündüz sunucuda çalışır.",
+  "automate.automations_intro_server": "Otomasyon eylemleri kendiliğinden çalıştırır: belirli bir saatte, bir zamanlayıcıyla veya sunucuda ya da bağlı bir PC'de bir şey değiştiğinde.",
+  "automate.source_pc": "Bu PC tarafından tetiklendi"
 }

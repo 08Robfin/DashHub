@@ -3,7 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { checkPort, getNetwork, getSettings, restartAndOpen, saveSettings, type AccessState, type Network, type Settings, type SettingsView } from "../core/server";
-import { api, deck, pageIndex, say, type Deck as DeckConfig } from "../core/store";
+import { api, deck, editingServer, hosting, pageIndex, say, type Deck as DeckConfig } from "../core/store";
 import { AccessList, connections, usePhoneAddress, WebAddress } from "./Access";
 import { CastScreens } from "./Cast";
 import { mutate, saving, selected } from "./model";
@@ -84,8 +84,8 @@ export function CheckSpeed() {
           {row("setup.speed_checked_every", () => null, "group")}
           {value("automations", "setup.speed_automations")}
           {value("focus", "setup.speed_focus")}
-          {value("system", "setup.speed_stats")}
-          {row("setup.speed_load", (s) => (
+          {value("system", hosting.value === "server" ? "setup.speed_stats_server" : "setup.speed_stats")}
+          {row(hosting.value === "server" ? "setup.speed_load_server" : "setup.speed_load", (s) => (
             <span class="pips" role="img" aria-label={t("setup.speed_load_of", { n: load(s) })}>
               {[1, 2, 3, 4].map((i) => <i key={i} class={i <= load(s) ? "lit" : ""} />)}
             </span>
@@ -134,11 +134,11 @@ function Reset() {
   }
   return (
     <Group title={t("settings.start_over")}>
-      <Setting id="setup-again" label={t("setup.run_setup_again")} hint={t("setup.run_setup_again_hint")}>
-        <a class="btn" href="/setup?step=apps"><Icon name="star" size={16} />{t("setup.run_setup_again")}</a>
+      <Setting id="setup-again" label={t("setup.run_setup_again")} hint={editingServer ? t("editor.this_pc_only_hint") : t("setup.run_setup_again_hint")}>
+        {!editingServer && <a class="btn" href="/setup?step=apps"><Icon name="star" size={16} />{t("setup.run_setup_again")}</a>}
       </Setting>
-      <Setting id="restore" label={t("editor.restore_default_layout")} hint={t("editor.restore_default_layout_hint")}>
-        {confirm ? (
+      <Setting id="restore" label={t("editor.restore_default_layout")} hint={editingServer ? t("editor.this_pc_only_hint") : t("editor.restore_default_layout_hint")}>
+        {editingServer ? null : confirm ? (
           <div class="row">
             <button type="button" class="btn" disabled={restoring} onClick={() => setConfirm(false)}>{t("access.cancel")}</button>
             <button type="button" class="btn danger" disabled={restoring || saving.value === "saving"} onClick={() => void restore()}>
@@ -276,7 +276,7 @@ export function Devices({ live, refresh }: { live: AccessState; refresh: () => v
   const s = view.settings;
   return (
     <>
-      <Group id="screens" title={t("setup.cast_screens")} hint={t("setup.each_screen_can_follow_the_pc")}>
+      <Group id="screens" title={t("setup.cast_screens")} hint={t(hosting.value === "server" ? "setup.each_screen_can_follow_the_pc_server" : "setup.each_screen_can_follow_the_pc")}>
         <CastScreens settings={s} onSave={save} names={live.names} />
       </Group>
       <Group id="browsers" title={t("settings.browsers")} hint={t("settings.browsers_hint")}>

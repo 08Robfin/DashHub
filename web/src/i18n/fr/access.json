@@ -4,6 +4,7 @@
   "access.copy": "Copier",
   "access.copied": "Copiée",
   "access.open_it_in_the_browser_of": "Ouvre-la dans le navigateur de la tablette, du téléphone ou de l'autre PC. Elle ne marche que sur ton réseau local.",
+  "access.open_it_in_the_browser_of_server": "Ouvre-la dans le navigateur de la tablette, du téléphone ou du PC. Elle marche sur ton réseau local ou ton VPN (Tailscale).",
   "access.it_will_work_after_dashhub_restarts": "Elle marchera une fois DashHub redémarré.",
   "access.view": "Afficher",
   "access.control": "Contrôler",
@@ -22,7 +23,9 @@
   "access.other_devices_get_an_error_page": "Les autres appareils tombent sur une page d'erreur. C'est le réglage le plus sûr.",
   "access.any_device_on_your_network_can_see": "N'importe quel appareil de ton réseau local peut voir tes pages, notifications et messages compris, sans pouvoir appuyer sur quoi que ce soit.",
   "access.any_device_on_your_network_can_press": "N'importe quel appareil de ton réseau local pourra appuyer sur tes boutons, et donc lancer des applis et des commandes sur ce PC. Garde ça pour un réseau où tu connais tout le monde.",
+  "access.any_device_on_your_network_can_press_server": "N'importe quel appareil de ton réseau local pourra appuyer sur tes boutons, et donc lancer les actions des PC liés. Garde ça pour un réseau où tu connais tout le monde.",
   "access.let_every_device_control_this_pc": "Laisser tout le réseau contrôler ce PC",
+  "access.let_every_device_control_this_pc_server": "Laisser tout le réseau contrôler ce serveur",
   "access.cancel": "Annuler",
   "access.who_can_use_it": "Qui peut s'en servir",
   "access.only_devices_you_allow": "Seul ce PC et les appareils de cette liste ont accès aux pages. Les réglages ne s'ouvrent jamais ailleurs que sur ce PC.",
@@ -38,6 +41,7 @@
   "access.ip_can_now_control": "{ip} peut maintenant contrôler ce PC.",
   "access.view_means": "l'appareil voit les pages, mais ses appuis ne font rien.",
   "access.control_means": "il peut tout faire, y compris lancer des applis et des commandes sur ce PC.",
+  "access.control_means_server": "il peut tout faire, y compris les actions des PC liés.",
   "access.rail": "Barre de navigation",
   "access.rail_hint": "Le côté où cet écran affiche ses boutons de pages, et l'épaisseur de la barre. Sur un téléphone tenu droit, elle reste en bas tant que tu n'as pas choisi de côté.",
   "access.rail_side": "Position de la barre",
@@ -50,5 +54,6 @@
   "access.size_1": "Normale",
   "access.size_2": "Large",
   "access.size_3": "Très large",
-  "access.network_to_show": "Réseau à afficher"
+  "access.network_to_show": "Réseau à afficher",
+  "access.shared_address": "{ip} est l'adresse du réseau Docker : tous les appareils qui passent par lui arrivent avec elle. L'autoriser les autorise tous."
 }

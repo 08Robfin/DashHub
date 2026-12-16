@@ -4,6 +4,7 @@
   "access.copy": "Kopier",
   "access.copied": "Kopiert",
   "access.open_it_in_the_browser_of": "Åpne den i nettleseren på nettbrettet, telefonen eller annen datamaskin. Det fungerer bare på ditt lokale nettverk.",
+  "access.open_it_in_the_browser_of_server": "Åpne den i nettleseren på nettbrettet, telefonen eller datamaskinen. Den fungerer på det lokale nettverket ditt eller VPN-et ditt (Tailscale).",
   "access.it_will_work_after_dashhub_restarts": "Det vil fungere når DashHub starter på nytt.",
   "access.view": "Visning",
   "access.control": "Kontroll",
@@ -22,7 +23,9 @@
   "access.other_devices_get_an_error_page": "Andre enheter får en feilside. Dette er den sikreste innstillingen.",
   "access.any_device_on_your_network_can_see": "Enhver enhet på ditt lokale nettverk kan se sidene dine, varsler og meldinger inkludert, uten å kunne trykke på noe.",
   "access.any_device_on_your_network_can_press": "Enhver enhet på ditt lokale nettverk vil kunne trykke på knappene dine, og dermed starte apper og kommandoer på denne PC-en. Behold dette for et nettverk der du kjenner alle.",
+  "access.any_device_on_your_network_can_press_server": "Alle enheter på det lokale nettverket ditt kan trykke på knappene dine, og dermed kjøre handlingene til de tilkoblede PC-ene dine. Bruk dette bare på et nettverk der du kjenner alle.",
   "access.let_every_device_control_this_pc": "La hele nettverket kontrollere denne PC-en",
+  "access.let_every_device_control_this_pc_server": "La hele nettverket styre denne serveren",
   "access.cancel": "Avbryt",
   "access.who_can_use_it": "Hvem kan bruke den",
   "access.only_devices_you_allow": "Bare denne PC-en og enhetene i denne listen kan nå sidene. Innstillinger åpnes aldri andre steder enn på denne PC-en.",
@@ -38,6 +41,7 @@
   "access.ip_can_now_control": "{ip} kan nå kontrollere denne PC-en.",
   "access.view_means": "enheten ser sidene, men trykkene gjør ingenting.",
   "access.control_means": "den kan gjøre alt, inkludert å starte apper og kommandoer på denne PC-en.",
+  "access.control_means_server": "den kan gjøre alt, også handlingene til tilkoblede PC-er.",
   "access.rail": "Navigasjonslinje",
   "access.rail_hint": "Siden der denne skjermen viser sideknappene sine, og hvor tykk linjen er. På en telefon som holdes stående ligger den nederst til du velger en side.",
   "access.rail_side": "Plassering av linjen",
@@ -50,5 +54,6 @@
   "access.size_1": "Normal",
   "access.size_2": "Bred",
   "access.size_3": "Ekstra bred",
-  "access.network_to_show": "Nettverk som vises"
+  "access.network_to_show": "Nettverk som vises",
+  "access.shared_address": "{ip} er adressen til Docker-nettverket: alle enheter som kommer gjennom det, ankommer med den. Å tillate den tillater dem alle."
 }

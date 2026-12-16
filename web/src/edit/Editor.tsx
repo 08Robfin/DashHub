@@ -4,7 +4,7 @@ import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
 import { allWidgets, BACKGROUND, SHOW_WHEN, TEXT_SIZE, widgetFor } from "../core/registry";
-import { accentOf, actionMeta, api, deck, editingServer, enabledPlugins, linkInfo, pageIndex, plugins, say, state, type Deck as DeckConfig, type Field, type Page, type Widget } from "../core/store";
+import { accentOf, actionMeta, api, deck, editingServer, enabledPlugins, hosting, linkInfo, pageIndex, plugins, say, state, type Deck as DeckConfig, type Field, type LinkInfo, type Page, type Widget } from "../core/store";
 import { isShown, place, tileStyle, useTheme } from "../deck/Deck";
 import { AutomationStudio } from "./Automations";
 import { Gestures, States } from "./Logic";
@@ -208,10 +208,10 @@ function Stage({ page }: { page: Page }) {
     <div class={`stage${keys ? " sd-stage" : ""}`} ref={wrap} onPointerDown={(e) => { if (e.button !== 2) selected.value = null; }}>
       {keys && <DeckLink page={page.id} />}
       {keys && <DeckStatus />}
-      {linkInfo.value?.shown && !keys && (
+      {linkInfo.value?.shown && (
         <p class={`stage-mirror${editingServer ? " server" : ""}`} role="status">
           <Icon name={editingServer ? "cloud" : "computer"} size={16} />
-          {t(editingServer ? "hosting.editing_server_note" : "hosting.editing_pc_note", { server: linkInfo.value.server })}
+          {mirrorNote(linkInfo.value)}
         </p>
       )}
       <div class={`hub-frame deck-tint${keys ? " sd-frame" : ""}`} style={{ width: `${frame.w * scale}px`, height: `${frame.h * scale}px`, "--accent-raw": accentOf(deck.value!.theme) }}>
@@ -507,13 +507,21 @@ function PagePanel({ page }: { page: Page }) {
 }
 
 
+/** Which screens of this PC show the pages being edited: the default, then the screens with a choice of their own. */
+function mirrorNote(link: LinkInfo) {
+  const side = editingServer ? "server" : "pc";
+  if (editingServer && link.status !== "online") return t("hosting.editing_server_offline", { server: link.server });
+  const odd = Object.values(link.screens).filter((p) => p !== link.pages).length;
+  const key = link.pages === side ? (odd ? "except" : "all") : odd ? "some" : "none";
+  return t(`hosting.editing_${side}_note_${key}${odd === 1 ? "_one" : ""}`, { server: link.server, n: odd });
+}
+
 /** On a PC linked to a DashHub server: which pages the editor changes, this PC's or the server's. */
 function EditingWhere() {
   const link = linkInfo.value!;
   const go = (server: boolean) => {
     const url = new URL(location.href);
-    if (server) url.searchParams.set("deck", "server");
-    else url.searchParams.delete("deck");
+    url.searchParams.set("deck", server ? "server" : "pc");
     location.assign(url.toString());
   };
   const busy = saving.value === "saving";
@@ -699,7 +707,7 @@ export function Editor() {
 
   document.title = editingServer && linkInfo.value ? `${t("editor.dashhub_editor")} · ${linkInfo.value.server}` : t("editor.dashhub_editor");
   if (!d && editingServer) {
-    return <><Boot text={t("hosting.waiting_server")} /><a class="btn boot-back" href="/edit"><Icon name="computer" size={16} />{t("hosting.back_to_pc")}</a></>;
+    return <><Boot text={t("hosting.waiting_server")} /><a class="btn boot-back" href="/edit?deck=pc"><Icon name="computer" size={16} />{t("hosting.back_to_pc")}</a></>;
   }
   if (!d) return <Boot text={t("editor.loading_your_setup")} />;
   if (dialog.value === "automations") return <AutomationStudio onClose={() => (dialog.value = null)} />;
@@ -712,7 +720,7 @@ export function Editor() {
   const rightLabel = t(right ? "editor.hide_the_settings_panel" : "editor.show_the_settings_panel");
 
   return (
-    <div class={`ed${left ? "" : " no-left"}${right ? "" : " no-right"}${editingServer ? " on-server" : ""}`} style={{
+    <div class={`ed${left ? "" : " no-left"}${right ? "" : " no-right"}${editingServer || hosting.value === "server" ? " on-server" : ""}`} style={{
       ...(panelWidths.left && { "--left-width": `${panelWidths.left}px` }),
       ...(panelWidths.right && { "--right-width": `${panelWidths.right}px` }),
     }}>
@@ -721,6 +729,7 @@ export function Editor() {
           <Icon name="panel-left" size={18} />
         </button>
         <span class="brand"><Logo size={24} /><span>DashHub</span></span>
+        {hosting.value === "server" && <span class="chip static ed-host"><Icon name="cloud" size={14} /><span>{t("hosting.short_server")}</span></span>}
         {linkInfo.value && (linkInfo.value.shown || editingServer) && <EditingWhere />}
         {keysOn && <span class="segmented ed-surface" role="group" aria-label={t("streamdeck.surface")}>
           <button type="button" class={surface.value === "screens" ? "on" : ""} aria-pressed={surface.value === "screens"} title={t("streamdeck.screens")}

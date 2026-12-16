@@ -4,6 +4,7 @@
   "access.copy": "Kopiëren",
   "access.copied": "Gekopieerd",
   "access.open_it_in_the_browser_of": "Open het in de browser van de tablet, telefoon of andere computer. Het werkt alleen op je lokale netwerk.",
+  "access.open_it_in_the_browser_of_server": "Open hem in de browser van de tablet, telefoon of computer. Het werkt op je lokale netwerk of je VPN (Tailscale).",
   "access.it_will_work_after_dashhub_restarts": "Het werkt zodra DashHub opnieuw is gestart.",
   "access.view": "Bekijken",
   "access.control": "Bedienen",
@@ -22,7 +23,9 @@
   "access.other_devices_get_an_error_page": "Andere apparaten krijgen een foutpagina. Dit is de veiligste instelling.",
   "access.any_device_on_your_network_can_see": "Elk apparaat op je lokale netwerk kan je pagina's zien, inclusief meldingen en berichten, zonder iets te kunnen indrukken.",
   "access.any_device_on_your_network_can_press": "Elk apparaat op je lokale netwerk kan je knoppen indrukken en zo apps en opdrachten op deze pc starten. Gebruik dit alleen op een netwerk waar je iedereen kent.",
+  "access.any_device_on_your_network_can_press_server": "Elk apparaat op je lokale netwerk kan op je knoppen drukken en dus de acties van je gekoppelde pc's uitvoeren. Gebruik dit alleen op een netwerk waar je iedereen kent.",
   "access.let_every_device_control_this_pc": "Het hele netwerk deze pc laten bedienen",
+  "access.let_every_device_control_this_pc_server": "Laat het hele netwerk deze server bedienen",
   "access.cancel": "Annuleren",
   "access.who_can_use_it": "Wie het mag gebruiken",
   "access.only_devices_you_allow": "Alleen deze pc en de apparaten in deze lijst kunnen de pagina's openen. Instellingen openen nergens anders dan op deze pc.",
@@ -38,6 +41,7 @@
   "access.ip_can_now_control": "{ip} kan deze pc nu bedienen.",
   "access.view_means": "het apparaat ziet de pagina's, maar tikken doet niets.",
   "access.control_means": "het kan alles, ook apps en opdrachten starten op deze pc.",
+  "access.control_means_server": "het kan alles doen, ook de acties van gekoppelde pc's.",
   "access.rail": "Navigatiebalk",
   "access.rail_hint": "De kant waar dit scherm zijn paginaknoppen toont en hoe dik de balk is. Op een rechtop gehouden telefoon staat hij onderaan tot je een kant kiest.",
   "access.rail_side": "Positie van de balk",
@@ -50,5 +54,6 @@
   "access.size_1": "Normaal",
   "access.size_2": "Breed",
   "access.size_3": "Extra breed",
-  "access.network_to_show": "Netwerk om te tonen"
+  "access.network_to_show": "Netwerk om te tonen",
+  "access.shared_address": "{ip} is het adres van het Docker-netwerk: elk apparaat dat erdoorheen komt, arriveert met dit adres. Het toestaan staat ze allemaal toe."
 }

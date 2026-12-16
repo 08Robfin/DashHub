@@ -34,6 +34,7 @@
   "android.error_open": "No se ha podido abrir DashHub. Comprueba que la app complementaria está instalada y que el dispositivo sigue conectado.",
   "android.apps_title": "Apps complementarias",
   "android.about": "Vincula una pantalla Android con este PC y gestiona sus ajustes de pantalla y sonido.",
+  "android.about_server": "Vincula una pantalla Android con este servidor y gestiona sus ajustes de pantalla y sonido.",
   "android.android": "Android",
   "android.screen_settings": "Ajustes de Companion",
   "android.pair_device": "Vincular un dispositivo Android",

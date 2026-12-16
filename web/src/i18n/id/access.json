@@ -4,6 +4,7 @@
   "access.copy": "Salin",
   "access.copied": "Disalin",
   "access.open_it_in_the_browser_of": "Buka di browser tablet, ponsel, atau komputer lain. Hanya berfungsi di jaringan lokal Anda.",
+  "access.open_it_in_the_browser_of_server": "Buka di browser tablet, ponsel, atau komputer. Berfungsi di jaringan lokal atau VPN Anda (Tailscale).",
   "access.it_will_work_after_dashhub_restarts": "Akan berfungsi setelah DashHub dimulai ulang.",
   "access.view": "Lihat",
   "access.control": "Kontrol",
@@ -22,7 +23,9 @@
   "access.other_devices_get_an_error_page": "Perangkat lain akan melihat halaman galat. Ini pengaturan paling aman.",
   "access.any_device_on_your_network_can_see": "Semua perangkat di jaringan lokal Anda dapat melihat halaman Anda, termasuk notifikasi dan pesan, tanpa dapat menekan apa pun.",
   "access.any_device_on_your_network_can_press": "Semua perangkat di jaringan lokal Anda akan dapat menekan tombol Anda, sehingga dapat membuka aplikasi dan menjalankan perintah di PC ini. Gunakan hanya di jaringan yang semua penggunanya Anda kenal.",
+  "access.any_device_on_your_network_can_press_server": "Perangkat mana pun di jaringan lokal Anda dapat menekan tombol Anda, sehingga bisa menjalankan tindakan PC tertaut Anda. Gunakan ini hanya di jaringan yang semua penggunanya Anda kenal.",
   "access.let_every_device_control_this_pc": "Izinkan seluruh jaringan mengontrol PC ini",
+  "access.let_every_device_control_this_pc_server": "Izinkan seluruh jaringan mengontrol server ini",
   "access.cancel": "Batal",
   "access.who_can_use_it": "Siapa yang dapat menggunakannya",
   "access.only_devices_you_allow": "Hanya PC ini dan perangkat dalam daftar ini yang dapat membuka halaman. Pengaturan hanya dapat dibuka di PC ini.",
@@ -38,6 +41,7 @@
   "access.ip_can_now_control": "{ip} sekarang dapat mengontrol PC ini.",
   "access.view_means": "perangkat melihat halaman, tetapi ketukannya tidak berpengaruh.",
   "access.control_means": "perangkat dapat melakukan apa saja, termasuk membuka aplikasi dan menjalankan perintah di PC ini.",
+  "access.control_means_server": "bisa melakukan semuanya, termasuk tindakan PC tertaut.",
   "access.rail": "Bilah navigasi",
   "access.rail_hint": "Sisi tempat layar ini menampilkan tombol halaman, dan seberapa tebal bilahnya. Di ponsel yang dipegang tegak, bilah ada di bawah sampai kamu memilih sisi.",
   "access.rail_side": "Posisi bilah",
@@ -50,5 +54,6 @@
   "access.size_1": "Normal",
   "access.size_2": "Lebar",
   "access.size_3": "Sangat lebar",
-  "access.network_to_show": "Jaringan yang ditampilkan"
+  "access.network_to_show": "Jaringan yang ditampilkan",
+  "access.shared_address": "{ip} adalah alamat jaringan Docker: setiap perangkat yang lewat di sana datang dengan alamat ini. Mengizinkannya berarti mengizinkan semuanya."
 }

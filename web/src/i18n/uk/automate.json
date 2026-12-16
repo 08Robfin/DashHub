@@ -494,5 +494,8 @@
   "automate.source_server": "Запускається сервером",
   "automate.target_server": "Виконується на сервері",
   "automate.target_online": "у мережі",
-  "automate.target_offline": "не в мережі, не виконається"
+  "automate.target_offline": "не в мережі, не виконається",
+  "automate.runs_on_server": "Ці автоматизації працюють на сервері вдень і вночі, навіть коли ваші ПК вимкнено.",
+  "automate.automations_intro_server": "Автоматизація сама запускає дії: у заданий час, за таймером або коли щось змінюється на сервері чи пов'язаному ПК.",
+  "automate.source_pc": "Запущено цим ПК"
 }

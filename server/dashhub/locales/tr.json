@@ -560,5 +560,6 @@
   "core.device_may_not_control": "{device}, {name} adlı PC'yi kontrol edemez.",
   "core.manage_not_allowed": "DashHub sunucusu bu PC'nin bu değişikliği yapmasına izin vermiyor.",
   "core.edit_not_allowed": "DashHub sunucusu bu bilgisayarın sayfalarını düzenlemesine izin vermiyor.",
+  "core.this_pc_only": "Bu yalnızca bu bilgisayarın kendi sayfalarında çalışır. Düzenleyiciyi Bu bilgisayar üzerinde aç.",
   "core.device_setting_belongs_to_pc": "Bu cihaz bağlı bir PC'ye ait ve neler yapabileceğine o PC karar verir."
 }

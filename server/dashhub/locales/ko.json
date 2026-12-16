@@ -560,5 +560,6 @@
   "core.device_may_not_control": "{device}은(는) {name}을(를) 제어할 수 없어요.",
   "core.manage_not_allowed": "DashHub 서버가 이 PC의 이 변경을 허용하지 않아요.",
   "core.edit_not_allowed": "DashHub 서버가 이 PC의 페이지 편집을 허용하지 않습니다.",
+  "core.this_pc_only": "이 PC 자체의 페이지에서만 작동해요. 이 PC에서 편집기를 열어 주세요.",
   "core.device_setting_belongs_to_pc": "이 기기는 연결된 PC에 속해 있고, 할 수 있는 일은 그 PC가 정해요."
 }

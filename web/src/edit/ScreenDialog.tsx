@@ -2,9 +2,8 @@ import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import type { Profile } from "../core/profiles";
 import type { Can } from "../core/server";
-import { deck, type Rail, type Side } from "../core/store";
+import { api, deck, editingServer, hosting, linkInfo, say, type DeckSummary, type Rail, type Side } from "../core/store";
 import { Modal, Select, Switch } from "./ui";
 
 /** What the owner sets for any screen, whether it is a Cast device, a browser or the Android companion. */
@@ -28,28 +27,53 @@ export function RailPicker({ value, onChange }: { value: Rail; onChange: (rail: 
 }
 
 type Show = "pc" | "profile" | "pages";
-const SHOWS: [Show, string][] = [["pc", "setup.shows_follows_the_pc"], ["profile", "setup.a_profile"], ["pages", "setup.some_pages"]];
+type Source = "server" | "pc";
+const SHOWS: [Show, string][] = [["pc", "setup.auto_profile"], ["profile", "setup.a_profile"], ["pages", "setup.some_pages"]];
 const showOf = (show = ""): Show => (show.startsWith("profile:") ? "profile" : show.startsWith("pages:") ? "pages" : "pc");
 const idsOf = (show: string) => show.slice(show.indexOf(":") + 1).split(",");
 
+/** Where a screen of a linked PC takes its pages, or null when there is no choice: not linked, or on the server itself. */
+function sourceOf(device?: string): Source | null {
+  const link = linkInfo.value;
+  if (!link?.shown) return null;
+  return (device && link.screens?.[device]) || link.pages;
+}
+
+/** The profiles and pages a screen picks from: those of the deck it shows. The editor holds one of them live. */
+function choicesFor(source: Source | null): DeckSummary {
+  const live = deck.value;
+  const here = editingServer ? "server" : "pc";
+  const summary = source && source !== here ? linkInfo.value?.decks?.[source] : null;
+  if (summary) return summary;
+  return { pages: (live?.pages ?? []).filter((p) => p.target !== "streamdeck"), profiles: live?.profiles ?? [] };
+}
+
 /** One line for a screen's row: what it shows, by name. */
-export function showSummary(show = "") {
-  const d = deck.value;
+export function showSummary(show = "", device?: string) {
+  const d = choicesFor(sourceOf(device));
   if (showOf(show) === "profile") {
-    const profile = d?.profiles?.find((p) => p.id === idsOf(show)[0]);
+    const profile = d.profiles.find((p) => p.id === idsOf(show)[0]);
     if (profile) return t("setup.shows_profile", { name: profile.name });
   }
   if (showOf(show) === "pages") {
-    const pages = (d?.pages ?? []).filter((p) => idsOf(show).includes(p.id));
+    const pages = d.pages.filter((p) => idsOf(show).includes(p.id));
     if (pages.length === 1) return t("setup.shows_page", { name: pages[0].name });
     if (pages.length) return t("setup.shows_n_pages", { n: pages.length });
   }
-  return t("setup.shows_follows_the_pc");
+  return t("setup.auto_profile");
 }
 
-/** A screen's row: the rights it has, then what it shows. */
-export const screenSummary = (screen: ScreenPrefs, kind: ScreenKind) =>
-  [kind === "cast" ? t("access.control") : t(screen.can === "control" ? "access.control" : "access.view"), showSummary(screen.show)].join(" · ");
+/** A screen's row: the rights it has, whose pages it shows on a linked PC, then which of them. */
+export const screenSummary = (screen: ScreenPrefs, kind: ScreenKind, device?: string) => {
+  const source = sourceOf(device);
+  return [kind === "cast" ? t("access.control") : t(screen.can === "control" ? "access.control" : "access.view"),
+    source && t(source === "server" ? "hosting.shows_server" : "hosting.shows_this_pc"), showSummary(screen.show, device)].filter(Boolean).join(" · ");
+};
+
+function autoHint(source: Source | null) {
+  if (hosting.value === "server") return t("setup.auto_profile_hint_server");
+  return t(source === "server" ? "setup.auto_profile_hint_server_pages" : "setup.follows_the_pc_hint");
+}
 
 function Option({ title, hint, children }: { title: string; hint: string; children: ComponentChildren }) {
   return (
@@ -62,6 +86,8 @@ function Option({ title, hint, children }: { title: string; hint: string; childr
 
 type Props = {
   kind: ScreenKind;
+  /** The device as the link names it ("c:<ip>", "b:<ip>", "a:<id>"), so a linked PC can pick whose pages it shows. */
+  device?: string;
   title: string;
   value: ScreenPrefs;
   /** The live state of this screen, above its settings. */
@@ -79,12 +105,15 @@ type Props = {
 };
 
 /** The settings window every screen shares, so a phone, a tablet, a PC browser and a Cast device are set up the same way. */
-export function ScreenDialog({ kind, title, value, status, children, dirty, busy, note, removeLabel, onSave, onRemove, onClose }: Props) {
-  const profiles = deck.value?.profiles ?? [];
-  const pages = deck.value?.pages ?? [];
+export function ScreenDialog({ kind, device, title, value, status, children, dirty, busy, note, removeLabel, onSave, onRemove, onClose }: Props) {
+  const link = linkInfo.value;
+  const initial = sourceOf(device);
+  const [source, setSource] = useState(initial);
+  const { profiles, pages } = choicesFor(source);
   const [name, setName] = useState(value.name ?? "");
   const [show, setShow] = useState<Show>(showOf(value.show));
-  const [profile, setProfile] = useState(show === "profile" ? idsOf(value.show!)[0] : profiles[0]?.id ?? "");
+  const [chosenProfile, setProfile] = useState(show === "profile" ? idsOf(value.show!)[0] : "");
+  const profile = profiles.some((p) => p.id === chosenProfile) ? chosenProfile : profiles[0]?.id ?? "";
   const [picked, setPicked] = useState<string[]>(show === "pages" ? idsOf(value.show!) : []);
   const [can, setCan] = useState<Can>(value.can ?? "view");
   const [commands, setCommands] = useState(value.commands !== false);
@@ -95,7 +124,7 @@ export function ScreenDialog({ kind, title, value, status, children, dirty, busy
   const shown = show === "profile" && profiles.some((p) => p.id === profile) ? `profile:${profile}`
     : show === "pages" && chosen.length ? `pages:${chosen.map((p) => p.id).join(",")}` : "";
   const ready = show === "pc" || shown !== "";
-  const pagesIn = (p: Profile) => (p.pages.length ? pages.filter((x) => p.pages.includes(x.id)) : pages);
+  const pagesIn = (p: DeckSummary["profiles"][number]) => (p.pages.length ? pages.filter((x) => p.pages.includes(x.id)) : pages);
   const toggle = (id: string) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
   const tidy = (s: ScreenPrefs): ScreenPrefs => ({
     show: s.show ?? "", commands: s.commands !== false, side: s.side, size: s.size,
@@ -104,7 +133,20 @@ export function ScreenDialog({ kind, title, value, status, children, dirty, busy
     ...(kind === "cast" && { patient: !!s.patient }),
   });
   const next = tidy({ name, show: shown, can, commands, patient, ...rail });
-  const changed = JSON.stringify(next) !== JSON.stringify(tidy(value));
+  const moved = source !== initial;
+  const changed = moved || JSON.stringify(next) !== JSON.stringify(tidy(value));
+  const save = async () => {
+    if (moved && device && source) {
+      // The same as this PC's default clears the screen's own choice, so it keeps following the default.
+      try {
+        await api("PUT", "/api/admin/link/pages", { device, pages: source === link?.pages ? null : source });
+      } catch (e) {
+        say(String((e as Error).message ?? e));
+        return;
+      }
+    }
+    onSave(next);
+  };
 
   return (
     <Modal title={title} class="screen-modal" onClose={onClose} footer={<>
@@ -116,7 +158,7 @@ export function ScreenDialog({ kind, title, value, status, children, dirty, busy
         {onRemove && <button type="button" class="btn ghost danger cast-remove" disabled={busy} onClick={() => setRemoving(true)}><Icon name="x" size={16} />{removeLabel}</button>}
         {note}
         <button type="button" class="btn" onClick={onClose}>{t("setup.cancel")}</button>
-        <button type="button" class="btn primary" disabled={busy || !ready || !(changed || dirty)} onClick={() => onSave(next)}>{t("editor.save")}</button>
+        <button type="button" class="btn primary" disabled={busy || !ready || !(changed || dirty)} onClick={() => void save()}>{t("editor.save")}</button>
       </>}
     </>}>
       {status}
@@ -126,14 +168,28 @@ export function ScreenDialog({ kind, title, value, status, children, dirty, busy
           <input value={name} maxLength={80} placeholder={t("settings.screen_name_placeholder")} onInput={(e) => setName(e.currentTarget.value)} />
         </label>
       )}
+      {source && device && link && (
+        <section class="cast-part" aria-label={t("setup.pages_source")}>
+          <span class="label">{t("setup.pages_source")}</span>
+          <div class="segmented" role="radiogroup" aria-label={t("setup.pages_source")}>
+            {(["server", "pc"] as const).map((id) => (
+              <button type="button" key={id} role="radio" aria-checked={source === id} class={source === id ? "on" : ""} onClick={() => setSource(id)}>
+                <Icon name={id === "server" ? "cloud" : "computer"} size={16} />{t(id === "server" ? "hosting.shows_server" : "hosting.shows_this_pc")}
+              </button>
+            ))}
+          </div>
+          <p class="hint">{source === link.pages ? t("setup.pages_source_default")
+            : t("setup.pages_source_own", { pages: t(link.pages === "server" ? "hosting.shows_server" : "hosting.shows_this_pc") })}</p>
+        </section>
+      )}
       <section class="cast-part" aria-label={t("setup.what_this_screen_shows")}>
-        <span class="label">{t("setup.what_this_screen_shows")}</span>
+        <span class="label">{t(source ? "setup.which_of_them" : "setup.what_this_screen_shows")}</span>
         <div class="segmented" role="radiogroup" aria-label={t("setup.what_this_screen_shows")}>
           {SHOWS.map(([id, label]) => (
             <button type="button" key={id} role="radio" aria-checked={show === id} class={show === id ? "on" : ""} onClick={() => setShow(id)}>{t(label)}</button>
           ))}
         </div>
-        {show === "pc" && <p class="hint">{t("setup.follows_the_pc_hint")}</p>}
+        {show === "pc" && <p class="hint">{autoHint(source)}</p>}
         {show === "profile" && (profiles.length ? <>
           <div class="cast-choices" role="radiogroup" aria-label={t("setup.a_profile")}>
             {profiles.map((p) => (
