@@ -68,7 +68,7 @@ Shutdown and restart are never forced. The PC waits for the delay set on it (60 
 
 ## Install with Docker
 
-On a Linux host on your home network, the root `compose.yaml` builds DashHub from the checkout and uses host networking, because Cast needs it. No environment variables are required for a typical setup. From the repository root (check out the branch you want to test):
+On a Linux host on your home network, the root `docker-compose.yml` builds DashHub from the checkout and uses host networking, because Cast needs it. No environment variables are required for a typical setup. From the repository root (check out the branch you want to test):
 
 ```sh
 docker compose up -d --build
@@ -91,7 +91,7 @@ Open the editor address from any device on your network. The browser warns about
 
 ### Coolify or a remote Docker host
 
-Use `compose.coolify.yaml` instead of the default `compose.yaml`. It builds from source, uses bridge networking and publishes both ports only on the private IPv4 address specified by `DASHHUB_ADDRESS` (for example, the host's Tailscale address). In Coolify, select Docker Compose, use `/` as the base directory and `/compose.coolify.yaml` as the Compose location, set `DASHHUB_ADDRESS` and deploy. Do not configure a public HTTP reverse proxy or generated domain: the editor and linked PCs use DashHub's native TLS. For a standalone remote Docker host, set the same variable in `.env` and run `docker compose -f compose.coolify.yaml up -d --build`.
+Use `docker-compose-coolify.yml` instead of the default `docker-compose.yml`. It builds from source, uses bridge networking and publishes both ports only on the private IPv4 address specified by `DASHHUB_ADDRESS` (for example, the host's Tailscale address). In Coolify, select Docker Compose, use `/` as the base directory and `/docker-compose-coolify.yml` as the Compose location, set `DASHHUB_ADDRESS` and deploy. Do not configure a public HTTP reverse proxy or generated domain: the editor and linked PCs use DashHub's native TLS. For a standalone remote Docker host, set the same variable in `.env` and run `docker compose -f docker-compose-coolify.yml up -d --build`.
 
 Clients must be able to reach that private address. Cast discovery on a remote VPS does not reach your home LAN; use a linked PC on the LAN for its paired screens. Keep the ports private and verify the host firewall and VPN access rules.
 
@@ -106,7 +106,7 @@ Cast needs two things from the network:
 1. **Discovery.** Chromecasts and Nest Hubs announce themselves with mDNS (multicast on 224.0.0.251, UDP 5353). A container on Docker's default bridge network doesn't see this multicast traffic, so it finds no TV.
 2. **A reachable address.** The TV opens the dashboard at the server's address. That address must be one the TV can reach, not the container's internal 172.17.x.x address.
 
-With `network_mode: host`, both work with no extra setting. This is why `compose.yaml` uses it.
+With `network_mode: host`, both work with no extra setting. This is why `docker-compose.yml` uses it.
 
 If host networking isn't available (Docker Desktop on Windows or macOS, some NAS systems), use `packaging/docker/compose.bridge.yaml`:
 
