@@ -9,7 +9,9 @@ import os
 import sys
 import tempfile
 import time
+from unittest.mock import patch
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
 import aiohttp
@@ -160,7 +162,150 @@ async def redirected(handler, req):
     raise AssertionError("no redirect")
 
 
+SONG = "spotify:track:" + "S" * 22
+LIST = "spotify:playlist:" + "L" * 22
+LATER = "spotify:track:" + "L" * 22
+CLI_ANSWERS = {
+    "now-playing": {"currently_playing": {"description": "Song — Band", "uri": SONG, "context_description": "Liked Songs", "is_playing": True}},
+    "devices": {"devices": [{"device_id": "pc", "name": "PC", "device_type": "computer", "volume": 60, "is_active": True, "capabilities": {}},
+                            {"device_id": "nest", "name": "Nest", "device_type": "cast_audio", "volume": 0, "is_active": False,
+                             "capabilities": {"disable_volume": True}}]},
+    "library": {"contains": {SONG: True, ALBUM: False, ARTIST: True}},
+    "queue": {"currently_playing": {"uri": SONG, "name": "Song", "artist": "Band"},
+              "next_tracks": [{"uri": TRACK, "name": "Next", "artist": "A, B", "provider": "queue"},
+                              {"uri": LATER, "name": "Later", "artist": "C", "provider": "context"}]},
+    "search": {"tracks": [{"uri": "spotify:track:" + str(i) * 22, "name": f"T{i}", "artists": ["X"], "image": "spotify:image:ab67616d00004851aa"}
+                          for i in range(10)] + [{"uri": SONG, "name": "Song", "artists": ["Band"]}] * 3},
+    "playlist": {"uri": LIST, "track_count": 3, "tracks": [{"uri": SONG, "position": 0}, {"uri": TRACK, "position": 1}, {"uri": SONG, "position": 2}]},
+    "me": {"username": "me1", "product": "premium"},
+}
+
+
+def entity(uri):
+    if uri == SONG:
+        return {"uri": SONG, "type": "Titre", "name": "Song", "parent": {"name": "Album", "uri": ALBUM},
+                "contributors": [{"name": "Band", "uri": ARTIST}], "image_url": "https://i.scdn.co/image/ab67616d00004851cover",
+                "metadata": [{"field": "duration", "value": "200000"}, {"field": "bpm", "value": "89.6"}, {"field": "key", "value": "C#"},
+                             {"field": "mode", "value": "minor"}, {"field": "camelot_key", "value": "12A"}, {"field": "total_plays", "value": "1234"},
+                             {"field": "formats", "value": "FORMAT_AUDIO, FORMAT_LOSSLESS"}, {"field": "release_date", "value": "2005-1-1"}]}
+    if uri == ARTIST:
+        return {"uri": ARTIST, "name": "Band", "description": "A  band.", "image_url": "https://i.scdn.co/image/ab6761610000f178face",
+                "metadata": [{"field": "monthly_listeners", "value": "42"}, {"field": "is_verified", "value": "true"}]}
+    return {"uri": uri, "type": "?", "name": uri[-5:], "contributors": [], "metadata": []}
+
+
+async def fake_cli(path, *args, timeout=10):
+    calls.append(args)
+    if args[0] == "lookup":
+        return {"entities": [entity(u) for u in args[1:] if u.startswith("spotify:")]}
+    return CLI_ANSWERS.get(args[0], {})
+
+
+calls = []
+
+
+async def test_desktop_mode():
+    plugin = spotify.Spotify(Host(), {})
+    plugin.config = {"connection": "desktop", "client_id": CID}
+    stored = spotify.DATA / "plugins" / "spotify.json"
+    stored.parent.mkdir(parents=True, exist_ok=True)
+    stored.write_text(json.dumps({"client_id": CID}))
+    await plugin.start()
+    assert plugin.config["connection"] == "web", "a Web API setup made before the desktop mode keeps the Web API"
+    assert "spotify.jam" not in [w["type"] for w in plugin.widgets] and plugin.setup_help
+    stored.unlink()
+    plugin.config = {"connection": "desktop"}
+    await plugin.start()
+    await plugin.configure()
+    assert plugin.config["connection"] == "desktop" and plugin.missing_settings() == [] and plugin.setup_help is None
+    assert {"spotify.jam", "spotify.taste", "spotify.about"} <= {w["type"] for w in plugin.widgets}
+
+    async def live():
+        return {"title": "song", "pos": 30.0, "shuffle": True, "repeat": "context"}
+
+    path = Path("/Applications/Spotify.app/Contents/MacOS/spotify_cli")
+    with patch.object(spotify.desktop, "executable", return_value=path), patch.object(spotify.desktop, "run", fake_cli), \
+            patch.object(plugin.local, "live", live):
+        plugin.seen = time.monotonic()
+        s = await plugin.poll()
+        assert s["connected"] and s["desktopMode"] and s["track"] == "Song" and s["artist"] == "Band" and s["album"] == "Album"
+        assert s["art"] == "https://i.scdn.co/image/ab67616d0000b273cover" and s["dur"] == 200 and s["pos"] == 30
+        assert s["volume"] == 0.6 and s["device"] == "PC" and s["liked"] is True and s["saved"] is False and s["following"] is True
+        assert s["shuffle"] is True and s["repeat"] == "context" and s["context"]["name"] == "Liked Songs" and s["can"]["seek"]
+
+        calls.clear()
+        await plugin.toggle()
+        await plugin.next()
+        await plugin.skip_by(-15)
+        await plugin.volume_to(40)
+        await plugin.shuffle()
+        await plugin.play(uri=SONG, device="nest")
+        await plugin.remove(playlist=LIST, uri=SONG)
+        sent = [c for c in calls if c[0] not in ("now-playing", "devices", "lookup")]
+        assert sent == [("pause",), ("next",), ("seek", "-15000", "--relative"), ("volume", "0.40"), ("shuffle", "off"),
+                        ("play", SONG, "--device", "nest"), ("playlist", "get", LIST, "--limit", "10000"),
+                        ("playlist", "remove", LIST, "--positions", "0,2")], sent
+
+        queue = json.loads((await plugin.queue_route(request("/p/spotify/queue"))).body)
+        assert queue["current"]["name"] == "Song" and [i["sub"] for i in queue["items"]] == ["A, B", "C"]
+        assert [(i["spot"], i["added"]) for i in queue["items"]] == [(0, True), (1, False)], "the queue widget knows what was added by hand"
+        calls.clear()
+        await plugin.play_next(LATER, 1)
+        await plugin.unqueue(TRACK, 7)
+        assert [c for c in calls if c[:2] != ("queue", "list")] == [("queue", "move", "1", "0"), ("queue", "remove", "0")], \
+            "a song is found again by its uri when the queue moved since the screen showed it"
+        try:
+            await plugin.unqueue("spotify:track:" + "G" * 22, 0)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("a song gone from the queue is an error, never another song removed")
+        about = json.loads((await plugin.about_route(request("/p/spotify/about"))).body)
+        assert about["track"]["bpm"] == 90 and about["track"]["key"] == "C#" and about["track"]["mode"] == "minor"
+        assert about["track"]["camelot"] == "12A" and about["track"]["plays"] == 1234 and about["track"]["lossless"] and about["track"]["year"] == "2005"
+        assert about["artist"]["listeners"] == 42 and about["artist"]["verified"] and about["artist"]["bio"] == "A band."
+        calls.clear()
+        await plugin.reveal("")
+        assert calls == [("navigate", SONG)]
+        found = json.loads((await plugin.search_route(request("/p/spotify/search?q=-x&types=track"))).body)
+        assert len(found["groups"]["track"]) == 10 and found["next"] == "10" and calls[-2][:2] == ("search", "x")
+        assert found["groups"]["track"][0]["art"] == "https://i.scdn.co/image/ab67616d00001e02aa"
+        devices = json.loads((await plugin.connect_route(request("/p/spotify/connect"))).body)
+        assert [(d["name"], d["type"], d["volume_ok"]) for d in devices] == [("PC", "computer", True), ("Nest", "castaudio", False)]
+
+        plugin.seen, plugin.due = 0, 0
+        assert (await plugin.poll())["connected"], "DashHub looks once when it starts, so widgets get a state"
+        plugin.due = 0
+        assert not plugin.wanted() and await plugin.poll() is None, "after the first look, no widget in view means no question"
+        plugin.glance = 0
+        plugin.host.deck = {"pages": [{"widgets": [{"type": "media.player"}]}]}
+        calls.clear()
+        assert plugin.wanted() and (await plugin.poll())["track"] == "Song", "a media player gets Spotify's state with no Spotify widget in view"
+        plugin.due = 0
+        assert await plugin.poll() is None and plugin.glance - time.monotonic() > 25
+        plugin.host.deck = {"pages": [{"target": "streamdeck", "widgets": [{"type": "spotify.player"}]}]}
+        assert not plugin._looked_at(time.monotonic()), "Stream Deck keys count only while a Stream Deck is plugged"
+        plugin.host.streamdeck = SimpleNamespace(device=object())
+        assert plugin._looked_at(time.monotonic()), "a plugged Stream Deck with a Spotify key keeps the state fresh"
+        del plugin.host.streamdeck
+        plugin.host.deck = None
+
+    with patch.object(spotify.desktop, "executable", return_value=None):
+        plugin.seen, plugin.due = time.monotonic(), 0
+        s = await plugin.poll()
+        assert not s["connected"] and s["problem"] == "desktop" and s["desktopHint"] == "spotify.desktop_missing"
+        try:
+            await plugin.next()
+        except spotify.SpotifyError:
+            pass
+        else:
+            raise AssertionError("an absent desktop binary must not report success")
+    assert spotify.desktop.clean(" --limit  5 ") == "limit 5"
+
+
 async def main():
+    with patch.object(spotify, "DESKTOP_SUPPORTED", True):
+        await test_desktop_mode()
     fake = FakeSpotify()
     app = web.Application()
     app.router.add_route("*", "/{tail:.*}", fake.handle)

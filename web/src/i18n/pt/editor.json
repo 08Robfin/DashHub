@@ -434,5 +434,6 @@
   "editor.code_css_extra": "Esta } não fecha nada",
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "Linha {line}: {message}",
-  "editor.code_more": "+{n} outros"
+  "editor.code_more": "+{n} outros",
+  "editor.recommended": "Recomendado"
 }

@@ -434,5 +434,6 @@
   "editor.code_css_extra": "Diese } schließt nichts",
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "Zeile {line}: {message}",
-  "editor.code_more": "+{n} weitere"
+  "editor.code_more": "+{n} weitere",
+  "editor.recommended": "Empfohlen"
 }

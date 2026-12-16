@@ -670,7 +670,7 @@ function ConfigureApps({ apps, onReady }: { apps: string[]; onReady: Ready }) {
               setError("");
               try { await saveDraft(p.id); } catch (e) { setError((e as Error).message); } finally { setSaving(false); }
             }}><Icon name="check" size={16} />{t("editor.save")}</button>
-            {p.id === "spotify" && <Link href="/p/spotify/setup">{t("setup.sign_in_spotify")}</Link>}
+            {p.id === "spotify" && { ...p.config, ...drafts[p.id] }.connection !== "desktop" && <Link href="/p/spotify/setup">{t("setup.sign_in_spotify")}</Link>}
           </div> : null}
           {p.status && <p class="su-hint" role="status">{p.status}</p>}
           {error && <p class="su-error" role="alert">{error}</p>}

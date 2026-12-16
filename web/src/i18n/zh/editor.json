@@ -434,5 +434,6 @@
   "editor.code_css_extra": "这个 } 没有对应的 {",
   "editor.code_js_error": "JavaScript：{message}",
   "editor.code_problem_at": "第 {line} 行：{message}",
-  "editor.code_more": "另外 {n} 个"
+  "editor.code_more": "另外 {n} 个",
+  "editor.recommended": "推荐"
 }

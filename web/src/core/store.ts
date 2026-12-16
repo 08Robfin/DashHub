@@ -78,6 +78,10 @@ export type Field = {
 	debounce?: number;
 	min_chars?: number;
 	choicesFrom?: (state: any, current: any[]) => [any, string][];
+	placeholder?: string;
+	error?: string;
+	icons?: Record<string, string>;
+	recommend?: string;
 };
 export type Meta = {
 	id: string;

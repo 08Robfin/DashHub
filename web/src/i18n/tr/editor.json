@@ -434,5 +434,6 @@
   "editor.code_css_extra": "Bu } hiçbir şeyi kapatmıyor",
   "editor.code_js_error": "JavaScript: {message}",
   "editor.code_problem_at": "Satır {line}: {message}",
-  "editor.code_more": "+{n} tane daha"
+  "editor.code_more": "+{n} tane daha",
+  "editor.recommended": "Önerilen"
 }
