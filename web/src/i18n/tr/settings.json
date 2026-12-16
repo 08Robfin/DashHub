@@ -69,7 +69,7 @@
   "settings.kw_address": "url bağlantı link qr kod aç bağlan http",
   "settings.kw_others": "herkes misafir wifi açık genel güvenlik",
   "settings.kw_network": "ip port yeniden başlat sunucu güvenlik duvarı wifi ethernet tailscale adres",
-  "settings.kw_speed": "hızlı yavaş gecikme lag cpu yük tepki kontrol aralık pil yenileme sıklık",
+  "settings.kw_speed": "hızlı yavaş gecikme lag yük tepki kontrol aralık pil yenileme sıklık",
   "settings.kw_limits": "zaman aşımı boyut betik bellek http api istek aralık en az",
   "settings.kw_vision": "ocr ekran yakalama oku oyun hud algıla",
   "settings.kw_updates": "sürüm yükseltme yeni güncelleme otomatik indir yükle",

@@ -71,5 +71,7 @@
   "profiles.morning": "Ранок",
   "profiles.morning_template": "Ранки, з 6 до 9",
   "profiles.screens_on_this_profile_show_one": "Екрани з цим профілем показують цю сторінку.",
-  "profiles.morning_page_hint": "Створює профіль з ранковою сторінкою, яка показується щодня з 6 до 9."
+  "profiles.morning_page_hint": "Створює профіль з ранковою сторінкою, яка показується щодня з 6 до 9.",
+  "profiles.morning_added": "Ранковий профіль створено разом зі своєю сторінкою.",
+  "profiles.show_the_page": "Показати сторінку"
 }

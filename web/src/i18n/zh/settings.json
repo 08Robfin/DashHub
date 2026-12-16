@@ -69,7 +69,7 @@
   "settings.kw_address": "网址 链接 二维码 打开 连接 http url",
   "settings.kw_others": "所有人 访客 wifi 开放 公共 安全",
   "settings.kw_network": "ip 端口 重启 服务器 防火墙 wifi 以太网 tailscale 地址 address",
-  "settings.kw_speed": "快 慢 延迟 卡顿 cpu 负载 反应 检查 间隔 电池 刷新 频率 fast slow refresh",
+  "settings.kw_speed": "快 慢 延迟 卡顿 负载 反应 检查 间隔 电池 刷新 频率 fast slow refresh",
   "settings.kw_limits": "超时 大小 脚本 内存 http api 请求 间隔 最小 timeout size interval",
   "settings.kw_vision": "ocr 屏幕 截取 识别 游戏 hud 检测 视觉",
   "settings.kw_updates": "版本 升级 新版 发布 自动 下载 安装 更新",

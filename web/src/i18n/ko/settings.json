@@ -69,7 +69,7 @@
   "settings.kw_address": "url 링크 qr 코드 열기 연결 http 주소",
   "settings.kw_others": "모두 게스트 wifi 와이파이 공개 보안",
   "settings.kw_network": "ip 포트 재시작 서버 방화벽 wifi ethernet tailscale 주소 address",
-  "settings.kw_speed": "빠름 느림 지연 랙 cpu 부하 반응 확인 간격 배터리 새로고침 빈도 fast slow refresh",
+  "settings.kw_speed": "빠름 느림 지연 랙 부하 반응 확인 간격 배터리 새로고침 빈도 fast slow refresh",
   "settings.kw_limits": "시간 초과 크기 스크립트 메모리 http api 요청 간격 최소 timeout size interval",
   "settings.kw_vision": "ocr 화면 캡처 읽기 게임 hud 감지 비전",
   "settings.kw_updates": "버전 업그레이드 새 릴리스 자동 다운로드 설치 업데이트",

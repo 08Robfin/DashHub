@@ -231,7 +231,7 @@
   "automate.tpl_daylight_desc": "Règle la luminosité des écrans du PC à 70 %.",
   "automate.tpl_inbox": "Consulter les mails non lus",
   "automate.tpl_inbox_desc": "Relève tes boîtes mail tout de suite et affiche le nombre de messages non lus.",
-  "automate.tpl_health": "Vérifier l’état des sites",
+  "automate.tpl_health": "Vérifier l'état des sites",
   "automate.tpl_health_desc": "Vérifie les sites surveillés tout de suite et affiche combien répondent.",
   "automate.tpl_reminder": "Reporter les rappels échus",
   "automate.tpl_reminder_desc": "Reporte les rappels échus de 15 minutes.",
@@ -523,7 +523,7 @@
   "automate.added_to_page": "Ajouté à la page {page}.",
   "automate.api_every_hint": "0 la lance seulement au démarrage de DashHub, à l'ouverture d'une page ou depuis un bouton. Le minimum est de 5 secondes, sauf si tu le changes dans Réglages, Performances, Limites des requêtes API.",
   "automate.api_js_help": "data contient la réponse. Renvoie ce que tes widgets doivent afficher. Le script tourne sur ce PC, sans réseau ni accès aux fichiers, une seconde au plus par défaut (Réglages, Performances, Limites des requêtes API).",
-  "automate.ran_on_server": "Lancée sur le serveur.",
   "automate.ran_on_name": "Lancée sur {name}.",
-  "automate.api_not_shown": "Aucun widget ne l'affiche encore. Appuie sur « Afficher dans un widget », ou choisis {name} dans le champ Variable d'un widget."
+  "automate.api_not_shown": "Aucun widget ne l'affiche encore. Appuie sur « Afficher dans un widget », ou choisis {name} dans le champ Variable d'un widget.",
+  "automate.ran_by_server": "Lancée par le serveur."
 }

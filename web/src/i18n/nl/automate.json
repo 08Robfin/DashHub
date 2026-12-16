@@ -523,7 +523,7 @@
   "automate.added_to_page": "Toegevoegd aan de pagina {page}.",
   "automate.api_every_hint": "Bij 0 wordt het alleen uitgevoerd als DashHub start, een pagina opent of via een knop. Het minimum is 5 seconden, tenzij je het wijzigt in Instellingen, Prestaties, Limieten voor API-verzoeken.",
   "automate.api_js_help": "data bevat het antwoord. Geef terug wat je widgets moeten tonen. Het script draait op deze pc zonder netwerk- of bestandstoegang, standaard hooguit één seconde (Instellingen, Prestaties, Limieten voor API-verzoeken).",
-  "automate.ran_on_server": "Uitgevoerd op de server.",
   "automate.ran_on_name": "Uitgevoerd op {name}.",
-  "automate.api_not_shown": "Nog geen widget toont hem. Druk op \"Tonen in een widget\" of kies {name} in het veld Variabele van een widget."
+  "automate.api_not_shown": "Nog geen widget toont hem. Druk op \"Tonen in een widget\" of kies {name} in het veld Variabele van een widget.",
+  "automate.ran_by_server": "Uitgevoerd door de server."
 }

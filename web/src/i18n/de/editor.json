@@ -442,7 +442,6 @@
   "editor.machine_like_page": "Wie die Seite ({name})",
   "editor.machine_tile_hint": "Damit nur diese Kachel auf ein anderes Gerät als die Seite zielt.",
   "editor.machine_profile": "Gerät des Profils",
-  "editor.machine_profile_hint": "Der PC, dessen App das angezeigte Profil gewählt hat, sonst Auto",
   "editor.ext_tab_installed": "Installiert",
   "editor.ext_tab_store": "Store",
   "editor.ext_tab_updates": "Updates",
@@ -473,5 +472,13 @@
   "editor.cmdk_add": "Zur Seite hinzufügen",
   "editor.cmdk_variables": "Variablen",
   "editor.cmdk_variable_copied": "{name} kopiert. Füge es in einen beliebigen Text ein.",
-  "editor.cmdk_open": "Suchen"
+  "editor.cmdk_open": "Suchen",
+  "editor.ext_scope_pc": "Dieser PC",
+  "editor.ext_scope_server": "Server",
+  "editor.ext_server_read_only": "Nur ein Admin-PC kann die Erweiterungen des Servers ändern. Die Rolle dieses PCs wird auf dem Server unter Einstellungen > Server festgelegt.",
+  "editor.ext_server_offline": "Der Server antwortet nicht. Seine Erweiterungen erscheinen, sobald er wieder da ist.",
+  "editor.ext_set_on_server": "Lege es auf dem Server fest.",
+  "editor.cmdk_kw_new_page": "hinzufügen erstellen eine Seite",
+  "editor.cmdk_variable_not_copied": "Kopieren nicht möglich. Hier ist die Variable zum manuellen Einfügen: {name}",
+  "editor.machine_profile_fallback": "Der PC, dessen App das Profil am Bildschirm gewählt hat, sonst der Rechner des Bildschirms"
 }

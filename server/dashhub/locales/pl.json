@@ -203,7 +203,7 @@
   "core.too_many_devices": "Za dużo urządzeń, maksymalnie 64.",
   "core.unknown_access_level": "Nieznany poziom dostępu.",
   "core.refused_title": "To urządzenie nie ma jeszcze dostępu",
-  "core.refused_how": "Na komputerze otwórz edytor DashHub, potem Ustawienia > Urządzenia, i zezwól na ten adres:",
+  "core.refused_where": "Na komputerze zezwól na ten adres w DashHub:",
   "core.refused_retry": "Ta strona sprawdza ponownie co kilka sekund.",
   "core.profile": "Profil",
   "core.sequence": "Sekwencja",
@@ -569,5 +569,7 @@
   "core.refused_shared": "Ten serwer widzi każde urządzenie pod adresem {ip}, czyli adresem swojej sieci Docker. Zezwolenie na niego zezwoliłoby na wszystkie, więc sparuj ten ekran z połączonym komputerem.",
   "core.link_nothing_to_send": "Ten komputer nie ma jeszcze nic na swoich stronach.",
   "core.push_bad_json": "Wysłana treść nie jest poprawnym JSON-em.",
-  "core.push_turn_on": "Najpierw włącz rozszerzenie Webhooks w edytorze."
+  "core.push_turn_on": "Najpierw włącz rozszerzenie Webhooks w edytorze.",
+  "core.server_extensions_admin_only": "Rozszerzenia serwera może zmieniać tylko komputer Admin.",
+  "core.action_failed": "{label}: {error}"
 }

@@ -109,7 +109,7 @@
   "setup.fix_reload": "Recarregar a página",
   "setup.check_again": "Verificar de novo",
   "setup.keep_my_pages": "Manter minhas páginas",
-  "setup.your_current_pages_are_kept_in": "Estas páginas substituem as suas quando você continuar. O DashHub guarda uma cópia das antigas em deck.backup.json.",
+  "setup.replace_note": "Estas páginas substituem as suas quando você continuar. O DashHub guarda uma cópia das suas páginas atuais.",
   "setup.the_deck_you_pick_shows_here": "As páginas que você escolher aparecem aqui quando você continuar.",
   "setup.cast_screens": "Telas Cast",
   "setup.each_screen_can_follow_the_pc": "Cada tela pode trocar de perfil sozinha, ficar em um perfil ou mostrar só algumas páginas.",
@@ -118,7 +118,7 @@
   "setup.shows_page": "Página: {name}",
   "setup.auto_profile": "Perfil automático",
   "setup.auto_profile_hint_server_pages": "A tela usa os perfis do servidor e alterna entre eles conforme os apps abertos neste PC. Você também pode mudar isso pela tela.",
-  "setup.auto_profile_hint_server": "A tela troca de perfil conforme os apps abertos no PC associado a ela (Configurações, Servidor, Dispositivos), ou no servidor se nenhum estiver associado. Você também pode mudar isso pela tela.",
+  "setup.auto_profile_hint_server": "A tela troca de perfil conforme os apps abertos no PC definido ao lado dela (Configurações > Dispositivos), ou no servidor quando não há nenhum. Você também pode mudar isso pela tela.",
   "setup.found_on_the_network": "Encontrados na rede",
   "setup.add_screen": "Adicionar",
   "setup.enter_an_address_like": "Digite um endereço como 192.168.1.20.",
@@ -304,7 +304,7 @@
   "setup.settings_to_do_one": "1 configuração para preencher",
   "setup.settings_to_do_n": "{n} configurações para preencher",
   "setup.replace_title": "Substituir suas páginas?",
-  "setup.replace_body": "As páginas que você acabou de escolher vão substituir as que você já tem. O DashHub guarda uma cópia das antigas no arquivo deck.backup.json, na sua pasta de dados.",
-  "setup.replace_body_blank": "Você recomeça de uma página em branco e suas páginas atuais saem do editor. O DashHub guarda uma cópia delas no arquivo deck.backup.json, na sua pasta de dados.",
+  "setup.replace_copy": "As páginas que você acabou de escolher vão substituir as que você já tem. O DashHub guarda uma cópia das suas páginas atuais.",
+  "setup.replace_copy_blank": "Você recomeça de uma página em branco e suas páginas atuais saem do editor. O DashHub guarda uma cópia delas.",
   "setup.replace_confirm": "Substituir minhas páginas"
 }

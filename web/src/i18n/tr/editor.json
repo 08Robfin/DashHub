@@ -442,7 +442,6 @@
   "editor.machine_like_page": "Sayfa gibi ({name})",
   "editor.machine_tile_hint": "Yalnızca bu kutucuğu sayfadan farklı bir makineye yöneltmek için.",
   "editor.machine_profile": "Profilin makinesi",
-  "editor.machine_profile_hint": "Ekrandaki profili uygulaması seçen PC, yoksa Otomatik",
   "editor.ext_tab_installed": "Yüklü",
   "editor.ext_tab_store": "Mağaza",
   "editor.ext_tab_updates": "Güncellemeler",
@@ -473,5 +472,13 @@
   "editor.cmdk_add": "Sayfaya ekle",
   "editor.cmdk_variables": "Değişkenler",
   "editor.cmdk_variable_copied": "{name} kopyalandı. İstediğin metne yapıştır.",
-  "editor.cmdk_open": "Ara"
+  "editor.cmdk_open": "Ara",
+  "editor.ext_scope_pc": "Bu PC",
+  "editor.ext_scope_server": "Sunucu",
+  "editor.ext_server_read_only": "Sunucunun uzantılarını yalnızca bir Yönetici PC değiştirebilir. Bu PC'nin rolü sunucuda, Ayarlar > Sunucu bölümünde belirlenir.",
+  "editor.ext_server_offline": "Sunucu yanıt vermiyor. Uzantıları geri geldiğinde görünecek.",
+  "editor.ext_set_on_server": "Sunucuda ayarla.",
+  "editor.cmdk_kw_new_page": "ekle oluştur sayfa",
+  "editor.cmdk_variable_not_copied": "Kopyalanamadı. Elle yapıştırman için değişken burada: {name}",
+  "editor.machine_profile_fallback": "Uygulaması ekranda profili seçen PC, yoksa ekranın makinesi"
 }

@@ -71,5 +71,7 @@
   "profiles.morning": "朝",
   "profiles.morning_template": "朝、6 時から 9 時",
   "profiles.screens_on_this_profile_show_one": "このプロファイルの画面はこのページを表示します。",
-  "profiles.morning_page_hint": "毎日 6 時から 9 時に表示する朝のページ付きのプロファイルを作成します。"
+  "profiles.morning_page_hint": "毎日 6 時から 9 時に表示する朝のページ付きのプロファイルを作成します。",
+  "profiles.morning_added": "朝のプロファイルをページ付きで作成しました。",
+  "profiles.show_the_page": "ページを表示"
 }

@@ -235,9 +235,7 @@
   "hosting.role_screens": "Alleen schermen",
   "hosting.role_screens_hint": "Zijn schermen tonen de pagina's van de server en kunnen ze bedienen.",
   "hosting.role_editor": "Editor",
-  "hosting.role_editor_hint": "Zoals Alleen schermen, en bewerkt ook de pagina's van de server en ziet alle apparaten.",
   "hosting.role_admin": "Beheerder",
-  "hosting.role_admin_hint": "Zoals Editor, en beheert ook de apparaten en de gekoppelde pc's.",
   "hosting.role_custom": "Aangepast",
   "hosting.role_custom_hint": "Een mix gekozen in de details.",
   "hosting.role_detail": "Details",
@@ -249,5 +247,11 @@
   "hosting.start_dismiss": "Deze stappen verbergen",
   "hosting.send_pages_review": "Pagina's gekopieerd naar {server}. {n} acties om te controleren.",
   "hosting.send_pages_review_one": "Pagina's gekopieerd naar {server}. 1 actie om te controleren.",
-  "hosting.send_pages_review_go": "Controleren"
+  "hosting.send_pages_review_go": "Controleren",
+  "hosting.role_editor_about": "Bewerkt de pagina's van de server en ziet alle apparaten.",
+  "hosting.role_admin_about": "Bewerkt de pagina's, beheert de apparaten en koppelt of verwijdert pc's.",
+  "hosting.machine_view_only": "Dit scherm toont alleen de info van {pc}. Kies \"Tonen en bedienen\" om die pc ook te bedienen.",
+  "hosting.open_in_tab": "Instellingen voor {name} (opent het tabblad {tab})",
+  "hosting.editing_pc_note_empty": "Je bewerkt de pagina's van deze pc. Voorlopig toont geen enkel scherm ze.",
+  "hosting.editing_server_note_empty": "Je bewerkt de pagina's van {server}. Voorlopig toont geen enkel scherm ze."
 }

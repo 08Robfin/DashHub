@@ -71,5 +71,7 @@
   "profiles.morning": "Morgen",
   "profiles.morning_template": "Morgens, 6 bis 9",
   "profiles.screens_on_this_profile_show_one": "Bildschirme mit diesem Profil zeigen diese Seite an.",
-  "profiles.morning_page_hint": "Erstellt ein Profil mit einer Morgenseite, die jeden Tag von 6 bis 9 Uhr angezeigt wird."
+  "profiles.morning_page_hint": "Erstellt ein Profil mit einer Morgenseite, die jeden Tag von 6 bis 9 Uhr angezeigt wird.",
+  "profiles.morning_added": "Morgenprofil mit seiner Seite erstellt.",
+  "profiles.show_the_page": "Seite anzeigen"
 }

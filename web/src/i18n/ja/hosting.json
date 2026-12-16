@@ -235,9 +235,7 @@
   "hosting.role_screens": "画面のみ",
   "hosting.role_screens_hint": "この画面はサーバーのページを表示し、操作できます。",
   "hosting.role_editor": "エディター",
-  "hosting.role_editor_hint": "「画面のみ」と同じで、さらにサーバーのページを編集し、すべてのデバイスを表示できます。",
   "hosting.role_admin": "管理者",
-  "hosting.role_admin_hint": "「エディター」と同じで、さらにデバイスとリンクした PC を管理できます。",
   "hosting.role_custom": "カスタム",
   "hosting.role_custom_hint": "詳細で選んだ組み合わせです。",
   "hosting.role_detail": "詳細",
@@ -249,5 +247,11 @@
   "hosting.start_dismiss": "これらのステップを非表示",
   "hosting.send_pages_review": "ページを {server} にコピーしました。確認するアクション: {n} 件。",
   "hosting.send_pages_review_one": "ページを {server} にコピーしました。確認するアクション: 1 件。",
-  "hosting.send_pages_review_go": "確認する"
+  "hosting.send_pages_review_go": "確認する",
+  "hosting.role_editor_about": "サーバーのページを編集し、すべてのデバイスを表示できます。",
+  "hosting.role_admin_about": "ページを編集し、デバイスを管理し、PC のリンクや削除ができます。",
+  "hosting.machine_view_only": "この画面は {pc} の情報だけを表示します。その PC を操作するには「表示して操作」を選んでください。",
+  "hosting.open_in_tab": "{name} の設定 ({tab} タブを開きます)",
+  "hosting.editing_pc_note_empty": "この PC のページを編集しています。今はどの画面にも表示されていません。",
+  "hosting.editing_server_note_empty": "{server} のページを編集しています。今はどの画面にも表示されていません。"
 }

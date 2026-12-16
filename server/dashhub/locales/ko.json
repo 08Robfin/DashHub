@@ -203,7 +203,7 @@
   "core.too_many_devices": "기기가 너무 많아요. 최대 64개예요.",
   "core.unknown_access_level": "알 수 없는 접근 수준이에요.",
   "core.refused_title": "이 기기는 아직 접근 권한이 없어요",
-  "core.refused_how": "PC에서 DashHub 편집기를 열고 설정 > 기기에서 이 주소를 허용하세요:",
+  "core.refused_where": "PC의 DashHub에서 이 주소를 허용하세요:",
   "core.refused_retry": "이 페이지는 몇 초마다 다시 확인해요.",
   "core.profile": "프로필",
   "core.sequence": "시퀀스",
@@ -569,5 +569,7 @@
   "core.refused_shared": "이 서버는 모든 기기를 Docker 네트워크 주소인 {ip}로 인식해요. 이 주소를 허용하면 모두 허용하게 되니, 이 화면은 연결된 PC와 페어링하세요.",
   "core.link_nothing_to_send": "이 PC의 페이지에는 아직 아무것도 없어요.",
   "core.push_bad_json": "보낸 내용이 올바른 JSON이 아니에요.",
-  "core.push_turn_on": "먼저 편집기에서 Webhooks 확장을 켜세요."
+  "core.push_turn_on": "먼저 편집기에서 Webhooks 확장을 켜세요.",
+  "core.server_extensions_admin_only": "서버의 확장은 관리자 PC만 바꿀 수 있어요.",
+  "core.action_failed": "{label}: {error}"
 }

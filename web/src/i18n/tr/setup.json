@@ -109,7 +109,7 @@
   "setup.fix_reload": "Sayfayı yenile",
   "setup.check_again": "Yeniden denetle",
   "setup.keep_my_pages": "Sayfalarımı koru",
-  "setup.your_current_pages_are_kept_in": "Devam ettiğinde bu sayfalar seninkilerin yerini alır. DashHub eskilerin bir kopyasını deck.backup.json dosyasında tutar.",
+  "setup.replace_note": "Devam ettiğinde bu sayfalar seninkilerin yerini alır. DashHub mevcut sayfalarının bir kopyasını tutar.",
   "setup.the_deck_you_pick_shows_here": "Seçtiğin sayfalar devam ettiğinde burada görünür.",
   "setup.cast_screens": "Cast ekranları",
   "setup.each_screen_can_follow_the_pc": "Her ekran profili kendi başına değiştirebilir, tek bir profilde kalabilir veya yalnızca bazı sayfaları gösterebilir.",
@@ -118,7 +118,7 @@
   "setup.shows_page": "Sayfa: {name}",
   "setup.auto_profile": "Otomatik profil",
   "setup.auto_profile_hint_server_pages": "Ekran sunucunun profillerini kullanır ve bu bilgisayarda açık olan uygulamalara göre aralarında geçiş yapar. Bunu ekrandan da değiştirebilirsin.",
-  "setup.auto_profile_hint_server": "Ekran, kendisiyle eşleşen PC'de (Ayarlar, Sunucu, Cihazlar) açık olan uygulamalara göre profil değiştirir. Eşleşen PC yoksa sunucudaki uygulamalara bakar. Bunu ekrandan da değiştirebilirsin.",
+  "setup.auto_profile_hint_server": "Ekran, yanında ayarlanan PC'de açık uygulamalara göre (Ayarlar > Cihazlar), hiçbiri ayarlı değilse sunucudaki uygulamalara göre profil değiştirir. Bunu ekrandan da değiştirebilirsin.",
   "setup.found_on_the_network": "Ağda bulunanlar",
   "setup.add_screen": "Ekle",
   "setup.enter_an_address_like": "192.168.1.20 gibi bir adres gir.",
@@ -304,7 +304,7 @@
   "setup.settings_to_do_one": "Doldurulacak 1 ayar",
   "setup.settings_to_do_n": "Doldurulacak {n} ayar",
   "setup.replace_title": "Sayfaların değiştirilsin mi?",
-  "setup.replace_body": "Az önce seçtiğin sayfalar mevcut sayfalarının yerini alır. DashHub eskilerin bir kopyasını veri klasöründeki deck.backup.json dosyasında tutar.",
-  "setup.replace_body_blank": "Boş bir sayfadan yeniden başlarsın ve mevcut sayfaların düzenleyiciden kalkar. DashHub bunların bir kopyasını veri klasöründeki deck.backup.json dosyasında tutar.",
+  "setup.replace_copy": "Az önce seçtiğin sayfalar mevcut sayfalarının yerini alır. DashHub mevcut sayfalarının bir kopyasını tutar.",
+  "setup.replace_copy_blank": "Boş bir sayfadan yeniden başlarsın ve mevcut sayfaların düzenleyiciden kalkar. DashHub bunların bir kopyasını tutar.",
   "setup.replace_confirm": "Sayfalarımı değiştir"
 }

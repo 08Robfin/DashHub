@@ -109,7 +109,7 @@
   "setup.fix_reload": "Pagina herladen",
   "setup.check_again": "Opnieuw controleren",
   "setup.keep_my_pages": "Mijn pagina's houden",
-  "setup.your_current_pages_are_kept_in": "Deze pagina's vervangen de jouwe als je doorgaat. DashHub bewaart een kopie van de oude in deck.backup.json.",
+  "setup.replace_note": "Deze pagina's vervangen de jouwe als je doorgaat. DashHub bewaart een kopie van je huidige pagina's.",
   "setup.the_deck_you_pick_shows_here": "De pagina's die je kiest, verschijnen hier zodra je doorgaat.",
   "setup.cast_screens": "Cast-schermen",
   "setup.each_screen_can_follow_the_pc": "Elk scherm kan zelf van profiel wisselen, op één profiel blijven of maar een paar pagina's tonen.",
@@ -118,7 +118,7 @@
   "setup.shows_page": "Pagina: {name}",
   "setup.auto_profile": "Automatisch profiel",
   "setup.auto_profile_hint_server_pages": "Het scherm gebruikt de profielen van de server en wisselt ertussen op basis van de apps die op deze pc openstaan. Je kunt het ook op het scherm wijzigen.",
-  "setup.auto_profile_hint_server": "Het scherm wisselt van profiel op basis van de apps die openstaan op de pc die eraan is gekoppeld (Instellingen, Server, Apparaten), of op de server als er geen is gekoppeld. Je kunt het ook op het scherm wijzigen.",
+  "setup.auto_profile_hint_server": "Het scherm wisselt van profiel op basis van de apps die openstaan op de pc die ernaast is ingesteld (Instellingen > Apparaten), of op de server als er geen is ingesteld. Je kunt het ook op het scherm zelf wijzigen.",
   "setup.found_on_the_network": "Gevonden op het netwerk",
   "setup.add_screen": "Toevoegen",
   "setup.enter_an_address_like": "Vul een adres in zoals 192.168.1.20.",
@@ -304,7 +304,7 @@
   "setup.settings_to_do_one": "1 instelling in te vullen",
   "setup.settings_to_do_n": "{n} instellingen in te vullen",
   "setup.replace_title": "Je pagina's vervangen?",
-  "setup.replace_body": "De pagina's die je net hebt gekozen vervangen de pagina's die je al hebt. DashHub bewaart een kopie van de oude in het bestand deck.backup.json in zijn gegevensmap.",
-  "setup.replace_body_blank": "Je begint opnieuw met een lege pagina en je huidige pagina's verdwijnen uit de editor. DashHub bewaart er een kopie van in het bestand deck.backup.json in zijn gegevensmap.",
+  "setup.replace_copy": "De pagina's die je net hebt gekozen vervangen de pagina's die je al hebt. DashHub bewaart een kopie van je huidige pagina's.",
+  "setup.replace_copy_blank": "Je begint opnieuw met een lege pagina en je huidige pagina's verdwijnen uit de editor. DashHub bewaart er een kopie van.",
   "setup.replace_confirm": "Mijn pagina's vervangen"
 }

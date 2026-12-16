@@ -71,5 +71,7 @@
   "profiles.morning": "Morgen",
   "profiles.morning_template": "Morgener, 6 til 9",
   "profiles.screens_on_this_profile_show_one": "Skjermer med denne profilen viser denne siden.",
-  "profiles.morning_page_hint": "Lager en profil med en morgenside, vist hver dag fra 6 til 9."
+  "profiles.morning_page_hint": "Lager en profil med en morgenside, vist hver dag fra 6 til 9.",
+  "profiles.morning_added": "Morgenprofilen er opprettet med siden sin.",
+  "profiles.show_the_page": "Vis siden"
 }

@@ -442,7 +442,6 @@
   "editor.machine_like_page": "Як у сторінки ({name})",
   "editor.machine_tile_hint": "Щоб лише ця плитка стосувалася іншого пристрою, ніж сторінка.",
   "editor.machine_profile": "Машина профілю",
-  "editor.machine_profile_hint": "ПК, чий застосунок вибрав профіль на екрані, інакше Авто",
   "editor.ext_tab_installed": "Встановлені",
   "editor.ext_tab_store": "Магазин",
   "editor.ext_tab_updates": "Оновлення",
@@ -473,5 +472,13 @@
   "editor.cmdk_add": "Додати на сторінку",
   "editor.cmdk_variables": "Змінні",
   "editor.cmdk_variable_copied": "{name} скопійовано. Вставте це в будь-який текст.",
-  "editor.cmdk_open": "Пошук"
+  "editor.cmdk_open": "Пошук",
+  "editor.ext_scope_pc": "Цей ПК",
+  "editor.ext_scope_server": "Сервер",
+  "editor.ext_server_read_only": "Розширення сервера може змінювати лише ПК з роллю «Адміністратор». Роль цього ПК задається на сервері, у Налаштування > Сервер.",
+  "editor.ext_server_offline": "Сервер не відповідає. Його розширення з'являться, коли він знову стане доступним.",
+  "editor.ext_set_on_server": "Задайте це на сервері.",
+  "editor.cmdk_kw_new_page": "додати створити сторінку",
+  "editor.cmdk_variable_not_copied": "Не вдалося скопіювати. Ось змінна, щоб вставити вручну: {name}",
+  "editor.machine_profile_fallback": "ПК, застосунок якого вибрав профіль на екрані, інакше комп'ютер екрана"
 }

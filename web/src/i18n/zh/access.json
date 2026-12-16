@@ -51,6 +51,7 @@
   "access.shared_address": "{ip} 是 Docker 网络的地址：经由它的所有设备都以这个地址到达。允许它就等于允许它们全部。",
   "access.shows_only": "仅显示",
   "access.shows_and_controls": "显示和控制",
+  "access.can_label": "{label}：",
   "access.cast_shows_and_controls": "Cast 屏幕，显示和控制",
   "access.shows_or_controls_short": "仅显示：只能看到你的页面。显示和控制：还能在这台电脑上启动应用和命令。",
   "access.shows_or_controls_short_server": "仅显示：只能看到你的页面。显示和控制：还能运行已关联电脑的操作。",
@@ -75,5 +76,7 @@
   "access.allow": "允许",
   "access.allow_ip": "允许 {ip}",
   "access.allow_can": "{ip} 的权限",
-  "access.screens_set_in_devices": "每个屏幕在 设置 > 设备 中设置：它的页面、它的主机以及可以控制的范围。"
+  "access.screens_set_in_devices": "每个屏幕在 设置 > 设备 中设置：它的页面、它的主机以及可以控制的范围。",
+  "access.can_means": "{can}：{means}",
+  "access.ip_can_now_control_server": "{ip} 现在可以控制此服务器。"
 }

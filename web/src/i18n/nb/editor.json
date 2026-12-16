@@ -442,7 +442,6 @@
   "editor.machine_like_page": "Som siden ({name})",
   "editor.machine_tile_hint": "For å rette bare denne flisen mot en annen maskin enn siden.",
   "editor.machine_profile": "Profilens maskin",
-  "editor.machine_profile_hint": "PC-en der en app valgte profilen på skjermen, ellers Auto",
   "editor.ext_tab_installed": "Installert",
   "editor.ext_tab_store": "Butikk",
   "editor.ext_tab_updates": "Oppdateringer",
@@ -473,5 +472,13 @@
   "editor.cmdk_add": "Legg til på siden",
   "editor.cmdk_variables": "Variabler",
   "editor.cmdk_variable_copied": "{name} er kopiert. Lim den inn i en hvilken som helst tekst.",
-  "editor.cmdk_open": "Søk"
+  "editor.cmdk_open": "Søk",
+  "editor.ext_scope_pc": "Denne PC-en",
+  "editor.ext_scope_server": "Server",
+  "editor.ext_server_read_only": "Bare en Admin-PC kan endre utvidelsene på serveren. Rollen til denne PC-en settes på serveren, i Innstillinger > Server.",
+  "editor.ext_server_offline": "Serveren svarer ikke. Utvidelsene vises når den er tilbake.",
+  "editor.ext_set_on_server": "Sett det på serveren.",
+  "editor.cmdk_kw_new_page": "legg til opprett en side",
+  "editor.cmdk_variable_not_copied": "Kunne ikke kopiere. Her er variabelen du kan lime inn selv: {name}",
+  "editor.machine_profile_fallback": "PC-en hvis app valgte profilen på skjermen, ellers skjermens maskin"
 }

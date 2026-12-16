@@ -71,5 +71,7 @@
   "profiles.morning": "早晨",
   "profiles.morning_template": "早晨，6 点到 9 点",
   "profiles.screens_on_this_profile_show_one": "使用此配置文件的屏幕会显示此页面。",
-  "profiles.morning_page_hint": "创建一个带早晨页面的配置文件，每天 6 点到 9 点显示。"
+  "profiles.morning_page_hint": "创建一个带早晨页面的配置文件，每天 6 点到 9 点显示。",
+  "profiles.morning_added": "已创建早晨配置文件及其页面。",
+  "profiles.show_the_page": "显示页面"
 }

@@ -69,7 +69,7 @@
   "settings.kw_address": "URL リンク QR コード 開く 接続 http address",
   "settings.kw_others": "全員 ゲスト Wi-Fi 公開 パブリック セキュリティ everyone guest public security",
   "settings.kw_network": "ip ポート 再起動 サーバー ファイアウォール wifi ethernet tailscale アドレス address",
-  "settings.kw_speed": "速い 遅い ラグ 遅延 cpu 負荷 反応 チェック 間隔 バッテリー 更新 頻度 fast slow refresh",
+  "settings.kw_speed": "速い 遅い ラグ 遅延 負荷 反応 チェック 間隔 バッテリー 更新 頻度 fast slow refresh",
   "settings.kw_limits": "タイムアウト サイズ スクリプト メモリ http api リクエスト 間隔 最小 timeout size interval",
   "settings.kw_vision": "OCR 画面 キャプチャ 読み取り ゲーム HUD 検出 screen capture",
   "settings.kw_updates": "バージョン アップグレード 新しい リリース 自動 ダウンロード インストール 更新 update version",

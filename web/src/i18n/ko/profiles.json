@@ -71,5 +71,7 @@
   "profiles.morning": "아침",
   "profiles.morning_template": "아침, 6시부터 9시",
   "profiles.screens_on_this_profile_show_one": "이 프로필의 화면은 이 페이지를 표시해요.",
-  "profiles.morning_page_hint": "매일 6시부터 9시까지 표시되는 아침 페이지가 있는 프로필을 만들어요."
+  "profiles.morning_page_hint": "매일 6시부터 9시까지 표시되는 아침 페이지가 있는 프로필을 만들어요.",
+  "profiles.morning_added": "아침 프로필을 페이지와 함께 만들었어요.",
+  "profiles.show_the_page": "페이지 표시"
 }

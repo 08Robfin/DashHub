@@ -69,7 +69,7 @@
   "settings.kw_address": "url tautan kode qr buka hubungkan http",
   "settings.kw_others": "semua orang tamu wifi terbuka publik keamanan",
   "settings.kw_network": "ip port mulai ulang server firewall wifi ethernet tailscale alamat",
-  "settings.kw_speed": "cepat lambat lag cpu beban reaksi pemeriksaan interval baterai penyegaran frekuensi",
+  "settings.kw_speed": "cepat lambat lag beban reaksi pemeriksaan interval baterai penyegaran frekuensi",
   "settings.kw_limits": "batas waktu ukuran skrip memori http api permintaan interval minimum",
   "settings.kw_vision": "ocr layar tangkapan baca game hud deteksi",
   "settings.kw_updates": "versi upgrade baru rilis otomatis unduh pasang",

@@ -442,7 +442,6 @@
   "editor.machine_like_page": "페이지와 같음 ({name})",
   "editor.machine_tile_hint": "이 타일만 페이지와 다른 기기를 대상으로 합니다.",
   "editor.machine_profile": "프로필의 기기",
-  "editor.machine_profile_hint": "표시된 프로필을 고른 앱의 PC, 없으면 자동",
   "editor.ext_tab_installed": "설치됨",
   "editor.ext_tab_store": "스토어",
   "editor.ext_tab_updates": "업데이트",
@@ -473,5 +472,13 @@
   "editor.cmdk_add": "페이지에 추가",
   "editor.cmdk_variables": "변수",
   "editor.cmdk_variable_copied": "{name}을(를) 복사했어요. 원하는 텍스트에 붙여넣으세요.",
-  "editor.cmdk_open": "검색"
+  "editor.cmdk_open": "검색",
+  "editor.ext_scope_pc": "이 PC",
+  "editor.ext_scope_server": "서버",
+  "editor.ext_server_read_only": "서버의 확장은 관리자 PC만 바꿀 수 있어요. 이 PC의 역할은 서버의 설정 > 서버에서 정해요.",
+  "editor.ext_server_offline": "서버가 응답하지 않아요. 서버가 돌아오면 확장이 표시돼요.",
+  "editor.ext_set_on_server": "서버에서 설정하세요.",
+  "editor.cmdk_kw_new_page": "추가 만들기 페이지",
+  "editor.cmdk_variable_not_copied": "복사하지 못했어요. 직접 붙여넣을 변수예요: {name}",
+  "editor.machine_profile_fallback": "앱이 화면의 프로필을 고른 PC, 없으면 화면의 컴퓨터"
 }

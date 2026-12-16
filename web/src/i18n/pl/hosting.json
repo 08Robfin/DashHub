@@ -235,9 +235,7 @@
   "hosting.role_screens": "Tylko ekrany",
   "hosting.role_screens_hint": "Jego ekrany wyświetlają strony serwera i mogą nimi sterować.",
   "hosting.role_editor": "Edytor",
-  "hosting.role_editor_hint": "Jak Tylko ekrany, a do tego edytuje strony serwera i widzi wszystkie urządzenia.",
   "hosting.role_admin": "Administrator",
-  "hosting.role_admin_hint": "Jak Edytor, a do tego zarządza urządzeniami i połączonymi komputerami.",
   "hosting.role_custom": "Niestandardowa",
   "hosting.role_custom_hint": "Mieszanka wybrana w szczegółach.",
   "hosting.role_detail": "Szczegóły",
@@ -249,5 +247,11 @@
   "hosting.start_dismiss": "Ukryj te kroki",
   "hosting.send_pages_review": "Skopiowano strony na {server}. Akcje do sprawdzenia: {n}.",
   "hosting.send_pages_review_one": "Skopiowano strony na {server}. 1 akcja do sprawdzenia.",
-  "hosting.send_pages_review_go": "Sprawdź je"
+  "hosting.send_pages_review_go": "Sprawdź je",
+  "hosting.role_editor_about": "Edytuje strony serwera i widzi wszystkie urządzenia.",
+  "hosting.role_admin_about": "Edytuje strony, zarządza urządzeniami oraz łączy i usuwa komputery.",
+  "hosting.machine_view_only": "Ten ekran pokazuje tylko informacje z {pc}. Aby sterował tym komputerem, wybierz \"Wyświetlaj i steruj\".",
+  "hosting.open_in_tab": "Ustawienia {name} (otwiera kartę {tab})",
+  "hosting.editing_pc_note_empty": "Edytujesz strony tego komputera. Na razie żaden ekran ich nie pokazuje.",
+  "hosting.editing_server_note_empty": "Edytujesz strony {server}. Na razie żaden ekran ich nie pokazuje."
 }

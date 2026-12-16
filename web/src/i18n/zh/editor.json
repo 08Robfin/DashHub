@@ -442,7 +442,6 @@
   "editor.machine_like_page": "与页面相同（{name}）",
   "editor.machine_tile_hint": "仅让这个磁贴指向与页面不同的设备。",
   "editor.machine_profile": "配置文件的机器",
-  "editor.machine_profile_hint": "其应用选中当前配置文件的电脑，否则为自动",
   "editor.ext_tab_installed": "已安装",
   "editor.ext_tab_store": "商店",
   "editor.ext_tab_updates": "更新",
@@ -473,5 +472,13 @@
   "editor.cmdk_add": "添加到页面",
   "editor.cmdk_variables": "变量",
   "editor.cmdk_variable_copied": "已复制 {name}。可粘贴到任何文本中。",
-  "editor.cmdk_open": "搜索"
+  "editor.cmdk_open": "搜索",
+  "editor.ext_scope_pc": "这台电脑",
+  "editor.ext_scope_server": "服务器",
+  "editor.ext_server_read_only": "只有管理员电脑才能更改服务器的扩展。这台电脑的角色在服务器上设置，位于 设置 > 服务器。",
+  "editor.ext_server_offline": "服务器没有响应。它恢复后，其扩展会显示出来。",
+  "editor.ext_set_on_server": "请在服务器上设置。",
+  "editor.cmdk_kw_new_page": "添加 创建 页面",
+  "editor.cmdk_variable_not_copied": "无法复制。这是可手动粘贴的变量：{name}",
+  "editor.machine_profile_fallback": "其应用在屏幕上选择配置文件的电脑，否则为屏幕的主机"
 }

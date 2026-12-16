@@ -109,7 +109,7 @@
   "setup.fix_reload": "Muat ulang halaman",
   "setup.check_again": "Periksa lagi",
   "setup.keep_my_pages": "Pertahankan halaman saya",
-  "setup.your_current_pages_are_kept_in": "Halaman ini menggantikan halaman Anda saat Anda melanjutkan. DashHub menyimpan salinan halaman lama di deck.backup.json.",
+  "setup.replace_note": "Halaman ini menggantikan halamanmu saat kamu lanjut. DashHub menyimpan salinan halamanmu saat ini.",
   "setup.the_deck_you_pick_shows_here": "Halaman yang Anda pilih muncul di sini setelah Anda melanjutkan.",
   "setup.cast_screens": "Layar Cast",
   "setup.each_screen_can_follow_the_pc": "Setiap layar bisa berganti profil sendiri, tetap di satu profil, atau hanya menampilkan beberapa halaman.",
@@ -118,7 +118,7 @@
   "setup.shows_page": "Halaman: {name}",
   "setup.auto_profile": "Profil otomatis",
   "setup.auto_profile_hint_server_pages": "Layar memakai profil server dan berpindah di antaranya sesuai aplikasi yang terbuka di PC ini. Anda juga bisa mengubahnya dari layar.",
-  "setup.auto_profile_hint_server": "Layar berganti profil sesuai aplikasi yang terbuka di PC yang dipasangkan dengannya (Pengaturan, Server, Perangkat), atau di server jika tidak ada. Anda juga bisa mengubahnya dari layar.",
+  "setup.auto_profile_hint_server": "Layar berganti profil menurut aplikasi yang terbuka di PC yang diatur di sebelahnya (Pengaturan > Perangkat), atau di server bila tidak ada yang diatur. Kamu juga bisa mengubahnya dari layar.",
   "setup.found_on_the_network": "Ditemukan di jaringan",
   "setup.add_screen": "Tambah",
   "setup.enter_an_address_like": "Masukkan alamat seperti 192.168.1.20.",
@@ -304,7 +304,7 @@
   "setup.settings_to_do_one": "1 pengaturan perlu diisi",
   "setup.settings_to_do_n": "{n} pengaturan perlu diisi",
   "setup.replace_title": "Ganti halamanmu?",
-  "setup.replace_body": "Halaman yang baru kamu pilih akan menggantikan halaman yang sudah ada. DashHub menyimpan salinan halaman lama di berkas deck.backup.json, di folder datanya.",
-  "setup.replace_body_blank": "Kamu mulai lagi dari halaman kosong dan halaman saat ini hilang dari editor. DashHub menyimpan salinannya di berkas deck.backup.json, di folder datanya.",
+  "setup.replace_copy": "Halaman yang baru kamu pilih akan menggantikan halaman yang sudah ada. DashHub menyimpan salinan halamanmu saat ini.",
+  "setup.replace_copy_blank": "Kamu mulai lagi dari halaman kosong dan halaman saat ini hilang dari editor. DashHub menyimpan salinannya.",
   "setup.replace_confirm": "Ganti halamanku"
 }

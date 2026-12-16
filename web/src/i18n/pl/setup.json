@@ -109,7 +109,7 @@
   "setup.fix_reload": "Odśwież stronę",
   "setup.check_again": "Sprawdź ponownie",
   "setup.keep_my_pages": "Zachowaj moje strony",
-  "setup.your_current_pages_are_kept_in": "Gdy przejdziesz dalej, te strony zastąpią twoje. DashHub zachowa kopię starych w deck.backup.json.",
+  "setup.replace_note": "Te strony zastąpią Twoje po kontynuowaniu. DashHub zachowuje kopię Twoich obecnych stron.",
   "setup.the_deck_you_pick_shows_here": "Wybrane strony pojawią się tutaj, gdy przejdziesz dalej.",
   "setup.cast_screens": "Ekrany Cast",
   "setup.each_screen_can_follow_the_pc": "Każdy ekran może sam przełączać profil, zostać przy jednym profilu lub pokazywać tylko niektóre strony.",
@@ -118,7 +118,7 @@
   "setup.shows_page": "Strona: {name}",
   "setup.auto_profile": "Profil automatyczny",
   "setup.auto_profile_hint_server_pages": "Ekran używa profili serwera i przełącza je w zależności od aplikacji otwartych na tym komputerze. Możesz to też zmienić z poziomu ekranu.",
-  "setup.auto_profile_hint_server": "Ekran przełącza profil w zależności od aplikacji otwartych na komputerze przypisanym do niego (Ustawienia, Serwer, Urządzenia) albo na serwerze, gdy żaden nie jest przypisany. Możesz to też zmienić z poziomu ekranu.",
+  "setup.auto_profile_hint_server": "Ekran przełącza profil według aplikacji otwartych na komputerze ustawionym obok (Ustawienia > Urządzenia) albo na serwerze, gdy żaden nie jest ustawiony. Możesz to też zmienić z poziomu ekranu.",
   "setup.found_on_the_network": "Znalezione w sieci",
   "setup.add_screen": "Dodaj",
   "setup.enter_an_address_like": "Wpisz adres, np. 192.168.1.20.",
@@ -304,7 +304,7 @@
   "setup.settings_to_do_one": "1 ustawienie do uzupełnienia",
   "setup.settings_to_do_n": "Ustawienia do uzupełnienia: {n}",
   "setup.replace_title": "Zastąpić Twoje strony?",
-  "setup.replace_body": "Strony, które właśnie wybrałeś, zastąpią te, które już masz. DashHub zachowuje kopię starych w pliku deck.backup.json w swoim folderze danych.",
-  "setup.replace_body_blank": "Zaczynasz od pustej strony, a Twoje obecne strony znikają z edytora. DashHub zachowuje ich kopię w pliku deck.backup.json w swoim folderze danych.",
+  "setup.replace_copy": "Strony, które właśnie wybrałeś, zastąpią te, które już masz. DashHub zachowuje kopię Twoich obecnych stron.",
+  "setup.replace_copy_blank": "Zaczynasz od pustej strony, a Twoje obecne strony znikają z edytora. DashHub zachowuje ich kopię.",
   "setup.replace_confirm": "Zastąp moje strony"
 }

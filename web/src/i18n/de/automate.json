@@ -523,7 +523,7 @@
   "automate.added_to_page": "Zur Seite {page} hinzugefügt.",
   "automate.api_every_hint": "Bei 0 läuft sie nur beim Start von DashHub, beim Öffnen einer Seite oder per Taste. Das Minimum sind 5 Sekunden, außer du änderst es unter Einstellungen, Leistung, Grenzen für API-Anfragen.",
   "automate.api_js_help": "data enthält die Antwort. Gib zurück, was deine Widgets anzeigen sollen. Das Skript läuft auf diesem PC ohne Netzwerk- und Dateizugriff, standardmäßig höchstens eine Sekunde (Einstellungen, Leistung, Grenzen für API-Anfragen).",
-  "automate.ran_on_server": "Auf dem Server ausgeführt.",
   "automate.ran_on_name": "Auf {name} ausgeführt.",
-  "automate.api_not_shown": "Noch kein Widget zeigt sie an. Drücke \"In einem Widget anzeigen\" oder wähle {name} im Feld Variable eines Widgets."
+  "automate.api_not_shown": "Noch kein Widget zeigt sie an. Drücke \"In einem Widget anzeigen\" oder wähle {name} im Feld Variable eines Widgets.",
+  "automate.ran_by_server": "Vom Server ausgeführt."
 }

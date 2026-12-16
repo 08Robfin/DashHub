@@ -235,9 +235,7 @@
   "hosting.role_screens": "Bare skjermer",
   "hosting.role_screens_hint": "Skjermene viser sidene på serveren og kan styre dem.",
   "hosting.role_editor": "Redaktør",
-  "hosting.role_editor_hint": "Som Bare skjermer, og redigerer i tillegg sidene på serveren og ser alle enheter.",
   "hosting.role_admin": "Admin",
-  "hosting.role_admin_hint": "Som Redaktør, og styrer i tillegg enhetene og de koblede PC-ene.",
   "hosting.role_custom": "Egendefinert",
   "hosting.role_custom_hint": "En blanding valgt i detaljene.",
   "hosting.role_detail": "Detaljer",
@@ -249,5 +247,11 @@
   "hosting.start_dismiss": "Skjul disse trinnene",
   "hosting.send_pages_review": "Sider kopiert til {server}. {n} handlinger å sjekke.",
   "hosting.send_pages_review_one": "Sider kopiert til {server}. 1 handling å sjekke.",
-  "hosting.send_pages_review_go": "Sjekk dem"
+  "hosting.send_pages_review_go": "Sjekk dem",
+  "hosting.role_editor_about": "Redigerer sidene på serveren og ser alle enheter.",
+  "hosting.role_admin_about": "Redigerer sidene, styrer enhetene og kobler til eller fjerner PC-er.",
+  "hosting.machine_view_only": "Denne skjermen viser bare infoen fra {pc}. For at den skal styre den PC-en, velg «Vis og styr».",
+  "hosting.open_in_tab": "Innstillinger for {name} (åpner fanen {tab})",
+  "hosting.editing_pc_note_empty": "Du redigerer sidene til denne PC-en. Foreløpig viser ingen skjerm dem.",
+  "hosting.editing_server_note_empty": "Du redigerer sidene til {server}. Foreløpig viser ingen skjerm dem."
 }

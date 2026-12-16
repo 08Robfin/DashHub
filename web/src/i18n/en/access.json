@@ -51,6 +51,7 @@
   "access.shared_address": "{ip} is the Docker network's address: every device that comes through it arrives with it. Allowing it allows them all.",
   "access.shows_only": "Display only",
   "access.shows_and_controls": "Display and control",
+  "access.can_label": "{label}:",
   "access.cast_shows_and_controls": "Cast screen, display and control",
   "access.shows_or_controls_short": "Display only: it sees your pages. Display and control: it can also start apps and commands on this PC.",
   "access.shows_or_controls_short_server": "Display only: it sees your pages. Display and control: it can also run the linked PCs' actions.",
@@ -75,5 +76,7 @@
   "access.allow": "Allow",
   "access.allow_ip": "Allow {ip}",
   "access.allow_can": "Rights for {ip}",
-  "access.screens_set_in_devices": "Each screen is set up in Settings > Devices: its pages, its machine and what it can control."
+  "access.screens_set_in_devices": "Each screen is set up in Settings > Devices: its pages, its machine and what it can control.",
+  "access.can_means": "{can}: {means}",
+  "access.ip_can_now_control_server": "{ip} can now control this server."
 }

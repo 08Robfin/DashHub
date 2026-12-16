@@ -109,7 +109,7 @@
   "setup.fix_reload": "페이지 새로 고침",
   "setup.check_again": "다시 확인",
   "setup.keep_my_pages": "내 페이지 유지",
-  "setup.your_current_pages_are_kept_in": "계속하면 이 페이지가 기존 페이지를 대체해요. DashHub는 기존 페이지의 사본을 deck.backup.json에 보관해요.",
+  "setup.replace_note": "계속하면 이 페이지가 내 페이지를 대체해요. DashHub는 현재 페이지의 사본을 보관해요.",
   "setup.the_deck_you_pick_shows_here": "계속하면 선택한 페이지가 여기에 표시돼요.",
   "setup.cast_screens": "Cast 화면",
   "setup.each_screen_can_follow_the_pc": "각 화면은 스스로 프로필을 바꾸거나, 한 프로필에 머물거나, 일부 페이지만 표시할 수 있어요.",
@@ -118,7 +118,7 @@
   "setup.shows_page": "페이지: {name}",
   "setup.auto_profile": "자동 프로필",
   "setup.auto_profile_hint_server_pages": "화면은 서버의 프로필을 사용하고, 이 PC에서 열린 앱에 따라 프로필을 바꿔요. 화면에서도 바꿀 수 있어요.",
-  "setup.auto_profile_hint_server": "화면은 함께 설정된 PC(설정, 서버, 기기)에서 열린 앱에 따라 프로필을 바꿔요. 설정된 PC가 없으면 서버를 기준으로 해요. 화면에서도 바꿀 수 있어요.",
+  "setup.auto_profile_hint_server": "화면은 옆에 지정한 PC에서 열린 앱에 따라, 지정한 PC가 없으면 서버에서 열린 앱에 따라 프로필을 바꿔요 (설정 > 기기). 화면에서도 바꿀 수 있어요.",
   "setup.found_on_the_network": "네트워크에서 찾음",
   "setup.add_screen": "추가",
   "setup.enter_an_address_like": "192.168.1.20 같은 주소를 입력하세요.",
@@ -304,7 +304,7 @@
   "setup.settings_to_do_one": "채울 설정 1개",
   "setup.settings_to_do_n": "채울 설정 {n}개",
   "setup.replace_title": "페이지를 바꿀까요?",
-  "setup.replace_body": "방금 고른 페이지가 기존 페이지를 대체해요. DashHub는 이전 페이지의 사본을 데이터 폴더의 deck.backup.json 파일에 보관해요.",
-  "setup.replace_body_blank": "빈 페이지에서 다시 시작하고 현재 페이지는 편집기에서 사라져요. DashHub는 그 사본을 데이터 폴더의 deck.backup.json 파일에 보관해요.",
+  "setup.replace_copy": "방금 고른 페이지가 기존 페이지를 대체해요. DashHub는 현재 페이지의 사본을 보관해요.",
+  "setup.replace_copy_blank": "빈 페이지에서 다시 시작하고 현재 페이지는 편집기에서 사라져요. DashHub는 그 사본을 보관해요.",
   "setup.replace_confirm": "내 페이지 바꾸기"
 }

@@ -109,7 +109,7 @@
   "setup.fix_reload": "重新加载页面",
   "setup.check_again": "重新检查",
   "setup.keep_my_pages": "保留我的页面",
-  "setup.your_current_pages_are_kept_in": "继续后，这些页面会替换你现有的页面。DashHub 会在 deck.backup.json 中保留旧页面的副本。",
+  "setup.replace_note": "继续后，这些页面将替换你的页面。DashHub 会保留你当前页面的副本。",
   "setup.the_deck_you_pick_shows_here": "继续后，你选择的页面会显示在这里。",
   "setup.cast_screens": "Cast 屏幕",
   "setup.each_screen_can_follow_the_pc": "每个屏幕可以自己切换配置文件、固定在某个配置文件，或只显示部分页面。",
@@ -118,7 +118,7 @@
   "setup.shows_page": "页面：{name}",
   "setup.auto_profile": "自动配置文件",
   "setup.auto_profile_hint_server_pages": "屏幕使用服务器的配置文件，并根据这台电脑上打开的应用在它们之间切换。你也可以在屏幕上更改。",
-  "setup.auto_profile_hint_server": "屏幕会根据与它配对的电脑（设置，服务器，设备）上打开的应用切换配置文件，没有配对电脑时则看服务器。你也可以在屏幕上更改。",
+  "setup.auto_profile_hint_server": "屏幕会根据其旁边所设电脑上打开的应用来切换配置文件（设置 > 设备），未设置电脑时则根据服务器。你也可以在屏幕上更改。",
   "setup.found_on_the_network": "在网络中找到",
   "setup.add_screen": "添加",
   "setup.enter_an_address_like": "输入地址，例如 192.168.1.20。",
@@ -304,7 +304,7 @@
   "setup.settings_to_do_one": "有 1 项设置待填写",
   "setup.settings_to_do_n": "有 {n} 项设置待填写",
   "setup.replace_title": "要替换你的页面吗？",
-  "setup.replace_body": "你刚选的页面将替换你现有的页面。DashHub 会把旧页面的副本保存在其数据文件夹的 deck.backup.json 文件中。",
-  "setup.replace_body_blank": "你将从空白页面重新开始，当前页面会从编辑器中消失。DashHub 会把它们的副本保存在其数据文件夹的 deck.backup.json 文件中。",
+  "setup.replace_copy": "你刚选的页面将替换你现有的页面。DashHub 会保留你当前页面的副本。",
+  "setup.replace_copy_blank": "你将从空白页面重新开始，当前页面会从编辑器中消失。DashHub 会保留它们的副本。",
   "setup.replace_confirm": "替换我的页面"
 }

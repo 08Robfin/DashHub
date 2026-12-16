@@ -48,7 +48,7 @@
   "calendar.one_event": "1 événement aujourd'hui",
   "calendar.n_events": "{n} événements aujourd'hui",
   "calendar.free_today": "Rien aujourd'hui",
-  "calendar.setup_help": "Google Agenda : ouvre les paramètres, clique sur ton calendrier dans « Paramètres de mes agendas », puis « Intégrer l'agenda » et copie « Adresse secrète au format iCal ». Outlook : Paramètres, Calendrier, Calendriers partagés, « Publier un calendrier », choisis ton calendrier et « Peut afficher tous les détails », puis copie le lien ICS. iCloud : dans Calendrier, clique sur l'icône de partage à côté du calendrier, coche « Calendrier public » et copie le lien. Tu n'as pas à te connecter et DashHub ne peut rien modifier. Toute personne qui a le lien peut lire ton calendrier, garde-le pour toi. S'il fuit, crées-en un nouveau dans les réglages du calendrier.",
+  "calendar.setup_help": "Google Agenda : ouvre les paramètres, clique sur ton calendrier dans « Paramètres de mes agendas », puis « Intégrer l'agenda » et copie « Adresse secrète au format iCal ». Outlook : Paramètres, Calendrier, Calendriers partagés, « Publier un calendrier », choisis ton calendrier et « Peut afficher tous les détails », puis copie le lien ICS. iCloud : dans Calendrier, clique sur l'icône de partage à côté du calendrier, coche « Calendrier public » et copie le lien. Tu n'as pas à te connecter et DashHub ne peut rien modifier. Toute personne qui a le lien peut lire ton calendrier, garde-le pour toi. S'il fuit, crées-en un nouveau dans les réglages du calendrier.",
   "calendar.link": "Lien",
   "calendar.entry_name": "Nom",
   "calendar.rows_help": "Une ligne par calendrier : un nom si tu veux, et son lien privé. Un fichier .ics sur ce PC marche aussi.",

@@ -109,7 +109,7 @@
   "setup.fix_reload": "Reload the page",
   "setup.check_again": "Check again",
   "setup.keep_my_pages": "Keep my pages",
-  "setup.your_current_pages_are_kept_in": "These pages replace yours when you continue. DashHub keeps a copy of the old ones in deck.backup.json.",
+  "setup.replace_note": "These pages replace yours when you continue. DashHub keeps a copy of your current pages.",
   "setup.the_deck_you_pick_shows_here": "The pages you pick show up here once you continue.",
   "setup.cast_screens": "Cast screens",
   "setup.each_screen_can_follow_the_pc": "Each screen can switch profile on its own, stay on one profile or show only some pages.",
@@ -118,7 +118,7 @@
   "setup.shows_page": "Page: {name}",
   "setup.auto_profile": "Automatic profile",
   "setup.auto_profile_hint_server_pages": "The screen uses the server's profiles and switches between them based on the apps open on this PC. You can also change it from the screen.",
-  "setup.auto_profile_hint_server": "The screen switches profile based on the apps open on the PC set beside it (Settings, Server, Devices), or on the server when none is set. You can also change it from the screen.",
+  "setup.auto_profile_hint_server": "The screen switches profile based on the apps open on the PC set beside it (Settings > Devices), or on the server when none is set. You can also change it from the screen.",
   "setup.found_on_the_network": "Found on the network",
   "setup.add_screen": "Add",
   "setup.enter_an_address_like": "Enter an address like 192.168.1.20.",
@@ -304,7 +304,7 @@
   "setup.settings_to_do_one": "1 setting to fill in",
   "setup.settings_to_do_n": "{n} settings to fill in",
   "setup.replace_title": "Replace your pages?",
-  "setup.replace_body": "The pages you just picked will replace the ones you already have. DashHub keeps a copy of the old ones in the file deck.backup.json, in its data folder.",
-  "setup.replace_body_blank": "You start again from a blank page and your current pages leave the editor. DashHub keeps a copy of them in the file deck.backup.json, in its data folder.",
+  "setup.replace_copy": "The pages you just picked will replace the ones you already have. DashHub keeps a copy of your current pages.",
+  "setup.replace_copy_blank": "You start again from a blank page and your current pages leave the editor. DashHub keeps a copy of them.",
   "setup.replace_confirm": "Replace my pages"
 }

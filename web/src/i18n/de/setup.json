@@ -109,7 +109,7 @@
   "setup.fix_reload": "Seite neu laden",
   "setup.check_again": "Erneut prüfen",
   "setup.keep_my_pages": "Meine Seiten behalten",
-  "setup.your_current_pages_are_kept_in": "Diese Seiten ersetzen deine, wenn du fortfährst. DashHub bewahrt eine Kopie der alten in deck.backup.json auf.",
+  "setup.replace_note": "Diese Seiten ersetzen deine, wenn du fortfährst. DashHub behält eine Kopie deiner aktuellen Seiten.",
   "setup.the_deck_you_pick_shows_here": "Die gewählten Seiten erscheinen hier, sobald du fortfährst.",
   "setup.cast_screens": "Cast-Bildschirme",
   "setup.each_screen_can_follow_the_pc": "Jeder Bildschirm kann das Profil selbst wechseln, bei einem Profil bleiben oder nur einige Seiten zeigen.",
@@ -118,7 +118,7 @@
   "setup.shows_page": "Seite: {name}",
   "setup.auto_profile": "Automatisches Profil",
   "setup.auto_profile_hint_server_pages": "Der Bildschirm nutzt die Profile des Servers und wechselt je nach den auf diesem PC geöffneten Apps zwischen ihnen. Du kannst es auch am Bildschirm ändern.",
-  "setup.auto_profile_hint_server": "Der Bildschirm wechselt das Profil je nach den Apps, die auf dem ihm zugeordneten PC geöffnet sind (Einstellungen, Server, Geräte), oder auf dem Server, wenn keiner zugeordnet ist. Du kannst es auch am Bildschirm ändern.",
+  "setup.auto_profile_hint_server": "Der Bildschirm wechselt das Profil je nach den Apps, die auf dem danebengesetzten PC offen sind (Einstellungen > Geräte), oder auf dem Server, wenn keiner gesetzt ist. Du kannst es auch am Bildschirm ändern.",
   "setup.found_on_the_network": "Im Netzwerk gefunden",
   "setup.add_screen": "Hinzufügen",
   "setup.enter_an_address_like": "Gib eine Adresse wie 192.168.1.20 ein.",
@@ -304,7 +304,7 @@
   "setup.settings_to_do_one": "1 Einstellung auszufüllen",
   "setup.settings_to_do_n": "{n} Einstellungen auszufüllen",
   "setup.replace_title": "Deine Seiten ersetzen?",
-  "setup.replace_body": "Die Seiten, die du gerade gewählt hast, ersetzen die, die du schon hast. DashHub behält eine Kopie der alten in der Datei deck.backup.json in seinem Datenordner.",
-  "setup.replace_body_blank": "Du beginnst mit einer leeren Seite neu, und deine aktuellen Seiten verschwinden aus dem Editor. DashHub behält eine Kopie davon in der Datei deck.backup.json in seinem Datenordner.",
+  "setup.replace_copy": "Die Seiten, die du gerade gewählt hast, ersetzen die, die du schon hast. DashHub behält eine Kopie deiner aktuellen Seiten.",
+  "setup.replace_copy_blank": "Du beginnst mit einer leeren Seite neu, und deine aktuellen Seiten verschwinden aus dem Editor. DashHub behält eine Kopie davon.",
   "setup.replace_confirm": "Meine Seiten ersetzen"
 }

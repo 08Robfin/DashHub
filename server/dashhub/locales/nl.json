@@ -203,7 +203,7 @@
   "core.too_many_devices": "Te veel apparaten, max. 64.",
   "core.unknown_access_level": "Onbekend toegangsniveau.",
   "core.refused_title": "Dit apparaat heeft nog geen toegang",
-  "core.refused_how": "Open op de pc de DashHub-editor, ga naar Instellingen > Apparaten en sta dit adres toe:",
+  "core.refused_where": "Sta dit adres op de pc toe in DashHub:",
   "core.refused_retry": "Deze pagina controleert het om de paar seconden opnieuw.",
   "core.profile": "Profiel",
   "core.sequence": "Reeks",
@@ -569,5 +569,7 @@
   "core.refused_shared": "Deze server ziet elk apparaat op {ip}, het adres van zijn Docker-netwerk. Dat toestaan zou ze allemaal toestaan, dus koppel dit scherm aan een gekoppelde pc.",
   "core.link_nothing_to_send": "Deze pc heeft nog niets op zijn pagina's.",
   "core.push_bad_json": "De verzonden inhoud is geen geldige JSON.",
-  "core.push_turn_on": "Zet eerst de extensie Webhooks aan in de editor."
+  "core.push_turn_on": "Zet eerst de extensie Webhooks aan in de editor.",
+  "core.server_extensions_admin_only": "Alleen een Admin-pc kan de extensies van de server wijzigen.",
+  "core.action_failed": "{label}: {error}"
 }

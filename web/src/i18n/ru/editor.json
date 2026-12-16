@@ -442,7 +442,6 @@
   "editor.machine_like_page": "Как у страницы ({name})",
   "editor.machine_tile_hint": "Чтобы только эта плитка относилась к другому устройству, чем страница.",
   "editor.machine_profile": "Машина профиля",
-  "editor.machine_profile_hint": "ПК, чьё приложение выбрало профиль на экране, иначе Авто",
   "editor.ext_tab_installed": "Установленные",
   "editor.ext_tab_store": "Магазин",
   "editor.ext_tab_updates": "Обновления",
@@ -473,5 +472,13 @@
   "editor.cmdk_add": "Добавить на страницу",
   "editor.cmdk_variables": "Переменные",
   "editor.cmdk_variable_copied": "{name} скопировано. Вставьте это в любой текст.",
-  "editor.cmdk_open": "Поиск"
+  "editor.cmdk_open": "Поиск",
+  "editor.ext_scope_pc": "Этот ПК",
+  "editor.ext_scope_server": "Сервер",
+  "editor.ext_server_read_only": "Расширения сервера может менять только ПК с ролью «Администратор». Роль этого ПК задаётся на сервере, в Настройки > Сервер.",
+  "editor.ext_server_offline": "Сервер не отвечает. Его расширения появятся, когда он снова станет доступен.",
+  "editor.ext_set_on_server": "Задайте это на сервере.",
+  "editor.cmdk_kw_new_page": "добавить создать страницу",
+  "editor.cmdk_variable_not_copied": "Не удалось скопировать. Вот переменная, чтобы вставить вручную: {name}",
+  "editor.machine_profile_fallback": "ПК, приложение которого выбрало профиль на экране, иначе компьютер экрана"
 }

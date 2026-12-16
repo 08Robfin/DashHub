@@ -69,7 +69,7 @@
   "settings.kw_address": "url enlace código qr abrir conectar http",
   "settings.kw_others": "todos invitado wifi abierta pública seguridad",
   "settings.kw_network": "ip puerto reiniciar servidor cortafuegos wifi ethernet tailscale dirección",
-  "settings.kw_speed": "rápido lento retardo lag cpu carga reacción comprobación intervalo batería actualización frecuencia",
+  "settings.kw_speed": "rápido lento retardo lag carga reacción comprobación intervalo batería actualización frecuencia",
   "settings.kw_limits": "tiempo de espera tamaño script memoria http api solicitud intervalo mínimo",
   "settings.kw_vision": "ocr pantalla captura leer juego hud detectar",
   "settings.kw_updates": "versión actualizar nueva automática descargar instalar",

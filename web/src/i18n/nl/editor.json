@@ -442,7 +442,6 @@
   "editor.machine_like_page": "Zoals de pagina ({name})",
   "editor.machine_tile_hint": "Om alleen deze tegel op een andere machine te richten dan de pagina.",
   "editor.machine_profile": "Machine van het profiel",
-  "editor.machine_profile_hint": "De pc waarvan een app het getoonde profiel koos, anders Auto",
   "editor.ext_tab_installed": "Geïnstalleerd",
   "editor.ext_tab_store": "Store",
   "editor.ext_tab_updates": "Updates",
@@ -473,5 +472,13 @@
   "editor.cmdk_add": "Aan de pagina toevoegen",
   "editor.cmdk_variables": "Variabelen",
   "editor.cmdk_variable_copied": "{name} gekopieerd. Plak het in elke tekst.",
-  "editor.cmdk_open": "Zoeken"
+  "editor.cmdk_open": "Zoeken",
+  "editor.ext_scope_pc": "Deze pc",
+  "editor.ext_scope_server": "Server",
+  "editor.ext_server_read_only": "Alleen een Admin-pc kan de extensies van de server wijzigen. De rol van deze pc wordt op de server ingesteld, in Instellingen > Server.",
+  "editor.ext_server_offline": "De server antwoordt niet. Zijn extensies verschijnen zodra hij weer bereikbaar is.",
+  "editor.ext_set_on_server": "Stel het in op de server.",
+  "editor.cmdk_kw_new_page": "toevoegen maken een pagina",
+  "editor.cmdk_variable_not_copied": "Kopiëren mislukt. Hier is de variabele om handmatig te plakken: {name}",
+  "editor.machine_profile_fallback": "De pc waarvan de app het profiel op het scherm koos, anders de machine van het scherm"
 }

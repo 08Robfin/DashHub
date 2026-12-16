@@ -235,9 +235,7 @@
   "hosting.role_screens": "Só telas",
   "hosting.role_screens_hint": "Suas telas mostram as páginas do servidor e podem controlá-las.",
   "hosting.role_editor": "Editor",
-  "hosting.role_editor_hint": "Igual a Só telas, e também edita as páginas do servidor e vê todos os dispositivos.",
   "hosting.role_admin": "Admin",
-  "hosting.role_admin_hint": "Igual a Editor, e também gerencia os dispositivos e os PCs vinculados.",
   "hosting.role_custom": "Personalizado",
   "hosting.role_custom_hint": "Uma combinação escolhida nos detalhes.",
   "hosting.role_detail": "Detalhes",
@@ -249,5 +247,11 @@
   "hosting.start_dismiss": "Ocultar estas etapas",
   "hosting.send_pages_review": "Páginas copiadas para {server}. {n} ações para verificar.",
   "hosting.send_pages_review_one": "Páginas copiadas para {server}. 1 ação para verificar.",
-  "hosting.send_pages_review_go": "Verificar"
+  "hosting.send_pages_review_go": "Verificar",
+  "hosting.role_editor_about": "Edita as páginas do servidor e vê todos os dispositivos.",
+  "hosting.role_admin_about": "Edita as páginas, gerencia os dispositivos e vincula ou remove PCs.",
+  "hosting.machine_view_only": "Esta tela só mostra as informações de {pc}. Para controlar esse PC, escolha \"Exibir e controlar\".",
+  "hosting.open_in_tab": "Configurações de {name} (abre a aba {tab})",
+  "hosting.editing_pc_note_empty": "Você está editando as páginas deste PC. Nenhuma tela as mostra por enquanto.",
+  "hosting.editing_server_note_empty": "Você está editando as páginas de {server}. Nenhuma tela as mostra por enquanto."
 }

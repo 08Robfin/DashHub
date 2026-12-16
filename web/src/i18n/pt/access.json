@@ -51,6 +51,7 @@
   "access.shared_address": "{ip} é o endereço da rede do Docker: todo dispositivo que passa por ela chega com esse endereço. Permiti-lo permite todos.",
   "access.shows_only": "Somente exibir",
   "access.shows_and_controls": "Exibir e controlar",
+  "access.can_label": "{label}:",
   "access.cast_shows_and_controls": "Tela Cast, exibir e controlar",
   "access.shows_or_controls_short": "Somente exibir: ela vê suas páginas. Exibir e controlar: ela também pode iniciar apps e comandos neste PC.",
   "access.shows_or_controls_short_server": "Somente exibir: ela vê suas páginas. Exibir e controlar: ela também pode executar as ações dos PCs vinculados.",
@@ -75,5 +76,7 @@
   "access.allow": "Permitir",
   "access.allow_ip": "Permitir {ip}",
   "access.allow_can": "Permissões para {ip}",
-  "access.screens_set_in_devices": "Cada tela é configurada em Configurações > Dispositivos: suas páginas, sua máquina e o que ela pode controlar."
+  "access.screens_set_in_devices": "Cada tela é configurada em Configurações > Dispositivos: suas páginas, sua máquina e o que ela pode controlar.",
+  "access.can_means": "{can}: {means}",
+  "access.ip_can_now_control_server": "{ip} agora pode controlar este servidor."
 }

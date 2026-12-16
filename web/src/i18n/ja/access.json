@@ -51,6 +51,7 @@
   "access.shared_address": "{ip} は Docker ネットワークのアドレスです。そこを通るすべてのデバイスがこのアドレスで届きます。許可すると、すべて許可することになります。",
   "access.shows_only": "表示のみ",
   "access.shows_and_controls": "表示と操作",
+  "access.can_label": "{label}:",
   "access.cast_shows_and_controls": "Cast 画面、表示と操作",
   "access.shows_or_controls_short": "表示のみ: ページを見ることができます。表示と操作: この PC でアプリやコマンドを起動することもできます。",
   "access.shows_or_controls_short_server": "表示のみ: ページを見ることができます。表示と操作: リンクされた PC のアクションを実行することもできます。",
@@ -75,5 +76,7 @@
   "access.allow": "許可",
   "access.allow_ip": "{ip} を許可",
   "access.allow_can": "{ip} の権限",
-  "access.screens_set_in_devices": "各画面は 設定 > デバイス で設定します。ページ、マシン、操作できる範囲を決められます。"
+  "access.screens_set_in_devices": "各画面は 設定 > デバイス で設定します。ページ、マシン、操作できる範囲を決められます。",
+  "access.can_means": "{can}: {means}",
+  "access.ip_can_now_control_server": "{ip} がこのサーバーを操作できるようになりました。"
 }

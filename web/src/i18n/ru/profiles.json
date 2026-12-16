@@ -71,5 +71,7 @@
   "profiles.morning": "Утро",
   "profiles.morning_template": "Утра, с 6 до 9",
   "profiles.screens_on_this_profile_show_one": "Экраны с этим профилем показывают эту страницу.",
-  "profiles.morning_page_hint": "Создаёт профиль с утренней страницей, которая показывается каждый день с 6 до 9."
+  "profiles.morning_page_hint": "Создаёт профиль с утренней страницей, которая показывается каждый день с 6 до 9.",
+  "profiles.morning_added": "Утренний профиль создан вместе со своей страницей.",
+  "profiles.show_the_page": "Показать страницу"
 }

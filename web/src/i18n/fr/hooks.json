@@ -7,7 +7,7 @@
   "hooks.hooks_removed": "Hooks retirés.",
   "hooks.hook_settings_saved": "Réglages des hooks enregistrés.",
   "hooks.checking_hooks": "Vérification des hooks…",
-  "hooks.could_not_read_hook_status": "Impossible de lire l’état des hooks.",
+  "hooks.could_not_read_hook_status": "Impossible de lire l'état des hooks.",
   "hooks.try_again": "Réessayer",
   "hooks.show_claude_usage_limits": "Afficher les quotas Claude",
   "hooks.update_hooks": "Mettre à jour les hooks",
@@ -17,7 +17,7 @@
   "hooks.trust_the_hooks_in_codex_settings": "Valide les hooks dans les réglages de Codex ou avec /hooks dans le terminal.",
   "hooks.updating_hooks": "Modification des hooks…",
   "hooks.restart_name_to_load_the_hooks": "Redémarre {name} pour charger les hooks.",
-  "hooks.turn_on_the_plugin_with_hermes": "Active l’extension avec hermes plugins enable dashhub, puis redémarre Hermes.",
-  "hooks.dashhub_only_tracks_sessions_for_this": "Suivi des sessions seulement. Les permissions se donnent dans l’agent.",
+  "hooks.turn_on_the_plugin_with_hermes": "Active l'extension avec hermes plugins enable dashhub, puis redémarre Hermes.",
+  "hooks.dashhub_only_tracks_sessions_for_this": "Suivi des sessions seulement. Les permissions se donnent dans l'agent.",
   "hooks.dashhub_reads_the_usage_then_runs": "DashHub lit l'usage puis lance ta propre ligne d'état, qui reste donc identique."
 }

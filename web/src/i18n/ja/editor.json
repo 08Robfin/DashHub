@@ -442,7 +442,6 @@
   "editor.machine_like_page": "ページと同じ（{name}）",
   "editor.machine_tile_hint": "このタイルだけをページとは別のマシンに向けます。",
   "editor.machine_profile": "プロファイルのマシン",
-  "editor.machine_profile_hint": "表示中のプロファイルを選んだアプリの PC、なければ自動",
   "editor.ext_tab_installed": "インストール済み",
   "editor.ext_tab_store": "ストア",
   "editor.ext_tab_updates": "アップデート",
@@ -473,5 +472,13 @@
   "editor.cmdk_add": "ページに追加",
   "editor.cmdk_variables": "変数",
   "editor.cmdk_variable_copied": "{name} をコピーしました。好きなテキストに貼り付けてください。",
-  "editor.cmdk_open": "検索"
+  "editor.cmdk_open": "検索",
+  "editor.ext_scope_pc": "この PC",
+  "editor.ext_scope_server": "サーバー",
+  "editor.ext_server_read_only": "サーバーの拡張機能を変更できるのは管理者の PC だけです。この PC のロールはサーバーの 設定 > サーバー で設定します。",
+  "editor.ext_server_offline": "サーバーが応答しません。復旧すると拡張機能が表示されます。",
+  "editor.ext_set_on_server": "サーバーで設定してください。",
+  "editor.cmdk_kw_new_page": "追加 作成 ページ",
+  "editor.cmdk_variable_not_copied": "コピーできませんでした。手動で貼り付ける変数はこちらです: {name}",
+  "editor.machine_profile_fallback": "画面上でアプリがプロファイルを選んだ PC。なければ画面のマシン"
 }

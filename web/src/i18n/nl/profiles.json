@@ -71,5 +71,7 @@
   "profiles.morning": "Ochtend",
   "profiles.morning_template": "Ochtenden, 6 tot 9",
   "profiles.screens_on_this_profile_show_one": "Schermen met dit profiel tonen deze pagina.",
-  "profiles.morning_page_hint": "Maakt een profiel met een ochtendpagina, elke dag getoond van 6 tot 9 uur."
+  "profiles.morning_page_hint": "Maakt een profiel met een ochtendpagina, elke dag getoond van 6 tot 9 uur.",
+  "profiles.morning_added": "Ochtendprofiel gemaakt met zijn pagina.",
+  "profiles.show_the_page": "De pagina tonen"
 }

@@ -69,7 +69,7 @@
   "settings.kw_address": "url link kod qr otwórz połącz http adres",
   "settings.kw_others": "wszyscy gość wifi otwarta publiczna bezpieczeństwo",
   "settings.kw_network": "ip port restart serwer zapora wifi ethernet tailscale adres",
-  "settings.kw_speed": "szybko wolno opóźnienie lag cpu obciążenie reakcja sprawdzanie interwał bateria odświeżanie częstotliwość",
+  "settings.kw_speed": "szybko wolno opóźnienie lag obciążenie reakcja sprawdzanie interwał bateria odświeżanie częstotliwość",
   "settings.kw_limits": "limit czasu rozmiar skrypt pamięć http api żądanie interwał minimum",
   "settings.kw_vision": "ocr ekran przechwytywanie odczyt gra hud wykrywanie",
   "settings.kw_updates": "wersja aktualizacja nowa wydanie automatyczna pobierz zainstaluj",

@@ -442,7 +442,6 @@
   "editor.machine_like_page": "Seperti halaman ({name})",
   "editor.machine_tile_hint": "Agar hanya ubin ini mengarah ke mesin lain dari halamannya.",
   "editor.machine_profile": "Mesin profil",
-  "editor.machine_profile_hint": "PC yang aplikasinya memilih profil di layar, jika tidak Auto",
   "editor.ext_tab_installed": "Terpasang",
   "editor.ext_tab_store": "Toko",
   "editor.ext_tab_updates": "Pembaruan",
@@ -473,5 +472,13 @@
   "editor.cmdk_add": "Tambahkan ke halaman",
   "editor.cmdk_variables": "Variabel",
   "editor.cmdk_variable_copied": "{name} disalin. Tempel di teks mana pun.",
-  "editor.cmdk_open": "Cari"
+  "editor.cmdk_open": "Cari",
+  "editor.ext_scope_pc": "PC ini",
+  "editor.ext_scope_server": "Server",
+  "editor.ext_server_read_only": "Hanya PC Admin yang bisa mengubah ekstensi server. Peran PC ini diatur di server, di Pengaturan > Server.",
+  "editor.ext_server_offline": "Server tidak menjawab. Ekstensinya akan muncul begitu server kembali.",
+  "editor.ext_set_on_server": "Atur di server.",
+  "editor.cmdk_kw_new_page": "tambah buat halaman",
+  "editor.cmdk_variable_not_copied": "Tidak bisa menyalin. Ini variabel untuk ditempel manual: {name}",
+  "editor.machine_profile_fallback": "PC yang aplikasinya memilih profil di layar, kalau tidak ada, mesin layar"
 }

@@ -51,6 +51,7 @@
   "access.shared_address": "{ip}는 Docker 네트워크의 주소예요. 그곳을 거치는 모든 기기가 이 주소로 도착해요. 허용하면 모두 허용하는 셈이에요.",
   "access.shows_only": "표시만",
   "access.shows_and_controls": "표시 및 제어",
+  "access.can_label": "{label}:",
   "access.cast_shows_and_controls": "Cast 화면, 표시 및 제어",
   "access.shows_or_controls_short": "표시만: 내 페이지를 볼 수 있어요. 표시 및 제어: 이 PC에서 앱과 명령도 시작할 수 있어요.",
   "access.shows_or_controls_short_server": "표시만: 내 페이지를 볼 수 있어요. 표시 및 제어: 연결된 PC의 동작도 실행할 수 있어요.",
@@ -75,5 +76,7 @@
   "access.allow": "허용",
   "access.allow_ip": "{ip} 허용",
   "access.allow_can": "{ip}의 권한",
-  "access.screens_set_in_devices": "각 화면은 설정 > 기기에서 설정해요. 페이지, 컴퓨터, 제어할 수 있는 범위를 정해요."
+  "access.screens_set_in_devices": "각 화면은 설정 > 기기에서 설정해요. 페이지, 컴퓨터, 제어할 수 있는 범위를 정해요.",
+  "access.can_means": "{can}: {means}",
+  "access.ip_can_now_control_server": "이제 {ip}이(가) 이 서버를 제어할 수 있어요."
 }

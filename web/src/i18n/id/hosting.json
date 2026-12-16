@@ -235,9 +235,7 @@
   "hosting.role_screens": "Hanya layar",
   "hosting.role_screens_hint": "Layarnya menampilkan halaman server dan bisa mengendalikannya.",
   "hosting.role_editor": "Editor",
-  "hosting.role_editor_hint": "Sama seperti Hanya layar, plus mengedit halaman server dan melihat semua perangkat.",
   "hosting.role_admin": "Admin",
-  "hosting.role_admin_hint": "Sama seperti Editor, plus mengelola perangkat dan PC yang tertaut.",
   "hosting.role_custom": "Kustom",
   "hosting.role_custom_hint": "Campuran yang dipilih di rincian.",
   "hosting.role_detail": "Rincian",
@@ -249,5 +247,11 @@
   "hosting.start_dismiss": "Sembunyikan langkah ini",
   "hosting.send_pages_review": "Halaman disalin ke {server}. {n} aksi perlu diperiksa.",
   "hosting.send_pages_review_one": "Halaman disalin ke {server}. 1 aksi perlu diperiksa.",
-  "hosting.send_pages_review_go": "Periksa"
+  "hosting.send_pages_review_go": "Periksa",
+  "hosting.role_editor_about": "Mengedit halaman server dan melihat semua perangkat.",
+  "hosting.role_admin_about": "Mengedit halaman, mengelola perangkat, dan menautkan atau menghapus PC.",
+  "hosting.machine_view_only": "Layar ini hanya menampilkan info {pc}. Agar bisa mengendalikan PC itu, pilih \"Tampilkan dan kendalikan\".",
+  "hosting.open_in_tab": "Pengaturan untuk {name} (membuka tab {tab})",
+  "hosting.editing_pc_note_empty": "Kamu sedang mengedit halaman PC ini. Untuk saat ini tidak ada layar yang menampilkannya.",
+  "hosting.editing_server_note_empty": "Kamu sedang mengedit halaman {server}. Untuk saat ini tidak ada layar yang menampilkannya."
 }

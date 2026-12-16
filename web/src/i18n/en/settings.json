@@ -69,7 +69,7 @@
   "settings.kw_address": "url link qr code open connect http",
   "settings.kw_others": "everyone guest wifi open public security",
   "settings.kw_network": "ip port restart server firewall wifi ethernet tailscale address",
-  "settings.kw_speed": "fast slow lag delay cpu load reaction check interval battery refresh frequency",
+  "settings.kw_speed": "fast slow lag delay load reaction check interval battery refresh frequency",
   "settings.kw_limits": "timeout size script memory http api request interval minimum",
   "settings.kw_vision": "ocr screen capture read game hud detect",
   "settings.kw_updates": "version upgrade new release automatic download install",

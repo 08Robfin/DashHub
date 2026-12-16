@@ -235,9 +235,7 @@
   "hosting.role_screens": "Écrans seulement",
   "hosting.role_screens_hint": "Ses écrans affichent les pages du serveur et peuvent les commander.",
   "hosting.role_editor": "Éditeur",
-  "hosting.role_editor_hint": "Comme Écrans seulement, et il modifie aussi les pages du serveur et voit tous les appareils.",
   "hosting.role_admin": "Admin",
-  "hosting.role_admin_hint": "Comme Éditeur, et il gère aussi les appareils et les PC liés.",
   "hosting.role_custom": "Personnalisé",
   "hosting.role_custom_hint": "Un réglage à la carte, choisi dans le détail.",
   "hosting.role_detail": "Détail",
@@ -249,5 +247,11 @@
   "hosting.start_dismiss": "Masquer ces étapes",
   "hosting.send_pages_review": "Pages copiées sur {server}. {n} actions à vérifier.",
   "hosting.send_pages_review_one": "Pages copiées sur {server}. 1 action à vérifier.",
-  "hosting.send_pages_review_go": "Les vérifier"
+  "hosting.send_pages_review_go": "Les vérifier",
+  "hosting.role_editor_about": "Il modifie les pages du serveur et voit tous les appareils.",
+  "hosting.role_admin_about": "Il modifie les pages, gère les appareils et lie ou retire des PC.",
+  "hosting.machine_view_only": "Cet écran ne fait qu'afficher les infos de {pc}. Pour qu'il le commande, choisis « Affiche et commande ».",
+  "hosting.open_in_tab": "Réglages de {name} (ouvre l'onglet {tab})",
+  "hosting.editing_pc_note_empty": "Tu modifies les pages de ce PC. Aucun écran ne les affiche pour l'instant.",
+  "hosting.editing_server_note_empty": "Tu modifies les pages de {server}. Aucun écran ne les affiche pour l'instant."
 }

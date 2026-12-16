@@ -71,5 +71,7 @@
   "profiles.morning": "Pagi",
   "profiles.morning_template": "Pagi, jam 6 sampai 9",
   "profiles.screens_on_this_profile_show_one": "Layar dengan profil ini menampilkan halaman ini.",
-  "profiles.morning_page_hint": "Membuat profil dengan halaman pagi, ditampilkan setiap hari pukul 6 sampai 9."
+  "profiles.morning_page_hint": "Membuat profil dengan halaman pagi, ditampilkan setiap hari pukul 6 sampai 9.",
+  "profiles.morning_added": "Profil pagi dibuat beserta halamannya.",
+  "profiles.show_the_page": "Tampilkan halaman"
 }

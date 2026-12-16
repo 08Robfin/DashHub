@@ -203,7 +203,7 @@
   "core.too_many_devices": "设备过多，最多 64 台。",
   "core.unknown_access_level": "未知的访问级别。",
   "core.refused_title": "此设备尚无访问权限",
-  "core.refused_how": "在电脑上打开 DashHub 编辑器，进入“设置 > 设备”，然后允许此地址：",
+  "core.refused_where": "请在电脑上的 DashHub 中允许此地址：",
   "core.refused_retry": "此页面每隔几秒会重新检查一次。",
   "core.profile": "配置文件",
   "core.sequence": "序列",
@@ -569,5 +569,7 @@
   "core.refused_shared": "此服务器把所有设备都识别为 {ip}，即其 Docker 网络的地址。允许它就等于允许全部设备，所以请改为将此屏幕与已关联的电脑配对。",
   "core.link_nothing_to_send": "这台电脑的页面上还没有任何内容。",
   "core.push_bad_json": "发送的内容不是有效的 JSON。",
-  "core.push_turn_on": "请先在编辑器中开启 Webhooks 扩展。"
+  "core.push_turn_on": "请先在编辑器中开启 Webhooks 扩展。",
+  "core.server_extensions_admin_only": "只有管理员电脑才能更改服务器的扩展。",
+  "core.action_failed": "{label}：{error}"
 }

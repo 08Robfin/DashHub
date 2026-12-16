@@ -523,7 +523,7 @@
   "automate.added_to_page": "{page} sayfasına eklendi.",
   "automate.api_every_hint": "0 değeri yalnızca DashHub başlarken, bir sayfa açılırken veya bir düğmeden çalıştırır. Ayarlar, Performans, API isteği sınırları bölümünden değiştirmezsen en kısa süre 5 saniyedir.",
   "automate.api_js_help": "data yanıtı tutar. Widget'larının göstermesi gerekeni döndür. Betik bu PC'de ağ ve dosya erişimi olmadan, varsayılan olarak en fazla bir saniye çalışır (Ayarlar, Performans, API isteği sınırları).",
-  "automate.ran_on_server": "Sunucuda çalıştırıldı.",
   "automate.ran_on_name": "{name} üzerinde çalıştırıldı.",
-  "automate.api_not_shown": "Henüz hiçbir widget göstermiyor. \"Bir widget'ta göster\"e bas veya bir widget'ın Değişken alanında {name} seç."
+  "automate.api_not_shown": "Henüz hiçbir widget göstermiyor. \"Bir widget'ta göster\"e bas veya bir widget'ın Değişken alanında {name} seç.",
+  "automate.ran_by_server": "Sunucu tarafından çalıştırıldı."
 }

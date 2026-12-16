@@ -235,9 +235,7 @@
   "hosting.role_screens": "Только экраны",
   "hosting.role_screens_hint": "Его экраны показывают страницы сервера и могут ими управлять.",
   "hosting.role_editor": "Редактор",
-  "hosting.role_editor_hint": "Как «Только экраны», а ещё он редактирует страницы сервера и видит все устройства.",
   "hosting.role_admin": "Администратор",
-  "hosting.role_admin_hint": "Как «Редактор», а ещё он управляет устройствами и связанными ПК.",
   "hosting.role_custom": "Особая",
   "hosting.role_custom_hint": "Набор, выбранный в подробностях.",
   "hosting.role_detail": "Подробности",
@@ -249,5 +247,11 @@
   "hosting.start_dismiss": "Скрыть эти шаги",
   "hosting.send_pages_review": "Страницы скопированы на {server}. Действий для проверки: {n}.",
   "hosting.send_pages_review_one": "Страницы скопированы на {server}. 1 действие для проверки.",
-  "hosting.send_pages_review_go": "Проверить"
+  "hosting.send_pages_review_go": "Проверить",
+  "hosting.role_editor_about": "Редактирует страницы сервера и видит все устройства.",
+  "hosting.role_admin_about": "Редактирует страницы, управляет устройствами, связывает и удаляет ПК.",
+  "hosting.machine_view_only": "Этот экран показывает только данные {pc}. Чтобы он управлял этим ПК, выберите «Показывать и управлять».",
+  "hosting.open_in_tab": "Настройки {name} (откроется вкладка {tab})",
+  "hosting.editing_pc_note_empty": "Вы редактируете страницы этого ПК. Пока ни один экран их не показывает.",
+  "hosting.editing_server_note_empty": "Вы редактируете страницы {server}. Пока ни один экран их не показывает."
 }

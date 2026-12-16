@@ -203,7 +203,7 @@
   "core.too_many_devices": "Terlalu banyak perangkat, maksimal 64.",
   "core.unknown_access_level": "Tingkat akses tidak dikenal.",
   "core.refused_title": "Perangkat ini belum punya akses",
-  "core.refused_how": "Di PC, buka editor DashHub, lalu Pengaturan > Perangkat, dan izinkan alamat ini:",
+  "core.refused_where": "Di PC, izinkan alamat ini di DashHub:",
   "core.refused_retry": "Halaman ini memeriksa ulang setiap beberapa detik.",
   "core.profile": "Profil",
   "core.sequence": "Urutan",
@@ -569,5 +569,7 @@
   "core.refused_shared": "Server ini melihat semua perangkat di {ip}, yaitu alamat jaringan Docker-nya. Mengizinkannya berarti mengizinkan semuanya, jadi pasangkan layar ini ke PC tertaut.",
   "core.link_nothing_to_send": "PC ini belum punya apa pun di halamannya.",
   "core.push_bad_json": "Isi yang dikirim bukan JSON yang valid.",
-  "core.push_turn_on": "Aktifkan dulu ekstensi Webhooks di editor."
+  "core.push_turn_on": "Aktifkan dulu ekstensi Webhooks di editor.",
+  "core.server_extensions_admin_only": "Hanya PC Admin yang bisa mengubah ekstensi server.",
+  "core.action_failed": "{label}: {error}"
 }

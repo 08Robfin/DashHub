@@ -523,7 +523,7 @@
   "automate.added_to_page": "Lagt til på siden {page}.",
   "automate.api_every_hint": "0 kjører den bare når DashHub starter, når en side åpnes eller fra en knapp. Det korteste er 5 sekunder, med mindre du endrer det under Innstillinger, Ytelse, Grenser for API-forespørsler.",
   "automate.api_js_help": "data inneholder svaret. Returner det widgetene dine skal vise. Skriptet kjører på denne PC-en uten tilgang til nettverk eller filer, som standard i høyst ett sekund (Innstillinger, Ytelse, Grenser for API-forespørsler).",
-  "automate.ran_on_server": "Kjørt på serveren.",
   "automate.ran_on_name": "Kjørt på {name}.",
-  "automate.api_not_shown": "Ingen widget viser den ennå. Trykk «Vis i en widget», eller velg {name} i Variabel-feltet til en widget."
+  "automate.api_not_shown": "Ingen widget viser den ennå. Trykk «Vis i en widget», eller velg {name} i Variabel-feltet til en widget.",
+  "automate.ran_by_server": "Kjørt av serveren."
 }

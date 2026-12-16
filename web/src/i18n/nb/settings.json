@@ -69,7 +69,7 @@
   "settings.kw_address": "url link qr code open connect http",
   "settings.kw_others": "alle gjester wifi åpen offentlig sikkerhet",
   "settings.kw_network": "ip port start på nytt server brannmur wifi ethernet tailscale adresse",
-  "settings.kw_speed": "rask treg forsinkelse lag cpu belastning reaksjon sjekk intervall batteri oppdatering frekvens",
+  "settings.kw_speed": "rask treg forsinkelse lag belastning reaksjon sjekk intervall batteri oppdatering frekvens",
   "settings.kw_limits": "tidsavbrudd størrelse skript minne http api forespørsel intervall minimum",
   "settings.kw_vision": "ocr skjermfangst les spill hud oppdage",
   "settings.kw_updates": "versjonsoppgradering ny utgivelse automatisk nedlastingsinstallasjon",

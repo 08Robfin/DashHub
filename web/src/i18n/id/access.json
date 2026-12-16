@@ -51,6 +51,7 @@
   "access.shared_address": "{ip} adalah alamat jaringan Docker: setiap perangkat yang lewat di sana datang dengan alamat ini. Mengizinkannya berarti mengizinkan semuanya.",
   "access.shows_only": "Hanya tampilkan",
   "access.shows_and_controls": "Tampilkan dan kendalikan",
+  "access.can_label": "{label}:",
   "access.cast_shows_and_controls": "Layar Cast, tampilkan dan kendalikan",
   "access.shows_or_controls_short": "Hanya tampilkan: ia melihat halamanmu. Tampilkan dan kendalikan: ia juga bisa menjalankan aplikasi dan perintah di PC ini.",
   "access.shows_or_controls_short_server": "Hanya tampilkan: ia melihat halamanmu. Tampilkan dan kendalikan: ia juga bisa menjalankan aksi PC tertaut.",
@@ -75,5 +76,7 @@
   "access.allow": "Izinkan",
   "access.allow_ip": "Izinkan {ip}",
   "access.allow_can": "Hak akses untuk {ip}",
-  "access.screens_set_in_devices": "Setiap layar diatur di Pengaturan > Perangkat: halamannya, mesinnya, dan apa yang bisa dikendalikan."
+  "access.screens_set_in_devices": "Setiap layar diatur di Pengaturan > Perangkat: halamannya, mesinnya, dan apa yang bisa dikendalikan.",
+  "access.can_means": "{can}: {means}",
+  "access.ip_can_now_control_server": "{ip} sekarang bisa mengendalikan server ini."
 }

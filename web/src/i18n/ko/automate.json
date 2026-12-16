@@ -523,7 +523,7 @@
   "automate.added_to_page": "{page} 페이지에 추가했어요.",
   "automate.api_every_hint": "0이면 DashHub가 시작될 때, 페이지를 열 때 또는 버튼으로만 실행돼요. 설정, 성능, API 요청 제한에서 바꾸지 않으면 최소 5초예요.",
   "automate.api_js_help": "data에 응답이 들어 있어요. 위젯에 표시할 내용을 반환하세요. 스크립트는 이 PC에서 네트워크와 파일 접근 없이 실행되며, 기본값은 최대 1초예요 (설정, 성능, API 요청 제한).",
-  "automate.ran_on_server": "서버에서 실행했어요.",
   "automate.ran_on_name": "{name}에서 실행했어요.",
-  "automate.api_not_shown": "아직 어떤 위젯도 표시하지 않아요. \"위젯에 표시\"를 누르거나 위젯의 변수 필드에서 {name}을 선택하세요."
+  "automate.api_not_shown": "아직 어떤 위젯도 표시하지 않아요. \"위젯에 표시\"를 누르거나 위젯의 변수 필드에서 {name}을 선택하세요.",
+  "automate.ran_by_server": "서버에서 실행했어요."
 }

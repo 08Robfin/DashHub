@@ -69,7 +69,7 @@
   "settings.kw_address": "url link qr-code openen verbinden http",
   "settings.kw_others": "iedereen gast wifi open openbaar beveiliging",
   "settings.kw_network": "ip poort herstarten server firewall wifi ethernet tailscale adres",
-  "settings.kw_speed": "snel traag vertraging lag cpu belasting reactie controle interval batterij vernieuwen frequentie",
+  "settings.kw_speed": "snel traag vertraging lag belasting reactie controle interval batterij vernieuwen frequentie",
   "settings.kw_limits": "time-out grootte script geheugen http api verzoek interval minimum",
   "settings.kw_vision": "ocr scherm opname lezen game hud herkennen",
   "settings.kw_updates": "versie upgrade nieuw release automatisch downloaden installeren",

@@ -523,7 +523,7 @@
   "automate.added_to_page": "已添加到 {page} 页面。",
   "automate.api_every_hint": "设为 0 时只在 DashHub 启动、打开页面或通过按钮时运行。最短为 5 秒，除非你在设置、性能、API 请求限制中更改。",
   "automate.api_js_help": "data 保存响应内容。请返回你的小组件应显示的内容。脚本在这台电脑上运行，无法访问网络和文件，默认最多运行一秒（设置、性能、API 请求限制）。",
-  "automate.ran_on_server": "已在服务器上运行。",
   "automate.ran_on_name": "已在 {name} 上运行。",
-  "automate.api_not_shown": "还没有小组件显示它。点击“在小组件中显示”，或在小组件的变量字段中选择 {name}。"
+  "automate.api_not_shown": "还没有小组件显示它。点击“在小组件中显示”，或在小组件的变量字段中选择 {name}。",
+  "automate.ran_by_server": "由服务器运行。"
 }

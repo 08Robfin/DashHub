@@ -71,5 +71,7 @@
   "profiles.morning": "Sabah",
   "profiles.morning_template": "Sabahlar, 6 ile 9 arası",
   "profiles.screens_on_this_profile_show_one": "Bu profildeki ekranlar bu sayfayı gösterir.",
-  "profiles.morning_page_hint": "Her gün 6 ile 9 arasında gösterilen bir sabah sayfasıyla bir profil oluşturur."
+  "profiles.morning_page_hint": "Her gün 6 ile 9 arasında gösterilen bir sabah sayfasıyla bir profil oluşturur.",
+  "profiles.morning_added": "Sabah profili sayfasıyla birlikte oluşturuldu.",
+  "profiles.show_the_page": "Sayfayı göster"
 }

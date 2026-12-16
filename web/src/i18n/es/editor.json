@@ -442,7 +442,6 @@
   "editor.machine_like_page": "Como la página ({name})",
   "editor.machine_tile_hint": "Para que solo este mosaico apunte a otro equipo que la página.",
   "editor.machine_profile": "Máquina del perfil",
-  "editor.machine_profile_hint": "El PC cuya app eligió el perfil en pantalla, si no Auto",
   "editor.ext_tab_installed": "Instaladas",
   "editor.ext_tab_store": "Tienda",
   "editor.ext_tab_updates": "Actualizaciones",
@@ -473,5 +472,13 @@
   "editor.cmdk_add": "Añadir a la página",
   "editor.cmdk_variables": "Variables",
   "editor.cmdk_variable_copied": "{name} copiado. Pégalo en cualquier texto.",
-  "editor.cmdk_open": "Buscar"
+  "editor.cmdk_open": "Buscar",
+  "editor.ext_scope_pc": "Este PC",
+  "editor.ext_scope_server": "Servidor",
+  "editor.ext_server_read_only": "Solo un PC administrador puede cambiar las extensiones del servidor. El rol de este PC se define en el servidor, en Ajustes > Servidor.",
+  "editor.ext_server_offline": "El servidor no responde. Sus extensiones aparecerán cuando vuelva.",
+  "editor.ext_set_on_server": "Defínelo en el servidor.",
+  "editor.cmdk_kw_new_page": "añadir crear una página",
+  "editor.cmdk_variable_not_copied": "No se pudo copiar. Aquí tienes la variable para pegar a mano: {name}",
+  "editor.machine_profile_fallback": "El PC cuya app eligió el perfil en pantalla, si no, el equipo de la pantalla"
 }

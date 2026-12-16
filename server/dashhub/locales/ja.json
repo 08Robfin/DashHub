@@ -203,7 +203,7 @@
   "core.too_many_devices": "デバイスが多すぎます (最大 64 台)。",
   "core.unknown_access_level": "不明なアクセスレベルです。",
   "core.refused_title": "このデバイスにはまだアクセス権がありません",
-  "core.refused_how": "PC で DashHub エディターを開き、[設定] > [デバイス] で次のアドレスを許可してください:",
+  "core.refused_where": "PC で、このアドレスを DashHub で許可してください:",
   "core.refused_retry": "このページは数秒ごとに再確認します。",
   "core.profile": "プロファイル",
   "core.sequence": "シーケンス",
@@ -569,5 +569,7 @@
   "core.refused_shared": "このサーバーはすべてのデバイスを Docker ネットワークのアドレスである {ip} として認識します。これを許可するとすべて許可することになるため、この画面はリンクされた PC とペアリングしてください。",
   "core.link_nothing_to_send": "この PC のページにはまだ何もありません。",
   "core.push_bad_json": "送信された内容は有効な JSON ではありません。",
-  "core.push_turn_on": "まずエディターで Webhooks 拡張機能をオンにしてください。"
+  "core.push_turn_on": "まずエディターで Webhooks 拡張機能をオンにしてください。",
+  "core.server_extensions_admin_only": "サーバーの拡張機能を変更できるのは管理者の PC だけです。",
+  "core.action_failed": "{label}: {error}"
 }

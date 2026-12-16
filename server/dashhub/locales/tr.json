@@ -203,7 +203,7 @@
   "core.too_many_devices": "Çok fazla cihaz var, en fazla 64 olabilir.",
   "core.unknown_access_level": "Bilinmeyen erişim düzeyi.",
   "core.refused_title": "Bu cihazın henüz erişimi yok",
-  "core.refused_how": "PC'de DashHub düzenleyicisini aç, ardından Ayarlar > Cihazlar'a git ve bu adrese izin ver:",
+  "core.refused_where": "PC'de bu adrese DashHub'da izin ver:",
   "core.refused_retry": "Bu sayfa birkaç saniyede bir yeniden dener.",
   "core.profile": "Profil",
   "core.sequence": "Dizi",
@@ -569,5 +569,7 @@
   "core.refused_shared": "Bu sunucu her cihazı {ip} adresinde görüyor, yani Docker ağının adresinde. Ona izin vermek hepsine izin vermek olur, bu yüzden bu ekranı bağlı bir PC ile eşleştir.",
   "core.link_nothing_to_send": "Bu PC'nin sayfalarında henüz bir şey yok.",
   "core.push_bad_json": "Gönderilen içerik geçerli bir JSON değil.",
-  "core.push_turn_on": "Önce düzenleyicide Webhooks uzantısını aç."
+  "core.push_turn_on": "Önce düzenleyicide Webhooks uzantısını aç.",
+  "core.server_extensions_admin_only": "Sunucunun uzantılarını yalnızca bir Yönetici PC değiştirebilir.",
+  "core.action_failed": "{label}: {error}"
 }

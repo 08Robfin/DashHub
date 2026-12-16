@@ -203,7 +203,7 @@
   "core.too_many_devices": "Zu viele Geräte, höchstens 64.",
   "core.unknown_access_level": "Unbekannte Zugriffsstufe.",
   "core.refused_title": "Dieses Gerät hat noch keinen Zugriff",
-  "core.refused_how": "Öffne auf dem PC den DashHub-Editor, dann Einstellungen > Geräte, und erlaube diese Adresse:",
+  "core.refused_where": "Erlaube auf dem PC diese Adresse in DashHub:",
   "core.refused_retry": "Diese Seite prüft alle paar Sekunden erneut.",
   "core.profile": "Profil",
   "core.sequence": "Sequenz",
@@ -569,5 +569,7 @@
   "core.refused_shared": "Dieser Server sieht jedes Gerät unter {ip}, der Adresse seines Docker-Netzwerks. Sie zu erlauben würde alle erlauben. Verknüpfe diesen Bildschirm stattdessen mit einem verknüpften PC.",
   "core.link_nothing_to_send": "Dieser PC hat noch nichts auf seinen Seiten.",
   "core.push_bad_json": "Der Inhalt ist kein gültiges JSON.",
-  "core.push_turn_on": "Aktiviere zuerst die Erweiterung Webhooks im Editor."
+  "core.push_turn_on": "Aktiviere zuerst die Erweiterung Webhooks im Editor.",
+  "core.server_extensions_admin_only": "Nur ein Admin-PC kann die Erweiterungen des Servers ändern.",
+  "core.action_failed": "{label}: {error}"
 }

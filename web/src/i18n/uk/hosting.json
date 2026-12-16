@@ -235,9 +235,7 @@
   "hosting.role_screens": "Лише екрани",
   "hosting.role_screens_hint": "Його екрани показують сторінки сервера й можуть ними керувати.",
   "hosting.role_editor": "Редактор",
-  "hosting.role_editor_hint": "Як «Лише екрани», а ще він редагує сторінки сервера й бачить усі пристрої.",
   "hosting.role_admin": "Адміністратор",
-  "hosting.role_admin_hint": "Як «Редактор», а ще він керує пристроями та пов'язаними ПК.",
   "hosting.role_custom": "Особлива",
   "hosting.role_custom_hint": "Набір, вибраний у подробицях.",
   "hosting.role_detail": "Подробиці",
@@ -249,5 +247,11 @@
   "hosting.start_dismiss": "Сховати ці кроки",
   "hosting.send_pages_review": "Сторінки скопійовано на {server}. Дій для перевірки: {n}.",
   "hosting.send_pages_review_one": "Сторінки скопійовано на {server}. 1 дія для перевірки.",
-  "hosting.send_pages_review_go": "Перевірити"
+  "hosting.send_pages_review_go": "Перевірити",
+  "hosting.role_editor_about": "Редагує сторінки сервера й бачить усі пристрої.",
+  "hosting.role_admin_about": "Редагує сторінки, керує пристроями, зв'язує й видаляє ПК.",
+  "hosting.machine_view_only": "Цей екран показує лише дані {pc}. Щоб він керував цим ПК, виберіть «Показувати й керувати».",
+  "hosting.open_in_tab": "Налаштування {name} (відкриє вкладку {tab})",
+  "hosting.editing_pc_note_empty": "Ви редагуєте сторінки цього ПК. Поки жоден екран їх не показує.",
+  "hosting.editing_server_note_empty": "Ви редагуєте сторінки {server}. Поки жоден екран їх не показує."
 }

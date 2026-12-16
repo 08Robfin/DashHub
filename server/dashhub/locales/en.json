@@ -203,7 +203,7 @@
   "core.too_many_devices": "Too many devices, 64 at most.",
   "core.unknown_access_level": "Unknown access level.",
   "core.refused_title": "This device doesn't have access yet",
-  "core.refused_how": "On the PC, open the DashHub editor, then Settings > Devices, and allow this address:",
+  "core.refused_where": "On the PC, allow this address in DashHub:",
   "core.refused_retry": "This page checks again every few seconds.",
   "core.profile": "Profile",
   "core.sequence": "Sequence",
@@ -569,5 +569,7 @@
   "core.refused_shared": "This server sees every device at {ip}, the address of its Docker network. Allowing it would allow them all, so pair this screen to a linked PC instead.",
   "core.link_nothing_to_send": "This PC has nothing on its pages yet.",
   "core.push_bad_json": "The body is not valid JSON.",
-  "core.push_turn_on": "Turn on the Webhooks extension in the editor first."
+  "core.push_turn_on": "Turn on the Webhooks extension in the editor first.",
+  "core.server_extensions_admin_only": "Only an Admin PC can change the server's extensions.",
+  "core.action_failed": "{label}: {error}"
 }

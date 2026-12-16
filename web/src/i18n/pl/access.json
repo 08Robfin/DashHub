@@ -51,6 +51,7 @@
   "access.shared_address": "{ip} to adres sieci Docker: każde urządzenie, które przez nią przechodzi, przychodzi z tym adresem. Zezwolenie na niego zezwala na wszystkie.",
   "access.shows_only": "Tylko wyświetlanie",
   "access.shows_and_controls": "Wyświetlanie i sterowanie",
+  "access.can_label": "{label}:",
   "access.cast_shows_and_controls": "Ekran Cast, wyświetlanie i sterowanie",
   "access.shows_or_controls_short": "Tylko wyświetlanie: widzi Twoje strony. Wyświetlanie i sterowanie: może też uruchamiać aplikacje i polecenia na tym komputerze.",
   "access.shows_or_controls_short_server": "Tylko wyświetlanie: widzi Twoje strony. Wyświetlanie i sterowanie: może też wykonywać akcje połączonych komputerów.",
@@ -75,5 +76,7 @@
   "access.allow": "Zezwól",
   "access.allow_ip": "Zezwól {ip}",
   "access.allow_can": "Uprawnienia dla {ip}",
-  "access.screens_set_in_devices": "Każdy ekran konfiguruje się w Ustawieniach > Urządzenia: jego strony, komputer i to, czym może sterować."
+  "access.screens_set_in_devices": "Każdy ekran konfiguruje się w Ustawieniach > Urządzenia: jego strony, komputer i to, czym może sterować.",
+  "access.can_means": "{can}: {means}",
+  "access.ip_can_now_control_server": "{ip} może teraz sterować tym serwerem."
 }

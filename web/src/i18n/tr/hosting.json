@@ -235,9 +235,7 @@
   "hosting.role_screens": "Yalnızca ekranlar",
   "hosting.role_screens_hint": "Ekranları sunucunun sayfalarını gösterir ve kontrol edebilir.",
   "hosting.role_editor": "Düzenleyici",
-  "hosting.role_editor_hint": "Yalnızca ekranlar gibi, ayrıca sunucunun sayfalarını düzenler ve tüm cihazları görür.",
   "hosting.role_admin": "Yönetici",
-  "hosting.role_admin_hint": "Düzenleyici gibi, ayrıca cihazları ve bağlı PC'leri yönetir.",
   "hosting.role_custom": "Özel",
   "hosting.role_custom_hint": "Ayrıntılarda seçilen bir karışım.",
   "hosting.role_detail": "Ayrıntılar",
@@ -249,5 +247,11 @@
   "hosting.start_dismiss": "Bu adımları gizle",
   "hosting.send_pages_review": "Sayfalar {server} sunucusuna kopyalandı. Kontrol edilecek {n} eylem var.",
   "hosting.send_pages_review_one": "Sayfalar {server} sunucusuna kopyalandı. Kontrol edilecek 1 eylem var.",
-  "hosting.send_pages_review_go": "Kontrol et"
+  "hosting.send_pages_review_go": "Kontrol et",
+  "hosting.role_editor_about": "Sunucunun sayfalarını düzenler ve tüm cihazları görür.",
+  "hosting.role_admin_about": "Sayfaları düzenler, cihazları yönetir ve PC'leri bağlar veya kaldırır.",
+  "hosting.machine_view_only": "Bu ekran yalnızca {pc} bilgilerini gösterir. O PC'yi kontrol etmesi için \"Göster ve kontrol et\"i seç.",
+  "hosting.open_in_tab": "{name} ayarları ({tab} sekmesini açar)",
+  "hosting.editing_pc_note_empty": "Bu PC'nin sayfalarını düzenliyorsun. Şimdilik hiçbir ekran onları göstermiyor.",
+  "hosting.editing_server_note_empty": "{server} sayfalarını düzenliyorsun. Şimdilik hiçbir ekran onları göstermiyor."
 }

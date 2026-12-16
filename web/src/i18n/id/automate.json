@@ -523,7 +523,7 @@
   "automate.added_to_page": "Ditambahkan ke halaman {page}.",
   "automate.api_every_hint": "Nilai 0 hanya menjalankannya saat DashHub mulai, saat halaman dibuka, atau dari tombol. Yang tercepat 5 detik, kecuali kamu mengubahnya di Pengaturan, Kinerja, Batas permintaan API.",
   "automate.api_js_help": "data berisi jawabannya. Kembalikan apa yang harus ditampilkan widgetmu. Skrip berjalan di PC ini tanpa akses jaringan atau file, paling lama satu detik secara bawaan (Pengaturan, Kinerja, Batas permintaan API).",
-  "automate.ran_on_server": "Dijalankan di server.",
   "automate.ran_on_name": "Dijalankan di {name}.",
-  "automate.api_not_shown": "Belum ada widget yang menampilkannya. Tekan \"Tampilkan di widget\" atau pilih {name} di kolom Variabel widget."
+  "automate.api_not_shown": "Belum ada widget yang menampilkannya. Tekan \"Tampilkan di widget\" atau pilih {name} di kolom Variabel widget.",
+  "automate.ran_by_server": "Dijalankan oleh server."
 }

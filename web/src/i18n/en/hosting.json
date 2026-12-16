@@ -235,9 +235,7 @@
   "hosting.role_screens": "Screens only",
   "hosting.role_screens_hint": "Its screens show the server's pages and can control them.",
   "hosting.role_editor": "Editor",
-  "hosting.role_editor_hint": "Same as Screens only, plus it edits the server's pages and sees every device.",
   "hosting.role_admin": "Admin",
-  "hosting.role_admin_hint": "Same as Editor, plus it manages the devices and the linked PCs.",
   "hosting.role_custom": "Custom",
   "hosting.role_custom_hint": "A mix picked in the details.",
   "hosting.role_detail": "Details",
@@ -249,5 +247,11 @@
   "hosting.start_dismiss": "Hide these steps",
   "hosting.send_pages_review": "Pages copied to {server}. {n} actions to check.",
   "hosting.send_pages_review_one": "Pages copied to {server}. 1 action to check.",
-  "hosting.send_pages_review_go": "Check them"
+  "hosting.send_pages_review_go": "Check them",
+  "hosting.role_editor_about": "It edits the server's pages and sees every device.",
+  "hosting.role_admin_about": "It edits the pages, manages the devices and links or removes PCs.",
+  "hosting.machine_view_only": "This screen only shows {pc}'s info. For it to control that PC, choose \"Display and control\".",
+  "hosting.open_in_tab": "Settings for {name} (opens the {tab} tab)",
+  "hosting.editing_pc_note_empty": "You are editing this PC's pages. No screen shows them for now.",
+  "hosting.editing_server_note_empty": "You are editing {server}'s pages. No screen shows them for now."
 }

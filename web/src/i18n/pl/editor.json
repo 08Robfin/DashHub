@@ -442,7 +442,6 @@
   "editor.machine_like_page": "Jak strona ({name})",
   "editor.machine_tile_hint": "Aby tylko ten kafelek dotyczył innego urządzenia niż strona.",
   "editor.machine_profile": "Maszyna profilu",
-  "editor.machine_profile_hint": "PC, którego aplikacja wybrała profil na ekranie, w innym razie Auto",
   "editor.ext_tab_installed": "Zainstalowane",
   "editor.ext_tab_store": "Sklep",
   "editor.ext_tab_updates": "Aktualizacje",
@@ -473,5 +472,13 @@
   "editor.cmdk_add": "Dodaj do strony",
   "editor.cmdk_variables": "Zmienne",
   "editor.cmdk_variable_copied": "Skopiowano {name}. Wklej to w dowolny tekst.",
-  "editor.cmdk_open": "Szukaj"
+  "editor.cmdk_open": "Szukaj",
+  "editor.ext_scope_pc": "Ten komputer",
+  "editor.ext_scope_server": "Serwer",
+  "editor.ext_server_read_only": "Rozszerzenia serwera może zmieniać tylko komputer Admin. Rolę tego komputera ustawia się na serwerze, w Ustawienia > Serwer.",
+  "editor.ext_server_offline": "Serwer nie odpowiada. Jego rozszerzenia pojawią się, gdy wróci.",
+  "editor.ext_set_on_server": "Ustaw to na serwerze.",
+  "editor.cmdk_kw_new_page": "dodaj utwórz stronę",
+  "editor.cmdk_variable_not_copied": "Nie udało się skopiować. Oto zmienna do wklejenia ręcznie: {name}",
+  "editor.machine_profile_fallback": "Komputer, którego aplikacja wybrała profil na ekranie, a w przeciwnym razie komputer ekranu"
 }

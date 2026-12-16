@@ -109,7 +109,7 @@
   "setup.fix_reload": "ページを再読み込み",
   "setup.check_again": "再確認",
   "setup.keep_my_pages": "今のページを残す",
-  "setup.your_current_pages_are_kept_in": "続行すると、これらのページで現在のページが置き換えられます。古いページのコピーは deck.backup.json に保存されます。",
+  "setup.replace_note": "続行すると、これらのページがあなたのページと置き換わります。DashHub は現在のページのコピーを保存します。",
   "setup.the_deck_you_pick_shows_here": "続行すると、選んだページがここに表示されます。",
   "setup.cast_screens": "Cast 画面",
   "setup.each_screen_can_follow_the_pc": "各画面は、自分でプロファイルを切り替えたり、1 つのプロファイルに固定したり、一部のページだけを表示したりできます。",
@@ -118,7 +118,7 @@
   "setup.shows_page": "ページ: {name}",
   "setup.auto_profile": "自動プロファイル",
   "setup.auto_profile_hint_server_pages": "画面はサーバーのプロファイルを使い、この PC で開いているアプリに応じて切り替えます。画面からも変更できます。",
-  "setup.auto_profile_hint_server": "画面は、組み合わせた PC（設定、サーバー、デバイス）で開いているアプリに応じてプロファイルを切り替えます。組み合わせた PC がない場合はサーバーが基準です。画面からも変更できます。",
+  "setup.auto_profile_hint_server": "画面は、横に設定した PC で開いているアプリに応じて、設定されていない場合はサーバーで開いているアプリに応じてプロファイルを切り替えます (設定 > デバイス)。画面からも変更できます。",
   "setup.found_on_the_network": "ネットワークで見つかったデバイス",
   "setup.add_screen": "追加",
   "setup.enter_an_address_like": "192.168.1.20 のようなアドレスを入力してください。",
@@ -304,7 +304,7 @@
   "setup.settings_to_do_one": "入力する設定が 1 件あります",
   "setup.settings_to_do_n": "入力する設定が {n} 件あります",
   "setup.replace_title": "ページを置き換えますか？",
-  "setup.replace_body": "選んだページが、現在のページと置き換わります。DashHub は古いページのコピーをデータフォルダーの deck.backup.json に保存します。",
-  "setup.replace_body_blank": "空白のページからやり直し、現在のページはエディターから消えます。DashHub はそのコピーをデータフォルダーの deck.backup.json に保存します。",
+  "setup.replace_copy": "選んだページが、現在のページと置き換わります。DashHub は現在のページのコピーを保存します。",
+  "setup.replace_copy_blank": "空白のページからやり直し、現在のページはエディターから消えます。DashHub はそのコピーを保存します。",
   "setup.replace_confirm": "ページを置き換える"
 }

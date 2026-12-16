@@ -203,7 +203,7 @@
   "core.too_many_devices": "Dispositivos demais, no máximo 64.",
   "core.unknown_access_level": "Nível de acesso desconhecido.",
   "core.refused_title": "Este dispositivo ainda não tem acesso",
-  "core.refused_how": "No PC, abra o editor do DashHub, depois Configurações > Dispositivos, e permita este endereço:",
+  "core.refused_where": "No PC, permita este endereço no DashHub:",
   "core.refused_retry": "Esta página verifica de novo a cada poucos segundos.",
   "core.profile": "Perfil",
   "core.sequence": "Sequência",
@@ -569,5 +569,7 @@
   "core.refused_shared": "Este servidor vê todos os dispositivos em {ip}, o endereço da sua rede Docker. Permiti-lo permitiria todos, então vincule esta tela a um PC vinculado.",
   "core.link_nothing_to_send": "Este PC ainda não tem nada nas suas páginas.",
   "core.push_bad_json": "O conteúdo enviado não é um JSON válido.",
-  "core.push_turn_on": "Ative primeiro a extensão Webhooks no editor."
+  "core.push_turn_on": "Ative primeiro a extensão Webhooks no editor.",
+  "core.server_extensions_admin_only": "Só um PC Admin pode alterar as extensões do servidor.",
+  "core.action_failed": "{label}: {error}"
 }

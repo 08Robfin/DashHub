@@ -523,7 +523,7 @@
   "automate.added_to_page": "Added to the {page} page.",
   "automate.api_every_hint": "0 runs it only when DashHub starts, when a page opens or from a button. The shortest is 5 seconds unless you change it in Settings, Performance, API request limits.",
   "automate.api_js_help": "data holds the answer. Return what your widgets should show. The script runs on this PC with no network or file access, for one second at most by default (Settings, Performance, API request limits).",
-  "automate.ran_on_server": "Ran on the server.",
   "automate.ran_on_name": "Ran on {name}.",
-  "automate.api_not_shown": "No widget shows it yet. Press \"Show in a widget\", or pick {name} in the Variable field of a widget."
+  "automate.api_not_shown": "No widget shows it yet. Press \"Show in a widget\", or pick {name} in the Variable field of a widget.",
+  "automate.ran_by_server": "Run by the server."
 }

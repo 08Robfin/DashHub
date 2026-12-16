@@ -109,7 +109,7 @@
   "setup.fix_reload": "Ricarica la pagina",
   "setup.check_again": "Controlla di nuovo",
   "setup.keep_my_pages": "Mantieni le mie pagine",
-  "setup.your_current_pages_are_kept_in": "Queste pagine sostituiscono le tue quando continui. DashHub conserva una copia delle vecchie in deck.backup.json.",
+  "setup.replace_note": "Queste pagine sostituiscono le tue quando continui. DashHub conserva una copia delle tue pagine attuali.",
   "setup.the_deck_you_pick_shows_here": "Le pagine che scegli compaiono qui quando continui.",
   "setup.cast_screens": "Schermi Cast",
   "setup.each_screen_can_follow_the_pc": "Ogni schermo può cambiare profilo da solo, restare su un profilo o mostrare solo alcune pagine.",
@@ -118,7 +118,7 @@
   "setup.shows_page": "Pagina: {name}",
   "setup.auto_profile": "Profilo automatico",
   "setup.auto_profile_hint_server_pages": "Lo schermo usa i profili del server e passa dall'uno all'altro in base alle app aperte su questo PC. Puoi cambiarlo anche dallo schermo.",
-  "setup.auto_profile_hint_server": "Lo schermo cambia profilo in base alle app aperte sul PC abbinato (Impostazioni, Server, Dispositivi), o sul server se non ce n'è nessuno. Puoi cambiarlo anche dallo schermo.",
+  "setup.auto_profile_hint_server": "Lo schermo cambia profilo in base alle app aperte sul PC impostato accanto (Impostazioni > Dispositivi), o sul server se non ce n'è uno. Puoi cambiarlo anche dallo schermo.",
   "setup.found_on_the_network": "Trovati nella rete",
   "setup.add_screen": "Aggiungi",
   "setup.enter_an_address_like": "Inserisci un indirizzo come 192.168.1.20.",
@@ -304,7 +304,7 @@
   "setup.settings_to_do_one": "1 impostazione da compilare",
   "setup.settings_to_do_n": "{n} impostazioni da compilare",
   "setup.replace_title": "Sostituire le tue pagine?",
-  "setup.replace_body": "Le pagine che hai appena scelto sostituiranno quelle che hai già. DashHub conserva una copia delle vecchie nel file deck.backup.json, nella sua cartella dati.",
-  "setup.replace_body_blank": "Riparti da una pagina vuota e le tue pagine attuali spariscono dall'editor. DashHub ne conserva una copia nel file deck.backup.json, nella sua cartella dati.",
+  "setup.replace_copy": "Le pagine che hai appena scelto sostituiranno quelle che hai già. DashHub conserva una copia delle tue pagine attuali.",
+  "setup.replace_copy_blank": "Riparti da una pagina vuota e le tue pagine attuali spariscono dall'editor. DashHub ne conserva una copia.",
   "setup.replace_confirm": "Sostituisci le mie pagine"
 }

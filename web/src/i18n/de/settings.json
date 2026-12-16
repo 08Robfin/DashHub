@@ -69,7 +69,7 @@
   "settings.kw_address": "URL Link QR-Code öffnen verbinden http Adresse",
   "settings.kw_others": "alle Gast WLAN offen öffentlich Sicherheit",
   "settings.kw_network": "IP Port Neustart Server Firewall WLAN Ethernet Tailscale Adresse",
-  "settings.kw_speed": "schnell langsam Verzögerung Lag CPU Last Reaktion Prüfintervall Akku Aktualisierung Häufigkeit",
+  "settings.kw_speed": "schnell langsam Verzögerung Lag Last Reaktion Prüfintervall Akku Aktualisierung Häufigkeit",
   "settings.kw_limits": "Zeitlimit Größe Skript Speicher HTTP API Anfrage Intervall Minimum",
   "settings.kw_vision": "OCR Bildschirm Aufnahme lesen Spiel HUD erkennen",
   "settings.kw_updates": "Version Upgrade neu Release automatisch herunterladen installieren Update",

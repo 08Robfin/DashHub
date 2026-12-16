@@ -51,6 +51,7 @@
   "access.shared_address": "{ip} is het adres van het Docker-netwerk: elk apparaat dat erdoorheen komt, arriveert met dit adres. Het toestaan staat ze allemaal toe.",
   "access.shows_only": "Alleen weergeven",
   "access.shows_and_controls": "Weergeven en bedienen",
+  "access.can_label": "{label}:",
   "access.cast_shows_and_controls": "Cast-scherm, weergeven en bedienen",
   "access.shows_or_controls_short": "Alleen weergeven: het ziet je pagina's. Weergeven en bedienen: het kan ook apps en opdrachten op deze pc starten.",
   "access.shows_or_controls_short_server": "Alleen weergeven: het ziet je pagina's. Weergeven en bedienen: het kan ook de acties van de gekoppelde pc's uitvoeren.",
@@ -75,5 +76,7 @@
   "access.allow": "Toestaan",
   "access.allow_ip": "{ip} toestaan",
   "access.allow_can": "Rechten voor {ip}",
-  "access.screens_set_in_devices": "Elk scherm stel je in via Instellingen > Apparaten: zijn pagina's, zijn machine en wat het kan bedienen."
+  "access.screens_set_in_devices": "Elk scherm stel je in via Instellingen > Apparaten: zijn pagina's, zijn machine en wat het kan bedienen.",
+  "access.can_means": "{can}: {means}",
+  "access.ip_can_now_control_server": "{ip} kan deze server nu bedienen."
 }

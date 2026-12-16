@@ -523,7 +523,7 @@
   "automate.added_to_page": "Dodano do strony {page}.",
   "automate.api_every_hint": "Wartość 0 uruchamia je tylko przy starcie DashHub, po otwarciu strony lub z przycisku. Minimum to 5 sekund, chyba że zmienisz je w Ustawienia, Wydajność, Limity zapytań API.",
   "automate.api_js_help": "data zawiera odpowiedź. Zwróć to, co mają pokazywać Twoje widżety. Skrypt działa na tym komputerze bez dostępu do sieci i plików, domyślnie najwyżej przez sekundę (Ustawienia, Wydajność, Limity zapytań API).",
-  "automate.ran_on_server": "Uruchomiona na serwerze.",
   "automate.ran_on_name": "Uruchomiona na {name}.",
-  "automate.api_not_shown": "Żaden widżet jej jeszcze nie pokazuje. Naciśnij \"Pokaż w widżecie\" albo wybierz {name} w polu Zmienna widżetu."
+  "automate.api_not_shown": "Żaden widżet jej jeszcze nie pokazuje. Naciśnij \"Pokaż w widżecie\" albo wybierz {name} w polu Zmienna widżetu.",
+  "automate.ran_by_server": "Uruchomiona przez serwer."
 }

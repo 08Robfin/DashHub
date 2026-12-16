@@ -442,7 +442,6 @@
   "editor.machine_like_page": "Come la pagina ({name})",
   "editor.machine_tile_hint": "Per far puntare solo questo riquadro a una macchina diversa dalla pagina.",
   "editor.machine_profile": "Macchina del profilo",
-  "editor.machine_profile_hint": "Il PC la cui app ha scelto il profilo mostrato, altrimenti Auto",
   "editor.ext_tab_installed": "Installate",
   "editor.ext_tab_store": "Store",
   "editor.ext_tab_updates": "Aggiornamenti",
@@ -473,5 +472,13 @@
   "editor.cmdk_add": "Aggiungi alla pagina",
   "editor.cmdk_variables": "Variabili",
   "editor.cmdk_variable_copied": "{name} copiato. Incollalo in qualsiasi testo.",
-  "editor.cmdk_open": "Cerca"
+  "editor.cmdk_open": "Cerca",
+  "editor.ext_scope_pc": "Questo PC",
+  "editor.ext_scope_server": "Server",
+  "editor.ext_server_read_only": "Solo un PC Admin può modificare le estensioni del server. Il ruolo di questo PC si imposta sul server, in Impostazioni > Server.",
+  "editor.ext_server_offline": "Il server non risponde. Le sue estensioni compariranno quando sarà di nuovo raggiungibile.",
+  "editor.ext_set_on_server": "Impostalo sul server.",
+  "editor.cmdk_kw_new_page": "aggiungi crea una pagina",
+  "editor.cmdk_variable_not_copied": "Impossibile copiare. Ecco la variabile da incollare a mano: {name}",
+  "editor.machine_profile_fallback": "Il PC la cui app ha scelto il profilo sullo schermo, altrimenti la macchina dello schermo"
 }

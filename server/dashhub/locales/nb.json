@@ -203,7 +203,7 @@
   "core.too_many_devices": "For mange enheter, 64 på det meste.",
   "core.unknown_access_level": "Ukjent tilgangsnivå.",
   "core.refused_title": "Denne enheten har ikke tilgang ennå",
-  "core.refused_how": "På PC-en åpner du DashHub-editoren, deretter Innstillinger > Enheter, og tillat denne adressen:",
+  "core.refused_where": "På PC-en tillater du denne adressen i DashHub:",
   "core.refused_retry": "Denne siden sjekkes igjen med noen sekunders mellomrom.",
   "core.profile": "Profil",
   "core.sequence": "Sekvens",
@@ -569,5 +569,7 @@
   "core.refused_shared": "Denne serveren ser alle enheter på {ip}, adressen til Docker-nettverket sitt. Å tillate den ville tillatt dem alle, så par denne skjermen med en tilkoblet PC i stedet.",
   "core.link_nothing_to_send": "Denne PC-en har ingenting på sidene sine ennå.",
   "core.push_bad_json": "Innholdet som ble sendt er ikke gyldig JSON.",
-  "core.push_turn_on": "Slå først på utvidelsen Webhooks i redigeringsvisningen."
+  "core.push_turn_on": "Slå først på utvidelsen Webhooks i redigeringsvisningen.",
+  "core.server_extensions_admin_only": "Bare en Admin-PC kan endre utvidelsene på serveren.",
+  "core.action_failed": "{label}: {error}"
 }

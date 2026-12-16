@@ -109,7 +109,7 @@
   "setup.fix_reload": "Last siden på nytt",
   "setup.check_again": "Sjekk igjen",
   "setup.keep_my_pages": "Behold sidene mine",
-  "setup.your_current_pages_are_kept_in": "Disse sidene erstatter din når du fortsetter. DashHub beholder en kopi av de gamle i deck.backup.json.",
+  "setup.replace_note": "Disse sidene erstatter dine når du fortsetter. DashHub beholder en kopi av sidene du har nå.",
   "setup.the_deck_you_pick_shows_here": "Sidene du plukker vises her når du fortsetter.",
   "setup.cast_screens": "Cast-skjermer",
   "setup.each_screen_can_follow_the_pc": "Hver skjerm kan bytte profil selv, bli på én profil eller bare vise noen sider.",
@@ -118,7 +118,7 @@
   "setup.shows_page": "Side: {name}",
   "setup.auto_profile": "Automatisk profil",
   "setup.auto_profile_hint_server_pages": "Skjermen bruker profilene til serveren og bytter mellom dem ut fra appene som er åpne på denne PC-en. Du kan også endre det fra skjermen.",
-  "setup.auto_profile_hint_server": "Skjermen bytter profil ut fra appene som er åpne på PC-en som er knyttet til den (Innstillinger, Server, Enheter), eller på serveren hvis ingen er knyttet til den. Du kan også endre det fra skjermen.",
+  "setup.auto_profile_hint_server": "Skjermen bytter profil etter appene som er åpne på PC-en som er satt ved siden av (Innstillinger > Enheter), eller på serveren når ingen er satt. Du kan også endre det fra skjermen.",
   "setup.found_on_the_network": "Funnet på nettverket",
   "setup.add_screen": "Legg til",
   "setup.enter_an_address_like": "Skriv inn en adresse som 192.168.1.20.",
@@ -304,7 +304,7 @@
   "setup.settings_to_do_one": "1 innstilling å fylle ut",
   "setup.settings_to_do_n": "{n} innstillinger å fylle ut",
   "setup.replace_title": "Erstatte sidene dine?",
-  "setup.replace_body": "Sidene du nettopp valgte, erstatter de du allerede har. DashHub beholder en kopi av de gamle i filen deck.backup.json i datamappen sin.",
-  "setup.replace_body_blank": "Du starter på nytt med en tom side, og sidene du har nå, forsvinner fra redigeringsvisningen. DashHub beholder en kopi av dem i filen deck.backup.json i datamappen sin.",
+  "setup.replace_copy": "Sidene du nettopp valgte, erstatter de du allerede har. DashHub beholder en kopi av sidene du har nå.",
+  "setup.replace_copy_blank": "Du starter på nytt med en tom side, og sidene du har nå, forsvinner fra redigeringsvisningen. DashHub beholder en kopi av dem.",
   "setup.replace_confirm": "Erstatt sidene mine"
 }

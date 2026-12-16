@@ -442,7 +442,6 @@
   "editor.machine_like_page": "Like the page ({name})",
   "editor.machine_tile_hint": "To aim this tile alone at another machine than its page.",
   "editor.machine_profile": "Profile's machine",
-  "editor.machine_profile_hint": "The PC whose app chose the profile on screen, else Auto",
   "editor.ext_tab_installed": "Installed",
   "editor.ext_tab_store": "Store",
   "editor.ext_tab_updates": "Updates",
@@ -473,5 +472,13 @@
   "editor.cmdk_add": "Add to the page",
   "editor.cmdk_variables": "Variables",
   "editor.cmdk_variable_copied": "{name} copied. Paste it in any text.",
-  "editor.cmdk_open": "Search"
+  "editor.cmdk_open": "Search",
+  "editor.ext_scope_pc": "This PC",
+  "editor.ext_scope_server": "Server",
+  "editor.ext_server_read_only": "Only an Admin PC can change the server's extensions. This PC's role is set on the server, in Settings > Server.",
+  "editor.ext_server_offline": "The server isn't answering. Its extensions will show up once it's back.",
+  "editor.ext_set_on_server": "Set it on the server.",
+  "editor.cmdk_kw_new_page": "add create a page",
+  "editor.cmdk_variable_not_copied": "Could not copy. Here is the variable to paste by hand: {name}",
+  "editor.machine_profile_fallback": "The PC whose app chose the profile on screen, else the screen's machine"
 }

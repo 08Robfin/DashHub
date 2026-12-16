@@ -235,9 +235,7 @@
   "hosting.role_screens": "Nur Bildschirme",
   "hosting.role_screens_hint": "Seine Bildschirme zeigen die Seiten des Servers an und können sie steuern.",
   "hosting.role_editor": "Editor",
-  "hosting.role_editor_hint": "Wie Nur Bildschirme, und er bearbeitet außerdem die Seiten des Servers und sieht alle Geräte.",
   "hosting.role_admin": "Admin",
-  "hosting.role_admin_hint": "Wie Editor, und er verwaltet außerdem die Geräte und die verknüpften PCs.",
   "hosting.role_custom": "Benutzerdefiniert",
   "hosting.role_custom_hint": "Eine Mischung, die in den Details gewählt wird.",
   "hosting.role_detail": "Details",
@@ -249,5 +247,11 @@
   "hosting.start_dismiss": "Diese Schritte ausblenden",
   "hosting.send_pages_review": "Seiten nach {server} kopiert. {n} Aktionen zu prüfen.",
   "hosting.send_pages_review_one": "Seiten nach {server} kopiert. 1 Aktion zu prüfen.",
-  "hosting.send_pages_review_go": "Prüfen"
+  "hosting.send_pages_review_go": "Prüfen",
+  "hosting.role_editor_about": "Er bearbeitet die Seiten des Servers und sieht alle Geräte.",
+  "hosting.role_admin_about": "Er bearbeitet die Seiten, verwaltet die Geräte und verknüpft oder entfernt PCs.",
+  "hosting.machine_view_only": "Dieser Bildschirm zeigt nur die Infos von {pc}. Damit er diesen PC steuert, wähle \"Anzeigen und steuern\".",
+  "hosting.open_in_tab": "Einstellungen für {name} (öffnet den Tab {tab})",
+  "hosting.editing_pc_note_empty": "Du bearbeitest die Seiten dieses PCs. Gerade zeigt sie kein Bildschirm an.",
+  "hosting.editing_server_note_empty": "Du bearbeitest die Seiten von {server}. Gerade zeigt sie kein Bildschirm an."
 }

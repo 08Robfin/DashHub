@@ -51,6 +51,7 @@
   "access.shared_address": "{ip} est l'adresse du réseau Docker : tous les appareils qui passent par lui arrivent avec elle. L'autoriser les autorise tous.",
   "access.shows_only": "Affiche seulement",
   "access.shows_and_controls": "Affiche et commande",
+  "access.can_label": "{label} :",
   "access.cast_shows_and_controls": "Écran Cast, affiche et commande",
   "access.shows_or_controls_short": "Affiche seulement : il voit tes pages. Affiche et commande : il peut aussi lancer des applis et des commandes sur ce PC.",
   "access.shows_or_controls_short_server": "Affiche seulement : il voit tes pages. Affiche et commande : il peut aussi lancer les actions des PC liés.",
@@ -75,5 +76,7 @@
   "access.allow": "Autoriser",
   "access.allow_ip": "Autoriser {ip}",
   "access.allow_can": "Droit donné à {ip}",
-  "access.screens_set_in_devices": "Chaque écran se règle dans Réglages > Appareils : ses pages, sa machine et ce qu'il peut commander."
+  "access.screens_set_in_devices": "Chaque écran se règle dans Réglages > Appareils : ses pages, sa machine et ce qu'il peut commander.",
+  "access.can_means": "{can} : {means}",
+  "access.ip_can_now_control_server": "{ip} peut maintenant commander ce serveur."
 }
