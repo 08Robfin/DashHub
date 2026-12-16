@@ -192,41 +192,30 @@ button {
   color: var(--on-accent);
 }
 
-.rail-editor {
-  margin-top: auto;
-}
-
-.rail-fs {
-  margin-top: auto;
-}
-
-.rail-fs ~ :is(.rail-editor, .rail-view, .rail-off, .rail-immersive) {
-  margin-top: 0;
-}
-
-.rail-view {
-  /* Stays in sight however many pages the rail scrolls through: the screen's role must always show. */
+/* The screen's own buttons stay in sight however many pages the rail scrolls through: the page keys slide under them. */
+.rail-end {
   position: sticky;
   bottom: 0;
+  display: flex;
+  flex-direction: inherit;
+  flex: none;
+  gap: inherit;
   margin-top: auto;
   background: var(--shell);
   box-shadow: 0 12px 0 var(--shell);
 }
 
-/* The companion app's way back to its own settings stays in sight too, just before the role. */
-.rail-companion {
-  position: sticky;
-  bottom: 0;
-  background: var(--shell);
-  box-shadow: 0 12px 0 var(--shell);
+.rail-end:empty {
+  display: none;
 }
 
-.rail-companion:has(+ .rail-view) {
-  bottom: calc(var(--rail, 60px) - 8px);
-}
-
-.rail-view + .rail-off {
-  margin-top: 0;
+.rail-end::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: 12px;
+  background: linear-gradient(to bottom, transparent, var(--shell));
+  pointer-events: none;
 }
 
 .rail-off {
@@ -234,16 +223,7 @@ button {
   place-items: center;
   width: calc(var(--rail, 60px) - 16px);
   height: calc(var(--rail, 60px) - 16px);
-  margin-top: auto;
   color: var(--accent-hi);
-}
-
-.rail-immersive {
-  margin-top: auto;
-}
-
-:is(.rail-editor, .rail-view, .rail-off) ~ .rail-immersive {
-  margin-top: 0;
 }
 
 .deck.immersive > .rail {
@@ -286,32 +266,30 @@ button {
   margin-top: 0;
 }
 
-.deck:is([data-side="top"], [data-side="bottom"]) > .rail > :is(.rail-fs, .rail-editor, .rail-view, .rail-off, .rail-immersive) {
+.deck:is([data-side="top"], [data-side="bottom"]) > .rail > .rail-end {
+  right: 0;
+  bottom: auto;
   margin-left: auto;
+  box-shadow: 12px 0 0 var(--shell);
 }
 
-.deck:is([data-side="top"], [data-side="bottom"]) > .rail > :is(.rail-fs, .rail-editor, .rail-view, .rail-off, .rail-immersive) ~ :is(.rail-fs, .rail-editor, .rail-view, .rail-off, .rail-immersive) {
-  margin-left: 0;
+.deck:is([data-side="top"], [data-side="bottom"]) > .rail > .rail-end::before {
+  inset: 0 100% 0 auto;
+  width: 12px;
+  height: auto;
+  background: linear-gradient(to right, transparent, var(--shell));
+}
+
+/* A phone held upright fits four pages and the screen's own buttons without scrolling the rail. */
+@media (max-width: 400px) {
+  .deck:is([data-side="top"], [data-side="bottom"]) > .rail {
+    gap: 4px;
+    padding-inline: 8px;
+  }
 }
 
 .deck:is([data-side="top"], [data-side="bottom"]) > .rail > .rail-profile {
   margin: 0 4px 0 0;
-}
-
-.deck:is([data-side="top"], [data-side="bottom"]) .rail-view {
-  right: 0;
-  bottom: auto;
-  box-shadow: 12px 0 0 var(--shell);
-}
-
-.deck:is([data-side="top"], [data-side="bottom"]) .rail-companion {
-  right: 0;
-  bottom: auto;
-  box-shadow: 12px 0 0 var(--shell);
-}
-
-.deck:is([data-side="top"], [data-side="bottom"]) .rail-companion:has(+ .rail-view) {
-  right: calc(var(--rail, 60px) - 8px);
 }
 
 .deck.immersive {

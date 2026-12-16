@@ -5,12 +5,12 @@ import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
 import {
-  castTo, checkPort, deviceAddress, discoverDevices, editorColor, getNetwork, getSettings, loadEditorAccent, restartAndOpen, saveSettings,
-  type CastDevice, type Network, type SettingsView,
+  castTo, checkPort, deviceAddress, deviceLabel, discoverDevices, editorColor, getNetwork, getSettings, loadEditorAccent, restartAndOpen, saveSettings,
+  type AccessState, type Can, type CastDevice, type Network, type SettingsView,
 } from "../core/server";
 import { lightAt } from "../core/theme";
 import { accentOf, api, applyMode, deck, enabledPlugins, hosting, loadPlugins, plugins, state, systemLight, type Deck, type PluginInfo } from "../core/store";
-import { AccessList, connections, useAccess, usePhoneAddress, WebAddress } from "../edit/Access";
+import { AccessList, Allow, connections, useAccess, usePhoneAddress, WebAddress } from "../edit/Access";
 import { PageCode, useCast } from "../edit/Cast";
 import { CompanionApps } from "../edit/CompanionApps";
 import { AgentHooks } from "../edit/AgentHooks";
@@ -18,7 +18,7 @@ import { QuickSettings } from "../edit/Extensions";
 import { CatalogueState, PagePreview, pickedLine, useCatalogue, type CatalogueData } from "../edit/Catalogue";
 import { gridRows, uid } from "../edit/model";
 import { DeckGrid, type Grid } from "../edit/StreamDeck";
-import { ACCENTS, Switch, Toast } from "../edit/ui";
+import { ACCENTS, Modal, Switch, Toast } from "../edit/ui";
 import { ember } from "../widgets/core";
 
 const STEPS = ["welcome", "linux", "macos", "device", "want", "connect"] as const;
@@ -28,7 +28,8 @@ const LABELS: Record<Step, string> = {
 };
 const sv = () => (hosting.value === "server" ? "_server" : "");
 
-type Mode = "phone" | "cast" | "web" | "deck";
+type Mode = "phone" | "iphone" | "cast" | "web" | "deck";
+const BROWSER: Mode[] = ["phone", "iphone", "web"];
 type Ctx = {
   view: SettingsView; setView: (v: SettingsView) => void;
   hubLit: boolean; setHubLit: (v: boolean) => void;
@@ -60,6 +61,8 @@ function FixedNote({ text }: { text: string }) {
   return <p class="su-note"><Icon name="wifi" size={16} /><span>{text}</span></p>;
 }
 
+const glide = (): ScrollBehavior => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+
 function Link({ href, children }: { href: string; children: ComponentChildren }) {
   return <a class="su-link" href={href} target="_blank" rel="noreferrer">{children}<Icon name="chevron-right" size={14} /></a>;
 }
@@ -80,7 +83,7 @@ function Welcome({ ctx }: { ctx: Ctx }) {
   return (
     <>
       <h1>{t("setup.welcome_to_dashhub")}</h1>
-      <p class="su-lead">{t("setup.a_screen_near_you_becomes")}</p>
+      <p class="su-lead">{t("setup.welcome_lead")}</p>
       <OldEngine />
       <h2>{t("setup.language")}</h2>
       <div class="su-keys">
@@ -256,7 +259,7 @@ function MacStep({ status, setStatus }: { status: MacPermissions; setStatus: (va
   </>;
 }
 
-/** The PC's address and port, folded away: it opens by itself only when the port is taken or the PC is on several networks. */
+/** The PC's address and port, folded away: it opens by itself only when the port is taken or the automatic address can't be reached. */
 function NetworkSettings({ ctx, savers }: { ctx: Ctx; savers: Savers }) {
   const s = ctx.view.settings;
   const [net, setNet] = useState<Network | null>(null);
@@ -279,8 +282,11 @@ function NetworkSettings({ ctx, savers }: { ctx: Ctx; savers: Savers }) {
   const { list, chosen: saved } = connections(net, s);
   const chosen = picked ?? saved;
   const toggle = (name: string) => setPicked(chosen.includes(name) ? chosen.filter((n) => n !== name) : [...chosen, name]);
+  const detected = net?.interfaces.find((i) => i.ip === net.detected);
+  const unreachable = !!net && (!net.detected || /^(127|0|169\.254)\./.test(net.detected) || (net.interfaces.length > 0 && !detected)
+    || (saved.length > 0 && list.every((c) => !saved.includes(c.name) || !c.ips.length)));
   // Opens once when something needs a look, and never closes under the owner while they fix it.
-  const needed = free === false || list.length > 1;
+  const needed = free === false || unreachable;
   useEffect(() => { if (needed) setOpen(true); }, [needed]);
   return (
     <details class="advanced su-more" open={open}>
@@ -288,14 +294,14 @@ function NetworkSettings({ ctx, savers }: { ctx: Ctx; savers: Savers }) {
       <p class="su-hint">{t(`setup.the_screen_loads_its_pages_from${sv()}`)}</p>
       <h2>{t(`setup.this_pcs_address${sv()}`)}</h2>
       <div class="su-keys">
-        <Choice on={!chosen.length} icon="monitor" title={net?.detected ?? "…"} hint={t("setup.automatic")} onClick={() => setPicked([])} />
+        <Choice on={!chosen.length} icon="monitor" title={t("setup.automatic")} hint={detected?.name ?? net?.detected ?? "…"} onClick={() => setPicked([])} />
         {list.map((c) => (
-          <Choice key={c.name} on={chosen.includes(c.name)} icon="plug" title={c.ips.join(", ") || t("settings.disconnected")} hint={c.name}
+          <Choice key={c.name} on={chosen.includes(c.name)} icon="plug" title={[...new Set(c.ips)].join(", ") || t("settings.disconnected")} hint={c.name}
             onClick={() => toggle(c.name)} />
         ))}
       </div>
       {list.length > 1 && <p class="su-hint">{t(`setup.several_networks_hint${sv()}`)}</p>}
-      <FixedNote text={t(`setup.if_you_can_give_this_pc${sv()}`)} />
+      <FixedNote text={ctx.mode === "cast" ? `${t(`setup.if_you_can_give_this_pc${sv()}`)} ${t("setup.do_the_same_for_the_cast")}` : t(`setup.if_you_can_give_this_pc${sv()}`)} />
       <h2>{t("setup.port")}</h2>
       <div class="su-row">
         <input class="su-port" inputMode="numeric" aria-label={t("setup.port")} value={port} onInput={(e) => setPort(e.currentTarget.value.replace(/\D/g, ""))} />
@@ -404,7 +410,6 @@ function CastPick({ ctx, ip, setIp, names }: { ctx: Ctx; ip: string; setIp: (ip:
       )}
       {test === "ok" && <p class="su-ok"><Icon name="check" size={16} />{t("setup.the_page_is_showing_on_your")}</p>}
       {test === "fail" && <CastFailed ip={ip} />}
-      <FixedNote text={t("setup.do_the_same_for_the_cast")} />
     </>
   );
 }
@@ -472,7 +477,6 @@ function CastPickMany({ ctx, ips, setIps, names }: { ctx: Ctx; ips: string[]; se
       )}
       {failed && <CastFailed ip={failed} />}
       <p class="su-note"><Icon name="layers" size={16} /><span>{t("setup.each_screen_follows_the_pc_for_now")}</span></p>
-      <FixedNote text={t("setup.do_the_same_for_the_cast")} />
     </>
   );
 }
@@ -491,14 +495,73 @@ function CastFailed({ ip }: { ip: string }) {
   );
 }
 
+/** The device that just opened the page, with one button to let it in. The full access list stays folded below. */
+function SeenDevice({ ctx, live, ip, refresh }: { ctx: Ctx; live: AccessState; ip?: string; refresh: () => void }) {
+  const s = ctx.view.settings;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const clients = live.clients ?? s.clients;
+  const shown = live.connected.find((x) => clients.some((c) => c.ip === x)) ?? (s.others !== "none" ? live.connected[0] : undefined);
+  const allow = async (can: Can) => {
+    if (!ip) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { settings } = await getSettings();
+      await save({ clients: [...settings.clients.filter((c) => c.ip !== ip), { ip, can }] }, ctx);
+      refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (ip) {
+    const name = deviceLabel(ip, live.names?.[ip]);
+    return (
+      <section class="su-seen asks" aria-live="polite">
+        <div class="su-seen-head">
+          <Icon name="smartphone" size={24} />
+          <span class="su-seen-text"><strong>{t("setup.seen_asks", { name })}</strong><span>{t("setup.seen_asks_hint")}</span></span>
+        </div>
+        {ip === live.shared && <p class="su-hint warn" role="note">{t("access.shared_address", { ip })}</p>}
+        <div class="su-row">
+          <Allow label={name} busy={busy} onAllow={(can) => void allow(can)} />
+          {error && <span class="su-error" role="alert">{error}</span>}
+        </div>
+      </section>
+    );
+  }
+  if (shown) {
+    return (
+      <section class="su-seen ok" aria-live="polite">
+        <div class="su-seen-head">
+          <Icon name="check" size={24} />
+          <span class="su-seen-text"><strong>{t("setup.seen_allowed", { name: deviceLabel(shown, live.names?.[shown]) })}</strong></span>
+        </div>
+      </section>
+    );
+  }
+  return (
+    <section class="su-seen" aria-live="polite">
+      <div class="su-seen-head">
+        <span class="su-radar" aria-hidden="true"><i /><i /><i /><Icon name="smartphone" size={20} /></span>
+        <span class="su-seen-text"><strong>{t("setup.seen_waiting")}</strong><span>{t("setup.seen_waiting_hint")}</span></span>
+      </div>
+    </section>
+  );
+}
+
 function BrowserPick({ ctx }: { ctx: Ctx }) {
   const s = ctx.view.settings;
   const [live, refreshAccess] = useAccess();
   const [net, setNet] = useState<Network | null>(null);
   useEffect(() => void getNetwork().then(setNet), []);
   const phone = usePhoneAddress(net);
-  const allowed = live.connected.find((ip) => s.clients.some((c) => c.ip === ip)) ?? (s.others !== "none" ? live.connected[0] : undefined);
+  const clients = live.clients ?? s.clients;
+  const allowed = live.connected.find((ip) => clients.some((c) => c.ip === ip)) ?? (s.others !== "none" ? live.connected[0] : undefined);
   useEffect(() => ctx.setSeen(allowed ?? null), [allowed]);
+  const asking = live.refused.find((ip) => !s.casts.some((c) => c.ip === ip) && !clients.some((c) => c.ip === ip));
   return (
     <>
       <div class="su-qr">
@@ -509,11 +572,15 @@ function BrowserPick({ ctx }: { ctx: Ctx }) {
           <WebAddress view={ctx.view} detected={phone.ip ?? net?.detected} bare />
         </div>
       </div>
+      <SeenDevice ctx={ctx} live={live} ip={asking} refresh={refreshAccess} />
+      {ctx.mode === "iphone" && <p class="su-note"><Icon name="plus" size={16} /><span>{t("setup.iphone_home_screen")}</span></p>}
       {ctx.mode === "web" && <p class="su-hint">{t("setup.echo_show_hint")}</p>}
-      <h2>{t("access.who_can_use_it")}</h2>
-      <p class="su-hint su-hint-top">{t("access.only_devices_you_allow")}</p>
-      <AccessList settings={s} live={live} onSave={(patch) => save(patch, ctx)} refresh={refreshAccess} />
-      <FixedNote text={t("access.dashhub_recognizes_devices_by_their_ip")} />
+      <details class="advanced su-more">
+        <summary><Icon name="chevron-down" size={14} />{t("access.who_can_use_it")}</summary>
+        <p class="su-hint su-hint-top">{t("access.only_devices_you_allow")}</p>
+        <AccessList settings={s} live={{ ...live, refused: live.refused.filter((ip) => ip !== asking) }} onSave={(patch) => save(patch, ctx)} refresh={refreshAccess} />
+        <FixedNote text={t("access.dashhub_recognizes_devices_by_their_ip")} />
+      </details>
       {ctx.mode === "phone" && (
         <details class="advanced su-more">
           <summary><Icon name="chevron-down" size={14} />{t("setup.or_android_app")}</summary>
@@ -548,9 +615,10 @@ function CastScreens({ ctx, savers }: { ctx: Ctx; savers: Savers }) {
 }
 
 const DEVICES: [Mode, string, string, string][] = [
-  ["phone", "smartphone", "setup.device_phone", "setup.device_phone_hint"],
+  ["phone", "smartphone", "setup.device_android", "setup.device_phone_hint"],
+  ["iphone", "tablet", "setup.device_iphone", "setup.device_iphone_hint"],
   ["cast", "tv", "setup.device_cast", "setup.nest_hub_chromecast_tv"],
-  ["web", "computer", "setup.device_web", "setup.device_web_hint"],
+  ["web", "devices", "setup.device_other", "setup.device_other_hint"],
   ["deck", "grid", "streamdeck.title", "streamdeck.setup_hint"],
 ];
 
@@ -576,6 +644,7 @@ function DeviceStep({ ctx }: { ctx: Ctx }) {
 
 const CONNECT: Record<Mode, [title: string, lead?: string]> = {
   phone: ["setup.connect_phone", "setup.connect_phone_lead"],
+  iphone: ["setup.connect_iphone", "setup.connect_iphone_lead"],
   web: ["setup.connect_web", "setup.connect_web_lead"],
   cast: ["setup.connect_cast"],
   deck: ["setup.connect_deck"],
@@ -601,7 +670,7 @@ function Connect({ ctx, onReady, onGrid }: { ctx: Ctx; onReady: Ready; onGrid: (
           <p class="hint">{t("streamdeck.setup_next")}</p>
         </div>
       )}
-      {(ctx.mode === "phone" || ctx.mode === "web") && <BrowserPick ctx={ctx} />}
+      {ctx.mode && BROWSER.includes(ctx.mode) && <BrowserPick ctx={ctx} />}
       {ctx.mode === "cast" && <CastScreens ctx={ctx} savers={savers} />}
       {ctx.mode && ctx.mode !== "deck" && <NetworkSettings ctx={ctx} savers={savers} />}
       {ctx.view.managed && (
@@ -658,6 +727,22 @@ const FIRST_PAGE = ["home"];
 
 const templatesOf = (ids: string[]) => [...new Set(ids.flatMap((id) => INTENT.get(id)?.templates ?? []))];
 
+/** The installed extensions the pages of these picks need. */
+function needsOf(ids: string[], data: CatalogueData | null) {
+  const byId = new Map((data?.templates ?? []).map((x) => [x.id, x]));
+  return [...new Set(templatesOf(ids).flatMap((id) => byId.get(id)?.needs ?? []).filter((n) => n.installed).map((n) => n.id))];
+}
+
+// Now playing works with no settings: on a Mac it only needs the system's permission.
+const neededFields = (p: PluginInfo) => p.id === "media" ? [] : (p.settings ?? []).filter((f) => f.quick || f.required).map((f) => f.key);
+
+/** The picked extensions that have something to fill in before they work. */
+function setupList(w: Wants, data: CatalogueData | null, macos: boolean) {
+  const ids = [...needsOf(w.intents, data), ...Object.keys(w.selections).filter((id) => w.selections[id])];
+  return plugins.value.filter((p) => ids.includes(p.id) &&
+    (p.id === "agents" || p.id === "discord" || p.id === "spotify" || (p.id === "media" && macos) || neededFields(p).length));
+}
+
 /** The profile that covers the most picks. Ties keep the catalogue order, so Everyday wins unless one kind of use leads. */
 function bestPack(ids: string[], data: CatalogueData | null) {
   const score = (pack: string) => ids.filter((id) => INTENT.get(id)?.packs.includes(pack)).length;
@@ -712,18 +797,22 @@ function MoreApps({ ctx, w, results }: { ctx: Ctx; w: Wants; results: Detection 
 }
 
 /** The few settings the picked extensions can't work without, saved as they are typed. */
-function SetupApps({ ids, macos }: { ids: string[]; macos: boolean }) {
+function SetupApps({ list, macos }: { list: PluginInfo[]; macos: boolean }) {
   useEffect(() => {
     const timer = window.setInterval(() => { void loadPlugins().catch(() => {}); }, 3000);
     return () => window.clearInterval(timer);
   }, []);
-  // Now playing works with no settings: on a Mac it only needs the system's permission.
-  const needed = (p: PluginInfo) => p.id === "media" ? [] : (p.settings ?? []).filter((f) => f.quick || f.required).map((f) => f.key);
-  const list = plugins.value.filter((p) => ids.includes(p.id) &&
-    (p.id === "agents" || p.id === "discord" || p.id === "spotify" || (p.id === "media" && macos) || needed(p).length));
+  // The first pick that needs a setting brings it into view: below the cards it would go unseen.
+  const box = useRef<HTMLDivElement>(null);
+  const armed = useRef(!list.length);
+  useEffect(() => {
+    if (!armed.current || !list.length) return;
+    armed.current = false;
+    box.current?.querySelector(".su-app-config")?.scrollIntoView({ behavior: glide(), block: "nearest" });
+  }, [list.length]);
   if (!list.length) return null;
   return (
-    <>
+    <div class="su-setup" id="su-setup" ref={box}>
       <h2>{t("setup.want_setup")}</h2>
       {list.map((p) => (
         <section class="su-app-config" key={p.id}>
@@ -731,13 +820,13 @@ function SetupApps({ ids, macos }: { ids: string[]; macos: boolean }) {
           {p.id === "discord" && <DiscordGuide />}
           {p.id === "media" && macos && <p class="su-hint">{t("setup.mac_automation_hint")}</p>}
           {p.setup_help && <p class="su-hint">{p.setup_help}</p>}
-          {needed(p).length > 0 && <QuickSettings p={p} only={needed(p)} />}
+          {neededFields(p).length > 0 && <QuickSettings p={p} only={neededFields(p)} />}
           {p.id === "spotify" && p.config?.connection !== "desktop" && <div class="su-row"><Link href="/p/spotify/setup">{t("setup.sign_in_spotify")}</Link></div>}
           {p.status && <p class="su-hint" role="status">{p.status}</p>}
           {p.id === "agents" && <AgentHooks />}
         </section>
       ))}
-    </>
+    </div>
   );
 }
 
@@ -747,7 +836,6 @@ function WantStep({ ctx, w, onReady, onData }: { ctx: Ctx; w: Wants; onReady: Re
   useEffect(() => onData(data), [data]);
   const byId = new Map((data?.templates ?? []).map((x) => [x.id, x]));
   const offered = INTENTS.filter((i) => i.templates.every((id) => byId.has(id)));
-  const needsOf = (ids: string[]) => [...new Set(templatesOf(ids).flatMap((id) => byId.get(id)?.needs ?? []).filter((n) => n.installed).map((n) => n.id))];
   const onboarded = ctx.view.settings.onboarded;
   const start = effectiveStart(w);
 
@@ -762,8 +850,8 @@ function WantStep({ ctx, w, onReady, onData }: { ctx: Ctx; w: Wants; onReady: Re
     const next = on ? [...w.intents, id] : w.intents.filter((x) => x !== id);
     w.setIntents(next);
     if (on) w.setStart(null);
-    const still = new Set(needsOf(next));
-    const mine = needsOf([id]);
+    const still = new Set(needsOf(next, data));
+    const mine = needsOf([id], data);
     const change = on
       ? mine.filter((pid) => !enabledPlugins.peek().has(pid) && w.selections[pid] !== false)
       : mine.filter((pid) => w.turnedOn.has(pid) && !still.has(pid) && w.selections[pid] !== true);
@@ -796,7 +884,6 @@ function WantStep({ ctx, w, onReady, onData }: { ctx: Ctx; w: Wants; onReady: Re
     await loadPlugins();
   });
 
-  const setupIds = [...needsOf(w.intents), ...Object.keys(w.selections).filter((id) => w.selections[id])];
   return (
     <>
       <h1>{t("setup.want_title")}</h1>
@@ -816,7 +903,7 @@ function WantStep({ ctx, w, onReady, onData }: { ctx: Ctx; w: Wants; onReady: Re
           {offered.map((it) => {
             const on = w.intents.includes(it.id);
             const page = byId.get(it.templates[0])!.page;
-            const found = needsOf([it.id]).some((pid) => results?.[pid]?.detected);
+            const found = needsOf([it.id], data).some((pid) => results?.[pid]?.detected);
             return (
               <li key={it.id} class="cat-cell">
                 <button type="button" class={`cat-card${on ? " on" : ""}`} aria-pressed={on} onClick={() => toggle(it.id)}>
@@ -834,7 +921,7 @@ function WantStep({ ctx, w, onReady, onData }: { ctx: Ctx; w: Wants; onReady: Re
         </ul>
       ) : <CatalogueState error={error} retry={retry} />}
       {onboarded && start !== "keep" && <p class="su-hint">{t("setup.your_current_pages_are_kept_in")}</p>}
-      <SetupApps ids={setupIds} macos={ctx.macos} />
+      <SetupApps list={setupList(w, data, ctx.macos)} macos={ctx.macos} />
       <MoreApps ctx={ctx} w={w} results={results} />
     </>
   );
@@ -863,7 +950,7 @@ function HubPreview({ ctx, step }: { ctx: Ctx; step: Step }) {
   const lit = ctx.hubLit || !!ctx.seen;
   const tips: Partial<Record<Step, string>> = {
     want: t("setup.the_deck_you_pick_shows_here"),
-    connect: ctx.mode === "cast" ? t("setup.once_the_page_shows_on_a") : ctx.mode === "phone" || ctx.mode === "web" ? t("setup.a_device_allowed_to_view") : undefined,
+    connect: ctx.mode === "cast" ? t("setup.once_the_page_shows_on_a") : ctx.mode && BROWSER.includes(ctx.mode) ? t("setup.seen_tip") : undefined,
   };
   return (
     <aside class="su-hub" aria-label={t("setup.screen_preview")}>
@@ -898,6 +985,10 @@ export function Setup() {
   const turnedOn = useRef(new Set<string>()).current;
   const applied = useRef({ current: "" }).current;
   const [catalogue, setCatalogue] = useState<CatalogueData | null>(null);
+  // Picks that replace the owner's own pages are confirmed once, and asked again if the picks change.
+  const [asking, setAsking] = useState(false);
+  const confirmed = useRef(false);
+  useEffect(() => { confirmed.current = false; }, [intents, start]);
   // The wizard is part of the editor: it wears the editor's accent, and the screens' light or dark choice (dark unless changed).
   const theme = deck.value?.theme;
   const chrome = editorColor(accentOf({ accent: theme?.accent ?? ACCENTS[0] })) ?? theme?.accent ?? ACCENTS[0];
@@ -1003,6 +1094,7 @@ export function Setup() {
     }
   };
   const next = async (keep: boolean) => {
+    if (keep && step === "want" && view.settings.onboarded && starts !== "keep" && !confirmed.current) return setAsking(true);
     setBusy(true);
     setError(null);
     try {
@@ -1020,6 +1112,7 @@ export function Setup() {
     }
   };
   const last = step === "connect";
+  const todo = step === "want" ? setupList(wants, catalogue, mac.macos).length : 0;
   return (
     <div class={`ed su${onScreen ? "" : " no-hub"}`}>
       <nav class="su-rail" aria-label={t("setup.steps")}>
@@ -1061,6 +1154,11 @@ export function Setup() {
                 : starts === "blank" ? t("setup.starts_blank") : view.settings.onboarded ? t("setup.starts_keep") : t("setup.want_none")}
             </span>
           ) : <span class="su-count">{t("setup.step_n_of_total", { n: visibleSteps.indexOf(step) + 1, total: visibleSteps.length })}</span>}
+          {todo > 0 && (
+            <button type="button" class="su-todo" onClick={() => document.getElementById("su-setup")?.scrollIntoView({ behavior: glide(), block: "start" })}>
+              <Icon name="settings" size={16} />{t(todo === 1 ? "setup.settings_to_do_one" : "setup.settings_to_do_n", { n: todo })}
+            </button>
+          )}
           {error && <span class="su-error" role="alert">{error}</span>}
           {step !== "welcome" && !last && <button type="button" class="btn su-next" disabled={busy} onClick={() => void next(false)}>{t("setup.skip")}</button>}
           {last ? (
@@ -1076,6 +1174,14 @@ export function Setup() {
       </main>
 
       {onScreen && <HubPreview ctx={ctx} step={step} />}
+      {asking && (
+        <Modal title={t("setup.replace_title")} onClose={() => setAsking(false)} footer={<>
+          <button type="button" class="btn ghost" onClick={() => setAsking(false)}>{t("setup.cancel")}</button>
+          <button type="button" class="btn primary" onClick={() => { confirmed.current = true; setAsking(false); void next(true); }}>{t("setup.replace_confirm")}</button>
+        </>}>
+          <p class="su-hint su-replace">{t(starts === "blank" ? "setup.replace_body_blank" : "setup.replace_body")}</p>
+        </Modal>
+      )}
       <Toast />
     </div>
   );

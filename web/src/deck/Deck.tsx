@@ -471,38 +471,40 @@ export function Deck() {
             <Icon name={p.icon} size={24} />
           </button>
         ))}
-        {canFullscreen() && (
-          <button type="button" class={`rail-btn rail-fs${full ? " on" : ""}`} aria-pressed={full}
-            aria-label={t("hub.fullscreen")} title={t("hub.fullscreen")} onClick={toggleFull}>
-            <Icon name="fullscreen" size={22} />
-          </button>
-        )}
-        {companionScreen && !editing.value ? (
-          <a class="rail-btn rail-editor rail-companion" href="/_companion/settings" data-noswipe aria-label={t("android.screen_settings")} title={t("android.screen_settings")}>
-            <Icon name="settings" size={22} />
-          </a>
-        ) : access.value === "admin" && (
-          <a class="rail-btn rail-editor" href="/edit" aria-label={t("setup.open_the_editor")} title={t("setup.open_the_editor")}>
-            <Icon name="settings" size={22} />
-          </a>
-        )}
-        {access.value === "view" && (
-          <button type="button" class="rail-btn rail-view" aria-label={t("hub.screen_shows_only")} title={t("hub.screen_shows_only")}
-            onClick={() => say(t("hub.this_screen_can_only_view"))}>
-            <Icon name="lock" size={20} />
-          </button>
-        )}
-        {!online.value && (
-          <span class="rail-off" title={t("hub.lost_connection_to_pc")}>
-            <Icon name="alert" size={20} />
-          </span>
-        )}
-        {!editing.value && profile?.immersive && navFor === profile.id && (
-          <button type="button" class="rail-btn rail-immersive" aria-label={t("hub.hide_navigation")} title={t("hub.hide_navigation")}
-            onClick={() => setNavFor(null)}>
-            <Icon name="fullscreen" size={22} />
-          </button>
-        )}
+        <div class="rail-end">
+          {canFullscreen() && (
+            <button type="button" class={`rail-btn rail-fs${full ? " on" : ""}`} aria-pressed={full}
+              aria-label={t("hub.fullscreen")} title={t("hub.fullscreen")} onClick={toggleFull}>
+              <Icon name="fullscreen" size={22} />
+            </button>
+          )}
+          {companionScreen && !editing.value ? (
+            <a class="rail-btn rail-editor rail-companion" href="/_companion/settings" data-noswipe aria-label={t("android.screen_settings")} title={t("android.screen_settings")}>
+              <Icon name="settings" size={22} />
+            </a>
+          ) : access.value === "admin" && (
+            <a class="rail-btn rail-editor" href="/edit" aria-label={t("setup.open_the_editor")} title={t("setup.open_the_editor")}>
+              <Icon name="settings" size={22} />
+            </a>
+          )}
+          {access.value === "view" && (
+            <button type="button" class="rail-btn rail-view" aria-label={t("hub.screen_shows_only")} title={t("hub.screen_shows_only")}
+              onClick={() => say(t("hub.this_screen_can_only_view"))}>
+              <Icon name="lock" size={20} />
+            </button>
+          )}
+          {!online.value && (
+            <span class="rail-off" title={t("hub.lost_connection_to_pc")}>
+              <Icon name="alert" size={20} />
+            </span>
+          )}
+          {!editing.value && profile?.immersive && navFor === profile.id && (
+            <button type="button" class="rail-btn rail-immersive" aria-label={t("hub.hide_navigation")} title={t("hub.hide_navigation")}
+              onClick={() => setNavFor(null)}>
+              <Icon name="fullscreen" size={22} />
+            </button>
+          )}
+        </div>
       </nav>
       <main
         class="pages"
