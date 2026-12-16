@@ -490,5 +490,9 @@
   "automate.click_button": "Botão {n}",
   "automate.detect_the_button": "Detectar com um clique",
   "automate.press_the_button": "Clique com o botão que quer usar…",
-  "automate.run_input_unavailable": "O DashHub não consegue ouvir o teclado e o mouse neste computador. No Mac, permita o DashHub em Acessibilidade. No Linux, instale a regra de entrada do guia do Linux."
+  "automate.run_input_unavailable": "O DashHub não consegue ouvir o teclado e o mouse neste computador. No Mac, permita o DashHub em Acessibilidade. No Linux, instale a regra de entrada do guia do Linux.",
+  "automate.source_server": "Acionada pelo servidor",
+  "automate.target_server": "Executada no servidor",
+  "automate.target_online": "online",
+  "automate.target_offline": "offline, não será executada"
 }

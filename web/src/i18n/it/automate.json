@@ -490,5 +490,9 @@
   "automate.click_button": "Pulsante {n}",
   "automate.detect_the_button": "Rileva con un clic",
   "automate.press_the_button": "Fai clic con il pulsante da usare…",
-  "automate.run_input_unavailable": "DashHub non può ascoltare tastiera e mouse su questo computer. Su Mac, consenti DashHub in Accessibilità. Su Linux, installa la regola di input della guida Linux."
+  "automate.run_input_unavailable": "DashHub non può ascoltare tastiera e mouse su questo computer. Su Mac, consenti DashHub in Accessibilità. Su Linux, installa la regola di input della guida Linux.",
+  "automate.source_server": "Avviata dal server",
+  "automate.target_server": "Viene eseguita sul server",
+  "automate.target_online": "online",
+  "automate.target_offline": "offline, non verrà eseguita"
 }

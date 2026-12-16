@@ -8266,3 +8266,49 @@ button.sm-key:active {
   margin-bottom: 8px;
   border-radius: 10px;
 }
+
+/* Settings, Server and Linked server */
+.host-status { display: inline-flex; align-items: center; gap: 6px; }
+.host-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-2); opacity: 0.6; }
+.host-status.on .host-dot { background: oklch(74% 0.15 150); opacity: 1; }
+.host-show, .host-pcs, .host-log, .host-commands, .host-summary { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.host-show { gap: 2px; margin-bottom: 12px; }
+.host-show li, .host-pc { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.host-show li > div, .host-pc-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.host-show li > .icon, .host-pc > .icon { flex: none; color: var(--text-2); }
+.host-pc.off b { color: var(--text-2); }
+.host-pcs { margin-bottom: 12px; }
+.host-warn { color: var(--warn); }
+.host-pair, .host-confirm, .host-pending, .host-link-form { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; padding: 14px; border-radius: 12px; background: var(--field); }
+.host-pair p, .host-confirm p { margin: 0; }
+.host-confirm { border: 1px solid color-mix(in oklab, var(--warn) 45%, transparent); }
+.host-pending { flex-direction: row; align-items: center; margin: 0 0 16px; border: 1px solid color-mix(in oklab, var(--warn) 50%, transparent); }
+.host-pending > span { flex: 1; }
+.host-pending > .icon { flex: none; color: var(--warn); }
+.host-summary { gap: 4px; }
+.host-summary li { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.host-recap { margin: 10px 0 4px; }
+.host-sub { margin: 18px 0 2px; color: var(--text-2); font-size: 12px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; }
+.host-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.host-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 44px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--text); text-align: left; transition: border-color 140ms var(--ease), background 140ms var(--ease); }
+.host-choice:hover { background: var(--field); }
+.host-choice.on { border-color: var(--accent-hi); background: color-mix(in oklab, var(--accent) 14%, transparent); }
+.host-choice:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
+.host-choice > .icon { color: var(--accent-hi); }
+.host-link-form input { width: 100%; }
+.host-error { margin: 0; color: var(--bad); }
+.host-log { gap: 0; }
+.host-log-row { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.host-log-row time { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.host-log-what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.host-log-row.offline .host-log-result, .host-log-row.refused .host-log-result, .host-log-row.failed .host-log-result, .host-log-row.timeout .host-log-result { color: var(--warn); }
+.host-log-detail { grid-column: 2 / -1; }
+.host-commands { gap: 0; margin-bottom: 10px; }
+.host-commands li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.host-commands code { flex: 1; overflow: hidden; color: var(--text-2); text-overflow: ellipsis; white-space: nowrap; }
+.host-command-add input { flex: 1; min-width: 140px; }
+.host-password { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 360px; }
+.host-fp { display: block; overflow-wrap: anywhere; color: var(--text-2); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .host-choice { transition: none; } }
+.flow-where { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; color: var(--text-2); }
+.flow-where .chip.off { color: var(--warn); }

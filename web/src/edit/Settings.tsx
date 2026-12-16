@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { OldEngine } from "../core/engine";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { accentOf, actionMeta, api, appearance, deck, plugins, say, state, systemAccent } from "../core/store";
+import { accentOf, actionMeta, api, appearance, deck, hosting, plugins, say, state, systemAccent } from "../core/store";
 import { SLEEP_SHOWS, SleepFace, sleepShows } from "../deck/Link";
 import { useAccess } from "./Access";
 import { ApiLimits } from "./Apis";
 import { CheckSpeed, Devices, General } from "./Connection";
 import { CompanionApps } from "./CompanionApps";
+import { Hosting, hostingTab } from "./Hosting";
 import { ManageSounds, QuickSettings } from "./Extensions";
 import { Fields } from "./Fields";
 import { mutate } from "./model";
@@ -23,6 +24,7 @@ const TABS = [
   { id: "appearance", icon: "palette", label: "editor.appearance" },
   { id: "sounds", icon: "volume", label: "editor.sounds" },
   { id: "devices", icon: "devices", label: "settings.devices" },
+  { id: "hosting", icon: "cloud", label: "hosting.tab_linked" },
   { id: "companions", icon: "devices", label: "android.apps_title" },
   { id: "performance", icon: "speed", label: "settings.performance" },
   { id: "vision", icon: "eye", label: "vision.title" },
@@ -31,6 +33,8 @@ const TABS = [
   { id: "help", icon: "help", label: "settings.help" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
+/** The Server tab is called Linked server on a PC. */
+const labelOf = (s: (typeof TABS)[number]) => t(s.id === "hosting" ? hostingTab() : s.label);
 
 // Every setting the search can land on: its tab, the id of its row and its label. Its other names live in settings.kw_<id>.
 const INDEX: [tab: Tab, id: string, label: string][] = [
@@ -270,7 +274,7 @@ function SettingsBody() {
     if (!searching) return [];
     const settings = INDEX.filter(([, id]) => id !== "macos" || mac)
       .map(([at, id, label]) => {
-        const name = t(label), where = t(TABS.find((x) => x.id === at)!.label);
+        const name = t(label), where = labelOf(TABS.find((x) => x.id === at)!);
         return { at, id, name, where, score: fuzzy(query, `${name} ${where} ${t(`settings.kw_${id.replace(/-/g, "_")}`)}`) + fuzzy(query, name) };
       });
     const casts = new Set(live.casts ?? []);
@@ -306,7 +310,7 @@ function SettingsBody() {
               <button type="button" role="tab" aria-selected={tab === s.id} aria-controls="settings-panel" class={`ext-row${tab === s.id ? " on" : ""}`}
                 onClick={() => { setTab(s.id); setQuery(""); }}>
                 <Icon name={s.icon} size={18} />
-                <span class="ext-name">{t(s.label)}</span>
+                <span class="ext-name">{labelOf(s)}</span>
               </button>
             </li>
           ))}
@@ -338,10 +342,10 @@ function SettingsBody() {
         ) : (
           <>
             <header class="settings-head">
-              <h3>{t(current.label)}</h3>
-              <p>{t(tab === "companions" ? "android.about" : `settings.about_${tab}`)}</p>
+              <h3>{labelOf(current)}</h3>
+              <p>{t(tab === "companions" ? "android.about" : tab === "hosting" ? (hosting.value === "server" ? "hosting.about_server" : "hosting.about_linked") : `settings.about_${tab}`)}</p>
             </header>
-            {tab === "general" ? <General /> : tab === "appearance" ? <Appearance /> : tab === "sounds" ? <><Sounds /><Soundboard /></> : tab === "devices" ? <Devices live={live} refresh={refreshAccess} /> : tab === "companions" ? <CompanionApps />
+            {tab === "general" ? <General /> : tab === "appearance" ? <Appearance /> : tab === "sounds" ? <><Sounds /><Soundboard /></> : tab === "devices" ? <Devices live={live} refresh={refreshAccess} /> : tab === "companions" ? <CompanionApps /> : tab === "hosting" ? <Hosting onScreens={() => setTab("devices")} />
               : tab === "performance" ? <Performance /> : tab === "vision" ? <Vision /> : tab === "updates" ? <><OldEngine /><Updates /></> : tab === "suggest" ? <div id="set-suggest"><Suggest plain /></div> : <Help mac={mac} />}
           </>
         )}

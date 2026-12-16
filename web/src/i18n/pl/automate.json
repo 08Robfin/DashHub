@@ -490,5 +490,9 @@
   "automate.click_button": "Przycisk {n}",
   "automate.detect_the_button": "Wykryj kliknięciem",
   "automate.press_the_button": "Kliknij przyciskiem, którego chcesz użyć…",
-  "automate.run_input_unavailable": "DashHub nie może nasłuchiwać klawiatury i myszy na tym komputerze. Na Macu zezwól DashHub w Dostępności. W Linuksie zainstaluj regułę wejścia z przewodnika po Linuksie."
+  "automate.run_input_unavailable": "DashHub nie może nasłuchiwać klawiatury i myszy na tym komputerze. Na Macu zezwól DashHub w Dostępności. W Linuksie zainstaluj regułę wejścia z przewodnika po Linuksie.",
+  "automate.source_server": "Uruchamiane przez serwer",
+  "automate.target_server": "Działa na serwerze",
+  "automate.target_online": "online",
+  "automate.target_offline": "offline, nie zostanie wykonane"
 }

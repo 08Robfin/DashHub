@@ -490,5 +490,9 @@
   "automate.click_button": "Bouton {n}",
   "automate.detect_the_button": "Détecter en cliquant",
   "automate.press_the_button": "Clique avec le bouton à utiliser…",
-  "automate.run_input_unavailable": "DashHub ne peut pas écouter le clavier et la souris sur cet ordinateur. Sur Mac, autorise DashHub dans Accessibilité. Sur Linux, installe la règle d'entrée du guide Linux."
+  "automate.run_input_unavailable": "DashHub ne peut pas écouter le clavier et la souris sur cet ordinateur. Sur Mac, autorise DashHub dans Accessibilité. Sur Linux, installe la règle d'entrée du guide Linux.",
+  "automate.source_server": "Déclenché par le serveur",
+  "automate.target_server": "S'exécute sur le serveur",
+  "automate.target_online": "en ligne",
+  "automate.target_offline": "hors ligne, ne s'exécutera pas"
 }

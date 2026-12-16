@@ -490,5 +490,9 @@
   "automate.click_button": "Tombol {n}",
   "automate.detect_the_button": "Deteksi dengan klik",
   "automate.press_the_button": "Klik dengan tombol yang ingin dipakai…",
-  "automate.run_input_unavailable": "DashHub tidak dapat mendengarkan keyboard dan mouse di komputer ini. Di Mac, izinkan DashHub di Aksesibilitas. Di Linux, pasang aturan input dari panduan Linux."
+  "automate.run_input_unavailable": "DashHub tidak dapat mendengarkan keyboard dan mouse di komputer ini. Di Mac, izinkan DashHub di Aksesibilitas. Di Linux, pasang aturan input dari panduan Linux.",
+  "automate.source_server": "Dipicu oleh server",
+  "automate.target_server": "Berjalan di server",
+  "automate.target_online": "online",
+  "automate.target_offline": "offline, tidak akan dijalankan"
 }

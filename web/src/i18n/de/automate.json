@@ -490,5 +490,9 @@
   "automate.click_button": "Taste {n}",
   "automate.detect_the_button": "Per Klick erkennen",
   "automate.press_the_button": "Klicke mit der gewünschten Taste…",
-  "automate.run_input_unavailable": "DashHub kann auf diesem Computer nicht auf Tastatur und Maus hören. Erlaube DashHub auf dem Mac unter Bedienungshilfen. Installiere unter Linux die Eingaberegel aus der Linux-Anleitung."
+  "automate.run_input_unavailable": "DashHub kann auf diesem Computer nicht auf Tastatur und Maus hören. Erlaube DashHub auf dem Mac unter Bedienungshilfen. Installiere unter Linux die Eingaberegel aus der Linux-Anleitung.",
+  "automate.source_server": "Vom Server ausgelöst",
+  "automate.target_server": "Läuft auf dem Server",
+  "automate.target_online": "online",
+  "automate.target_offline": "offline, läuft nicht"
 }

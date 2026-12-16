@@ -490,5 +490,9 @@
   "automate.click_button": "按键 {n}",
   "automate.detect_the_button": "点击以识别",
   "automate.press_the_button": "请用要使用的按键点击…",
-  "automate.run_input_unavailable": "DashHub 无法在这台电脑上监听键盘和鼠标。在 Mac 上，请在“辅助功能”中允许 DashHub。在 Linux 上，请安装 Linux 指南中的输入规则。"
+  "automate.run_input_unavailable": "DashHub 无法在这台电脑上监听键盘和鼠标。在 Mac 上，请在“辅助功能”中允许 DashHub。在 Linux 上，请安装 Linux 指南中的输入规则。",
+  "automate.source_server": "由服务器触发",
+  "automate.target_server": "在服务器上运行",
+  "automate.target_online": "在线",
+  "automate.target_offline": "离线，不会运行"
 }

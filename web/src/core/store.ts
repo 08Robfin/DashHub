@@ -204,6 +204,8 @@ export const sheet = signal<Sheet | null>(null);
 export const ambient = signal<string | null>(null);
 /** What this screen may do: the PC itself is "admin", a Cast device or allowed device "control" or "view". */
 export const access = signal<"admin" | "control" | "view">("control");
+/** "server" when this editor belongs to a DashHub server running without a screen, "local" on a PC. */
+export const hosting = signal<"local" | "server">("local");
 
 export function openSheet(component: ComponentType<any>, props: Record<string, any> = {}) {
 	if (!editing.value) sheet.value = { component, props };
@@ -320,12 +322,13 @@ export function goToPage(target: string | number) {
 const loaded = new Set<string>();
 
 export async function loadPlugins() {
-	const data = await api<{ plugins: PluginInfo[]; lang: string; keyboard?: Layout; access?: string; strings?: Record<string, string>; shared?: string[] }>(
+	const data = await api<{ plugins: PluginInfo[]; lang: string; keyboard?: Layout; access?: string; hosting?: string; strings?: Record<string, string>; shared?: string[] }>(
 		"GET",
 		"/api/manifest"
 	);
 	viewOnly = data.access === "view";
 	access.value = (data.access as typeof access.value) ?? "control";
+	hosting.value = data.hosting === "server" ? "server" : "local";
 	document.documentElement.toggleAttribute("data-view-only", viewOnly);
 	setLanguage(data.lang, Object.assign({}, data.strings, ...data.plugins.map((p) => p.strings ?? {})));
 	keyboardLayout.value = data.keyboard ?? "auto";

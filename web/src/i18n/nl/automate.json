@@ -490,5 +490,9 @@
   "automate.click_button": "Knop {n}",
   "automate.detect_the_button": "Detecteren door te klikken",
   "automate.press_the_button": "Klik met de knop die je wilt gebruiken…",
-  "automate.run_input_unavailable": "DashHub kan op deze computer niet naar het toetsenbord en de muis luisteren. Sta DashHub op een Mac toe onder Toegankelijkheid. Installeer op Linux de invoerregel uit de Linux-handleiding."
+  "automate.run_input_unavailable": "DashHub kan op deze computer niet naar het toetsenbord en de muis luisteren. Sta DashHub op een Mac toe onder Toegankelijkheid. Installeer op Linux de invoerregel uit de Linux-handleiding.",
+  "automate.source_server": "Gestart door de server",
+  "automate.target_server": "Draait op de server",
+  "automate.target_online": "online",
+  "automate.target_offline": "offline, wordt niet uitgevoerd"
 }

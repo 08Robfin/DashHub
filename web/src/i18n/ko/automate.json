@@ -490,5 +490,9 @@
   "automate.click_button": "버튼 {n}",
   "automate.detect_the_button": "클릭해서 찾기",
   "automate.press_the_button": "사용할 버튼으로 클릭하세요…",
-  "automate.run_input_unavailable": "이 컴퓨터에서는 DashHub가 키보드와 마우스 입력을 감지할 수 없어요. Mac에서는 손쉬운 사용에서 DashHub를 허용하세요. Linux에서는 Linux 가이드의 입력 규칙을 설치하세요."
+  "automate.run_input_unavailable": "이 컴퓨터에서는 DashHub가 키보드와 마우스 입력을 감지할 수 없어요. Mac에서는 손쉬운 사용에서 DashHub를 허용하세요. Linux에서는 Linux 가이드의 입력 규칙을 설치하세요.",
+  "automate.source_server": "서버가 실행",
+  "automate.target_server": "서버에서 실행",
+  "automate.target_online": "온라인",
+  "automate.target_offline": "오프라인이라 실행되지 않아요"
 }

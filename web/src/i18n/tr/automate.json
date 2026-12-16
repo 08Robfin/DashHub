@@ -490,5 +490,9 @@
   "automate.click_button": "Düğme {n}",
   "automate.detect_the_button": "Tıklayarak algıla",
   "automate.press_the_button": "Kullanmak istediğin düğmeyle tıkla…",
-  "automate.run_input_unavailable": "DashHub bu bilgisayarda klavyeyi ve fareyi dinleyemiyor. Mac'te DashHub'a Erişilebilirlik altında izin ver. Linux'ta Linux kılavuzundaki giriş kuralını yükle."
+  "automate.run_input_unavailable": "DashHub bu bilgisayarda klavyeyi ve fareyi dinleyemiyor. Mac'te DashHub'a Erişilebilirlik altında izin ver. Linux'ta Linux kılavuzundaki giriş kuralını yükle.",
+  "automate.source_server": "Sunucu tarafından tetiklenir",
+  "automate.target_server": "Sunucuda çalışır",
+  "automate.target_online": "çevrimiçi",
+  "automate.target_offline": "çevrimdışı, çalışmayacak"
 }

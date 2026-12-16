@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { api, appearance, deck, say, type Action, type PluginInfo, type Sequence } from "../core/store";
+import { api, appearance, deck, hosting, say, state, type Action, type PluginInfo, type Sequence } from "../core/store";
 import { ActionList, CondList, condsText, root, type Cond } from "./Logic";
 import { Palette, type PaletteItem } from "./Palette";
 import { zone } from "./drag";
@@ -53,7 +53,44 @@ const withKind = (tr: Trigger, kind: Kind): Partial<Trigger> => ({
   ...(kind === "click" && tr.kind !== "click" ? { button: "middle", count: 3, keys: "" } : {}),
   ...(kind === "keys" && tr.kind !== "keys" ? { count: 1, keys: "" } : {}),
 });
-const triggerItems = (): PaletteItem[] => KINDS.filter((k) => k.kind !== "vision").map((k) => ({ id: k.kind, label: t(k.name), icon: k.icon, kind: "trigger" }));
+const triggerItems = (): PaletteItem[] => kindsHere().filter((k) => k.kind !== "vision").map((k) => ({ id: k.kind, label: t(k.name), icon: k.icon, kind: "trigger" }));
+// A server has no keyboard, mouse or screen of its own: those triggers belong to a PC.
+const SESSION_KINDS: Kind[] = ["keys", "click", "vision"];
+const kindsHere = () => (hosting.value === "server" ? KINDS.filter((k) => !SESSION_KINDS.includes(k.kind)) : KINDS);
+
+/** The linked PCs an automation's actions run on, found anywhere in its steps. */
+function targetsOf(actions: unknown): string[] {
+  const found = new Set<string>();
+  const walk = (v: unknown) => {
+    if (Array.isArray(v)) return v.forEach(walk);
+    if (!v || typeof v !== "object") return;
+    for (const [k, x] of Object.entries(v)) {
+      if (k === "do" && typeof x === "string" && x.startsWith("pc-")) found.add(x.split(".")[0]);
+      else walk(x);
+    }
+  };
+  walk(actions);
+  return [...found];
+}
+
+function Where({ a }: { a: Automation }) {
+  const pcs = targetsOf(a.actions);
+  if (hosting.value !== "server" && !pcs.length) return null;
+  const all = state.value as Record<string, { name?: string; online?: boolean } | undefined>;
+  return (
+    <p class="flow-where">
+      <span class="chip"><Icon name="cloud" size={14} />{t("automate.source_server")}</span>
+      <Icon name="chevron-right" size={14} />
+      {(pcs.length ? pcs : [""]).map((id) => {
+        const pc = id ? all[id] : undefined;
+        return id
+          ? <span key={id} class={`chip${pc?.online ? "" : " off"}`}><Icon name="computer" size={14} />{pc?.name ?? id}<span class="chip-sub">{t(pc?.online ? "automate.target_online" : "automate.target_offline")}</span></span>
+          : <span key="server" class="chip"><Icon name="cloud" size={14} />{t("automate.target_server")}</span>;
+      })}
+    </p>
+  );
+}
+
 const kindIcon = (k: Kind) => KINDS.find((x) => x.kind === k)?.icon ?? "bolt";
 const visionSource = (tr: Trigger) => tr.kind === "vision" && tr.spec && tr.comparison && tr.aspect ? tr as VisionSource : undefined;
 
@@ -170,7 +207,7 @@ function TriggerStep({ tr, onChange, onVision }: { tr: Trigger; onChange: (p: Pa
     <Step icon={kindIcon(tr.kind)} title={t("automate.step_when")}>
       <div class="kinds" role="radiogroup" aria-label={t("logic.trigger")}
         ref={zone({ accepts: (c) => c.kind === "trigger", drop: (c) => { if (c.kind === "trigger") onChange(withKind(tr, c.id as Kind)); } })}>
-        {KINDS.map(({ kind, icon, name, hint }) => (
+        {kindsHere().map(({ kind, icon, name, hint }) => (
           <button type="button" key={kind} role="radio" aria-checked={tr.kind === kind} class={`kind${tr.kind === kind ? " on" : ""}`}
             onClick={() => kind === "vision" ? onVision() : onChange(withKind(tr, kind))}>
             <Icon name={icon} size={18} />
@@ -310,6 +347,7 @@ function Flow({ a, run, last, onChange, onRemove, onDuplicate, onRan }: {
         </button>
       </div>
       {last?.errors.length ? <p class="flow-error">{runError(last.errors[0])}</p> : null}
+      <Where a={a} />
 
       <div class="flow-steps">
         <TriggerStep tr={tr} onVision={() => setEditVision({ role: "trigger" })} onChange={(p) => {

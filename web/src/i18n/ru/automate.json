@@ -490,5 +490,9 @@
   "automate.click_button": "Кнопка {n}",
   "automate.detect_the_button": "Определить щелчком",
   "automate.press_the_button": "Щёлкните нужной кнопкой…",
-  "automate.run_input_unavailable": "DashHub не может отслеживать клавиатуру и мышь на этом компьютере. На Mac разрешите DashHub в разделе «Универсальный доступ». В Linux установите правило ввода из руководства по Linux."
+  "automate.run_input_unavailable": "DashHub не может отслеживать клавиатуру и мышь на этом компьютере. На Mac разрешите DashHub в разделе «Универсальный доступ». В Linux установите правило ввода из руководства по Linux.",
+  "automate.source_server": "Запускается сервером",
+  "automate.target_server": "Выполняется на сервере",
+  "automate.target_online": "в сети",
+  "automate.target_offline": "не в сети, не выполнится"
 }

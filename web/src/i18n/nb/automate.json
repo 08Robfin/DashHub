@@ -490,5 +490,9 @@
   "automate.click_button": "Knapp {n}",
   "automate.detect_the_button": "Finn ved å klikke",
   "automate.press_the_button": "Klikk med knappen du vil bruke…",
-  "automate.run_input_unavailable": "DashHub kan ikke lytte til tastaturet og musen på denne datamaskinen. På Mac: tillat DashHub under Tilgjengelighet. På Linux: installer inndataregelen fra Linux-veiledningen."
+  "automate.run_input_unavailable": "DashHub kan ikke lytte til tastaturet og musen på denne datamaskinen. På Mac: tillat DashHub under Tilgjengelighet. På Linux: installer inndataregelen fra Linux-veiledningen.",
+  "automate.source_server": "Startes av serveren",
+  "automate.target_server": "Kjører på serveren",
+  "automate.target_online": "tilkoblet",
+  "automate.target_offline": "frakoblet, kjøres ikke"
 }

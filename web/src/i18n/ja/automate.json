@@ -490,5 +490,9 @@
   "automate.click_button": "ボタン {n}",
   "automate.detect_the_button": "クリックして検出",
   "automate.press_the_button": "使いたいボタンでクリックしてください…",
-  "automate.run_input_unavailable": "このコンピュータでは DashHub がキーボードとマウスを監視できません。Mac では「アクセシビリティ」で DashHub を許可してください。Linux では Linux ガイドの入力ルールをインストールしてください。"
+  "automate.run_input_unavailable": "このコンピュータでは DashHub がキーボードとマウスを監視できません。Mac では「アクセシビリティ」で DashHub を許可してください。Linux では Linux ガイドの入力ルールをインストールしてください。",
+  "automate.source_server": "サーバーが起動",
+  "automate.target_server": "サーバーで実行",
+  "automate.target_online": "オンライン",
+  "automate.target_offline": "オフラインのため実行されません"
 }
