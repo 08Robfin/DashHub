@@ -18,7 +18,7 @@ if (Get-ScheduledTask -TaskName "DashHub" -ErrorAction SilentlyContinue) {
 }
 Get-CimInstance Win32_Process -Filter "Name like 'python%'" |
     Where-Object { $_.CommandLine -match "-m dashhub" } |
-    ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
 Write-Host "2. Settings"
 if (Test-Path (Join-Path $data "settings.json")) {
