@@ -13,7 +13,7 @@ on:
       - "Dockerfile"
       - ".dockerignore"
       - "packaging/docker/**"
-      - "docker-compose*.yml"
+      - "docker-compose*.yaml"
       - "packaging/linux/dashhub-server.service"
       - ".github/workflows/server.yml"
   pull_request:
@@ -24,7 +24,7 @@ on:
       - "Dockerfile"
       - ".dockerignore"
       - "packaging/docker/**"
-      - "docker-compose*.yml"
+      - "docker-compose*.yaml"
       - "packaging/linux/dashhub-server.service"
       - ".github/workflows/server.yml"
   release:
