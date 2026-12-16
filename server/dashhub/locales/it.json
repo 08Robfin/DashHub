@@ -542,5 +542,10 @@
   "core.server_login_footer": "Password dimenticata? Esegui dashhub admin reset sul server.",
   "core.server_login_network": "L'amministrazione non è consentita da questa rete.",
   "core.server_login_locked": "Troppi tentativi. Riprova tra {minutes} min.",
-  "core.server_login_wrong": "Password errata."
+  "core.server_login_wrong": "Password errata.",
+  "core.server_no_answer": "Il server DashHub non ha risposto, quindi l'azione non è stata eseguita.",
+  "core.server_refused_control": "Il server DashHub non consente a questo PC di controllare i suoi dispositivi e le sue azioni.",
+  "core.device_may_not_control": "{device} non può controllare {name}.",
+  "core.manage_not_allowed": "Il server DashHub non consente a questo PC di fare questa modifica.",
+  "core.device_setting_belongs_to_pc": "Questo dispositivo appartiene a un PC collegato, che decide cosa può fare."
 }

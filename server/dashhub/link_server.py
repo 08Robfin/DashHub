@@ -10,15 +10,16 @@ import asyncio
 import contextlib
 import hashlib
 import hmac
+import json
 import re
 import secrets
 import time
 from collections import deque
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from aiohttp import WSMsgType, web
 
-from . import i18n, permissions, pki
+from . import devices, i18n, permissions, pki
 from .admin_auth import CODE_ALPHABET, Limits
 from .api import Plugin
 from .paths import read_json, write_json
@@ -30,6 +31,9 @@ NAME = re.compile(r"[^\w .'()-]+", re.UNICODE)
 ICON = re.compile(r"[a-z0-9-]{1,40}")
 CLIENT_ID = re.compile(r"[0-9a-f]{8}")
 MAX_ACTIONS = 400
+MAX_PRESS = 50
+READINGS_DELAY = 0.3
+OVERVIEW_EVERY = 3.0
 
 
 class RemoteError(RuntimeError):
@@ -114,6 +118,42 @@ class RemotePC(Plugin):
         return {k: value[k] for k in ("online", "name", "pending", "state") if k in value}
 
 
+class _Forward:
+    """What the server shows, as one linked PC's screens need it: the pages, the readings and the banners.
+    It sits with the screens of the server, so the extensions keep their readings fresh while a PC shows them."""
+
+    ip = "link"
+    editing = False
+
+    def __init__(self, hub, cid):
+        self.hub, self.cid = hub, cid
+        self.readings = {}
+        self.timer = None
+
+    def put_nowait(self, item):
+        event, data = item
+        if event == "state" and isinstance(data, dict):
+            private = self.hub.host.private_state_ids
+            self.readings.update({k: v for k, v in data.items() if k.partition("_")[0] not in private})
+            if self.timer is None and self.readings:
+                self.timer = asyncio.get_running_loop().call_later(READINGS_DELAY, self.flush)
+        elif event in ("deck", "manifest"):
+            self.hub.send_mirror(self.cid)
+        elif event == "notify" and isinstance(data, dict):
+            self.hub.send(self.cid, {"t": "notify", "item": data})
+
+    def flush(self):
+        self.timer = None
+        readings, self.readings = self.readings, {}
+        if readings:
+            self.hub.send(self.cid, {"t": "readings", "data": readings})
+
+    def close(self):
+        if self.timer is not None:
+            self.timer.cancel()
+            self.timer = None
+
+
 class LinkHub:
     def __init__(self, app, folder):
         self.app, self.host = app, app["host"]
@@ -127,6 +167,11 @@ class LinkHub:
         self.log = deque(maxlen=200)
         self.limits = Limits()
         self.authority = None
+        self.rules = devices.Rules(folder / "device_rules.json")
+        self.forwards = {}
+        self.overviews = {}
+        self.mirrors = {}
+        self.loop_task = None
 
     # Storage and state
 
@@ -152,8 +197,14 @@ class LinkHub:
             self.clients[cid].pop("pending", None)
             await self._add_plugin(cid)
         self.host.publish("manifest", {})
+        self.loop_task = asyncio.get_running_loop().create_task(self._overview_loop())
 
     async def stop(self):
+        if self.loop_task is not None:
+            self.loop_task.cancel()
+            self.loop_task = None
+        for cid in list(self.forwards):
+            self._drop_forward(cid)
         for ws in list(self.sockets.values()):
             with contextlib.suppress(Exception):
                 await ws.close(code=1012, message=b"restart")
@@ -209,6 +260,8 @@ class LinkHub:
         if not client:
             return False
         self.save()
+        self.rules.forget_pc(cid)
+        self._drop_forward(cid)
         ws = self.sockets.pop(cid, None)
         if ws is not None:
             if notify:
@@ -240,7 +293,9 @@ class LinkHub:
                         "lastSeen": client.get("lastSeen"), "paired": client.get("paired"), "version": client.get("version"),
                         "permissions": rights, "preset": permissions.preset_of(rights), "commands": client.get("commands") or [],
                         "pending": client.get("pending"), "actions": len(catalog),
-                        "allowed": sum(1 for item in catalog if rights.get(item["right"]))})
+                        "allowed": sum(1 for item in catalog if rights.get(item["right"])),
+                        "grants": permissions.clean_grants(client.get("grants")), "pages": client.get("pages") or "server",
+                        "devices": client.get("devices") or []})
         return sorted(out, key=lambda c: (not c["online"], (c["name"] or "").lower()))
 
     def _note(self, cid, name, do, result, detail=""):
@@ -276,7 +331,8 @@ class LinkHub:
         if not self.take_code(code):
             raise PermissionError("code")
         self.clients[cid] = {"name": _name(name), "os": str(os_name or "")[:20], "fingerprint": fp, "paired": time.time(),
-                             "lastSeen": None, "catalog": [], "permissions": permissions.clean({}), "commands": [], "state": {}}
+                             "lastSeen": None, "catalog": [], "permissions": permissions.clean({}), "commands": [], "state": {},
+                             "grants": permissions.clean_grants({}), "devices": []}
         self.save()
         self._note(cid, self.clients[cid]["name"], "", "paired")
         return cid, cert
@@ -309,6 +365,7 @@ class LinkHub:
         finally:
             if self.sockets.get(cid) is ws:
                 del self.sockets[cid]
+                self._drop_forward(cid)
                 if cid in self.clients:
                     self.clients[cid]["lastSeen"] = time.time()
                     self.save()
@@ -330,6 +387,14 @@ class LinkHub:
             client["name"] = _name(data.get("name"), client.get("name") or "PC")
             client["os"] = str(data.get("os") or client.get("os") or "")[:20]
             client["version"] = str(data.get("version") or "")[:30]
+            client["pages"] = data.get("pages") if data.get("pages") in ("server", "pc") else "server"
+        if kind in ("hello", "devices") and "devices" in data:
+            client["devices"] = devices.clean_list(data.get("devices"))
+            if kind == "devices":
+                self.save()
+        if kind in ("press", "control", "fetch", "manage"):
+            asyncio.get_running_loop().create_task(self._answer(cid, data))
+            return
         if kind in ("hello", "catalog") and "catalog" in data:
             client["catalog"] = clean_catalog(data.get("catalog"))
         if kind in ("hello", "permissions") and "permissions" in data:
@@ -355,6 +420,8 @@ class LinkHub:
             self.save()
             await self._refresh_actions(cid)
         self.publish(cid)
+        if kind == "hello":
+            self._start_forward(cid)
 
     async def _ask(self, cid, message, timeout):
         ws = self.sockets.get(cid)
@@ -377,6 +444,10 @@ class LinkHub:
         label = next((item["label"] for item in (client or {}).get("catalog") or [] if item["id"] == do), do)
         if client is None:
             raise RemoteError(i18n.t("core.pc_not_linked"))
+        device = devices.acting.get()
+        if not self.rules.allowed(device, cid):
+            self._note(cid, name, do, "refused_device", self.device_name(device))
+            raise RemoteError(i18n.t("core.device_may_not_control", device=self.device_name(device), name=name))
         if not self.online(cid):
             self._note(cid, name, do, "offline")
             raise RemoteError(i18n.t("core.pc_offline_not_replayed", name=name))
@@ -415,3 +486,210 @@ class LinkHub:
         except (ConnectionError, TimeoutError):
             raise web.HTTPServiceUnavailable(text=i18n.t("core.pc_did_not_answer", name=client.get("name") or "PC")) from None
         return answer.get("data")
+
+
+    # What each linked PC receives besides the actions it runs: the server's pages for its screens, the readings
+    # those pages need, and the list of every device of the setup.
+
+    def send(self, cid, message):
+        ws = self.sockets.get(cid)
+        if ws is None or ws.closed:
+            return
+        task = asyncio.get_running_loop().create_task(ws.send_json(message))
+        task.add_done_callback(lambda t: t.cancelled() or t.exception())
+
+    def mirror_message(self, cid):
+        client = self.clients.get(cid) or {}
+        if not permissions.clean_grants(client.get("grants"))["show"]:
+            return {"t": "mirror", "deck": None}
+        host = self.host
+        return {"t": "mirror", "deck": host.deck,
+                "enabled": sorted(pid for pid, plugin in host.plugins.items() if host.enabled(plugin)),
+                "actions": sorted(host.actions), "controls": sorted(host.controls)}
+
+    def send_mirror(self, cid):
+        message = self.mirror_message(cid)
+        if self.mirrors.get(cid) != message:
+            self.mirrors[cid] = message
+            self.send(cid, message)
+
+    def _start_forward(self, cid):
+        self._drop_forward(cid)
+        forward = _Forward(self, cid)
+        self.forwards[cid] = forward
+        self.host.clients.add(forward)
+        self.send_mirror(cid)
+        private = self.host.private_state_ids
+        self.send(cid, {"t": "readings", "data": {k: v for k, v in self.host.state.items() if k.partition("_")[0] not in private}})
+        self.overviews.pop(cid, None)
+        self.send_overview(cid)
+
+    def _drop_forward(self, cid):
+        forward = self.forwards.pop(cid, None)
+        if forward is not None:
+            forward.close()
+            self.host.clients.discard(forward)
+        self.mirrors.pop(cid, None)
+        self.overviews.pop(cid, None)
+
+    def device_name(self, key):
+        """A device as people know it, for the history and the refusals."""
+        if not key:
+            return ""
+        owner, _, device = key.rpartition("/")
+        found = devices.listed(self.app) if not owner else (self.clients.get(owner) or {}).get("devices") or []
+        return next((d["name"] for d in found if d["id"] == device), device)
+
+    def overview(self, viewer=None):
+        """Every screen of the setup, where it is paired and which PCs it may not control."""
+        pcs = [{"id": cid, "name": c.get("name") or "PC", "os": c.get("os"), "online": self.online(cid),
+                "pages": c.get("pages") or "server", "devices": c.get("devices") or [],
+                "grants": permissions.clean_grants(c.get("grants"))} for cid, c in self.clients.items()]
+        pcs.sort(key=lambda p: (p["id"] != viewer, not p["online"], p["name"].lower()))
+        out = {"server": {"name": self.app["settings"].get("server_name") or "DashHub Server", "devices": devices.listed(self.app)},
+               "pcs": pcs, "denied": self.rules.denied()}
+        if viewer is not None:
+            out["me"] = viewer
+            out["grants"] = permissions.clean_grants((self.clients.get(viewer) or {}).get("grants"))
+        return out
+
+    def send_overview(self, cid):
+        grants = permissions.clean_grants((self.clients.get(cid) or {}).get("grants"))
+        message = {"t": "overview", **self.overview(cid)} if grants["see_devices"] else {"t": "overview", "grants": grants}
+        if self.overviews.get(cid) != message:
+            self.overviews[cid] = message
+            self.send(cid, message)
+
+    async def _overview_loop(self):
+        while True:
+            await asyncio.sleep(OVERVIEW_EVERY)
+            for cid in list(self.sockets):
+                with contextlib.suppress(Exception):
+                    self.send_overview(cid)
+
+    def set_grants(self, cid, grants):
+        client = self.clients.get(cid)
+        if client is None:
+            return False
+        client["grants"] = permissions.clean_grants({**permissions.clean_grants(client.get("grants")), **(grants or {})})
+        self.save()
+        self.send_mirror(cid)
+        self.send_overview(cid)
+        self.host.publish("manifest", {})
+        return True
+
+    # What a linked PC asks of the server
+
+    async def _answer(self, cid, data):
+        rid = data.get("id")
+        try:
+            out = await self._handle(cid, data)
+        except PermissionError as e:
+            out = {"ok": False, "refused": True, "error": str(e) or i18n.t("core.manage_not_allowed")}
+        except (ValueError, KeyError, TypeError):
+            out = {"ok": False, "error": i18n.t("core.manage_not_allowed")}
+        ws = self.sockets.get(cid)
+        if ws is not None and not ws.closed:
+            with contextlib.suppress(Exception):
+                await ws.send_json({"t": "reply", "id": rid, **out})
+
+    async def _handle(self, cid, data):
+        client = self.clients[cid]
+        grants = permissions.clean_grants(client.get("grants"))
+        kind = data.get("t")
+        device = data.get("device")
+        acting = f"{cid}/{device}" if isinstance(device, str) and devices.DEVICE.fullmatch(device) else None
+        if kind == "press":
+            if not grants["control"]:
+                return {"refused": True}
+            actions = [a for a in data.get("actions") or [] if isinstance(a, dict)][:MAX_PRESS]
+            token = devices.acting.set(acting)
+            try:
+                result = await self.host.run(actions)
+            finally:
+                devices.acting.reset(token)
+            return {"ok": not result["errors"], "client": result["client"], "errors": result["errors"]}
+        if kind == "control":
+            widget = data.get("widget") if isinstance(data.get("widget"), dict) else {}
+            if not grants["control"] or widget.get("control") not in self.host.controls:
+                return {"refused": True}
+            token = devices.acting.set(acting)
+            try:
+                await self.host.set_control(widget, float(data.get("value") or 0))
+            except OSError as e:
+                return {"errors": [str(e)[:300]]}
+            finally:
+                devices.acting.reset(token)
+            return {"ok": True}
+        if kind == "fetch":
+            return await self._fetch(grants, str(data.get("url") or ""))
+        if kind == "manage":
+            return self._manage(cid, grants, data)
+        raise ValueError(kind)
+
+    async def _fetch(self, grants, url):
+        """The data a widget of a server extension reads, for a PC that shows the server's pages. It runs the
+        extension's own handler, as a screen of the server with the rights this PC has here would."""
+        path = urlsplit(url).path
+        parts = path.split("/")
+        plugin = self.host.plugins.get(parts[2]) if path.startswith("/p/") and len(parts) == 4 and ".." not in url else None
+        if not grants["show"] or plugin is None or plugin.id.startswith("pc-") or not self.host.enabled(plugin):
+            return {"status": 404}
+        handler = next((h for method, name, h in plugin.routes() if method == "GET" and name == parts[3]), None)
+        if handler is None:
+            return {"status": 404}
+        from aiohttp.test_utils import make_mocked_request
+
+        req = make_mocked_request("GET", url, app=self.app, match_info={"pid": parts[2], "name": parts[3]})
+        role = "control" if grants["control"] else "view"
+        req["role"] = req["see"] = role
+        req["commands"] = grants["control"]
+        try:
+            response = await handler(req)
+        except web.HTTPException as e:
+            return {"status": e.status}
+        except Exception:
+            return {"status": 502}
+        if getattr(response, "content_type", "") != "application/json" or response.status != 200:
+            return {"status": getattr(response, "status", 502) if getattr(response, "status", 200) != 200 else 415}
+        try:
+            return {"status": 200, "data": json.loads(response.body)}
+        except (TypeError, ValueError):
+            return {"status": 502}
+
+    def _manage(self, cid, grants, data):
+        op = data.get("op")
+        if op == "rule":
+            device, pc = str(data.get("device") or ""), str(data.get("pc") or "")
+            # A PC always decides for its own screens. Anything else needs the right to manage devices.
+            if not device.startswith(cid + "/") and not grants["manage_devices"]:
+                raise PermissionError(i18n.t("core.manage_not_allowed"))
+            if pc not in self.clients:
+                raise ValueError(pc)
+            self.rules.set(device, pc, data.get("allow") is True)
+        elif op == "can":
+            if not grants["manage_devices"]:
+                raise PermissionError(i18n.t("core.manage_not_allowed"))
+            device = str(data.get("device") or "")
+            if "/" in device:
+                raise PermissionError(i18n.t("core.device_setting_belongs_to_pc"))
+            if not devices.set_can(self.app, device, data.get("can")):
+                raise ValueError(device)
+        elif op in ("rename_pc", "remove_pc", "grants"):
+            pc = str(data.get("pc") or "")
+            if not grants["manage_pcs"] or (op != "rename_pc" and pc == cid):
+                raise PermissionError(i18n.t("core.manage_not_allowed"))
+            if pc not in self.clients:
+                raise ValueError(pc)
+            if op == "rename_pc":
+                self.rename(pc, data.get("name"))
+            elif op == "grants":
+                self.set_grants(pc, data.get("grants") if isinstance(data.get("grants"), dict) else {})
+            else:
+                asyncio.get_running_loop().create_task(self.remove(pc))
+        else:
+            raise ValueError(op)
+        self.host.publish("manifest", {})
+        for other in list(self.sockets):
+            self.send_overview(other)
+        return {"ok": True}

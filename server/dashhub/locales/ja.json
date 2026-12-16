@@ -542,5 +542,10 @@
   "core.server_login_footer": "パスワードを忘れた場合は、サーバーで dashhub admin reset を実行してください。",
   "core.server_login_network": "このネットワークからの管理は許可されていません。",
   "core.server_login_locked": "試行回数が多すぎます。{minutes} 分後にもう一度お試しください。",
-  "core.server_login_wrong": "パスワードが違います。"
+  "core.server_login_wrong": "パスワードが違います。",
+  "core.server_no_answer": "DashHub サーバーが応答しなかったため、アクションは実行されませんでした。",
+  "core.server_refused_control": "DashHub サーバーは、この PC によるデバイスとアクションの操作を許可していません。",
+  "core.device_may_not_control": "{device} は {name} を操作できません。",
+  "core.manage_not_allowed": "DashHub サーバーは、この PC によるこの変更を許可していません。",
+  "core.device_setting_belongs_to_pc": "このデバイスはリンクされた PC に属しており、できることはその PC が決めます。"
 }

@@ -3,6 +3,7 @@
 On a server: the sign-in page of the editor, the pairing and the connection of linked PCs, and the editor's server
 panel. On a PC: the "Linked server" panel, where the owner pairs the PC and decides what the server may do here."""
 
+import asyncio
 import html
 import os
 import time
@@ -10,7 +11,7 @@ from urllib.parse import quote, urlsplit
 
 from aiohttp import web
 
-from .. import i18n, permissions, pki
+from .. import devices, i18n, permissions, pki
 from ..admin_auth import COOKIE, MIN_PASSWORD, SESSION_DAYS, network_allowed
 from ..link_client import parse_link
 
@@ -257,7 +258,7 @@ async def hosting(req):
         "display_url": f"http://{address}:{port}/", "editor_url": f"https://{address}:{tls}/edit",
         "fingerprint": hub.authority.ca_fingerprint(), "pcs": hub.summary(), "sessions": auth.count(), "scope": scope(),
         "log": list(hub.log)[:50], "docker": os.path.exists("/.dockerenv"), "rights": list(permissions.RIGHTS),
-        "sensitive": list(permissions.SENSITIVE_RIGHTS)})
+        "sensitive": list(permissions.SENSITIVE_RIGHTS), "grants": list(permissions.GRANTS), "overview": hub.overview()})
 
 
 @routes.post("/api/admin/hosting/pair")
@@ -287,6 +288,45 @@ async def hosting_remove(req):
     if not await hub.remove(req.match_info["cid"]):
         raise web.HTTPNotFound()
     return web.json_response({"ok": True})
+
+
+@routes.put("/api/admin/hosting/pcs/{cid}/grants")
+async def hosting_grants(req):
+    hub, _ = _server(req)
+    body = await _json(req)
+    if not isinstance(body.get("grants"), dict) or not hub.set_grants(req.match_info["cid"], body["grants"]):
+        raise web.HTTPNotFound()
+    return web.json_response({"ok": True, "overview": hub.overview()})
+
+
+@routes.put("/api/admin/hosting/rules")
+async def hosting_rules(req):
+    hub, _ = _server(req)
+    body = await _json(req)
+    if str(body.get("pc")) not in hub.clients:
+        raise web.HTTPNotFound()
+    try:
+        hub.rules.set(str(body.get("device") or ""), str(body["pc"]), body.get("allow") is True)
+    except ValueError:
+        raise web.HTTPBadRequest() from None
+    for cid in list(hub.sockets):
+        hub.send_overview(cid)
+    return web.json_response({"ok": True, "overview": hub.overview()})
+
+
+@routes.put("/api/admin/hosting/devices/can")
+async def hosting_device_can(req):
+    hub, _ = _server(req)
+    body = await _json(req)
+    try:
+        found = devices.set_can(req.app, str(body.get("device") or ""), body.get("can"))
+    except ValueError:
+        raise web.HTTPBadRequest() from None
+    if not found:
+        raise web.HTTPNotFound()
+    for cid in list(hub.sockets):
+        hub.send_overview(cid)
+    return web.json_response({"ok": True, "overview": hub.overview()})
 
 
 @routes.get("/api/admin/server/pcs/{cid}/choices")
@@ -367,6 +407,36 @@ async def link_client_delay(req):
         client.set_delay(int(body.get("delay")))
     except (TypeError, ValueError):
         raise web.HTTPBadRequest() from None
+    return web.json_response(client.snapshot())
+
+
+@routes.put("/api/admin/link/pages")
+async def link_client_pages(req):
+    client = _client(req)
+    body = await _json(req)
+    if body.get("pages") not in ("server", "pc"):
+        raise web.HTTPBadRequest()
+    client.set_pages(body["pages"])
+    return web.json_response(client.snapshot())
+
+
+@routes.post("/api/admin/link/manage")
+async def link_client_manage(req):
+    """Change a device or a linked PC from this PC, when the server lets this PC do it."""
+    client = _client(req)
+    body = await _json(req)
+    change = {k: body[k] for k in ("op", "device", "pc", "allow", "can", "name", "grants") if k in body}
+    before = client.overview
+    try:
+        await client.manage(change)
+    except PermissionError as e:
+        return web.json_response({"ok": False, "error": str(e)}, status=403)
+    except (ConnectionError, TimeoutError):
+        return web.json_response({"ok": False, "error": i18n.t("core.server_no_answer")}, status=503)
+    for _ in range(10):  # the server sends the new list along with its answer
+        if client.overview is not before:
+            break
+        await asyncio.sleep(0.1)
     return web.json_response(client.snapshot())
 
 

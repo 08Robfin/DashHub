@@ -542,5 +542,10 @@
   "core.server_login_footer": "Forgot the password? Run dashhub admin reset on the server.",
   "core.server_login_network": "Administration isn't allowed from this network.",
   "core.server_login_locked": "Too many tries. Try again in {minutes} min.",
-  "core.server_login_wrong": "Wrong password."
+  "core.server_login_wrong": "Wrong password.",
+  "core.server_no_answer": "The DashHub server did not answer, so the action did not run.",
+  "core.server_refused_control": "The DashHub server does not let this PC control its devices and actions.",
+  "core.device_may_not_control": "{device} may not control {name}.",
+  "core.manage_not_allowed": "The DashHub server does not let this PC make this change.",
+  "core.device_setting_belongs_to_pc": "This device belongs to a linked PC, which sets what it may do."
 }

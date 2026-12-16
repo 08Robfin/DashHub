@@ -4,7 +4,7 @@ import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
 import { allWidgets, BACKGROUND, SHOW_WHEN, TEXT_SIZE, widgetFor } from "../core/registry";
-import { accentOf, actionMeta, api, deck, enabledPlugins, pageIndex, plugins, say, state, type Deck as DeckConfig, type Field, type Page, type Widget } from "../core/store";
+import { accentOf, actionMeta, api, deck, enabledPlugins, mirroring, pageIndex, plugins, say, state, type Deck as DeckConfig, type Field, type Page, type Widget } from "../core/store";
 import { isShown, place, tileStyle, useTheme } from "../deck/Deck";
 import { AutomationStudio } from "./Automations";
 import { Gestures, States } from "./Logic";
@@ -208,6 +208,7 @@ function Stage({ page }: { page: Page }) {
     <div class={`stage${keys ? " sd-stage" : ""}`} ref={wrap} onPointerDown={(e) => { if (e.button !== 2) selected.value = null; }}>
       {keys && <DeckLink page={page.id} />}
       {keys && <DeckStatus />}
+      {mirroring.value && <p class="stage-mirror" role="status"><Icon name="cloud" size={16} />{t("hosting.mirror_note")}</p>}
       <div class={`hub-frame deck-tint${keys ? " sd-frame" : ""}`} style={{ width: `${frame.w * scale}px`, height: `${frame.h * scale}px`, "--accent-raw": accentOf(deck.value!.theme) }}>
         {keys ? (
           <div class="sd" style={{ width: `${frame.w}px`, height: `${frame.h}px`, transform: `scale(${scale})`, "--k": scale }}>

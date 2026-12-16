@@ -350,6 +350,9 @@ button.save:hover {
   user-select: none;
 }
 
+.stage-mirror { display: flex; align-items: center; gap: 8px; max-width: 640px; margin: 0 auto 12px; padding: 10px 14px; border-radius: 12px; background: var(--field); color: var(--text-2); font-size: 13px; }
+.stage-mirror > .icon { flex: none; color: var(--accent-hi); }
+
 .stage-note {
   margin: 0;
   color: var(--text-2);
@@ -8309,6 +8312,24 @@ button.sm-key:active {
 .host-command-add input { flex: 1; min-width: 140px; }
 .host-password { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 360px; }
 .host-fp { display: block; overflow-wrap: anywhere; color: var(--text-2); font-size: 12px; }
+.host-choice:disabled { opacity: 0.5; cursor: not-allowed; }
+.host-choice:disabled:hover { background: none; }
+.host-grants { margin-top: 8px; padding: 4px 14px; border-radius: 12px; background: var(--field); }
+.host-grants .set:last-child { border-bottom: 0; }
+.host-places { display: flex; flex-direction: column; gap: 6px; }
+.host-place > .host-sub { display: flex; align-items: center; gap: 8px; }
+.host-place > .host-sub .host-dot.on { background: oklch(74% 0.15 150); opacity: 1; }
+.host-place > .hint { margin: 6px 0 0; }
+.host-devices { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.host-device { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.host-device > .icon { flex: none; margin-top: 2px; color: var(--text-2); }
+.host-device-text { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; }
+.host-device-text > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.host-device-pcs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.host-device-pcs .chip.off { color: var(--text-2); text-decoration: line-through; }
+.host-device .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.host-device-here { align-self: flex-start; }
+@media (pointer: coarse) { .host-device .chip { height: 44px; padding: 0 14px; border-radius: 22px; } }
 @media (prefers-reduced-motion: reduce) { .host-choice { transition: none; } }
 .flow-where { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 10px; color: var(--text-2); }
 .flow-where .chip.off { color: var(--warn); }

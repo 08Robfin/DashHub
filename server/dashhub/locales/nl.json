@@ -542,5 +542,10 @@
   "core.server_login_footer": "Wachtwoord vergeten? Voer dashhub admin reset uit op de server.",
   "core.server_login_network": "Beheer is niet toegestaan vanaf dit netwerk.",
   "core.server_login_locked": "Te veel pogingen. Probeer het over {minutes} min. opnieuw.",
-  "core.server_login_wrong": "Onjuist wachtwoord."
+  "core.server_login_wrong": "Onjuist wachtwoord.",
+  "core.server_no_answer": "De DashHub-server antwoordde niet, dus de actie is niet uitgevoerd.",
+  "core.server_refused_control": "De DashHub-server laat deze pc zijn apparaten en acties niet bedienen.",
+  "core.device_may_not_control": "{device} mag {name} niet bedienen.",
+  "core.manage_not_allowed": "De DashHub-server laat deze pc deze wijziging niet maken.",
+  "core.device_setting_belongs_to_pc": "Dit apparaat hoort bij een gekoppelde pc, die bepaalt wat het mag."
 }

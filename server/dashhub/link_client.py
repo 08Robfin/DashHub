@@ -18,11 +18,14 @@ from urllib.parse import parse_qs, urlsplit
 
 import aiohttp
 
-from . import i18n, permissions, pki
+from . import devices, i18n, permissions, pki
 from .paths import DATA, read_json, write_json
 
 FOLDER = DATA / "link"
 CONFIG = FOLDER / "link.json"
+MIRROR = FOLDER / "mirror.json"  # the server's pages as last received, so this PC's screens show them while it is away
+PAGES = ("server", "pc")
+DEVICES_EVERY = 5.0
 KEY, CERT = FOLDER / "pc.key", FOLDER / "pc.crt"
 RETRY_FIRST, RETRY_MAX = 1.0, 60.0
 STATE_EVERY = 3.0
@@ -67,13 +70,19 @@ class _Listener(asyncio.Queue):
 
 
 class LinkClient:
-    def __init__(self, host, settings):
-        self.host, self.settings = host, settings
+    def __init__(self, host, settings, app=None):
+        self.host, self.settings, self.app = host, settings, app
         stored = read_json(CONFIG, {})
         self.config = stored if isinstance(stored, dict) else {}
         self.config["permissions"] = permissions.clean(self.config.get("permissions", permissions.DEFAULT))
         self.config.setdefault("commands", [])
         self.config.setdefault("delay", DEFAULT_DELAY)
+        if self.config.get("pages") not in PAGES:
+            self.config["pages"] = "server"
+        self.grants = permissions.clean_grants(self.config.get("grants"))
+        self.overview = None
+        self.requests = {}
+        self.sent_devices = None
         self.ws = None
         self.task = None
         self.status = "off"
@@ -102,7 +111,9 @@ class LinkClient:
                 "permissions": rights, "preset": permissions.preset_of(rights), "presets": permissions.PRESETS,
                 "rights": list(permissions.RIGHTS), "sensitive": list(permissions.SENSITIVE_RIGHTS),
                 "commands": [{"name": c["name"], "cmd": c["cmd"]} for c in self.config["commands"]], "delay": self.config["delay"],
-                "delays": list(DELAYS), "pending": self.pending, "recent": self.recent[:20], "summary": self.summary(rights)}
+                "delays": list(DELAYS), "pending": self.pending, "recent": self.recent[:20], "summary": self.summary(rights),
+                "pages": self.config["pages"], "mirroring": bool(self.host.mirror and self.host.mirror.on), "grants": self.grants,
+                "overview": self.overview if self.linked and self.grants.get("see_devices") else None}
 
     def summary(self, rights):
         """What the server may do here, counted from the actions this PC has right now."""
@@ -153,12 +164,49 @@ class LinkClient:
                 await self.ws.send_json({"t": "bye"})
         await self.stop()
         self.cancel_power(by="unlink")
-        for path in (KEY, CERT):
+        for path in (KEY, CERT, MIRROR):
             path.unlink(missing_ok=True)
-        for key in ("server", "ca", "id", "paired"):
+        for key in ("server", "ca", "id", "paired", "grants"):
             self.config.pop(key, None)
         self.save()
         self.status, self.error = "off", None
+        self.grants, self.overview = permissions.clean_grants({}), None
+        if self.host.mirror:
+            self.host.mirror.server_deck = None
+            self.host.mirror.apply()
+
+    # Which pages this PC's screens show, and the devices of the whole setup
+
+    def set_pages(self, pages):
+        self.config["pages"] = pages if pages in PAGES else "server"
+        self.save()
+        if self.host.mirror:
+            self.host.mirror.apply()
+
+    async def manage(self, change):
+        """Ask the server to change a device or a linked PC. The server checks that it lets this PC do it."""
+        answer = await self.request({"t": "manage", **change}, 15)
+        if not answer.get("ok"):
+            raise PermissionError(answer.get("error") or i18n.t("core.manage_not_allowed"))
+        return answer
+
+    def devices(self):
+        return devices.listed(self.app) if self.app is not None else []
+
+    async def request(self, message, timeout):
+        """Send one message to the server and wait for its answer."""
+        ws = self.ws
+        if ws is None or ws.closed:
+            raise ConnectionError
+        rid = secrets.token_hex(6)
+        future = asyncio.get_running_loop().create_future()
+        self.requests[rid] = future
+        try:
+            await ws.send_json({**message, "id": rid})
+            async with asyncio.timeout(timeout):
+                return await future
+        finally:
+            self.requests.pop(rid, None)
 
     # Rights the owner gives on this PC
 
@@ -220,6 +268,9 @@ class LinkClient:
 
     def start(self):
         if self.task is None and self.linked:
+            cached = read_json(MIRROR, {})
+            if self.host.mirror and isinstance(cached, dict) and cached.get("deck"):
+                self.host.mirror.receive(cached)
             self.task = asyncio.get_running_loop().create_task(self._keep())
 
     async def stop(self):
@@ -266,25 +317,71 @@ class LinkClient:
                 self.ws, self.status, self.error = ws, "online", None
                 print(f"Linked to the DashHub server at {self.config['server']}.", flush=True)
                 self._share_status()
+                self.sent_devices = self.devices()
                 await ws.send_json({"t": "hello", "name": self.config.get("name") or platform.node(), "os": _os_name(),
                                     "version": self.settings.get("version", ""), "catalog": self.catalog(), **self._rights_message(),
-                                    "state": self._state(), "pending": self.pending})
-                async for msg in ws:
-                    if msg.type != aiohttp.WSMsgType.TEXT:
-                        continue
-                    try:
-                        data = json.loads(msg.data)
-                    except ValueError:
-                        continue
-                    if not isinstance(data, dict):
-                        continue
-                    if data.get("t") == "revoked":
-                        raise _Revoked
-                    if data.get("t") in ("run", "choices"):
-                        asyncio.get_running_loop().create_task(self._answer(ws, data))
+                                    "state": self._state(), "pending": self.pending, "devices": self.sent_devices,
+                                    "pages": self.config["pages"]})
+                watcher = asyncio.get_running_loop().create_task(self._watch_devices(ws))
+                try:
+                    await self._read(ws)
+                finally:
+                    watcher.cancel()
+                    for future in self.requests.values():
+                        if not future.done():
+                            future.set_exception(ConnectionError())
                 if ws.close_code == 4003:
                     raise _Revoked
         self._share_status(off=True)
+
+    async def _watch_devices(self, ws):
+        while not ws.closed:
+            await asyncio.sleep(DEVICES_EVERY)
+            now = self.devices()
+            if now != self.sent_devices:
+                self.sent_devices = now
+                await self._send({"t": "devices", "devices": now})
+
+    def _received(self, data):
+        kind = data.get("t")
+        if kind == "reply":
+            future = self.requests.pop(str(data.get("id")), None)
+            if future and not future.done():
+                future.set_result(data)
+        elif kind == "mirror":
+            if self.host.mirror:
+                self.host.mirror.receive(data)
+            with contextlib.suppress(OSError):
+                write_json(MIRROR, {k: data.get(k) for k in ("deck", "enabled", "actions", "controls")})
+        elif kind == "readings" and self.host.mirror:
+            self.host.mirror.readings(data.get("data"))
+        elif kind == "overview":
+            self.grants = permissions.clean_grants(data.get("grants"))
+            self.overview = data if self.grants["see_devices"] else None
+            if self.config.get("grants") != self.grants:
+                self.config["grants"] = self.grants
+                self.save()
+                if self.host.mirror:
+                    self.host.mirror.apply()
+        elif kind == "notify" and self.host.mirror and self.host.mirror.on and isinstance(data.get("item"), dict):
+            self.host.publish("notify", data["item"])
+
+    async def _read(self, ws):
+        async for msg in ws:
+            if msg.type != aiohttp.WSMsgType.TEXT:
+                continue
+            try:
+                data = json.loads(msg.data)
+            except ValueError:
+                continue
+            if not isinstance(data, dict):
+                continue
+            if data.get("t") == "revoked":
+                raise _Revoked
+            if data.get("t") in ("run", "choices"):
+                asyncio.get_running_loop().create_task(self._answer(ws, data))
+            else:
+                self._received(data)
 
     async def _send(self, message):
         ws = self.ws

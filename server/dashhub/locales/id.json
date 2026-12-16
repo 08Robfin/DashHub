@@ -542,5 +542,10 @@
   "core.server_login_footer": "Lupa kata sandi? Jalankan dashhub admin reset di server.",
   "core.server_login_network": "Administrasi tidak diizinkan dari jaringan ini.",
   "core.server_login_locked": "Terlalu banyak percobaan. Coba lagi dalam {minutes} mnt.",
-  "core.server_login_wrong": "Kata sandi salah."
+  "core.server_login_wrong": "Kata sandi salah.",
+  "core.server_no_answer": "Server DashHub tidak menjawab, jadi tindakan tidak dijalankan.",
+  "core.server_refused_control": "Server DashHub tidak mengizinkan PC ini mengendalikan perangkat dan tindakannya.",
+  "core.device_may_not_control": "{device} tidak boleh mengendalikan {name}.",
+  "core.manage_not_allowed": "Server DashHub tidak mengizinkan PC ini membuat perubahan ini.",
+  "core.device_setting_belongs_to_pc": "Perangkat ini milik PC tertaut, yang menentukan apa yang boleh dilakukannya."
 }

@@ -67,3 +67,14 @@ def shared_state(state):
             continue
         out[key] = dict(value) if fields is None else {k: value[k] for k in fields if k in value}
     return out
+
+
+# What the server lets each linked PC do, set in the server's editor. These are the server's to give, the way the
+# rights above are the PC's: a PC can never grant itself one of them.
+GRANTS = ("show", "control", "see_devices", "manage_devices", "manage_pcs")
+GRANTS_DEFAULT = {"show": True, "control": True, "see_devices": True, "manage_devices": False, "manage_pcs": False}
+
+
+def clean_grants(grants):
+    grants = grants if isinstance(grants, dict) else {}
+    return {key: grants[key] is True if key in grants else GRANTS_DEFAULT[key] for key in GRANTS}

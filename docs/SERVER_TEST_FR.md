@@ -102,6 +102,24 @@ Attendu : à l'heure dite la lumière s'éteint. L'historique de l'automatisatio
 
 Attendu : tu restes connecté, le profil et le PC lié sont toujours là. Le PC se reconnecte seul en quelques secondes.
 
+## 10 bis. Écrans d'un PC lié et appareils
+
+1. Branche le Stream Deck sur le PC Bureau (ou caste un Nest Hub depuis le PC).
+2. Sur le PC, Réglages, Serveur lié. Dans « Pages sur les écrans de ce PC » garde « Les pages du serveur ».
+3. Appuie sur un bouton du serveur depuis le Stream Deck, par exemple une lumière Home Assistant. Puis sur une action du PC comme Lecture/Pause.
+4. Sur le serveur, Réglages, Serveur, Appareils. Sous un appareil du serveur, décoche PC Bureau puis appuie depuis cet appareil sur un bouton du PC.
+5. Sur le serveur, ouvre « Droits » de PC Bureau et active « Gérer les appareils ». Sur le PC, change ce que peut faire un appareil du serveur.
+6. Sur le PC, choisis « Les pages de ce PC » puis reviens aux pages du serveur.
+
+Attendu :
+- Étape 3, la lumière change via le serveur et la musique se met en pause sur le PC.
+- Étape 4, l'appui est refusé avec « … n'a pas le droit de contrôler PC Bureau » et l'historique du serveur indique « Appareil non autorisé ».
+- Étape 5, le changement apparaît aussi dans l'éditeur du serveur. Sans ce droit, le PC voit les appareils mais ne peut rien changer côté serveur.
+- Étape 6, les pages d'avant reviennent telles quelles, puis celles du serveur.
+- PC éteint, un écran appairé au serveur reste affiché et ses actions vers le PC sont marquées hors ligne.
+
+**Le test automatique simule les appuis des écrans et le PC sous Linux**, c'est ici qu'on vérifie avec le vrai matériel.
+
 ## 11. Révocation
 
 Sur le serveur, retire PC Bureau.

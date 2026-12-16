@@ -51,6 +51,7 @@ class Host:
         self.audio = AudioFeatures(self._audio_track)
         self.vision = VisionService()
         self.usage = Usage(self)
+        self.mirror = None  # on a PC linked to a server: the server's pages on this PC's screens
 
     def _audio_track(self):
         media = self.state.get("media") or {}
@@ -261,12 +262,13 @@ class Host:
 
     def manifest(self, admin):
         out = []
+        mirror = self.mirror if self.mirror and self.mirror.on else None
         for p in self.plugins.values():
-            on = self.enabled(p)
+            on = self.enabled(p) or bool(mirror and mirror.shows(p))
             loc = p.folder / "locales" if p.folder else None
             entry = {
                 "id": p.id, "name": i18n.t(p.name, loc), "icon": p.icon, "description": i18n.t(p.description, loc),
-                "category": p.category or p.id, "builtin": p.builtin, "enabled": on, "status": p.status() if on else None,
+                "category": p.category or p.id, "builtin": p.builtin, "enabled": on, "status": p.status() if self.enabled(p) else None,
                 "version": None if p.builtin or not p.folder else market.installed_tag(p.folder),
                 "actions": [{**self._meta(m, loc), "id": f"{p.id}.{k}"} for k, (m, _) in p.declared("action").items()] if on else [],
                 "controls": [{**self._meta(m, loc), "id": f"{p.id}.{k}"} for k, (m, _) in p.declared("control").items()] if on else [],
@@ -419,6 +421,10 @@ class Host:
         task.add_done_callback(self.chimes.discard)
 
     def set_deck(self, cfg):
+        if self.mirror and self.mirror.on:
+            # The pages are the server's: keep this PC's automations, leave the pages to the server's editor.
+            self.mirror.keep_own(cfg)
+            return
         cfg = deck.clean(cfg)
         deck.save(cfg)
         self.deck = cfg
@@ -447,6 +453,14 @@ class Host:
                 if left[0] < 0:
                     out["errors"].append(i18n.t("core.too_many_actions_at_once_max", max=MAX_ACTIONS))
                     break
+                where = self.mirror.route(a.get("do")) if self.mirror and self.mirror.on else None
+                if where == "server":
+                    result = await self.mirror.forward([a])
+                    out["client"] += result["client"]
+                    out["errors"] += result["errors"]
+                    continue
+                if where == "self":  # an action the server names for this PC: it runs here, as itself
+                    a = {**a, "do": a["do"].partition(".")[2]}
                 entry = self.actions.get(a.get("do"))
                 if not entry:
                     out["errors"].append(i18n.t("core.action_unavailable_action", action=a.get("do")))
@@ -488,6 +502,8 @@ class Host:
         return await self.run(chosen or widget.get("actions"))
 
     async def set_control(self, widget, value):
+        if widget.get("control") not in self.controls and self.mirror and self.mirror.on:
+            return await self.mirror.control(widget, value)
         meta, fn = self.controls[widget.get("control")]
         params = {f["key"]: widget[f["key"]] for f in meta["fields"] if f["key"] in widget}
         await fn(value=min(max(float(value), 0.0), 1.0), **params)
@@ -499,7 +515,11 @@ class Host:
     def widget_may(self, widget, do):
         """A widget calls only the actions its declaration lists in `may`, or any action of its plugin when it lists none (older extensions)."""
         owner = do.split(".")[0]
-        if do not in self.actions or widget.get("review"):
+        if widget.get("review"):
+            return False
+        if do not in self.actions and self.mirror and self.mirror.on and self.mirror.route(do) == "server":
+            return owner == str(widget.get("type")).split(".")[0]
+        if do not in self.actions:
             return False
         if widget["type"] in self.plugins[owner].extends:
             return True

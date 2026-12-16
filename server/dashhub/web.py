@@ -11,7 +11,7 @@ from urllib.parse import urlencode, urlsplit
 
 from aiohttp import web
 
-from . import i18n, overlay, power
+from . import devices, i18n, overlay, power
 from .android import AndroidBridge
 from .automations import Automations
 from .cast import shown
@@ -231,12 +231,19 @@ async def ping(_):
 async def manifest(req):
     role = access(req.app["settings"], req.remote)
     hosting = "server" if req.app["settings"].get("_server") else "local"
-    return web.json_response({**_host(req).manifest(admin=role == "admin"), "access": role, "hosting": hosting})
+    host = _host(req)
+    mirror = bool(host.mirror and host.mirror.on)
+    return web.json_response({**host.manifest(admin=role == "admin"), "access": role, "hosting": hosting, "mirror": mirror})
+
+
+def _acting(req):
+    devices.acting.set(devices.for_ip(req.app, req.remote))
 
 
 @routes.post("/api/press/{wid}")
 async def press(req):
     host, widget = _host(req), _widget(req)
+    _acting(req)
     gesture = req.query.get("gesture") or ("hold" if req.query.get("hold") else "tap")
     only = req.query.get("only", "")
     return web.json_response(await host.press(widget, gesture, int(only) if only.isdigit() else 0))
@@ -245,7 +252,9 @@ async def press(req):
 @routes.post("/api/control/{wid}")
 async def control(req):
     host, widget = _host(req), _widget(req)
-    if widget.get("control") not in host.controls:
+    _acting(req)
+    mirrored = host.mirror and host.mirror.on and widget.get("control") in host.mirror.controls
+    if widget.get("control") not in host.controls and not mirrored:
         raise web.HTTPNotFound()
     if widget.get("review"):
         raise web.HTTPForbidden()
@@ -260,6 +269,7 @@ async def control(req):
 @routes.post("/api/tap/{wid}")
 async def tap(req):
     host = _host(req)
+    _acting(req)
     # A notification's tap comes here too: its id names what the plugin attached, never a widget.
     attached = host.taps.get(req.match_info["wid"])
     if attached:
@@ -276,6 +286,7 @@ async def tap(req):
 @routes.post("/api/do/{wid}")
 async def widget_do(req):
     host, widget = _host(req), _widget(req)
+    _acting(req)
     body = await req.json()
     if not host.widget_may(widget, body.get("do", "")):
         raise web.HTTPForbidden()
@@ -287,7 +298,8 @@ async def extension_file(req):
     host = _host(req)
     pid, name = req.match_info["pid"], os.path.basename(req.match_info["file"])
     plugin = host.plugins.get(pid)
-    folder = PLUGINS / "_shared" if pid == "_shared" else plugin.folder if plugin and host.enabled(plugin) else None
+    shown = plugin and (host.enabled(plugin) or (host.mirror and host.mirror.shows(plugin)))
+    folder = PLUGINS / "_shared" if pid == "_shared" else plugin.folder if shown else None
     if not folder or os.path.splitext(name)[1] not in EXT_TYPES:
         raise web.HTTPNotFound()
     path = folder / name
@@ -304,6 +316,12 @@ async def extension_route(req):
         for method, name, handler in plugin.routes():
             if method == req.method and name == req.match_info["name"]:
                 return await handler(req)
+    elif plugin and req.method == "GET" and host.mirror and host.mirror.shows(plugin):
+        # A widget of an extension the server runs asks the server, through the link.
+        data, status = await host.mirror.fetch(req.path_qs)
+        if status == 200:
+            return web.json_response(data)
+        raise web.HTTPServiceUnavailable()
     raise web.HTTPNotFound()
 
 
@@ -498,7 +516,10 @@ def make_app(settings, managed=False):
     else:
         from .link_client import LinkClient
 
-        app["link_client"] = LinkClient(app["host"], settings)
+        from .mirror import Mirror
+
+        app["link_client"] = LinkClient(app["host"], settings, app)
+        app["host"].mirror = Mirror(app["host"], app["link_client"])
     app["stop"] = asyncio.Event()
     app["names_changed"] = asyncio.Event()
     app["exit"] = None

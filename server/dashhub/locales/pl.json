@@ -542,5 +542,10 @@
   "core.server_login_footer": "Nie pamiętasz hasła? Uruchom dashhub admin reset na serwerze.",
   "core.server_login_network": "Administracja z tej sieci jest niedozwolona.",
   "core.server_login_locked": "Zbyt wiele prób. Spróbuj ponownie za {minutes} min.",
-  "core.server_login_wrong": "Nieprawidłowe hasło."
+  "core.server_login_wrong": "Nieprawidłowe hasło.",
+  "core.server_no_answer": "Serwer DashHub nie odpowiedział, więc akcja nie została wykonana.",
+  "core.server_refused_control": "Serwer DashHub nie pozwala temu komputerowi sterować swoimi urządzeniami i akcjami.",
+  "core.device_may_not_control": "{device} nie może sterować komputerem {name}.",
+  "core.manage_not_allowed": "Serwer DashHub nie pozwala temu komputerowi wprowadzić tej zmiany.",
+  "core.device_setting_belongs_to_pc": "To urządzenie należy do połączonego komputera, który decyduje, co może ono robić."
 }

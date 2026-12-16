@@ -542,5 +542,10 @@
   "core.server_login_footer": "Забули пароль? Виконайте dashhub admin reset на сервері.",
   "core.server_login_network": "Адміністрування з цієї мережі заборонено.",
   "core.server_login_locked": "Забагато спроб. Спробуйте ще раз через {minutes} хв.",
-  "core.server_login_wrong": "Неправильний пароль."
+  "core.server_login_wrong": "Неправильний пароль.",
+  "core.server_no_answer": "Сервер DashHub не відповів, тому дію не виконано.",
+  "core.server_refused_control": "Сервер DashHub не дозволяє цьому ПК керувати його пристроями та діями.",
+  "core.device_may_not_control": "{device} не може керувати ПК {name}.",
+  "core.manage_not_allowed": "Сервер DashHub не дозволяє цьому ПК вносити цю зміну.",
+  "core.device_setting_belongs_to_pc": "Цей пристрій належить пов'язаному ПК, який вирішує, що йому можна робити."
 }

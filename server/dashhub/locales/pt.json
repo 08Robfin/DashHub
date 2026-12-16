@@ -542,5 +542,10 @@
   "core.server_login_footer": "Esqueceu a senha? Execute dashhub admin reset no servidor.",
   "core.server_login_network": "A administração não é permitida a partir desta rede.",
   "core.server_login_locked": "Tentativas demais. Tente de novo em {minutes} min.",
-  "core.server_login_wrong": "Senha incorreta."
+  "core.server_login_wrong": "Senha incorreta.",
+  "core.server_no_answer": "O servidor DashHub não respondeu, então a ação não foi executada.",
+  "core.server_refused_control": "O servidor DashHub não permite que este PC controle os dispositivos e as ações dele.",
+  "core.device_may_not_control": "{device} não pode controlar {name}.",
+  "core.manage_not_allowed": "O servidor DashHub não permite que este PC faça esta alteração.",
+  "core.device_setting_belongs_to_pc": "Este dispositivo pertence a um PC vinculado, que define o que ele pode fazer."
 }

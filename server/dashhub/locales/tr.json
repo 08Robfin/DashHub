@@ -542,5 +542,10 @@
   "core.server_login_footer": "Parolanı mı unuttun? Sunucuda dashhub admin reset komutunu çalıştır.",
   "core.server_login_network": "Bu ağdan yönetime izin verilmiyor.",
   "core.server_login_locked": "Çok fazla deneme. {minutes} dk sonra tekrar dene.",
-  "core.server_login_wrong": "Yanlış parola."
+  "core.server_login_wrong": "Yanlış parola.",
+  "core.server_no_answer": "DashHub sunucusu yanıt vermedi, bu yüzden eylem çalışmadı.",
+  "core.server_refused_control": "DashHub sunucusu bu PC'nin cihazlarını ve eylemlerini kontrol etmesine izin vermiyor.",
+  "core.device_may_not_control": "{device}, {name} adlı PC'yi kontrol edemez.",
+  "core.manage_not_allowed": "DashHub sunucusu bu PC'nin bu değişikliği yapmasına izin vermiyor.",
+  "core.device_setting_belongs_to_pc": "Bu cihaz bağlı bir PC'ye ait ve neler yapabileceğine o PC karar verir."
 }

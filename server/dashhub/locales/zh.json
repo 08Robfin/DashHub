@@ -542,5 +542,10 @@
   "core.server_login_footer": "忘记密码？请在服务器上运行 dashhub admin reset。",
   "core.server_login_network": "不允许从此网络进行管理。",
   "core.server_login_locked": "尝试次数过多。请在 {minutes} 分钟后重试。",
-  "core.server_login_wrong": "密码错误。"
+  "core.server_login_wrong": "密码错误。",
+  "core.server_no_answer": "DashHub 服务器没有响应，因此操作没有执行。",
+  "core.server_refused_control": "DashHub 服务器不允许这台电脑控制它的设备和操作。",
+  "core.device_may_not_control": "{device} 不能控制 {name}。",
+  "core.manage_not_allowed": "DashHub 服务器不允许这台电脑进行此更改。",
+  "core.device_setting_belongs_to_pc": "此设备属于一台已关联的电脑，由该电脑决定它能做什么。"
 }

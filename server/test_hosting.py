@@ -24,7 +24,7 @@ from aiohttp import web
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 
-from dashhub import permissions, pki  # noqa: E402
+from dashhub import devices, permissions, pki  # noqa: E402
 from dashhub.admin_auth import AdminAuth, Limits, network_allowed  # noqa: E402
 from dashhub.link_client import LinkClient, parse_link  # noqa: E402
 from dashhub.link_server import clean_catalog  # noqa: E402
@@ -435,6 +435,10 @@ async def end_to_end(base):
                 state = await (await owner.get(f"{local_pc}/api/admin/link")).json()
                 assert state["pending"] is None and state["recent"][0]["result"] == "cancelled_server"
 
+                # 8b. The relay. The PC's screens show the server's pages: a press runs on the server, except what only
+                # this PC can do. Each device may be kept from controlling a PC, and the server says what each PC may manage.
+                await relay_checks(device, owner, https, http, pinned, local_pc, cid, source, pc_data)
+
                 # 9. The server restarts: the profile, the password, the PC and its link are all kept, and the PC reconnects.
                 server.stop()
                 assert server.proc.returncode == 0, server.tail()
@@ -519,6 +523,122 @@ async def end_to_end(base):
         await ha_runner.cleanup()
 
 
+async def live(session, url, **kw):
+    """The deck and the readings a screen gets first from the live events."""
+    got = {}
+    async with session.get(f"{url}/api/events", **kw) as stream:
+        async for line in stream.content:
+            text = line.decode().strip()
+            if text.startswith("event: ") and text[7:] in ("deck", "state"):
+                got[text[7:]] = json.loads((await stream.content.readline()).decode().removeprefix("data: "))
+                if len(got) == 2:
+                    break
+    return got["deck"], got["state"]
+
+
+async def relay_checks(device, owner, https, http, pinned, local_pc, cid, source, pc_data):
+    server_deck, _ = await live(device, https, ssl=pinned)
+    server_pages = [p.get("name") for p in server_deck["pages"]]
+
+    async def mirrored():
+        state = await (await owner.get(f"{local_pc}/api/admin/link")).json()
+        pc_deck, _ = await live(owner, local_pc)
+        return state["mirroring"] and [p.get("name") for p in pc_deck["pages"]] == server_pages and state
+    state = await until(mirrored, 20, "the PC's screens to show the server's pages")
+    assert state["pages"] == "server" and state["grants"]["show"] and not state["grants"]["manage_devices"]
+
+    # A press on the PC runs on the server, and the server's readings come back to the PC.
+    run_pc = lambda actions: owner.post(f"{local_pc}/api/admin/run", json={"actions": actions})  # noqa: E731
+    out = await (await run_pc([{"do": "flow.set", "name": "relay", "value": "via-pc"}])).json()
+    assert out["errors"] == [], out
+
+    async def server_has_it():
+        _, readings = await live(device, https, ssl=pinned)
+        return (readings.get("vars") or {}).get("relay") == "via-pc"
+    await until(server_has_it, 10, "the press on the PC to run on the server")
+
+    async def pc_reads_it():
+        _, readings = await live(owner, local_pc)
+        return (readings.get("vars") or {}).get("relay") == "via-pc"
+    await until(pc_reads_it, 10, "the server's readings to reach the PC")
+
+    # What only this PC can do runs here, whether the server names it for this PC or not.
+    out = await (await run_pc([{"do": f"pc-{cid}.echo.touch", "text": "relai"}, {"do": "echo.touch", "text": "local"}])).json()
+    assert out["errors"] == [], out
+    lines = (pc_data / "echo.txt").read_text().split()
+    assert "relai" in lines and "local" in lines
+
+    # A device of the server can be kept from controlling this PC.
+    deck = dict(server_deck)
+    button = {"id": "relay-button", "type": "button", "x": 0, "y": 4, "w": 2, "h": 2, "label": "Echo",
+              "actions": [{"do": f"pc-{cid}.echo.touch", "text": "bouton"}]}
+    deck["pages"] = [{**deck["pages"][0], "widgets": [*deck["pages"][0].get("widgets", []), button]}, *deck["pages"][1:]]
+    r = await device.put(f"{https}/api/admin/deck", json=deck, ssl=pinned)
+    assert r.status == 200, await r.text()
+    r = await device.post(f"{http}/api/press/relay-button")
+    assert r.status == 200 and (await r.json())["errors"] == [], "the tablet may control the PC by default"
+    assert "bouton" in (pc_data / "echo.txt").read_text()
+    r = await device.put(f"{https}/api/admin/hosting/rules", json={"device": f"b:{source}", "pc": cid, "allow": False}, ssl=pinned)
+    assert r.status == 200 and (await r.json())["overview"]["denied"] == {f"b:{source}": [cid]}
+    out = await (await device.post(f"{http}/api/press/relay-button")).json()
+    assert out["errors"] and "Tablette" in out["errors"][0], out
+    log = (await (await device.get(f"{https}/api/admin/hosting", ssl=pinned)).json())["log"]
+    assert log[0]["result"] == "refused_device", log[0]
+
+    # The PC sees every device. It decides for its own screens, and needs the server's leave for the rest.
+    async def sees_tablet():
+        data = await (await owner.get(f"{local_pc}/api/admin/link")).json()
+        overview = data.get("overview") or {}
+        return any(d["id"] == f"b:{source}" for d in overview.get("server", {}).get("devices", [])) and overview
+    overview = await until(sees_tablet, 10, "the PC to see the server's devices")
+    assert overview["me"] == cid and overview["denied"] == {f"b:{source}": [cid]}
+    manage = lambda change: owner.post(f"{local_pc}/api/admin/link/manage", json=change)  # noqa: E731
+    r = await manage({"op": "rule", "device": f"b:{source}", "pc": cid, "allow": True})
+    assert r.status == 403, "a PC may not manage the server's devices unless the server allows it"
+    r = await manage({"op": "rule", "device": f"{cid}/s:DECK1", "pc": cid, "allow": False})
+    assert r.status == 200, "a PC always decides for its own screens"
+    r = await manage({"op": "grants", "pc": cid, "grants": {"manage_pcs": True}})
+    assert r.status == 403, "a PC never grants itself anything"
+    r = await device.put(f"{https}/api/admin/hosting/pcs/{cid}/grants", json={"grants": {"manage_devices": True}}, ssl=pinned)
+    assert r.status == 200
+
+    async def may_manage():
+        data = await (await owner.get(f"{local_pc}/api/admin/link")).json()
+        return data["grants"]["manage_devices"]
+    await until(may_manage, 10, "the new grant to reach the PC")
+    r = await manage({"op": "rule", "device": f"b:{source}", "pc": cid, "allow": True})
+    assert r.status == 200, await r.text()
+    r = await manage({"op": "can", "device": f"b:{source}", "can": "view"})
+    assert r.status == 200, await r.text()
+    settings = await (await device.get(f"{https}/api/admin/settings", ssl=pinned)).json()
+    assert settings["settings"]["clients"][0]["can"] == "view"
+    r = await manage({"op": "can", "device": f"b:{source}", "can": "control"})
+    assert r.status == 200
+    hosting = await (await device.get(f"{https}/api/admin/hosting", ssl=pinned)).json()
+    assert hosting["overview"]["denied"] == {f"{cid}/s:DECK1": [cid]}
+    out = await (await device.post(f"{http}/api/press/relay-button")).json()
+    assert out["errors"] == [], out
+
+    # This PC's own pages come back as they were, and the server's pages again after.
+    r = await owner.put(f"{local_pc}/api/admin/link/pages", json={"pages": "pc"})
+    assert r.status == 200 and not (await r.json())["mirroring"]
+    pc_deck, _ = await live(owner, local_pc)
+    assert [p.get("name") for p in pc_deck["pages"]] != server_pages
+    r = await owner.put(f"{local_pc}/api/admin/link/pages", json={"pages": "server"})
+    assert (await r.json())["mirroring"]
+
+    # Without the right to show the server's pages, the PC goes back to its own.
+    r = await device.put(f"{https}/api/admin/hosting/pcs/{cid}/grants", json={"grants": {"show": False, "manage_devices": False}},
+                         ssl=pinned)
+    assert r.status == 200
+
+    async def own_pages():
+        data = await (await owner.get(f"{local_pc}/api/admin/link")).json()
+        return not data["mirroring"] and not data["grants"]["show"]
+    await until(own_pages, 10, "the PC to show its own pages again")
+    await device.put(f"{https}/api/admin/hosting/pcs/{cid}/grants", json={"grants": {"show": True}}, ssl=pinned)
+
+
 async def add_automation(device, https, pinned, automation):
     # The deck as the editor holds it comes with the live events; the export of every profile is the same data.
     async with device.get(f"{https}/api/events", ssl=pinned) as stream:
@@ -533,11 +653,34 @@ async def add_automation(device, https, pinned, automation):
     assert r.status == 200, await r.text()
 
 
+def test_devices(folder):
+    # A linked PC sees devices but cannot manage them, unless the server says so. Unknown rights are refused.
+    grants = permissions.clean_grants({"manage_pcs": "yes", "nonsense": True})
+    assert grants == {"show": True, "control": True, "see_devices": True, "manage_devices": False, "manage_pcs": False}
+    rules = devices.Rules(folder / "rules.json")
+    assert rules.allowed("b:192.168.1.5", "0a1b2c3d") and rules.allowed(None, "0a1b2c3d")
+    rules.set("0a1b2c3d/s:DECK", "11112222", False)
+    rules.set("b:192.168.1.5", "0a1b2c3d", False)
+    assert not rules.allowed("0a1b2c3d/s:DECK", "11112222") and rules.allowed("0a1b2c3d/s:DECK", "0a1b2c3d")
+    assert devices.Rules(folder / "rules.json").denied() == {"0a1b2c3d/s:DECK": ["11112222"], "b:192.168.1.5": ["0a1b2c3d"]}
+    rules.forget_pc("0a1b2c3d")
+    assert rules.denied() == {}, "a removed PC takes its devices and the rules about it with it"
+    for bad in ("x:1", "../b:1", "b:" + "1" * 90):
+        try:
+            rules.set(bad, "0a1b2c3d", False)
+            raise AssertionError(bad)
+        except ValueError:
+            pass
+    listed = devices.clean_list([{"id": "c:10.0.0.4", "kind": "cast", "name": "TV", "can": "admin", "online": "yes"}, {"id": "nope"}])
+    assert listed == [{"id": "c:10.0.0.4", "kind": "cast", "name": "TV", "can": "view", "online": None}]
+
+
 async def main():
     test_permissions()
     with tempfile.TemporaryDirectory(prefix="dashhub-hosting-") as tmp:
         base = Path(tmp)
         test_admin_auth(base)
+        test_devices(base)
         test_pki(base)
         await test_client_checks()
         # The server mode targets Linux and Docker. The full path with two real processes runs there (and in CI's

@@ -2,23 +2,25 @@ import { useEffect, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { api, hosting, say } from "../core/store";
+import { DeviceMap, GRANT_HINT, GRANT_LABEL, type Grants, type Overview } from "./DeviceMap";
 import { Group, Setting, Switch } from "./ui";
 
 type Rights = Record<string, boolean>;
 type Entry = { at: number; do: string; result: string; name?: string; detail?: string };
 type LinkedPC = {
   id: string; name: string; os: string; online: boolean; lastSeen?: number; permissions: Rights; preset: string;
-  commands: { name: string }[]; pending?: { what: string; at: number } | null; actions: number; allowed: number;
+  commands: { name: string }[]; pending?: { what: string; at: number } | null; actions: number; allowed: number; grants: Grants;
 };
 type ServerView = {
   mode: "server"; address: string; port: number; tls_port: number; addresses: string[]; display_url: string; editor_url: string;
-  fingerprint: string; pcs: LinkedPC[]; sessions: number; scope: string; log: Entry[]; docker: boolean;
+  fingerprint: string; pcs: LinkedPC[]; sessions: number; scope: string; log: Entry[]; docker: boolean; grants: string[]; overview: Overview;
 };
 type LinkView = {
   linked: boolean; status: "off" | "connecting" | "online" | "offline"; error: string | null; server: string | null; editor: string | null;
   name: string | null; permissions: Rights; preset: string; presets: Record<string, Rights>; rights: string[]; sensitive: string[];
   commands: { name: string; cmd: string }[]; delay: number; delays: number[]; pending: { what: string; at: number; delay: number } | null;
   recent: Entry[]; summary: Record<string, { on: boolean; count: number }>;
+  pages: "server" | "pc"; mirroring: boolean; grants: Grants; overview: Overview | null;
 };
 
 // Written out so the catalog checks can see every key.
@@ -36,7 +38,7 @@ const PRESET_LABEL: Record<string, string> = {
 const RESULT_LABEL: Record<string, string> = {
   ok: "hosting.result_ok", failed: "hosting.result_failed", offline: "hosting.result_offline", refused: "hosting.result_refused",
   timeout: "hosting.result_timeout", paired: "hosting.result_paired", scheduled: "hosting.result_scheduled", dry_run: "hosting.result_dry_run",
-  cancelled_pc: "hosting.result_cancelled", cancelled_server: "hosting.result_cancelled",
+  cancelled_pc: "hosting.result_cancelled", cancelled_server: "hosting.result_cancelled", refused_device: "hosting.result_refused_device",
 };
 const POWER_LABEL: Record<string, string> = { shutdown: "hosting.power_shutdown", restart: "hosting.power_restart", sleep: "hosting.power_sleep" };
 const ERROR_LABEL: Record<string, string> = { revoked: "hosting.error_revoked", certificate: "hosting.error_certificate", unreachable: "hosting.error_unreachable" };
@@ -167,8 +169,29 @@ function PairPC({ onDone }: { onDone: () => void }) {
   );
 }
 
-function PCRow({ pc, onChange }: { pc: LinkedPC; onChange: () => void }) {
+function PCGrants({ pc, order, onChange }: { pc: LinkedPC; order: string[]; onChange: () => void }) {
+  const set = async (grant: string, on: boolean) => {
+    try {
+      await api("PUT", `/api/admin/hosting/pcs/${pc.id}/grants`, { grants: { [grant]: on } });
+      onChange();
+    } catch (e) {
+      say(reason(e));
+    }
+  };
+  return (
+    <div class="host-grants" role="group" aria-label={t("hosting.grants_of", { name: pc.name })}>
+      {order.map((g) => (
+        <Setting key={g} label={t(GRANT_LABEL[g] ?? g)} hint={t(GRANT_HINT[g] ?? g)}>
+          <Switch checked={!!pc.grants?.[g]} label={t(GRANT_LABEL[g] ?? g)} onChange={(on) => void set(g, on)} />
+        </Setting>
+      ))}
+    </div>
+  );
+}
+
+function PCRow({ pc, order, onChange }: { pc: LinkedPC; order: string[]; onChange: () => void }) {
   const [renaming, setRenaming] = useState(false);
+  const [grants, setGrants] = useState(false);
   const [name, setName] = useState(pc.name);
   const [asking, setAsking] = useState(false);
   const rename = async () => {
@@ -208,6 +231,7 @@ function PCRow({ pc, onChange }: { pc: LinkedPC; onChange: () => void }) {
           {" · "}{t("hosting.actions_allowed", { allowed: pc.allowed, total: pc.actions })}
         </span>
         {pc.pending && <span class="hint host-warn">{t("hosting.pc_pending", { what: t(POWER_LABEL[pc.pending.what] ?? "hosting.power_shutdown") })}</span>}
+        {grants && <PCGrants pc={pc} order={order} onChange={onChange} />}
         {asking && (
           <div class="host-confirm" role="alert">
             <span>{t("hosting.remove_confirm", { name: pc.name })}</span>
@@ -220,6 +244,7 @@ function PCRow({ pc, onChange }: { pc: LinkedPC; onChange: () => void }) {
       </div>
       {!renaming && !asking && (
         <div class="row">
+          <button type="button" class="btn ghost" aria-expanded={grants} onClick={() => setGrants(!grants)}>{t("hosting.grants")}</button>
           <button type="button" class="btn ghost" onClick={() => setRenaming(true)}>{t("hosting.rename")}</button>
           <button type="button" class="mini danger" aria-label={t("hosting.remove")} title={t("hosting.remove")} onClick={() => setAsking(true)}><Icon name="trash" size={16} /></button>
         </div>
@@ -287,16 +312,29 @@ function Security({ view, onChange }: { view: ServerView; onChange: () => void }
 }
 
 function ServerPanel({ view, refresh, onScreens }: { view: ServerView; refresh: () => void; onScreens?: () => void }) {
+  const change = async (url: string, body: object) => {
+    try {
+      await api("PUT", url, body);
+      refresh();
+    } catch (e) {
+      say(reason(e));
+    }
+  };
   return (
     <>
       <WhereToShow view={view} onScreens={onScreens} />
       <Group id="linked-pcs" title={t("hosting.pcs")} hint={t("hosting.pcs_hint")}>
         {view.pcs.length ? (
-          <ul class="host-pcs">{view.pcs.map((pc) => <PCRow key={pc.id} pc={pc} onChange={refresh} />)}</ul>
+          <ul class="host-pcs">{view.pcs.map((pc) => <PCRow key={pc.id} pc={pc} order={view.grants} onChange={refresh} />)}</ul>
         ) : (
           <p class="hint">{t("hosting.pcs_empty")}</p>
         )}
         <PairPC onDone={refresh} />
+      </Group>
+      <Group id="server-devices" title={t("hosting.devices")} hint={t("hosting.devices_hint_server")}>
+        <DeviceMap overview={view.overview} mayRule={() => true} mayCan={(key, owner) => owner === null && !key.startsWith("s:")}
+          onRule={(device, pc, allow) => void change("/api/admin/hosting/rules", { device, pc, allow })}
+          onCan={(device, can) => void change("/api/admin/hosting/devices/can", { device, can })} />
       </Group>
       <Group id="server-log" title={t("hosting.log")} hint={t("hosting.log_hint")}>
         <Log entries={view.log} server />
@@ -402,7 +440,62 @@ function Commands({ view, set }: { view: LinkView; set: (body: object, url?: str
   );
 }
 
-function LinkPanel({ view, refresh }: { view: LinkView; refresh: () => void }) {
+function Pages({ view, set }: { view: LinkView; set: (body: object, url?: string) => Promise<void> }) {
+  const shared = !!view.grants.show;
+  const choice = (pages: "server" | "pc", icon: string, title: string, hint: string) => (
+    <button type="button" role="radio" aria-checked={view.pages === pages} class={`host-choice${view.pages === pages ? " on" : ""}`}
+      disabled={pages === "server" && !shared} onClick={() => view.pages !== pages && void set({ pages }, "/api/admin/link/pages")}>
+      <Icon name={icon} size={22} />
+      <b>{t(title)}</b>
+      <span class="hint">{t(hint)}</span>
+    </button>
+  );
+  return (
+    <Group id="link-pages" title={t("hosting.pages")} hint={t("hosting.pages_hint")}>
+      <div class="host-choices" role="radiogroup" aria-label={t("hosting.pages")}>
+        {choice("server", "cloud", "hosting.pages_server", "hosting.pages_server_hint")}
+        {choice("pc", "computer", "hosting.pages_pc", "hosting.pages_pc_hint")}
+      </div>
+      {!shared && <p class="hint host-recap" role="status">{t("hosting.pages_not_shared")}</p>}
+      {shared && view.pages === "server" && !view.mirroring && <p class="hint host-recap" role="status">{t("hosting.pages_waiting")}</p>}
+    </Group>
+  );
+}
+
+function LinkedDevices({ view, refresh, onScreens }: { view: LinkView; refresh: () => void; onScreens?: () => void }) {
+  const grants = view.grants;
+  const allowed = ["manage_devices", "manage_pcs"].filter((g) => grants[g]).map((g) => t(GRANT_LABEL[g]));
+  const manage = async (change: object) => {
+    try {
+      await api("POST", "/api/admin/link/manage", change);
+      refresh();
+    } catch (e) {
+      say(reason(e));
+    }
+  };
+  if (!view.overview) {
+    return (
+      <Group id="link-devices" title={t("hosting.devices")} hint={t("hosting.devices_hint_pc")}>
+        <p class="hint">{t(view.status === "online" ? "hosting.devices_not_shared" : "hosting.devices_offline")}</p>
+      </Group>
+    );
+  }
+  const me = view.overview.me;
+  return (
+    <Group id="link-devices" title={t("hosting.devices")} hint={t("hosting.devices_hint_pc")}>
+      <p class="hint host-recap" role="status">
+        {allowed.length ? t("hosting.server_lets", { list: allowed.join(", ") }) : t("hosting.server_lets_nothing")}
+      </p>
+      <DeviceMap overview={view.overview} onOwnScreens={onScreens}
+        mayRule={(key) => !!grants.manage_devices || (!!me && key.startsWith(`${me}/`))}
+        mayCan={(key, owner) => owner === null && !!grants.manage_devices && !key.startsWith("s:")}
+        onRule={(device, pc, allow) => void manage({ op: "rule", device, pc, allow })}
+        onCan={(device, can) => void manage({ op: "can", device, can })} />
+    </Group>
+  );
+}
+
+function LinkPanel({ view, refresh, onScreens }: { view: LinkView; refresh: () => void; onScreens?: () => void }) {
   const [where, setWhere] = useState<"here" | "server">(view.linked ? "server" : "here");
   const [link, setLink] = useState("");
   const [name, setName] = useState("");
@@ -502,6 +595,8 @@ function LinkPanel({ view, refresh }: { view: LinkView; refresh: () => void }) {
           </div>
         )}
       </Group>
+      {view.linked && <Pages view={view} set={set} />}
+      {view.linked && <LinkedDevices view={view} refresh={refresh} onScreens={onScreens} />}
       {(where === "server" || view.linked) && (
         <>
           <Permissions view={view} set={set} />
@@ -540,7 +635,7 @@ export function Hosting({ onScreens }: { onScreens?: () => void }) {
   }, [tick]);
   if (failed && !view) return <p class="host-error" role="alert">{failed}</p>;
   if (!view) return <p class="hint" role="status">{t("hosting.loading")}</p>;
-  return view.mode === "server" ? <ServerPanel view={view} refresh={refresh} onScreens={onScreens} /> : <LinkPanel view={view.link} refresh={refresh} />;
+  return view.mode === "server" ? <ServerPanel view={view} refresh={refresh} onScreens={onScreens} /> : <LinkPanel view={view.link} refresh={refresh} onScreens={onScreens} />;
 }
 
 export const hostingTab = () => (hosting.value === "server" ? "hosting.tab_server" : "hosting.tab_linked");

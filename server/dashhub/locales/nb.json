@@ -542,5 +542,10 @@
   "core.server_login_footer": "Glemt passordet? Kjør dashhub admin reset på serveren.",
   "core.server_login_network": "Administrasjon er ikke tillatt fra dette nettverket.",
   "core.server_login_locked": "For mange forsøk. Prøv igjen om {minutes} min.",
-  "core.server_login_wrong": "Feil passord."
+  "core.server_login_wrong": "Feil passord.",
+  "core.server_no_answer": "DashHub-serveren svarte ikke, så handlingen ble ikke kjørt.",
+  "core.server_refused_control": "DashHub-serveren lar ikke denne PC-en styre enhetene og handlingene sine.",
+  "core.device_may_not_control": "{device} kan ikke styre {name}.",
+  "core.manage_not_allowed": "DashHub-serveren lar ikke denne PC-en gjøre denne endringen.",
+  "core.device_setting_belongs_to_pc": "Denne enheten hører til en tilkoblet PC, som bestemmer hva den kan gjøre."
 }

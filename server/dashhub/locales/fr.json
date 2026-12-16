@@ -542,5 +542,10 @@
   "core.server_login_footer": "Mot de passe oublié ? Lancez dashhub admin reset sur le serveur.",
   "core.server_login_network": "L'administration n'est pas autorisée depuis ce réseau.",
   "core.server_login_locked": "Trop d'essais. Réessayez dans {minutes} min.",
-  "core.server_login_wrong": "Mot de passe incorrect."
+  "core.server_login_wrong": "Mot de passe incorrect.",
+  "core.server_no_answer": "Le serveur DashHub n'a pas répondu, l'action n'a donc pas été exécutée.",
+  "core.server_refused_control": "Le serveur DashHub ne permet pas à ce PC de contrôler ses appareils et ses actions.",
+  "core.device_may_not_control": "{device} n'a pas le droit de contrôler {name}.",
+  "core.manage_not_allowed": "Le serveur DashHub ne permet pas à ce PC de faire ce changement.",
+  "core.device_setting_belongs_to_pc": "Cet appareil dépend d'un PC lié, c'est lui qui décide de ce qu'il peut faire."
 }

@@ -21,6 +21,7 @@ from StreamDeck.ImageHelpers import PILHelper
 from StreamDeck.Transport.Transport import Transport, TransportError
 
 from . import deck as decks
+from . import devices
 from . import keyart, logic
 from .paths import DATA, read_json, write_json
 
@@ -866,6 +867,7 @@ class StreamDecks:
         job.add_done_callback(self.jobs.discard)
 
     async def press(self, wid, gesture):
+        devices.acting.set(f"s:{self.info['serial']}" if isinstance(self.info, dict) and self.info.get("serial") else None)
         w = decks.find(self.host.deck, wid)
         if not w:
             return

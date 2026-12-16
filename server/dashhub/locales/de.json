@@ -542,5 +542,10 @@
   "core.server_login_footer": "Passwort vergessen? Führe dashhub admin reset auf dem Server aus.",
   "core.server_login_network": "Die Verwaltung ist aus diesem Netzwerk nicht erlaubt.",
   "core.server_login_locked": "Zu viele Versuche. Versuch es in {minutes} Min. noch einmal.",
-  "core.server_login_wrong": "Falsches Passwort."
+  "core.server_login_wrong": "Falsches Passwort.",
+  "core.server_no_answer": "Der DashHub-Server hat nicht geantwortet, daher wurde die Aktion nicht ausgeführt.",
+  "core.server_refused_control": "Der DashHub-Server erlaubt diesem PC nicht, seine Geräte und Aktionen zu steuern.",
+  "core.device_may_not_control": "{device} darf {name} nicht steuern.",
+  "core.manage_not_allowed": "Der DashHub-Server erlaubt diesem PC diese Änderung nicht.",
+  "core.device_setting_belongs_to_pc": "Dieses Gerät gehört zu einem verknüpften PC, der festlegt, was es darf."
 }

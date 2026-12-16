@@ -9,7 +9,7 @@ It is a mode of the existing server, not a second app. The editor, the profiles,
 These are two separate choices.
 
 - **Where to host.** This computer (DashHub runs while the PC is on) or a DashHub server (it runs day and night).
-- **Where to show.** Cast to a TV or a Nest Hub, the Android app on a phone or a tablet, any browser, or a Stream Deck plugged into the machine that hosts DashHub.
+- **Where to show.** Cast to a TV or a Nest Hub, the Android app on a phone or a tablet, any browser, or a Stream Deck. Each screen is paired either to the server or to a linked PC (see "Screens of a linked PC" below).
 
 A server can show on all of them. In the server's editor, Settings, Server lists the four and gives the address screens open.
 
@@ -33,6 +33,20 @@ The defaults are safe on a home network:
 - **Admin, display and control are separate.** Screens get view or control as before. The editor needs an admin session. A linked PC only receives actions it allows.
 - **The PC decides.** Each PC keeps its own rights in its own data folder and checks every request. The server only sees a copy and has no way to change it. Removing a PC on the server revokes its certificate, and the PC stops at once.
 - **No remote shell.** A server can never send a command line. A PC may approve a few named commands itself ("Backup", "Open the NAS"), and the server can only ask for one of those by name.
+
+### What the server lets each PC do
+
+The PC decides what the server may do on it. The other way round, the server decides what each linked PC may do with the server. In the server's editor, Settings, Server, each PC has a "Rights" button:
+
+| Right | Default | What it does |
+| --- | --- | --- |
+| Show the server's pages | on | The screens paired to this PC can show the server's pages. |
+| Control from its screens | on | A press on a screen of this PC can run the server's actions and those of the other PCs. |
+| See every device | on | The PC lists the devices of the server and of the other PCs. |
+| Manage the devices | off | The PC can change what the server's devices may do and which PCs each device may control. |
+| Manage the linked PCs | off | The PC can rename or remove the other PCs and change their rights. Never its own. |
+
+A PC always decides which PCs its own screens may control, whatever these rights say.
 
 ### Rights on each PC
 
@@ -105,7 +119,7 @@ On a bridge, a device on your LAN keeps its own address as seen by DashHub. Requ
 
 ### Stream Deck on the server
 
-A Stream Deck plugged into the server works like on a PC once the Stream Deck extension is on. In Docker, pass the USB device and allow the container's user to open it:
+A Stream Deck plugged into the server stays on day and night and works like on a PC once the Stream Deck extension is on. To plug it into a desk PC instead, see "Screens of a linked PC". In Docker, pass the USB device and allow the container's user to open it:
 
 ```yaml
     devices:
@@ -166,6 +180,24 @@ The service runs as the `dashhub` user with its data in `/var/lib/dashhub`, rest
 
 The PC now appears on the server with its state. Its actions appear in the server's library and automations under its name. Opening the server's editor from a PC ("Open the server editor") never requires linking it.
 
+## Screens of a linked PC
+
+A screen can be paired to the server or to a linked PC. Both work, for different needs.
+
+- **Paired to the server.** It stays on day and night. When it runs an action of a PC, the server sends it to that PC as soon as the PC is online. When the PC is off, the history says so and the action is not run later.
+- **Paired to a PC.** It turns off with the PC. A Stream Deck plugged into a desk PC is the usual case. In DashHub on the PC, Settings, Linked server, "Pages on this PC's screens" chooses what these screens show:
+  - **The server's pages** (default). The PC is the relay. A press runs on the server, except what only this PC can do (its media keys, volume, apps, its own extensions), which runs on the PC. Going to a page, notifications on the screens, pauses and the logic of a sequence stay on the screen as usual. The server sends its readings, so the widgets show the server's lights, timers and linked PCs. The PC keeps the server's pages while it is away from it and shows them again at the next start.
+  - **This PC's pages.** The pages made on the PC, as before linking it. They are kept untouched while the server's pages show, and come back as they were.
+
+The PC's own automations keep running on the PC in both cases.
+
+### Devices
+
+Settings, Server on the server and Settings, Linked server on each PC show every screen of the setup, grouped by where it is paired: the server, this PC and the other linked PCs. For each device the list shows what it may do (view only, or view and press) and which PCs it may control.
+
+- A device may control every linked PC until a rule says otherwise. Select a PC under a device to refuse or allow it. A refused press fails at once with "Tablet may not control Office PC." and the server's history shows "Device not allowed".
+- On a PC, the list needs the "See every device" right. Changing the server's devices needs "Manage the devices". A PC sets the screens paired to itself in its own Devices tab.
+
 ## Automations
 
 Each automation shows where it starts and where each action runs. On a server the trigger always comes from the server. An action of a linked PC shows the PC and whether it is online.
@@ -184,9 +216,9 @@ Triggers that need a keyboard, a mouse or a screen (keys, clicks, screen reading
 
 Automated, on every push that touches the server (`.github/workflows/server.yml`):
 
-- `server/test_hosting.py` starts a real server process and a real PC process on one Linux machine. It covers a headless start, the setup code, HTTPS only, loopback not trusted, profile import, a screen and a Cast entry, starting and stopping Cast from the editor API, pairing with a wrong fingerprint and a reused code, a remote action, refused actions, the delayed shutdown and its cancel, restarting the server, persistence and reconnection, the Home Assistant reference case with the PC offline (against a simulated Home Assistant), the local mode unchanged, revocation, and closing every session.
+- `server/test_hosting.py` starts a real server process and a real PC process on one Linux machine. It covers a headless start, the setup code, HTTPS only, loopback not trusted, profile import, a screen and a Cast entry, starting and stopping Cast from the editor API, pairing with a wrong fingerprint and a reused code, a remote action, refused actions, a linked PC showing the server's pages (a press relayed to the server, the server's readings back on the PC, the PC's own actions kept local, a device kept from controlling a PC, the rights the server gives each PC, switching back to the PC's own pages), the delayed shutdown and its cancel, restarting the server, persistence and reconnection, the Home Assistant reference case with the PC offline (against a simulated Home Assistant), the local mode unchanged, revocation, and closing every session.
 - `packaging/docker/smoke.sh` builds the image and checks it starts with no screen as a non-root user, keeps the editor behind HTTPS and a password, stops in seconds, and keeps its session and certificate across a restart.
 
 Simulated, not real hardware: the TV and the Cast session (the tests check the editor's Cast commands and the server's state, not a picture on a TV), Home Assistant (a fake server speaking its API), the PC's shutdown (`DASHHUB_LINK_DRY_POWER=1` records it instead of shutting down), and the PC itself (a Linux process, not Windows).
 
-Needs real hardware: discovering and casting to a real Chromecast or Nest Hub from Docker with host networking, the Android app against a server, a real Windows PC shutting down from a server automation and its notification, a Stream Deck passed to the container, and arm64 boards such as a Raspberry Pi.
+Needs real hardware: a Stream Deck or a Nest Hub paired to a linked Windows PC and showing the server's pages, discovering and casting to a real Chromecast or Nest Hub from Docker with host networking, the Android app against a server, a real Windows PC shutting down from a server automation and its notification, a Stream Deck passed to the container, and arm64 boards such as a Raspberry Pi.
