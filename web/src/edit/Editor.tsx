@@ -1,13 +1,13 @@
 import { signal } from "@preact/signals";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { POPOVERS } from "../core/engine";
-import { locale, t } from "../core/i18n";
+import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
 import { allWidgets, BACKGROUND, SHOW_WHEN, TEXT_SIZE, widgetFor } from "../core/registry";
 import { accentOf, actionMeta, api, deck, editingServer, enabledPlugins, hosting, linkInfo, pageIndex, plugins, say, state, type Deck as DeckConfig, type Field, type LinkInfo, type Page, type Widget } from "../core/store";
 import { isShown, place, tileStyle, useTheme } from "../deck/Deck";
-import { AutomationStudio } from "./Automations";
+import { AutomationStudio, studioStart } from "./Automations";
 import { Gestures, States } from "./Logic";
 import { Extensions, QuickSettings } from "./Extensions";
 import { Fields } from "./Fields";
@@ -16,13 +16,15 @@ import { actionLabels } from "./catalog";
 import { PagesFromCatalogue } from "./Catalogue";
 import { missingFields, WidgetSetup } from "./WidgetSetup";
 import { Profiles } from "./Profiles";
-import { Settings } from "./Settings";
+import { reopen as openDialog, Settings } from "./Settings";
+import { openPalette, paletteKeys } from "./CommandPalette";
 import {
-  addPage, carried, copied, copyWidget, currentPage, dialog, dialTop, duplicatePage, duplicateWidget, findWidget, fits, isDial, keySized, machineOptions, menu, moveWidget, mutate, onSurface, pasteWidget, patchWidget,
+  addPage, carried, copied, copyWidget, currentPage, dialog, dialTop, duplicatePage, duplicateWidget, findWidget, fitAround, fits, isDial, keySized, machineOptions, menu, moveWidget, mutate, onSurface, pasteWidget, patchWidget,
   movePage, panels, redo, removePage, removeWidget, saveNow, saving, seat, selected, showPanel, spotUnder, stepOf, steps, surface, undo,
 } from "./model";
 import { DeckLink, DeckPanel, DeckSetup, DeckStatus, firstPage, KeyShots, levelOf, marks, marksOf, noteOf, openScreens, openStreamDeck, presets } from "./StreamDeck";
 import { AccessAsks } from "./Access";
+import { autoLine } from "./machines";
 import { Menu, Select, Toast, type MenuItem, type Option } from "./ui";
 import { ExtensionUpdates } from "./ExtensionUpdates";
 import { WhatsNew } from "./WhatsNew";
@@ -78,11 +80,6 @@ function PanelResize({ side, onResize }: { side: Side; onResize: (side: Side, wi
     }} />;
 }
 
-function openDialog(name: "plugins" | "settings" | "automations" | "profiles") {
-  dialog.value = null;
-  queueMicrotask(() => (dialog.value = name));
-}
-
 const EDGES: Record<string, [number, number, number, number]> = {
   n: [0, 1, 0, 0], s: [0, 0, 0, 1], w: [1, 0, 0, 0], e: [0, 0, 1, 0],
   nw: [1, 1, 0, 0], ne: [0, 1, 1, 0], sw: [1, 0, 0, 1], se: [0, 0, 1, 1],
@@ -123,12 +120,18 @@ function Stage({ page }: { page: Page }) {
     const x = Math.max(0, Math.min(snap((px - r.left) / stepX - w / 2), page.cols * 2 - w));
     const y = Math.max(0, Math.min(snap((py - r.top) / stepY - h / 2), page.rows * 2 - h));
     const box = seat(page, { x, y, w, h });
-    return { ...box, ok: fits(page, box) };
+    const fit = fitAround(page, box);
+    // The model drops from the spot at the size asked and shrinks it the same way, so it lands where the preview shows.
+    return { x: box.x, y: box.y, ok: !!fit, box: fit ?? box };
   };
   spotUnder.find = spotAt;
   useEffect(() => () => void (spotUnder.find = null), []);
   const c = carried.value;
   const landing = c && spotAt(c.x, c.y, c.w, c.h);
+  // With a default profile, a page in no profile is on no screen.
+  const profiles = deck.value!.profiles ?? [];
+  const home = profiles.find((x) => x.id === deck.value!.defaultProfile);
+  const lost = !keys && home && home.pages.some((id) => deck.value!.pages.some((x) => x.id === id)) && !profiles.some((x) => x.pages.includes(page.id)) ? home : undefined;
 
   const begin = (e: PointerEvent, w: Widget, edge?: string) => {
     e.stopPropagation();
@@ -149,7 +152,11 @@ function Stage({ page }: { page: Page }) {
         box = { x: w.x + left, y: w.y + top, w: Math.max(step, w.w - left + (r ? dx : 0)), h: Math.max(step, w.h - top + (b ? dy : 0)) };
         // On the touch strip an item only grows sideways.
         if (w.y >= dialTop(page)) box = { ...box, y: w.y, h: w.h };
-      } else box = seat(page, box);
+      } else {
+        box = seat(page, box);
+        const fit = fitAround(page, box, w.id);
+        if (fit) box = fit;
+      }
       live.current = { id: w.id, ...box, ok: fits(page, box, w.id) };
       setGhost(live.current);
     };
@@ -202,7 +209,7 @@ function Stage({ page }: { page: Page }) {
         );
       })}
       {c && landing && (
-        <div class={`ed-drop${landing.ok ? "" : " bad"}`} style={place(landing)} aria-hidden="true">
+        <div class={`ed-drop${landing.ok ? "" : " bad"}`} style={place(landing.box)} aria-hidden="true">
           <Icon name={c.icon} size={24} />
         </div>
       )}
@@ -216,7 +223,15 @@ function Stage({ page }: { page: Page }) {
       {keys && linkInfo.value && marksOf.value === page.id && !Object.keys(marks.value).length && page.widgets.some((w) => !isDial(w)) && (
         <p class="stage-mirror" role="status"><Icon name="info" size={16} />{t("streamdeck.preview_still", { server: linkInfo.value.server })}</p>
       )}
-      {linkInfo.value?.shown && (
+      {lost && (
+        <p class="stage-mirror lost" role="status">
+          <Icon name="eye-off" size={16} /><span>{t("editor.page_on_no_screen")}</span>
+          <button type="button" class="btn" onClick={() => mutate((d) => d.profiles?.find((x) => x.id === lost.id)?.pages.push(page.id))}>
+            {t("editor.page_add_to_profile", { profile: lost.name })}
+          </button>
+        </p>
+      )}
+      {!keys && linkInfo.value?.shown && (
         <p class={`stage-mirror${editingServer ? " server" : ""}`} role="status">
           <Icon name={editingServer ? "cloud" : "computer"} size={16} />
           {mirrorNote(linkInfo.value)}
@@ -376,9 +391,10 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
       {machines.length > 0 && (
         <Section title={t("editor.machine")} closed={!w.machine}>
           <Select label={t("editor.machine")} value={w.machine ?? ""}
-            options={[{ value: "", label: t("editor.machine_like_page", { name: machines.find((m) => m.value === page.machine)?.label ?? t("editor.machine_auto") }) }, ...machines]}
+            options={[{ value: "", label: t("editor.machine_like_page", { name: machines.find((m) => m.value === page.machine)?.label ?? t("access.machine_of_screen") }) }, ...machines]}
             onChange={(v) => patchWidget(w.id, { machine: v || undefined })} />
           <span class="hint">{t("editor.machine_tile_hint")}</span>
+          {!w.machine && !page.machine && <span class="hint">{autoLine()}</span>}
         </Section>
       )}
       <Section title={t("editor.conditional_display")} closed={!w.showWhen?.path}>
@@ -512,9 +528,10 @@ function PagePanel({ page }: { page: Page }) {
       )}
       {machines.length > 0 && (
         <Section title={t("editor.machine")}>
-          <Select label={t("editor.machine")} value={page.machine ?? ""} options={[{ value: "", label: t("editor.machine_auto") }, ...machines]}
+          <Select label={t("editor.machine")} value={page.machine ?? ""} options={[{ value: "", label: t("access.machine_of_screen") }, ...machines]}
             onChange={(v) => set({ machine: v || undefined })} />
-          <span class="hint">{t("editor.machine_page_hint")}</span>
+          {!page.machine && <span class="hint">{autoLine()}</span>}
+          <span class="hint">{t("editor.machine_page_help")}</span>
         </Section>
       )}
       <p class="empty">{t("editor.click_an_item_in_the_preview")}</p>
@@ -560,7 +577,7 @@ function EditingWhere() {
 // The profile whose pages the page row shows, or "" for every page.
 const rowProfile = signal("");
 
-/** The pages of the surface being edited, above the preview: a profile on the left, its pages on the right, sorted by dragging. */
+/** The pages of the surface being edited, above the preview: a profile filter, its pages sorted by dragging, a list of every page, a new page. */
 function PageRow({ onCatalogue }: { onCatalogue: () => void }) {
   const d = deck.value!;
   const keys = surface.value === "streamdeck";
@@ -655,12 +672,18 @@ function PageRow({ onCatalogue }: { onCatalogue: () => void }) {
   const more: MenuItem[] = keys
     ? presets.value.map((x) => ({ icon: x.icon, label: x.name, run: () => void firstPage(x.id, d.streamdeck) }))
     : [{ icon: "sparkle", label: t("editor.catalogue_open"), run: onCatalogue }];
+  const every = d.profiles ?? [];
+  const jump: Option[] = all.map(({ p }) => {
+    const owners = every.filter((x) => x.pages.includes(p.id)).map((x) => x.name);
+    return { value: p.id, label: p.name, icon: p.icon, full: t("editor.pages_n", { n: all.length }),
+      sub: keys || !every.length ? undefined : owners.length ? owners.join(", ") : t("editor.page_in_no_profile") };
+  });
   return (
     <div class="ed-pages">
       {profiles.length > 0 && (
-        <div class="ed-pages-profile">
-          <Select label={t("editor.pages_of_profile")} value={profile?.id ?? ""} onChange={choose}
-            options={[{ value: "", label: t("hub.all_pages"), icon: "grid", hint: String(all.length) },
+        <div class={`ed-pages-profile${profile ? " on" : ""}`}>
+          <Select label={t("editor.profile_filter")} title={t("editor.profile_filter")} value={profile?.id ?? ""} onChange={choose}
+            options={[{ value: "", label: t("hub.all_pages"), icon: "layers", full: "", hint: String(all.length) },
               ...profiles.map((x) => ({ value: x.id, label: x.name, icon: x.icon || "layers", group: t("profiles.profiles"), hint: String(all.filter(({ p }) => x.pages.includes(p.id)).length) }))]} />
         </div>
       )}
@@ -678,8 +701,14 @@ function PageRow({ onCatalogue }: { onCatalogue: () => void }) {
           </button>
         ))}
       </nav>
-      {more.length ? <Menu class="ed-new-page" label={t("editor.new_page")} text={t("editor.new_page")} icon="plus" items={[blank, ...more]} />
-        : <button type="button" class="btn ed-new-page" onClick={blank.run}><Icon name="plus" size={16} /><span>{t("editor.new_page")}</span></button>}
+      {all.length > 1 && (
+        <div class="ed-pages-all">
+          <Select label={t("editor.go_to_page")} title={t("editor.go_to_page")} value={here?.id ?? ""} options={jump} search icon="list"
+            onChange={(id) => { const to = all.find(({ p }) => p.id === id); if (to) go(to.i); }} />
+        </div>
+      )}
+      {more.length ? <Menu class="ed-new-page" label={t("editor.new_page")} icon="plus" items={[blank, ...more]} />
+        : <button type="button" class="btn ed-new-page" aria-label={t("editor.new_page")} title={t("editor.new_page")} onClick={blank.run}><Icon name="plus" size={16} /></button>}
     </div>
   );
 }
@@ -720,7 +749,8 @@ export function Editor() {
     return () => media.removeEventListener("change", onChange);
   }, []);
   useEffect(() => {
-    if (location.hash === "#automations") dialog.value = "automations";
+    if (location.hash === "#profiles") studioStart.tab = "profiles";
+    if (location.hash === "#automations" || location.hash === "#profiles") dialog.value = "automations";
     // Without popovers no list can open, so the owner has to hear it before hunting for a setting.
     if (!POPOVERS) say(t("editor.old_engine_toast"), { label: t("editor.settings"), run: () => openDialog("settings") });
     if (!install) return;
@@ -792,7 +822,6 @@ export function Editor() {
       if (el.scrollWidth <= el.clientWidth) break;
     }
   };
-  useLayoutEffect(fit);
   useEffect(() => {
     const el = top.current;
     if (!el) return;
@@ -801,6 +830,9 @@ export function Editor() {
     document.fonts?.ready.then(fit);
     return () => observer.disconnect();
   }, [!d, dialog.value === "automations"]);
+  // The bar's own size does not change when its content does, so these refit it too.
+  const where = !!linkInfo.value && (!!linkInfo.value.shown || editingServer);
+  useLayoutEffect(fit, [lang.value, where, linkInfo.value?.server, keysOn, hosting.value, saving.value]);
 
   document.title = editingServer && linkInfo.value ? `${t("editor.dashhub_editor")} · ${linkInfo.value.server}` : t("editor.dashhub_editor");
   if (!d && editingServer) {
@@ -814,7 +846,7 @@ export function Editor() {
   const status = { saved: t("editor.saved"), saving: t("editor.saving"), error: t("editor.not_saved") }[saving.value];
   const { left, right } = panels.value;
   const tools: MenuItem[] = [
-    { icon: "layers", label: t("profiles.profiles"), run: () => openDialog("profiles") },
+    { icon: "layers", label: t("profiles.profiles"), run: () => { studioStart.tab = "profiles"; openDialog("automations"); } },
     { icon: "bolt", label: t("automate.studio_title"), run: () => openDialog("automations") },
     { icon: "puzzle", label: t("editor.extensions"), run: () => openDialog("plugins") },
     { icon: "settings", label: t("editor.settings"), run: () => openDialog("settings") },
@@ -836,7 +868,7 @@ export function Editor() {
         {linkInfo.value && (linkInfo.value.shown || editingServer) && <EditingWhere />}
         {keysOn && <span class="segmented ed-surface" role="group" aria-label={t("streamdeck.surface")}>
           <button type="button" class={surface.value === "screens" ? "on" : ""} aria-pressed={surface.value === "screens"} title={t("streamdeck.screens")}
-            onClick={() => { selected.value = null; openScreens(); }}><Icon name="monitor" size={16} /><span>{t("streamdeck.screens")}</span></button>
+            onClick={() => { selected.value = null; openScreens(); }}><Icon name="devices" size={16} /><span>{t("streamdeck.screens")}</span></button>
           <button type="button" class={surface.value === "streamdeck" ? "on" : ""} aria-pressed={surface.value === "streamdeck"} title={t("streamdeck.title")}
             onClick={() => { selected.value = null; openStreamDeck(); }}><Icon name="grid" size={16} /><span>{t("streamdeck.title")}</span></button>
         </span>}
@@ -846,12 +878,15 @@ export function Editor() {
         {saving.value === "error"
           ? <button type="button" class="save error" title={t("editor.retry")} onClick={saveNow}><span class="save-dot" /><span>{status} · {t("editor.retry")}</span></button>
           : <span class={`save ${saving.value}`} role="status" title={status}><span class="save-dot" /><span>{status}</span></span>}
+        <button type="button" class="btn ed-find" onClick={openPalette} aria-label={t("editor.cmdk_title")} title={`${t("editor.cmdk_title")} (${paletteKeys})`}>
+          <Icon name="search" size={16} /><span>{t("editor.cmdk_open")}</span><kbd>{paletteKeys}</kbd>
+        </button>
         <span class="ed-tools">
           {tools.map((tool) => <button type="button" key={tool.label} class="btn" onClick={tool.run}><Icon name={tool.icon} size={16} /><span>{tool.label}</span></button>)}
         </span>
         <Menu class="ed-more" label={t("editor.more_tools")} icon="menu" items={tools} />
         <button type="button" class="btn ed-open" disabled={saving.value === "saving"} onClick={() => { location.href = "/"; }} title={t("setup.open_dashboard")}>
-          <Icon name="monitor" size={16} /><span>{t("editor.open_hub")}</span>
+          <Icon name="external" size={16} /><span>{t("editor.open_hub")}</span>
         </button>
         <button type="button" class="btn ed-toggle" aria-pressed={right} aria-label={rightLabel} title={rightLabel} onClick={() => showPanel("right", !right)}>
           <Icon name="panel-right" size={18} />

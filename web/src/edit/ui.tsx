@@ -29,6 +29,8 @@ type SelectProps = {
   onQuery?: (query: string) => void;
   note?: string;
   selected?: Option;
+  icon?: string;
+  title?: string;
 };
 
 const EDGE = 12, GAP = 6;
@@ -133,9 +135,9 @@ export function Select(props: SelectProps) {
       else if (e.key === "Enter") { e.preventDefault(); if (shown[active]) pick(shown[active].value); else if (extra) pick(extra); }
     }}>
       <button type="button" id={props.id} class={`select-btn${props.adder ? " adder" : ""}`} aria-haspopup="listbox" aria-expanded={open}
-        aria-label={props.label} popovertarget={`pop-${uid}`} style={{ anchorName: `--sel-${uid}` }}>
-        {props.adder ? <Icon name="plus" size={16} /> : current?.icon && <Icon name={current.icon} size={16} />}
-        <span class={`select-text${current || props.adder ? "" : " none"}`}>
+        aria-label={props.label} title={props.title} popovertarget={`pop-${uid}`} style={{ anchorName: `--sel-${uid}` }}>
+        {props.adder ? <Icon name="plus" size={16} /> : (props.icon ?? current?.icon) && <Icon name={props.icon ?? current?.icon} size={16} />}
+        <span class={`select-text${current || props.adder || value ? "" : " none"}`}>
           {props.adder ? props.placeholder : current?.full ?? current?.label ?? (value || props.placeholder || t("editor.choose"))}
         </span>
         {!props.adder && <Icon name="chevron-down" size={14} />}

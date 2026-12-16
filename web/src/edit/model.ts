@@ -150,6 +150,27 @@ export function fits(page: Page, box: Box, ignore?: string) {
   return box.x >= 0 && box.y >= 0 && box.w >= 1 && box.h >= 1 && box.x + box.w <= page.cols * 2 && box.y + box.h <= page.rows * 2 && placed && !overlaps(page, box, ignore);
 }
 
+// The biggest box that still covers the middle of the one asked, from its size down to one step, the shape closest to it
+// first, then the place closest to centred.
+export function fitAround(page: Page, box: Box, ignore?: string): Box | null {
+  const step = stepOf(page), cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+  const shape = (w: number, h: number) => Math.abs(Math.log((w / h) * (box.h / box.w)));
+  const sizes: [number, number][] = [];
+  for (let w = box.w; w >= Math.min(step, box.w); w -= step) for (let h = box.h; h >= Math.min(step, box.h); h -= step) sizes.push([w, h]);
+  sizes.sort((a, b) => b[0] * b[1] - a[0] * a[1] || shape(...a) - shape(...b));
+  const places = (mid: number, size: number, most: number) => {
+    const out: number[] = [];
+    for (let n = Math.max(0, Math.ceil((mid - size) / step) * step); n <= Math.min(mid, most - size); n += step) out.push(n);
+    return out.sort((a, b) => Math.abs(a + size / 2 - mid) - Math.abs(b + size / 2 - mid));
+  };
+  const bottom = box.y < dialTop(page) ? Math.min(dialTop(page), page.rows * 2) : page.rows * 2;
+  for (const [w, h] of sizes) for (const y of places(cy, h, bottom)) for (const x of places(cx, w, page.cols * 2)) {
+    const at = seat(page, { x, y, w, h });
+    if (fits(page, at, ignore)) return at;
+  }
+  return null;
+}
+
 function freeSpot(page: Page, w: number, h: number) {
   const step = stepOf(page);
   // An item of the touch strip only finds room on the strip.
@@ -162,8 +183,8 @@ function drop(given: Record<string, any> & { type: string; w: number; h: number 
   if (!page) return;
   const base = { ...given, ...keySized(page, given) };
   if (at) {
-    const box = seat(page, { ...at, w: base.w, h: base.h });
-    if (!fits(page, box)) return say(t("editor.that_spot_is_taken_or_goes"));
+    const box = fitAround(page, seat(page, { ...at, w: base.w, h: base.h }));
+    if (!box) return say(t("editor.that_spot_is_taken_or_goes"));
     const widget = { ...structuredClone(base), id: uid(), ...box } as Widget;
     mutate((d) => d.pages[pageIndex.value].widgets.push(widget));
     selected.value = widget.id;
@@ -246,9 +267,13 @@ function freeName(d: Deck, kind: string | undefined, name: (n: number) => string
   return name(n);
 }
 
+// A new screen page joins the profile asked for, else the one the screens show by default, so it never lands on no screen.
 export function addPage(template?: Page, profile?: string) {
   const keys = surface.value === "streamdeck" && !template ? deck.value?.streamdeck : undefined;
   const id = uid();
+  const home = !profile && !keys && !template?.target ? deck.value?.profiles?.find((p) => p.id === deck.value?.defaultProfile) : undefined;
+  // An empty profile shows every page: joining it would leave only the new blank page on the screens.
+  const fallback = home?.pages.some((id) => deck.value?.pages.some((x) => x.id === id)) ? home : undefined;
   mutate((d) => {
     const kind = template ? template.target : keys ? "streamdeck" : undefined;
     const count = d.pages.filter((p) => !p.target === !kind).length;
@@ -257,10 +282,11 @@ export function addPage(template?: Page, profile?: string) {
       ? { ...template, id, name, widgets: template.widgets.map((w) => ({ ...w, id: uid() })) }
       : keys ? { id, name, icon: "grid", cols: keys.cols, rows: gridRows(keys), widgets: [], target: "streamdeck" }
       : { id, name, icon: "grid", cols: 8, rows: 5, widgets: [] });
-    d.profiles?.find((p) => p.id === profile)?.pages.push(id);
+    if (!kind) d.profiles?.find((p) => p.id === (profile ?? fallback?.id))?.pages.push(id);
   });
   pageIndex.value = (deck.value?.pages.length ?? 1) - 1;
   selected.value = null;
+  if (fallback) say(t("editor.page_joined_profile", { profile: fallback.name }));
 }
 
 export function duplicatePage(index: number) {
@@ -269,7 +295,9 @@ export function duplicatePage(index: number) {
   const copy = structuredClone(source);
   mutate((d) => {
     const name = freeName(d, source.target, (n) => `${source.name} (${n})`, 2);
-    d.pages.splice(index + 1, 0, { ...copy, id: uid(), name, widgets: copy.widgets.map((w) => ({ ...w, id: uid() })) });
+    const id = uid();
+    d.pages.splice(index + 1, 0, { ...copy, id, name, widgets: copy.widgets.map((w) => ({ ...w, id: uid() })) });
+    for (const p of d.profiles ?? []) if (p.pages.includes(source.id)) p.pages.push(id);
   });
   pageIndex.value = index + 1;
   selected.value = null;

@@ -250,7 +250,7 @@ export function DeckGrid({ onGrid }: { onGrid: (grid: Grid, first: string) => vo
       <DeckStatus />
       {value && (
         <>
-          <h3>{t(found ? "streamdeck.detected_grid" : "streamdeck.prepare_offline")}</h3>
+          <h3>{t(found ? "streamdeck.detected_grid" : "editor.grid")}</h3>
           <GridFields value={value} onChange={(next) => setGridDraft({ ...value, ...next })} />
           <div class="field">
             <span class="label">{t("streamdeck.first_page")}</span>

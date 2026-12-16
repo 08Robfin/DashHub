@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { CORE_WIDGETS, widgetFor } from "../core/registry";
@@ -13,7 +13,7 @@ import { fuzzy } from "./search";
 const units = (n: number) => (n / 2).toLocaleString(locale());
 
 type Base = Record<string, any> & { type: string; w: number; h: number };
-type Item = { key: string; label: string; icon: string; hint: string; base: Base; from: string; source: string;
+export type Item = { key: string; label: string; icon: string; hint: string; base: Base; from: string; source: string;
   owner?: string; keywords?: string[]; aliases?: { key: string; label: string; keywords?: string[] }[] };
 type Category = { id: string; name: string; icon: string; items: Item[]; mixed?: boolean; off?: boolean };
 
@@ -68,7 +68,7 @@ const HOME: Record<string, [string, string]> = {
   rings: ["windows", "system.stats"], web: ["websites", "websites.status"], html: ["websites", "web"],
 };
 
-function useCategories(): Category[] {
+export function useCategories(): Category[] {
   return useMemo(() => {
     const essentials = t("editor.essentials");
     const core: Category = {
@@ -100,6 +100,12 @@ function useCategories(): Category[] {
     return deduplicate(all.filter((c) => c.items.length));
   }, [plugins.value, lang.value]);
 }
+
+/** Every name an item answers to in a search. */
+export const itemWords = (i: Item) => [i.label, ...(i.aliases ?? []).map((a) => a.label), ...[i, ...(i.aliases ?? [])].flatMap((x) => x.keywords ?? []).map((k) => t(k))].join(" ");
+
+// The command palette adds items through the mounted library, which owns the setup dialog an item may need first.
+export const libraryAdd: { add?: (i: Item) => void } = {};
 
 function read(key: string): string[] {
   try {
@@ -228,10 +234,9 @@ export function Library() {
   const hidden = categories.filter((c) => c.off).length;
   const all = [...mine, ...categories.filter((c) => everything || !c.off)];
   const current = all.find((c) => c.id === open) ?? categories[0];
-  const words = (i: Item) => [i.label, ...(i.aliases ?? []).map((a) => a.label), ...[i, ...(i.aliases ?? [])].flatMap((x) => x.keywords ?? []).map((k) => t(k))].join(" ");
   const found = q
     ? categories.map((c) => {
-      const scored = c.items.map((i) => ({ i, score: fuzzy(q, `${words(i)} ${c.name} ${i.hint} ${i.source}`) + fuzzy(q, i.label) }))
+      const scored = c.items.map((i) => ({ i, score: fuzzy(q, `${itemWords(i)} ${c.name} ${i.hint} ${i.source}`) + fuzzy(q, i.label) }))
         .filter((x) => x.score).sort((a, b) => b.score - a.score);
       return { ...c, items: scored.map((x) => x.i), best: scored[0]?.score ?? 0 };
     }).filter((c) => c.items.length).sort((a, b) => b.best - a.best)
@@ -252,6 +257,8 @@ export function Library() {
       setSetup({ id: plugin.id, item: i, at });
     } else place(i, at);
   };
+  libraryAdd.add = add;
+  useEffect(() => () => { libraryAdd.add = undefined; }, []);
   const setupPlugin = setup && plugins.value.find((p) => p.id === setup.id);
   const favoriteItems = new Set(pick(favorites));
   const star = (item: Item) => setFavorites(favoriteItems.has(item)

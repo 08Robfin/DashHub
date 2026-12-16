@@ -4,6 +4,7 @@ import "./styles/edit.css";
 import "./widgets/core";
 import "./widgets/charts";
 import { connect, editing, loadPlugins } from "./core/store";
+import { CommandPalette } from "./edit/CommandPalette";
 import { Editor } from "./edit/Editor";
 import { editorColor, openNewTabLinks } from "./core/server";
 
@@ -13,4 +14,4 @@ editing.value = true;
 openNewTabLinks();
 await loadPlugins().catch(console.error);
 connect();
-render(<Editor />, document.getElementById("app")!);
+render(<><Editor /><CommandPalette /></>, document.getElementById("app")!);
