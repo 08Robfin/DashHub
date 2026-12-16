@@ -48,7 +48,7 @@ const ROLE_LABEL: Record<string, string> = {
   screens: "hosting.role_screens", editor: "hosting.role_editor", admin: "hosting.role_admin", custom: "hosting.role_custom",
 };
 const ROLE_HINT: Record<string, string> = {
-  screens: "hosting.role_screens_hint", editor: "hosting.role_editor_hint", admin: "hosting.role_admin_hint", custom: "hosting.role_custom_hint",
+  screens: "hosting.role_screens_hint", editor: "hosting.role_editor_about", admin: "hosting.role_admin_about", custom: "hosting.role_custom_hint",
 };
 const POWER_LABEL: Record<string, string> = { shutdown: "hosting.power_shutdown", restart: "hosting.power_restart", sleep: "hosting.power_sleep" };
 const ERROR_LABEL: Record<string, string> = { revoked: "hosting.error_revoked", certificate: "hosting.error_certificate", unreachable: "hosting.error_unreachable" };
@@ -442,7 +442,7 @@ function Checklist({ view, screens, refresh }: { view: ServerView; screens: numb
         {steps.map((s, i) => (
           <li key={s.title} class={s.done ? "done" : ""}>
             <span class="host-start-mark" aria-hidden="true">{s.done ? <Icon name="check" size={14} /> : i + 1}</span>
-            <div><b>{s.title}{s.done && <span class="hint"> · {t("hosting.result_ok")}</span>}</b>{s.children}</div>
+            <div><b>{s.title}{s.done && <span class="hint"> · {t("hosting.result_ok")}</span>}</b>{!s.done && s.children}</div>
           </li>
         ))}
       </ol>

@@ -41,7 +41,7 @@ function Ruled({ text, by }: { text: string; by?: string }) {
 function Name({ device, onRename }: { device: Device; onRename: (name: string) => void }) {
   const shown = device.name === device.ip ? "" : device.name;
   return (
-    <input key={device.name} class="screens-name" defaultValue={shown} maxLength={80} placeholder={device.ip ?? device.name}
+    <input key={device.name} class="screens-name" defaultValue={shown} maxLength={80} placeholder={device.ip ?? device.name} title={device.name}
       aria-label={t("hosting.device_name", { name: device.name })}
       onBlur={(e) => { const name = e.currentTarget.value.trim(); if (name !== shown) onRename(name); }}
       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
@@ -97,6 +97,7 @@ export function Screens({ go }: { go: (tab: ScreensTab) => void }) {
     openScreen.value = d.id;
     go(d.kind === "android" ? "companions" : "devices");
   };
+  const gear = (d: Device) => t(server ? "hosting.open_in_tab" : "settings.manage_name", { name: d.name, tab: t(d.kind === "android" ? "android.apps_title" : "settings.devices") });
   const reach = (tab: ScreensTab, section: string, input: string) => {
     go(tab);
     setTimeout(() => {
@@ -150,13 +151,13 @@ export function Screens({ go }: { go: (tab: ScreensTab) => void }) {
                       </span>
                     </th>
                     {linked && (
-                      <td>
+                      <td data-label={t("access.col_paired")}>
                         <Ruled text={ownerName} />
                         <small class="hint">{owner === null ? t("hosting.stays_on") : t("hosting.off_with", { pc: ownerName })}</small>
                       </td>
                     )}
                     {linked && (
-                      <td>
+                      <td data-label={t("access.col_pages")}>
                         {owner === null ? <Ruled text={t("hosting.short_server")} />
                           : local && link && grants.show ? (
                             <Select label={t("hosting.pages_of", { name: d.name })} value={d.pages ?? link.pages}
@@ -166,7 +167,7 @@ export function Screens({ go }: { go: (tab: ScreensTab) => void }) {
                       </td>
                     )}
                     {linked && (
-                      <td>
+                      <td data-label={t("access.machine_of_screen")}>
                         {owner !== null ? <Ruled text={ownerName} />
                           : server || grants.manage_devices ? (
                             <Select label={t("access.machine_of_screen")} value={partner}
@@ -174,9 +175,10 @@ export function Screens({ go }: { go: (tab: ScreensTab) => void }) {
                               onChange={(pc) => void run(() => (server ? api("PUT", "/api/admin/hosting/partner", { device: d.id, pc })
                                 : api("POST", "/api/admin/link/manage", { op: "partner", device: d.id, pc })))} />
                           ) : <Ruled text={partner ? pcName(partner) : t("hosting.short_server")} by={ov.server.name} />}
+                        {owner === null && partner && can === "view" && <small class="hint warn">{t("hosting.machine_view_only", { pc: pcName(partner) })}</small>}
                       </td>
                     )}
-                    <td>
+                    <td data-label={t("access.col_can")}>
                       {mayCan ? (
                         <Select label={t("hosting.device_can", { name: d.name })} value={can}
                           options={(["view", "control"] as const).map((c) => ({ value: c, label: t(CAN_LABEL[c]) }))}
@@ -184,7 +186,7 @@ export function Screens({ go }: { go: (tab: ScreensTab) => void }) {
                       ) : <Ruled text={t(CAN_LABEL[can])} by={rightful ? ownerName : undefined} />}
                     </td>
                     {linked && pcs.length > 0 && (
-                      <td>
+                      <td data-label={t("access.col_commands")}>
                         {can === "control" && (
                           <span class="chips" role="group" aria-label={t("hosting.device_controls_label", { name: d.name })}>
                             {pcs.map((pc) => {
@@ -206,9 +208,9 @@ export function Screens({ go }: { go: (tab: ScreensTab) => void }) {
                         {can === "control" && !mayRule && <small class="hint">{t("access.set_by", { by: ownerName })}</small>}
                       </td>
                     )}
-                    <td>
+                    <td class="screens-gear">
                       {openable && (
-                        <button type="button" class="mini" aria-label={t("settings.manage_name", { name: d.name })} title={t("settings.manage_name", { name: d.name })} onClick={() => open(d)}>
+                        <button type="button" class="mini" aria-label={gear(d)} title={gear(d)} onClick={() => open(d)}>
                           <Icon name="settings" size={16} />
                         </button>
                       )}

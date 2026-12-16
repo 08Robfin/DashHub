@@ -199,7 +199,7 @@ export function ScreenDialog({ kind, device, title, value, suggest, status, chil
               <button type="button" key={id} role="radio" aria-checked={can === id} class={can === id ? "on" : ""} onClick={() => setCan(id)}>{t(CAN_LABEL[id])}</button>
             ))}
           </div>
-          <p class="hint">{t(CAN_LABEL[can])}: {t(`access.${can}_means`)}</p>
+          <p class="hint">{t("access.can_means", { can: t(CAN_LABEL[can]), means: t(`access.${can}_means${can === "control" && hosting.value === "server" ? "_server" : ""}`) })}</p>
         </>}
       </section>
       {kind === "cast" && (
