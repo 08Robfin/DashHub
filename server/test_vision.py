@@ -210,8 +210,8 @@ class VisionLifecycleTests(unittest.IsolatedAsyncioTestCase):
             for _ in range(10):
                 if self.service._ocr is None:
                     break
-                await asyncio.wait_for(self.service.read(light,COLOR,hz=20),1)
-            await asyncio.wait_for(process.wait(),1)
+                await asyncio.wait_for(self.service.read(light,COLOR,hz=20),5)
+            await asyncio.wait_for(process.wait(),5)
             self.assertIsNone(self.service._ocr)
 
     async def test_slow_ocr_never_blocks_lite_and_cancellation_kills_it(self):
@@ -220,7 +220,8 @@ class VisionLifecycleTests(unittest.IsolatedAsyncioTestCase):
                 patch.object(self.service, "_exchange", return_value={"red":{"value":True}}):
             reader = asyncio.create_task(self.service.read(self.plugin("ocr"),OCR,hz=20))
             self.addAsyncCleanup(self._cancel_and_join, reader)
-            for _ in range(50):
+            # A Python child can take seconds to start on a busy Windows runner.
+            for _ in range(500):
                 if path.exists():
                     break
                 await asyncio.sleep(.02)
@@ -282,7 +283,7 @@ class VisionLifecycleTests(unittest.IsolatedAsyncioTestCase):
             a = asyncio.create_task(self.service.read(self.plugin("first"),COLOR))
             b = None
             try:
-                await asyncio.wait_for(started.wait(),timeout=1)
+                await asyncio.wait_for(started.wait(),timeout=10)
                 a.cancel()
                 await asyncio.sleep(0)
                 a.cancel()

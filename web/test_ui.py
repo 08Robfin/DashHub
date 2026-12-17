@@ -31,7 +31,11 @@ def start(data, port, *, companion_lan=False):
 import runpy
 import sys
 sys.path.insert(0, 'server')
+from dashhub import appearance
 from dashhub.host import Host
+
+# Without the OS's light or dark choice, the editor follows the browser's, which the test sets on every runner.
+appearance.read = lambda: {"os": "test"}
 
 discover = Host.discover
 
@@ -194,7 +198,7 @@ def main():
                 browser_name = sys.argv[1] if len(sys.argv) > 1 else "chromium"
                 if browser_name not in ("chromium", "webkit"):
                     raise ValueError(f"Unknown test browser: {browser_name}")
-                page = getattr(p, browser_name).launch().new_page(viewport={"width": 1600, "height": 1000}, service_workers="block")
+                page = getattr(p, browser_name).launch().new_page(viewport={"width": 1600, "height": 1000}, service_workers="block", color_scheme="dark")
                 # WebKit words a fetch cancelled by a reload like a refused one. The page is served from one origin, so nothing is refused.
                 note = lambda text: "due to access control checks" in text or errors.append(f"{page.url}: {text}")
                 page.on("pageerror", lambda e: note(str(e)))
@@ -302,10 +306,11 @@ def main():
                 page.get_by_role("radio", name="Light", exact=True).click()
                 page.wait_for_selector(".hub-frame[data-light]", state="attached")
                 # The editor wears the computer's light or dark choice, not the screens'.
-                page.evaluate("() => { const s = DashHub.state; s.value = { ...s.value, appearance: { ...s.value.appearance, light: true } }; }")
+                page.emulate_media(color_scheme="light")
                 page.wait_for_selector("html[data-light]", state="attached")
                 assert page.evaluate(swatch) != dark_swatch, "the accent swatches follow the theme"
                 check_contrast(page, "editor")
+                page.emulate_media(color_scheme="dark")
                 page.locator("#set-accent .swatch.pick").click()
                 page.get_by_role("slider", name="Hue", exact=True).press("ArrowRight")
                 page.keyboard.press("Escape")
@@ -370,7 +375,7 @@ def main():
                 page.locator("#light-from").fill("07:30")
                 page.locator("#light-to").fill("07:31")
                 page.wait_for_selector(".save.saved")
-                page.wait_for_selector("html:not([data-light])")
+                page.wait_for_selector(".hub-frame:not([data-light])", state="attached")
                 page.reload()
                 page.wait_for_selector(".ed-grid")
                 saved = page.evaluate("() => window.DashHub.deck.value.theme")

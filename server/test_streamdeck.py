@@ -225,7 +225,7 @@ async def main():
     await settle(lambda: decks.status()["state"] == "on")
 
     host.deck = deck.clean({"pages": [{"id": "home", "widgets": []}]})
-    await settle(lambda: decks.status()["state"] == "idle")
+    await settle(lambda: decks.status()["state"] == "idle" and sim.logo > logos)
     assert sim.logo == logos + 1, "leaving shows the logo again"
 
     host.deck = cfg
