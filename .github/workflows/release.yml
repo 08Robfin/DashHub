@@ -15,512 +15,521 @@
 name: release
 
 on:
-  push:
-    tags: ["v*"]
-  workflow_dispatch:
-    inputs:
-      replace_macos:
-        description: "Rebuild both macOS architectures and replace their files in this existing release (v0.2.8 for example). Empty: a full release."
-        default: ""
-  release:
-    types: [published]
+    push:
+        tags: ["v*"]
+    workflow_dispatch:
+        inputs:
+            replace_macos:
+                description: "Rebuild both macOS architectures and replace their files in this existing release (v0.2.8 for example). Empty: a full release."
+                default: ""
+    release:
+        types: [published]
 
 permissions:
-  contents: write
+    contents: write
 
 jobs:
-  test:
-    if: github.event_name != 'release' && !inputs.replace_macos
-    uses: ./.github/workflows/test.yml
+    test:
+        if: github.event_name != 'release' && !inputs.replace_macos
+        uses: ./.github/workflows/test.yml
 
-  build:
-    needs: test
-    if: ${{ !cancelled() && github.event_name != 'release' && (needs.test.result == 'success' || inputs.replace_macos) }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ${{ fromJSON(inputs.replace_macos && '["macos-15", "macos-15-intel"]' || '["windows-latest", "macos-15", "macos-15-intel", "ubuntu-22.04"]') }}
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v5
+    build:
+        needs: test
+        if: ${{ !cancelled() && github.event_name != 'release' && (needs.test.result == 'success' || inputs.replace_macos) }}
+        strategy:
+            fail-fast: false
+            matrix:
+                os: ${{ fromJSON(inputs.replace_macos && '["macos-15", "macos-15-intel"]' || '["windows-latest", "macos-15", "macos-15-intel", "ubuntu-22.04"]') }}
+        runs-on: ${{ matrix.os }}
+        steps:
+            - uses: actions/checkout@v5
 
-      - name: System packages for Tauri (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf build-essential libssl-dev libxdo-dev
+            - name: System packages for Tauri (Linux)
+              if: runner.os == 'Linux'
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf build-essential libssl-dev libxdo-dev
 
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.11"
-      # The prebuilt PyInstaller bootloader for Windows is shared with a lot of Python malware, so antivirus engines flag it.
-      # Compiled here, it is unique to DashHub.
-      - name: Server dependencies
-        env:
-          PYINSTALLER_COMPILE_BOOTLOADER: "1"
-        run: python -m pip install -r server/requirements.txt pyinstaller ${{ runner.os == 'Windows' && '--no-binary pyinstaller' || '' }}
+            - uses: actions/setup-python@v6
+              with:
+                  python-version: "3.11"
+            - name: Pip cache key
+              id: pip
+              shell: bash
+              run: echo "key=pip-${{ runner.os }}-${{ runner.arch }}-py311-$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+            - uses: actions/cache/restore@v6
+              with:
+                  path: ${{ runner.temp }}/pip
+                  key: ${{ steps.pip.outputs.key }}
+                  restore-keys: pip-${{ runner.os }}-${{ runner.arch }}-py311-
+            - name: Server dependencies
+              env:
+                  PYINSTALLER_COMPILE_BOOTLOADER: "1"
+                  PIP_CACHE_DIR: ${{ runner.temp }}/pip
+              run: python -m pip install -r server/requirements.txt pyinstaller ${{ runner.os == 'Windows' && '--no-binary pyinstaller' || '' }}
 
-      - uses: pnpm/action-setup@v5
-        with:
-          version: 10
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
-      - name: Web interface
-        working-directory: web
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm build
+            - uses: pnpm/action-setup@v5
+              with:
+                  version: 10
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 22
+                  cache: pnpm
+                  cache-dependency-path: web/pnpm-lock.yaml
+            - name: Web interface
+              working-directory: web
+              run: |
+                  pnpm install --frozen-lockfile
+                  pnpm build
 
-      - name: Bundled server (PyInstaller)
-        env:
-          DASHHUB_RELEASES_REPO: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
-          DASHHUB_OCR_PUBLIC_KEY: ${{ vars.DASHHUB_OCR_PUBLIC_KEY }}
-        run: python packaging/build.py --skip-web
+            - name: Bundled server (PyInstaller)
+              env:
+                  DASHHUB_RELEASES_REPO: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
+                  DASHHUB_OCR_PUBLIC_KEY: ${{ vars.DASHHUB_OCR_PUBLIC_KEY }}
+              run: python packaging/build.py --skip-web
 
-      - name: Build and verify the optional native OCR pack
-        if: ${{ !inputs.replace_macos && vars.DASHHUB_OCR_PUBLIC_KEY != '' }}
-        shell: bash
-        env:
-          OCR_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-          PYINSTALLER_COMPILE_BOOTLOADER: ${{ runner.os == 'Windows' && '1' || '' }}
-        run: |
-          set -euo pipefail
-          python -m venv "$RUNNER_TEMP/ocr-venv"
-          worker_python="$RUNNER_TEMP/ocr-venv/bin/python"
-          if [ "$RUNNER_OS" = Windows ]; then worker_python="$RUNNER_TEMP/ocr-venv/Scripts/python.exe"; fi
-          "$worker_python" external-plugins/ocr/build.py install
-          "$worker_python" external-plugins/ocr/build.py build --tag "$OCR_TAG" --out "$RUNNER_TEMP/ocr-pack"
-      - name: Stage optional OCR assets
-        if: ${{ !inputs.replace_macos && vars.DASHHUB_OCR_PUBLIC_KEY != '' }}
-        uses: actions/upload-artifact@v6
-        with:
-          name: dashhub-ocr-pack-${{ matrix.os }}
-          path: ${{ runner.temp }}/ocr-pack/*
-          if-no-files-found: error
-          compression-level: 0
-          overwrite: true
+            - name: Build and verify the optional native OCR pack
+              if: ${{ !inputs.replace_macos && vars.DASHHUB_OCR_PUBLIC_KEY != '' }}
+              shell: bash
+              env:
+                  OCR_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+                  PYINSTALLER_COMPILE_BOOTLOADER: ${{ runner.os == 'Windows' && '1' || '' }}
+              run: |
+                  set -euo pipefail
+                  python -m venv "$RUNNER_TEMP/ocr-venv"
+                  worker_python="$RUNNER_TEMP/ocr-venv/bin/python"
+                  if [ "$RUNNER_OS" = Windows ]; then worker_python="$RUNNER_TEMP/ocr-venv/Scripts/python.exe"; fi
+                  "$worker_python" external-plugins/ocr/build.py install
+                  "$worker_python" external-plugins/ocr/build.py build --tag "$OCR_TAG" --out "$RUNNER_TEMP/ocr-pack"
+            - name: Stage optional OCR assets
+              if: ${{ !inputs.replace_macos && vars.DASHHUB_OCR_PUBLIC_KEY != '' }}
+              uses: actions/upload-artifact@v6
+              with:
+                  name: dashhub-ocr-pack-${{ matrix.os }}
+                  path: ${{ runner.temp }}/ocr-pack/*
+                  if-no-files-found: error
+                  compression-level: 0
+                  overwrite: true
 
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: desktop/src-tauri
+            - uses: dtolnay/rust-toolchain@stable
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  workspaces: desktop/src-tauri
+                  save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: Update configuration
-        id: updates
-        shell: bash
-        env:
-          RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
-        run: |
-          echo "owner=${RELEASES%%/*}" >> "$GITHUB_OUTPUT"
-          echo "repo=${RELEASES##*/}" >> "$GITHUB_OUTPUT"
-          printf '{"bundle":{"createUpdaterArtifacts":true},"plugins":{"updater":{"endpoints":["https://github.com/%s/releases/latest/download/latest.json"]}}}' "$RELEASES" > "$GITHUB_WORKSPACE/release.conf.json"
-          if [ "$RUNNER_OS" = Linux ]; then
-            libs=$(find "$GITHUB_WORKSPACE/desktop/src-tauri/resources/server/_internal" -maxdepth 1 -type d -name '*.libs' | paste -sd: -)
-            echo "LD_LIBRARY_PATH=$libs" >> "$GITHUB_ENV"
-            # linuxdeploy embeds it in the AppImage, for AppImageUpdate and similar tools.
-            echo "LDAI_UPDATE_INFORMATION=gh-releases-zsync|${RELEASES%%/*}|${RELEASES##*/}|latest|DashHub_*_amd64.AppImage.zsync" >> "$GITHUB_ENV"
-          fi
+            - name: Update configuration
+              id: updates
+              shell: bash
+              env:
+                  RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
+              run: |
+                  echo "owner=${RELEASES%%/*}" >> "$GITHUB_OUTPUT"
+                  echo "repo=${RELEASES##*/}" >> "$GITHUB_OUTPUT"
+                  printf '{"bundle":{"createUpdaterArtifacts":true},"plugins":{"updater":{"endpoints":["https://github.com/%s/releases/latest/download/latest.json"]}}}' "$RELEASES" > "$GITHUB_WORKSPACE/release.conf.json"
+                  if [ "$RUNNER_OS" = Linux ]; then
+                    libs=$(find "$GITHUB_WORKSPACE/desktop/src-tauri/resources/server/_internal" -maxdepth 1 -type d -name '*.libs' | paste -sd: -)
+                    echo "LD_LIBRARY_PATH=$libs" >> "$GITHUB_ENV"
+                    # linuxdeploy embeds it in the AppImage, for AppImageUpdate and similar tools.
+                    echo "LDAI_UPDATE_INFORMATION=gh-releases-zsync|${RELEASES%%/*}|${RELEASES##*/}|latest|DashHub_*_amd64.AppImage.zsync" >> "$GITHUB_ENV"
+                  fi
 
-      - name: Verify native macOS build architecture
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          expected="${{ matrix.os == 'macos-15-intel' && 'x86_64' || 'arm64' }}"
-          test "$(uname -m)" = "$expected"
-          test "$(python -c 'import platform; print(platform.machine())')" = "$expected"
-          /usr/bin/lipo desktop/src-tauri/resources/server/dashhub-server -verify_arch "$expected"
+            - name: Verify native macOS build architecture
+              if: runner.os == 'macOS'
+              shell: bash
+              run: |
+                  expected="${{ matrix.os == 'macos-15-intel' && 'x86_64' || 'arm64' }}"
+                  test "$(uname -m)" = "$expected"
+                  test "$(python -c 'import platform; print(platform.machine())')" = "$expected"
+                  /usr/bin/lipo desktop/src-tauri/resources/server/dashhub-server -verify_arch "$expected"
 
-      # macOS ties the Accessibility permission to the app's signature. With DashHub's own certificate
-      # (packaging/make-macos-signing-cert.sh, secrets MACOS_SIGNING_P12_BASE64 and MACOS_SIGNING_P12_PASSWORD), every
-      # release has the same designated requirement and users keep the permission across updates. Without the secrets
-      # the app stays ad hoc signed, as before, and each update asks for Accessibility again.
-      - name: Stable macOS signing identity
-        if: runner.os == 'macOS'
-        shell: bash
-        env:
-          P12_BASE64: ${{ secrets.MACOS_SIGNING_P12_BASE64 }}
-          P12_PASSWORD: ${{ secrets.MACOS_SIGNING_P12_PASSWORD }}
-        run: |
-          set -euo pipefail
-          if [ -z "$P12_BASE64" ] || [ -z "$P12_PASSWORD" ]; then
-            echo "::warning::No MACOS_SIGNING_P12_BASE64/MACOS_SIGNING_P12_PASSWORD secrets: ad hoc signature, users grant Accessibility again after this update."
-            exit 0
-          fi
-          echo "::add-mask::$P12_PASSWORD"
-          kc="$RUNNER_TEMP/dashhub-signing.keychain-db"
-          kcpass="$(openssl rand -hex 24)"
-          echo "::add-mask::$kcpass"
-          p12="$RUNNER_TEMP/dashhub-signing.p12"
-          trap 'rm -f "$p12"' EXIT
-          printf '%s' "$P12_BASE64" | base64 --decode > "$p12"
-          security create-keychain -p "$kcpass" "$kc"
-          security set-keychain-settings -lut 3600 "$kc"
-          security unlock-keychain -p "$kcpass" "$kc"
-          security import "$p12" -k "$kc" -P "$P12_PASSWORD" -T /usr/bin/codesign >/dev/null
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpass" "$kc" >/dev/null
-          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
-          identity="$(security find-certificate -a -Z "$kc" | awk '/SHA-1 hash:/ { print $3; exit }')"
-          [ -n "$identity" ] || { echo "::error::No certificate in the imported PKCS#12"; exit 1; }
-          # The bundled server posts the keyboard and mouse events and may be listed in Accessibility on its own: same
-          # certificate for its Mach-O files, the executable last. No hardened runtime: with a certificate that has no
-          # Apple team, library validation would refuse the Python extension modules.
-          server=desktop/src-tauri/resources/server
-          find "$server" -type f ! -path "$server/dashhub-server" -print0 | while IFS= read -r -d '' file; do
-            if file -b "$file" | grep -q 'Mach-O'; then
-              codesign --force --sign "$identity" --keychain "$kc" --timestamp=none "$file" \
-                || echo "::warning::$file keeps its ad hoc signature"
-            fi
-          done
-          codesign --force --sign "$identity" --keychain "$kc" --timestamp=none --identifier com.dashhub.server "$server/dashhub-server"
-          codesign --verify --strict "$server/dashhub-server"
-          # Tauri signs with this identity instead of the ad hoc "-" in tauri.conf.json.
-          echo "APPLE_SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
-          echo "DASHHUB_SIGNING_KEYCHAIN=$kc" >> "$GITHUB_ENV"
+            # macOS ties the Accessibility permission to the app's signature. With DashHub's own certificate
+            # (packaging/make-macos-signing-cert.sh, secrets MACOS_SIGNING_P12_BASE64 and MACOS_SIGNING_P12_PASSWORD), every
+            # release has the same designated requirement and users keep the permission across updates. Without the secrets
+            # the app stays ad hoc signed, as before, and each update asks for Accessibility again.
+            - name: Stable macOS signing identity
+              if: runner.os == 'macOS'
+              shell: bash
+              env:
+                  P12_BASE64: ${{ secrets.MACOS_SIGNING_P12_BASE64 }}
+                  P12_PASSWORD: ${{ secrets.MACOS_SIGNING_P12_PASSWORD }}
+              run: |
+                  set -euo pipefail
+                  if [ -z "$P12_BASE64" ] || [ -z "$P12_PASSWORD" ]; then
+                    echo "::warning::No MACOS_SIGNING_P12_BASE64/MACOS_SIGNING_P12_PASSWORD secrets: ad hoc signature, users grant Accessibility again after this update."
+                    exit 0
+                  fi
+                  echo "::add-mask::$P12_PASSWORD"
+                  kc="$RUNNER_TEMP/dashhub-signing.keychain-db"
+                  kcpass="$(openssl rand -hex 24)"
+                  echo "::add-mask::$kcpass"
+                  p12="$RUNNER_TEMP/dashhub-signing.p12"
+                  trap 'rm -f "$p12"' EXIT
+                  printf '%s' "$P12_BASE64" | base64 --decode > "$p12"
+                  security create-keychain -p "$kcpass" "$kc"
+                  security set-keychain-settings -lut 3600 "$kc"
+                  security unlock-keychain -p "$kcpass" "$kc"
+                  security import "$p12" -k "$kc" -P "$P12_PASSWORD" -T /usr/bin/codesign >/dev/null
+                  security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpass" "$kc" >/dev/null
+                  security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+                  identity="$(security find-certificate -a -Z "$kc" | awk '/SHA-1 hash:/ { print $3; exit }')"
+                  [ -n "$identity" ] || { echo "::error::No certificate in the imported PKCS#12"; exit 1; }
+                  # The bundled server posts the keyboard and mouse events and may be listed in Accessibility on its own: same
+                  # certificate for its Mach-O files, the executable last. No hardened runtime: with a certificate that has no
+                  # Apple team, library validation would refuse the Python extension modules.
+                  server=desktop/src-tauri/resources/server
+                  find "$server" -type f ! -path "$server/dashhub-server" -print0 | while IFS= read -r -d '' file; do
+                    if file -b "$file" | grep -q 'Mach-O'; then
+                      codesign --force --sign "$identity" --keychain "$kc" --timestamp=none "$file" \
+                        || echo "::warning::$file keeps its ad hoc signature"
+                    fi
+                  done
+                  codesign --force --sign "$identity" --keychain "$kc" --timestamp=none --identifier com.dashhub.server "$server/dashhub-server"
+                  codesign --verify --strict "$server/dashhub-server"
+                  # Tauri signs with this identity instead of the ad hoc "-" in tauri.conf.json.
+                  echo "APPLE_SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
+                  echo "DASHHUB_SIGNING_KEYCHAIN=$kc" >> "$GITHUB_ENV"
 
-      - name: App and installers
-        uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          # macOS signing: uncomment once the secrets are set
-          # APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          # APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          # APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          # APPLE_ID: ${{ secrets.APPLE_ID }}
-          # APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          # APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        with:
-          projectPath: desktop
-          tauriScript: pnpm dlx @tauri-apps/cli@2
-          args: --config ${{ github.workspace }}/release.conf.json
-          owner: ${{ steps.updates.outputs.owner }}
-          repo: ${{ steps.updates.outputs.repo }}
-          includeUpdaterJson: false
-          tagName: ${{ !inputs.replace_macos && 'v__VERSION__' || '' }}
-          releaseName: ${{ !inputs.replace_macos && 'DashHub v__VERSION__' || '' }}
-          releaseBody: Installers for Windows, macOS and Linux, and the Android Companion APK.
-          releaseDraft: true
-          prerelease: ${{ contains(github.ref_name, '-beta.') }}
+            - name: App and installers
+              uses: tauri-apps/tauri-action@v0
+              env:
+                  GITHUB_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+                  TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+                  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+                  # macOS signing: uncomment once the secrets are set
+                  # APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+                  # APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+                  # APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+                  # APPLE_ID: ${{ secrets.APPLE_ID }}
+                  # APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+                  # APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+              with:
+                  projectPath: desktop
+                  tauriScript: pnpm dlx @tauri-apps/cli@2
+                  args: --config ${{ github.workspace }}/release.conf.json
+                  owner: ${{ steps.updates.outputs.owner }}
+                  repo: ${{ steps.updates.outputs.repo }}
+                  includeUpdaterJson: false
+                  tagName: ${{ !inputs.replace_macos && 'v__VERSION__' || '' }}
+                  releaseName: ${{ !inputs.replace_macos && 'DashHub v__VERSION__' || '' }}
+                  releaseBody: Installers for Windows, macOS and Linux, and the Android Companion APK.
+                  releaseDraft: true
+                  prerelease: ${{ contains(github.ref_name, '-beta.') }}
 
-      - name: AppImage .zsync
-        if: runner.os == 'Linux'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
-          RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
-        run: |
-          sudo apt-get install -y zsync
-          version=$(jq -r .version desktop/src-tauri/tauri.conf.json)
-          cd desktop/src-tauri/target/release/bundle/appimage
-          file="DashHub_${version}_amd64.AppImage"
-          zsyncmake -u "$file" -o "$file.zsync" "$file"
-          gh release upload "v$version" "$file.zsync" --clobber -R "$RELEASES"
+            - name: AppImage .zsync
+              if: runner.os == 'Linux'
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+                  RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
+              run: |
+                  sudo apt-get install -y zsync
+                  version=$(jq -r .version desktop/src-tauri/tauri.conf.json)
+                  cd desktop/src-tauri/target/release/bundle/appimage
+                  file="DashHub_${version}_amd64.AppImage"
+                  zsyncmake -u "$file" -o "$file.zsync" "$file"
+                  gh release upload "v$version" "$file.zsync" --clobber -R "$RELEASES"
 
-      # Runs after the upload: if it fails, the updater job doesn't run and installed apps never see this version.
-      - name: Smoke test (macOS)
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          app="$GITHUB_WORKSPACE/desktop/src-tauri/target/release/bundle/macos/DashHub.app"
-          server="$app/Contents/Resources/server/dashhub-server"
+            # Runs after the upload: if it fails, the updater job doesn't run and installed apps never see this version.
+            - name: Smoke test (macOS)
+              if: runner.os == 'macOS'
+              shell: bash
+              run: |
+                  app="$GITHUB_WORKSPACE/desktop/src-tauri/target/release/bundle/macos/DashHub.app"
+                  server="$app/Contents/Resources/server/dashhub-server"
 
-          /usr/bin/lipo "$server" -verify_arch "$(uname -m)"
-          /usr/bin/lipo "$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")" -verify_arch "$(uname -m)"
-          codesign --verify --deep --strict --verbose=2 "$app"
-          codesign -dv "$app" 2>&1 | tee "$RUNNER_TEMP/codesign.txt"
-          grep -qE "Signature=adhoc|Authority=Developer ID|Authority=DashHub \(self-signed\)" "$RUNNER_TEMP/codesign.txt"
-          if [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then
-            # The requirement macOS keeps the Accessibility permission for: the same for every release.
-            requirement="$(codesign -d -r- "$app" 2>&1 | sed -n 's/^designated => //p')"
-            echo "Designated requirement: $requirement"
-            case "$requirement" in
-              *'identifier "com.dashhub.desktop"'*'certificate leaf = H"'* | *'identifier "com.dashhub.desktop"'*'certificate root = H"'*) ;;
-              *) echo "::error::Unexpected designated requirement: $requirement"; exit 1 ;;
-            esac
-          fi
+                  /usr/bin/lipo "$server" -verify_arch "$(uname -m)"
+                  /usr/bin/lipo "$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")" -verify_arch "$(uname -m)"
+                  codesign --verify --deep --strict --verbose=2 "$app"
+                  codesign -dv "$app" 2>&1 | tee "$RUNNER_TEMP/codesign.txt"
+                  grep -qE "Signature=adhoc|Authority=Developer ID|Authority=DashHub \(self-signed\)" "$RUNNER_TEMP/codesign.txt"
+                  if [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then
+                    # The requirement macOS keeps the Accessibility permission for: the same for every release.
+                    requirement="$(codesign -d -r- "$app" 2>&1 | sed -n 's/^designated => //p')"
+                    echo "Designated requirement: $requirement"
+                    case "$requirement" in
+                      *'identifier "com.dashhub.desktop"'*'certificate leaf = H"'* | *'identifier "com.dashhub.desktop"'*'certificate root = H"'*) ;;
+                      *) echo "::error::Unexpected designated requirement: $requirement"; exit 1 ;;
+                    esac
+                  fi
 
-          # What a downloaded copy gets from Gatekeeper. Logged only: an ad hoc app is always rejected here.
-          ditto "$app" "$RUNNER_TEMP/quarantined/DashHub.app"
-          xattr -rw com.apple.quarantine "0081;$(printf %x "$(date +%s)");Safari;" "$RUNNER_TEMP/quarantined/DashHub.app"
-          spctl --assess --type execute -vv "$RUNNER_TEMP/quarantined/DashHub.app" || true
+                  # What a downloaded copy gets from Gatekeeper. Logged only: an ad hoc app is always rejected here.
+                  ditto "$app" "$RUNNER_TEMP/quarantined/DashHub.app"
+                  xattr -rw com.apple.quarantine "0081;$(printf %x "$(date +%s)");Safari;" "$RUNNER_TEMP/quarantined/DashHub.app"
+                  spctl --assess --type execute -vv "$RUNNER_TEMP/quarantined/DashHub.app" || true
 
-          data="$RUNNER_TEMP/server-data"
-          (sleep 120 | "$server" --managed --data "$data" > "$RUNNER_TEMP/server.out") &
-          for _ in $(seq 60); do grep -q '^DASHHUB {"event": "ready"' "$RUNNER_TEMP/server.out" && break; sleep 1; done
-          cat "$RUNNER_TEMP/server.out"
-          grep -q '^DASHHUB {"event": "ready"' "$RUNNER_TEMP/server.out" || { tail -50 "$data/dashhub.log"; exit 1; }
-          pkill -f "$data" || true
+                  data="$RUNNER_TEMP/server-data"
+                  (sleep 120 | "$server" --managed --data "$data" > "$RUNNER_TEMP/server.out") &
+                  for _ in $(seq 60); do grep -q '^DASHHUB {"event": "ready"' "$RUNNER_TEMP/server.out" && break; sleep 1; done
+                  cat "$RUNNER_TEMP/server.out"
+                  grep -q '^DASHHUB {"event": "ready"' "$RUNNER_TEMP/server.out" || { tail -50 "$data/dashhub.log"; exit 1; }
+                  pkill -f "$data" || true
 
-          open -n "$app"
-          sleep 20
-          pid=$(pgrep -f "$server" | head -1)
-          [ -n "$pid" ] && lsof -nP -a -p "$pid" -iTCP -sTCP:LISTEN || { tail -50 "$HOME/Library/Application Support/com.dashhub.desktop/dashhub.log"; exit 1; }
-          screencapture -x "$RUNNER_TEMP/dashhub-macos.png" || true
-          osascript -e 'quit app "DashHub"' || pkill -f "$app/Contents/MacOS/"
-          for _ in $(seq 10); do pgrep -f "$server" >/dev/null || break; sleep 1; done
-          if pgrep -fl "$server"; then echo "The server outlived the app"; exit 1; fi
+                  open -n "$app"
+                  sleep 20
+                  pid=$(pgrep -f "$server" | head -1)
+                  [ -n "$pid" ] && lsof -nP -a -p "$pid" -iTCP -sTCP:LISTEN || { tail -50 "$HOME/Library/Application Support/com.dashhub.desktop/dashhub.log"; exit 1; }
+                  screencapture -x "$RUNNER_TEMP/dashhub-macos.png" || true
+                  osascript -e 'quit app "DashHub"' || pkill -f "$app/Contents/MacOS/"
+                  for _ in $(seq 10); do pgrep -f "$server" >/dev/null || break; sleep 1; done
+                  if pgrep -fl "$server"; then echo "The server outlived the app"; exit 1; fi
 
-      - name: Replace the macOS files of an existing release
-        if: runner.os == 'macOS' && inputs.replace_macos
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
-          RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
-          TAG: ${{ inputs.replace_macos }}
-        run: |
-          version=$(jq -r .version desktop/src-tauri/tauri.conf.json)
-          [ "v$version" = "$TAG" ] || { echo "This checkout builds $version, not $TAG"; exit 1; }
-          bundle=desktop/src-tauri/target/release/bundle
-          arch=aarch64
-          if [ "$(uname -m)" = x86_64 ]; then arch=x64; fi
-          mkdir "$RUNNER_TEMP/up" && cd "$RUNNER_TEMP/up"
-          cp "$GITHUB_WORKSPACE/$bundle/dmg/DashHub_${version}_${arch}.dmg" .
-          cp "$GITHUB_WORKSPACE/$bundle/macos/DashHub.app.tar.gz" "DashHub_${arch}.app.tar.gz"
-          cp "$GITHUB_WORKSPACE/$bundle/macos/DashHub.app.tar.gz.sig" "DashHub_${arch}.app.tar.gz.sig"
-          gh release upload "$TAG" "DashHub_${version}_${arch}.dmg" "DashHub_${arch}.app.tar.gz" "DashHub_${arch}.app.tar.gz.sig" --clobber -R "$RELEASES"
+            - name: Replace the macOS files of an existing release
+              if: runner.os == 'macOS' && inputs.replace_macos
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+                  RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
+                  TAG: ${{ inputs.replace_macos }}
+              run: |
+                  version=$(jq -r .version desktop/src-tauri/tauri.conf.json)
+                  [ "v$version" = "$TAG" ] || { echo "This checkout builds $version, not $TAG"; exit 1; }
+                  bundle=desktop/src-tauri/target/release/bundle
+                  arch=aarch64
+                  if [ "$(uname -m)" = x86_64 ]; then arch=x64; fi
+                  mkdir "$RUNNER_TEMP/up" && cd "$RUNNER_TEMP/up"
+                  cp "$GITHUB_WORKSPACE/$bundle/dmg/DashHub_${version}_${arch}.dmg" .
+                  cp "$GITHUB_WORKSPACE/$bundle/macos/DashHub.app.tar.gz" "DashHub_${arch}.app.tar.gz"
+                  cp "$GITHUB_WORKSPACE/$bundle/macos/DashHub.app.tar.gz.sig" "DashHub_${arch}.app.tar.gz.sig"
+                  gh release upload "$TAG" "DashHub_${version}_${arch}.dmg" "DashHub_${arch}.app.tar.gz" "DashHub_${arch}.app.tar.gz.sig" --clobber -R "$RELEASES"
 
-      - name: Remove the signing keychain
-        if: runner.os == 'macOS' && always() && env.DASHHUB_SIGNING_KEYCHAIN != ''
-        shell: bash
-        run: security delete-keychain "$DASHHUB_SIGNING_KEYCHAIN" || true
+            - name: Remove the signing keychain
+              if: runner.os == 'macOS' && always() && env.DASHHUB_SIGNING_KEYCHAIN != ''
+              shell: bash
+              run: security delete-keychain "$DASHHUB_SIGNING_KEYCHAIN" || true
 
-      - name: Smoke test screenshot (macOS)
-        if: runner.os == 'macOS' && always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: macos-smoke-test-${{ matrix.os }}
-          path: ${{ runner.temp }}/dashhub-macos.png
-          if-no-files-found: ignore
+            - name: Smoke test screenshot (macOS)
+              if: runner.os == 'macOS' && always()
+              uses: actions/upload-artifact@v6
+              with:
+                  name: macos-smoke-test-${{ matrix.os }}
+                  path: ${{ runner.temp }}/dashhub-macos.png
+                  if-no-files-found: ignore
 
-  # Each build job only uploads its installers and .sig files. latest.json is written once, after all of them,
-  # so jobs finishing at the same time can't overwrite each other's platforms.
-  updater:
-    needs: build
-    if: ${{ !inputs.replace_macos }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
+    # Each build job only uploads its installers and .sig files. latest.json is written once, after all of them,
+    # so jobs finishing at the same time can't overwrite each other's platforms.
+    updater:
+        needs: build
+        if: ${{ !inputs.replace_macos }}
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v5
 
-      - name: Download all optional OCR packs
-        if: ${{ vars.DASHHUB_OCR_PUBLIC_KEY != '' }}
-        uses: actions/download-artifact@v5
-        with:
-          pattern: dashhub-ocr-pack-*
-          merge-multiple: true
-          path: ocr-packs
+            - name: Download all optional OCR packs
+              if: ${{ vars.DASHHUB_OCR_PUBLIC_KEY != '' }}
+              uses: actions/download-artifact@v5
+              with:
+                  pattern: dashhub-ocr-pack-*
+                  merge-multiple: true
+                  path: ocr-packs
 
-      - name: Sign and attach optional OCR packs to the draft
-        if: ${{ vars.DASHHUB_OCR_PUBLIC_KEY != '' }}
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
-          RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
-          DASHHUB_OCR_PUBLIC_KEY: ${{ vars.DASHHUB_OCR_PUBLIC_KEY }}
-          DASHHUB_OCR_SIGNING_PRIVATE_KEY: ${{ secrets.DASHHUB_OCR_SIGNING_PRIVATE_KEY }}
-        run: |
-          set -euo pipefail
-          version=$(jq -r .version desktop/src-tauri/tauri.conf.json)
-          tag="v$version"
-          test "$(gh release view "$tag" -R "$RELEASES" --json isDraft --jq .isDraft)" = true
-          for target in windows-x64 linux-x64 macos-arm64 macos-x64; do
-            test -f "ocr-packs/dashhub-ocr-$target.json"
-            test -f "ocr-packs/dashhub-ocr-$target.zip"
-          done
-          python3 external-plugins/ocr/build.py sign --out ocr-packs
-          gh release upload "$tag" -R "$RELEASES" --clobber ocr-packs/dashhub-ocr-*
+            - name: Sign and attach optional OCR packs to the draft
+              if: ${{ vars.DASHHUB_OCR_PUBLIC_KEY != '' }}
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+                  RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
+                  DASHHUB_OCR_PUBLIC_KEY: ${{ vars.DASHHUB_OCR_PUBLIC_KEY }}
+                  DASHHUB_OCR_SIGNING_PRIVATE_KEY: ${{ secrets.DASHHUB_OCR_SIGNING_PRIVATE_KEY }}
+              run: |
+                  set -euo pipefail
+                  version=$(jq -r .version desktop/src-tauri/tauri.conf.json)
+                  tag="v$version"
+                  test "$(gh release view "$tag" -R "$RELEASES" --json isDraft --jq .isDraft)" = true
+                  for target in windows-x64 linux-x64 macos-arm64 macos-x64; do
+                    test -f "ocr-packs/dashhub-ocr-$target.json"
+                    test -f "ocr-packs/dashhub-ocr-$target.zip"
+                  done
+                  python3 external-plugins/ocr/build.py sign --out ocr-packs
+                  gh release upload "$tag" -R "$RELEASES" --clobber ocr-packs/dashhub-ocr-*
 
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 21
-          cache: gradle
+            - uses: actions/setup-java@v5
+              with:
+                  distribution: temurin
+                  java-version: 21
+            - uses: gradle/actions/setup-gradle@v6
 
-      # The same key signs every release, so Android installs each new APK over the last one.
-      # When versionCode hasn't moved since the last release, its APK is reused as is instead of rebuilt.
-      - name: Android Companion APK
-        id: companion
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
-          RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
-          DASHHUB_RELEASES_REPO: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
-          KEYSTORE_BASE64: ${{ secrets.DASHHUB_ANDROID_KEYSTORE_BASE64 }}
-          DASHHUB_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.DASHHUB_ANDROID_KEYSTORE_PASSWORD }}
-        run: |
-          set -euo pipefail
-          version=$(jq -r .version desktop/src-tauri/tauri.conf.json)
-          code=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' companion/app/build.gradle.kts)
-          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          apk="$RUNNER_TEMP/DashHub-Companion.apk"
-          previous=$(gh release list -R "$RELEASES" --exclude-drafts --limit 30 --json tagName -q '.[].tagName' | grep -vx "v$version" | head -1 || true)
-          old="$RUNNER_TEMP/previous/DashHub-Companion.apk"
-          if [ -n "$previous" ] && gh release download "$previous" -R "$RELEASES" -p DashHub-Companion.apk -D "$RUNNER_TEMP/previous" \
-            && [ "$("$tools/aapt2" dump badging "$old" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")" = "$code" ]; then
-            echo "Companion versionCode $code is unchanged since $previous: reusing its APK."
-            cp "$old" "$apk"
-          else
-            echo "Companion versionCode $code is new: building the APK."
-            if [ -z "$KEYSTORE_BASE64" ] || [ -z "$DASHHUB_ANDROID_KEYSTORE_PASSWORD" ]; then
-              echo "::error::No DASHHUB_ANDROID_KEYSTORE_BASE64/DASHHUB_ANDROID_KEYSTORE_PASSWORD secrets: the release would have no APK."
-              exit 1
-            fi
-            export DASHHUB_ANDROID_KEYSTORE="$RUNNER_TEMP/dashhub-android.jks"
-            trap 'rm -f "$DASHHUB_ANDROID_KEYSTORE"' EXIT
-            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$DASHHUB_ANDROID_KEYSTORE"
-            # Maven Central sometimes answers 429 Too Many Requests: wait and try again before failing.
-            for attempt in 1 2 3; do
-              (cd companion && ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease) && break
-              [ "$attempt" = 3 ] && exit 1
-              echo "Gradle failed (attempt $attempt), retrying in $((attempt * 60)) s."
-              sleep $((attempt * 60))
-            done
-            cp companion/app/build/outputs/apk/release/app-release.apk "$apk"
-          fi
-          "$tools/apksigner" verify --print-certs "$apk"
-          badging=$("$tools/aapt2" dump badging "$apk" | sed -n '/^package: /p')
-          actual_code=$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$badging")
-          actual_name=$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$badging")
-          test "$actual_code" = "$code"
-          test -n "$actual_name"
-          echo "version_code=$actual_code" >> "$GITHUB_OUTPUT"
-          echo "version_name=$actual_name" >> "$GITHUB_OUTPUT"
-          echo "size=$(stat -c %s "$apk")" >> "$GITHUB_OUTPUT"
-          echo "sha256=$(sha256sum "$apk" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-          gh release upload "v$version" "$apk" --clobber -R "$RELEASES"
+            # The same key signs every release, so Android installs each new APK over the last one.
+            # When versionCode hasn't moved since the last release, its APK is reused as is instead of rebuilt.
+            - name: Android Companion APK
+              id: companion
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+                  RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
+                  DASHHUB_RELEASES_REPO: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
+                  KEYSTORE_BASE64: ${{ secrets.DASHHUB_ANDROID_KEYSTORE_BASE64 }}
+                  DASHHUB_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.DASHHUB_ANDROID_KEYSTORE_PASSWORD }}
+              run: |
+                  set -euo pipefail
+                  version=$(jq -r .version desktop/src-tauri/tauri.conf.json)
+                  code=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' companion/app/build.gradle.kts)
+                  tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+                  apk="$RUNNER_TEMP/DashHub-Companion.apk"
+                  previous=$(gh release list -R "$RELEASES" --exclude-drafts --limit 30 --json tagName -q '.[].tagName' | grep -vx "v$version" | head -1 || true)
+                  old="$RUNNER_TEMP/previous/DashHub-Companion.apk"
+                  if [ -n "$previous" ] && gh release download "$previous" -R "$RELEASES" -p DashHub-Companion.apk -D "$RUNNER_TEMP/previous" \
+                    && [ "$("$tools/aapt2" dump badging "$old" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")" = "$code" ]; then
+                    echo "Companion versionCode $code is unchanged since $previous: reusing its APK."
+                    cp "$old" "$apk"
+                  else
+                    echo "Companion versionCode $code is new: building the APK."
+                    if [ -z "$KEYSTORE_BASE64" ] || [ -z "$DASHHUB_ANDROID_KEYSTORE_PASSWORD" ]; then
+                      echo "::error::No DASHHUB_ANDROID_KEYSTORE_BASE64/DASHHUB_ANDROID_KEYSTORE_PASSWORD secrets: the release would have no APK."
+                      exit 1
+                    fi
+                    export DASHHUB_ANDROID_KEYSTORE="$RUNNER_TEMP/dashhub-android.jks"
+                    trap 'rm -f "$DASHHUB_ANDROID_KEYSTORE"' EXIT
+                    printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$DASHHUB_ANDROID_KEYSTORE"
+                    # Maven Central sometimes answers 429 Too Many Requests: wait and try again before failing.
+                    for attempt in 1 2 3; do
+                      (cd companion && ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease) && break
+                      [ "$attempt" = 3 ] && exit 1
+                      echo "Gradle failed (attempt $attempt), retrying in $((attempt * 60)) s."
+                      sleep $((attempt * 60))
+                    done
+                    cp companion/app/build/outputs/apk/release/app-release.apk "$apk"
+                  fi
+                  "$tools/apksigner" verify --print-certs "$apk"
+                  badging=$("$tools/aapt2" dump badging "$apk" | sed -n '/^package: /p')
+                  actual_code=$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$badging")
+                  actual_name=$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$badging")
+                  test "$actual_code" = "$code"
+                  test -n "$actual_name"
+                  echo "version_code=$actual_code" >> "$GITHUB_OUTPUT"
+                  echo "version_name=$actual_name" >> "$GITHUB_OUTPUT"
+                  echo "size=$(stat -c %s "$apk")" >> "$GITHUB_OUTPUT"
+                  echo "sha256=$(sha256sum "$apk" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+                  gh release upload "v$version" "$apk" --clobber -R "$RELEASES"
 
-      - name: Updater file
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
-          RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
-          ANDROID_VERSION_CODE: ${{ steps.companion.outputs.version_code }}
-          ANDROID_VERSION_NAME: ${{ steps.companion.outputs.version_name }}
-          ANDROID_APK_SIZE: ${{ steps.companion.outputs.size }}
-          ANDROID_APK_SHA256: ${{ steps.companion.outputs.sha256 }}
-        run: |
-          set -euo pipefail
-          version=$(jq -r .version desktop/src-tauri/tauri.conf.json)
-          mkdir updater && cd updater
-          gh release download "v$version" -R "$RELEASES" -p '*.sig'
-          python3 - "$version" "$RELEASES" > latest.json <<'EOF'
-          import datetime, json, os, sys
-          v, repo = sys.argv[1], sys.argv[2]
-          app, image, exe = "DashHub_aarch64.app.tar.gz", f"DashHub_{v}_amd64.AppImage", f"DashHub_{v}_x64-setup.exe"
-          files = {
-              "darwin-aarch64": app, "darwin-aarch64-app": app,
-              "darwin-x86_64": "DashHub_x64.app.tar.gz", "darwin-x86_64-app": "DashHub_x64.app.tar.gz",
-              "linux-x86_64": image, "linux-x86_64-appimage": image,
-              "linux-x86_64-deb": f"DashHub_{v}_amd64.deb", "linux-x86_64-rpm": f"DashHub-{v}-1.x86_64.rpm",
-              "windows-x86_64": exe, "windows-x86_64-nsis": exe, "windows-x86_64-msi": f"DashHub_{v}_x64_en-US.msi",
-          }
-          base = f"https://github.com/{repo}/releases/download/v{v}/"
-          platforms = {key: {"signature": open(f"{name}.sig").read().strip(), "url": base + name}
-                       for key, name in files.items() if os.path.exists(f"{name}.sig")}
-          missing = sorted(set(files) - set(platforms))
-          if missing:
-              sys.exit(f"No signature for {', '.join(missing)}")
-          now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-          android = {
-              "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
-              "versionName": os.environ["ANDROID_VERSION_NAME"],
-              "size": int(os.environ["ANDROID_APK_SIZE"]),
-              "sha256": os.environ["ANDROID_APK_SHA256"],
-              "url": base + "DashHub-Companion.apk",
-          }
-          print(json.dumps({"version": v, "notes": "Installers for Windows, macOS and Linux.", "pub_date": now,
-                            "platforms": platforms, "android": android}, indent=2))
-          EOF
-          gh release upload "v$version" latest.json --clobber -R "$RELEASES"
+            - name: Updater file
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+                  RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
+                  ANDROID_VERSION_CODE: ${{ steps.companion.outputs.version_code }}
+                  ANDROID_VERSION_NAME: ${{ steps.companion.outputs.version_name }}
+                  ANDROID_APK_SIZE: ${{ steps.companion.outputs.size }}
+                  ANDROID_APK_SHA256: ${{ steps.companion.outputs.sha256 }}
+              run: |
+                  set -euo pipefail
+                  version=$(jq -r .version desktop/src-tauri/tauri.conf.json)
+                  mkdir updater && cd updater
+                  gh release download "v$version" -R "$RELEASES" -p '*.sig'
+                  python3 - "$version" "$RELEASES" > latest.json <<'EOF'
+                  import datetime, json, os, sys
+                  v, repo = sys.argv[1], sys.argv[2]
+                  app, image, exe = "DashHub_aarch64.app.tar.gz", f"DashHub_{v}_amd64.AppImage", f"DashHub_{v}_x64-setup.exe"
+                  files = {
+                      "darwin-aarch64": app, "darwin-aarch64-app": app,
+                      "darwin-x86_64": "DashHub_x64.app.tar.gz", "darwin-x86_64-app": "DashHub_x64.app.tar.gz",
+                      "linux-x86_64": image, "linux-x86_64-appimage": image,
+                      "linux-x86_64-deb": f"DashHub_{v}_amd64.deb", "linux-x86_64-rpm": f"DashHub-{v}-1.x86_64.rpm",
+                      "windows-x86_64": exe, "windows-x86_64-nsis": exe, "windows-x86_64-msi": f"DashHub_{v}_x64_en-US.msi",
+                  }
+                  base = f"https://github.com/{repo}/releases/download/v{v}/"
+                  platforms = {key: {"signature": open(f"{name}.sig").read().strip(), "url": base + name}
+                               for key, name in files.items() if os.path.exists(f"{name}.sig")}
+                  missing = sorted(set(files) - set(platforms))
+                  if missing:
+                      sys.exit(f"No signature for {', '.join(missing)}")
+                  now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+                  android = {
+                      "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
+                      "versionName": os.environ["ANDROID_VERSION_NAME"],
+                      "size": int(os.environ["ANDROID_APK_SIZE"]),
+                      "sha256": os.environ["ANDROID_APK_SHA256"],
+                      "url": base + "DashHub-Companion.apk",
+                  }
+                  print(json.dumps({"version": v, "notes": "Installers for Windows, macOS and Linux.", "pub_date": now,
+                                    "platforms": platforms, "android": android}, indent=2))
+                  EOF
+                  gh release upload "v$version" latest.json --clobber -R "$RELEASES"
 
-      # install.sh and install.ps1 check every download against this file. latest.json is left out because the
-      # notes job rewrites it once the release is published.
-      - name: Checksums (SHA256SUMS.txt)
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
-          RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
-        run: |
-          set -euo pipefail
-          version=$(jq -r .version desktop/src-tauri/tauri.conf.json)
-          mkdir "$RUNNER_TEMP/sums" && cd "$RUNNER_TEMP/sums"
-          gh release download "v$version" -R "$RELEASES"
-          rm -f latest.json SHA256SUMS.txt
-          sha256sum -- * > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-          gh release upload "v$version" SHA256SUMS.txt --clobber -R "$RELEASES"
+            # install.sh and install.ps1 check every download against this file. latest.json is left out because the
+            # notes job rewrites it once the release is published.
+            - name: Checksums (SHA256SUMS.txt)
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+                  RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
+              run: |
+                  set -euo pipefail
+                  version=$(jq -r .version desktop/src-tauri/tauri.conf.json)
+                  mkdir "$RUNNER_TEMP/sums" && cd "$RUNNER_TEMP/sums"
+                  gh release download "v$version" -R "$RELEASES"
+                  rm -f latest.json SHA256SUMS.txt
+                  sha256sum -- * > SHA256SUMS.txt
+                  cat SHA256SUMS.txt
+                  gh release upload "v$version" SHA256SUMS.txt --clobber -R "$RELEASES"
 
-  # Both architecture jobs upload their own assets. Only one job updates the
-  # manifest, so ARM and Intel never overwrite one another's signatures.
-  repair_macos_manifest:
-    needs: build
-    if: ${{ inputs.replace_macos && needs.build.result == 'success' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Refresh macOS updater entries
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
-          RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
-          TAG: ${{ inputs.replace_macos }}
-        run: |
-          set -euo pipefail
-          gh release download "$TAG" -R "$RELEASES" -p latest.json -p 'DashHub_aarch64.app.tar.gz.sig' -p 'DashHub_x64.app.tar.gz.sig'
-          python3 - <<'PY'
-          import json, os
-          from pathlib import Path
-          path = Path("latest.json")
-          data = json.loads(path.read_text())
-          base = f"https://github.com/{os.environ['RELEASES']}/releases/download/{os.environ['TAG']}/"
-          for target, arch in (("darwin-aarch64", "aarch64"), ("darwin-x86_64", "x64")):
-              name = f"DashHub_{arch}.app.tar.gz"
-              entry = {"url": base + name, "signature": Path(name + ".sig").read_text().strip()}
-              data["platforms"][target] = entry
-              data["platforms"][target + "-app"] = entry
-          path.write_text(json.dumps(data, indent=2))
-          PY
-          gh release upload "$TAG" latest.json --clobber -R "$RELEASES"
+    # Both architecture jobs upload their own assets. Only one job updates the
+    # manifest, so ARM and Intel never overwrite one another's signatures.
+    repair_macos_manifest:
+        needs: build
+        if: ${{ inputs.replace_macos && needs.build.result == 'success' }}
+        runs-on: ubuntu-latest
+        steps:
+            - name: Refresh macOS updater entries
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+                  RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
+                  TAG: ${{ inputs.replace_macos }}
+              run: |
+                  set -euo pipefail
+                  gh release download "$TAG" -R "$RELEASES" -p latest.json -p 'DashHub_aarch64.app.tar.gz.sig' -p 'DashHub_x64.app.tar.gz.sig'
+                  python3 - <<'PY'
+                  import json, os
+                  from pathlib import Path
+                  path = Path("latest.json")
+                  data = json.loads(path.read_text())
+                  base = f"https://github.com/{os.environ['RELEASES']}/releases/download/{os.environ['TAG']}/"
+                  for target, arch in (("darwin-aarch64", "aarch64"), ("darwin-x86_64", "x64")):
+                      name = f"DashHub_{arch}.app.tar.gz"
+                      entry = {"url": base + name, "signature": Path(name + ".sig").read_text().strip()}
+                      data["platforms"][target] = entry
+                      data["platforms"][target + "-app"] = entry
+                  path.write_text(json.dumps(data, indent=2))
+                  PY
+                  gh release upload "$TAG" latest.json --clobber -R "$RELEASES"
 
-      # The macOS files changed, so their checksums did too (see the updater job).
-      - name: Refresh SHA256SUMS.txt
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
-          RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
-          TAG: ${{ inputs.replace_macos }}
-        run: |
-          set -euo pipefail
-          mkdir "$RUNNER_TEMP/sums" && cd "$RUNNER_TEMP/sums"
-          gh release download "$TAG" -R "$RELEASES"
-          rm -f latest.json SHA256SUMS.txt
-          sha256sum -- * > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-          gh release upload "$TAG" SHA256SUMS.txt --clobber -R "$RELEASES"
+            # The macOS files changed, so their checksums did too (see the updater job).
+            - name: Refresh SHA256SUMS.txt
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+                  RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
+                  TAG: ${{ inputs.replace_macos }}
+              run: |
+                  set -euo pipefail
+                  mkdir "$RUNNER_TEMP/sums" && cd "$RUNNER_TEMP/sums"
+                  gh release download "$TAG" -R "$RELEASES"
+                  rm -f latest.json SHA256SUMS.txt
+                  sha256sum -- * > SHA256SUMS.txt
+                  cat SHA256SUMS.txt
+                  gh release upload "$TAG" SHA256SUMS.txt --clobber -R "$RELEASES"
 
-  # The notes are written by hand while the release is a draft. Once it is published, the app's update
-  # panel gets them through latest.json, without the Download table that only makes sense on GitHub.
-  notes:
-    if: github.event_name == 'release'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Release notes in latest.json
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event.release.tag_name }}
-          BODY: ${{ github.event.release.body }}
-        run: |
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p latest.json
-          python3 - <<'EOF'
-          import json, os, re
-          notes = re.split(r"^## Download", os.environ["BODY"].replace(chr(13), ""), flags=re.M)[0].strip()
-          notes = re.sub(r"!\[[^\]]*\]\([^)]*\)\s*", "", notes).strip()
-          notes = re.sub(r"\[([^\]]+)\]\([^)]+\)", lambda m: m.group(1), notes)
-          data = json.load(open("latest.json"))
-          data["notes"] = notes or data["notes"]
-          json.dump(data, open("latest.json", "w"), indent=2)
-          EOF
-          gh release upload "$TAG" latest.json --clobber -R "$GITHUB_REPOSITORY"
+    # The notes are written by hand while the release is a draft. Once it is published, the app's update
+    # panel gets them through latest.json, without the Download table that only makes sense on GitHub.
+    notes:
+        if: github.event_name == 'release'
+        runs-on: ubuntu-latest
+        steps:
+            - name: Release notes in latest.json
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+                  TAG: ${{ github.event.release.tag_name }}
+                  BODY: ${{ github.event.release.body }}
+              run: |
+                  gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p latest.json
+                  python3 - <<'EOF'
+                  import json, os, re
+                  notes = re.split(r"^## Download", os.environ["BODY"].replace(chr(13), ""), flags=re.M)[0].strip()
+                  notes = re.sub(r"!\[[^\]]*\]\([^)]*\)\s*", "", notes).strip()
+                  notes = re.sub(r"\[([^\]]+)\]\([^)]+\)", lambda m: m.group(1), notes)
+                  data = json.load(open("latest.json"))
+                  data["notes"] = notes or data["notes"]
+                  json.dump(data, open("latest.json", "w"), indent=2)
+                  EOF
+                  gh release upload "$TAG" latest.json --clobber -R "$GITHUB_REPOSITORY"

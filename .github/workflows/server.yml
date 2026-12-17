@@ -7,218 +7,218 @@
 name: server
 
 on:
-  push:
-    branches: [main, "feat/**"]
-    tags: ["server-v*"]
-    paths:
-      - "server/**"
-      - "plugins/**"
-      - "web/**"
-      - "Dockerfile"
-      - ".dockerignore"
-      - "packaging/docker/**"
-      - "docker-compose*.yaml"
-      - "packaging/linux/dashhub-server.service"
-      - ".github/workflows/server.yml"
-  pull_request:
-    paths:
-      - "server/**"
-      - "plugins/**"
-      - "web/**"
-      - "Dockerfile"
-      - ".dockerignore"
-      - "packaging/docker/**"
-      - "docker-compose*.yaml"
-      - "packaging/linux/dashhub-server.service"
-      - ".github/workflows/server.yml"
-  workflow_dispatch:
-    inputs:
-      publish:
-        description: "Publish the image to ghcr.io as edge (main branch only)"
-        type: boolean
-        default: false
+    push:
+        branches: [main, "feat/**"]
+        tags: ["server-v*"]
+        paths:
+            - "server/**"
+            - "plugins/**"
+            - "web/**"
+            - "Dockerfile"
+            - ".dockerignore"
+            - "packaging/docker/**"
+            - "docker-compose*.yaml"
+            - "packaging/linux/dashhub-server.service"
+            - ".github/workflows/server.yml"
+    pull_request:
+        paths:
+            - "server/**"
+            - "plugins/**"
+            - "web/**"
+            - "Dockerfile"
+            - ".dockerignore"
+            - "packaging/docker/**"
+            - "docker-compose*.yaml"
+            - "packaging/linux/dashhub-server.service"
+            - ".github/workflows/server.yml"
+    workflow_dispatch:
+        inputs:
+            publish:
+                description: "Publish the image to ghcr.io as edge (main branch only)"
+                type: boolean
+                default: false
 
 permissions:
-  contents: read
+    contents: read
 
 concurrency:
-  group: server-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    group: server-${{ github.ref }}
+    cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/dashhub-server
+    IMAGE: ghcr.io/${{ github.repository_owner }}/dashhub-server
 
 jobs:
-  test:
-    name: server mode tests
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-      - name: Python dependencies
-        run: python -m pip install -r server/requirements.txt
-      - uses: pnpm/action-setup@v5
-        with:
-          version: 10
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
-      - name: Interface (type check and build)
-        working-directory: web
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm build
-      - name: Translations
-        run: python server/test_i18n.py
-      - name: Server mode, end to end (server and PC processes, pairing, rights, Home Assistant, restart)
-        working-directory: server
-        run: python test_hosting.py
+    test:
+        name: server mode tests
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/setup-python@v6
+              with:
+                  python-version: "3.12"
+            - name: Python dependencies
+              run: python -m pip install -r server/requirements.txt
+            - uses: pnpm/action-setup@v5
+              with:
+                  version: 10
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 22
+                  cache: pnpm
+                  cache-dependency-path: web/pnpm-lock.yaml
+            - name: Interface (type check and build)
+              working-directory: web
+              run: |
+                  pnpm install --frozen-lockfile
+                  pnpm build
+            - name: Translations
+              run: python server/test_i18n.py
+            - name: Server mode, end to end (server and PC processes, pairing, rights, Home Assistant, restart)
+              working-directory: server
+              run: python test_hosting.py
 
-  image:
-    name: docker image
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v5
-      - uses: docker/setup-buildx-action@v3
-      - name: Build
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          load: true
-          tags: dashhub-server:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Start without a screen, set up, restart
-        run: bash packaging/docker/smoke.sh dashhub-server:ci
+    image:
+        name: docker image
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@v5
+            - uses: docker/setup-buildx-action@v3
+            - name: Build
+              uses: docker/build-push-action@v6
+              with:
+                  context: .
+                  load: true
+                  tags: dashhub-server:ci
+                  cache-from: type=gha
+                  cache-to: ${{ github.ref_type == 'branch' && 'type=gha,mode=max' || '' }}
+            - name: Start without a screen, set up, restart
+              run: bash packaging/docker/smoke.sh dashhub-server:ci
 
-  publish:
-    name: publish ${{ matrix.arch }}
-    needs: [test, image]
-    if: >-
-      startsWith(github.ref, 'refs/tags/server-v') ||
-      (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')
-    strategy:
-      matrix:
-        include:
-          - arch: amd64
-            runner: ubuntu-24.04
-          - arch: arm64
-            runner: ubuntu-24.04-arm
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v5
-      - name: Version
-        id: version
-        run: |
-          version=$(tr -d '[:space:]' < server/VERSION)
-          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "server-v$version" ]; then
-            echo "::error::The tag $GITHUB_REF_NAME does not match server/VERSION ($version)."
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          platforms: linux/${{ matrix.arch }}
-          load: true
-          tags: dashhub-server:ci
-          cache-from: type=gha,scope=publish-${{ matrix.arch }}
-          cache-to: type=gha,scope=publish-${{ matrix.arch }},mode=max
-      - name: Start without a screen, set up, restart
-        run: bash packaging/docker/smoke.sh dashhub-server:ci
-      - name: Push by digest
-        id: push
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          platforms: linux/${{ matrix.arch }}
-          labels: |
-            org.opencontainers.image.title=DashHub Server
-            org.opencontainers.image.version=${{ steps.version.outputs.version }}
-            org.opencontainers.image.description=DashHub without a screen, for a home lab that runs day and night
-          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
-          cache-from: type=gha,scope=publish-${{ matrix.arch }}
-      - name: Export digest
-        run: |
-          mkdir -p "$RUNNER_TEMP/digests"
-          digest="${{ steps.push.outputs.digest }}"
-          touch "$RUNNER_TEMP/digests/${digest#sha256:}"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: digests-${{ matrix.arch }}
-          path: ${{ runner.temp }}/digests/*
-          if-no-files-found: error
-          retention-days: 1
+    publish:
+        name: publish ${{ matrix.arch }}
+        needs: [test, image]
+        if: >-
+            startsWith(github.ref, 'refs/tags/server-v') ||
+            (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')
+        strategy:
+            matrix:
+                include:
+                    - arch: amd64
+                      runner: ubuntu-24.04
+                    - arch: arm64
+                      runner: ubuntu-24.04-arm
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 45
+        permissions:
+            contents: read
+            packages: write
+        steps:
+            - uses: actions/checkout@v5
+            - name: Version
+              id: version
+              run: |
+                  version=$(tr -d '[:space:]' < server/VERSION)
+                  if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "server-v$version" ]; then
+                    echo "::error::The tag $GITHUB_REF_NAME does not match server/VERSION ($version)."
+                    exit 1
+                  fi
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+            - uses: docker/setup-buildx-action@v3
+            - uses: docker/login-action@v3
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+            - name: Build
+              uses: docker/build-push-action@v6
+              with:
+                  context: .
+                  platforms: linux/${{ matrix.arch }}
+                  load: true
+                  tags: dashhub-server:ci
+                  cache-from: type=gha,scope=publish-${{ matrix.arch }}
+                  cache-to: ${{ github.ref_type == 'branch' && format('type=gha,scope=publish-{0},mode=max', matrix.arch) || '' }}
+            - name: Start without a screen, set up, restart
+              run: bash packaging/docker/smoke.sh dashhub-server:ci
+            - name: Push by digest
+              id: push
+              uses: docker/build-push-action@v6
+              with:
+                  context: .
+                  platforms: linux/${{ matrix.arch }}
+                  labels: |
+                      org.opencontainers.image.title=DashHub Server
+                      org.opencontainers.image.version=${{ steps.version.outputs.version }}
+                      org.opencontainers.image.description=DashHub without a screen, for a home lab that runs day and night
+                  outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+                  cache-from: type=gha,scope=publish-${{ matrix.arch }}
+            - name: Export digest
+              run: |
+                  mkdir -p "$RUNNER_TEMP/digests"
+                  digest="${{ steps.push.outputs.digest }}"
+                  touch "$RUNNER_TEMP/digests/${digest#sha256:}"
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: digests-${{ matrix.arch }}
+                  path: ${{ runner.temp }}/digests/*
+                  if-no-files-found: error
+                  retention-days: 1
 
-  release:
-    name: publish the image and the release
-    needs: publish
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: write
-      packages: write
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - name: Version
-        id: version
-        run: |
-          version=$(tr -d '[:space:]' < server/VERSION)
-          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "server-v$version" ]; then
-            echo "::error::The tag $GITHUB_REF_NAME does not match server/VERSION ($version)."
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
-        with:
-          path: ${{ runner.temp }}/digests
-          pattern: digests-*
-          merge-multiple: true
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.IMAGE }}
-          tags: |
-            type=semver,pattern={{version}},value=${{ steps.version.outputs.version }},enable=${{ github.ref_type == 'tag' }}
-            type=semver,pattern={{major}}.{{minor}},value=${{ steps.version.outputs.version }},enable=${{ github.ref_type == 'tag' }}
-            type=raw,value=latest,enable=${{ github.ref_type == 'tag' }}
-            type=raw,value=edge,enable=${{ github.event_name == 'workflow_dispatch' }}
-      - name: Tag the amd64 and arm64 images as one
-        working-directory: ${{ runner.temp }}/digests
-        run: |
-          docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
-            $(printf '${{ env.IMAGE }}@sha256:%s ' *)
-          docker buildx imagetools inspect "$(jq -r '.tags[0]' <<< "$DOCKER_METADATA_OUTPUT_JSON")"
-      - name: GitHub release (the server's update check reads it)
-        if: github.ref_type == 'tag'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          previous=$(git tag --list 'server-v*' --sort=-v:refname | grep -vx "$GITHUB_REF_NAME" | head -n1 || true)
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false --generate-notes \
-            --title "DashHub Server ${{ steps.version.outputs.version }}" ${previous:+--notes-start-tag "$previous"}
+    release:
+        name: publish the image and the release
+        needs: publish
+        runs-on: ubuntu-24.04
+        timeout-minutes: 15
+        permissions:
+            contents: write
+            packages: write
+        steps:
+            - uses: actions/checkout@v5
+              with:
+                  fetch-depth: 0
+            - name: Version
+              id: version
+              run: |
+                  version=$(tr -d '[:space:]' < server/VERSION)
+                  if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "server-v$version" ]; then
+                    echo "::error::The tag $GITHUB_REF_NAME does not match server/VERSION ($version)."
+                    exit 1
+                  fi
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+            - uses: actions/download-artifact@v4
+              with:
+                  path: ${{ runner.temp }}/digests
+                  pattern: digests-*
+                  merge-multiple: true
+            - uses: docker/setup-buildx-action@v3
+            - uses: docker/login-action@v3
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+            - id: meta
+              uses: docker/metadata-action@v5
+              with:
+                  images: ${{ env.IMAGE }}
+                  tags: |
+                      type=semver,pattern={{version}},value=${{ steps.version.outputs.version }},enable=${{ github.ref_type == 'tag' }}
+                      type=semver,pattern={{major}}.{{minor}},value=${{ steps.version.outputs.version }},enable=${{ github.ref_type == 'tag' }}
+                      type=raw,value=latest,enable=${{ github.ref_type == 'tag' }}
+                      type=raw,value=edge,enable=${{ github.event_name == 'workflow_dispatch' }}
+            - name: Tag the amd64 and arm64 images as one
+              working-directory: ${{ runner.temp }}/digests
+              run: |
+                  docker buildx imagetools create $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
+                    $(printf '${{ env.IMAGE }}@sha256:%s ' *)
+                  docker buildx imagetools inspect "$(jq -r '.tags[0]' <<< "$DOCKER_METADATA_OUTPUT_JSON")"
+            - name: GitHub release (the server's update check reads it)
+              if: github.ref_type == 'tag'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  previous=$(git tag --list 'server-v*' --sort=-v:refname | grep -vx "$GITHUB_REF_NAME" | head -n1 || true)
+                  gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false --generate-notes \
+                    --title "DashHub Server ${{ steps.version.outputs.version }}" ${previous:+--notes-start-tag "$previous"}
