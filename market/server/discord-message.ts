@@ -39,14 +39,12 @@ function facts(rows: [string, string | null | undefined][]) {
 const userLink = (site: string, author: { username: string } | null) => (author ? `[${md(author.username)}](${site}/u/${author.username})` : null);
 const chips = (list: string[]) => (list.length ? list.map((t) => `\`${t.replace(/`/g, "")}\``).join(" ") : null);
 
-/** The message, with link buttons in an action row. */
 export function withButtons({ components, links }: Message) {
 	const row: Component = { type: 1, components: links.slice(0, 5).map((l) => ({ type: 2, style: 5, label: l.label.slice(0, 80), url: l.url })) };
 	const box = components.at(-1) as Box;
 	return [...(components.slice(0, -1) as Box[]), { ...box, components: [...box.components, ...(links.length ? [separator(false), row] : [])] }];
 }
 
-/** The same message with its links written out, for webhooks that refuse buttons. */
 export function withTextLinks({ components, links }: Message) {
 	const box = components.at(-1) as Box;
 	const line = links.map((l) => `[${l.label}](${l.url})`).join(" · ");
@@ -79,7 +77,6 @@ export function parseFeedback(body: unknown): Feedback | null {
 	};
 }
 
-/** What the app says about the setup it runs on: the distribution, the package, the processor, the desktop and the web engine. */
 const DETAILS = ["system", "package", "arch", "desktop", "web"];
 
 /** Keeps letters, digits and plain punctuation, so a detail can't turn into a link, a mention or formatting. */
@@ -190,14 +187,12 @@ export function packMessage(site: string, p: PackInfo): Message {
 	};
 }
 
-/** Release notes as written on GitHub, without the download table, which Discord can't show. */
 export const releaseNotes = (body: string) =>
 	body
 		.replace(/\r/g, "")
 		.split(/^## Download/m)[0]
 		.trim();
 
-/** The Discord role pinged by each changelog. */
 export const NOTIFY_ROLE = "1578777258871623726";
 const MAX_MESSAGES = 5;
 const BUDGET = MAX_TEXT - 300;
@@ -224,7 +219,6 @@ function blocks(body: string) {
 	});
 }
 
-/** Fills chunks of at most `size` characters with whole blocks, cutting only a block too long on its own. */
 function pack(list: string[], size: number) {
 	const chunks: string[] = [];
 	for (let b of list) {
@@ -241,7 +235,6 @@ function pack(list: string[], size: number) {
 
 type Card = { accent: number; size: number; children: Component[] };
 
-/** A release as a run of messages: a header card with the intro, one coloured card per section, then the update card with the buttons. */
 export function changelogMessages(site: string, r: { version: string; notes: string; url: string; date: string }): Message[] {
 	const [intro, ...parts] = ("\n" + r.notes.trim()).split(/\n## /);
 	const lead = pack(blocks(intro.replace(/DashHub installs (this|the) update by itself[^\n]*/i, "")), BUDGET - 300);
@@ -281,7 +274,6 @@ export function changelogMessages(site: string, r: { version: string; notes: str
 	}));
 }
 
-/** Counts every component, nested ones included, and every character of text, against Discord's limits. */
 export function fits(components: unknown[]): boolean {
 	let count = 0;
 	let chars = 0;

@@ -1,8 +1,9 @@
+import hashlib
 import json
 import re
 import uuid
 
-from . import i18n
+from . import devices, i18n
 from .paths import DATA, read_json, write_json
 
 FILE = DATA / "deck.json"
@@ -47,9 +48,29 @@ def save(cfg):
 SOUND_EVENTS = ("notify", "attention", "done", "error")
 
 
+BACKUP = FILE.with_name("deck.backup.json")
+
+
 def backup(cfg):
     """Keep the deck that is about to be replaced, so a ready-made deck never loses the owner's own."""
-    write_json(FILE.with_name("deck.backup.json"), cfg)
+    write_json(BACKUP, cfg)
+
+
+def saved_backup():
+    cfg = read_json(BACKUP, None)
+    try:
+        return clean(cfg) if cfg else None
+    except ValueError:
+        return None
+
+
+def revision(cfg):
+    """A short fingerprint of a deck: an editor sends back the one it started from, so a save never undoes someone else's."""
+    return hashlib.sha256(json.dumps(cfg, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()[:16]
+
+
+class Conflict(Exception):
+    pass
 
 
 def clean(cfg):
@@ -76,14 +97,21 @@ def clean(cfg):
     sounds = cfg.get("sounds")
     cfg["sounds"] = {k: v for k, v in (sounds if isinstance(sounds, dict) else {}).items()
                      if k in ("where", *SOUND_EVENTS) and isinstance(v, str) and len(v) <= 200}
+    cfg.pop("machine", None)
+    cfg.pop("rev", None)
     for page in cfg["pages"]:
         page.setdefault("id", new_id())
+        # A page on "profile" acts on what Auto already stands for.
+        if page.get("machine") == "profile" or not devices.TARGET.fullmatch(str(page.get("machine") or "")):
+            page.pop("machine", None)
         page.setdefault("name", i18n.t("core.page"))
         page.setdefault("icon", "grid")
         page.setdefault("cols", 8)
         page.setdefault("rows", 5)
         for widget in page.setdefault("widgets", []):
             widget.setdefault("id", new_id())
+            if not devices.TARGET.fullmatch(str(widget.get("machine") or "")):
+                widget.pop("machine", None)
             # After 0.3.6 Custom HTML moved from the Webhooks extension to the core, and its web page mode to the Web page widget.
             if widget.get("type") == "push.html":
                 widget["type"] = "web" if widget.pop("mode", None) == "url" else "html"
@@ -226,7 +254,13 @@ def _streamdeck(cfg):
 
 def profile_trigger(profile):
     trigger = profile.get("trigger")
-    return trigger if trigger in ("foreground", "fullscreen", "launch", "manual") else "foreground"
+    return trigger if trigger in ("foreground", "fullscreen", "launch", "manual", "hours") else "foreground"
+
+
+def _hour(text, default):
+    hour, _, minute = str(text or "").partition(":")
+    ok = hour.isdigit() and minute.isdigit() and int(hour) < 24 and int(minute) < 60
+    return f"{int(hour):02d}:{int(minute):02d}" if ok else default
 
 
 def _profiles(cfg):
@@ -253,6 +287,15 @@ def _profiles(cfg):
         else:
             profile.pop("only", None)
         profile["trigger"] = profile_trigger(profile)
+        if profile["trigger"] == "hours":
+            profile["from"], profile["to"] = _hour(profile.get("from"), "06:00"), _hour(profile.get("to"), "09:00")
+            days = profile.get("days")
+            profile["days"] = sorted({d for d in days if isinstance(d, int) and 1 <= d <= 7}) if isinstance(days, list) else []
+        else:
+            for key in ("from", "to", "days"):
+                profile.pop(key, None)
+        if profile.get("machine") != "any" and not devices.MACHINE.fullmatch(str(profile.get("machine") or "")):
+            profile.pop("machine", None)
 
 
 def _sequences(cfg):
@@ -269,7 +312,6 @@ def _sequences(cfg):
 
 
 def walk(actions):
-    """Every action in a list, nested ones included (If branches, Else, Repeat)."""
     for a in actions or []:
         if not isinstance(a, dict):
             continue
@@ -282,7 +324,6 @@ def walk(actions):
 
 
 def sequence_cycle(cfg):
-    """Name of a sequence that ends up calling itself, or None."""
     calls = {s["id"]: {a.get("sequence") for a in walk(s["actions"]) if a.get("do") == "flow.call"} for s in cfg["sequences"]}
     names = {s["id"]: s["name"] for s in cfg["sequences"]}
     done, path = set(), []

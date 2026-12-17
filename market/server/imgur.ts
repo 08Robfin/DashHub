@@ -14,7 +14,6 @@ export const uploadsEnabled = () => !!env.imgurClientId;
 
 const auth = () => ({ authorization: `Client-ID ${env.imgurClientId}` });
 
-/** Sends one picture to Imgur anonymously and keeps its delete hash, so it can be taken down later. */
 export async function upload(file: File, userId: number) {
 	const body = new FormData();
 	body.set("image", file, file.name || "image");
@@ -30,7 +29,6 @@ export async function upload(file: File, userId: number) {
 	return link;
 }
 
-/** A cleaned SVG this site stores and serves itself. */
 export const localSvg = (src: string) => src.startsWith(`${env.publicUrl}/svg/`);
 
 /** Imgur won't take SVG files, so the site keeps them itself, cleaned of anything but the drawing. */
@@ -71,7 +69,6 @@ async function destroy(rows: { id: number; deleteHash: string }[]) {
 	}
 }
 
-/** After a listing is saved: claims the pictures it uses and takes down the ones it dropped. */
 export async function keepUploads(owner: { extensionId: number } | { packId: number }, kept: string[]) {
 	const column = "packId" in owner ? uploads.packId : uploads.extensionId;
 	const id = "packId" in owner ? owner.packId : owner.extensionId;
@@ -87,7 +84,6 @@ export async function keepUploads(owner: { extensionId: number } | { packId: num
 	await destroy(dropped);
 }
 
-/** Before extensions or an account are deleted: takes their pictures down from Imgur. */
 export async function purgeUploads(opts: { extensionIds?: number[]; packIds?: number[]; userId?: number }) {
 	const ids = opts.extensionIds ?? (opts.userId ? (await db.select({ id: extensions.id }).from(extensions).where(eq(extensions.authorId, opts.userId))).map((e) => e.id) : []);
 	const filters = [
@@ -104,7 +100,6 @@ export async function purgeUploads(opts: { extensionIds?: number[]; packIds?: nu
 	);
 }
 
-/** Pictures nobody kept: uploaded for a form that was never sent, or left behind by a deletion. */
 export async function cleanUploads() {
 	const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
 	await destroy(

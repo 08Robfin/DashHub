@@ -61,7 +61,6 @@ def publish_packet(topic, payload):
 
 
 async def read_packet(reader):
-    """One packet as (type, flags, body). Raises MqttError("closed") at the end of the stream."""
     try:
         first = await reader.readexactly(1)
         size, shift = 0, 0
@@ -82,7 +81,6 @@ async def read_packet(reader):
 
 
 def parse_publish(flags, body):
-    """(topic, payload, packet id or None) of a PUBLISH body."""
     if len(body) < 2:
         raise MqttError("protocol", "short publish")
     n = struct.unpack("!H", body[:2])[0]
@@ -146,7 +144,6 @@ class MqttClient:
         return self._ids
 
     async def publish(self, topic, payload):
-        """Sends a QoS 0 message. Raises MqttError("closed") while not connected."""
         if not self._writer or not self.connected:
             raise MqttError("closed", "not connected")
         self._writer.write(publish_packet(topic, payload))

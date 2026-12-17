@@ -143,7 +143,7 @@ async def main():
     s = by_name(state)
     assert s["Home"]["up"] is True and s["Home"]["status"] == 200 and isinstance(s["Home"]["ms"], int)
     assert s["Home"]["host"] == f"127.0.0.1:{port}" and "hunter2" not in repr(state)
-    assert ("GET", "/ok") in fake.hits and ("HEAD", "/ok") in fake.hits  # keyword: GET only for that one, HEAD for "Moved"
+    assert ("GET", "/ok") in fake.hits and ("HEAD", "/ok") in fake.hits
     assert fake.hits.index(("HEAD", "/nohead")) < fake.hits.index(("GET", "/nohead")) and s["No head"]["up"] is True
     assert s["Moved"]["up"] is True and s["Moved"]["status"] == 200
     for name in ("Broken", "Slow", "Words"):
@@ -156,7 +156,7 @@ async def main():
     TIME[0] += 5
     assert await plugin.poll() == state and len(fake.hits) == hits, "a poll before anything is due must not ask the sites again"
 
-    TIME[0] += 11  # the confirming check comes after 15 s, not after a whole minute
+    TIME[0] += 11
     state = await plugin.poll()
     s = by_name(state)
     assert {n for n, x in s.items() if x["up"] is False} == {"Broken", "Slow", "Words"}

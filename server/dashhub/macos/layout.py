@@ -36,8 +36,6 @@ def _source_id(source):
 
 
 class ActiveMapping:
-    """Cache only the current native input source, checking on keyboard events."""
-
     def __init__(self):
         self.identity = None
         self.table = {}

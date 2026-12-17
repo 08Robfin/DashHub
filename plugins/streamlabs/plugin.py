@@ -82,7 +82,7 @@ class Streamlabs(Plugin):
     ]
     widgets = [
         dict(type="streamlabs.scenes", may=["streamlabs.scene"], label="streamlabs.scenes", icon="video", w=8, h=4, fields=[]),
-        dict(type="streamlabs.status", may=[], label="streamlabs.status_card", icon="pulse", w=6, h=4, fields=[]),
+        dict(type="streamlabs.status", may=[], label="streamlabs.status_card", icon="pulse", w=6, h=4, keywords=["fps", "cpu", "dropped"], fields=[]),
         dict(type="streamlabs.mixer", may=["streamlabs.set_volume", "streamlabs.mute"], label="streamlabs.mixer", icon="sliders", w=8, h=6, fields=[
             field("inputs", "streamlabs.sources_to_show", kind="remote", url="/p/streamlabs/inputs", multi=True, help="streamlabs.sources_to_show_help"),
         ]),
@@ -144,8 +144,6 @@ class Streamlabs(Plugin):
             "off": self.t("streamlabs.isnt_answering"),
         }.get(self.problem, self.problem)
 
-    # Stream Deck
-
     def stream_deck(self, w, wide, high):
         state, kind, keys = self.host.state, str(w.get("type")).partition(".")[2], wide * high
         s = state.get(self.id) or {}
@@ -188,8 +186,6 @@ class Streamlabs(Plugin):
             return {"faces": [stream if s.get("streaming") or not s.get("recording") else record]}
         return {"faces": [stream, record, *stats][:keys]}
 
-    # Routes
-
     def routes(self):
         def typed(*kinds):
             return [n for n, s in self.all.items() if str(s.get("type") or "").startswith(kinds)]
@@ -213,8 +209,6 @@ class Streamlabs(Plugin):
     async def sources_route(self, req):
         scene = req.query.get("scene", "")
         return web.json_response([{"value": s, "label": s, "icon": "layers"} for (sc, s) in self.items if sc == scene])
-
-    # Connection
 
     def _url(self):
         host = str(self.config.get("host") or "127.0.0.1").strip()
@@ -456,8 +450,6 @@ class Streamlabs(Plugin):
             raise RuntimeError(self.t("streamlabs.pick_an_audio_source"))
         await self.call("setMuted", f'AudioSource["{source}"]', not self.live["muted"].get(name))
 
-    # Health
-
     async def poll(self):
         self._tick()
         now = time.monotonic()
@@ -498,8 +490,6 @@ class Streamlabs(Plugin):
 
     def _banner(self, kind):
         return kind in (self.config.get("banners", KINDS) or [])
-
-    # Stream events
 
     def _feed(self, status):
         self.feed_status = status
@@ -607,8 +597,6 @@ class Streamlabs(Plugin):
         if kind == "superchat":
             return "superchat", "chat", self.t("streamlabs.name_sent_a_super_chat", name=name, amount=m.get("displayString") or ""), m.get("comment")
         return None
-
-    # Actions
 
     @action("scene", "streamlabs.switch_scene", icon="video", active="streamlabs.current.{scene}", select=True, fields=[
         field("scene", "streamlabs.scene", kind="remote", url="/p/streamlabs/scenes"),

@@ -34,14 +34,16 @@ class Usage:
     def refresh(self):
         self.timer = None
         cfg, plugins = self.host.deck, self.host.plugins
-        self.words = frozenset(WORD.findall(json.dumps(cfg, ensure_ascii=False)))
-        self.types = frozenset(w["type"] for page in cfg["pages"] for w in page["widgets"] if isinstance(w.get("type"), str))
+        mirror = getattr(self.host, "mirror", None)
+        theirs = mirror.server_deck if mirror and mirror.server_deck and any(mirror.client.config["permissions"].get(r) for r in ("status", "extensions")) else {"pages": []}
+        self.words = frozenset(WORD.findall(json.dumps([cfg, theirs], ensure_ascii=False)))
+        self.types = frozenset(w["type"] for c in (cfg, theirs) for page in c["pages"] for w in page.get("widgets") or [] if isinstance(w.get("type"), str))
         enabled = [p for p in plugins.values() if self.host.enabled(p)]
         prefixes = {w.partition("_")[0] for w in self.words} | self.words
         used = {p.id for p in plugins.values() if p.id in prefixes}
         for kind in self.types:
             used.update(IMPLICIT.get(kind, ()))
-        if cfg.get("profiles"):
+        if cfg.get("profiles") or theirs.get("profiles"):
             used.add("system")
         used.update(p.id for p in enabled if p.wanted())
         every = any(p.reads is None and not bundled(p) or "*" in (p.reads or ()) for p in enabled) or any(
@@ -57,6 +59,18 @@ class Usage:
             self.host.kick(pid)
         if every and not was:
             self.host.kick()
+        resync = getattr(self.host, "resync", None)
+        if resync:
+            resync()
+
+    def places(self, pid):
+        def uses(node):
+            words = WORD.findall(json.dumps(node, ensure_ascii=False))
+            return any(w == pid or w.partition("_")[0] == pid for w in words)
+        cfg = self.host.deck
+        return {"tiles": sum(uses(w) for page in cfg.get("pages") or [] for w in page.get("widgets") or []),
+                "automations": sum(uses(a) for a in cfg.get("automations") or []),
+                "sequences": sum(uses(s) for s in cfg.get("sequences") or [])}
 
     def editing(self):
         return any(getattr(queue, "editing", False) for queue in self.host.clients)

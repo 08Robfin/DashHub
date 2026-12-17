@@ -1,4 +1,3 @@
-"""Browser coverage for extension setup, the page catalogue and onboarding."""
 import json
 import os
 import tempfile
@@ -155,58 +154,30 @@ def main():
             expect(palette.get_by_role("button", name="Start or stop recording · OBS Studio", exact=True)).to_be_visible()
             expect(palette.get_by_role("button", name="Start or stop recording · Streamlabs Desktop", exact=True)).to_be_visible()
 
-            app = {"slug": "fixture", "title": "Community extension", "summary": "Extension for this test",
-                   "author": "Test author", "url": "https://example.com/extensions/fixture", "builtin": False, "installed": False}
-            release = {"tag": "v1.0", "version": "1.0", "dashhub": "0.3.6"}
-            page.route("**/api/admin/market", lambda route: route.fulfill(json={"extensions": [app]}))
-            page.route("**/api/admin/market/fixture", lambda route: route.fulfill(json={
-                **app, "author": {"name": app["author"]}, "releases": [release], "latest": release, "compatible": True,
-            }))
-            installed, restarted = [], []
-
-            def install(route):
-                installed.append(route.request.post_data_json)
-                route.fulfill(json={"ok": True, "restart": True})
-
-            def restart(route):
-                restarted.append(route.request.method)
-                route.fulfill(json={"port": port})
-
-            page.route("**/api/admin/market/install", install)
-            page.route("**/api/admin/restart", restart)
             page.set_viewport_size({"width": 1024, "height": 700})
             page.goto(f"{base}/setup?step=apps")
+            expect(page.get_by_role("heading", name="What do you want to see?", exact=True)).to_be_visible()
+            expect(page.get_by_role("button", name="Keep my pages", exact=True)).to_have_attribute("aria-pressed", "true")
+            clock = page.locator(".su-wants .cat-card").filter(has_text="Clock and weather")
+            clock.click()
+            expect(clock).to_have_attribute("aria-pressed", "true")
+            expect(page.get_by_role("button", name="Keep my pages", exact=True)).to_have_attribute("aria-pressed", "false")
+            expect(page.locator(".su-picked")).to_contain_text("1 page selected")
+            page.locator(".su-more > summary").filter(has_text="More apps and extensions").click()
             page.get_by_role("searchbox", name="Search extensions").fill("Jellyfin")
             jellyfin = page.get_by_role("button", name="Jellyfin", exact=True)
-            expect(jellyfin).to_be_visible()
             jellyfin.click()
-            page.get_by_role("button", name="Continue", exact=True).click()
-            expect(page.locator(".mk")).to_be_visible()
-            expect(page.locator(".mk-name")).to_contain_text("Community extension")
+            expect(jellyfin).to_have_attribute("aria-pressed", "true")
             if screenshots:
-                page.screenshot(path=str(Path(screenshots) / "onboarding-market.png"), animations="disabled")
-            page.get_by_role("button", name="Install Community extension").click()
-            modal.get_by_role("button", name="Install", exact=True).click()
-            expect(modal.get_by_role("status")).to_contain_text("ready to load")
-            modal.get_by_role("button", name="Close", exact=True).last.click()
-            assert installed == [{"slug": "fixture", "tag": "v1.0"}]
-            page.get_by_role("button", name="Skip", exact=True).click()
-            expect(page.get_by_role("heading", name="Connect your apps", exact=True)).to_be_visible()
-            page.get_by_role("button", name="Skip", exact=True).click()
-            expect(page.get_by_role("button", name="Keep my pages", exact=True)).to_have_attribute("aria-pressed", "true")
-            page.get_by_role("radio", name="Focus and wellbeing", exact=True).click()
-            pack = page.locator(".cat-pack")
-            expect(pack).to_have_count(1)
-            if pack.get_by_role("button", name="Profile chosen", exact=True).count() == 0:
-                pack.get_by_role("button", name="Use this profile", exact=True).click()
-            expect(page.locator(".cat-card.on")).to_have_count(3)
-            expect(page.locator(".su-picked")).to_contain_text("3 pages selected")
+                page.screenshot(path=str(Path(screenshots) / "onboarding-want.png"), animations="disabled")
+            page.get_by_role("button", name="Continue", exact=True).click()
+            expect(page.get_by_role("heading", name="Connect your screen", exact=True)).to_be_visible()
             page.get_by_role("button", name="Open the editor", exact=True).click()
             page.wait_for_url("**/edit")
-            expect(page.locator(".pagetab.on")).to_contain_text("Focus")
-            assert restarted == ["POST"]
+            expect(page.locator(".pagetab.on")).to_contain_text("Clock and forecast")
             manifest = page.request.get(f"{base}/api/manifest").json()
             assert next(p for p in manifest["plugins"] if p["id"] == "jellyfin")["enabled"]
+            assert next(p for p in manifest["plugins"] if p["id"] == "weather")["enabled"]
             check_usage_refresh(page, base)
             assert not errors, errors
             print("widget setup, page catalogue and onboarding: ok")

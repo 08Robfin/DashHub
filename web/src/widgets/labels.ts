@@ -8,15 +8,15 @@ type Source = { label?: string; labels?: KeyLabel[]; [key: string]: unknown };
 type Override = { label?: string; [key: string]: unknown };
 
 export function keyLabels(w: Source, rule?: Override | null): KeyLabel[] {
-  const list = w.labels?.length ? w.labels.slice(0, MAX_LABELS).map((l, i) => (i ? l : { ...l, text: w.label ?? l.text })) : [{ text: w.label ?? "" }];
-  return list.map((l, i) => {
-    const over = rule?.[i ? `label${i + 1}` : "label"];
-    return { ...l, text: (typeof over === "string" && over) || l.text || "" };
-  });
+	const list = w.labels?.length ? w.labels.slice(0, MAX_LABELS).map((l, i) => (i ? l : { ...l, text: w.label ?? l.text })) : [{ text: w.label ?? "" }];
+	return list.map((l, i) => {
+		const over = rule?.[i ? `label${i + 1}` : "label"];
+		return { ...l, text: (typeof over === "string" && over) || l.text || "" };
+	});
 }
 
 export function storeLabels(list: KeyLabel[]): { label: string; labels: KeyLabel[] | undefined } {
-  const kept = list.slice(0, MAX_LABELS);
-  const plain = kept.length === 1 && !kept[0].pos && !kept[0].size && !kept[0].color;
-  return { label: kept[0]?.text ?? "", labels: plain || !kept.length ? undefined : kept };
+	const kept = list.slice(0, MAX_LABELS);
+	const plain = kept.length === 1 && !kept[0].pos && !kept[0].size && !kept[0].color;
+	return { label: kept[0]?.text ?? "", labels: plain || !kept.length ? undefined : kept };
 }

@@ -15,5 +15,6 @@
   "sequences.saved_reuse_it": "Збережено. Інші кнопки можуть запускати її дією «Запустити послідовність».",
   "sequences.save": "Зберегти",
   "sequences.imported_review_hint": "Імпортовано й вимкнено. Перегляньте її налаштування, потім увімкніть.",
-  "sequences.imported_check_it": "Імпортовано, перевірте"
+  "sequences.imported_check_it": "Імпортовано, перевірте",
+  "sequences.place_as_button": "Розмістити як кнопку"
 }

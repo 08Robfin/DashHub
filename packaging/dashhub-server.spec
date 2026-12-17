@@ -98,7 +98,7 @@ a = Analysis(
     datas=datas,
     binaries=binaries,
     hiddenimports=hidden,
-    excludes=["tkinter", "cryptography", *sorted(ocr_only)],
+    excludes=["tkinter", *sorted(ocr_only)],
     noarchive=False,
 )
 preview_modules = {"mss", "PIL.JpegImagePlugin"}

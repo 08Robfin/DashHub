@@ -44,8 +44,6 @@ def fail(message):
     errors.append(message)
 
 
-# Extensions, their actions and what they publish
-
 host = Host({"disabled": [], "opted": []})
 with contextlib.redirect_stdout(io.StringIO()):
     host.discover()
@@ -71,7 +69,6 @@ KNOWN = {}
 
 
 def known(pid):
-    """(keys published at the top of a state dict, every string in the sources, the publish parts)."""
     if pid not in KNOWN:
         keys, strings, parts = set(), set(), set()
         for tree in sources(pid):
@@ -124,13 +121,10 @@ def check_path(path, where):
         i += 1
 
 
-# A small reader for the object literals and calls of templates.ts
-
 STRING = re.compile(r'"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`')
 
 
 def close(text, start):
-    """Index after the bracket that closes the one at text[start]."""
     pairs, depth, i = {"(": ")", "[": "]", "{": "}"}, [], start
     while i < len(text):
         c = text[i]
@@ -148,7 +142,6 @@ def close(text, start):
 
 
 def split(body):
-    """Top-level comma-separated parts of a bracket's content."""
     out, depth, cur, i = [], 0, "", 0
     while i < len(body):
         c = body[i]
@@ -191,8 +184,6 @@ def check_value(aid, key, raw, where):
         fail(f"{where}: {aid} {key}={value!r} is not one of {choices}")
 
 
-# Actions: every { do: "x.y", ... } literal, helpers included
-
 for m in re.finditer(r'\bdo:\s*"([^"]+)"', SOURCE):
     start = SOURCE.rindex("{", 0, m.start())
     aid, line = m.group(1), SOURCE.count("\n", 0, m.start()) + 1
@@ -222,8 +213,6 @@ for args in calls("bright"):
     if literal(args[0]) is not None and not 0 <= literal(args[0]) <= 100:
         fail(f"bright({args[0]}) is out of 0..100")
 
-# Triggers and conditions
-
 for args in calls("cond"):
     path = literal(args[0])
     if path is not None:
@@ -244,8 +233,6 @@ for args in calls("at"):
 for args in calls("every"):
     if not 1 <= (literal(args[0]) or 0) <= 1440:
         fail(f"every({args[0]}): minutes must be 1 to 1440")
-
-# Templates, their texts and icons
 
 HEAD = re.compile(r'(?<![\w.])(automation|sequence)\("([a-z0-9]+)",\s*"([a-z]+)",\s*"([a-z0-9-]+)"')
 heads = list(HEAD.finditer(SOURCE))

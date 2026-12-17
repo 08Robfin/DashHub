@@ -171,7 +171,6 @@ const TESTS_TEXT = { pass: "agents.tests_passed", fail: "agents.tests_failed", s
 const money = (n, currency = "USD") => new Intl.NumberFormat(locale(), { style: "currency", currency }).format(n);
 const took = (sec) => (sec < 60 ? t("agents.n_sec", { n: Math.max(0, Math.round(sec)) }) : minutes(sec / 60));
 
-// Ticks every second while `live`, so a running turn's timer moves.
 function useNow(live) {
   const [now, setNow] = hooks.useState(Date.now());
   hooks.useEffect(() => {
@@ -182,7 +181,6 @@ function useNow(live) {
   return now;
 }
 
-// Model, effort, the turn's timer, the session's tokens and its last tool, four to a row.
 function Facts({ s }) {
   const running = s.turn && s.turn.took == null && ["working", "approval", "waiting"].includes(s.status);
   const now = useNow(running);
@@ -203,7 +201,6 @@ function Facts({ s }) {
 
 const DOING = { reading: "agents.doing_reading", searching: "agents.doing_searching", testing: "agents.doing_testing" };
 
-// What the session does right now, or how its last test run went (from the tests' own output, read on the PC).
 function Doing({ s }) {
   if (s.tests && s.status !== "ended") {
     return html`<span class=${`ag-doing ${s.tests.ok ? "ok" : "fail"}`}>${t(s.tests.ok ? "agents.tests_ok" : "agents.tests_failing")}</span>`;
@@ -248,7 +245,6 @@ function FileList({ s, files, shown, onPick }) {
     </div>`;
 }
 
-// Folding the facts and subagents applies to every session on this screen.
 const DETAILS_KEY = "dashhub.agents.details";
 const savedDetails = () => { try { return localStorage.getItem(DETAILS_KEY) !== "hidden"; } catch { return true; } };
 
@@ -621,7 +617,6 @@ function Usage({ w = {} }) {
   }
   const gemini = windowsOf(a.gemini).sort(([, x], [, y]) => y.pct - x.pct)[0];
   if (gemini) rows.push({ label: `Gemini, ${gemini[0]}`, pct: gemini[1].pct, note: when(gemini[1].resets_at, now) });
-  // Every other provider (Grok, Vibe, Z.ai, Ollama, CodexBar's) shows its fullest window, and only once it has one.
   for (const p of Object.values(a.providers ?? {})) {
     const top = windowsOf(p.windows).sort(([, x], [, y]) => y.pct - x.pct)[0];
     if (top) {
@@ -783,7 +778,6 @@ function UsageCard({ agent, usage, now, reading, failed }) {
     </section>`;
 }
 
-// The last 30 days by provider, as CodexBar adds them up from the agents' logs on this PC.
 function Cost({ cost }) {
   return html`
     <section class="us-card" aria-label=${t("agents.cost_n_days_title", { days: cost.days })}>

@@ -29,7 +29,7 @@ assert low[2] > low[3] > low[4]
 assert mid[3] > mid[2] and mid[3] > mid[4]
 assert high[4] > high[2] and high[4] > high[3]
 assert Analyzer().measure(quiet, 0)[0] <= -80
-assert Analyzer().measure(signal(220), 0)[9] == 0  # one sine wave isn't a voice
+assert Analyzer().measure(signal(220), 0)[9] == 0
 assert Analyzer().measure(signal(220, stereo=-1), 0)[9] == 0
 
 harmonics = [.28, .17, .12, .08]
@@ -84,7 +84,7 @@ async def check_service():
 
 async def check_poll_shutdown():
     kick = asyncio.Event()
-    host = SimpleNamespace(kicks={"system": kick}, clients=set(), usage=SimpleNamespace(wants=lambda plugin: True))
+    host = SimpleNamespace(kicks={"system": kick}, clients=set(), watched=lambda: False, usage=SimpleNamespace(wants=lambda plugin: True))
     task = asyncio.create_task(Host._poll(host, SimpleNamespace(id="system", always=False, interval=60)))
     await asyncio.sleep(0)
     await asyncio.sleep(0)

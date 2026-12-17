@@ -232,8 +232,6 @@
   white-space: nowrap;
 }
 
-/* Weather variants: each one lays itself out in .wv-in, which fills the tile. */
-
 .wv {
   padding: 0;
 }
@@ -268,8 +266,6 @@ div.wv {
 .wv-arrow {
   transition: transform 600ms var(--ease);
 }
-
-/* Details */
 
 .wd {
   display: grid;
@@ -341,8 +337,6 @@ div.wv {
   gap: 6px;
 }
 
-/* Next hours */
-
 .wh {
   display: grid;
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
@@ -380,7 +374,7 @@ div.wv {
 }
 
 .wh-rain.wet {
-  color: var(--accent-hi);
+  color: oklch(72% 0.1 240);
 }
 
 .wh-plot {
@@ -454,8 +448,6 @@ div.wv {
   }
 }
 
-/* Week */
-
 .wk {
   display: flex;
   flex-direction: column;
@@ -493,7 +485,7 @@ div.wv {
 }
 
 .wk-rain {
-  color: var(--accent-hi);
+  color: oklch(72% 0.1 240);
   font-size: calc(12px * var(--ts, 1));
   text-align: right;
 }
@@ -569,8 +561,6 @@ div.wv {
     display: none;
   }
 }
-
-/* Wind */
 
 .ww {
   display: flex;
@@ -702,8 +692,6 @@ div.wv {
   }
 }
 
-/* Sun */
-
 .ws {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -816,8 +804,6 @@ div.wv {
   }
 }
 
-/* Moon */
-
 .wm {
   display: flex;
   align-items: center;
@@ -893,8 +879,6 @@ div.wv {
   }
 }
 
-/* Rain soon */
-
 .wr {
   display: flex;
   flex-direction: column;
@@ -969,8 +953,6 @@ div.wv {
     justify-content: center;
   }
 }
-
-/* Air quality */
 
 .wa {
   display: flex;
@@ -1097,8 +1079,6 @@ div.wv {
     display: none;
   }
 }
-
-/* Location */
 
 .wp {
   display: flex;

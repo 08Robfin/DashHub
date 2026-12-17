@@ -123,7 +123,6 @@ const github = (path: string) =>
 const published = (r: RawRelease) => !r.draft && !r.prerelease && !!r.published_at;
 const shaped = (r: RawRelease): GithubRelease => ({ tag: r.tag_name, name: r.name || r.tag_name, body: releaseNotes(r.body ?? ""), url: r.html_url, publishedAt: r.published_at! });
 
-/** The published DashHub releases, newest first, with their notes. */
 export async function dashhubReleases(): Promise<GithubRelease[]> {
 	const res = await github("releases?per_page=30");
 	if (!res.ok) throw new Error(`GitHub answered ${res.status}.`);

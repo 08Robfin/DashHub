@@ -35,8 +35,6 @@ STEAMID = re.compile(r"7656119\d{10}")
 PRIVATE_METHODS = ("ISteamUser/GetFriendList", "IPlayerService/GetRecentlyPlayedGames")
 
 
-# Valve's KeyValues text (.vdf, .acf)
-
 def parse_vdf(text):
     """Reads KeyValues text into nested dicts with lowercase keys. Returns (tree, complete): complete is False for a file
     cut short (Steam still writing it) or broken; what could be read is kept. Comments, escapes and [$WIN32]-style
@@ -119,10 +117,7 @@ def is_appid(value):
     return isinstance(value, str) and value.isdigit() and 0 < len(value) <= 10
 
 
-# Finding Steam and its files
-
 def candidates(home=None, platform=None):
-    """The folders Steam may be installed in, most likely first."""
     home = Path(home or Path.home())
     platform = platform or sys.platform
     out = []
@@ -147,7 +142,6 @@ def candidates(home=None, platform=None):
 
 
 def find_root(folder="", home=None, platform=None):
-    """Steam's folder: the one set in the settings, or the first usual place that has a steamapps folder."""
     for path in ([Path(os.path.expanduser(folder))] if str(folder or "").strip() else candidates(home, platform)):
         try:
             if (path / "steamapps").is_dir():
@@ -158,7 +152,6 @@ def find_root(folder="", home=None, platform=None):
 
 
 def library_folders(root, text):
-    """Steam's own folder first, then the folders libraryfolders.vdf lists (new and old formats)."""
     folders = [str(root)]
     tree, _ = parse_vdf(text)
     for key, value in (dig(tree, "libraryfolders") or {}).items():
@@ -177,7 +170,6 @@ def library_folders(root, text):
 
 
 def state_of(flags, to_download=0, downloaded=0):
-    """A manifest's StateFlags as the widgets show them: ready, update, updating or paused, with the progress if known."""
     progress = round(min(max(downloaded / to_download, 0), 1), 3) if to_download > 0 else None
     if flags & ((1 << 9) | (1 << 23)):
         return "paused", progress
@@ -189,7 +181,6 @@ def state_of(flags, to_download=0, downloaded=0):
 
 
 def read_manifest(text):
-    """One appmanifest_*.acf, or None for a tool, a runtime, or a file cut short."""
     tree, complete = parse_vdf(text)
     app = dig(tree, "AppState")
     if not complete or not isinstance(app, dict):
@@ -206,7 +197,6 @@ def read_manifest(text):
 
 
 def last_played(text):
-    """LastPlayed (Unix seconds) per app id from a localconfig.vdf."""
     tree, _ = parse_vdf(text)
     apps = dig(tree, "UserLocalConfigStore", "Software", "Valve", "Steam", "apps") or {}
     return {k: t for k, v in apps.items() if is_appid(k) and isinstance(v, dict) and (t := integer(v.get("lastplayed"))) > 0}
@@ -250,8 +240,6 @@ def find_cover(root, appid, names=COVER_NAMES):
 
 
 class Library:
-    """Reads the installed games, parsing a file again only when its time or size changed."""
-
     def __init__(self):
         self.files = {}
 
@@ -312,7 +300,6 @@ class Library:
         return sorted(games.values(), key=lambda g: (-g["last"], g["name"].casefold()))
 
     def running(self, root):
-        """Steam's RunningAppID: the registry on Windows, registry.vdf elsewhere. "" when no game runs."""
         if sys.platform == "win32":
             try:
                 import winreg
@@ -344,7 +331,6 @@ def avatar_ok(url):
 
 
 def open_url(url):
-    """Hands a URL to the system, as a click on a link would (Steam registers steam://)."""
     if sys.platform == "win32":
         os.startfile(url)
     else:
@@ -405,7 +391,6 @@ class Steam(Plugin):
 
     @property
     def presets(self):
-        # ready-made buttons for the games played last, built from the library as it is now
         games = [g for g in getattr(self, "games", []) if g["last"]][:6]
         return [*self.base_presets, *(button(g["name"], "gamepad", "steam.launch", game=g["id"]) for g in games)]
 
@@ -445,8 +430,6 @@ class Steam(Plugin):
             return self.t({"account": "steam.enter_your_account", "vanity": "steam.account_not_found", "auth": "steam.key_refused",
                            "private": "steam.friends_list_private", "off": "steam.steam_isnt_answering"}.get(self.api_problem, "steam.steam_isnt_answering"))
         return None
-
-    # Polling
 
     async def poll(self):
         self.root = await asyncio.to_thread(find_root, self.config.get("folder") or "")
@@ -579,8 +562,6 @@ class Steam(Plugin):
         self.publish(self.friends, part="friends")
         self.publish(self.recent, part="recent")
 
-    # Routes
-
     def routes(self):
         return [("GET", "games", self._games_route), ("GET", "cover", self._cover), ("GET", "avatar", self._avatar)]
 
@@ -636,8 +617,6 @@ class Steam(Plugin):
         self.images[key] = found
         return found
 
-    # Actions
-
     @action("launch", "steam.start_a_steam_game", icon="gamepad", short="steam.steam_game", fields=[
         field("game", "steam.game", kind="remote", url="/p/steam/games", custom=True, help="steam.game_help"),
     ])
@@ -658,8 +637,6 @@ class Steam(Plugin):
         except (OSError, RuntimeError):
             raise RuntimeError(self.t("steam.steam_did_not_start")) from None
         self.refresh()
-
-    # ---- Stream Deck keys ----
 
     def _deck_url(self, route, sid):
         return f"http://127.0.0.1:{self.host.settings['port']}/p/steam/{route}?id={sid}"

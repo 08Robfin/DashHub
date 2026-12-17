@@ -1,4 +1,3 @@
-"""Norwegian language detection and translation integrity checks."""
 from collections import Counter
 import json
 import os

@@ -160,7 +160,6 @@ async def main():
     state = lambda: host.state["jellyfin"]  # noqa: E731
     shelf = lambda: host.state["jellyfin_shelf"]  # noqa: E731
 
-    # Set-up problems, each with a sentence that says what to do
     for config, problem, words in (({}, "setup", "enter"), ({"url": url, "key": "wrong"}, "auth", "refused"),
                                    ({"url": "http://8.8.8.8:8096", "key": KEY}, "insecure", "https"),
                                    ({"url": "nonsense", "key": KEY}, "address", "address"),
@@ -188,7 +187,6 @@ async def main():
     assert "192.168" not in json.dumps(host.state) and "10.0.0.7" not in json.dumps(host.state) and KEY not in json.dumps(host.state)
     assert shelf() == {"resume": [], "latest": []}
 
-    # The user is picked by name; the lists come from the older paths
     plugin.config["user"] = "alice"
     await plugin.configure()
     await plugin.poll()
@@ -199,7 +197,6 @@ async def main():
     assert latest[0] == {**latest[0], "kind": "audio", "title": "Song", "name": "Band", "poster": None}
     assert state()["resume_count"] == 1 and state()["latest_count"] == 2
 
-    # The editor's dropdowns answer the PC only
     users = json.loads((await plugin._users_route(ask())).body)
     assert users == [{"value": ALICE.replace("-", ""), "label": "Alice", "icon": "user"}, {"value": BOB, "label": "Bob", "icon": "user"}]
     for route in (plugin._users_route, plugin._sessions_route):
@@ -211,7 +208,6 @@ async def main():
     sessions = json.loads((await plugin._sessions_route(ask())).body)
     assert [o["value"] for o in sessions] == ["", "dev-tv"]
 
-    # Posters: only ids the last read gave out, cached
     for bad in ("", "x", "9" * 32):
         try:
             await plugin._poster(ask(id=bad))
@@ -225,12 +221,10 @@ async def main():
     await plugin._poster(ask(id=MOVIE, h="700"))
     assert fake.images == 2
 
-    # View-only screens see what plays, not who or where
     seen = plugin.redact("jellyfin", state())
     assert "user" not in seen["sessions"][0] and "device" not in seen["sessions"][0] and seen["devices"] == []
     assert seen["sessions"][0]["item"]["title"] == "The Show" and plugin.redact("jellyfin_shelf", shelf()) == shelf()
 
-    # Controls
     await plugin.command("play_pause")
     assert fake.posts[-1] == ("s1", "PlayPause") and state()["sessions"][0]["paused"] is True
     await plugin.command("next", session="dev-tv")
@@ -240,7 +234,6 @@ async def main():
     assert fake.posts[-1] == ("s1", "PlayNow", MOVIE)
     await refused(plugin.play_item(SERIES), "no longer")
 
-    # A new stream shows a banner; the first read did not, nor does a pause ending
     assert host.banners == []
     fake.sessions[1]["NowPlayingItem"] = item(MOVIE, "Big Film")
     fake.sessions[1]["PlayState"] = {"PositionTicks": 0, "IsPaused": False}
@@ -250,7 +243,6 @@ async def main():
     await plugin.poll()
     assert len(host.banners) == 1
 
-    # Unchanged playback isn't resent: the position stays as the screens compute it
     first = state()["sessions"][0]
     fake.sessions[0]["PlayState"]["PositionTicks"] += 10_000_000
     await plugin.poll()
@@ -259,19 +251,16 @@ async def main():
     await plugin.poll()
     assert state()["sessions"][0]["pos"] == 3000
 
-    # Newer servers: the lists move to /UserItems and /Items
     fake.modern = True
     plugin.lists_at = 0
     await plugin.poll()
     assert plugin.new_paths and [i["title"] for i in shelf()["resume"]] == ["Big Film"]
 
-    # A user the server doesn't know
     plugin.config["user"] = BOB
     await plugin.configure()
     await plugin.poll()
     assert state()["user_problem"] == "unknown" and "no such user" in plugin.status().lower() and state()["connected"]
 
-    # The key never goes anywhere but the header
     assert all(a.startswith("MediaBrowser ") for a in fake.auth)
     await plugin.stop()
     await host.http.close()

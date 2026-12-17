@@ -15,7 +15,6 @@ const fill = (range: number, rows: { day: string; value: number }[]) => {
 	return days(range).map((day) => ({ day, value: map.get(day) ?? 0 }));
 };
 
-/** Counts one download for today. */
 export async function countDownload(extensionId: number) {
 	await db
 		.insert(downloadsDaily)
@@ -43,7 +42,6 @@ async function signupSeries(range: number) {
 	return fill(range, rows);
 }
 
-/** Everything the dashboard shows about the marketplace itself, for the window and the one before it. */
 export async function marketStats(range: number) {
 	const start = new Date(`${days(range)[0]}T00:00:00Z`);
 	const before = new Date(start.getTime() - range * DAY);

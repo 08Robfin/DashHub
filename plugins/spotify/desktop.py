@@ -1,4 +1,3 @@
-"""Spotify Desktop's bundled command-line tool, answering the Web API paths the plugin uses."""
 import asyncio
 import datetime as dt
 import json
@@ -33,7 +32,6 @@ NAMES = ("spotify_cli", "spotify_cli.exe")
 
 
 def chosen(custom):
-    """The path the owner typed, when it points at Spotify's tool."""
     path = Path(str(custom or "").strip().strip('"'))
     return path if str(custom or "").strip() and path.name.lower() in NAMES and path.is_absolute() and path.is_file() else None
 
@@ -91,8 +89,6 @@ async def run(path, *args, timeout=10):
     return value
 
 
-# Shapes: what the CLI says, written the way the Web API would
-
 def images(url):
     if not isinstance(url, str) or not url:
         return []
@@ -119,7 +115,6 @@ def people(listed):
 
 
 def basic(row):
-    """An item from a listing, before (or without) its lookup."""
     uri = row["uri"]
     o = {"uri": uri, "type": kind(uri), "name": row.get("name") or "", "images": images(row.get("image"))}
     artists = row.get("artists")

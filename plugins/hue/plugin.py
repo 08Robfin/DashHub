@@ -47,6 +47,7 @@ def xy(color):
 
 class Hue(Plugin):
     id = "hue"
+    scope = "network"
     opt_in = True
     name = "hue.name"
     description = "hue.description"
@@ -108,8 +109,6 @@ class Hue(Plugin):
                  for k, s in scenes.items() if not s.get("recycle")]
         return web.json_response(sorted(items, key=lambda i: (i["group"], i["label"])))
 
-    # Pairing
-
     def _token(self):
         return self.data_dir / "hue.token.json"
 
@@ -153,8 +152,6 @@ class Hue(Plugin):
                 self.problem = "off"
             await asyncio.sleep(PAIR_EVERY)
         self.problem = "late"
-
-    # Bridge
 
     async def _call(self, method, path, body=None):
         if not self.saved.get("username"):
@@ -219,8 +216,6 @@ class Hue(Plugin):
     @staticmethod
     def _can(members, key):
         return any(key in (m.get("state") or {}) for m in members)
-
-    # Actions
 
     @action("light", "hue.light_action", icon="sun", active="hue.on.{light}", fields=[
         LIGHT, field("mode", "hue.what_to_do", kind="select", default="toggle", choices=MODES),

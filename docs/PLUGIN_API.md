@@ -21,9 +21,11 @@ Subclass `Plugin` in `plugin.py`. Every subclass defined in that file is loaded 
 | `interval` | `None` | Seconds between two `poll()` calls. `None` turns polling off. |
 | `always` | `False` | `True` polls even when no screen is connected. |
 | `on_demand` | `False` | `True` polls only while something uses the plugin: a widget, an automation, a sequence, a profile or a template that names its id, state keys or actions. A plugin the user never uses stays idle, and polling starts within a second or two of the first use. Leave it off when the plugin must watch for events by itself, such as notifications or a low battery warning. |
+| `scope` | `"local"` | `"network"` when the plugin only needs the network (an online API, a device on the LAN, feeds, pings), so a DashHub Server can run it once for every screen. On a server it then starts only while the pages use it, or for a while after one of its actions, data routes or settings is used, unless `always` is set. The first use there turns an `opt_in` plugin on, unless an admin turned it off. `"local"` when it needs the machine it runs on (apps, files, audio, hardware), or when its sign-in returns to `127.0.0.1`. |
 | `reads` | `None` | Ids of other plugins this plugin needs polled while it is in use, for example `("sonar",)`. `("*",)` keeps every plugin polling. Only needed with `on_demand` on a plugin that reads another plugin's state. |
 | `opt_in` | `False` | `True` keeps the plugin off until the user turns it on in **Extensions**. Use it when the plugin reaches a service or a device by itself (a sign-in, a discovery request, a connection that retries). |
 | `category` | `None` | Files the plugin's library items under another plugin's category, for example `"windows"`. Defaults to its own id. |
+| `system` | `False` | Lists the plugin with DashHub's own extensions in the Extensions dialog. It keeps its switch. |
 | `extends` | `()` | Widget types of other plugins that may run this plugin's actions, for example `["media.player"]`. Needed when the plugin adds buttons to another plugin's widget. |
 | `settings` | `()` | List of `field()`s shown in **Extensions**. Values arrive in `self.config`. |
 | `widgets` | `()` | Widgets drawn by `widget.js`. See [Widget declarations](#widget-declarations). |
@@ -44,7 +46,7 @@ All are optional.
 | `async poll()` | `dict` or `None` | Every `interval` seconds while a screen is connected (or always, with `always`), after every button press, and after `refresh()`. A returned value replaces the plugin's state. |
 | `wanted()` | `bool` | With `on_demand`, return `True` to keep polling for a reason the deck can't show, such as a setting that drives an ambient effect. The default returns `False`. |
 | `async configure()` | – | After the user saves the settings, before the next poll. |
-| `status()` | `str` or `None` | When the editor lists the plugin. The default returns `self.error`. |
+| `status()` | `str`, `(level, text)`, `(level, text, setting_key)` or `None` | When the editor lists the plugin. The default returns `self.error`. `level` is `"ok"`, `"warn"` or `"error"`: the editor shows a colored dot in the list and a colored status in the plugin's page, and with `setting_key` it also shows `text` under that setting when the level is `"error"`. A plain string has no level, as before. |
 | `routes()` | list of `(method, name, handler)` | Once per request to `/p/<id>/<name>`. `handler` is `async def handler(request) -> aiohttp.web.Response`. |
 | `redact(key, value)` | the value to send | Before a state change goes to a view-only screen. `key` is `<id>` or `<id>_<part>`. Return a copy without what such a screen shouldn't see (a command, a path, a log). The default returns `value` unchanged. |
 | `hide_commands(key, value)` | the value to send | Before a state change goes to a screen whose owner turned off **Show agent commands**, and to any device that isn't paired. Return a copy without the text of what the plugin runs (a command, a typed text, a script), and keep the status, the time and the result. It runs after `redact()` on view-only screens, never on the PC itself, and it can't give back anything `redact()` removed. The default returns `value` unchanged, so existing plugins don't need it. |
@@ -314,6 +316,7 @@ Describes one form field, for settings, actions, controls and widgets. The edito
 | `select` | Dropdown of `choices` | the chosen value |
 | `multi` | Toggle chips of `choices` | `list` of values |
 | `list` | List of free texts. `source` is a state path that holds suggestions. | `list[str]` |
+| `entries` | Rows of free texts with add and remove buttons, one input per column. `choices` names the columns as `[[key, label], …]`, `name` and `url` by default. A plain string kept from an older `list` value is split on `|`. New after 0.4.0. | `list` of `{key: str}` |
 | `secret` | Password. Never sent back to the browser. Saving it empty keeps the stored value. | `str` |
 | `keys` | Keyboard shortcut, with a button to record it | `str`, such as `"ctrl+shift+m"` |
 | `app` | An installed app | `str` |

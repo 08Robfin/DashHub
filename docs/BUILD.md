@@ -77,7 +77,7 @@ In PowerShell: `$env:DASHHUB_SERVER_CMD = "python -m dashhub"` before `cargo run
 
 The app starts `dashhub-server --managed --data <folder>`, with standard input and output connected to it (and no console window on Windows).
 
-- On standard output, the server only writes announcements, one per line: `DASHHUB {"event": "ready", "port": …, "url": "http://127.0.0.1:<port>/app", "hub_url": …, "lang": "en", "autostart": true}`. `ready` arrives when it listens, and again after an in-place restart (new port or address). `settings` arrives when the settings change. Everything else goes to `<folder>/dashhub.log`.
+- On standard output, the server only writes announcements, one per line: `DASHHUB {"event": "ready", "port": …, "url": "http://127.0.0.1:<port>/app", "hub_url": …, "lang": "en", "autostart": true}`. `ready` arrives when it listens, and again after an in-place restart (new port). `settings` arrives when the settings change or when this PC's addresses change (an interface connects, disconnects or gets a new address). Everything else goes to `<folder>/dashhub.log`.
 - On `ready`, the window loads `url`. On `ready` and `settings`, the app rebuilds the tray menu in the language it received and turns start-at-sign-in on or off (with `--hidden`: the app then starts in the notification area, without a window).
 - On standard input, the app sends `recast`, `uncast` or `quit`. If the input closes, the server stops: it never outlives the app.
 - If the server stops without being asked, the app restarts it after 2 s. After three stops in a row, each less than 30 s after starting, it gives up and shows an error page with the path of the log and a Retry button.
@@ -117,6 +117,8 @@ What updates itself:
 - macOS: the `.app`.
 
 An install made with `packaging/install-linux.sh`, or run from the repository, doesn't update itself: Settings says so, and `git pull` updates it.
+
+DashHub Server has its own version and releases (`server/VERSION`, tags `server-v*`): see [SERVER.md, Update](SERVER.md#update).
 
 ### Keys and secrets
 

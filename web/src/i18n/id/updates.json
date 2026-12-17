@@ -35,5 +35,8 @@
   "updates.reason_unmanaged": "Server berjalan tanpa aplikasi DashHub. Pembaruan dilakukan melalui aplikasi.",
   "updates.reason_config": "Pembaruan tidak diatur di build ini.",
   "updates.reason_store": "DashHub dipasang dari Microsoft Store, yang mengurus pembaruannya.",
-  "updates.reason_starting": "Memuat…"
+  "updates.reason_starting": "Memuat…",
+  "updates.server_heading": "DashHub Server {version}",
+  "updates.server_how": "Untuk memperbarui, tarik image baru lalu mulai ulang kontainer (docker compose pull, lalu docker compose up -d). Datamu tetap di volumenya.",
+  "updates.server_guide": "Panduan pembaruan"
 }

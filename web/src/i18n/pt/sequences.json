@@ -15,5 +15,6 @@
   "sequences.saved_reuse_it": "Salva. Outros botões podem executá-la com a ação Executar uma sequência.",
   "sequences.save": "Salvar",
   "sequences.imported_review_hint": "Importada e desativada. Confira as configurações e depois ative.",
-  "sequences.imported_check_it": "Importada, confira"
+  "sequences.imported_check_it": "Importada, confira",
+  "sequences.place_as_button": "Colocar como botão"
 }

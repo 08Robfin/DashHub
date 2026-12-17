@@ -1,4 +1,3 @@
-"""The Stream Deck driver against the simulated MK.2: the same HID reports as the real one, no hardware needed."""
 import asyncio
 import copy
 import io
@@ -62,7 +61,6 @@ assert [(w["x"], w["y"], w["w"], w["h"], w["mode"]) for w in knobs] == [(0, 5, 2
 assert not [w for w in deck.clean({**copy.deepcopy(PLUS), "streamdeck": {"model": "mk2", "cols": 5, "rows": 3}})["pages"][2]["widgets"] if w["type"] == "dial"], "no dial, no dial item"
 
 
-# Key drawings: text is laid out key by key, and the parts of a slider follow its direction.
 i18n.set_language("fr")
 assert keyart.in_words(17, 43) == "Il est six heures moins le quart" and keyart.in_words(0, 2) == "Il est minuit"
 assert keyart.fmt(1284) == "1,3 k" and keyart.fmt(3725, "duration") == "1 h 02" and keyart.fmt(None) == "…"
@@ -115,7 +113,6 @@ async def main():
 
     decks.start()
 
-    # Detection: the model, its grid, and DashHub driving it.
     await settle(lambda: decks.status()["state"] == "on" and len(sim.images) == 15)
     status = host.state["streamdeck"]
     assert status["device"] == {"name": "Stream Deck MK.2", "cols": 5, "rows": 3, "dials": 0, "px": 72, "visual": True, "simulated": True, "model": "mk2",
@@ -123,7 +120,6 @@ async def main():
     assert status["access"] == "ok" and not status["elgato"] and status["page"] == "sd" and sim.brightness == 70
     assert decks.wake in host.clients, "a driven Stream Deck counts as a screen, so the extensions keep polling"
 
-    # A button with live state: pressing the key runs its action, and its picture follows the state.
     assert all(img.size == (72, 72) for img in (picture(sim, k) for k in range(15)))
     idle = picture(sim, 0).getpixel((3, 3))
     sim.press(0, True)
@@ -133,7 +129,6 @@ async def main():
     assert live[1] > live[0] and live[1] > live[2], f"the live key turns green, got {live}"
     assert picture(sim, 13).getpixel((36, 36)) == (0, 0, 0), "a key without a widget stays black"
 
-    # A gauge across two keys: the first says the value, the bar on the second is as long as the level.
     def lit(key):
         img = picture(sim, key)
         return sum(1 for x in range(72) if max(img.getpixel((x, 36))) > 120)
@@ -142,7 +137,6 @@ async def main():
     host.set_state("test", {**host.state["test"], "cpu": 90})
     await settle(lambda: lit(2) > 40)
 
-    # A timer: a press starts it, a second one pauses it, a hold puts it back to zero.
     run = lambda: (host.state.get("timer") or {}).get("tea") or {}
     sim.press(7, True)
     sim.press(7, False)
@@ -158,7 +152,6 @@ async def main():
     await asyncio.sleep(0.1)
     assert run() == {"before": 0, "since": None}, "the release after a hold does not start it again"
 
-    # A slider on two keys: the top one raises the level, the bottom one lowers it, a held key keeps going.
     sim.press(4, True)
     sim.press(4, False)
     await settle(lambda: host.state["test"]["level"] == 0.55)
@@ -166,7 +159,6 @@ async def main():
     await settle(lambda: host.state["test"]["level"] <= 0.4, 4)
     sim.press(9, False)
 
-    # Extension widgets say what each of their keys does: the Discord mic key, the player's three keys.
     host.actions["discord.mute"] = ({"label": "Mute", "fields": []}, lambda: ran.append("mute"))
     host.set_state("discord", {"status": "ready", "mute": False, "members": []})
     await settle(lambda: max(picture(sim, 3).convert("L").getdata()) > 200)
@@ -178,7 +170,6 @@ async def main():
     assert [keyart.face_at(host, player, x, 0)["do"][0]["do"] for x in range(3)] == ["media.prev", "media.toggle", "media.next"]
     assert "media:Song|Band" in keyart.WANTED, "the cover is asked for, and drawn once it has arrived"
 
-    # A hold, then a page change asked by an action.
     sim.press(14, True)
     await settle(lambda: "held" in ran)
     sim.press(14, False)
@@ -190,14 +181,12 @@ async def main():
     decks.go("sd")
     await settle(lambda: picture(sim, 0).getpixel((3, 3)) == live)
 
-    # Unplugged, then plugged back: DashHub lets go, then repaints every key by itself.
     sim.plugged = False
     await settle(lambda: decks.status()["state"] == "absent" and decks.wake not in host.clients)
     sim.images.clear()
     sim.plugged = True
     await settle(lambda: decks.status()["state"] == "on" and len(sim.images) == 15)
 
-    # The Elgato app starts: DashHub stops writing at once and leaves the keys as they are, without the logo.
     logos = sim.logo
     sim.elgato = True
     await settle(lambda: decks.status()["state"] == "elgato")
@@ -212,7 +201,6 @@ async def main():
     await settle(lambda: decks.status()["access"] == "refused")
     assert decks.status()["state"] == "elgato" and "in use" in decks.status()["why"]
 
-    # The owner closes Elgato from the editor: DashHub takes the keys back.
     sim.busy = False
     await decks.quit_elgato()
     assert not sim.elgato and not decks.status()["elgato"]
@@ -221,17 +209,14 @@ async def main():
     await settle(lambda: decks.status()["state"] == "elgato")
     sim.images.clear()
 
-    # The owner keeps Elgato: DashHub stays away even once the app is closed.
     decks.save(**{"yield": True})
     sim.elgato = sim.busy = False
     await settle(lambda: decks.status()["state"] == "kept" and decks.status()["access"] == "ok")
     await asyncio.sleep(0.2)
     assert not sim.images
-    # The owner closes Elgato and tries again: DashHub takes the keys back.
     decks.save(**{"yield": False})
     await settle(lambda: decks.status()["state"] == "on" and len(sim.images) == 15)
 
-    # Another program holds the device and Elgato is not running: reported as busy, and retried until it lets go.
     sim.plugged = False
     await settle(lambda: decks.status()["state"] == "absent")
     sim.busy = sim.plugged = True
@@ -239,13 +224,12 @@ async def main():
     sim.busy = False
     await settle(lambda: decks.status()["state"] == "on")
 
-    # No Stream Deck page: the device is seen but never opened for writing.
     host.deck = deck.clean({"pages": [{"id": "home", "widgets": []}]})
     await settle(lambda: decks.status()["state"] == "idle")
     assert sim.logo == logos + 1, "leaving shows the logo again"
 
-    # The editor's previews.
     host.deck = cfg
+    decks.watched()
     marks = decks.marks("sd")
     assert set(marks) == {"mic", "cpu", "next", "graph", "tea", "vol", "dc"} and all(marks.values())
     host.set_state("test", {**host.state["test"], "cpu": 20})
@@ -253,7 +237,6 @@ async def main():
     assert Image.open(io.BytesIO(decks.preview(PAGE["widgets"][1]))).size == (144, 72)
     assert Image.open(io.BytesIO(decks.preview({"type": "calendar.agenda", "w": 8, "h": 4}))).size == (288, 144)
 
-    # A Stream Deck +: the widgets of the last row go to the touch strip, and its dials and touches reach them.
     host.actions["test.left"] = ({"label": "Left", "fields": []}, lambda: ran.append("left"))
     host.actions["test.right"] = ({"label": "Right", "fields": []}, lambda: ran.append("right"))
     sim.shape("plus")
@@ -266,7 +249,6 @@ async def main():
     assert strip.size == (800, 100)
     assert all(strip.crop((x, 0, x + 200, 100)).getextrema()[1] > 150 for x in (0, 200, 400, 600)), "two items and two dials with a job of their own fill the strip"
     del ran[:]
-    # A dial follows the item above it: a slider takes its level, a button runs its Left and Right actions.
     sim.turn(0, 3)
     await settle(lambda: abs(host.state["test"]["level"] - 0.56) < 0.001)
     sim.turn(0, -1)
@@ -283,7 +265,6 @@ async def main():
     await settle(lambda: ran[3:] == ["toggle"])
     sim.touch(250)
     await settle(lambda: ran[3:] == ["toggle", "toggle"])
-    # A dial with a job of its own: a level, then its own actions, drawn on the strip and touched there.
     sim.turn(2, -2)
     await settle(lambda: abs(host.state["test"]["level"] - 0.50) < 0.001)
     sim.touch(550)
@@ -300,7 +281,6 @@ async def main():
     assert decks.marks("p")["d2"] and not decks.marks("p")[knobs[0]["id"]]
     sim.touch(600, to=100)
     await settle(lambda: decks.status()["page"] == "p2")
-    # A media dial skips one track per turn however fast it spins, and plays or pauses when pushed.
     for name in ("next", "prev", "toggle"):
         host.actions[f"media.{name}"] = ({"label": name, "fields": []}, lambda name=name: ran.append(name))
     del ran[:]
@@ -321,7 +301,6 @@ async def main():
     await decks.stop()
     assert decks.device is None and decks.task is None and host.state.get("streamdeck") is None, "turned off, nothing keeps scanning"
 
-    # Lyrics: the line sung now, the next one under it, and a repaint asked for when the next one starts.
     media = type("Media", (), {"id": "media", "config": {"lyrics": True}, "lyrics_cache": {}})()
     host.plugins["media"], host.enabled = media, lambda p: True
     host.state["media"] = {"has": True, "title": "T", "artist": "A", "playing": True, "pos": 6, "at": time.time(), "dur": 60}

@@ -28,9 +28,6 @@ printers.BAMBU_FIRST_WAIT = 0.05
 KEY, MOON_KEY, CODE, SERIAL = "octo-app-key-123", "moon-key-456", "12345678", "01P00A123456789"
 
 
-# Fake servers
-
-
 class FakeMoonraker:
     def __init__(self):
         self.status = {
@@ -97,8 +94,6 @@ async def serve(routes):
 
 
 class FakeBroker:
-    """A Bambu printer's MQTT server: checks the login, answers SUBSCRIBE and PINGREQ, and sends a full report on pushall."""
-
     def __init__(self, ssl_ctx):
         self.ssl = ssl_ctx
         self.full = {"print": {"gcode_state": "RUNNING", "mc_percent": 30, "mc_remaining_time": 90, "layer_num": 12, "total_layer_num": 200,
@@ -210,9 +205,6 @@ def closed_port():
         return s.getsockname()[1]
 
 
-# Tests
-
-
 def test_pure():
     assert mqtt._length(0) == b"\x00" and mqtt._length(127) == b"\x7f" and mqtt._length(128) == b"\x80\x01"
     assert mqtt._length(16384) == b"\x80\x80\x01"
@@ -230,7 +222,6 @@ def test_pure():
     assert printers.file_name("a/b/Benchy.GCODE") == "Benchy" and printers.file_name("Plate_1.gcode.3mf") == "Plate_1"
     assert printers.file_name("") is None and printers.num("45") == 45 and printers.num(True) is None and printers.num(float("nan")) is None
 
-    # Klipper: a finished print keeps its file; a shut down Klipper is an error with its message.
     done = printers.klipper_job({"print_stats": {"state": "complete", "filename": "x.gcode", "print_duration": 99.6},
                                  "virtual_sdcard": {"progress": 1.0}})
     assert done["state"] == "finished" and done["progress"] == 1 and done["file"] == "x" and done["remaining"] is None and done["elapsed"] == 100
@@ -243,7 +234,6 @@ def test_pure():
     pace = printers.klipper_job({"print_stats": {"state": "printing", "print_duration": 1000}, "display_status": {"progress": 0.25}})
     assert pace["remaining"] == 3000
 
-    # OctoPrint
     assert printers.octoprint_state("Printing from SD", 10, True) == "printing"
     assert printers.octoprint_state("Operational", 100, True) == "finished"
     assert printers.octoprint_state("Operational", 100, False) == "idle"
@@ -251,7 +241,6 @@ def test_pure():
     assert printers.octoprint_state("Offline after error", None, True) == "error"
     assert printers.octoprint_state("Offline", None, False) is None
 
-    # Bambu: deltas keep what they leave out; the countdown stops while paused; a cancel is not a failure.
     r = printers.BambuReport()
     assert not r.merge({"info": {}}, 0) and not r.merge([], 0)
     r.merge({"print": {"gcode_state": "IDLE", "nozzle_temper": 25}}, 0)
@@ -275,7 +264,6 @@ def test_pure():
 
 
 async def test_mqtt_client(tls):
-    """The client alone: login, subscribe, pushall, a QoS 1 message, keepalive, reconnect after a drop, and stop."""
     broker = FakeBroker(tls)
     port = await broker.start()
     got, states = [], []
@@ -300,7 +288,6 @@ async def test_mqtt_client(tls):
     await until(lambda: not broker.clients)
     assert not client.connected
 
-    # A refused login is reported as "auth" and retried later; a refused topic as "subscribe".
     bad = mqtt.MqttClient("127.0.0.1", port, client_id="bad", username="bblp", password="00000000",
                           ssl=printers.insecure_tls() if tls else None, first_wait=10)
     task = asyncio.create_task(bad.run())
@@ -336,7 +323,6 @@ async def test_plugin(tls):
     state = lambda: host.state["printers"]  # noqa: E731
 
     async def poll():
-        # The host publishes what poll() returns.
         out = await plugin.poll()
         host.set_state("printers", out)
         return out
@@ -365,19 +351,16 @@ async def test_plugin(tls):
     assert out["printing"] == 3 and out["any_printing"] is True and out["online"] == 3
     assert plugin.status() is None and host.banners == []
     await poll()
-    assert moon.meta_asked == ["parts/bracket_v2.gcode"]  # once per file
+    assert moon.meta_asked == ["parts/bracket_v2.gcode"]
 
-    # Nothing that identifies or opens the printers reaches the screens.
     dumped = json.dumps(host.state)
     for secret in (KEY, MOON_KEY, CODE, SERIAL, SERIAL.lower(), "127.0.0.1", str(moon_port), str(mqtt_port)):
         assert secret not in dumped, secret
 
-    # A Bambu delta changes only what it carries.
     await broker.send({"print": {"mc_percent": 31, "command": "push_status"}})
     await until(lambda: row(2)["progress"] == 0.31)
     assert row(2)["layer"] == 12 and row(2)["file"] == "Plate_1" and row(2)["bed"] == 65
 
-    # Printing -> finished: one banner per printer, not one per poll.
     moon.status["print_stats"]["state"] = "complete"
     moon.status["display_status"]["progress"] = 1.0
     await poll()
@@ -397,7 +380,6 @@ async def test_plugin(tls):
     await asyncio.sleep(0.7)
     assert len(host.banners) == 3 and state()["printing"] == 0 and state()["any_printing"] is False
 
-    # Klipper itself shut down mid-print: Moonraker answers 503, a failure.
     moon.status["print_stats"]["state"] = "printing"
     await poll()
     moon.down = True
@@ -406,7 +388,6 @@ async def test_plugin(tls):
     assert host.banners[-1] == ("Voron stopped with an error", "", "error")
     moon.down = False
 
-    # A print that ends while the printer doesn't answer still gets its banner once it answers again.
     await poll()
     count = len(host.banners)
     moon.broken = True
@@ -420,14 +401,13 @@ async def test_plugin(tls):
     await poll()
     plugin.config["p1_host"] = f"127.0.0.1:{closed_port()}"
     await plugin.configure()
-    assert plugin.printers[0].seen is None  # another address is another printer
+    assert plugin.printers[0].seen is None
     await poll()
     assert row(0)["online"] is False and row(0)["problem"] == "unreachable"
     assert plugin.status() == "Voron: isn't answering. Check that it's on and that the address is right."
     plugin.config["p1_host"] = f"127.0.0.1:{moon_port}"
     await plugin.configure()
 
-    # Turning notifications off is honoured.
     plugin.config["notify"] = False
     octo.job["state"] = "Printing"
     await poll()
@@ -437,7 +417,6 @@ async def test_plugin(tls):
     await poll()
     assert row(1)["state"] == "finished" and len(host.banners) == count
 
-    # OctoPrint without its printer, a wrong key, and a renamed printer that keeps its connection.
     octo.connected = False
     octo.job["state"] = "Offline"
     await poll()
@@ -452,7 +431,6 @@ async def test_plugin(tls):
     await plugin.configure()
     assert plugin.printers[2].task is task and row(2)["name"] == "Bambu"
 
-    # A Bambu printer with a wrong code, then one off the local network: the code never leaves.
     logins = len(broker.logins)
     plugin.config["p3_secret"] = "87654321"
     await plugin.configure()
@@ -468,7 +446,6 @@ async def test_plugin(tls):
     await poll()
     assert plugin.status() == "Bambu: this address isn't on your local network. Enter the printer's local IP address.", plugin.status()
 
-    # Missing settings say what to enter.
     plugin.config.update(p1_type="", p2_type="", p3_host=f"127.0.0.1:{mqtt_port}", p3_serial="")
     await plugin.configure()
     assert plugin.status() == "Bambu: enter its serial number in the settings."
@@ -476,7 +453,6 @@ async def test_plugin(tls):
     await plugin.configure()
     assert state()["count"] == 0 and "Pick a printer type" in plugin.status()
 
-    # Back on, then stop: the connection closes.
     plugin.config.update(p3_type="bambu", p3_serial=SERIAL, p3_secret=CODE)
     await plugin.configure()
     await until(lambda: row(0)["online"])

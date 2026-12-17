@@ -71,6 +71,7 @@ class Soundboard(Plugin):
     id = "soundboard"
     name = "soundboard.name"
     category = "sound"
+    system = True
     icon = "megaphone"
     description = "soundboard.description"
     settings = [

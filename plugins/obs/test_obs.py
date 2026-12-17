@@ -305,7 +305,7 @@ async def main():
     plugin.config = {"host": "127.0.0.1", "port": port, "password": "nope"}
     await plugin.start()
     await until(lambda: plugin.problem == "auth")
-    assert not state()["connected"] and state()["status"] == "auth" and "password" in plugin.status().lower()
+    assert not state()["connected"] and state()["status"] == "auth" and plugin.status()[0] == "error" and "password" in plugin.status()[1].lower()
     assert state("_time") == {"stream": "", "record": ""} and state("_stats") == {}
     await plugin.stop()
 
@@ -529,7 +529,8 @@ async def main():
     assert state()["scene"] == "Game" and state()["collection"] == "Videos"
 
     made = [p["widget"] for p in obs.Obs.presets] + [{"actions": [{"do": f"obs.{k}"}]} for k, (m, _) in plugin.declared("action").items() if m["short"]]
-    assert not any(w.get("actions", [{}])[0].get("do") == "obs.stream" for w in made)
+    live = [w for w in made if w.get("actions", [{}])[0].get("do") == "obs.stream"]
+    assert [w["label"] for w in live] == ["obs.go_live"], "only the button named for going live starts a stream"
     assert not fake.started_stream
     await plugin.stop()
     await runner.cleanup()

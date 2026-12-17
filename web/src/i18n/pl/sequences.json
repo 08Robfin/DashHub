@@ -15,5 +15,6 @@
   "sequences.saved_reuse_it": "Zapisano. Inne przyciski mogą ją uruchomić akcją Uruchom sekwencję.",
   "sequences.save": "Zapisz",
   "sequences.imported_review_hint": "Zaimportowana i wyłączona. Sprawdź jej ustawienia, a potem ją włącz.",
-  "sequences.imported_check_it": "Zaimportowana, sprawdź ją"
+  "sequences.imported_check_it": "Zaimportowana, sprawdź ją",
+  "sequences.place_as_button": "Umieść jako przycisk"
 }

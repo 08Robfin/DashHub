@@ -2,7 +2,6 @@ import { useState } from "react";
 
 const join = (names: string[]) => (names.length < 2 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 
-/** Keeps a form with empty required fields from reaching the server, and says which ones are missing. */
 export function useRequired() {
 	const [missing, setMissing] = useState("");
 	const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {

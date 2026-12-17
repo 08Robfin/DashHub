@@ -10,7 +10,6 @@ import { actionMeta, controlMeta, now, type Deck, type Widget } from "../../web/
 const KEY = "dashhub-demo-deck-2";
 const channel = new BroadcastChannel("dashhub-demo");
 
-// The extensions' widget.js and widget.css, served from the build instead of /ext/ on a PC.
 const files = import.meta.glob(["../../plugins/*/widget.{js,css}", "../../plugins/_shared/*.{js,css}"], { query: "?url", import: "default", eager: true }) as Record<string, string>;
 const ext = (url: string | null) => url && files[`../../plugins/${url.replace(/^\/ext\//, "")}`];
 const shared = Object.entries(files).filter(([path]) => path.includes("/_shared/"));
@@ -35,7 +34,6 @@ const savedDeck = () => {
     return null;
   }
 };
-// On top of the film's pages: a stream setup like the one setup builds, the profiles that group them, and an empty page to build on.
 const key = (id: string, x: number, y: number, w: number, h: number, label: string, icon: string, action: Record<string, any>, rule?: [string, string, string]) => ({
   id, type: "button", x, y, w, h, label, icon, iconSize: "l", requires: action.do.split(".")[0], actions: [action],
   ...(rule && { rules: [{ name: label, conds: [{ path: rule[0], op: "true" }], active: true, icon: rule[1], label: rule[2] }] }),
@@ -86,7 +84,6 @@ let deck = shot
 let state: Record<string, any> = initialState();
 state.media = { ...state.media, playing: true, pos: 41.4, at: T0 };
 
-// A stream that has been live for a while, on made-up channels and people.
 const SCENES = ["Starting soon", "Gameplay", "Just chatting", "Be right back"];
 const LIVE_SINCE = T0 - 4352;
 const span = (seconds: number) => {
@@ -185,7 +182,6 @@ function setPath(path: string, value: unknown) {
 
 const findWidget = (id: string): Widget | undefined => deck.pages.flatMap((p: any) => p.widgets).find((w: Widget) => w.id === id);
 
-// The PC would run these; the demo flips the state they show so keys answer like the real thing.
 function run(actions: Record<string, any>[], w: Record<string, any> = {}) {
   const out: { client: any[]; errors: string[] } = { client: [], errors: [] };
   for (const a of actions) {
@@ -355,7 +351,6 @@ async function route(method: string, url: URL, body: any): Promise<unknown> {
   if (p === "/api/admin/cast") return { ok: true };
   if (p === "/api/admin/restart" || p === "/api/admin/icon" || p === "/api/admin/browse") throw new Error(NO_PC);
   if (p === "/api/admin/updates") return { supported: true, reason: "", status: "up_to_date", automatic: true, current: manifestFile.version, latest: null, checked: now() };
-  // The demo runs on the market site itself, so the store tab reads the real catalog.
   if (p === "/api/admin/market") {
     const { extensions } = await (await realFetch("/api/v1/extensions")).json();
     return { extensions: extensions.map((e: any) => ({ ...e, installed: manifest.plugins.some((x: any) => x.id === e.slug) })) };
@@ -407,7 +402,6 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   }
 };
 
-// Another tab of the demo saved the layout: show it, like the Hub does while you edit on the PC.
 channel.onmessage = (e) => {
   deck = e.data;
   publish("deck", deck);
@@ -419,7 +413,6 @@ export function resetDemo() {
   location.reload();
 }
 
-// Keep the screen alive: the song loops on its lyrics, the PC's load moves a little.
 if (!shot) setInterval(() => {
   const m = state.media;
   if (m.playing && m.pos + now() - m.at > 74) setState({ media: { pos: 28, at: now() } });

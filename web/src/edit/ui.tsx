@@ -1,422 +1,646 @@
-import type { Theme } from "../core/theme";
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { t } from "../core/i18n";
 import { ANCHORS } from "../core/engine";
+import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { hush, toast, toastActions } from "../core/store";
+import type { Theme } from "../core/theme";
 
 export function Toast() {
-  const said = toast.value;
-  const actions = said ? toastActions.value : [];
-  return (
-    <div class={`toast${said ? " show" : ""}${actions.length ? " acts-on" : ""}`} role="status">
-      {said}
-      {actions.map((a) => <button type="button" key={a.label} class="toast-act" onClick={() => { hush(); a.run(); }}>{a.label}</button>)}
-    </div>
-  );
+	const said = toast.value;
+	const actions = said ? toastActions.value : [];
+	return (
+		<div class={`toast${said ? " show" : ""}${actions.length ? " acts-on" : ""}`} role="status">
+			{said}
+			{actions.map((a) => (
+				<button
+					type="button"
+					key={a.label}
+					class="toast-act"
+					onClick={() => {
+						hush();
+						a.run();
+					}}>
+					{a.label}
+				</button>
+			))}
+		</div>
+	);
 }
 
-export type Option = { value: string; label: string; group?: string; icon?: string; hint?: string; full?: string };
+export type Option = { value: string; label: string; group?: string; icon?: string; hint?: string; full?: string; sub?: string };
 
 type SelectProps = {
-  value: string; options: Option[]; onChange: (value: string) => void;
-  placeholder?: string; label?: string; id?: string;
-  search?: boolean;
-  custom?: boolean;
-  adder?: boolean;
-  loading?: boolean;
-  onQuery?: (query: string) => void;
-  note?: string;
-  selected?: Option;
+	value: string;
+	options: Option[];
+	onChange: (value: string) => void;
+	placeholder?: string;
+	label?: string;
+	id?: string;
+	search?: boolean;
+	custom?: boolean;
+	adder?: boolean;
+	loading?: boolean;
+	onQuery?: (query: string) => void;
+	note?: string;
+	selected?: Option;
+	icon?: string;
+	title?: string;
 };
 
-const EDGE = 12, GAP = 6;
+const EDGE = 12,
+	GAP = 6;
 const anchorOf = (pop: HTMLElement) => document.querySelector<HTMLElement>(`[popovertarget="${pop.id}"]`)?.getBoundingClientRect();
 
-// The list may grow as tall as the roomier side of its button, and opens there when it does not fit below.
 function room(pop: HTMLElement, b: DOMRect) {
-  const below = innerHeight - EDGE - GAP - b.bottom;
-  pop.style.setProperty("--room", `${Math.floor(Math.max(below, b.top - GAP - EDGE))}px`);
-  return below;
+	const below = innerHeight - EDGE - GAP - b.bottom;
+	pop.style.setProperty("--room", `${Math.floor(Math.max(below, b.top - GAP - EDGE))}px`);
+	return below;
 }
 
 const across = (b: DOMRect, w: number) => Math.max(EDGE, Math.min(b.left + w > innerWidth - EDGE ? b.right - w : b.left, innerWidth - EDGE - w));
 
 function keepOnScreen(el: HTMLElement) {
-  const b = anchorOf(el);
-  if (!b) return;
-  el.style.setProperty("--shift", "0px");
-  const below = room(el, b);
-  const r = el.getBoundingClientRect();
-  el.classList.toggle("up", r.height > below);
-  const shift = across(b, r.width) - r.left;
-  if (shift) el.style.setProperty("--shift", `${Math.round(shift)}px`);
+	const b = anchorOf(el);
+	if (!b) return;
+	el.style.setProperty("--shift", "0px");
+	const below = room(el, b);
+	const r = el.getBoundingClientRect();
+	el.classList.toggle("up", r.height > below);
+	const shift = across(b, r.width) - r.left;
+	if (shift) el.style.setProperty("--shift", `${Math.round(shift)}px`);
 }
 
 // The Linux app runs on the WebKitGTK it was packaged with. Before 2.50 that engine opens a popover but cannot anchor it to its button,
 // so the list lands in a corner of the window or off it. There the place is worked out by hand.
 
 function place(pop: HTMLElement) {
-  const b = anchorOf(pop);
-  if (!b) return;
-  const fit = pop.classList.contains("fit");
-  const own = pop.classList.contains("info-pop") || pop.classList.contains("color-pop");
-  const wide = `${Math.round(Math.max(b.width, 240))}px`;
-  if (fit) pop.style.minWidth = wide;
-  else if (!own) pop.style.width = wide;
-  pop.style.translate = "none";
-  const below = room(pop, b);
-  const r = pop.getBoundingClientRect();
-  const top = r.height > below ? b.top - GAP - r.height : b.bottom + GAP;
-  pop.style.top = `${Math.round(Math.max(EDGE, top))}px`;
-  pop.style.left = `${Math.round(across(b, r.width))}px`;
+	const b = anchorOf(pop);
+	if (!b) return;
+	const fit = pop.classList.contains("fit");
+	const own = pop.classList.contains("info-pop") || pop.classList.contains("color-pop");
+	const wide = `${Math.round(Math.max(b.width, 240))}px`;
+	if (fit) pop.style.minWidth = wide;
+	else if (!own) pop.style.width = wide;
+	pop.style.translate = "none";
+	const below = room(pop, b);
+	const r = pop.getBoundingClientRect();
+	const top = r.height > below ? b.top - GAP - r.height : b.bottom + GAP;
+	pop.style.top = `${Math.round(Math.max(EDGE, top))}px`;
+	pop.style.left = `${Math.round(across(b, r.width))}px`;
 }
 
 if (!ANCHORS && typeof document !== "undefined") {
-  const watch = (e: Event) => {
-    const pop = e.target as HTMLElement;
-    if (!(pop instanceof HTMLElement) || !pop.classList.contains("select-pop") || (e as ToggleEvent).newState !== "open") return;
-    place(pop);
-    // The list is drawn once the popover is open, so its real size comes a frame later.
-    if (e.type === "toggle") requestAnimationFrame(() => pop.matches(":popover-open") && place(pop));
-  };
-  document.addEventListener("beforetoggle", watch, true);
-  document.addEventListener("toggle", watch, true);
+	const watch = (e: Event) => {
+		const pop = e.target as HTMLElement;
+		if (!(pop instanceof HTMLElement) || !pop.classList.contains("select-pop") || (e as ToggleEvent).newState !== "open") return;
+		place(pop);
+		// The list is drawn once the popover is open, so its real size comes a frame later.
+		if (e.type === "toggle") requestAnimationFrame(() => pop.matches(":popover-open") && place(pop));
+	};
+	document.addEventListener("beforetoggle", watch, true);
+	document.addEventListener("toggle", watch, true);
 }
 
 export function Select(props: SelectProps) {
-  const { value, options, onChange } = props;
-  const uid = useId().replace(/[^a-z0-9]/gi, "");
-  const pop = useRef<HTMLDivElement>(null);
-  const search = useRef<HTMLInputElement>(null);
-  const list = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
-  const searchable = props.search ?? (props.custom || options.length > 8);
-  const current = options.find((o) => o.value === value) ?? (value ? props.selected : undefined);
-  const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return q && !props.onQuery ? options.filter((o) => `${o.label} ${o.group ?? ""} ${o.value}`.toLowerCase().includes(q)) : options;
-  }, [options, query]);
-  const extra = props.custom && query.trim() && !options.some((o) => o.value === query.trim()) ? query.trim() : null;
+	const { value, options, onChange } = props;
+	const uid = useId().replace(/[^a-z0-9]/gi, "");
+	const pop = useRef<HTMLDivElement>(null);
+	const search = useRef<HTMLInputElement>(null);
+	const list = useRef<HTMLDivElement>(null);
+	const [open, setOpen] = useState(false);
+	const [query, setQuery] = useState("");
+	const [active, setActive] = useState(0);
+	const searchable = props.search ?? (props.custom || options.length > 8);
+	const current = options.find((o) => o.value === value) ?? (value ? props.selected : undefined);
+	const shown = useMemo(() => {
+		const q = query.trim().toLowerCase();
+		return q && !props.onQuery ? options.filter((o) => `${o.label} ${o.group ?? ""} ${o.value}`.toLowerCase().includes(q)) : options;
+	}, [options, query]);
+	const extra = props.custom && query.trim() && !options.some((o) => o.value === query.trim()) ? query.trim() : null;
 
-  const ask = (q: string) => {
-    setQuery(q);
-    props.onQuery?.(q);
-  };
-  const pick = (v: string) => {
-    onChange(v);
-    pop.current?.hidePopover();
-  };
-  useEffect(() => {
-    setActive(Math.max(0, shown.findIndex((o) => o.value === value)));
-    if (open) search.current?.focus();
-  }, [open]);
-  useEffect(() => setActive(0), [query]);
-  useLayoutEffect(() => {
-    if (!open || !pop.current) return;
-    if (ANCHORS) keepOnScreen(pop.current);
-    else place(pop.current);
-  }, [open, shown]);
-  useEffect(() => {
-    list.current?.querySelector(".active")?.scrollIntoView({ block: "nearest" });
-  }, [active, open]);
+	const ask = (q: string) => {
+		setQuery(q);
+		props.onQuery?.(q);
+	};
+	const pick = (v: string) => {
+		onChange(v);
+		pop.current?.hidePopover();
+	};
+	useEffect(() => {
+		setActive(
+			Math.max(
+				0,
+				shown.findIndex((o) => o.value === value)
+			)
+		);
+		if (open) search.current?.focus();
+	}, [open]);
+	useEffect(() => setActive(0), [query]);
+	useLayoutEffect(() => {
+		if (!open || !pop.current) return;
+		if (ANCHORS) keepOnScreen(pop.current);
+		else place(pop.current);
+	}, [open, shown]);
+	useEffect(() => {
+		list.current?.querySelector(".active")?.scrollIntoView({ block: "nearest" });
+	}, [active, open]);
 
-  let lastGroup: string | undefined;
-  return (
-    <div class="select" onKeyDown={(e) => {
-      if (!open) return;
-      if (e.key === "ArrowDown") { e.preventDefault(); setActive(Math.min(active + 1, shown.length - 1)); }
-      else if (e.key === "ArrowUp") { e.preventDefault(); setActive(Math.max(active - 1, 0)); }
-      else if (e.key === "Enter") { e.preventDefault(); if (shown[active]) pick(shown[active].value); else if (extra) pick(extra); }
-    }}>
-      <button type="button" id={props.id} class={`select-btn${props.adder ? " adder" : ""}`} aria-haspopup="listbox" aria-expanded={open}
-        aria-label={props.label} popovertarget={`pop-${uid}`} style={{ anchorName: `--sel-${uid}` }}>
-        {props.adder ? <Icon name="plus" size={16} /> : current?.icon && <Icon name={current.icon} size={16} />}
-        <span class={`select-text${current || props.adder ? "" : " none"}`}>
-          {props.adder ? props.placeholder : current?.full ?? current?.label ?? (value || props.placeholder || t("editor.choose"))}
-        </span>
-        {!props.adder && <Icon name="chevron-down" size={14} />}
-      </button>
-      <div ref={pop} id={`pop-${uid}`} popover="auto" class="select-pop fit" style={{ positionAnchor: `--sel-${uid}` }}
-        onToggle={(e) => {
-          const on = e.newState === "open";
-          setOpen(on);
-          if (!on) ask("");
-        }}>
-        {open && searchable && (
-          <input ref={search} class="select-search" placeholder={props.custom ? t("editor.search_or_type") : t("editor.search")} value={query}
-            aria-label={t("editor.search_the_list")} onInput={(e) => ask(e.currentTarget.value)} />
-        )}
-        {open && (
-          <div class="select-list" role="listbox" ref={list}>
-            {props.loading && <p class="select-empty">{t("editor.loading")}</p>}
-            {shown.map((o, i) => {
-              const head = o.group !== lastGroup ? o.group : undefined;
-              lastGroup = o.group;
-              return (
-                <>
-                  {head && <p class="select-group" key={`g-${head}`}>{head}</p>}
-                  <button type="button" key={o.value} role="option" aria-selected={o.value === value} tabIndex={-1}
-                    class={`select-opt${i === active ? " active" : ""}${o.value === value ? " on" : ""}`}
-                    onPointerMove={() => i !== active && setActive(i)} onClick={() => pick(o.value)}>
-                    {o.icon && <Icon name={o.icon} size={16} />}
-                    <span class="select-text">{o.label}</span>
-                    {o.hint && <span class="select-hint">{o.hint}</span>}
-                  </button>
-                </>
-              );
-            })}
-            {extra && (
-              <button type="button" class="select-opt" tabIndex={-1} onClick={() => pick(extra)}>
-                <Icon name="plus" size={16} /><span class="select-text">{t("editor.use_value", { value: extra })}</span>
-              </button>
-            )}
-            {!props.loading && !shown.length && !extra && <p class="select-empty">{props.note ?? t("editor.nothing_matches")}</p>}
-          </div>
-        )}
-      </div>
-    </div>
-  );
+	let lastGroup: string | undefined;
+	return (
+		<div
+			class="select"
+			onKeyDown={(e) => {
+				if (!open) return;
+				if (e.key === "ArrowDown") {
+					e.preventDefault();
+					setActive(Math.min(active + 1, shown.length - 1));
+				} else if (e.key === "ArrowUp") {
+					e.preventDefault();
+					setActive(Math.max(active - 1, 0));
+				} else if (e.key === "Enter") {
+					e.preventDefault();
+					if (shown[active]) pick(shown[active].value);
+					else if (extra) pick(extra);
+				}
+			}}>
+			<button
+				type="button"
+				id={props.id}
+				class={`select-btn${props.adder ? " adder" : ""}`}
+				aria-haspopup="listbox"
+				aria-expanded={open}
+				aria-label={props.label}
+				title={props.title}
+				popovertarget={`pop-${uid}`}
+				style={{ anchorName: `--sel-${uid}` }}>
+				{props.adder ? <Icon name="plus" size={16} /> : (props.icon ?? current?.icon) && <Icon name={props.icon ?? current?.icon} size={16} />}
+				<span class={`select-text${current || props.adder || value ? "" : " none"}`}>
+					{props.adder ? props.placeholder : (current?.full ?? current?.label ?? (value || props.placeholder || t("editor.choose")))}
+				</span>
+				{!props.adder && <Icon name="chevron-down" size={14} />}
+			</button>
+			<div
+				ref={pop}
+				id={`pop-${uid}`}
+				popover="auto"
+				class="select-pop fit"
+				style={{ positionAnchor: `--sel-${uid}` }}
+				onToggle={(e) => {
+					const on = e.newState === "open";
+					setOpen(on);
+					if (!on) ask("");
+				}}>
+				{open && searchable && (
+					<input
+						ref={search}
+						class="select-search"
+						placeholder={props.custom ? t("editor.search_or_type") : t("editor.search")}
+						value={query}
+						aria-label={t("editor.search_the_list")}
+						onInput={(e) => ask(e.currentTarget.value)}
+					/>
+				)}
+				{open && (
+					<div class="select-list" role="listbox" ref={list}>
+						{props.loading && <p class="select-empty">{t("editor.loading")}</p>}
+						{shown.map((o, i) => {
+							const head = o.group !== lastGroup ? o.group : undefined;
+							lastGroup = o.group;
+							return (
+								<>
+									{head && (
+										<p class="select-group" key={`g-${head}`}>
+											{head}
+										</p>
+									)}
+									<button
+										type="button"
+										key={o.value}
+										role="option"
+										aria-selected={o.value === value}
+										tabIndex={-1}
+										class={`select-opt${i === active ? " active" : ""}${o.value === value ? " on" : ""}`}
+										onPointerMove={() => i !== active && setActive(i)}
+										onClick={() => pick(o.value)}>
+										{o.icon && <Icon name={o.icon} size={16} />}
+										{o.sub ? (
+											<span class="select-text select-two">
+												{o.label}
+												<small class="select-sub">{o.sub}</small>
+											</span>
+										) : (
+											<span class="select-text">{o.label}</span>
+										)}
+										{o.hint && <span class="select-hint">{o.hint}</span>}
+									</button>
+								</>
+							);
+						})}
+						{extra && (
+							<button type="button" class="select-opt" tabIndex={-1} onClick={() => pick(extra)}>
+								<Icon name="plus" size={16} />
+								<span class="select-text">{t("editor.use_value", { value: extra })}</span>
+							</button>
+						)}
+						{!props.loading && !shown.length && !extra && <p class="select-empty">{props.note ?? t("editor.nothing_matches")}</p>}
+					</div>
+				)}
+			</div>
+		</div>
+	);
 }
 
-export function Modal(props: { title: string; onClose: () => void; wide?: boolean; locked?: boolean; class?: string; children: ComponentChildren; footer?: ComponentChildren; actions?: ComponentChildren }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || el.open) return;
-    try {
-      el.showModal();
-    } catch {
-      el.setAttribute("open", ""); 
-    }
-  }, []);
-  return (
-    <dialog ref={ref} class={`modal${props.wide ? " wide" : ""}${props.class ? ` ${props.class}` : ""}`} aria-label={props.title} onClose={props.onClose}
-      onCancel={(e) => { if (props.locked) e.preventDefault(); }}
-      onClick={(e) => !props.locked && e.target === ref.current && ref.current?.close() }>
-      <header class="modal-head">
-        <h2>{props.title}</h2>
-        {props.actions}
-        <button type="button" class="mini" disabled={props.locked} aria-label={t("editor.close")} onClick={() => ref.current?.close()}><Icon name="x" size={16} /></button>
-      </header>
-      <div class="modal-body">{props.children}</div>
-      {props.footer && <footer class="modal-foot">{props.footer}</footer>}
-    </dialog>
-  );
+export type MenuItem = { icon: string; label: string; run: () => void; hint?: string };
+
+export function Menu({ label, icon, text, items, class: extra }: { label: string; icon: string; text?: string; items: MenuItem[]; class?: string }) {
+	const uid = useId().replace(/[^a-z0-9]/gi, "");
+	const pop = useRef<HTMLDivElement>(null);
+	return (
+		<>
+			<button
+				type="button"
+				class={`btn${extra ? ` ${extra}` : ""}`}
+				aria-haspopup="menu"
+				aria-label={text ? undefined : label}
+				title={label}
+				popovertarget={`menu-${uid}`}
+				style={{ anchorName: `--menu-${uid}` }}>
+				<Icon name={icon} size={16} />
+				{text && <span>{text}</span>}
+			</button>
+			<div
+				ref={pop}
+				id={`menu-${uid}`}
+				popover="auto"
+				role="menu"
+				aria-label={label}
+				class="select-pop fit tile-menu ed-menu"
+				style={{ positionAnchor: `--menu-${uid}` }}
+				onToggle={(e) => {
+					if (e.newState !== "open" || !pop.current) return;
+					if (ANCHORS) keepOnScreen(pop.current);
+					pop.current.querySelector("button")?.focus();
+				}}
+				onKeyDown={(e) => {
+					const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+					if (!step || !pop.current) return;
+					e.preventDefault();
+					const all = Array.from(pop.current.querySelectorAll<HTMLButtonElement>("button"));
+					all[(all.indexOf(document.activeElement as HTMLButtonElement) + step + all.length) % all.length]?.focus();
+				}}>
+				{items.map((item) => (
+					<button
+						type="button"
+						role="menuitem"
+						key={item.label}
+						class="select-opt"
+						onClick={() => {
+							pop.current?.hidePopover();
+							item.run();
+						}}>
+						<Icon name={item.icon} size={16} />
+						<span class="select-text">{item.label}</span>
+						{item.hint && <span class="select-hint">{item.hint}</span>}
+					</button>
+				))}
+			</div>
+		</>
+	);
+}
+
+export function Modal(props: {
+	title: string;
+	onClose: () => void;
+	wide?: boolean;
+	locked?: boolean;
+	class?: string;
+	children: ComponentChildren;
+	footer?: ComponentChildren;
+	actions?: ComponentChildren;
+}) {
+	const ref = useRef<HTMLDialogElement>(null);
+	useLayoutEffect(() => {
+		const el = ref.current;
+		if (!el || el.open) return;
+		try {
+			el.showModal();
+		} catch {
+			el.setAttribute("open", "");
+		}
+	}, []);
+	return (
+		<dialog
+			ref={ref}
+			class={`modal${props.wide ? " wide" : ""}${props.class ? ` ${props.class}` : ""}`}
+			aria-label={props.title}
+			onClose={props.onClose}
+			onCancel={(e) => {
+				if (props.locked) e.preventDefault();
+			}}
+			onClick={(e) => !props.locked && e.target === ref.current && ref.current?.close()}>
+			<header class="modal-head">
+				<h2>{props.title}</h2>
+				{props.actions}
+				<button type="button" class="mini" disabled={props.locked} aria-label={t("editor.close")} onClick={() => ref.current?.close()}>
+					<Icon name="x" size={16} />
+				</button>
+			</header>
+			<div class="modal-body">{props.children}</div>
+			{props.footer && <footer class="modal-foot">{props.footer}</footer>}
+		</dialog>
+	);
 }
 
 export function Info({ text }: { text: string }) {
-  const uid = useId().replace(/[^a-z0-9]/gi, "");
-  return (
-    <>
-      <button type="button" class="info" aria-label={t("settings.more_about_this")} popovertarget={`info-${uid}`} style={{ anchorName: `--info-${uid}` }}>
-        <Icon name="info" size={14} />
-      </button>
-      <div id={`info-${uid}`} popover="auto" class="select-pop info-pop" style={{ positionAnchor: `--info-${uid}` }}>{text}</div>
-    </>
-  );
+	const uid = useId().replace(/[^a-z0-9]/gi, "");
+	return (
+		<>
+			<button type="button" class="info" aria-label={t("settings.more_about_this")} popovertarget={`info-${uid}`} style={{ anchorName: `--info-${uid}` }}>
+				<Icon name="info" size={14} />
+			</button>
+			<div id={`info-${uid}`} popover="auto" class="select-pop info-pop" style={{ positionAnchor: `--info-${uid}` }}>
+				{text}
+			</div>
+		</>
+	);
 }
 
 type SettingProps = { id?: string; label: string; hint?: ComponentChildren; info?: string; for?: string; stack?: boolean; children: ComponentChildren };
 
-/** One row of the settings window: what it is on the left, the control on the right. `stack` puts a wide control under its label. */
 export function Setting({ id, label, hint, info, for: target, stack, children }: SettingProps) {
-  return (
-    <div class={`set${stack ? " stack" : ""}`} id={id && `set-${id}`}>
-      <div class="set-text">
-        <span class="set-label">{target ? <label for={target}>{label}</label> : label}{info && <Info text={info} />}</span>
-        {hint && <span class="hint">{hint}</span>}
-      </div>
-      <div class="set-control">{children}</div>
-    </div>
-  );
+	return (
+		<div class={`set${stack ? " stack" : ""}`} id={id && `set-${id}`}>
+			<div class="set-text">
+				<span class="set-label">
+					{target ? <label for={target}>{label}</label> : label}
+					{info && <Info text={info} />}
+				</span>
+				{hint && <span class="hint">{hint}</span>}
+			</div>
+			<div class="set-control">{children}</div>
+		</div>
+	);
 }
 
 export function Group({ id, title, hint, children }: { id?: string; title?: string; hint?: string; children: ComponentChildren }) {
-  return (
-    <section class="set-group" id={id && `set-${id}`}>
-      {title && <header><h4>{title}</h4>{hint && <p class="hint">{hint}</p>}</header>}
-      {children}
-    </section>
-  );
+	return (
+		<section class="set-group" id={id && `set-${id}`}>
+			{title && (
+				<header>
+					<h4>{title}</h4>
+					{hint && <p class="hint">{hint}</p>}
+				</header>
+			)}
+			{children}
+		</section>
+	);
 }
 
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
-  return (
-    <label class="switch">
-      <input type="checkbox" checked={checked} aria-label={label} disabled={disabled} onChange={(e) => onChange(e.currentTarget.checked)} />
-      <span />
-    </label>
-  );
+	return (
+		<label class="switch">
+			<input type="checkbox" checked={checked} aria-label={label} disabled={disabled} onChange={(e) => onChange(e.currentTarget.checked)} />
+			<span />
+		</label>
+	);
 }
 
 type TrackProps = { value: number; min: number; max: number; step?: number; onChange: (v: number) => void; label: string; background?: string };
 
 export function Track({ value, min, max, step = (max - min) / 20, onChange, label, background }: TrackProps) {
-  const at = (e: PointerEvent) => {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    return min + Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (max - min);
-  };
-  const ratio = `${((Math.min(max, Math.max(min, value)) - min) / (max - min)) * 100}%`;
-  return (
-    <div class={`ed-track${background ? " strip" : ""}`} role="slider" tabIndex={0} aria-label={label} aria-valuemin={min} aria-valuemax={max}
-      aria-valuenow={Math.round(value * 100) / 100} style={background ? { background } : undefined}
-      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); onChange(at(e)); }}
-      onPointerMove={(e) => e.buttons === 1 && onChange(at(e))}
-      onKeyDown={(e) => {
-        const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
-        if (dir) { e.preventDefault(); onChange(Math.min(max, Math.max(min, value + dir * step))); }
-      }}>
-      {!background && <span class="track-fill" style={{ width: ratio }} />}
-      <span class="track-thumb" style={{ left: ratio }} />
-    </div>
-  );
+	const at = (e: PointerEvent) => {
+		const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+		return min + Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (max - min);
+	};
+	const ratio = `${((Math.min(max, Math.max(min, value)) - min) / (max - min)) * 100}%`;
+	return (
+		<div
+			class={`ed-track${background ? " strip" : ""}`}
+			role="slider"
+			tabIndex={0}
+			aria-label={label}
+			aria-valuemin={min}
+			aria-valuemax={max}
+			aria-valuenow={Math.round(value * 100) / 100}
+			style={background ? { background } : undefined}
+			onPointerDown={(e) => {
+				e.currentTarget.setPointerCapture(e.pointerId);
+				onChange(at(e));
+			}}
+			onPointerMove={(e) => e.buttons === 1 && onChange(at(e))}
+			onKeyDown={(e) => {
+				const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+				if (dir) {
+					e.preventDefault();
+					onChange(Math.min(max, Math.max(min, value + dir * step)));
+				}
+			}}>
+			{!background && <span class="track-fill" style={{ width: ratio }} />}
+			<span class="track-thumb" style={{ left: ratio }} />
+		</div>
+	);
 }
 
 export const ACCENTS = ["#6b1a22", "#6b3413", "#5c4a12", "#1c5133", "#145055", "#1c3f6e", "#2f2f7a", "#4c2470", "#6b1d4d"];
 
-// `auto` adds a first swatch for the value "system": a color the app follows rather than one the owner picked.
-export function AccentPicker({ value, onChange, auto }: {
-  value: string; onChange: (c: string) => void; auto?: { color: string; label: string; icon: string };
-}) {
-  const custom = !ACCENTS.includes(value) && !(auto && value === "system");
-  return (
-    <span class="swatches accents">
-      {auto && (
-        <button type="button" class={`swatch auto${value === "system" ? " on" : ""}`} style={{ "--c": auto.color }} aria-label={auto.label} title={auto.label}
-          aria-pressed={value === "system"} onClick={() => onChange("system")}><Icon name={auto.icon} size={16} /></button>
-      )}
-      {ACCENTS.map((c) => (
-        <button type="button" key={c} class={`swatch${value === c ? " on" : ""}`} style={{ "--c": c }} aria-label={t("editor.color_c", { c })}
-          aria-pressed={value === c} onClick={() => onChange(c)} />
-      ))}
-      <ColorPop value={custom ? value : ""} active={custom} label={t("editor.other_accent_color")} onChange={(c) => c && onChange(c)} />
-    </span>
-  );
+export function AccentPicker({ value, onChange, auto }: { value: string; onChange: (c: string) => void; auto?: { color: string; label: string; icon: string } }) {
+	const custom = !ACCENTS.includes(value) && !(auto && value === "system");
+	return (
+		<span class="swatches accents">
+			{auto && (
+				<button
+					type="button"
+					class={`swatch auto${value === "system" ? " on" : ""}`}
+					style={{ "--c": auto.color }}
+					aria-label={auto.label}
+					title={auto.label}
+					aria-pressed={value === "system"}
+					onClick={() => onChange("system")}>
+					<Icon name={auto.icon} size={16} />
+				</button>
+			)}
+			{ACCENTS.map((c) => (
+				<button
+					type="button"
+					key={c}
+					class={`swatch${value === c ? " on" : ""}`}
+					style={{ "--c": c }}
+					aria-label={t("editor.color_c", { c })}
+					aria-pressed={value === c}
+					onClick={() => onChange(c)}
+				/>
+			))}
+			<ColorPop value={custom ? value : ""} active={custom} label={t("editor.other_accent_color")} onChange={(c) => c && onChange(c)} />
+		</span>
+	);
 }
 
 const MODES = ["dark", "light", "auto"] as const;
 
-// The theme choice with its schedule, shared by Settings and the setup assistant. `set` receives the whole theme.
 export function ThemeField({ theme, set }: { theme: Theme; set: (next: Theme) => void }) {
-  const shown = !theme.mode ? "dark" : theme.mode === "light" ? "light" : "auto";
-  const pick = (m: (typeof MODES)[number]) => {
-    const { mode: _, ...rest } = theme;
-    set(m === "dark" ? rest : { ...rest, mode: m === "auto" ? "hours" : m });
-  };
-  return (
-    <>
-      <div class="modes" role="radiogroup" aria-label={t("editor.theme")}>
-        {MODES.map((m) => (
-          <button type="button" key={m} role="radio" aria-checked={shown === m} class={`mode${shown === m ? " on" : ""}`} onClick={() => pick(m)}>
-            <span class={`mode-view ${m}`} aria-hidden="true"><i /><i /><i /><i /><i /></span>
-            <span class="mode-name">{t(`editor.theme_${m}`)}{shown === m && <Icon name="check" size={16} />}</span>
-          </button>
-        ))}
-      </div>
-      {shown === "auto" && (
-        <>
-          <div class="segmented" role="radiogroup" aria-label={t("editor.theme_auto")}>
-            {(["hours", "sun", "system"] as const).map((by) => (
-              <button type="button" key={by} role="radio" aria-checked={theme.mode === by} class={theme.mode === by ? "on" : ""} onClick={() => set({ ...theme, mode: by })}>
-                <Icon name={{ hours: "timer", sun: "sun", system: "monitor" }[by]} size={16} />{t(`editor.theme_by_${by}`)}
-              </button>
-            ))}
-          </div>
-          {theme.mode === "hours" ? (
-            <div class="row mode-hours">
-              <label for="light-from">{t("editor.theme_light_from")}</label>
-              <input id="light-from" type="time" value={theme.from ?? "09:00"} onInput={(e) => set({ ...theme, from: e.currentTarget.value })} />
-              <label for="light-to">{t("editor.theme_light_to")}</label>
-              <input id="light-to" type="time" value={theme.to ?? "18:00"} onInput={(e) => set({ ...theme, to: e.currentTarget.value })} />
-            </div>
-          ) : theme.mode === "sun" && (
-            <span class="hint">{t("editor.theme_sun_hint", { from: theme.from ?? "09:00", to: theme.to ?? "18:00" })}</span>
-          )}
-        </>
-      )}
-    </>
-  );
+	const shown = !theme.mode ? "dark" : theme.mode === "light" ? "light" : "auto";
+	const pick = (m: (typeof MODES)[number]) => {
+		const { mode: _, ...rest } = theme;
+		set(m === "dark" ? rest : { ...rest, mode: m === "auto" ? "hours" : m });
+	};
+	return (
+		<>
+			<div class="modes" role="radiogroup" aria-label={t("editor.theme")}>
+				{MODES.map((m) => (
+					<button type="button" key={m} role="radio" aria-checked={shown === m} class={`mode${shown === m ? " on" : ""}`} onClick={() => pick(m)}>
+						<span class={`mode-view ${m}`} aria-hidden="true">
+							<i />
+							<i />
+							<i />
+							<i />
+							<i />
+						</span>
+						<span class="mode-name">
+							{t(`editor.theme_${m}`)}
+							{shown === m && <Icon name="check" size={16} />}
+						</span>
+					</button>
+				))}
+			</div>
+			{shown === "auto" && (
+				<>
+					<div class="segmented" role="radiogroup" aria-label={t("editor.theme_auto")}>
+						{(["hours", "sun", "system"] as const).map((by) => (
+							<button
+								type="button"
+								key={by}
+								role="radio"
+								aria-checked={theme.mode === by}
+								class={theme.mode === by ? "on" : ""}
+								onClick={() => set({ ...theme, mode: by })}>
+								<Icon name={{ hours: "timer", sun: "sun", system: "monitor" }[by]} size={16} />
+								{t(`editor.theme_by_${by}`)}
+							</button>
+						))}
+					</div>
+					{theme.mode === "hours" ? (
+						<div class="row mode-hours">
+							<label for="light-from">{t("editor.theme_light_from")}</label>
+							<input id="light-from" type="time" value={theme.from ?? "09:00"} onInput={(e) => set({ ...theme, from: e.currentTarget.value })} />
+							<label for="light-to">{t("editor.theme_light_to")}</label>
+							<input id="light-to" type="time" value={theme.to ?? "18:00"} onInput={(e) => set({ ...theme, to: e.currentTarget.value })} />
+						</div>
+					) : (
+						theme.mode === "sun" && <span class="hint">{t("editor.theme_sun_hint", { from: theme.from ?? "09:00", to: theme.to ?? "18:00" })}</span>
+					)}
+				</>
+			)}
+		</>
+	);
 }
 
 type Hsv = [number, number, number];
 
 function toHsv(css: string): Hsv {
-  const c = document.createElement("canvas").getContext("2d")!;
-  c.fillStyle = css;
-  c.fillRect(0, 0, 1, 1);
-  const [r, g, b] = [...c.getImageData(0, 0, 1, 1).data].map((n) => n / 255);
-  const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
-  const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return [h * 60, max ? d / max : 0, max];
+	const c = document.createElement("canvas").getContext("2d")!;
+	c.fillStyle = css;
+	c.fillRect(0, 0, 1, 1);
+	const [r, g, b] = [...c.getImageData(0, 0, 1, 1).data].map((n) => n / 255);
+	const max = Math.max(r, g, b),
+		d = max - Math.min(r, g, b);
+	const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+	return [h * 60, max ? d / max : 0, max];
 }
 
 function toHex([h, s, v]: Hsv) {
-  const f = (n: number) => {
-    const k = (n + h / 60) % 6;
-    return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255).toString(16).padStart(2, "0");
-  };
-  return `#${f(5)}${f(3)}${f(1)}`;
+	const f = (n: number) => {
+		const k = (n + h / 60) % 6;
+		return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255)
+			.toString(16)
+			.padStart(2, "0");
+	};
+	return `#${f(5)}${f(3)}${f(1)}`;
 }
 
 type ColorProps = { value: string; onChange: (v: string) => void; active: boolean; label: string };
 
-// The picker browsers ship: a saturation and brightness area, a hue strip, a hex field.
 export function ColorPop({ value, onChange, active, label }: ColorProps) {
-  const uid = useId().replace(/[^a-z0-9]/gi, "");
-  const [hsv, setHsv] = useState<Hsv>(() => toHsv(value || "#c0392b"));
-  const [text, setText] = useState(value);
-  const sent = useRef(value);
-  useEffect(() => {
-    if (value === sent.current) return;
-    sent.current = value;
-    setText(value);
-    if (value) setHsv(toHsv(value));
-  }, [value]);
-  const emit = (next: Hsv) => {
-    const hex = toHex(next);
-    setHsv(next);
-    setText(hex);
-    sent.current = hex;
-    onChange(hex);
-  };
-  const [h, s, v] = hsv;
-  const at = (e: PointerEvent) => {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const unit = (n: number) => Math.min(1, Math.max(0, n));
-    emit([h, unit((e.clientX - r.left) / r.width), 1 - unit((e.clientY - r.top) / r.height)]);
-  };
-  return (
-    <>
-      <button type="button" class={`swatch pick${active ? " on" : ""}`} title={label} aria-label={label} popovertarget={`col-${uid}`}
-        style={{ anchorName: `--col-${uid}`, ...(active ? { background: value, "--c": value } : {}) }}>
-        {!active && <Icon name="plus" size={14} />}
-      </button>
-      <div id={`col-${uid}`} popover="auto" class="select-pop color-pop" style={{ positionAnchor: `--col-${uid}` }}>
-        <div class="color-area" role="slider" tabIndex={0} aria-label={`${t("editor.saturation")}, ${t("editor.brightness")}`} aria-valuetext={toHex(hsv)}
-          style={{ "--hue": `hsl(${h} 100% 50%)` }}
-          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); at(e); }}
-          onPointerMove={(e) => e.buttons === 1 && at(e)}
-          onKeyDown={(e) => {
-            const move = ({ ArrowRight: [0.02, 0], ArrowLeft: [-0.02, 0], ArrowUp: [0, 0.02], ArrowDown: [0, -0.02] } as Record<string, number[]>)[e.key];
-            if (move) { e.preventDefault(); emit([h, Math.min(1, Math.max(0, s + move[0])), Math.min(1, Math.max(0, v + move[1]))]); }
-          }}>
-          <span class="color-dot" style={{ left: `${s * 100}%`, top: `${(1 - v) * 100}%`, background: toHex(hsv) }} />
-        </div>
-        <Track label={t("editor.hue")} value={h} min={0} max={359} step={4} onChange={(n) => emit([n, s, v])}
-          background="linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)" />
-        <input value={text} placeholder="#ffffff" spellcheck={false} aria-label={t("editor.color_code")} onInput={(e) => {
-          const next = e.currentTarget.value.trim();
-          setText(next);
-          if (!next || !CSS.supports("color", next)) return;
-          setHsv(toHsv(next));
-          sent.current = next;
-          onChange(next);
-        }} />
-      </div>
-    </>
-  );
+	const uid = useId().replace(/[^a-z0-9]/gi, "");
+	const [hsv, setHsv] = useState<Hsv>(() => toHsv(value || "#c0392b"));
+	const [text, setText] = useState(value);
+	const sent = useRef(value);
+	useEffect(() => {
+		if (value === sent.current) return;
+		sent.current = value;
+		setText(value);
+		if (value) setHsv(toHsv(value));
+	}, [value]);
+	const emit = (next: Hsv) => {
+		const hex = toHex(next);
+		setHsv(next);
+		setText(hex);
+		sent.current = hex;
+		onChange(hex);
+	};
+	const [h, s, v] = hsv;
+	const at = (e: PointerEvent) => {
+		const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+		const unit = (n: number) => Math.min(1, Math.max(0, n));
+		emit([h, unit((e.clientX - r.left) / r.width), 1 - unit((e.clientY - r.top) / r.height)]);
+	};
+	return (
+		<>
+			<button
+				type="button"
+				class={`swatch pick${active ? " on" : ""}`}
+				title={label}
+				aria-label={label}
+				popovertarget={`col-${uid}`}
+				style={{ anchorName: `--col-${uid}`, ...(active ? { background: value, "--c": value } : {}) }}>
+				{!active && <Icon name="plus" size={14} />}
+			</button>
+			<div id={`col-${uid}`} popover="auto" class="select-pop color-pop" style={{ positionAnchor: `--col-${uid}` }}>
+				<div
+					class="color-area"
+					role="slider"
+					tabIndex={0}
+					aria-label={`${t("editor.saturation")}, ${t("editor.brightness")}`}
+					aria-valuetext={toHex(hsv)}
+					style={{ "--hue": `hsl(${h} 100% 50%)` }}
+					onPointerDown={(e) => {
+						e.currentTarget.setPointerCapture(e.pointerId);
+						at(e);
+					}}
+					onPointerMove={(e) => e.buttons === 1 && at(e)}
+					onKeyDown={(e) => {
+						const move = ({ ArrowRight: [0.02, 0], ArrowLeft: [-0.02, 0], ArrowUp: [0, 0.02], ArrowDown: [0, -0.02] } as Record<string, number[]>)[e.key];
+						if (move) {
+							e.preventDefault();
+							emit([h, Math.min(1, Math.max(0, s + move[0])), Math.min(1, Math.max(0, v + move[1]))]);
+						}
+					}}>
+					<span class="color-dot" style={{ left: `${s * 100}%`, top: `${(1 - v) * 100}%`, background: toHex(hsv) }} />
+				</div>
+				<Track
+					label={t("editor.hue")}
+					value={h}
+					min={0}
+					max={359}
+					step={4}
+					onChange={(n) => emit([n, s, v])}
+					background="linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)"
+				/>
+				<input
+					value={text}
+					placeholder="#ffffff"
+					spellcheck={false}
+					aria-label={t("editor.color_code")}
+					onInput={(e) => {
+						const next = e.currentTarget.value.trim();
+						setText(next);
+						if (!next || !CSS.supports("color", next)) return;
+						setHsv(toHsv(next));
+						sent.current = next;
+						onChange(next);
+					}}
+				/>
+			</div>
+		</>
+	);
 }

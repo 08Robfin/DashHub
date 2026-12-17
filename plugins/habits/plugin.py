@@ -14,7 +14,6 @@ def _key(name):
 
 
 def _run(days, today):
-    """Days in a row up to today, or up to yesterday while today is still open."""
     day = today if today in days else today - dt.timedelta(days=1)
     n = 0
     while day in days:
@@ -35,6 +34,7 @@ def _best(days):
 
 class Habits(Plugin):
     id = "habits"
+    scope = "network"
     name = "habits.name"
     description = "habits.description"
     icon = "fire"

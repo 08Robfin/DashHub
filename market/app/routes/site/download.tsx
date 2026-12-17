@@ -27,6 +27,10 @@ export async function loader() {
 		source: `https://github.com/${env.dashhubRepo}`,
 		issues: `https://github.com/${env.dashhubRepo}/issues`,
 		rules: `https://raw.githubusercontent.com/${env.dashhubRepo}/main/packaging/linux/70-dashhub.rules`,
+		compose: `https://raw.githubusercontent.com/${env.dashhubRepo}/main/packaging/docker/compose.yaml`,
+		serverReleases: `https://github.com/${env.dashhubRepo}/releases?q=server-v&expanded=true`,
+		image: `ghcr.io/${env.dashhubRepo.split("/")[0].toLowerCase()}/dashhub-server`,
+		imagePage: `https://github.com/${env.dashhubRepo}/pkgs/container/dashhub-server`,
 		origin: env.publicUrl,
 	};
 }
@@ -127,7 +131,9 @@ export default function Download({ loaderData: d }: Route.ComponentProps) {
 
 			<section className="dl-step" aria-labelledby="step-pc">
 				<header className="dl-step-head">
-					<span className="dl-num" aria-hidden="true">1</span>
+					<span className="dl-num" aria-hidden="true">
+						1
+					</span>
 					<div>
 						<h2 id="step-pc">Install it on your computer</h2>
 						<p>DashHub runs in the tray and serves your pages to every screen you connect.</p>
@@ -166,7 +172,13 @@ export default function Download({ loaderData: d }: Route.ComponentProps) {
 										{body}
 									</button>
 								) : (
-									<a className={cls} style={style} href={t.file?.url ?? d.releases} onClick={() => setPicked(t.os)} data-track="download_click" data-track-os={t.os}>
+									<a
+										className={cls}
+										style={style}
+										href={t.file?.url ?? d.releases}
+										onClick={() => setPicked(t.os)}
+										data-track="download_click"
+										data-track-os={t.os}>
 										{body}
 									</a>
 								)}
@@ -196,8 +208,8 @@ export default function Download({ loaderData: d }: Route.ComponentProps) {
 				{picked === "mac" && (
 					<Thanks>
 						Open the .dmg, drag DashHub into Applications and open it from there. The first time, macOS blocks it: open <b>System Settings</b>, then{" "}
-						<b>Privacy and Security</b>, and click <b>Open Anyway</b>. If macOS asks whether DashHub can find devices on your local network, allow it, or
-						DashHub can't show your pages on a Cast device.
+						<b>Privacy and Security</b>, and click <b>Open Anyway</b>. If macOS asks whether DashHub can find devices on your local network, allow it, or DashHub can't
+						show your pages on a Cast device.
 					</Thanks>
 				)}
 
@@ -221,19 +233,26 @@ export default function Download({ loaderData: d }: Route.ComponentProps) {
 					</section>
 				)}
 
+				<p className="os-alt dl-server-hint">
+					Want DashHub on all the time, even with every PC off? <a href="#server">Run it on a Pi or a NAS</a>.
+				</p>
+
 				<div className="dl-av">
 					<Icon name="info" />
 					<p>
-						<strong>About antivirus warnings.</strong> A few antivirus engines on VirusTotal may flag the installers. These are false positives. DashHub presses keys, opens
-						and closes apps and runs commands on your computer, and automated scanners can read that as suspicious. The installers also aren't signed with a certificate
-						Windows recognizes, which makes them more likely to be flagged. All the code is on <a href={d.source}>GitHub</a> if you want to check what it does.
+						<strong>About antivirus warnings.</strong> A few antivirus engines on VirusTotal may flag the installers. These are false positives. DashHub presses keys,
+						opens and closes apps and runs commands on your computer, and automated scanners can read that as suspicious. The installers also aren't signed with a
+						certificate Windows recognizes, which makes them more likely to be flagged. All the code is on <a href={d.source}>GitHub</a> if you want to check what it
+						does.
 					</p>
 				</div>
 			</section>
 
 			<section className="dl-step" id="android-companion" aria-labelledby="step-screen">
 				<header className="dl-step-head">
-					<span className="dl-num" aria-hidden="true">2</span>
+					<span className="dl-num" aria-hidden="true">
+						2
+					</span>
 					<div>
 						<h2 id="step-screen">Pick a screen</h2>
 						<p>An old phone or tablet is the easiest start. You can use several screens at the same time.</p>
@@ -280,8 +299,8 @@ export default function Download({ loaderData: d }: Route.ComponentProps) {
 							<div className="screen-copy">
 								<h3>Google Cast devices</h3>
 								<p>
-									A Nest Hub, a Chromecast or a TV with Chromecast built in shows your deck with nothing to install on it. DashHub finds the device on your network
-									and casts the dashboard from your computer. On a Nest Hub, you tap the keys right on the screen.
+									A Nest Hub, a Chromecast or a TV with Chromecast built in shows your deck with nothing to install on it. DashHub finds the device on your
+									network and casts the dashboard from your computer. On a Nest Hub, you tap the keys right on the screen.
 								</p>
 								<div className="screen-actions">
 									<Link className="button primary" to="/docs/cast">
@@ -305,8 +324,8 @@ export default function Download({ loaderData: d }: Route.ComponentProps) {
 							<div className="screen-copy">
 								<h3>Android Companion</h3>
 								<p>
-									The app turns a phone or tablet into a DashHub screen. You pair it over Wi-Fi by scanning a code, then manage its brightness and standby from your
-									computer.
+									The app turns a phone or tablet into a DashHub screen. You pair it over Wi-Fi by scanning a code, then manage its brightness and standby from
+									your computer.
 								</p>
 								{phone && <p className="screen-tip">DashHub itself runs on your computer, so install it there too (step 1).</p>}
 								{!d.android && <p className="screen-tip">This release has no APK yet. Until the next one, open your deck in the phone's browser.</p>}
@@ -344,8 +363,8 @@ export default function Download({ loaderData: d }: Route.ComponentProps) {
 							<div className="screen-copy">
 								<h3>Any web browser</h3>
 								<p>
-									A tablet, an iPad, an old phone, an Echo Show or a second monitor can open your deck in its browser. Open the address DashHub shows, then allow the
-									device in DashHub.
+									A tablet, an iPad, an old phone, an Echo Show or a second monitor can open your deck in its browser. Open the address DashHub shows, then allow
+									the device in DashHub.
 								</p>
 								<div className="screen-actions">
 									<Link className="button primary" to="/docs/browser">
@@ -385,6 +404,45 @@ export default function Download({ loaderData: d }: Route.ComponentProps) {
 						</p>
 					</li>
 				</ol>
+			</section>
+
+			<section className="dl-server reveal" id="server" aria-labelledby="server-title">
+				<div className="screen-copy">
+					<h2 id="server-title">Or run it on a server</h2>
+					<p>
+						DashHub Server runs with Docker on a Raspberry Pi, a NAS or a Linux box that stays on. Your screens, Cast and automations keep going while every PC is off,
+						and the PCs you link to it run their own actions.
+					</p>
+					<Cmd text={`mkdir dashhub && cd dashhub\ncurl -O ${d.compose}\ndocker compose up -d`} />
+					<div className="screen-actions">
+						<Link className="button primary" to="/docs/server">
+							Server setup guide
+							<Icon name="arrow" size={18} />
+						</Link>
+						<a className="button" href={d.compose}>
+							<Icon name="download" size={18} />
+							compose.yaml
+						</a>
+					</div>
+				</div>
+				<ul className="screen-facts">
+					<li>
+						<span>
+							Docker image <a href={d.imagePage}>{d.image}</a>
+						</span>
+					</li>
+					<li>amd64 and arm64, so a Raspberry Pi 4 or 5 works</li>
+					<li>
+						<span>
+							Its own version and <a href={d.serverReleases}>releases</a>, apart from the desktop app
+						</span>
+					</li>
+					<li>
+						<span>
+							No Docker, a VPS or Coolify? <Link to="/docs/server/hosting">See the other setups</Link>
+						</span>
+					</li>
+				</ul>
 			</section>
 
 			<section className="dl-faq reveal" aria-labelledby="faq-title">

@@ -1,6 +1,6 @@
 const { html, hooks, state, registerWidget, Icon, Key, openSheet, t, locale, now, Empty } = window.DashHub;
 
-const dayName = (iso, i, style = "long") => (i === 0 ? t("weather.today") : new Date(`${iso}T12:00`).toLocaleDateString(locale(), { weekday: style }));
+const dayName = (iso, i, style = "long") => (i === 0 && style === "long" ? t("weather.today") : new Date(`${iso}T12:00`).toLocaleDateString(locale(), { weekday: style }));
 const fmt = (n, digits = 0) => (n == null ? "-" : Number(n).toLocaleString(locale(), { maximumFractionDigits: digits }));
 const weather = () => state.value.weather ?? {};
 const ready = (w) => w.temp !== undefined;
@@ -20,7 +20,7 @@ function useSize() {
     watch.observe(el);
     return () => watch.disconnect();
   }, [el]);
-  return [setEl, size];
+  return [setEl, size, el];
 }
 
 function useTick(ms) {
@@ -37,7 +37,11 @@ function frame(widget, kind, label, body) {
   return html`<${Key} class=${`wv wv-${kind}`} label=${label} onPress=${() => openSheet(Forecast)}>${inner}<//>`;
 }
 
-const notSetUp = () => html`<${Empty} icon="cloud-sun" title=${t("weather.weather_not_set_up")} hint=${t("weather.set_your_city_in_the_editor")} />`;
+const notSetUp = () => {
+  const missing = weather().missing;
+  if (missing) return html`<${Empty} icon="alert" title=${t("weather.city_not_found_title")} hint=${t("weather.city_not_found_hint", { city: missing })} />`;
+  return html`<${Empty} icon="cloud-sun" title=${t("weather.weather_not_set_up")} hint=${t("weather.set_your_city_in_the_editor")} />`;
+};
 
 const UV = [[3, "weather.uv_low"], [6, "weather.uv_moderate"], [8, "weather.uv_high"], [11, "weather.uv_very_high"], [Infinity, "weather.uv_extreme"]];
 const uvWord = (uv) => t(UV.find(([top]) => (uv ?? 0) < top)[1]);
@@ -60,7 +64,6 @@ const METRIC_LABELS = {
 };
 const DEFAULT_METRICS = ["feels", "humidity", "wind", "uv", "pressure", "visibility"];
 
-// Picks the column count that gives each cell the most room, and drops cells that would not fit at a readable size.
 function grid(width, height, count, cellW, cellH, gap = 6) {
   for (let shown = count; shown >= 1; shown--) {
     let best = { score: 0, cols: 1 };
@@ -139,7 +142,12 @@ function Hours({ w: widget }) {
 
 function Days({ w: widget }) {
   const w = weather();
-  const [ref, size] = useSize();
+  const [ref, size, el] = useSize();
+  const [tight, setTight] = hooks.useState(false);
+  hooks.useLayoutEffect(() => setTight(false), [size.width, size.height, locale()]);
+  hooks.useLayoutEffect(() => {
+    if (!tight && el && [...el.querySelectorAll(".wk-day")].some((d) => d.scrollWidth > d.clientWidth)) setTight(true);
+  });
   if (!ready(w)) return notSetUp();
   const across = size.width / Math.max(size.height, 1) > 2.2;
   const count = Math.max(1, Math.min(w.days.length, across ? Math.floor(size.width / 70) : Math.floor(size.height / 30)));
@@ -151,7 +159,7 @@ function Days({ w: widget }) {
     <ol ref=${ref} class=${`wk${across ? " across" : ""}${short ? " short" : ""}`} style=${{ "--n": count }}>
       ${days.map((d, i) => html`
         <li key=${d.date} class=${i === 0 ? "today" : ""}>
-          <span class="wk-day">${dayName(d.date, i, across || short ? "short" : "long")}</span>
+          <span class="wk-day">${dayName(d.date, i, across || short || tight ? "short" : "long")}</span>
           <${Icon} name=${d.icon} size=${20} />
           <span class="wk-rain">${(d.rain ?? 0) >= 20 ? t("weather.n", { n: d.rain }) : ""}</span>
           <span class="wk-low">${d.low}°</span>

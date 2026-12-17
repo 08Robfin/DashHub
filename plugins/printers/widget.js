@@ -30,7 +30,6 @@ const kind = (p) => (p.online ? p.state : "offline");
 const pct = (p) => (p.progress == null ? null : Math.floor(p.progress * 100));
 const deg = (v) => (v == null ? "-" : Math.round(v));
 
-// Seconds left: counted down on the screen between two reports while printing, frozen while paused.
 const left = (p) => (p.state === "printing" && p.eta != null ? Math.max(0, p.eta - now()) : p.remaining);
 
 function duration(s) {
@@ -51,7 +50,6 @@ function stateText(p) {
   return t(`printers.state_${p.state}`);
 }
 
-// The line under the name: the time left and the finish time while printing, else what the printer is doing.
 function timeLine(p) {
   const k = kind(p);
   const s = left(p);
@@ -119,7 +117,6 @@ function Status({ w }) {
   if (!s) return html`<${Empty} icon="layers" title=${t("printers.not_running")} hint=${t("printers.turn_it_on")} />`;
   const list = chosen(w);
   if (!list.length) return html`<${Empty} icon="layers" title=${t("printers.no_printer_set_up")} hint=${t("printers.add_one_in_settings")} />`;
-  // Side by side on a wide tile, one under the other on a tall one.
   const ratio = size ? size.width / Math.max(size.height, 1) : 1;
   const cols = Math.max(1, Math.min(list.length, Math.round(ratio / 1.4) || 1));
   const body = html`

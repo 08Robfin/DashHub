@@ -16,6 +16,7 @@ and draws the Webhook value widget.
 import re
 import secrets
 import time
+from collections import deque
 
 from dashhub import keyart
 from dashhub.api import Plugin, action, field
@@ -27,6 +28,7 @@ MAX_TEXT = 500
 MAX_ITEMS = 50
 MAX_BATCH = 50
 SERIES = 48
+CALLS = 10
 LEVELS = {"ok", "warn", "error", "info"}
 AUTO_LEVEL = {
     "ok": "ok", "passed": "ok", "pass": "ok", "success": "ok", "succeeded": "ok", "up": "ok", "online": "ok", "done": "ok", "on": "ok",
@@ -57,7 +59,6 @@ def _number(text):
 
 
 def normalize(body):
-    """A pushed body as the state keeps it. Plain text or a number is the value; an object can carry the other fields."""
     if not isinstance(body, dict):
         if isinstance(body, str):
             raw = body.strip()
@@ -105,6 +106,7 @@ def normalize(body):
 
 class Push(Plugin):
     id = "push"
+    scope = "network"
     name = "push.name"
     description = "push.description"
     icon = "send"
@@ -134,6 +136,7 @@ class Push(Plugin):
 
     async def start(self):
         self.values = {}
+        self.calls = deque(maxlen=CALLS)
         stored = await self.storage.get("values", {}) or {}
         now = time.time()
         for key, entry in stored.items():
@@ -188,12 +191,18 @@ class Push(Plugin):
         return self.config.get("read_key") or ""
 
     def runnable(self, sequence):
-        """The id of a sequence the owner lets other machines run, found by id or name, or None."""
         allowed = set(self.config.get("sequences") or [])
         for seq in self.host.deck.get("sequences", []) or []:
             if seq.get("id") in allowed and sequence in (seq.get("id"), seq.get("name")):
                 return seq["id"]
         return None
+
+    def note_call(self, method, path, sender, status, error=""):
+        """The last calls received, for the owner's editor only. No header and no query string is kept, so no key either."""
+        if not hasattr(self, "calls"):
+            self.calls = deque(maxlen=CALLS)
+        self.calls.append({"at": time.time(), "method": method, "path": str(path)[:200], "from": str(sender or "")[:64],
+                           "status": int(status), "error": str(error or "").strip()[:200]})
 
     def accepts_lan(self):
         return bool(self.config.get("lan")) and bool(self.webhook_key())
@@ -306,8 +315,6 @@ class Push(Plugin):
         if ratio is not None and head["t"] == "big":
             head["bar"] = keyart.part(ratio)
         return {"faces": [head] + sub}
-
-    # Actions, for buttons and automations.
 
     @action("set", "push.set_a_value", icon="send", fields=[
         field("key", "push.key", kind="remote", url="/p/push/keys", custom=True),

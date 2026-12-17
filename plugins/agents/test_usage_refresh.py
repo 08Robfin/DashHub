@@ -37,7 +37,6 @@ async def main():
                 patch.object(agents.quotas, "READERS", {"limited": limited}), patch.object(agents.quotas, "codexbar_path", return_value=None):
             await p.start()
             try:
-                # Claude's regular check is scheduled for later. Codex previously hit a provider limit.
                 p.account_next.update(claude=time.time() + 1200, codex=time.time() + 900)
                 p.usage_backoff.add("codex")
                 await asyncio.gather(p.refresh_usage(), p.refresh_usage())

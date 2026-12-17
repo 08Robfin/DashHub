@@ -45,8 +45,6 @@ function usePosition(m, every = 1000) {
 	return [positionNow(m), jump];
 }
 
-// Controls
-
 function Buttons({ w, m, source }) {
 	const go = (action, params) => !editing.value && run(w, action, params);
 	const button = (name, action, label, cls = "", disabled = false) =>
@@ -138,8 +136,6 @@ function Info({ m, w, source }) {
 		${meta.length > 0 && html`<span class="mp-meta">${meta.map((x, i) => html`${i > 0 && " · "}<span>${x}</span>`)}</span>`}
 	</div>`;
 }
-
-// Lyrics
 
 const dynamicLookups = new Map();
 
@@ -328,13 +324,10 @@ function placement(start) {
 	};
 }
 
-// Widgets
-
 function Nothing({ source, big, w }) {
 	return html`<${Empty} icon="music" title=${t("shared.player_nothing_playing")} hint=${source.hint?.(big)} />${source.badge && html`<${source.badge} w=${w} />`}`;
 }
 
-// A source can add panels beside the lyrics in the full-screen view (the queue, the devices...).
 function Panels({ w, m, source, panel }) {
 	const [open, setOpen] = hooks.useState(panel || "lyrics");
 	const panels = [{ id: "lyrics", icon: "type", label: t("shared.player_lyrics") }, ...source.panels];

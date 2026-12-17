@@ -86,9 +86,6 @@ def _window(pct, resets_at, span):
     return {"pct": _pct(pct), "resets_at": resets_at or 0, **({"span": int(span)} if span else {})}
 
 
-# ---------------------------------------------------------------- Grok
-
-
 def grok_auth(text, now):
     """The bearer Grok CLI saved: the SuperGrok entry, else the legacy one, the one that expires last. Stale when all expired."""
     try:
@@ -176,9 +173,6 @@ def grok(now, get=_get):
     return {**found, "plan": found["plan"] or auth["plan"]}
 
 
-# ---------------------------------------------------------------- Mistral Vibe
-
-
 def vibe_key():
     """MISTRAL_API_KEY, else the one Vibe saved in $VIBE_HOME/.env (~/.vibe/.env)."""
     key = _env_key("MISTRAL_API_KEY")
@@ -237,9 +231,6 @@ def vibe(now, get=_get):
     return found
 
 
-# ---------------------------------------------------------------- Z.ai
-
-
 def zai_parse(body):
     data = body.get("data") if isinstance(body, dict) else None
     limits = data.get("limits") if isinstance(data, dict) else None
@@ -269,9 +260,6 @@ def zai(now, get=_get):
     if found is None:
         raise OSError("unrecognized reply")
     return found
-
-
-# ---------------------------------------------------------------- Ollama Cloud
 
 
 def ollama_parse(body, now):
@@ -313,8 +301,6 @@ def ollama(now, get=_get):
 
 READERS = {"grok": grok, "vibe": vibe, "zai": zai, "ollama": ollama}
 
-
-# ---------------------------------------------------------------- CodexBar
 
 CODEXBAR_NAMES = {
     "claude": "Claude", "codex": "Codex", "antigravity": "Antigravity", "cursor": "Cursor", "copilot": "Copilot",

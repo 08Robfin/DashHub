@@ -1,4 +1,3 @@
-"""ADB fixtures and real HTTP requests to the restricted reverse-tunnel listener."""
 import asyncio
 import platform
 from unittest.mock import patch

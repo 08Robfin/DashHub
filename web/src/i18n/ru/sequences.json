@@ -15,5 +15,6 @@
   "sequences.saved_reuse_it": "Сохранено. Другие кнопки могут запускать её действием «Запустить последовательность».",
   "sequences.save": "Сохранить",
   "sequences.imported_review_hint": "Импортирована и выключена. Проверьте её настройки, затем включите.",
-  "sequences.imported_check_it": "Импортирована, проверьте"
+  "sequences.imported_check_it": "Импортирована, проверьте",
+  "sequences.place_as_button": "Разместить как кнопку"
 }

@@ -38,7 +38,6 @@ export async function syncPack(pack: Pack) {
 	}
 }
 
-/** A readable address from the title, with a number added when it is taken. */
 export async function freeSlug(title: string) {
 	const base =
 		title

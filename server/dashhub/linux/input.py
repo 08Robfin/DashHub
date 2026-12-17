@@ -322,8 +322,6 @@ def move(x, y, relative=False):
         _emit(_device("pointer"), [(EV_ABS, ABS_X, ax), (EV_ABS, ABS_Y, ay)])
 
 
-# ---- Passive listener for the keyboard and mouse triggers ----
-
 EVIOCSMASK, EV_MSC = 0x40104593, 4
 WATCH_BUTTONS = BTN | {"back": 0x113, "forward": 0x114} | {f"button{n}": 0x10F + n for n in range(6, 17)}
 HELD = {29: "ctrl", 97: "ctrl", 42: "shift", 54: "shift", 56: "alt", 125: "win", 126: "win"}

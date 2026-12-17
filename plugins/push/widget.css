@@ -1,4 +1,3 @@
-/* Webhook value: one reading per tile. Fills stay neutral; a value that needs attention (warn, error) turns --accent-hi. */
 .push {
   position: absolute;
   inset: 0;
@@ -127,7 +126,6 @@
   transition: stroke-dasharray 600ms var(--ease), stroke 300ms var(--ease);
 }
 
-/* Series: a 1.5px line over a faint area, neutral unless the latest value needs attention. */
 .push-spark {
   display: block;
   width: 100%;
@@ -149,7 +147,6 @@
   vector-effect: non-scaling-stroke;
 }
 
-/* List: rows of label and value, scrolled by finger only. */
 .push-list {
   flex-direction: column;
   align-items: stretch;
@@ -202,7 +199,6 @@
   color: var(--accent-hi);
 }
 
-/* Custom HTML */
 @container (max-width: 150px) {
   .push {
     gap: 8px;

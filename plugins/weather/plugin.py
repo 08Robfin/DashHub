@@ -2,6 +2,8 @@ import math
 import time
 from datetime import datetime, timezone
 
+from aiohttp import web
+
 from dashhub import i18n, keyart
 from dashhub.api import Plugin, field
 
@@ -36,16 +38,18 @@ EXPAND = field("expand", "weather.open_the_forecast_on_tap", kind="bool", defaul
 
 
 def widget(type, label, icon, w, h, *fields):
-    return dict(type=f"weather.{type}", may=[], label=label, icon=icon, w=w, h=h, fields=[*fields, EXPAND])
+    return dict(type=f"weather.{type}", may=[], label=label, icon=icon, w=w, h=h, keywords=["météo", "meteo", "weather", "température", "temperature", "pluie", "rain", "vent", "wind", "ciel", "soleil"], fields=[*fields, EXPAND])
 
 
 class Weather(Plugin):
     id = "weather"
+    scope = "network"
     name = "weather.weather"
     icon = "cloud-sun"
     description = "weather.temperature_and_conditions_for_your_city"
     interval = 900
-    settings = [field("city", "weather.city", default="Paris", quick=True, help="weather.example_lyon_the_name_is_sent"),
+    settings = [field("city", "weather.city", kind="remote", url="/p/weather/cities?q={query}", custom=True, default="Paris", quick=True,
+                      help="weather.city_help"),
                 field("unit", "weather.unit", kind="select", default="celsius", quick=True,
                       choices=[["celsius", "weather.celsius"], ["fahrenheit", "weather.fahrenheit"]])]
     widgets = [
@@ -71,14 +75,32 @@ class Weather(Plugin):
 
     async def start(self):
         self.place = None
+        self.missing = None
 
     async def configure(self):
         self.place = None
+        self.missing = None
+
+    def routes(self):
+        return [("GET", "cities", self._cities_route)]
+
+    async def _cities_route(self, req):
+        # Only the owner's editor searches: any other screen or linked PC could make this machine query the geocoder at will.
+        if req.get("role") != "admin":
+            raise web.HTTPForbidden()
+        q = req.query.get("q", "").strip()[:100]
+        if not q:
+            return web.json_response([])
+        async with self.http.get(GEOCODE, params={"name": q, "count": 8, "language": i18n.current()}) as r:
+            found = (await r.json()).get("results") or []
+        return web.json_response([{"value": label(c), "label": label(c), "icon": "map-pin"} for c in found])
 
     def status(self):
         if not (self.config.get("city") or "").strip():
-            return self.t("weather.enter_a_city_to_turn_on")
-        return self.t("weather.error_error", error=self.error) if self.error else None
+            return "warn", self.t("weather.enter_a_city_to_turn_on")
+        if self.missing:
+            return "error", self.t("weather.city_not_found_status", city=self.missing), "city"
+        return ("error", self.t("weather.error_error", error=self.error)) if self.error else None
 
     async def poll(self):
         city = (self.config.get("city") or "").strip()
@@ -86,11 +108,15 @@ class Weather(Plugin):
             return {}
         lang = i18n.current()
         if self.place is None or self.place.get("lang") != lang:
-            async with self.http.get(GEOCODE, params={"name": city, "count": 1, "language": lang}) as r:
+            name, *rest = [p.strip() for p in city.split(",")]
+            async with self.http.get(GEOCODE, params={"name": name, "count": 10 if rest else 1, "language": lang}) as r:
                 results = (await r.json()).get("results") or []
             if not results:
-                raise RuntimeError(self.t("weather.city_not_found_city", city=city))
-            self.place = {**results[0], "lang": lang}
+                self.missing = city
+                return {"missing": city}
+            self.missing = None
+            best = next((c for c in results if label(c) == city), results[0])
+            self.place = {**best, "lang": lang}
         imperial = self.config.get("unit") == "fahrenheit"
         where = {"latitude": self.place["latitude"], "longitude": self.place["longitude"], "timezone": "auto"}
         params = {**where, "forecast_hours": 24, "forecast_days": 7, "forecast_minutely_15": 8,
@@ -106,8 +132,6 @@ class Weather(Plugin):
             air = None
         return shape(data, air, self.place, imperial, self.t)
 
-
-    # ---- Stream Deck keys ----
 
     def stream_deck(self, w, wide, high):
         x = self.host.state.get("weather") or {}
@@ -197,6 +221,10 @@ class Weather(Plugin):
         pollen = sorted(((v, k) for k, v in (air.get("pollen") or {}).items() if v >= 1), reverse=True) if w.get("pollen") is not False else []
         parts += [keyart.big(keyart.fmt(v), self.t(f"weather.pollen_{k}"), icon="leaf") for v, k in pollen]
         return {"faces": ([ring] + parts)[:keys]}
+
+def label(place):
+    return ", ".join(dict.fromkeys(p for p in (place.get("name"), place.get("admin1"), place.get("country")) if p))
+
 
 def look(t, code, is_day=True):
     label, icon = next(((l, i) for codes, l, i in CODES if code in codes), ("", "cloud"))

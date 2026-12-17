@@ -71,14 +71,11 @@ def request(key=0, command=0, size=0, index=0):
 
 
 class SMC:
-    """Key reads over a callable that sends one SMCKeyData_t and returns the 80-byte answer (or None)."""
-
     def __init__(self, call):
         self.call = call
         self.cpu, self.gpu = [], []
 
     def raw(self, key, wanted=None):
-        """(type, bytes) of a key, or None; with wanted, only keys of one of those types."""
         info = self.call(request(key, READ_KEY_INFO))
         if not info or len(info) < STRUCT_SIZE or info[40]:
             return None
@@ -112,7 +109,7 @@ class SMC:
             if not cpu and not is_gpu_key(name):
                 continue
             if self.raw(code, (FLT,)) is None:
-                continue  # not a float, or unreadable: never part of an average
+                continue
             (self.cpu if cpu else self.gpu).append(code)
         return bool(self.cpu or self.gpu)
 
@@ -175,8 +172,6 @@ class _IOKit:
 
 
 class Temperatures:
-    """Lazily opened, thread-safe reader. read() -> {"cpu_temp": °C, "gpu_temp": °C}, only the keys it could read."""
-
     RETRY = 60
 
     def __init__(self, opener=None, clock=time.monotonic):

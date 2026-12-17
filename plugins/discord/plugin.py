@@ -97,7 +97,6 @@ class Discord(Plugin):
         self._changed()
 
     def _scan(self):
-        """What the deck's Discord widgets need: followed chats, servers shown, pinned channels, soundboard."""
         out = {"chat": False, "call": False, "texts": [], "lobbies": set(), "pinned": [], "sounds": False}
         deck = getattr(self.host, "deck", None) or {}
         for page in deck.get("pages") or []:
@@ -134,7 +133,7 @@ class Discord(Plugin):
         self.publish(state)
         if getattr(self, "call_id", None) != self.rpc.channel_id:
             self.call_id = self.rpc.channel_id
-            self.refresh()  # the call's chat and the soundboard follow at once
+            self.refresh()
 
     async def poll(self):
         scan = self._scan()
@@ -166,9 +165,9 @@ class Discord(Plugin):
     def status(self):
         state = self.rpc.state
         if state["status"] == "error":
-            return self.t("discord.error_error", error=state.get("error"))
+            return "error", self.t("discord.error_error", error=state.get("error"))
         if state["status"] == "refused":
-            return f'{state.get("error")} {self.t("discord.wont_ask_again")}'
+            return "error", f'{state.get("error")} {self.t("discord.wont_ask_again")}'
         if state["status"] == "ready":
             tail = ""
             declined = state.get("declined") or []
@@ -180,8 +179,10 @@ class Discord(Plugin):
                 tail += " " + self.t("discord.turn_the_setting_off_and_on")
             if self.rpc.renewal_refused:
                 tail += " " + self.t("discord.turn_on_public_client", url=self.rpc.portal())
-            return self.t("discord.connected_as_user", user=state.get("user")) + tail
-        return self.t(STATUS.get(state["status"]))
+            return "warn" if tail else "ok", self.t("discord.connected_as_user", user=state.get("user")) + tail
+        if state["status"] == "no_app":
+            return "warn", self.t(STATUS["no_app"]), "client_id"
+        return "warn", self.t(STATUS.get(state["status"]))
 
 
     def routes(self):

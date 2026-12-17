@@ -54,20 +54,23 @@ Download the latest installer from the Releases page: `DashHub_x.y.z_x64-setup.e
 
 On first launch, an assistant walks you through:
 
-1. the language: English by default, French, or the same as your system
-2. this PC's address and a port, picked for you
-3. your screen: a Cast device found on the network, with a button to show DashHub on it right away, or the address to open in a browser and the devices allowed to use it
-4. the apps and devices you want on your display, with suggestions from local detection
-5. optional setup for the selected apps
-6. your dashboard. Start with **General**, **Development**, **Streaming**, and **Recording**, then choose the profile to open first. You can also start with an empty page or keep your current pages when you run setup again.
+1. the language: the same as your system by default, or one you pick
+2. on Linux and macOS, the permissions DashHub needs there
+3. your screen: an Android phone or tablet, an iPhone or iPad, a Cast device, another browser, or a Stream Deck
+4. what to show: the clock and weather, music, the PC's controls, your home, your agenda, gaming, streaming, Discord or AI agents. Each pick adds a page. Among the extensions, Websites starts ticked, and Discord too when it is on the PC. The few settings a pick needs are asked right there. Skipped, this step still leaves a home page
+5. connecting the screen: a QR code and the address to open, then one button to allow the device when it shows up. If nothing shows up after 20 seconds, the assistant lists what usually stops it: another Wi-Fi, a typo in the address, or the Windows firewall
+
+When the screen doesn't show up, check that Windows allowed DashHub on this network. Windows asks the first time DashHub starts. If you refused, open **Windows Security > Firewall & network protection > Allow an app through firewall** and tick `dashhub-server` for Private. If the network is set to Public, the screens can't reach the PC: set it to Private in **Settings > Network & internet**.
+
+A screen needs a recent browser: Chrome or Edge 120, Firefox 121, Safari 17 (iOS or iPadOS 17). The Android app needs Android 8 or later.
 
 The starter pages use the extensions you enabled. You can skip the app steps and connect them later in the editor's **Extensions** panel.
 
 <img src="media/themes.webp" alt="The same DashHub page split in two: dark on the left, light on the right" width="100%">
 
-You can choose Light or Dark mode during setup or in **Settings → Appearance**, switch between them at set hours or with sunrise and sunset, or follow your PC's choice.
+You can choose Light or Dark mode in **Settings → Appearance**, switch between them at set hours or with sunrise and sunset, or follow your PC's choice.
 
-In **Settings → Appearance**, **Restore default pages and profiles** rebuilds the starter pages for your current extensions. It backs up the old deck in `deck.backup.json` and keeps your connections and credentials.
+In **Settings → General**, **Restore default pages and profiles** rebuilds the starter pages for your current extensions, and keeps your connections and credentials. Whenever pages are replaced this way or by the assistant, DashHub keeps the ones you had: **Get my previous pages back** in the same place puts them back. An empty page or a template you never touched is not kept.
 
 DashHub lives in the notification area. Closing the window doesn't stop it, so your screen keeps working. From the tray icon you can reopen the editor, cast the page to your Cast device again, restart the server or quit.
 

@@ -115,7 +115,6 @@ def _quoted(label):
 
 
 def answer(agent, event, asked, answers):
-    """Turn the answers picked in DashHub into the PermissionRequest decision. Raises ValueError on a bad answer."""
     if not isinstance(answers, dict):
         raise ValueError()
     joined, lists = {}, []

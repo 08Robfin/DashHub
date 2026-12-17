@@ -17,7 +17,6 @@ def language():
 
 
 def chained(raw):
-    """Run the user's own status line with the same input and print what it prints. False when there is none."""
     try:
         original = json.loads(base64.urlsafe_b64decode(sys.argv[2]))["command"]
     except (IndexError, ValueError, KeyError, TypeError):

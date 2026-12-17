@@ -14,7 +14,6 @@ export async function loader({ request }: Route.LoaderArgs) {
 	return { hooks: await getHooks() };
 }
 
-/** The test posts the newest real item, so it shows exactly what people will see. */
 async function test(hook: Hook) {
 	if (hook === "extensions") {
 		const [e] = await db.select({ id: extensions.id }).from(extensions).where(eq(extensions.status, "published")).orderBy(desc(extensions.publishedAt)).limit(1);

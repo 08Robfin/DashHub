@@ -4,15 +4,19 @@ import hmac
 import html
 import ipaddress
 import json
+import os
 import re
 import socket
+import functools
 import sys
 import time
 import traceback
 
+from urllib.parse import urlsplit
+
 from aiohttp import web
 
-from .. import deck, i18n
+from .. import deck, devices, i18n
 from ..host import Host
 from ..android import SCREEN_PREFIX
 from .companion import NATIVE
@@ -24,11 +28,33 @@ PC_ONLY = {"/edit", "/setup", "/app"}
 READ_ONLY = {"GET", "HEAD"}
 ROLES = ("none", "view", "control")
 RESTART = "restart"
-VIRTUAL = re.compile(r"vEthernet|WSL|Hyper-V|VirtualBox|VMware|Loopback|docker|veth|virbr", re.I)
+VIRTUAL = re.compile(r"vEthernet|WSL|Hyper-V|VirtualBox|vboxnet|VMware|Loopback|docker|veth|virbr|^br-[0-9a-f]{12}$", re.I)
 ICON_TYPES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
 EXT_TYPES = {".js", ".css", ".svg", ".png", ".webp"}
 NO_CACHE = {"Cache-Control": "no-cache"}
 CLOCK_SYNC_INTERVAL = 20
+
+
+def container_gateway(route="/proc/net/route"):
+    """In a container, its default gateway: a device seen at this address was rewritten by Docker's network, so every
+    device that reaches the server the same way shares it."""
+    if not (os.path.exists("/.dockerenv") or os.path.exists("/run/.containerenv")):
+        return None
+    try:
+        with open(route, encoding="ascii") as f:
+            for line in f.read().splitlines()[1:]:
+                fields = line.split()
+                if len(fields) > 7 and fields[1] == "00000000" and fields[7] == "00000000":
+                    gateway = socket.inet_ntoa(int(fields[2], 16).to_bytes(4, sys.byteorder))
+                    return None if gateway == "0.0.0.0" else gateway
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+@functools.cache
+def shared_address():
+    return container_gateway()
 
 
 def _private(ip):
@@ -57,7 +83,6 @@ def _lookup(name):
 
 
 async def follow_names(app):
-    """Devices saved under a name: a request from the address the name points to is known by that name."""
     settings = app["settings"]
     while True:
         app["names_changed"].clear()
@@ -82,13 +107,13 @@ def access(settings, ip):
     screen = companion(ip) if ip and companion else None
     if screen:
         return screen["can"]
-    if settings["others"] != "none" and _private(ip):
+    # Docker's gateway stands for every device it rewrote, so "every other device" never covers it: only an explicit entry does.
+    if settings["others"] != "none" and _private(ip) and ip != shared_address():
         return settings["others"]
     return "none"
 
 
 def screen_of(settings, ip):
-    """The owner's settings for one screen: a Cast device, an allowed browser or a paired Android companion."""
     found = next((s for s in (*settings["casts"], *settings["clients"]) if isinstance(s, dict) and s.get("ip") == ip), None)
     companion = settings.get("_companion_screen")
     return found if found is not None or not ip or not companion else companion(ip)
@@ -108,14 +133,37 @@ def lens(settings, ip):
     return role, screen.get("commands") is not False
 
 
+def _unknown_host(server):
+    # A name this DashHub doesn't know can be a page trying to reach it through DNS rebinding: refused, but said plainly.
+    return i18n.t("core.unknown_host_server" if server else "core.unknown_host") + "\n"
+
+
 def _refused(app, ip):
     if not _private(ip):
         return
     refused = app["refused"]
-    refused.pop(ip, None)
-    refused[ip] = time.time()
+    now = time.time()
+    # The access list shows the last 15 minutes: a device back after that is waiting again, so the PC says it again.
+    new = now - (refused.pop(ip, None) or 0) > 900
+    refused[ip] = now
     while len(refused) > 16:
         refused.pop(next(iter(refused)))
+    host = app.get("host")
+    usage = getattr(host, "usage", None)
+    if new and getattr(host, "managed", False) and usage and not app["settings"].get("_server") and not usage.editing():
+        _notify_pc(i18n.t("core.device_asks_title"), i18n.t("core.device_asks_body", ip=ip))
+
+
+def _notify_pc(title, body):
+    from .. import overlay
+
+    async def send():
+        try:
+            await overlay.notify(title, body)
+        except Exception as e:
+            print(f"notification failed: {e!r}", flush=True)
+    with contextlib.suppress(RuntimeError):
+        asyncio.get_running_loop().create_task(send())
 
 
 REFUSED_PAGE = """<!doctype html>
@@ -125,16 +173,34 @@ REFUSED_PAGE = """<!doctype html>
 font:15px/1.35 "Google Sans","Segoe UI",Roboto,system-ui,sans-serif}}main{{max-width:420px;margin:24px;padding:24px;border-radius:14px;background:#1a191f}}
 h1{{margin:0 0 12px;font-size:22px;font-weight:500;line-height:1.15}}p{{margin:0 0 12px}}b{{font-weight:500}}
 code{{padding:2px 8px;border-radius:8px;background:#27252e;font:15px ui-monospace,"Cascadia Mono",Consolas,monospace}}small{{color:#a0978f;font-size:13px}}</style></head>
-<body><main><h1>{title}</h1><p>{how}</p><p><code>{ip}</code></p><small>{retry}</small></main></body></html>"""
+<body><main><h1>{title}</h1>{steps}<small>{retry}</small></main></body></html>"""
 
 
-def refused_page(ip):
-    text = {"title": i18n.t("core.refused_title"), "how": i18n.t("core.refused_how"), "retry": i18n.t("core.refused_retry"), "ip": str(ip), "lang": i18n.current()}
-    return web.HTTPForbidden(text=REFUSED_PAGE.format(**{k: html.escape(v) for k, v in text.items()}), content_type="text/html",
+def refused_page(ip, server=False, editor=""):
+    ip = str(ip)
+    if not server:
+        steps = [("core.refused_where", ip)]
+    elif ip in LOCAL:
+        steps = [("core.refused_local_server", None)]
+    elif ip == shared_address():
+        steps = [("core.refused_editor_server", editor), ("core.refused_shared", None)]
+    else:
+        steps = [("core.refused_editor_server", editor), ("core.refused_allow", ip)]
+    body = "".join(f"<p>{html.escape(i18n.t(key, ip=ip))}</p>" + (f"<p><code>{html.escape(value)}</code></p>" if value else "") for key, value in steps)
+    page = REFUSED_PAGE.format(title=html.escape(i18n.t("core.refused_title")), steps=body, retry=html.escape(i18n.t("core.refused_retry")),
+                               lang=html.escape(i18n.current()))
+    return web.HTTPForbidden(text=page, content_type="text/html",
                              headers={"Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"})
 
 
 TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
+
+
+def _tailnet(ip):
+    try:
+        return ipaddress.ip_address(ip) in TAILSCALE
+    except ValueError:
+        return False
 
 
 def _webhook_path(path):
@@ -227,11 +293,54 @@ def webhook(req, remote):
     return "read" if req.method in ("GET", "HEAD") and READ_PATH.fullmatch(req.path) else None
 
 
+# On a DashHub server, paths anyone on the network may reach: the health check, the editor's sign-in and the PCs' link.
+SERVER_PUBLIC = {"/healthz", "/login", "/api/login", "/api/logout", "/link/ca", "/link/pair", "/link/ws"}
+SESSION_LOOPBACK = "127.0.0.1"
+
+
+def server_hosts(settings, tls_port):
+    from ..pki import local_names
+
+    extra = [h.strip().lower() for h in os.environ.get("DASHHUB_HOSTS", "").split(",") if h.strip()]
+    names, ips = local_names(extra)
+    found = {*names, *ips, settings["pc_ip"], "127.0.0.1", "localhost"}
+    out = {f"{h}:{port}" for h in found for port in (settings["port"], tls_port)}
+    out |= {f"[{h}]:{port}" for h in found if ":" in h for port in (settings["port"], tls_port)}
+    return out | set(extra)
+
+
+def _server_gate(req, settings, hosts):
+    """A server's editor answers only to a signed-in browser over HTTPS. Returns the request as the rest of DashHub sees it."""
+    from ..admin_auth import COOKIE
+    from .hosting import admin_network, secure_url
+
+    auth = req.app["admin_auth"]
+    token = req.cookies.get(COOKIE)
+    signed_in = req.secure and auth.session(token) and admin_network(req)
+    if signed_in:
+        clone = req.clone(remote=SESSION_LOOPBACK)
+        clone["session"] = token
+        return clone
+    if req.remote in LOCAL:
+        # A reverse proxy on the server itself must not open the editor to everyone it forwards.
+        req = req.clone(remote="loopback")
+    if req.path in PC_ONLY and req.method == "GET":
+        raise web.HTTPFound(secure_url(req, f"/login?next={req.path}"))
+    if req.path.startswith("/api/admin/"):
+        raise web.HTTPUnauthorized(text="Sign in to the editor first.\n")
+    return req
+
+
 def guard(settings):
     # The PC's own name, bare or under a zone no public site can have, so a screen may be given the name instead of the address.
     name = socket.gethostname().lower().split(".")[0]
     names = (name, *(f"{name}.{zone}" for zone in ("local", "lan", "home", "home.arpa"))) if name else ()
-    hosts = {f"{h}:{settings['port']}" for h in ("127.0.0.1", "localhost", settings["pc_ip"], *names)}
+    # Every address of this PC: a bare IP can't be a rebinding name. follow_addresses adds those that appear later.
+    hosts = {f"{h}:{settings['port']}" for h in ("127.0.0.1", "localhost", settings["pc_ip"], *settings.get("_local", ()), *names)}
+    settings["_hosts"] = hosts
+    server = bool(settings.get("_server"))
+    if server:
+        hosts |= server_hosts(settings, settings["_tls_port"])
 
     @web.middleware
     async def middleware(req, handler):
@@ -249,12 +358,23 @@ def guard(settings):
                 if not bridge.screen:
                     raise web.HTTPForbidden()
                 req["companion_link"] = bridge.screen
-            elif not _private(address) or req.host.lower() not in hosts:
+            elif not (_private(address) or _tailnet(address)) or req.host.lower() not in hosts:
                 raise web.HTTPForbidden()
             elif req.headers.get("Origin", f"http://{req.host}") not in (f"http://{req.host}", f"https://{req.host}"):
                 raise web.HTTPForbidden()
             # Exact native endpoints: the ticket or bearer authenticates the device, not its IP.
             return await handler(req)
+        if server:
+            if req.path in SERVER_PUBLIC or (req.path.startswith("/link/") and req.secure):
+                if req.path not in ("/link/ca", "/link/pair", "/link/ws") and req.host.lower() not in hosts:
+                    raise web.HTTPForbidden(text=_unknown_host(server))
+                origin = req.headers.get("Origin")
+                if origin and urlsplit(origin).netloc.lower() not in hosts:
+                    raise web.HTTPForbidden()
+                req["role"] = req["see"] = "none"
+                req["commands"] = False
+                return await handler(req)
+            req = _server_gate(req, settings, hosts)
         if usb:
             req = bridge.request(req)
         role = access(settings, req.remote)
@@ -264,16 +384,31 @@ def guard(settings):
             req["webhook"] = level
             req["commands"] = False
             return await handler(req)
+        # A program calling a webhook without a valid key is not a screen asking in: no access request, a logged refusal.
+        if role == "none" and _webhook_path(req.path):
+            reason = i18n.t("core.webhook_refused")
+            plugin = req.app["host"].plugins.get("push") if "host" in req.app else None
+            if plugin is not None and hasattr(plugin, "note_call"):
+                plugin.note_call(req.method, req.path, req.remote, 403, reason)
+            raise web.HTTPForbidden(text=reason + "\n")
         # Speakers on the network fetch the built-in sounds without being allowed as screens.
         if role == "none" and not (req.method == "GET" and req.path.startswith("/sounds/") and _private(address)):
             _refused(req.app, req.remote)
             if req.method == "GET" and req.path == "/":
-                raise refused_page(req.remote)
+                if server and not req.app["admin_auth"].configured:
+                    from .hosting import _page, welcome_page
+
+                    return _page(welcome_page(req))
+                if not server:
+                    raise refused_page(req.remote)
+                from .hosting import secure_url
+
+                raise refused_page(address, True, secure_url(req, "/edit"))
             raise web.HTTPForbidden()
         if not usb and req.host.lower() not in hosts:
-            raise web.HTTPForbidden()
+            raise web.HTTPForbidden(text=_unknown_host(server))
         origin = req.headers.get("Origin")
-        if not usb and origin and origin.removeprefix("http://") not in hosts:
+        if not usb and origin and urlsplit(origin).netloc.lower() not in hosts:
             raise web.HTTPForbidden()
         if req.method != "GET" and not origin and req.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
             raise web.HTTPForbidden()
@@ -299,7 +434,7 @@ def _host(req) -> Host:
 
 
 def _widget(req):
-    widget = deck.find(_host(req).deck, req.match_info["wid"])
+    widget = deck.find(_host(req).deck_for(devices.for_ip(req.app, req.remote)), req.match_info["wid"])
     if not widget:
         raise web.HTTPNotFound()
     return widget
@@ -319,7 +454,6 @@ async def _installed(app):
     return app["apps"]
 
 
-# The desktop app's tray menu items, translated here so the app needs no catalog of its own.
 # Tray menu items and their texts, written out so the i18n test sees each key in use.
 TRAY = {"open": "core.tray_open", "recast": "core.tray_recast", "uncast": "core.tray_uncast", "restart": "core.tray_restart",
         "log": "core.tray_log", "update_install": "core.tray_update_install", "update_check": "core.tray_update_check",

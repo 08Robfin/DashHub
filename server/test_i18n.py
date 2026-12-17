@@ -81,7 +81,6 @@ for ref, keys in catalogs.items():
     for k in sorted(k for k in keys if not k.startswith(dynamic) and not re.search(f"[\"'`]{re.escape(k)}[\"'`]", sources)):
         warnings.append(f"{ref.relative_to(ROOT)}: {k} is never used")
 
-# Unused translations are advisory: they may be kept for future UI changes.
 for warning in warnings:
     print(f"warning: {warning}")
 

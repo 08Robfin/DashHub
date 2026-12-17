@@ -22,7 +22,6 @@ const target = (e: Entry) => {
 	return <span>{e.targetLabel}</span>;
 };
 
-/** Who did what to which, newest first. */
 export function ActivityLog({ rows, empty = "Nothing yet." }: { rows: Entry[]; empty?: string }) {
 	if (!rows.length) return <p className="a-empty">{empty}</p>;
 	return (

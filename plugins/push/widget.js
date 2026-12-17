@@ -1,7 +1,6 @@
 // The Webhook value widget. Values arrive under state.push.<key>, sent by POST /api/push/<key>.
 const { html, hooks, state, registerWidget, Icon, Empty, t, now } = window.DashHub;
 
-// One hue: a value only stands out (in --accent-hi) when its level asks for attention.
 const ALERT = new Set(["warn", "error"]);
 const alertClass = (level) => (ALERT.has(level) ? " is-alert" : "");
 

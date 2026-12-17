@@ -1,5 +1,3 @@
-/* One hue on the Hub: a failing check or a review waiting for the owner is --accent-hi, everything else stays neutral. */
-
 .github {
   position: absolute;
   inset: 0;
@@ -100,7 +98,6 @@
   background: var(--raise);
 }
 
-/* CI mark: hollow while running, filled when done, --accent-hi only when it failed */
 .github-dot {
   justify-self: center;
   box-sizing: border-box;
@@ -178,7 +175,6 @@
   color: var(--accent-hi);
 }
 
-/* Compact tile: the counts are the figure, icon above each number */
 .github-compact {
   gap: 6px;
 }
@@ -297,7 +293,6 @@
   }
 }
 
-/* Half-button tile: one line of counts, no icon on top */
 @container (max-height: 74px) {
   .github-compact > svg {
     display: none;
@@ -321,7 +316,6 @@
   color: var(--accent-hi);
 }
 
-/* Contributions: today, the week and the streak above a heatmap in four shades of the accent */
 .github-activity {
   gap: 6px;
   padding: 10px 14px 8px;
@@ -376,7 +370,6 @@
   }
 }
 
-/* A write next to a row (re-run, mark as read): its own button, so a tap on the row still opens the item */
 .github-tailed {
   position: relative;
 }

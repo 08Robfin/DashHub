@@ -1,12 +1,14 @@
 import asyncio
 import copy
 import hashlib
+import json
 import os
 import re
+from urllib.parse import urlencode
 
 from aiohttp import web
 
-from .. import i18n, profiles
+from .. import deck, i18n, profiles
 from ..api import Plugin
 from ..builtin.sound import SOUNDS, wav
 from ..paths import ICONS, raw_settings
@@ -53,16 +55,42 @@ async def agents_install(req):
 
 @routes.put("/api/admin/deck")
 async def put_deck(req):
+    host = _host(req)
+    cfg = await req.json()
+    base = cfg.pop("rev", None) if isinstance(cfg, dict) else None
     try:
-        _host(req).set_deck(await req.json())
+        if req.query.get("deck") == "server":
+            if not (host.mirror and host.mirror.editable):
+                raise web.HTTPForbidden(text=i18n.t("core.edit_not_allowed"))
+            rev = await host.mirror.save(cfg, base)
+        else:
+            if base and base != deck.revision(host.deck):
+                raise deck.Conflict
+            host.set_deck(cfg)
+            rev = deck.revision(host.deck)
+    except deck.Conflict:
+        raise web.HTTPConflict(text=i18n.t("core.deck_changed_elsewhere")) from None
     except ValueError as e:
         raise web.HTTPBadRequest(text=str(e))
-    return web.json_response({"ok": True})
+    except PermissionError as e:
+        raise web.HTTPForbidden(text=str(e)) from None
+    except (ConnectionError, TimeoutError):
+        raise web.HTTPServiceUnavailable(text=i18n.t("core.server_no_answer")) from None
+    return web.json_response({"ok": True, "rev": rev})
 
 
 @routes.get("/api/admin/sequences")
 async def sequences(req):
-    return web.json_response([{"value": s["id"], "label": s["name"], "icon": "play"} for s in _host(req).deck.get("sequences", [])])
+    cfg = _server_deck(req) or _host(req).deck
+    return web.json_response([{"value": s["id"], "label": s["name"], "icon": "play"} for s in cfg.get("sequences", [])])
+
+
+@routes.get("/api/admin/server-actions")
+async def server_actions(req):
+    mirror = _host(req).mirror
+    if not (mirror and mirror.editable):
+        raise web.HTTPNotFound()
+    return web.json_response({"actions": sorted(mirror.actions), **mirror.catalog})
 
 
 @routes.get("/api/admin/screens")
@@ -103,11 +131,20 @@ async def builtin_sound(req):
                         headers={"Cache-Control": "max-age=86400"})
 
 
+def _server_deck(req):
+    host = _host(req)
+    if req.query.get("deck") != "server":
+        return None
+    if not (host.mirror and host.mirror.editable and host.mirror.server_deck):
+        raise web.HTTPForbidden(text=i18n.t("core.edit_not_allowed"))
+    return host.mirror.editor_deck()
+
+
 @routes.get("/api/admin/export")
 async def export_profile(req):
     host = _host(req)
     try:
-        data = profiles.export(host.deck, host, req.query.get("profile") or None)
+        data = profiles.export(_server_deck(req) or host.deck, host, req.query.get("profile") or None)
     except KeyError:
         raise web.HTTPNotFound()
     name = re.sub(r"[^\w-]+", "-", data["profile"]["name"]).strip("-").lower() or "profile"
@@ -132,13 +169,22 @@ async def import_preview(req):
 @routes.post("/api/admin/import")
 async def import_profile(req):
     host = _host(req)
-    cfg = copy.deepcopy(host.deck)
+    remote = _server_deck(req)
+    cfg = copy.deepcopy(remote or host.deck)
     try:
         pid = profiles.apply(cfg, await _import_body(req), host)
-        host.set_deck(cfg)
+        if remote:
+            rev = await host.mirror.save(cfg)
+        else:
+            host.set_deck(cfg)
+            rev = deck.revision(host.deck)
     except ValueError as e:
         raise web.HTTPBadRequest(text=str(e)) from None
-    return web.json_response({"ok": True, "profile": pid, "deck": host.deck})
+    except PermissionError as e:
+        raise web.HTTPForbidden(text=str(e)) from None
+    except (ConnectionError, TimeoutError):
+        raise web.HTTPServiceUnavailable(text=i18n.t("core.server_no_answer")) from None
+    return web.json_response({"ok": True, "profile": pid, "deck": cfg if remote else host.deck, "rev": rev})
 
 
 @routes.post("/api/admin/run")
@@ -151,8 +197,25 @@ async def automation_choices(req):
     return web.json_response([{"value": a["id"], "label": a.get("name") or a["id"], "icon": "bolt"} for a in _host(req).deck.get("automations", [])])
 
 
+async def _server_automations(req, message, timeout):
+    mirror, client = _host(req).mirror, req.app.get("link_client")
+    if not (mirror and mirror.editable and client is not None):
+        raise web.HTTPForbidden(text=i18n.t("core.edit_not_allowed"))
+    try:
+        answer = await client.request({"t": "automation", **message}, timeout)
+    except (ConnectionError, TimeoutError):
+        raise web.HTTPServiceUnavailable(text=i18n.t("core.server_no_answer")) from None
+    if answer.get("refused"):
+        raise web.HTTPForbidden(text=answer.get("error") or i18n.t("core.edit_not_allowed"))
+    if answer.get("missing"):
+        raise web.HTTPNotFound()
+    return web.json_response(answer.get("data") if isinstance(answer.get("data"), dict) else {"errors": [i18n.t("core.server_no_answer")]})
+
+
 @routes.post("/api/admin/automation/{aid}/run")
 async def automation_run(req):
+    if req.query.get("deck") == "server":
+        return await _server_automations(req, {"op": "run", "aid": req.match_info["aid"]}, 120)
     auto = req.app["automations"].find(req.match_info["aid"])
     if not auto:
         raise web.HTTPNotFound()
@@ -161,6 +224,8 @@ async def automation_run(req):
 
 @routes.get("/api/admin/automations/activity")
 async def automation_activity(req):
+    if req.query.get("deck") == "server":
+        return await _server_automations(req, {"op": "activity"}, 10)
     return web.json_response(req.app["automations"].activity())
 
 
@@ -175,6 +240,52 @@ async def put_plugin(req):
     if "enabled" in body:
         await host.set_enabled(pid, bool(body["enabled"]))
     return web.json_response({"ok": True})
+
+
+async def _server_plugins(req, message):
+    client = req.app.get("link_client")
+    if client is None or not client.linked:
+        raise web.HTTPNotFound()
+    try:
+        answer = await client.request(message, 15)
+    except (ConnectionError, TimeoutError):
+        raise web.HTTPServiceUnavailable(text=i18n.t("core.server_no_answer")) from None
+    if answer.get("refused"):
+        raise web.HTTPForbidden(text=answer.get("error") or i18n.t("core.server_extensions_admin_only"))
+    if answer.get("missing"):
+        raise web.HTTPNotFound()
+    if message.get("op") == "fetch":
+        if answer.get("status") != 200:
+            raise web.HTTPServiceUnavailable(text=i18n.t("core.server_no_answer"))
+        return web.json_response(answer.get("data"))
+    if not answer.get("ok"):
+        raise web.HTTPBadRequest(text=answer.get("error") or i18n.t("core.manage_not_allowed"))
+    return web.json_response({**(answer.get("data") or {}), "server": client.server_name()})
+
+
+@routes.get("/api/admin/server-plugins")
+async def server_plugins(req):
+    return await _server_plugins(req, {"t": "plugins", "op": "list"})
+
+
+@routes.put("/api/admin/server-plugins/{pid}")
+async def put_server_plugin(req):
+    body, pid = await req.json(), req.match_info["pid"]
+    if not isinstance(body, dict):
+        raise web.HTTPBadRequest()
+    cleared = []
+    if "config" in body:
+        cleared = json.loads((await _server_plugins(req, {"t": "plugins", "op": "config", "pid": pid, "values": body["config"]})).text).get("cleared") or []
+    if "enabled" in body:
+        await _server_plugins(req, {"t": "plugins", "op": "enable", "pid": pid, "on": bool(body["enabled"])})
+    return web.json_response({"ok": True, "cleared": cleared})
+
+
+@routes.get("/api/admin/server-plugins/p/{pid}/{name}")
+async def server_plugin_route(req):
+    query = urlencode([(k, v) for k, v in req.query.items() if k != "deck"])
+    url = f"/p/{req.match_info['pid']}/{req.match_info['name']}" + (f"?{query}" if query else "")
+    return await _server_plugins(req, {"t": "plugins", "op": "fetch", "url": url})
 
 
 @routes.get("/api/admin/apps")

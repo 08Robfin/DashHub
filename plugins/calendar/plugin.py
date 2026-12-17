@@ -1,6 +1,3 @@
-"""Agenda from ICS calendars: Google's secret iCal address, an Outlook published calendar, an iCloud
-public calendar or a local .ics file. Read-only, no sign-in: DashHub downloads the file and reads it."""
-
 import asyncio
 import datetime as dt
 import hashlib
@@ -26,7 +23,7 @@ except ImportError:  # pragma: no cover
     ZoneInfo = None
 
 UTC = dt.timezone.utc
-SHOWN = 8  # events kept in the main state; the whole range goes to calendar_events
+SHOWN = 8
 MAX_OCCURRENCES = 2000
 MAX_BYTES = 20 * 1024 * 1024
 FAST = re.compile(r"FREQ=(SECONDLY|MINUTELY)", re.I)  # too many steps from a start years ago: shown once
@@ -54,8 +51,6 @@ WINDOWS = {
     "UTC": "UTC", "Coordinated Universal Time": "UTC",
 }
 
-
-# ---------------------------------------------------------------- parsing
 
 def unfold(text):
     """Content lines of an ICS file, with the folded continuation lines joined back."""
@@ -138,8 +133,6 @@ def parse(text):
 
 
 class Zones:
-    """Resolves TZIDs: IANA names, Windows names, the file's own VTIMEZONE blocks, then local time."""
-
     def __init__(self, blocks, local):
         self.blocks, self.local, self.cache, self._ical = blocks, local, {}, None
 
@@ -189,7 +182,6 @@ def iana(name):
 
 
 def when(params, value, zones):
-    """A DTSTART-like value: a date for an all-day value, otherwise an aware datetime."""
     value = value.strip()
     if params.get("VALUE", "").upper() == "DATE" or re.fullmatch(r"\d{8}", value):
         return dt.datetime.strptime(value[:8], "%Y%m%d").date()
@@ -239,7 +231,6 @@ def key_of(moment, local):
 
 
 def build(raw, zones):
-    """Turns a parsed VEVENT into the fields the expansion needs, or None when it can't be read."""
     params, value = first(raw, "DTSTART")
     if value is None:
         return None
@@ -303,7 +294,6 @@ def _until(rule, zone, all_day):
 
 
 def occurrences(ev, lo, hi, local):
-    """Start moments of the event that may fall in [lo, hi] (aware datetimes), in the event's own terms."""
     start = ev["start"]
     if not ev["rrule"] and not ev["rdate"]:
         return [start]
@@ -384,8 +374,6 @@ def expand(calendars, lo, hi, local, hide_all_day=False):
     return out
 
 
-# ---------------------------------------------------------------- settings
-
 def address(text):
     text = text.strip()
     if text.lower().startswith("webcal://"):
@@ -401,9 +389,13 @@ def is_address(text):
 
 
 def sources(lines):
-    """Calendars from the settings list: "address" or "Name | address"."""
+    """Calendars from the settings list: "address", "Name | address" or {"name", "url"}."""
     out = []
-    for n, line in enumerate(lines or []):
+    for line in lines or []:
+        if isinstance(line, dict):
+            if not (line.get("url") or "").strip():
+                continue
+            line = f"{line.get('name') or ''} | {line['url']}"
         parts = [p.strip() for p in str(line).split("|")]
         parts = [p for p in parts if p] if len(parts) > 1 else parts
         if not parts or not parts[0]:
@@ -432,18 +424,20 @@ def clamp(value, lo, hi, default):
 
 class Calendar(Plugin):
     id = "calendar"
+    scope = "network"
     name = "calendar.name"
     description = "calendar.description"
     icon = "calendar"
     opt_in = True
-    setup_help = "calendar.calendars_help"
+    setup_help = "calendar.setup_help"
     # Checked every minute, with no screen too, so "calendar.now" drives automations and the banner
     # before an event reaches the notification list. The calendars are downloaded every `refresh` minutes only.
     interval = 60
     always = True
 
     settings = [
-        field("calendars", "calendar.calendars", kind="list", default=[], quick=True, required=True, help="calendar.calendars_help"),
+        field("calendars", "calendar.calendars", kind="entries", default=[], quick=True, required=True, help="calendar.rows_help",
+              choices=[["name", "calendar.entry_name"], ["url", "calendar.link"]]),
         field("days", "calendar.days_ahead", kind="number", default=7, quick=True, min=1, max=31),
         field("hide_all_day", "calendar.hide_all_day", kind="bool", default=False, quick=True),
         field("notify", "calendar.notify_before", kind="number", default=10, min=0, max=120, help="calendar.notify_before_help"),
@@ -471,10 +465,10 @@ class Calendar(Plugin):
 
     async def start(self):
         self.zone = getattr(self, "zone", None) or tz.tzlocal()
-        self.parsed = {}      # key -> parsed file
-        self.digests = {}     # key -> hash of the last text read
-        self.problems = {}    # key -> message
-        self.offline = set()  # keys shown from the saved copy
+        self.parsed = {}
+        self.digests = {}
+        self.problems = {}
+        self.offline = set()
         self.fetched = 0.0
         self.expanded = None
         self.occ = []
@@ -502,10 +496,10 @@ class Calendar(Plugin):
 
     def status(self):
         if not sources(self.config.get("calendars")):
-            return self.t("calendar.add_a_calendar")
+            return "warn", self.t("calendar.add_a_calendar")
         if self.problems:
-            return " ".join(self.problems.values())
-        return self.t("calendar.error", error=self.error) if self.error else None
+            return "error", " ".join(self.problems.values()), "calendars"
+        return ("error", self.t("calendar.error", error=self.error)) if self.error else None
 
     def redact(self, key, value):
         # View-only screens get the agenda without the places.
@@ -516,8 +510,6 @@ class Calendar(Plugin):
             return {**value, "events": [strip(e) for e in value.get("events") or []],
                     "next": strip(value.get("next")), "current": strip(value.get("current"))}
         return value
-
-    # ------------------------------------------------------------ reading
 
     async def _read(self, src):
         where = src["address"]
@@ -592,8 +584,6 @@ class Calendar(Plugin):
             del self.problems[old]
         return changed
 
-    # ------------------------------------------------------------ state
-
     def _window(self, now):
         days = clamp(self.config.get("days"), 1, 31, 7)
         today = dt.datetime.fromtimestamp(now, self.zone).date()
@@ -615,7 +605,7 @@ class Calendar(Plugin):
         refresh = clamp(self.config.get("refresh"), 5, 1440, 15) * 60
         changed = False
         if self.problems:
-            refresh = min(refresh, 300)  # try again sooner while a calendar can't be read
+            refresh = min(refresh, 300)
         if not self.fetched or now - self.fetched >= refresh:
             self.fetched = now
             changed = await self._fetch(srcs)
@@ -666,6 +656,7 @@ class Calendar(Plugin):
             "months": months, "today_counts": today_counts,
             "updated": int(self.fetched),
             "offline": bool(self.offline),
+            "problem": " ".join(self.problems.values()),
             "calendars": [{"name": s["name"] or self.parsed.get(s["key"], {}).get("name") or self.t("calendar.calendar_n", n=i + 1),
                            "ok": s["key"] not in self.problems} for i, s in enumerate(srcs)],
         }
@@ -726,7 +717,6 @@ class Calendar(Plugin):
         return fresh
 
     def _arm(self, now, timed):
-        """Wakes poll() right on the next start, end or banner time when it comes before the next interval."""
         lead = clamp(self.config.get("notify"), 0, 120, 10) * 60
         moments = [m for e in timed for m in (e["start"], e["end"], e["start"] - lead if lead else 0) if m > now]
         if self.timer:

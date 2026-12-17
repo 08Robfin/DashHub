@@ -189,12 +189,12 @@ class Agents(Plugin):
         field("alert_codex_windows", "agents.codex_alert_on", kind="select", default="all", choices=QUOTA_WINDOWS),
     ]
     widgets = [
-        dict(type="agents.sessions", may=[], label="agents.ai_agent_sessions", icon="bot", w=6, h=4, fields=[
+        dict(type="agents.sessions", may=[], label="agents.ai_agent_sessions", icon="bot", w=6, h=4, keywords=["claude", "claude code", "codex", "ia", "ai", "agent", "agents", "session", "cursor"], fields=[
             field("only", "agents.sessions_shown", kind="select", default="all",
                   choices=[["all", "agents.all_agents"], *[[agent, name] for agent, name in NAMES.items()]]),
             field("expand", "agents.open_details_on_tap", kind="bool", default=True),
         ]),
-        dict(type="agents.usage", may=["agents.refresh_usage"], label="agents.ai_agent_usage", icon="battery", w=4, h=4, fields=[
+        dict(type="agents.usage", may=["agents.refresh_usage"], label="agents.ai_agent_usage", icon="battery", w=4, h=4, keywords=["claude", "codex", "ia", "ai", "agent", "quota", "usage", "limite", "coût", "cost"], fields=[
             field("cost", "agents.show_cost", kind="bool", default=False, help="agents.show_cost_hint"),
         ]),
     ]
@@ -289,10 +289,10 @@ class Agents(Plugin):
 
     def status(self):
         if self.error:
-            return self.t("agents.error_error", error=self.error)
+            return "error", self.t("agents.error_error", error=self.error)
         if not self.hooked:
-            return self.t("agents.no_signal_from_any_agent_yet")
-        return self.t("agents.connected_names", names=", ".join(NAMES[a] for a in AGENTS if a in self.hooked))
+            return "warn", self.t("agents.no_signal_from_any_agent_yet")
+        return "ok", self.t("agents.connected_names", names=", ".join(NAMES[a] for a in AGENTS if a in self.hooked))
 
     hook_agents = AGENTS
     hook_status = staticmethod(hook_status)
@@ -333,7 +333,6 @@ class Agents(Plugin):
             self.notify(self.t("agents.who_is_done", who=who), where, who, open=target, kind="done")
 
     def _replying(self, session):
-        """True while a reply card waits for this session: its own banner says the turn is over."""
         key = (session["agent"], session["id"])
         return any(p.get("reply") and p["key"] == key and not p["answer"].done() for p in getattr(self, "pending", {}).values())
 
@@ -365,7 +364,6 @@ class Agents(Plugin):
 
     @staticmethod
     def _call(target, call_id, text, state):
-        """Remember the last tool calls of a session or subagent, linked by call id."""
         if not text:
             return
         calls = target.setdefault("calls", [])
@@ -702,7 +700,6 @@ class Agents(Plugin):
         rows = [(f"{NAMES[agent]} {self.t(label)}", (a.get(agent) or {})[key]) for agent in ("claude", "codex")
                 for key, label in (("five_hour", "agents.5_h"), ("seven_day", "agents.7_d")) if (a.get(agent) or {}).get(key)]
         rows += [(f"{NAMES['claude']} {v['label']}", v) for v in windows(a.get("claude")) if v.get("label")]
-        # Gemini and every other provider show their fullest window, as on the screens.
         tops = [("Gemini", a.get("gemini"))] + [(p.get("name") or pid, p.get("windows")) for pid, p in (a.get("providers") or {}).items()]
         rows += [(name, max(windows(usage), key=lambda v: v["pct"])) for name, usage in tops if windows(usage)]
         if not rows:
@@ -770,7 +767,6 @@ class Agents(Plugin):
         return bool(sample.locked) or sample.idle_seconds is None or sample.idle_seconds >= AWAY_AFTER
 
     async def _screen(self):
-        """True while a screen (the Hub, a phone, the editor) is connected. A screen that is reconnecting gets a moment."""
         clients = getattr(self.host, "clients", None)
         if clients is None:
             return True
@@ -781,7 +777,6 @@ class Agents(Plugin):
         return bool(clients)
 
     async def _hand_back(self):
-        """Why a request goes straight back to the agent's own dialog, or None when the Hub may take it."""
         if self.config.get("only_away", False) and not await self._away():
             return "present"
         if self.config.get("need_screen", True) and not await self._screen():
@@ -1021,7 +1016,6 @@ class Agents(Plugin):
         return web.json_response({"ok": True})
 
     def _reply_text(self, choice, body):
-        """The reply typed on the Hub, from the session sheet ("reply") or the core question form ("answer"); None for Done."""
         if choice == "done":
             return None
         if choice == "reply":
@@ -1166,7 +1160,6 @@ class Agents(Plugin):
 
     @staticmethod
     def _details(s, e, name):
-        """Turn timer, last tool and what the session is doing (reading, searching, testing, the last test result)."""
         now = round(time.time())
         tool = str(e.get("tool_name") or "")
         if name == "UserPromptSubmit" or (name == "PreToolUse" and "took" in s.get("turn", {"took": 0})):
@@ -1191,7 +1184,6 @@ class Agents(Plugin):
             s.pop("doing", None)
 
     def _update(self, s, e):
-        """Title, tokens and net file changes sent by the OpenCode bridge."""
         if isinstance(e.get("title"), str) and e["title"].strip():
             s["title"] = e["title"].strip()[:120]
         tokens = e.get("tokens") if isinstance(e.get("tokens"), dict) else None
@@ -1528,7 +1520,6 @@ class Agents(Plugin):
 
     @staticmethod
     def _codex_end(status):
-        """(message, status) from a Codex agent status such as {"completed": "text"} or "errored"."""
         if isinstance(status, dict) and status:
             name, value = next(iter(status.items()))
         else:
@@ -1612,7 +1603,6 @@ class Agents(Plugin):
             pass
 
     def _reset_alert(self, name, resets, now):
-        """One reminder per stored reset and per lead time the user set (hours before it expires)."""
         hours = sorted({int(n) for n in re.findall(r"\d+", str(self.config.get("alert_resets", "48, 12"))) if int(n) > 0})
         for c in resets:
             if not c.get("expires"):
@@ -1625,7 +1615,6 @@ class Agents(Plugin):
             self.notify(self.t("agents.reset_expires_in", who=NAMES[name], hours=max(1, math.ceil(left))), c.get("title") or "", NAMES[name])
 
     def _quota_alerts(self, name, windows, now):
-        """One alert each time a window falls under a level the user set, then again only for a lower level."""
         levels = sorted({int(n) for n in re.findall(r"\d+", str(self.config.get(f"alert_{name}", "20, 10"))) if 0 < int(n) < 100})
         which = self.config.get(f"alert_{name}_windows", "all")
         for key, w in windows.items():
@@ -1786,7 +1775,6 @@ class Agents(Plugin):
         self.quota_next[name] = now + (min(QUOTA_LONGEST, QUOTA_EVERY * 2 ** (fails - 1)) if fails else QUOTA_EVERY)
 
     async def _quotas(self, force=False):
-        """Grok, Mistral Vibe, Z.ai and Ollama Cloud quotas, then CodexBar's providers when it is installed."""
         now = time.time()
         for name, read in quotas.READERS.items():
             if now < self.quota_next.get(name, 0) and not self._can_refresh(name, now, force):

@@ -20,7 +20,6 @@ function span(seconds) {
 
 const mood = (site) => (site.up === false ? "down" : site.failing ? "shaky" : site.up ? "up" : "wait");
 
-// Latencies as a line; a failed check breaks the line and leaves a red tick at the bottom.
 function Spark({ history }) {
   const points = history ?? [];
   if (points.length < 2) return html`<svg class="websites-spark" viewBox="0 0 60 16" aria-hidden="true"></svg>`;

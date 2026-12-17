@@ -26,7 +26,6 @@ def cast_url(hub_url, show):
 
 
 def shown(query):
-    """What a page shows, from its address: the inverse of cast_url."""
     for kind in ("profile", "pages"):
         if query.get(kind):
             return f"{kind}:{query[kind]}"
@@ -92,7 +91,6 @@ class CastKeeper:
             self.phase, self.since = phase, time.time()
 
     def snapshot(self):
-        """Cast state for the editor: phase, last error, failures in a row, last success (epoch seconds)."""
         return {"phase": self.phase, "error": self.last_error, "failures": self.failures, "last_ok": self.last_ok,
                 "since": self.since, "auto": self.auto, "reason": self.reason, "busy": self.busy}
 
@@ -140,8 +138,6 @@ class CastKeeper:
         self.loaded_at = time.time()
 
     def cast(self, force=False):
-        """Show the page. A forced cast takes the screen from anything else, a patient one waits until the Hub is free.
-        Either way a DashHub page that shows the right pages and is connected is left alone."""
         with self.lock:
             if self.phase not in ("showing", "waiting"):
                 self._phase("connecting")

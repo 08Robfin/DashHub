@@ -35,5 +35,8 @@
   "updates.reason_unmanaged": "服务器在没有 DashHub 应用的情况下运行。更新需要通过应用进行。",
   "updates.reason_config": "此版本未配置更新。",
   "updates.reason_store": "DashHub 是从 Microsoft Store 安装的，由 Store 负责更新。",
-  "updates.reason_starting": "正在加载…"
+  "updates.reason_starting": "正在加载…",
+  "updates.server_heading": "DashHub Server {version}",
+  "updates.server_how": "要更新，请拉取新镜像并重启容器（先 docker compose pull，再 docker compose up -d）。你的数据保留在卷中。",
+  "updates.server_guide": "更新指南"
 }

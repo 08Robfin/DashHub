@@ -1,4 +1,3 @@
-"""Keyboard and mouse triggers: the engine, then this OS's listener fed by hand. No real key or click is sent."""
 import asyncio
 import ctypes
 import errno
@@ -155,7 +154,7 @@ if sys.platform == "win32":
     watch.down.clear()
     with mock.patch.object(native, "_u32", LayoutAPI()), mock.patch.object(native, "foreground_layout", side_effect=[1, 2]):
         watch._event(key_entry(ord("Q"), scan=0x10))
-        watch._event(key_entry(ord("A"), scan=0x10))  # repeat after a layout change
+        watch._event(key_entry(ord("A"), scan=0x10))
         watch._event(key_entry(ord("A"), up=True, scan=0x10))
         watch._event(key_entry(ord("Q"), scan=0x10))
     assert seen == ["a", "q"], seen
@@ -199,7 +198,6 @@ elif sys.platform.startswith("linux"):
             if out is not None:
                 os.close(out)
 
-    # Feed the exact same physical key while the desktop switches layouts.
     class ActiveX11:
         def __init__(self):
             self.group = 0
@@ -239,7 +237,6 @@ elif sys.platform.startswith("linux"):
             if out is not None:
                 os.close(out)
 
-# The input-source cache is portable; the Quartz event tap remains macOS-only.
 from dashhub.macos import layout as maclayout
 
 released = []

@@ -8,26 +8,45 @@ export type Client = Rail & { ip: string; can: Can; commands?: boolean; name?: s
 /** show: "" follows the PC, "profile:<id>" or "pages:<id>,<id>" pins the screen. */
 export type CastScreen = Rail & { ip: string; name: string; show: string; patient?: boolean; commands?: boolean };
 export type Settings = {
-  hub_ip: string; casts: CastScreen[]; pc_ip: string; port: number; language: string; keyboard: "auto" | "azerty" | "qwerty" | "qwertz"; onboarded: boolean; autostart: boolean; disabled: string[];
-  clients: Client[]; others: Others; api_limits?: Record<string, number>; editor_accent: string;
+	hub_ip: string;
+	casts: CastScreen[];
+	pc_ip: string;
+	interfaces: string[];
+	port: number;
+	language: string;
+	keyboard: "auto" | "azerty" | "qwerty" | "qwertz";
+	onboarded: boolean;
+	autostart: boolean;
+	disabled: string[];
+	clients: Client[];
+	others: Others;
+	api_limits?: Record<string, number>;
 };
 export type AccessState = {
-  refused: string[];
-  connected: string[];
-  clients?: (Client & { companionId?: string })[];
-  casts?: string[];
-  names?: Record<string, string>;
+	refused: string[];
+	/** In a container, the address Docker gives every device it rewrote: allowing it allows them all. */
+	shared?: string | null;
+	connected: string[];
+	clients?: (Client & { companionId?: string })[];
+	casts?: string[];
+	names?: Record<string, string>;
 };
-const ADDRESS = /^(?:(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}|(?=.{1,253}$)(?=.*[a-z])[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*)$/i;
+const ADDRESS =
+	/^(?:(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}|(?=.{1,253}$)(?=.*[a-z])[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*)$/i;
 export const deviceAddress = (value: string) => ADDRESS.test(value);
-export const deviceLabel = (ip: string, name?: string) => name && name !== ip ? `${ip} (${name})` : ip;
+export const deviceLabel = (ip: string, name?: string) => (name && name !== ip ? `${ip} (${name})` : ip);
 export type SettingsView = {
-  settings: Settings; running: { port: number; pc_ip: string; hub_ip: string };
-  language: string; languages: Record<string, string>; system_language: string; managed: boolean; log: string;
-  restart?: boolean;
+	settings: Settings;
+	running: { port: number; pc_ip: string; hub_ip: string };
+	language: string;
+	languages: Record<string, string>;
+	system_language: string;
+	managed: boolean;
+	log: string;
+	restart?: boolean;
 };
 export type CastDevice = { name: string; model: string; ip: string; screen: boolean; touch: boolean };
-export type Network = { detected: string; interfaces: { name: string; ip: string }[] };
+export type Network = { detected: string; interfaces: { name: string; ip: string }[]; addresses: string[] };
 
 export const getSettings = () => api<SettingsView>("GET", "/api/admin/settings");
 export const getAccess = () => api<AccessState>("GET", "/api/admin/access");
@@ -35,50 +54,45 @@ export const getNetwork = () => api<Network>("GET", "/api/admin/network");
 export const discoverDevices = () => api<{ devices: CastDevice[]; error?: string }>("GET", "/api/admin/discover");
 export const checkPort = (port: number | "random") => api<{ port: number; free: boolean; current?: boolean }>("GET", `/api/admin/port?port=${port}`);
 // The editor's own accent: "system" follows the PC's accent, or the screens' accent where the system gives none.
-// It is kept on this device so the editor does not open in the wrong color while it loads.
+// It belongs to this device only: the PC and the server never keep it.
 export const editorAccent = signal(localStorage.getItem("dashhub.editor_accent") ?? "system");
 
-export const editorColor = (screens?: string) => editorAccent.value === "system" ? systemAccent.value ?? screens : editorAccent.value;
+export const editorColor = (screens?: string) => (editorAccent.value === "system" ? (systemAccent.value ?? screens) : editorAccent.value);
 
 export function setEditorAccent(value: string) {
-  editorAccent.value = value;
-  localStorage.setItem("dashhub.editor_accent", value);
-}
-
-export function loadEditorAccent() {
-  void getSettings().then((v) => setEditorAccent(v.settings.editor_accent ?? "system"), () => {});
+	editorAccent.value = value;
+	localStorage.setItem("dashhub.editor_accent", value);
 }
 
 export const castTo = (hub_ip?: string) => api<{ ok: boolean; error?: string }>("POST", "/api/admin/cast", hub_ip ? { hub_ip } : {});
 
 export async function saveSettings(patch: Partial<Settings>): Promise<SettingsView> {
-  const res = await fetch("/api/admin/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((body.errors ?? []).join(" ") || t("hub.error_status", { status: res.status }));
-  return body;
+	const res = await fetch("/api/admin/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+	const body = await res.json().catch(() => ({}));
+	if (!res.ok) throw new Error((body.errors ?? []).join(" ") || t("hub.error_status", { status: res.status }));
+	return body;
 }
 
 export async function restartAndOpen(path: string) {
-  const { port } = await api<{ port: number }>("POST", "/api/admin/restart");
-  const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 60; i++) {
-    await new Promise((r) => setTimeout(r, 500));
-    try {
-      await fetch(`${base}/api/manifest`, { mode: "no-cors", cache: "no-store" });
-      location.href = base + path;
-      return;
-    } catch {
-    }
-  }
-  throw new Error(t("hub.the_server_isnt_responding_on_port", { port }));
+	const { port } = await api<{ port: number }>("POST", "/api/admin/restart");
+	const base = `http://127.0.0.1:${port}`;
+	for (let i = 0; i < 60; i++) {
+		await new Promise((r) => setTimeout(r, 500));
+		try {
+			await fetch(`${base}/api/manifest`, { mode: "no-cors", cache: "no-store" });
+			location.href = base + path;
+			return;
+		} catch {}
+	}
+	throw new Error(t("hub.the_server_isnt_responding_on_port", { port }));
 }
 
 // The desktop window drops clicks on target="_blank" links but hands window.open to the system browser.
 export function openNewTabLinks() {
-  document.addEventListener("click", (e) => {
-    const link = e.composedPath().find((n): n is HTMLAnchorElement => n instanceof HTMLAnchorElement && n.target === "_blank");
-    if (!link || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
-    e.preventDefault();
-    window.open(link.href, "_blank", "noopener");
-  });
+	document.addEventListener("click", (e) => {
+		const link = e.composedPath().find((n): n is HTMLAnchorElement => n instanceof HTMLAnchorElement && n.target === "_blank");
+		if (!link || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
+		e.preventDefault();
+		window.open(link.href, "_blank", "noopener");
+	});
 }

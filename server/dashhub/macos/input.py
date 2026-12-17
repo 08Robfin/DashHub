@@ -157,15 +157,12 @@ def move(x, y, relative=False):
         _post(Q.CGEventCreateMouseEvent(None, Q.kCGEventMouseMoved, (float(x), float(y)), Q.kCGMouseButtonLeft))
 
 
-# ---- Passive listener for the keyboard and mouse triggers ----
-
 HELD = {"ctrl": Q.kCGEventFlagMaskControl, "shift": Q.kCGEventFlagMaskShift,
         "alt": Q.kCGEventFlagMaskAlternate, "cmd": Q.kCGEventFlagMaskCommand}
 WATCH_BUTTONS = {0: "left", 1: "right", 2: "middle", 3: "back", 4: "forward"}
 
 
 def key_names(table=None):
-    """Names by key code: the character a key types alone, and the one it types with Shift."""
     from .layout import mapping
     plain = {code: name for name, code in reversed(KEYS.items())}
     shifted = {}

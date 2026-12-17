@@ -15,5 +15,6 @@
   "sequences.saved_reuse_it": "Opgeslagen. Andere knoppen kunnen hem uitvoeren met de actie Reeks uitvoeren.",
   "sequences.save": "Opslaan",
   "sequences.imported_review_hint": "Geïmporteerd en uitgeschakeld. Lees de instellingen en zet hem daarna aan.",
-  "sequences.imported_check_it": "Geïmporteerd, controleer hem"
+  "sequences.imported_check_it": "Geïmporteerd, controleer hem",
+  "sequences.place_as_button": "Als knop plaatsen"
 }

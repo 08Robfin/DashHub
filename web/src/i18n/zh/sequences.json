@@ -15,5 +15,6 @@
   "sequences.saved_reuse_it": "已保存。其他按键可通过“运行序列”操作运行它。",
   "sequences.save": "保存",
   "sequences.imported_review_hint": "已导入并关闭。请查看设置后再开启。",
-  "sequences.imported_check_it": "已导入，请检查"
+  "sequences.imported_check_it": "已导入，请检查",
+  "sequences.place_as_button": "作为按钮放置"
 }

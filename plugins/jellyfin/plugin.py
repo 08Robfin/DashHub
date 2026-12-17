@@ -60,7 +60,6 @@ def server_url(text):
 
 
 def clean_id(value):
-    """A Jellyfin id (a GUID, with or without dashes) as 32 lowercase hex digits, or None."""
     text = str(value or "").strip().lower().replace("-", "")
     return text if re.fullmatch(r"[0-9a-f]{32}", text) else None
 
@@ -79,7 +78,6 @@ def tag_ok(tag):
 
 
 def shape(node, overview=False):
-    """A film, an episode or a song as the widgets show it. An episode shows its series' poster."""
     if not isinstance(node, dict) or not (item_id := clean_id(node.get("Id"))):
         return None
     kind = node.get("Type") or ""
@@ -110,7 +108,6 @@ def shape(node, overview=False):
 
 
 def session_of(node, at):
-    """A session that plays something, without its address."""
     item = shape(node.get("NowPlayingItem"))
     sid = clean(node.get("Id"), 100)
     if not item or not sid:
@@ -130,6 +127,7 @@ def session_of(node, at):
 
 class Jellyfin(Plugin):
     id = "jellyfin"
+    scope = "network"
     name = "jellyfin.name"
     description = "jellyfin.description"
     icon = "film"
@@ -199,8 +197,6 @@ class Jellyfin(Plugin):
             return {**value, "devices": [], "sessions": [{k: v for k, v in s.items() if k not in HIDE_FROM_VIEW} for s in value.get("sessions", [])]}
         return value
 
-    # Requests
-
     def _base(self):
         text = str(self.config.get("url") or "").strip()
         base = server_url(text)
@@ -254,7 +250,6 @@ class Jellyfin(Plugin):
         return [(uid, name) for u in users if isinstance(u, dict) and (uid := clean_id(u.get("Id"))) and (name := clean(u.get("Name"), 100))]
 
     async def _user(self):
-        """The chosen user's id, from an id or a name typed in the settings."""
         chosen = str(self.config.get("user") or "").strip()
         if not chosen:
             self.user_problem = "none"
@@ -285,8 +280,6 @@ class Jellyfin(Plugin):
         if not isinstance(nodes, list):
             raise JellyfinError("not_jellyfin")
         return [i for n in nodes if (i := shape(n, overview=True))][:MAX_ITEMS]
-
-    # Polling
 
     async def poll(self):
         try:
@@ -364,8 +357,6 @@ class Jellyfin(Plugin):
         })
         self.publish(self.shelf, part="shelf")
 
-    # Routes
-
     def routes(self):
         return [("GET", "users", self._users_route), ("GET", "sessions", self._sessions_route), ("GET", "poster", self._poster)]
 
@@ -407,8 +398,6 @@ class Jellyfin(Plugin):
             self.cache[key] = body
         body, kind = self.cache[key]
         return web.Response(body=body, content_type=kind, headers={"Cache-Control": "private, max-age=86400"})
-
-    # Actions
 
     def _session_for(self, session):
         session = str(session or "").strip()
@@ -466,8 +455,6 @@ class Jellyfin(Plugin):
             raise self._fail(e) from None
         self.refresh()
 
-    # ---- Stream Deck keys ----
-
     def _deck_poster(self, item):
         # Through the poster route, like the screens: the server's address and key stay in this extension.
         return keyart.image(f"http://127.0.0.1:{self.host.settings['port']}/p/jellyfin/poster?id={item['poster']}&tag={item['tag']}&h=240"
@@ -514,7 +501,6 @@ class Jellyfin(Plugin):
         items = (self.host.state.get("jellyfin_shelf") or {}).get("latest" if w.get("list") == "latest" else "resume") or []
         if j.get("user_problem") or not items:
             return keyart.away("user" if j.get("user_problem") else "film")
-        # The screens ask on which player to start, a key can only when there is one.
         devices, faces = j.get("devices") or [], []
         for i in items[:keys]:
             src = self._deck_poster(i)

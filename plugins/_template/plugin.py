@@ -31,6 +31,9 @@ class Template(Plugin):
     # Set it to None if the plugin has nothing to poll. Set `always = True` to poll with no screen.
     interval = 5
 
+    # "local" (default) needs this machine. Use "network" if only the network is needed, so a server can run it once for every screen.
+    # scope = "network"
+
     # Settings shown under Editor > Extensions. Values arrive in self.config, saved between runs.
     # quick=True also shows the field in the settings of this plugin's widgets.
     settings = [
@@ -76,9 +79,10 @@ class Template(Plugin):
 
     def status(self):
         # A short line shown under the plugin in the editor, or None when everything is fine.
+        # Return "text", or ("ok" | "warn" | "error", "text"), or add a third item naming the setting at fault.
         # self.error holds the message of the last exception raised by poll() or start().
         if self.error:
-            return self.t("template.error", error=self.error)
+            return "error", self.t("template.error", error=self.error)
         return None
 
     def routes(self):

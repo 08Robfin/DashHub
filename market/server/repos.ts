@@ -47,7 +47,6 @@ async function json<T>(url: string, token?: string): Promise<T> {
 	return res.json() as Promise<T>;
 }
 
-/** Tags that look like versions, newest first by version. */
 export async function listTags(repo: Repo): Promise<Tag[]> {
 	let tags: Tag[];
 	if (repo.host === "github") {
@@ -70,7 +69,6 @@ export async function listTags(repo: Repo): Promise<Tag[]> {
 	return tags.filter((t) => VERSION.test(t.name));
 }
 
-/** Date of a GitHub tag without a release, from its commit. */
 export async function tagDate(repo: Repo, tag: Tag): Promise<Date> {
 	if (tag.date) return new Date(tag.date);
 	if (repo.host === "github" && tag.sha) {
@@ -124,7 +122,6 @@ export async function describe(repo: Repo): Promise<{ branch: string; id: string
 
 export const checkPublic = async (repo: Repo) => (await describe(repo)).branch;
 
-/** Every file path in the repository at a tag or branch. */
 export async function listFiles(repo: Repo, ref: string): Promise<string[]> {
 	if (repo.host === "github") {
 		const r = await json<{ tree: { path: string; type: string }[] }>(
@@ -140,7 +137,6 @@ export async function listFiles(repo: Repo, ref: string): Promise<string[]> {
 	return r.filter((t) => t.type === "blob").map((t) => t.path);
 }
 
-/** A file's text at a tag or branch, or null when it is missing or larger than the limit. */
 export async function readText(repo: Repo, ref: string, file: string, limit: number) {
 	const path = file.split("/").map(encodeURIComponent).join("/");
 	const url =

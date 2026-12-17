@@ -276,14 +276,14 @@ class System(Plugin):
     category = "windows"
     on_demand = True
     presets = [
-        preset("core.cpu", "cpu", "gauge", w=4, h=2, label="core.cpu", path="system.cpu", max=100, unit="%"),
-        preset("core.memory", "cpu", "gauge", w=4, h=2, label="core.memory", path="system.ram", max=100, unit="%"),
-        preset("core.gpu", "monitor", "gauge", w=4, h=2, label="core.gpu", path="system.gpu", max=100, unit="%"),
-        preset("core.video_memory", "monitor", "gauge", w=4, h=2, label="core.video_memory", path="system.vram", max=100, unit="%"),
-        preset("core.cpu_graph", "sliders", "graph", w=4, h=2, label="core.cpu", path="system.cpu", max=100, unit="%"),
-        preset("core.gpu_graph", "sliders", "graph", w=4, h=2, label="core.gpu", path="system.gpu", max=100, unit="%"),
-        preset("core.cpu_temperature", "thermometer", "gauge", w=4, h=2, label="core.cpu_temperature", path="system.cpu_temp", max=100, unit="°C"),
-        preset("core.gpu_temperature", "thermometer", "gauge", w=4, h=2, label="core.gpu_temperature", path="system.gpu_temp", max=100, unit="°C"),
+        preset("core.cpu", "cpu", "gauge", w=4, h=2, label="core.cpu", path="system.cpu", max=100, unit="%", keywords=["cpu", "processor", "load"]),
+        preset("core.memory", "cpu", "gauge", w=4, h=2, label="core.memory", path="system.ram", max=100, unit="%", keywords=["ram", "memory"]),
+        preset("core.gpu", "monitor", "gauge", w=4, h=2, label="core.gpu", path="system.gpu", max=100, unit="%", keywords=["gpu", "graphics"]),
+        preset("core.video_memory", "monitor", "gauge", w=4, h=2, label="core.video_memory", path="system.vram", max=100, unit="%", keywords=["vram", "gpu", "ram", "memory"]),
+        preset("core.cpu_graph", "sliders", "graph", w=4, h=2, label="core.cpu", path="system.cpu", max=100, unit="%", keywords=["cpu", "processor", "load"]),
+        preset("core.gpu_graph", "sliders", "graph", w=4, h=2, label="core.gpu", path="system.gpu", max=100, unit="%", keywords=["gpu", "graphics"]),
+        preset("core.cpu_temperature", "thermometer", "gauge", w=4, h=2, label="core.cpu_temperature", path="system.cpu_temp", max=100, unit="°C", keywords=["cpu", "temp", "temperature"]),
+        preset("core.gpu_temperature", "thermometer", "gauge", w=4, h=2, label="core.gpu_temperature", path="system.gpu_temp", max=100, unit="°C", keywords=["gpu", "temp", "temperature"]),
         preset("core.pc_uptime", "clock", "value", label="core.uptime", icon="clock", text="{system.uptime}"),
         preset("core.processes", "app", "value", label="core.processes", icon="app", text="{system.processes}"),
     ]
@@ -291,7 +291,7 @@ class System(Plugin):
         presets = [p for p in presets if p["widget"].get("path") != "system.vram"]
     if not sys.platform.startswith("linux") and sys.platform != "darwin":
         presets = [p for p in presets if p["widget"].get("path") != "system.cpu_temp"]
-    widgets = [dict(type="system.stats", label="core.pc_load_bars", icon="cpu", w=4, h=2, fields=[
+    widgets = [dict(type="system.stats", label="core.pc_load_bars", icon="cpu", w=4, h=2, keywords=["cpu", "gpu", "ram", "vram", "load"], fields=[
         field("metrics", "core.metrics_shown", kind="multi", choices=METRICS, default=["cpu", "ram", "disk"] if sys.platform == "darwin" else ["cpu", "ram", "vram"]),
     ])]
 
@@ -377,7 +377,6 @@ class System(Plugin):
         }
         usage = self.host.usage
         if self.mac_gpu and usage.reads("system", "cpu_temp", "gpu_temp"):
-            # SMC temperatures (macos/smc.py); missing on Macs that do not expose them.
             from ..macos.hardware import temperatures
             out.update(await asyncio.to_thread(temperatures))
         gpu = usage.reads("system", *GPU_KEYS)
@@ -433,7 +432,7 @@ class System(Plugin):
                 pass
         if "gpus" in out:
             out["card"] = {str(i + 1): card for i, card in enumerate(out["gpus"])}
-        profiles = self.host.deck.get("profiles") or []
+        profiles = self.host.profiles()
         watched = {focus.app_name(app) for p in profiles if deck.profile_trigger(p) == "launch" for app in p["apps"]} - {""}
         running = await asyncio.to_thread(focus.running_names) if watched else set()
         out["profile_launches"] = self.launches.update(watched, running)
@@ -456,10 +455,10 @@ class System(Plugin):
     async def _follow(self, wake):
         woke, detailed_at, detailed = True, 0.0, None
         while True:
-            profiles = self.host.deck.get("profiles") or []
+            profiles = self.host.profiles()
             modes = {deck.profile_trigger(p) for p in profiles if p.get("apps")}
             modes |= {"fullscreen" for p in profiles if p.get("anyFullscreen")}
-            profiles_need = bool(self.host.clients and modes & {"foreground", "fullscreen"})
+            profiles_need = bool(self.host.watched() and modes & {"foreground", "fullscreen"})
             watchers = self.focus_listeners
             details = True if any(v is True for v in watchers.values()) else "app" if any(watchers.values()) else False
             due = not details or woke or time.monotonic() - detailed_at >= WATCH_EVERY
@@ -483,7 +482,7 @@ class System(Plugin):
                         listener(window, now)
                     except Exception:
                         print("Could not deliver a foreground notification.", flush=True)
-            if self.host.clients:
+            if self.host.watched():
                 front = window if profiles_need else None
                 found = {} if front is None else {"focus": front.app, **({} if front.fullscreen is None else {"fullscreen": front.fullscreen})}
                 if found != self.front:

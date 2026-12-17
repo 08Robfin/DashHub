@@ -14,7 +14,6 @@ type Props = {
 
 const TYPES = "image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.svg";
 
-/** Pictures as tiles: upload to Imgur or paste a link, reorder, remove. The order is kept in a hidden field. */
 export function ImageField({ name, initial, max, uploads, square, describedBy, invalid, required }: Props) {
 	const [urls, setUrls] = useState(initial);
 	const [busy, setBusy] = useState(0);

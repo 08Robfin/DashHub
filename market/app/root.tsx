@@ -139,7 +139,6 @@ function Header() {
 	);
 }
 
-/** Publishing and the places people talk about DashHub, behind one entry of the top bar. */
 function Community({ at }: { at: string }) {
 	const menu = useRef<HTMLDetailsElement>(null);
 	useEffect(() => {
@@ -251,7 +250,6 @@ function Footer() {
 	);
 }
 
-/** Anything marked .reveal rises once as it scrolls into view, on every page. */
 function useReveal() {
 	const { pathname, search } = useLocation();
 	useEffect(() => {

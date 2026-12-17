@@ -252,7 +252,6 @@ function AppIcon({ ext, size = 56 }: { ext: Pick<Card, "logo" | "title" | "built
 	);
 }
 
-/** The store's front window: the most downloaded extensions take turns, and the list beside it picks one by hand. */
 function Spotlight({ items }: { items: Card[] }) {
 	const [at, setAt] = useState(0);
 	const [held, setHeld] = useState(false);

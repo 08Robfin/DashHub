@@ -1,4 +1,3 @@
-"""Companion pairing, permission boundaries and remote setting lifecycle."""
 import asyncio
 import io
 from contextlib import redirect_stdout

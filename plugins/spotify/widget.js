@@ -11,8 +11,6 @@ const DEVICE_ICON = { computer: "computer", smartphone: "smartphone", tablet: "t
 const clock = (s) => `${Math.floor((s ?? 0) / 60)}:${String(Math.floor((s ?? 0) % 60)).padStart(2, "0")}`;
 const act = (w, name, params) => !editing.value && run(w, `spotify.${name}`, params);
 
-// Data
-
 const cache = new Map();
 
 function fetchJSON(url, ttl) {
@@ -123,8 +121,6 @@ function Badge({ float }) {
     <${Icon} name="timer" size=${14} /><span class="sp-long">${long}</span><span class="sp-short">${short}</span></span>`;
 }
 
-// Pieces
-
 function Art({ item, size = 48, big }) {
   const round = item?.type === "artist";
   return html`<span class=${`sp-art${round ? " round" : ""}${big ? " big" : ""}`} style=${{ "--s": `${size}px` }}>
@@ -167,8 +163,6 @@ function Gate({ w, children }) {
     ${connect && html`<button class="sp-pill on" onClick=${() => act(w, "connect")}><${Icon} name="computer" size=${18} />${t("spotify.connect_on_the_pc")}</button>`}
   </div>`;
 }
-
-// Rows and their actions
 
 function Row({ w, item, within, editable, onOpen, index, playing }) {
   const [open, setOpen] = useState(false);
@@ -246,8 +240,6 @@ function Status({ list, icon, empty }) {
   if (!list.items.length) return html`<${Empty} icon=${icon} title=${empty} />`;
   return null;
 }
-
-// Views inside the browser sheet
 
 const VIEW_LABEL = { playlists: "spotify.playlists", tracks: "spotify.liked_songs", albums: "spotify.albums", artists: "spotify.artists",
   shows: "spotify.podcasts", episodes: "spotify.episodes", recent: "spotify.recently_played", top_tracks: "spotify.top_tracks",
@@ -371,7 +363,6 @@ function QueueView({ w, onOpen }) {
   const data = useOne("queue", { at: s.uri, rev: s.rev }, 15_000);
   if (!data) return html`<div class="sp-skeleton" aria-busy="true"><span /><span /><span /></div>`;
   const items = data.items ?? [];
-  // The app tells the songs someone added apart from the ones its list brings next, as Spotify shows them.
   const added = items.filter((i) => i.added);
   const rest = items.filter((i) => !i.added);
   const then = s.desktopMode && s.context?.name ? t("spotify.next_from", { name: s.context.name }) : t(added.length ? "spotify.up_next" : "spotify.next_in_queue");
@@ -458,8 +449,6 @@ function Browser({ w, start }) {
 }
 
 const browse = (w, start) => openSheet(Browser, { w, start });
-
-// Widgets
 
 function Library({ w }) {
   const view = w.view || "playlists";
@@ -611,8 +600,6 @@ function Jam({ w }) {
 
 registerWidget("spotify.jam", Jam);
 
-// Taste: Spotify's own words about what you listen to, the phrases it stresses in full color.
-
 const stressed = (text) => text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? html`<b>${part}</b>` : part));
 
 function Taste({ w }) {
@@ -636,9 +623,6 @@ function Taste({ w }) {
 
 registerWidget("spotify.taste", Taste);
 
-// About this song: what the app knows about the song playing and its artist, tempo and key first for anyone who mixes.
-
-// Languages that name notes Do, Re, Mi rather than C, D, E.
 const SOLFEGE = { fr: "Do Ré Mi Fa Sol La Si", es: "Do Re Mi Fa Sol La Si", it: "Do Re Mi Fa Sol La Si", pt: "Dó Ré Mi Fá Sol Lá Si" };
 const note = (key) => {
   const [, letter, mark] = /^([A-G])([#b]?)/.exec(key ?? "") ?? [];
@@ -695,8 +679,6 @@ function About({ w }) {
 
 registerWidget("spotify.about", About);
 
-// The player: the shared media player fed by Spotify's state, with its own buttons, details and panels.
-
 function NextLine() {
   const s = sp();
   const data = useOne("queue", { at: s.uri, rev: s.rev }, 15_000);
@@ -707,7 +689,6 @@ function NextLine() {
 const shuffleButton = (s) => ({ icon: "shuffle", label: t(s.smart ? "spotify.smart_shuffle" : "spotify.shuffle"), active: s.shuffle,
   badge: s.smart ? "✦" : undefined, action: "spotify.shuffle", path: ["spotify", "shuffle"] });
 
-// With nothing live on Spotify (signed out, out of quota, nothing playing), the player shows what this PC plays.
 const fallback = () => {
   const s = sp();
   return !(s.connected && s.track) && !!state.value.media?.has;
@@ -770,7 +751,6 @@ const PANELS = [
 
 player.register("spotify.player", source);
 
-// On the generic media player, when the song plays in the Spotify app of this PC.
 player.extend((m) => {
   const s = state.value.spotify;
   if (!s?.connected || !String(m.app ?? "").includes("spotify")) return null;

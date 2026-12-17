@@ -19,7 +19,7 @@ GESTURES = ("actions", "holdActions", "doubleActions", "leftActions", "rightActi
 API_REF = re.compile(r"\bapi\.(\w+)")
 API_KEYS = ("name", "method", "url", "headers", "body", "path", "map", "whole", "mode", "script", "every", "open", "manual")
 API_PRIVATE = ("url", "headers", "body", "script")
-FREE_TEXT = ("text", "textarea", "secret", "list")
+FREE_TEXT = ("text", "textarea", "secret", "list", "entries")
 NESTED = ("then", "else", "actions", "branches")
 PLAIN_WORD = re.compile(r"[a-z][a-z_-]{0,23}(?:\.(?:json|xml|csv|txt))?|v?\d{1,2}(?:\.\d{1,2})?|\{[\w.+-]{1,40}\}")
 PARAM_NAME = re.compile(r"[A-Za-z][A-Za-z_-]{0,23}")
@@ -178,7 +178,8 @@ def export(cfg, host, profile_id=None):
     builtin = {p.id for p in host.plugins.values() if p.builtin}
     return {
         "format": FORMAT, "version": VERSION, "exported": time.strftime("%Y-%m-%dT%H:%M:%S"),
-        "profile": {**{k: profile[k] for k in ("name", "icon", "apps", "exclude", "anyFullscreen", "immersive")}, "trigger": profile_trigger(profile), **({"only": profile["only"]} if profile.get("only") else {}),
+        "profile": {**{k: profile[k] for k in ("name", "icon", "apps", "exclude", "anyFullscreen", "immersive")}, "trigger": profile_trigger(profile),
+                    **{k: profile[k] for k in ("from", "to", "days") if k in profile}, **({"only": profile["only"]} if profile.get("only") else {}),
            "defaultPage": profile.get("defaultPage")}
         if profile else {"name": i18n.t("core.all_pages"), "icon": "layers", "apps": [], "trigger": "manual"},
         "pages": pages, "sequences": chosen, "apis": _apis_used(cfg, [pages, chosen]), "requires": sorted(needs - builtin - {""}),
@@ -223,7 +224,6 @@ def _review(action, have):
 
 
 def _review_widget(widget, host):
-    """True when a widget calls sensitive actions by itself (not through its own action lists), or comes from a missing extension."""
     wtype = str(widget.get("type", ""))
     if widget.get("control") and _sensitive(widget["control"]):
         return True
@@ -333,6 +333,7 @@ def apply(cfg, data, host):
            **{k: [str(a).lower()[:120] for a in profile.get(k) or [] if isinstance(a, str)][:20] for k in ("apps", "exclude")},
            "anyFullscreen": profile.get("anyFullscreen") is True, "immersive": profile.get("immersive") is True,
            "trigger": profile_trigger(profile), **({"only": profile["only"]} if isinstance(profile.get("only"), dict) else {}),
+           **{k: profile[k] for k in ("from", "to", "days") if k in profile},
            **({"review": True} if marked or apis else {})}
     default = profile.get("defaultPage")
     if default and default in old_ids:

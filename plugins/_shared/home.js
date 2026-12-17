@@ -1,6 +1,7 @@
 const { html, hooks, state, editing, registerWidget, Icon, Key, Empty, openSheet, t, locale } = window.DashHub;
 const { useState, useEffect, useRef } = hooks;
 
+const offline = (p) => html`<span class="hm-off" title=${p.offline().hint}><${Icon} name="wifi-off" size=${16} />${p.offline().title}</span>`;
 const SWATCHES = ["#ff3b30", "#ff8a3d", "#ffd60a", "#34c759", "#32d3e6", "#3478f6", "#af52de", "#ff5fa2", "#ffffff", "#ffd9a8"];
 const GROUPS = [["light", "lightbulb", "shared.home_g_light"], ["climate", "thermometer", "shared.home_g_climate"], ["cover", "window", "shared.home_g_cover"],
   ["media", "speaker", "shared.home_g_media"], ["lock", "lock", "shared.home_g_lock"], ["switch", "plug", "shared.home_g_switch"],
@@ -60,8 +61,6 @@ function useHold(onTap, onHold) {
 }
 
 const live = (p, w) => (intent, key, value) => !editing.value && p.do(w, key, intent, value);
-
-// Building blocks
 
 function Range({ label, value, min = 0, max = 100, step = 1, show, onSet, compact }) {
   const [local, setLocal] = useState(null);
@@ -128,12 +127,10 @@ function Facts({ facts }) {
 }
 
 function Missing({ p, picked, icon, pick }) {
-  if (!p.ready()) return html`<${Empty} ...${p.offline()} />`;
+  if (!p.ready()) return offline(p);
   if (!picked) return html`<${Empty} icon=${icon} title=${pick} hint=${t("shared.home_in_the_editor")} />`;
   return html`<${Empty} icon=${icon} title=${t("shared.home_not_found")} hint=${String(picked)} />`;
 }
-
-// One device
 
 function tapOf(p, w, key, th, mode = w.tap ?? "auto") {
   const sheet = () => openSheet(Sheet, { p, w, key });
@@ -271,8 +268,6 @@ function Chip({ p, w, k, tap = "auto" }) {
     </button>`;
 }
 
-// Rooms and the whole home
-
 function Air({ room }) {
   if (room.temp === undefined && room.humidity === undefined) return null;
   return html`
@@ -361,7 +356,7 @@ function alertsOf(p, keys) {
 }
 
 function Home({ p, w }) {
-  if (!p.ready()) return html`<${Empty} ...${p.offline()} />`;
+  if (!p.ready()) return offline(p);
   const rooms = p.rooms();
   const picked = (w.rooms ?? []).map((r) => r.value ?? r);
   const keys = (picked.length ? picked : Object.keys(rooms)).filter((k) => rooms[k]);
@@ -409,8 +404,6 @@ function AlertSheet({ p, w, kind, keys }) {
     </div>`;
 }
 
-// Cards for one kind of device
-
 function Thermostat({ p, w }) {
   const key = p.key(w);
   const th = useThing(p, key);
@@ -445,7 +438,7 @@ function ListHead({ icon, title, sub, children }) {
 }
 
 function Lights({ p, w }) {
-  if (!p.ready()) return html`<${Empty} ...${p.offline()} />`;
+  if (!p.ready()) return offline(p);
   const keys = keysFor(p, w, ["light"]);
   if (!keys.length) return html`<${Empty} icon="lightbulb" title=${t("shared.home_no_lights")} hint=${t("shared.home_in_the_editor")} />`;
   const go = live(p, w);
@@ -482,7 +475,7 @@ function LightRow({ p, w, k }) {
 }
 
 function Covers({ p, w }) {
-  if (!p.ready()) return html`<${Empty} ...${p.offline()} />`;
+  if (!p.ready()) return offline(p);
   const keys = keysFor(p, w, ["cover"]);
   if (!keys.length) return html`<${Empty} icon="window" title=${t("shared.home_no_covers")} hint=${t("shared.home_in_the_editor")} />`;
   const go = live(p, w);
@@ -514,7 +507,7 @@ function CoverRow({ p, w, k }) {
 }
 
 function Sensors({ p, w }) {
-  if (!p.ready()) return html`<${Empty} ...${p.offline()} />`;
+  if (!p.ready()) return offline(p);
   const keys = keysFor(p, w, ["sensor"]);
   if (!keys.length) return html`<${Empty} icon="chart" title=${t("shared.home_no_sensors")} hint=${t("shared.home_in_the_editor")} />`;
   return html`
@@ -537,7 +530,7 @@ function Glance({ p, w, k }) {
 
 function Scenes({ p, w }) {
   const [ran, setRan] = useState(null);
-  if (!p.ready()) return html`<${Empty} ...${p.offline()} />`;
+  if (!p.ready()) return offline(p);
   const keys = keysFor(p, w, ["scene"]);
   if (!keys.length) return html`<${Empty} icon="star" title=${t("shared.home_no_scenes")} hint=${t("shared.home_in_the_editor")} />`;
   return html`
@@ -623,7 +616,7 @@ function Alarm({ p, w }) {
 }
 
 function Energy({ p, w }) {
-  if (!p.ready()) return html`<${Empty} ...${p.offline()} />`;
+  if (!p.ready()) return offline(p);
   const picked = p.keys(w).length > 0;
   const keys = picked ? p.keys(w) : p.meters?.() ?? [];
   const meters = keys.map((k) => [k, p.thing(k)]).filter(([, th]) => typeof th?.watts === "number").sort((a, b) => b[1].watts - a[1].watts);

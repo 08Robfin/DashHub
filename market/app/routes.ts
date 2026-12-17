@@ -1,21 +1,18 @@
 import { type RouteConfig, index, route } from "@react-router/dev/routes";
 
 export default [
-	// Site
 	index("routes/site/home.tsx"),
 	route("download", "routes/site/download.tsx"),
 	route("guides/old-phone-tablet-stream-deck", "routes/site/phone-stream-deck.tsx"),
 	route("guides/google-nest-hub-dashboard", "routes/site/nest-hub-dashboard.tsx"),
 	route("compare/:product", "routes/site/comparison.tsx"),
 
-	// Extensions
 	route("extensions", "routes/extensions/catalog.tsx"),
 	route("extensions/:slug", "routes/extensions/extension.tsx"),
 	route("extensions/:slug/edit", "routes/extensions/edit.tsx"),
 	route("extensions/:slug/readme.md", "routes/extensions/readme.ts"),
 	route("submit", "routes/extensions/edit.tsx", { id: "submit" }),
 
-	// Shared profiles
 	route("profiles", "routes/profiles/catalog.tsx"),
 	route("profiles/submit", "routes/profiles/edit.tsx", { id: "pack-submit" }),
 	route("profiles/:slug", "routes/profiles/profile.tsx"),
@@ -23,7 +20,6 @@ export default [
 	route("profiles/:slug/download", "routes/profiles/download.ts"),
 	route("profiles/:slug/readme.md", "routes/profiles/readme.ts"),
 
-	// Docs
 	route("docs", "routes/docs/index.tsx"),
 	route("docs/faq", "routes/docs/faq.tsx"),
 	route("docs/android", "routes/docs/android.tsx"),
@@ -34,11 +30,14 @@ export default [
 	route("docs/webhooks", "routes/docs/webhooks.tsx"),
 	route("docs/custom-html", "routes/docs/custom-html.tsx"),
 	route("docs/mcp", "routes/docs/mcp.tsx"),
+	route("docs/server", "routes/docs/server.tsx"),
+	route("docs/server/link-pc", "routes/docs/server-link-pc.tsx"),
+	route("docs/server/hosting", "routes/docs/server-hosting.tsx"),
+	route("docs/server/reference", "routes/docs/server-reference.tsx"),
 	route("docs/guide.md", "routes/docs/guide.ts"),
 	route("faq", "routes/docs/faq-moved.ts"),
 	route("publishing", "routes/docs/publishing.tsx"),
 
-	// Account
 	route("u/:username", "routes/account/user.tsx"),
 	route("login", "routes/account/login.tsx"),
 	route("account", "routes/account/index.tsx"),
@@ -47,11 +46,9 @@ export default [
 	route("auth/:provider/callback", "routes/account/auth-callback.ts"),
 	route("logout", "routes/account/logout.ts"),
 
-	// Legal
 	route("terms", "routes/legal/terms.tsx"),
 	route("privacy", "routes/legal/privacy.tsx"),
 
-	// Admin
 	route("admin", "routes/admin/layout.tsx", [
 		index("routes/admin/dashboard.tsx"),
 		route("analytics", "routes/admin/analytics.tsx"),
@@ -68,7 +65,6 @@ export default [
 		route("webhooks", "routes/admin/webhooks.tsx"),
 	]),
 
-	// API and files
 	route("api/uploads", "routes/api/upload.ts"),
 	route("api/v1/extensions", "routes/api/list.ts"),
 	route("api/v1/updates", "routes/api/updates.ts"),
@@ -78,7 +74,6 @@ export default [
 	route("api/v1/badge/downloads", "routes/api/badge.ts"),
 	route("svg/:file", "routes/api/svg.ts"),
 
-	// For search engines and AI crawlers
 	route("sitemap.xml", "routes/seo/sitemap.ts"),
 	route("robots.txt", "routes/seo/robots.ts"),
 	route("llms.txt", "routes/seo/llms.ts"),

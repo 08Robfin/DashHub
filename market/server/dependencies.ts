@@ -11,7 +11,6 @@ export const dependencyOptions = (self?: string) =>
 
 const BROKEN = "The list of dependencies didn't come through. Reload the page and try again.";
 
-/** Keeps only well-formed entries: published extensions other than this one, and apps with an https link. */
 export async function readDependencies(raw: string, self?: string): Promise<Dependency[] | string> {
 	let parsed: unknown;
 	try {

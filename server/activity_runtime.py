@@ -1,4 +1,3 @@
-"""End-to-end DashHub + native X11 smoke with disposable apps and public API requests."""
 import asyncio
 import ctypes as C
 import json

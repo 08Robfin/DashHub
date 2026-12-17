@@ -1,5 +1,3 @@
-"""Read and update the agent configuration files used by DashHub's hooks."""
-
 import argparse
 import base64
 import json
@@ -143,7 +141,6 @@ def desired_hooks(agent, port):
 
 
 def entries(expected):
-    """The hooks DashHub wants on one event: one entry, or several side by side (Claude's async and waiting Stop)."""
     return expected if isinstance(expected, list) else [expected]
 
 

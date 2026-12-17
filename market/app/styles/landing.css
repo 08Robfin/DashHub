@@ -60,7 +60,6 @@
 	transform: translateX(3px);
 }
 
-/* Hero */
 .home .hero {
 	display: grid;
 	grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
@@ -127,7 +126,6 @@
 	animation-delay: 200ms;
 }
 
-/* Pages of the Hub: pick one, the render changes */
 .pages-stage {
 	display: grid;
 	grid-template-columns: 280px minmax(0, 1fr);
@@ -217,7 +215,6 @@
 	opacity: 1;
 }
 
-/* Two columns: a picture and what it shows */
 .home .duo {
 	display: grid;
 	grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
@@ -239,7 +236,6 @@
 	color: var(--text-2);
 }
 
-/* The editor */
 .editor-shot {
 	position: relative;
 	display: block;
@@ -359,7 +355,6 @@
 	box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.9);
 }
 
-/* Apps */
 .logos {
 	display: grid;
 	grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -432,7 +427,6 @@
 	font-size: 16px;
 }
 
-/* Compared with the others */
 .versus table {
 	width: 100%;
 	border-spacing: 0;
@@ -487,7 +481,6 @@
 	display: none;
 }
 
-/* The desk */
 .desk h2 {
 	max-width: 24ch;
 	margin-bottom: clamp(28px, 4vh, 44px);
@@ -505,7 +498,6 @@
 	margin-top: 12px;
 }
 
-/* The live Hub, or the film */
 .try-stage {
 	display: grid;
 	justify-items: center;
@@ -573,7 +565,6 @@
 }
 
 .bezel {
-	/* As wide as the stage allows, and never taller than the window. */
 	width: min(100%, 980px, calc((100svh - var(--bar) - 200px) * 1.62));
 	min-width: min(100%, 300px);
 	padding: 2.1% 2.4%;
@@ -618,7 +609,6 @@
 	text-align: center;
 }
 
-/* Setup, screens and privacy */
 .setup > h2 {
 	margin-bottom: clamp(28px, 4vh, 44px);
 }
@@ -702,7 +692,6 @@
 	text-align: right;
 }
 
-/* Close */
 .home > .close {
 	display: grid;
 	justify-items: center;
@@ -723,7 +712,6 @@
 	justify-content: center;
 }
 
-/* Tablets */
 @media (max-width: 1000px) {
 	.home .hero,
 	.home .duo,
@@ -789,7 +777,6 @@
 	}
 }
 
-/* On a phone the comparison shows DashHub beside one product at a time, picked with the switch. */
 @media (max-width: 820px) {
 	.versus .switch {
 		display: inline-flex;
@@ -859,7 +846,6 @@
 	}
 }
 
-/* Phones */
 @media (max-width: 700px) {
 	body {
 		font-size: 17px;

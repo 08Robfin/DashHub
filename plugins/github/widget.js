@@ -183,7 +183,6 @@ function Repository({ w }) {
     : html`<div class="github"><div class="github-list github-feed-tile"><${Feed} w=${w} /></div></div>`;
 }
 
-// A small button at the end of a row, for a write the row itself doesn't do (it opens the item).
 function Tail({ w, icon, label, action, params }) {
   return html`<button type="button" class="github-tail" aria-label=${label} title=${label}
     onClick=${() => !editing.value && run(w, action, params)}><${Icon} name=${icon} size=${18} /></button>`;
@@ -191,7 +190,6 @@ function Tail({ w, icon, label, action, params }) {
 
 const notConnected = () => html`<${Empty} icon="branch" title=${t("github.not_connected")} hint=${t("github.not_connected_hint")} />`;
 
-// CI of the default branches: red first, then running, then the rest in the order GitHub pushed them.
 const RANK = { failure: 0, pending: 1, success: 2, none: 3 };
 
 function Branches({ w }) {
@@ -260,7 +258,6 @@ function Inbox({ w }) {
     </div>`;
 }
 
-// Contribution heatmap: as many weeks as fill the tile with square days, four shades of the accent over the year's busiest days.
 function Activity({ w }) {
   const s = github();
   if (!s?.connected) return notConnected();

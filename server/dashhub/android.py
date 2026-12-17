@@ -1,4 +1,3 @@
-"""Optional Android Platform Tools and a non-admin dashboard transport."""
 import asyncio
 import hmac
 import ipaddress
@@ -129,7 +128,6 @@ class AndroidBridge:
         self.installer = asyncio.create_task(self._install(serial, self.install))
 
     async def _install(self, serial, state):
-        """Fetch the companion APK from the latest GitHub release and push it with adb install."""
         path = None
         try:
             timeout = aiohttp.ClientTimeout(total=600, connect=15, sock_read=30)
@@ -205,7 +203,6 @@ class AndroidBridge:
         return req.clone(remote=self.screen)
 
     async def stop(self, settings):
-        # Revoke existing SSE listeners before touching adb.
         settings.pop("_android_usb", None)
         self.bootstrap = self.session = self.screen = ""
         if self.site:

@@ -1,5 +1,3 @@
-"""Physical brightness for the displays of the PC running DashHub."""
-
 import asyncio
 import math
 import re

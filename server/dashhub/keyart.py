@@ -14,8 +14,6 @@ from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageEnhance, ImageFil
 from . import i18n, logic
 from .paths import ICONS, read_json
 
-# ---- What a Stream Deck key can show of each widget ----
-
 SUPPORT = {"button": "full", "dial": "full", "timer": "timer", "pomodoro": "timer", "slider": "slider",
            **dict.fromkeys(("clock", "worldclock", "value", "text", "gauge", "goal", "rings", "graph", "stat", "linechart", "barchart", "piechart",
                             "ranking", "funnel", "heatmap"), "simple")}
@@ -33,8 +31,6 @@ MONTH_FIRST = {"en", "ja", "zh", "ko"}
 LABEL_SIZES = {"s": 0.8, "m": 1, "l": 1.3, "xl": 1.7}
 ICON_SIZES = {"s": 0.34, "m": 0.46, "l": 0.62}
 
-
-# ---- Icons: the Remix paths the screens draw, filled here with Pillow ----
 
 COMMANDS = re.compile(r"([MmLlHhVvCcSsQqTtAaZz])([^MmLlHhVvCcSsQqTtAaZz]*)")
 NUMBER = re.compile(r"[\s,]*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)")
@@ -169,8 +165,6 @@ def _picture(icon):
         return None
 
 
-# ---- Colours and text ----
-
 OKLCH = re.compile(r"oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)")
 
 
@@ -243,8 +237,6 @@ def _icon(canvas, icon, box, fill, cover=False):
     canvas.paste(Image.new("RGB", mask.size, fill), (x, y), mask)
     return True
 
-
-# ---- What a widget shows right now: a small dict, so two equal ones draw the same key ----
 
 def _lookup(state, template, params):
     node = state
@@ -380,8 +372,6 @@ def _button(host, w, wide, high):
             "labels": [l for l in labels if l["text"]]}
 
 
-# ---- Sliders: the keys at both ends step the level, the one between mutes ----
-
 HELD = {}
 
 
@@ -393,7 +383,6 @@ def level_of(host, w):
         level = _lookup(state, meta["value"], w) if meta.get("value") else 0
     held = HELD.get(w.get("id"))
     if held and held[1] > time.monotonic():
-        # The level a key just asked for, shown until the device reports its own.
         level = held[0]
     return _part(_number(level)), bool(_lookup(state, meta["muted"], w)) if meta.get("muted") else False, meta
 
@@ -416,7 +405,6 @@ def _slider(host, w, wide, high):
     icon = "volume-off" if muted else w.get("icon") or "volume"
     share = f"{round(level * 100)} %" if w.get("showValue") is not False else ""
     if w.get("dial"):
-        # Above the dial that sets it: what it is, then how much.
         return {"faces": [{"t": "icon", "icon": icon, "foot": w.get("label") or "", "off": muted}, _big(share, bar=0 if muted else level)]}
     if length == 1:
         return {"faces": [{"t": "ring", "ratio": level, "icon": icon, "foot": share or w.get("label") or "", "off": muted}]}
@@ -428,8 +416,6 @@ def _slider(host, w, wide, high):
         faces.append({"t": "icon", "icon": icon, "at": spot(length // 2), "foot": share or w.get("label") or ""})
     return {"faces": faces, "tank": {"ratio": level, "upright": upright, "off": muted}}
 
-
-# ---- Timers: the run the screens share, read and changed from a key ----
 
 TIMERS = ("timer", "pomodoro")
 
@@ -497,8 +483,6 @@ def _timer(host, w, wide, high):
         return {"on": on, "faces": [{**time_, "top": name, "icon": state}]}
     return {"on": on, "faces": [{"t": "icon", "icon": state, "foot": name}, {**time_, "icon": mark}]}
 
-
-# ---- Clocks ----
 
 FR = ["minuit", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "midi"]
 EN = ["midnight", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "noon"]
@@ -572,8 +556,6 @@ def _world(host, w, wide, high):
         faces.append(_big(time_, _city(zone), foot=shift, icon="moon" if at.hour < 7 or at.hour >= 20 else "sun"))
     return {"faces": faces or [{"t": "icon", "icon": "globe", "off": True}]}
 
-
-# ---- Numbers and charts ----
 
 TRAILS = {}
 KINDS = {"cpu": "cpu", "ram": "memory", "gpu": "monitor", "vram": "layers", "disk": "disk", "battery": "battery"}
@@ -755,8 +737,6 @@ def _card(host, w, wide, high):
     return {"faces": [{**icon, "foot": label} if len(label) <= 11 else {"t": "words", "text": label, "icon": icon["icon"], "off": True}]}
 
 
-# ---- Extensions that ship with DashHub: the player and Discord, where a key is a command ----
-
 COVERS, WANTED, MISSES = {}, {}, {}
 
 
@@ -779,7 +759,6 @@ def _player(host, w, wide, high):
     both = {**cover, "over": toggle["icon"]}
     names = lambda room: (_say(m.get("title") or "", max(room - 1, 1)) + [{**f, "off": True} for f in _say(m.get("artist") or "", 1)])[:room] if has else []
     if w.get("dial"):
-        # Under a dial that skips tracks and pauses: the cover and the title, since the dial does the rest.
         return {"backdrop": art, "faces": [both] + ([{**face, "do": toggle["do"]} for face in names(2)[:1]] if has else [{"t": "icon", "icon": "music", "off": True}])}
     if 1 in (wide, high):
         line = [[both], [both, on], [back, both, on]][keys - 1] if keys < 4 else [cover, back, toggle, on] + names(keys - 4)
@@ -793,7 +772,6 @@ def _player(host, w, wide, high):
 
 
 def _dressed(v, w):
-    # Any player, ours or an extension's: its play key turns into the main button, its cover into a record that turns, blurred behind the keys.
     faces = v.get("faces") or []
     toggles = [f for f in faces if f.get("t") == "icon" and f.get("icon") in ("play", "pause") and f.get("do")]
     cover = next((f for f in faces if f.get("t") == "cover" and not f.get("round") and f.get("do")), None)
@@ -817,8 +795,6 @@ def _spin(w, playing):
         soon(0.25)
     return SPIN.get(w.get("id"), 0)
 
-
-# ---- Lyrics: the line being sung, then the next one, as the screens show them ----
 
 LYRICS = None
 
@@ -943,7 +919,6 @@ def _owner(host, kind):
 
 
 def support(host):
-    # What each type does on the keys: the widgets drawn here, then what each extension says of its own.
     out = dict(SUPPORT)
     for plugin in host.plugins.values():
         if host.enabled(plugin):
@@ -965,6 +940,10 @@ def view(host, w):
     accent = (host.deck.get("theme") or {}).get("accent")
     if accent == "system":
         accent = (host.state.get("appearance") or {}).get("accent")
+    blocked = getattr(host, "blocked", None)
+    away = blocked(w) if blocked else None
+    if away:
+        return {"kind": "keys", "bg": w.get("bg"), **_empty({"icon": "wifi-off", "label": away}, "wifi-off"), "accent": accent or ACCENT}
     out = {"kind": "keys", "bg": w.get("bg"), **VIEWS.get(w.get("type"), _extension)(host, w, *_size(w)), "accent": accent or ACCENT}
     if w.get("look") == "styled":
         return _dressed({**out, "look": "styled", "strip": bool(w.get("strip"))}, w)
@@ -991,8 +970,6 @@ def image(url):
     # The key of a picture fetched in the background, "" until it is there: a face then shows its icon.
     return _wanted(url, url) if url else ""
 
-
-# ---- Drawing: every key is a small picture of its own, only bars and curves run from one key to the next ----
 
 class Pad:
     def __init__(self, canvas, k, v):
@@ -1093,7 +1070,6 @@ def _chip(P, c, r, radius, fill=None):
 def _face_icon(P, c, r, f):
     foot = f.get("foot")
     if P.styled and f.get("do") and not f.get("off") and not foot:
-        # Styled keys: what a press does sits on a round button, the main one in the accent colour.
         _chip(P, c, r, 0.36 * P.k, P.accent if f.get("main") else None)
         return P.icon(c, r, f["icon"], 0.5, 0.5, 0.34, (255, 255, 255))
     P.icon(c, r, f["icon"], 0.5, 0.42 if foot else 0.5, 0.4 if foot else 0.46, P.dim if f.get("off") else None)
@@ -1175,7 +1151,6 @@ def _face_words(P, c, r, f):
 
 @functools.lru_cache(maxsize=96)
 def _record(src, angle, d, accent):
-    # The record at one of its forty angles: drawn once, then each turn only pastes it.
     disc, image = Image.new("RGB", (d, d), (16, 16, 18)), COVERS.get(src)
     pen = ImageDraw.Draw(disc)
     for i in range(5):
@@ -1344,7 +1319,6 @@ def _fade(wide, high, accent):
 
 
 def _styled(P, v):
-    # The cover blurred behind every key, or the accent colour fading into black, as on the screens.
     wide, high = P.canvas.size
     if COVERS.get(v.get("backdrop")):
         P.canvas.paste(_blurred(v["backdrop"], wide, high, P.accent), (0, 0))
@@ -1389,7 +1363,6 @@ def _draw_keys(P, v):
         fill = P.track if tank.get("off") else P.accent if P.ground != P.accent else P.glow
         P.pen.rectangle((0, height * (1 - tank["ratio"]), width, height) if tank["upright"] else (0, 0, width * tank["ratio"], height), fill=fill)
     if body:
-        # The first key says what and how much, the others draw it. On several rows the drawing takes the rows below.
         box = (0, 0, P.wide, P.high) if not faces else (1, 0, P.wide, 1) if P.high == 1 else (0, 1, P.wide, P.high)
         if box[2] > box[0] and box[3] > box[1]:
             BODY[body["t"]](P, tuple(edge * k for edge in box), body)
@@ -1409,7 +1382,6 @@ def _draw_button(P, v):
         icon = None
     middle = ((P.wide - 1) // 2, (P.high - 1) // 2)
     low = any(l["pos"] in ("auto", "bottom") for l in labels)
-    # On several keys the icon and its text take a key each, so neither is cut by the gap between keys.
     split = P.wide * P.high > 1 and icon and any(l["pos"] == "auto" for l in labels)
     icon_at, text_at = (((0, middle[1]), (1, middle[1])) if P.wide > 1 else ((0, 0), (0, 1))) if split else (middle, middle)
     if icon:

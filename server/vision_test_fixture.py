@@ -1,4 +1,3 @@
-"""Install a *signed local* release fixture into disposable test data (not shipped)."""
 import tempfile
 from pathlib import Path
 

@@ -108,15 +108,12 @@ async def plugin_flow():
     assert host.notes[-1] == ("Deploy", "Live", "music", "error")
     plugin.notify_from({"title": "Quiet", "sound": False})
     assert host.notes[-1][3] is None
-    # Values survive a restart.
     await plugin.put("kept", "1")
     again = make_plugin(host)
     again._storage = plugin._storage
     await again.start()
     assert "kept" in host.state["push"]
-    # Two different keys, both long enough.
     assert len(again.read_key()) >= 16 and again.read_key() != again.webhook_key()
-    # Counters and series.
     await again.put("visits", {"add": 1})
     await again.put("visits", {"add": 2.5})
     assert host.state["push"]["visits"]["value"] == 3.5 and host.state["push"]["visits"]["series"] == [1, 3.5]
@@ -133,7 +130,6 @@ async def plugin_flow():
     assert host.state["push"]["cpu"]["series"] == list(range(5, push.SERIES + 5))
     await again.put("cpu", "idle")
     assert "series" not in host.state["push"]["cpu"], "text ends the series"
-    # Batch: all or nothing.
     out = await again.put_many({"a": 1, "b": {"value": "failed"}})
     assert out["b"]["level"] == "error" and host.state["push"]["a"]["value"] == 1
     for bad in ({}, [], {"ok": 1, "bad.key": 2}, {f"k{i}": i for i in range(push.MAX_BATCH + 1)}):
@@ -150,7 +146,6 @@ async def plugin_flow():
     except ValueError:
         pass
     await again.put_many({"new1": 1, "k0": 5})
-    # Sequences: only the listed ones, by id or name.
     assert again.runnable("s1") is None
     again.config["sequences"] = ["s1"]
     assert again.runnable("s1") == "s1" and again.runnable("Lights off") == "s1" and again.runnable("Shutdown") is None
@@ -195,7 +190,6 @@ async def middleware_flow():
     assert await status("POST", "8.8.8.8", "/api/push/x", bearer) == 403, "never from the internet"
     assert await status("POST", "127.0.0.1", "/api/push/x", host_header="127.0.0.1:4000") == "admin", "the PC needs no key"
     assert await status("POST", "192.168.1.31", "/api/goto/music") == "control", "a screen with control may push too"
-    # The read key reads and nothing more.
     reader = {"Authorization": f"Bearer {plugin.read_key()}"}
     assert await status("GET", "192.168.1.50", "/api/push", reader) == "webhook"
     assert await status("GET", "192.168.1.50", "/api/push/temp", reader) == "webhook"
@@ -203,7 +197,6 @@ async def middleware_flow():
                          ("POST", "/api/goto/1"), ("POST", "/api/run/s1"), ("GET", "/api/admin/deck")):
         assert await status(method, "192.168.1.51", path, reader) == 403, (method, path)
     assert await status("POST", "192.168.1.50", "/api/run/s1", bearer) == "webhook"
-    # Wrong keys lock the address out, even with the right key afterwards; other addresses are not affected.
     base.LIMITS.__init__()
     for _ in range(base.WebhookLimits.FAILS):
         assert await status("POST", "192.168.1.60", "/api/push/x", {"Authorization": "Bearer guess"}) == 403
@@ -213,7 +206,6 @@ async def middleware_flow():
     except web.HTTPTooManyRequests:
         pass
     assert await status("POST", "192.168.1.61", "/api/push/x", bearer) == "webhook"
-    # A sender with a key gets a burst budget.
     base.LIMITS.__init__()
     for _ in range(base.WebhookLimits.BURST):
         assert await status("POST", "192.168.1.62", "/api/push/x", bearer) == "webhook"
@@ -264,7 +256,10 @@ async def routes_flow():
         assert (await client.post("/api/push", json=["x"])).status == 400
         r = await client.post("/api/push/count", json={"add": 2})
         assert (await r.json())["value"] == 2
-        # The PC runs any sequence; another sender only the listed ones, and an unknown name looks the same as a refused one.
+        assert (await client.post("/api/push/bad.key?token=secret123", data="1")).status == 400
+        calls = await (await client.get("/api/admin/push/calls")).json()
+        assert len(calls) == push.CALLS and calls[0]["status"] == 400 and calls[0]["path"] == "/api/push/bad.key"
+        assert "secret123" not in str(calls) and calls[1]["path"] == "/api/push/count" and calls[1]["status"] == 200
         @web.middleware
         async def as_role(req, handler):
             req["role"] = req.headers.get("X-Test-Role", "admin")

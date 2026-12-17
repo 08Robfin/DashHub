@@ -1,10 +1,3 @@
-"""The template catalogue: single pages and the profiles that group them.
-
-Onboarding, the editor and the Profiles window show the same catalogue. A page is laid out on the
-16 by 10 half-button grid of a deck page. A template names the extensions it uses: a shipped extension
-that is off gets turned on when the template is added, and a widget whose extension is not installed
-at all is swapped for a clock or a system meter so the page keeps its shape.
-"""
 import re
 from dataclasses import dataclass
 
@@ -14,7 +7,6 @@ from .paths import PLUGINS
 
 COLS, ROWS = 16, 10
 
-# Extensions that are part of the server and always on.
 BUILTIN = {"flow", "windows", "keyboard", "mouse", "sound", "system", "timer", "api", "brightness"}
 
 # Swapped in, in this order, for a widget whose extension is not installed. A kind already on the page is skipped.
@@ -32,12 +24,10 @@ def tile(kind, x, y, w, h, **props):
 
 
 def opt(primary, alternative):
-    """Use `primary` when its extension is on and set up, `alternative` otherwise."""
     return ("opt", primary, alternative)
 
 
 def key(x, y, w, h, action, label, icon, *, active=None, icon_on=None, label_on=None, **args):
-    """A button that runs one action. `active` is a state path that fills the key while true."""
     props = {"label": label, "icon": icon, "iconSize": "l", "actions": [{"do": action, **args}]}
     if active:
         props["rules"] = [{"name": label, "conds": [{"path": active, "op": "true"}], "active": True,
@@ -58,7 +48,6 @@ def brightness(x, y, w, h, **props):
 
 
 def report(x, y, w, h, name, kind="activity.summary"):
-    """An activity report; the activity extension's own preset fills in its chart and period."""
     return tile(kind, x, y, w, h, report=name)
 
 
@@ -90,7 +79,6 @@ def go_live(x, y, w, h, studio="obs"):
 
 
 def music(x, y, w, h, design, **props):
-    """The Spotify player when Spotify is set up (it shows what the PC plays while Spotify is idle), the PC's player otherwise."""
     spotify = {"controls": ["shuffle", "repeat", "like"], **props} if w >= 6 and design not in ("bar", "minimal") else props
     return opt(tile("spotify.player", x, y, w, h, design=design, **spotify), tile("media.player", x, y, w, h, design=design, **props))
 
@@ -106,7 +94,7 @@ class Template:
     hint: str
     icon: str
     slots: tuple = ()
-    kit: object = None  # Kit -> widgets, for pages built by the ready-made deck
+    kit: object = None
     primary: str = None  # extension a kit page is about; the page is offered only when it is installed
 
 
@@ -115,7 +103,6 @@ def kit_page(id, name, hint, icon, build, primary=None):
 
 
 TEMPLATES = (
-    # Everyday
     kit_page("home", "core.tpl_home", "core.tpl_home_hint", "home", lambda k: k.home()),
     Template("morning", "core.tpl_morning", "core.tpl_morning_hint", "sun", (
         tile("clock", 0, 0, 6, 4),
@@ -136,7 +123,8 @@ TEMPLATES = (
         key(8, 7, 2, 3, "windows.settings", "core.settings", "settings"),
         key(10, 7, 2, 3, "windows.screen_off", "core.screen_off", "eye-off"),
         key(12, 7, 2, 3, "windows.lock", "core.lock", "lock"),
-        key(14, 7, 2, 3, "windows.sleep", "core.sleep", "moon"),
+        # A tap by mistake must not put the PC to sleep: only a long press does.
+        tile("button", 14, 7, 2, 3, label="core.hold_to_sleep", icon="moon", iconSize="l", actions=[], holdActions=[{"do": "windows.sleep"}]),
     )),
     Template("weather", "core.tpl_weather", "core.tpl_weather_hint", "cloud-sun", (
         tile("weather.now", 0, 0, 6, 4),
@@ -146,7 +134,6 @@ TEMPLATES = (
         tile("weather.sun", 12, 4, 4, 3),
         tile("weather.air", 12, 7, 4, 3),
     )),
-    # Games
     Template("game_hud", "core.tpl_game_hud", "core.tpl_game_hud_hint", "gamepad", (
         tile("rings", 0, 0, 8, 4, metrics=["cpu", "gpu", "vram", "ram"], design="card"),
         opt(tile("discord.voice", 8, 0, 8, 7), music(8, 0, 8, 7, "cover")),
@@ -184,7 +171,6 @@ TEMPLATES = (
         report(0, 2, 16, 3, "gaming_history"),
         report(0, 5, 8, 5, "games"), report(8, 5, 8, 5, "gaming_vs_work"),
     )),
-    # Live streaming
     kit_page("obs_live", "core.tpl_obs_live", "core.tpl_obs_live_hint", "video", lambda k: k.studio("obs", False), "obs"),
     kit_page("streamlabs_live", "core.tpl_streamlabs_live", "core.tpl_streamlabs_live_hint", "film",
              lambda k: k.studio("streamlabs", False), "streamlabs"),
@@ -220,7 +206,6 @@ TEMPLATES = (
             key(8, 4, 8, 3, "brightness.up", "core.brightness_up", "sun")),
         tile("clock", 8, 7, 8, 3, date=False),
     )),
-    # Recording and video
     kit_page("record_studio", "core.tpl_record_studio", "core.tpl_record_studio_hint", "record", lambda k: k.studio("obs", True), "obs"),
     kit_page("record_standby", "core.tpl_record_standby", "core.tpl_record_standby_hint", "timer", lambda k: k.standby(True)),
     Template("capture", "core.tpl_capture", "core.tpl_capture_hint", "camera", (
@@ -235,7 +220,6 @@ TEMPLATES = (
         key(8, 7, 4, 3, "windows.explorer", "core.file_explorer", "folder"),
         pc_mic(12, 7, 4, 3),
     )),
-    # Podcast and calls
     Template("podcast", "core.tpl_podcast", "core.tpl_podcast_hint", "mic-wave", (
         tile("timer", 0, 0, 7, 4, mode="up", label="core.starter_elapsed"),
         opt(key(7, 0, 4, 4, "sonar.mute", "core.mic", "mic", active="sonar.monitoring.chatCapture.muted", icon_on="mic-off",
@@ -252,7 +236,6 @@ TEMPLATES = (
         tile("reminders.list", 10, 6, 6, 4),
     )),
     kit_page("mixer", "core.tpl_mixer", "core.tpl_mixer_hint", "sliders", lambda k: k.mixer(k.channels() or starters.CHANNELS), "sonar"),
-    # Development
     kit_page("dev_desk", "core.tpl_dev_desk", "core.tpl_dev_desk_hint", "terminal", lambda k: k.dev()),
     Template("agents", "core.tpl_agents", "core.tpl_agents_hint", "bot", (
         tile("agents.sessions", 0, 0, 10, 10),
@@ -280,7 +263,6 @@ TEMPLATES = (
         tile("agents.sessions", 8, 0, 8, 10),
         music(0, 6, 8, 4, "minimal"),
     )),
-    # Servers and network
     Template("services", "core.tpl_services", "core.tpl_services_hint", "globe", (
         tile("websites.status", 0, 0, 9, 10),
         tile("network.monitor", 9, 0, 7, 6),
@@ -307,7 +289,6 @@ TEMPLATES = (
         tile("homeassistant.covers", 10, 4, 6, 6),
         tile("homeassistant.activity", 0, 7, 10, 3),
     )),
-    # Office
     Template("agenda", "core.tpl_agenda", "core.tpl_agenda_hint", "calendar", (
         tile("calendar.agenda", 0, 0, 10, 10),
         tile("calendar.month", 10, 0, 6, 6),
@@ -337,7 +318,6 @@ TEMPLATES = (
         tile("clock", 10, 0, 6, 6, design="analog"),
         opt(tile("calendar.next", 10, 6, 6, 4), tile("timer", 10, 6, 6, 4, mode="down", minutes=30)),
     )),
-    # Study
     Template("study", "core.tpl_study", "core.tpl_study_hint", "note", (
         tile("pomodoro", 0, 0, 9, 6),
         tile("reminders.list", 9, 0, 7, 10),
@@ -359,7 +339,6 @@ TEMPLATES = (
         tile("pomodoro", 0, 6, 6, 4),
         tile("clock", 6, 6, 5, 4),
     )),
-    # Smart home
     Template("home_overview", "core.tpl_home_overview", "core.tpl_home_overview_hint", "home", (
         tile("homeassistant.home", 0, 0, 10, 6),
         tile("homeassistant.thermostat", 10, 0, 6, 3),
@@ -390,7 +369,6 @@ TEMPLATES = (
         tile("homeassistant.scenes", 0, 6, 10, 4),
         tile("homeassistant.covers", 10, 6, 6, 4),
     )),
-    # Music and films
     kit_page("music", "core.tpl_music", "core.tpl_music_hint", "music", lambda k: k.music()[1], "media"),
     Template("lyrics", "core.tpl_lyrics", "core.tpl_lyrics_hint", "type", (
         tile("media.lyrics", 0, 0, 16, 7, style="karaoke"),
@@ -413,7 +391,6 @@ TEMPLATES = (
         volume(10, 3, 6, 3, design="rail", direction="h"),
         tile("jellyfin.shelf", 0, 6, 16, 4, list="resume"),
     )),
-    # Making things
     Template("printer", "core.tpl_printer", "core.tpl_printer_hint", "layers", (
         tile("printers.status", 0, 0, 10, 6),
         opt(tile("homeassistant.camera", 10, 0, 6, 6), tile("rings", 10, 0, 6, 6, metrics=["cpu", "ram"], design="card")),
@@ -428,7 +405,6 @@ TEMPLATES = (
         tile("timer", 5, 6, 5, 4, mode="up", label="core.starter_elapsed"),
         tile("clock", 10, 6, 6, 4),
     )),
-    # Focus
     Template("focus", "core.tpl_focus", "core.tpl_focus_hint", "timer", (
         tile("pomodoro", 0, 0, 10, 7),
         tile("clock", 10, 0, 6, 4),
@@ -442,7 +418,6 @@ TEMPLATES = (
         brightness(0, 6, 8, 4, design="glass", direction="h"),
         music(8, 6, 8, 4, "minimal"),
     )),
-    # Minimal
     Template("nightstand", "core.tpl_nightstand", "core.tpl_nightstand_hint", "moon", (
         tile("clock", 0, 0, 16, 7),
         tile("weather.now", 0, 7, 8, 3),
@@ -471,11 +446,11 @@ class Pack:
     name: str
     hint: str
     icon: str
-    pages: tuple  # the ready set, two to four pages
-    more: tuple  # more pages that suit the same person
+    pages: tuple
+    more: tuple
     plugins: tuple = ()  # extensions that point to this profile once they are on
     apps: tuple = ()  # programs that point to it when installed, and switch to it in the foreground
-    switch: bool = False  # the profile switches on when one of its apps comes to the foreground
+    switch: bool = False
 
 
 PACKS = (
@@ -526,8 +501,6 @@ def tags(template_id):
 
 
 class Context:
-    """What a page is built from: the installed extensions, the ones ready to use, the state and the apps found."""
-
     def __init__(self, host, apps=()):
         self.host = host
         self.apps = list(apps)
@@ -546,7 +519,6 @@ class Context:
         return pid.capitalize() if name == f"{pid}.name" else name
 
     def label(self, text):
-        """A label key from the server or from an extension's own locales, or plain text."""
         if not isinstance(text, str) or "." not in text:
             return text
         plugin = self.host.plugins.get(text.split(".")[0])
@@ -560,7 +532,6 @@ class Context:
 
 
 def _uses(kind, props):
-    """Extensions a widget relies on, other than the built-in ones."""
     found = []
     if "." in kind:
         found.append(kind.split(".")[0])
@@ -569,7 +540,7 @@ def _uses(kind, props):
     for action in deck.walk(props.get("actions")):
         if "." in str(action.get("do", "")):
             found.append(action["do"].split(".")[0])
-    found.extend(re.findall(r"\{([a-z]+)[._]", str(props.get("text") or "")))  # a value that shows an extension's state
+    found.extend(re.findall(r"\{([a-z]+)[._]", str(props.get("text") or "")))
     return [pid for pid in dict.fromkeys(found) if pid not in BUILTIN]
 
 
@@ -582,7 +553,6 @@ def _activity(ctx, props):
 
 
 def _slots(template, ctx):
-    """Static slots resolved for this setup: each `opt` picks its side, and widgets of missing extensions are replaced."""
     picked = []
     for slot in template.slots:
         while slot[0] == "opt":
@@ -600,7 +570,7 @@ def _slots(template, ctx):
         widget = {"type": kind, "id": deck.new_id(), "x": x, "y": y, "w": w, "h": h,
                   **{k: ctx.label(v) if k in ("label", "name") else v for k, v in props.items()}}
         if uses := _uses(kind, props):
-            widget.setdefault("requires", uses[0])  # hidden on the screen while that extension is off
+            widget.setdefault("requires", uses[0])
         out.append(widget)
     for widget in out:
         for rule in widget.get("rules", ()):
@@ -615,7 +585,6 @@ def offered(template, ctx):
 
 
 def build(template, ctx):
-    """The page of one template, with new IDs, and the extensions it uses."""
     if template.kit:
         enabled = ctx.ready | ({template.primary} if template.primary else set())
         widgets = [w for w in template.kit(starters.Kit(enabled, ctx.state, ctx.apps)) if w]
@@ -635,8 +604,6 @@ def build(template, ctx):
                 needs.extend(pid for pid in _uses(slot[0], slot[5]) if not ctx.installed(pid) and pid not in needs)
     return page, [ctx.need(pid) for pid in needs]
 
-
-# ---- Ready-made Stream Deck pages: a wish list per page, most useful first, laid on whatever grid the device has ----
 
 def _wish(build, wide=1, high=1, spare=False):
     """One item and its size in keys. A spare one is only laid out on a device without dials, where no dial does its job."""
@@ -686,7 +653,6 @@ def deck_pages(ctx):
 
 
 def deck_page(pid, ctx, cols, rows, dials=0):
-    """One ready-made page for a Stream Deck of this grid. What does not fit is left out, the first wishes win."""
     name, icon, _, wishes, jobs = DECK_PAGES[pid]
     taken, slots = set(), []
     for make, wide, high, spare in wishes:
@@ -709,7 +675,6 @@ def deck_page(pid, ctx, cols, rows, dials=0):
 
 
 def match(pack, ctx, detected):
-    """How strongly this setup points to a profile: extensions turned on and set up, and programs found."""
     plugins = sum(1 for pid in pack.plugins if pid in ctx.ready and (ctx.host.plugins[pid].opt_in or pid in starters.NEEDS_CONFIG))
     if "sonar" in pack.plugins and (ctx.state.get("sonar") or {}).get("monitoring"):
         plugins += 1

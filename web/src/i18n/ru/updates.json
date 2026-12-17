@@ -35,5 +35,8 @@
   "updates.reason_unmanaged": "Сервер работает без приложения DashHub. Обновления устанавливаются через приложение.",
   "updates.reason_config": "В этой сборке обновления не настроены.",
   "updates.reason_store": "DashHub установлен из Microsoft Store, и обновляет его Store.",
-  "updates.reason_starting": "Загрузка…"
+  "updates.reason_starting": "Загрузка…",
+  "updates.server_heading": "DashHub Server {version}",
+  "updates.server_how": "Чтобы обновить, скачайте новый образ и перезапустите контейнер (docker compose pull, затем docker compose up -d). Данные остаются в томе.",
+  "updates.server_guide": "Как обновить"
 }

@@ -13,7 +13,15 @@ const needs = (deps: Dependency[]) =>
 
 const listPacks = () =>
 	db
-		.select({ slug: packs.slug, title: packs.title, summary: packs.summary, tags: packs.tags, downloads: packs.downloads, updatedAt: packs.updatedAt, createdAt: packs.createdAt })
+		.select({
+			slug: packs.slug,
+			title: packs.title,
+			summary: packs.summary,
+			tags: packs.tags,
+			downloads: packs.downloads,
+			updatedAt: packs.updatedAt,
+			createdAt: packs.createdAt,
+		})
 		.from(packs)
 		.where(eq(packs.blocked, false))
 		.orderBy(desc(packs.downloads))
@@ -21,7 +29,30 @@ const listPacks = () =>
 
 const text = (body: string, type = "text/plain") => new Response(body, { headers: { "content-type": `${type}; charset=utf-8`, "cache-control": "public, max-age=3600" } });
 
-const STATIC = ["/", "/extensions", "/profiles", "/download", "/docs", "/docs/faq", "/docs/android", "/docs/cast", "/docs/browser", "/docs/discord", "/docs/api-requests", "/docs/webhooks", "/docs/custom-html", "/docs/mcp", "/publishing", "/terms", "/privacy", ...DISCOVERY_PATHS];
+const STATIC = [
+	"/",
+	"/extensions",
+	"/profiles",
+	"/download",
+	"/docs",
+	"/docs/faq",
+	"/docs/android",
+	"/docs/cast",
+	"/docs/browser",
+	"/docs/discord",
+	"/docs/api-requests",
+	"/docs/webhooks",
+	"/docs/custom-html",
+	"/docs/mcp",
+	"/docs/server",
+	"/docs/server/link-pc",
+	"/docs/server/hosting",
+	"/docs/server/reference",
+	"/publishing",
+	"/terms",
+	"/privacy",
+	...DISCOVERY_PATHS,
+];
 
 export async function sitemap() {
 	const [{ items }, shared] = await Promise.all([listCards({ size: 5000, sort: "updated" }), listPacks()]);
@@ -85,6 +116,10 @@ export async function llms(full: boolean, type = "text/plain") {
 		`- [Extensions](${o}/extensions): every extension, searchable by app or feature`,
 		`- [Profiles](${o}/profiles): ready-made layouts people share, to import in DashHub`,
 		`- [Old phone or tablet as a Stream Deck](${o}/guides/old-phone-tablet-stream-deck): turn an Android phone or tablet into a PC control deck with the free Companion app`,
+		`- [DashHub Server](${o}/docs/server): run DashHub with Docker on a Raspberry Pi, a NAS or a Linux server so screens, Cast and automations stay on while every PC is off`,
+		`- [Link a PC to the server](${o}/docs/server/link-pc): copy a PC's pages to a DashHub server, run its actions from the server's screens, and set the rights of each side`,
+		`- [Other server setups](${o}/docs/server/hosting): bridge networking, VPS and Coolify, a Stream Deck on the server, and a systemd service without Docker`,
+		`- [Server reference](${o}/docs/server/reference): environment variables, security, password reset, updates and troubleshooting`,
 		`- [FAQ](${o}/docs/faq): screens that work, antivirus warnings, privacy, and what each version (Windows, Linux, macOS) can do`,
 		`- [Google Nest Hub dashboard](${o}/guides/google-nest-hub-dashboard): cast DashHub to a Nest Hub from a PC, with no jailbreak or custom firmware`,
 		`- [DashHub vs Stream Deck](${o}/compare/stream-deck): a free control deck on a screen you own, compared with Elgato Stream Deck and Stream Deck Mobile`,

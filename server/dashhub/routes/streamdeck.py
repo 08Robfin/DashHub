@@ -54,7 +54,7 @@ async def preset(req):
 @routes.get("/api/admin/streamdeck/marks")
 async def marks(req):
     decks = _decks(req)
-    decks.seen()
+    decks.watched()
     return web.json_response({"marks": decks.marks(req.query.get("page", "")), "status": decks.status()}, headers=NO_STORE)
 
 

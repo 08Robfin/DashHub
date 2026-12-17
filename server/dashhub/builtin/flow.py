@@ -1,6 +1,6 @@
 import asyncio
 
-from .. import i18n, overlay
+from .. import devices, i18n, overlay
 from ..api import Plugin, action, button, field
 from ..logic import convert, render, test_all
 
@@ -18,6 +18,7 @@ class Flow(Plugin):
         button("core.next_page", "chevron-right", "flow.page", page="next"),
         button("core.previous_page", "chevron-left", "flow.page", page="prev"),
         button("core.go_to_page", "layers", "flow.page", page=""),
+        button("core.run_a_sequence", "play", "flow.call", sequence=""),
     ]
 
     @action("if", "core.if_else", icon="branch", fields=[
@@ -112,7 +113,7 @@ class Flow(Plugin):
         field("sequence", "core.sequence", kind="remote", url="/api/admin/sequences"),
     ])
     async def call(self, sequence=""):
-        found = next((s for s in self.host.deck.get("sequences", []) if s["id"] == sequence), None)
+        found = next((s for s in self.host.deck_for(devices.acting.get()).get("sequences", []) if s["id"] == sequence), None)
         if not found:
             raise ValueError(i18n.t("core.this_sequence_no_longer_exists"))
         return await self.host.run(found["actions"])

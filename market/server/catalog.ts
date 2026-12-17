@@ -105,6 +105,5 @@ export async function hasLiked(userId: number, extensionId: number) {
 	return !!row;
 }
 
-/** Same rule as the editor shows: what the site may show of an extension to whom. */
 export const visible = (ext: { status: string; authorId: number | null }, user: { id: number; role: string } | null) =>
 	ext.status === "published" || (!!user && (user.id === ext.authorId || user.role !== "user"));

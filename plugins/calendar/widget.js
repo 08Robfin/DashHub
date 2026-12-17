@@ -28,7 +28,6 @@ function wait(seconds) {
   return t("calendar.n_days", { n: Math.round(seconds / 86400) });
 }
 
-// Events grouped by day; an event that began before today shows under today.
 function byDay(list) {
   const today = todayIso();
   const days = new Map();
@@ -49,7 +48,10 @@ function useTick(ms) {
 }
 
 const notSetUp = () => html`<${Empty} icon="calendar" title=${t("calendar.no_calendar")} hint=${t("calendar.add_one_in_extensions")} />`;
-const nothing = () => html`<${Empty} icon="check" title=${t("calendar.nothing_coming_up")} hint=${t("calendar.free_for_n_days", { n: cal().days ?? 7 })} />`;
+const failed = () => (cal().calendars ?? []).length > 0 && cal().calendars.every((s) => !s.ok);
+const nothing = () => failed()
+  ? html`<${Empty} icon="wifi-off" title=${t("calendar.agenda_unreachable")} hint=${cal().problem} />`
+  : html`<${Empty} icon="check" title=${t("calendar.nothing_coming_up")} hint=${t("calendar.free_for_n_days", { n: cal().days ?? 7 })} />`;
 const ready = () => cal().configured === true;
 
 function frame(w, cls, label, body) {

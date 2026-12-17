@@ -157,7 +157,7 @@ class VisionTests(unittest.TestCase):
         self.assertFalse(state(.9, .22, id="b"))
         self.assertTrue(state(.70, .31))
         self.assertTrue(state(.55, .4))
-        self.assertTrue(state(.62, .5))  # Rising above the exit threshold resets the timer.
+        self.assertTrue(state(.62, .5))
         self.assertTrue(state(.55, .6))
         self.assertFalse(state(.55, .81))
 
@@ -206,7 +206,7 @@ class VisionLifecycleTests(unittest.IsolatedAsyncioTestCase):
             process = self.service._ocr
             self.assertEqual((await self.service.read(ocr,OCR,hz=20))["score"]["value"],123)
             self.assertIs(process,self.service._ocr)
-            self.assertEqual(pack.call_count, 2)  # presence check and launch, not one call per reading
+            self.assertEqual(pack.call_count, 2)
             for _ in range(10):
                 if self.service._ocr is None:
                     break

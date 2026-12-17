@@ -13,7 +13,6 @@ export async function loader({ request }: Route.LoaderArgs) {
 	return { range, site, more, dashboard: env.rybbitHost && env.rybbitSiteId ? `${env.rybbitHost}/${env.rybbitSiteId}` : null };
 }
 
-/** What each custom event means, so the table reads without opening the code. */
 const EVENTS: Record<string, string> = {
 	install_click: "Pressed Install on an extension page",
 	download_zip: "Downloaded a version as a zip",

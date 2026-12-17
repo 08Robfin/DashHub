@@ -12,15 +12,52 @@ export const GUIDES: Card[] = [
 	{ to: "/docs/android", icon: "phone", title: "Android Companion", text: "Pair a phone or tablet over Wi-Fi and set it up as a dedicated DashHub screen.", group: "start" },
 	{ to: "/docs/browser", icon: "computer", title: "Open it in a browser", text: "Use a tablet, an iPad, an Echo Show or a second monitor as a DashHub screen.", group: "start" },
 	{ to: "/docs/cast", icon: "broadcast", title: "Cast to a display", text: "Show your deck on a Nest Hub, a Chromecast or a TV, with nothing to install on it.", group: "start" },
+	{
+		to: "/docs/server",
+		icon: "house",
+		title: "DashHub Server",
+		text: "Run DashHub on a Pi or a NAS so your screens and automations keep going while every PC is off.",
+		group: "start",
+	},
 	{ to: "/docs/faq", icon: "question", title: "Questions and answers", text: "Screens that work, antivirus warnings, privacy, and what each version can do.", group: "start" },
 	{ to: "/docs/discord", icon: "discord", title: "Link Discord", text: "Create the small Discord app DashHub needs, one click at a time. About two minutes.", group: "apps" },
-	{ to: "/docs/api-requests", icon: "terminal", title: "Show any web API", text: "Call an API from your PC and show its answer as a figure, a chart or a key label.", group: "apps" },
-	{ to: "/docs/webhooks", icon: "broadcast", title: "Webhooks", text: "Send a value, a banner or a page change to your screens from a script, Home Assistant or a CI job.", group: "apps" },
-	{ to: "/docs/mcp", icon: "robot", title: "AI assistants (MCP)", text: "Let Claude or another AI app on your PC build pages, press your buttons and read your screens.", group: "apps" },
-	{ to: "/docs/custom-html", icon: "apps", title: "Custom HTML widgets", text: "Write your own widget in HTML, CSS and JavaScript, with live values and a large editor.", group: "build" },
+	{
+		to: "/docs/api-requests",
+		icon: "terminal",
+		title: "Show any web API",
+		text: "Call an API from your PC and show its answer as a figure, a chart or a key label.",
+		group: "apps",
+	},
+	{
+		to: "/docs/webhooks",
+		icon: "broadcast",
+		title: "Webhooks",
+		text: "Send a value, a banner or a page change to your screens from a script, Home Assistant or a CI job.",
+		group: "apps",
+	},
+	{
+		to: "/docs/mcp",
+		icon: "robot",
+		title: "AI assistants (MCP)",
+		text: "Let Claude or another AI app on your PC build pages, press your buttons and read your screens.",
+		group: "apps",
+	},
+	{
+		to: "/docs/custom-html",
+		icon: "apps",
+		title: "Custom HTML widgets",
+		text: "Write your own widget in HTML, CSS and JavaScript, with live values and a large editor.",
+		group: "build",
+	},
 	{ to: "/publishing", icon: "puzzle", title: "Publish an extension", text: "Put a plugin in a public repository, push a tag and submit it once for review.", group: "build" },
 	{ to: PHONE_GUIDE.path, icon: "phone", title: PHONE_GUIDE.linkText, text: "Turn the phone or tablet in your drawer into a free control deck for your PC.", group: "ideas" },
-	{ to: NEST_GUIDE.path, icon: "dashboard", title: NEST_GUIDE.linkText, text: "What a Nest Hub on your desk can do once DashHub drives it: OBS scenes, Discord, music and lyrics.", group: "ideas" },
+	{
+		to: NEST_GUIDE.path,
+		icon: "dashboard",
+		title: NEST_GUIDE.linkText,
+		text: "What a Nest Hub on your desk can do once DashHub drives it: OBS scenes, Discord, music and lyrics.",
+		group: "ideas",
+	},
 ];
 
 const COMPARE: Card[] = COMPARISONS.map((c) => ({ to: c.path, icon: "gamepad", title: `DashHub vs ${c.name}`, text: c.description }));
@@ -38,7 +75,14 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
 		origin,
 		path: "/docs",
 		jsonLd: [
-			{ ...article(origin, { title: TITLE, description: DESCRIPTION, path: "/docs" }), "@type": "CollectionPage", mainEntity: itemList(origin, [...GUIDES, ...COMPARE].map((c) => [c.title, c.to])) },
+			{
+				...article(origin, { title: TITLE, description: DESCRIPTION, path: "/docs" }),
+				"@type": "CollectionPage",
+				mainEntity: itemList(
+					origin,
+					[...GUIDES, ...COMPARE].map((c) => [c.title, c.to])
+				),
+			},
 			crumbs(origin, [
 				["DashHub", "/"],
 				["Docs", "/docs"],
@@ -52,7 +96,12 @@ const of = (g: Group) => GUIDES.filter((c) => c.group === g);
 const SECTIONS: { id: string; title: string; text: string; items: Card[] }[] = [
 	{ id: "apps", title: "Connect your apps", text: "Bring in Discord, any web API, your own scripts or an AI assistant.", items: of("apps") },
 	{ id: "build", title: "Build your own", text: "Write a widget in HTML, or share a plugin with everyone through the store.", items: of("build") },
-	{ id: "compare", title: "Ideas and comparisons", text: "What an old phone, a tablet or a Nest Hub can do with DashHub, and how it differs from the decks you may already know.", items: [...of("ideas"), ...COMPARE] },
+	{
+		id: "compare",
+		title: "Ideas and comparisons",
+		text: "What an old phone, a tablet or a Nest Hub can do with DashHub, and how it differs from the decks you may already know.",
+		items: [...of("ideas"), ...COMPARE],
+	},
 ];
 
 export default function Docs() {

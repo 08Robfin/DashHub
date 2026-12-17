@@ -1,4 +1,3 @@
-"""Display topology regressions shared by the Vision capture and OCR workers."""
 import unittest
 
 from mss.exception import ScreenShotError

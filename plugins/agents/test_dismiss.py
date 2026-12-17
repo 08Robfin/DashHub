@@ -57,7 +57,6 @@ async def main():
             f.write(line("2099-01-01T00:00:01Z", "task_started"))
         assert scan(p)["status"] == "working"
 
-        # A Claude session whose hooks went quiet (Stop lost, hooks sent to another Hub) stops showing as working.
         transcript = Path(data) / "t.jsonl"
         transcript.write_text("{}\n", "utf-8")
         live = p._session("claude", "quiet")

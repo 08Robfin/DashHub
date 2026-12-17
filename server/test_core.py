@@ -53,6 +53,9 @@ cfg["profiles"][0]["defaultPage"] = "p1"
 assert deck.clean(cfg)["profiles"][0]["defaultPage"] == "p1"
 cfg["profiles"][0]["defaultPage"] = "gone"
 assert "defaultPage" not in deck.clean(cfg)["profiles"][0]
+timed = deck.clean({**cfg, "profiles": [{"name": "Morning", "trigger": "hours", "from": "6:00", "to": "25:00", "days": [1, 9, 1, "x"]}]})["profiles"][0]
+assert (timed["trigger"], timed["from"], timed["to"], timed["days"]) == ("hours", "06:00", "09:00", [1]), timed
+assert "from" not in deck.clean({**cfg, "profiles": [{"name": "Old", "from": "06:00"}]})["profiles"][0], "only a timed profile keeps its hours"
 
 looped = copy.deepcopy(cfg)
 looped["sequences"] = [{"id": "a", "name": "A", "actions": [{"do": "flow.call", "sequence": "b"}]},
@@ -377,7 +380,6 @@ async def screens():
     assert await status("GET", "192.168.1.99", "/sounds/chime.wav") == "none"
     assert await status("GET", "8.8.8.8", "/sounds/chime.wav") == 403
     assert await status("POST", "192.168.1.99", "/sounds/chime.wav") == 403
-    # Adding the Hub to a home screen opens nothing new: the manifest and the offline page follow the same rule as the Hub page.
     for path in ("/manifest.webmanifest", "/app-icons/icon-192.png", "/sw.js", "/offline.html"):
         assert await status("GET", "192.168.1.30", path) == "view"
         assert await status("GET", "192.168.1.99", path) == 403 and await status("GET", "8.8.8.8", path) == 403
@@ -512,6 +514,26 @@ state = {"agents_approvals": {"r": {"detail": "rm -rf /"}}, "media": {"title": "
 assert fake.visible(state, "view") == {"agents_approvals": {"hidden": True}, "media": {"title": "x"}, "vars": {}}
 assert fake.visible(state, "control") is state
 
+
+def status_of(value):
+    def status():
+        if isinstance(value, Exception):
+            raise value
+        return value
+    return Host._status(SimpleNamespace(enabled=lambda _: True, running={"x"}), SimpleNamespace(id="x", status=status))
+
+
+no_status = {"status": None, "status_level": None, "status_field": None}
+assert status_of("Ready") == {**no_status, "status": "Ready"}
+assert status_of(("error", "Wrong password", "password")) == {"status": "Wrong password", "status_level": "error", "status_field": "password"}
+assert status_of(["warn", "Connecting"]) == {**no_status, "status": "Connecting", "status_level": "warn"}
+assert status_of(("<b>", "text", {"x": 1})) == {**no_status, "status": "text"}, "an unknown level or setting is dropped"
+for bad in ((), ("warn",), ("warn", None), ("error", {"html": "<img>"}), {"a": 1}, 7, None):
+    assert status_of(bad) == no_status, bad
+assert status_of(RuntimeError("boom")) == {**no_status, "status": "boom", "status_level": "error"}, "a status that raises is that extension's error"
+asleep = SimpleNamespace(id="x", status=lambda: (_ for _ in ()).throw(AttributeError("problems")))
+assert Host._status(SimpleNamespace(enabled=lambda _: True, running=set()), asleep) == no_status, "an asleep extension that never started shows no error"
+
 from dashhub.host import Host as RealHost  # noqa: E402
 from dashhub.paths import raw_settings  # noqa: E402
 
@@ -525,8 +547,6 @@ assert not real.enabled(real.plugins["weather"]) and real.enabled(real.plugins["
 for p in real.plugins.values():
     shadowed = [a for a in ("id", "name", "icon", "description", "category", "presets", "settings", "widgets", "extends", "credits") if callable(getattr(p, a))]
     assert not shadowed, (p.id, shadowed)
-    # The library lists each thing once: a preset changes something about the widget it places,
-    # and no two library items (short buttons included) place the same thing.
     defaults = {w["type"]: {"w": w["w"], "h": w["h"], **{f["key"]: f["default"] for f in w.get("fields", []) if "default" in f}}
                 for w in p.widgets}
     acts = {f"{p.id}.{k}": {f["key"]: f["default"] for f in m["fields"] if "default" in f} for k, (m, _) in p.declared("action").items()}
@@ -593,7 +613,6 @@ asyncio.run(extension_check())
 
 
 async def notification_tap():
-    """A tap on a notification runs what the plugin attached to it, and an unknown id is refused."""
     from aiohttp.test_utils import TestClient, TestServer
 
     from dashhub import web as hub
@@ -606,7 +625,8 @@ async def notification_tap():
 
     app = web.Application()
     app.add_routes(hub.routes)
-    app["host"] = SimpleNamespace(taps={"x17.5": [{"do": "notifications.open_app", "id": "7"}]}, deck={"pages": []}, run=run)
+    app["host"] = SimpleNamespace(taps={"x17.5": [{"do": "notifications.open_app", "id": "7"}]}, deck={"pages": []}, run=run,
+                                  deck_for=lambda device: {"pages": []})
     async with TestClient(TestServer(app)) as client:
         assert (await client.post("/api/tap/x17.5")).status == 200
         assert ran == [[{"do": "notifications.open_app", "id": "7"}]]
@@ -617,7 +637,6 @@ asyncio.run(notification_tap())
 
 
 async def web_app_manifest():
-    """The Hub's web app manifest: a full screen app on the dark ground, opening the profile or pages its screen is pinned to."""
     from aiohttp.test_utils import TestClient, TestServer
 
     from dashhub import web as hub
@@ -667,7 +686,7 @@ async def sounds():
     real._add(Speakers, None)
     play = real.plugins["sound"].play
     await play("screens", "ding")
-    assert hub.get_nowait() == other.get_nowait() == ("sound", {"url": "http://192.168.1.10:4000/sounds/ding.wav"})
+    assert hub.get_nowait() == other.get_nowait() == ("sound", {"url": "/sounds/ding.wav"})
     await play("screen:192.168.1.20", "url", " https://x.test/a.mp3 ")
     assert hub.get_nowait() == ("sound", {"url": "https://x.test/a.mp3"}) and other.empty()
     await play("speakers:mini", "beep")
@@ -687,7 +706,7 @@ async def sounds():
         real.notify("Test", "hello", kind=kind)
         await asyncio.gather(*real.chimes)
         got = [q for q in (other.get_nowait() for _ in range(other.qsize())) if q[0] == "sound"]
-        assert got == ([("sound", {"url": f"http://192.168.1.10:4000/sounds/{heard}.wav"})] if heard else []), (kind, got)
+        assert got == ([("sound", {"url": f"/sounds/{heard}.wav"})] if heard else []), (kind, got)
         assert not any(e == "sound" for e, _ in (hub.get_nowait() for _ in range(hub.qsize())))
     real.clients -= {hub, other}
     del real.plugins["speakers"]
@@ -893,6 +912,15 @@ NOTES = """DashHub 9.9 adds things. Click **Restart to update**.
 assert highlights(NOTES) == [{"title": "Vision (experimental)", "items": [
     "Four ways to read a region.", "Four layouts for the voice channel", "The Download speed preset now comes from Network and ping."]}]
 assert highlights("Just a sentence.") == []
+
+from dashhub.market import app_version  # noqa: E402
+from dashhub.updates import newest_server  # noqa: E402
+
+assert newest_server([{"tag_name": "v9.0.0"}, {"tag_name": "server-v1.9.0", "body": "a"}, {"tag_name": "server-v1.10.0", "body": "b"},
+                      {"tag_name": "server-v2.0.0", "prerelease": True}, {"tag_name": "server-v3.0.0", "draft": True}]) == ("1.10.0", "b"), \
+    "the newest published server release, by number, ignoring the desktop's"
+assert newest_server([{"tag_name": "v1.0.0"}]) is None
+assert app_version({"server": True, "current": "1.0.0"}) != "1.0.0", "extensions are matched against the engine, not the server's own number"
 
 from types import SimpleNamespace as NS  # noqa: E402
 

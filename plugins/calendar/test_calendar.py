@@ -161,7 +161,7 @@ async def main():
     p = plugin()
     p.config = {"calendars": [], "days": 7, "notify": 10, "refresh": 15, "hide_all_day": False}
     await p.start()
-    assert "secret address" in p.status() and (await p.poll())["configured"] is False
+    assert "secret address" in p.status()[1] and (await p.poll())["configured"] is False
 
     work = f"http://127.0.0.1:{port}/{SECRET}"
     p.config["calendars"] = [work, f"Family | http://127.0.0.1:{port}/family.ics", f"Home | {folder / 'home.ics'}"]
@@ -175,7 +175,7 @@ async def main():
                       "Birthday"], titles
     at = {e["title"]: e for e in events}
     assert at["Team sync (moved)"]["start"] == utc(2026, 12, 7, 10) and at["Team sync (moved)"]["calendar"] == "Work"
-    assert not any(e["title"] == "Team sync" for e in events)  # Monday moved, Wednesday excluded, next Monday out of range
+    assert not any(e["title"] == "Team sync" for e in events)
     assert [e["start"] for e in events if e["title"] == "Stand-up"] == [utc(2026, 12, 7, 8), utc(2026, 12, 9, 8), utc(2026, 12, 10, 8)]
     holiday = at["Holiday"]
     assert holiday["all_day"] and holiday["days"] == 2 and holiday["day"] == "2026-12-08"
@@ -198,12 +198,11 @@ async def main():
     assert "Room 4, 2nd floor" not in json.dumps(p.redact("calendar_events", events))
     assert host.banners == []
 
-    # Ten minutes before the stand-up: one banner, only once.
     clock.at = utc(2026, 12, 7, 7, 52)
     await p.poll()
     await p.poll()
     assert [(b[0], b[1]) for b in host.banners] == [("Stand-up", "Starts in 8 min")], host.banners
-    assert server.hits == 1  # nothing downloaded again before the refresh time
+    assert server.hits == 1
     assert host.banners[0][2]["open"] == {"plugin": "calendar", "params": {"agenda": True}}
     clock.at = utc(2026, 12, 7, 9, 55)
     state = await p.poll()
@@ -215,23 +214,24 @@ async def main():
     await p.poll()
     assert not any(e["all_day"] for e in host.state["calendar_events"]) and server.hits == 3
 
-    # A restart while offline keeps the agenda from the saved copy, and no banner is shown twice.
     await server.runner.cleanup()
     again = plugin()
     again.config = {**p.config, "hide_all_day": False}
     await again.start()
     state = await again.poll()
     assert state["offline"] is True and "Holiday" in [e["title"] for e in host.state["calendar_events"]]
-    assert "Calendar 1" in again.status() and "last copy" in again.status() and SECRET not in again.status()
+    assert "Calendar 1" in again.status()[1] and "last copy" in again.status()[1] and SECRET not in again.status()[1]
     assert len(host.banners) == 2
 
     again.config["calendars"] = [f"Broken | http://127.0.0.1:{port}/missing.ics"]
     await again.configure()
     await again.poll()
-    assert again.status().startswith("Broken:"), again.status()
+    assert again.status()[1].startswith("Broken:"), again.status()[1]
     await host.http.close()
 
 
 sources()
+entries = cal.sources([{"name": "Work", "url": "webcal://x/a.ics"}, {"name": "", "url": "https://x/b.ics"}, {"name": "Empty", "url": ""}, "Home | https://x/c.ics"])
+assert [(e["name"], e["address"]) for e in entries] == [("Work", "https://x/a.ics"), ("", "https://x/b.ics"), ("Home", "https://x/c.ics")], entries
 asyncio.run(main())
 print("calendar: ok")

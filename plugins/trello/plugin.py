@@ -34,7 +34,6 @@ BLANK = {"connected": False, "cards": [], "overdue": 0, "due_today": 0, "this_we
 
 
 def open_url(url):
-    """Opens an address in the PC's default browser."""
     if sys.platform == "win32":
         os.startfile(url)
     else:
@@ -69,7 +68,6 @@ def parse_due(value):
 
 
 def group_of(due, now):
-    """overdue, today, week (the next 7 days) or later, on the PC's clock."""
     if due < now:
         return "overdue"
     midnight = datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0)
@@ -88,6 +86,7 @@ class TrelloError(Exception):
 
 class Trello(Plugin):
     id = "trello"
+    scope = "network"
     name = "trello.name"
     description = "trello.description"
     icon = "list"
@@ -180,8 +179,6 @@ class Trello(Plugin):
             raise web.HTTPServiceUnavailable(text=self.t("trello.status_offline"))
         return sorted(({"value": b["id"], "label": fold(b.get("name"), 80) or "…"} for b in boards
                        if isinstance(b, dict) and b.get("id") and not b.get("closed")), key=lambda b: b["label"].lower())
-
-    # Polling
 
     async def poll(self):
         key, token = self._auth()
@@ -288,7 +285,7 @@ class Trello(Plugin):
     def _announce(self, cards):
         overdue = {c["id"]: c for c in cards if c["overdue"]}
         if self.overdue_seen is None:
-            self.overdue_seen = set(overdue)  # already late when DashHub started: no banner
+            self.overdue_seen = set(overdue)
             return
         fresh = [c for i, c in overdue.items() if i not in self.overdue_seen]
         self.overdue_seen = set(overdue)
@@ -317,8 +314,6 @@ class Trello(Plugin):
 
         return {"faces": [keyart.big(str(late), icon="alert", fill=keyart.ALERT if late else None), keyart.big(str(today), icon="clock")]
                 + [{"t": "words", "text": c["name"], "top": due(c), "fill": keyart.ALERT if c["due"] < now else None} for c in cards]}
-
-    # Actions
 
     @action("open_card", "trello.open_a_card_on_the_pc", hidden=True, fields=[field("id", "trello.card")])
     async def open_card(self, id=""):

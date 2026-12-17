@@ -490,7 +490,6 @@ class Activity(Plugin):
         if not admin and any(filters.values()):
             raise web.HTTPForbidden()
         limit = _int(req.query.get("limit"), 1, 40, 10)
-        # Identical requests share the same snapshot, including concurrent clients.
         key = (period, admin, limit if admin else 1, *filters.values())
         async with self.lock:
             admin = self._check(req, "admin", "full", "summary") != "summary"

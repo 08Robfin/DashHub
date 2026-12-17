@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from aiohttp import web
 
 from ..companion import clean_screen, clean_settings, integer
-from ..paths import save_settings
+from ..paths import page_url, save_settings
 
 routes = web.RouteTableDef()
 NO_STORE = {"Cache-Control": "no-store"}
@@ -76,7 +76,7 @@ async def sync(req):
 
 
 def _url(req, ticket):
-    return req.app["settings"]["hub_url"] + "?" + urlencode({"companion_pair": ticket["ticket"]})
+    return page_url(req.app["settings"], req.query.get("ip"), req.url.host) + "?" + urlencode({"companion_pair": ticket["ticket"]})
 
 
 @routes.post("/api/admin/companion/pair")
@@ -136,7 +136,6 @@ async def patch(req):
     settings = app["settings"]
     client = service.browser_client(uid, settings["clients"]) if screen else None
     if client is not None:
-        # The explicit IP policy already decides what the browser can see and do.
         clients = [{**c, **screen} if c is client else c for c in settings["clients"]]
         settings["clients"] = save_settings({"clients": clients})["clients"]
     if native or (screen and client is None):

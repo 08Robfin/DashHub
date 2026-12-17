@@ -21,7 +21,6 @@ def free_port():
         return s.getsockname()[1]
 
 
-# Marks the current version as seen, so the "what's new" window stays out of the way.
 VERSION = json.loads((ROOT / "desktop/src-tauri/tauri.conf.json").read_text(encoding="utf-8"))["version"]
 
 

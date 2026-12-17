@@ -18,7 +18,6 @@ const ipOf = (request: Request) => request.headers.get("x-forwarded-for")?.split
 
 export const limited = (request: Request, bucket: string, max: number, ms = 60_000) => limitedKey(`${bucket}:${ipOf(request)}`, max, ms);
 
-/** The same counter for a key of your own, such as a signed-in user. */
 export function limitedKey(key: string, max: number, ms = 60_000) {
 	const now = Date.now();
 	const hit = hits.get(key);
