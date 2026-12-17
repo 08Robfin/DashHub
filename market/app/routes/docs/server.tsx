@@ -20,7 +20,7 @@ const TZ = `environment:
   TZ: America/Montreal`;
 
 const LOG = `DashHub server is running.
-  Version:          1.0.0
+  Version:          0.1.0
   Screens and Cast: http://192.168.1.20:8770/
   Editor:           https://192.168.1.20:8771/edit
   Root certificate (DashHub server CA) fingerprint, SHA-256: 5c9f2e…

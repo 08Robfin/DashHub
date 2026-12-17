@@ -329,7 +329,7 @@ The service runs as the `dashhub` user with its data in `/var/lib/dashhub`, rest
 
 ### Update
 
-The server has its own version, released apart from the desktop apps. Its editor shows it in Settings, Updates ("DashHub Server 1.0.0"), checks for a new one at start and then every day, and shows its notes. It never updates itself: the host does.
+The server has its own version, released apart from the desktop apps. Its editor shows it in Settings, Updates ("DashHub Server 0.1.0"), checks for a new one at start and then every day, and shows its notes. It never updates itself: the host does.
 
 With the published image:
 
@@ -342,7 +342,7 @@ Built from the checkout (the root `docker-compose.yaml` or Coolify), check out t
 
 ```sh
 git fetch --tags
-git checkout server-v1.0.1
+git checkout server-v0.1.1
 docker compose up -d --build
 ```
 
@@ -351,7 +351,7 @@ Without Docker:
 ```sh
 cd /opt/dashhub
 sudo git fetch --tags
-sudo git checkout server-v1.0.1
+sudo git checkout server-v0.1.1
 sudo .venv/bin/pip install -r server/requirements.txt
 cd web && sudo corepack pnpm install --frozen-lockfile && sudo corepack pnpm build && cd ..
 sudo systemctl restart dashhub-server

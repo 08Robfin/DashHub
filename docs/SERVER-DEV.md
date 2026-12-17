@@ -5,8 +5,8 @@ For people who build and release DashHub Server. To install and use it, see [SER
 ## Releasing a server version
 
 1. Set the new number in `server/VERSION`.
-2. Push a tag with the same number: `git tag server-v1.0.1 && git push origin server-v1.0.1`.
-3. `.github/workflows/server.yml` tests the server, builds the image for amd64 and arm64, pushes `ghcr.io/<owner>/dashhub-server` as `1.0.1`, `1.0` and `latest`, then publishes a GitHub release `server-v1.0.1`. That release is never marked as the latest one, so the desktop apps keep finding their own updates.
+2. Push a tag with the same number: `git tag server-v0.1.1 && git push origin server-v0.1.1`.
+3. `.github/workflows/server.yml` tests the server, builds the image for amd64 and arm64, pushes `ghcr.io/<owner>/dashhub-server` as `0.1.1`, `0.1` and `latest`, then publishes a GitHub release `server-v0.1.1`. That release is never marked as the latest one, so the desktop apps keep finding their own updates.
 
 The first time, make the `dashhub-server` package public in the repository's Packages settings, so hosts can pull it without signing in. Extensions from the marketplace are still matched against the engine's version (`desktop/src-tauri/tauri.conf.json`), the same as the desktop apps.
 
