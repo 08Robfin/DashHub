@@ -29,7 +29,7 @@
   <a href="https://github.com/alexistb2904/DashHub/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fdashhub.alexistb.com%2Fapi%2Fv1%2Fbadge%2Fdownloads" alt="Downloads"></a>
   <a href="https://github.com/alexistb2904/DashHub/stargazers"><img src="https://img.shields.io/github/stars/alexistb2904/DashHub?style=flat-square&color=E5484D" alt="GitHub stars"></a>
   <a href="https://discord.gg/JCHJynjHPg"><img src="https://img.shields.io/discord/1578777258871623722?style=flat-square&logo=discord&logoColor=white&label=discord&color=5865F2" alt="Discord members online"></a>
-  <a href="https://github.com/alexistb2904/DashHub/actions/workflows/BUILD_WORKFLOW.yml"><img src="https://img.shields.io/github/actions/workflow/status/alexistb2904/DashHub/BUILD_WORKFLOW.yml?style=flat-square&label=build" alt="Build status"></a>
+  <a href="https://github.com/alexistb2904/DashHub/actions/workflows/test.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/alexistb2904/DashHub/test.yml?branch=main&style=flat-square&label=tests" alt="Tests"></a>
   <img src="https://img.shields.io/badge/license-MIT-informational?style=flat-square" alt="MIT license">
 </p>
 
