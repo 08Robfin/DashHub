@@ -89,6 +89,7 @@ const RIGHT_LABEL: Record<string, string> = {
 	restart: "hosting.right_restart",
 	commands: "hosting.right_commands",
 	extensions: "hosting.right_extensions",
+	pages: "hosting.right_pages",
 };
 const RIGHT_HINT: Record<string, string> = {
 	control: "hosting.right_control_hint",
@@ -99,6 +100,7 @@ const RIGHT_HINT: Record<string, string> = {
 	restart: "hosting.right_restart_hint",
 	commands: "hosting.right_commands_hint",
 	extensions: "hosting.right_extensions_hint",
+	pages: "hosting.right_pages_hint",
 };
 const PRESET_LABEL: Record<string, string> = {
 	recommended: "hosting.preset_recommended",

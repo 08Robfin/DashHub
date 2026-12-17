@@ -614,6 +614,7 @@ class Echo(Plugin):
     async def touch(self, text=""):
         with (DATA / "echo.txt").open("a", encoding="utf-8") as f:
             f.write(text + "\\n")
+        self.host.set_state("echo", {"last": text})
 '''
 
 
@@ -787,6 +788,7 @@ async def end_to_end(base):
                 assert state["pending"] is None and state["recent"][0]["result"] == "cancelled_server"
 
                 await relay_checks(device, owner, https, http, pinned, local_pc, cid, source, pc_data)
+                await source_checks(device, owner, https, http, pinned, local_pc, cid, source, pc_data, pc)
 
                 server.stop()
                 # Windows has no SIGTERM: terminate() kills the process, so only elsewhere does the exit code tell a clean stop.
@@ -1089,6 +1091,71 @@ async def relay_checks(device, owner, https, http, pinned, local_pc, cid, source
         return not data["mirroring"] and not data["grants"]["show"]
     await until(own_pages, 10, "the PC to show its own pages again")
     await device.put(f"{https}/api/admin/hosting/pcs/{cid}/grants", json={"grants": {"show": True}}, ssl=pinned)
+
+
+async def source_checks(device, owner, https, http, pinned, local_pc, cid, source, pc_data, pc):
+    """A screen of the server set to show the PC's pages first: it takes them while the PC is on, and the server's otherwise."""
+    tablet = f"b:{source}"
+    put = lambda sources, to=tablet: device.put(f"{https}/api/admin/hosting/sources", json={"device": to, "sources": sources}, ssl=pinned)  # noqa: E731
+    for sources, to in (([cid, "ffffffff"], tablet), ([cid], "b:203.0.113.7"), ("server", tablet)):
+        assert (await put(sources, to)).status == 400, (sources, to)
+    r = await put([cid, "server"])
+    assert r.status == 200, await r.text()
+    shown = next(d for d in (await r.json())["overview"]["server"]["devices"] if d["id"] == tablet)
+    assert shown["sources"] == [cid, "server"] and shown["showing"] == "server", "the PC does not share its pages yet"
+
+    mine, _ = await live(owner, local_pc, params={"deck": "pc"})
+    button = {"id": "own-button", "type": "button", "x": 0, "y": 0, "w": 2, "h": 2, "label": "Own", "actions": [{"do": "echo.touch", "text": "du-serveur"}]}
+    page = {"id": "own-page", "name": "Bureau du PC", "icon": "grid", "cols": 8, "rows": 5, "widgets": [button]}
+    r = await owner.put(f"{local_pc}/api/admin/deck", json={**mine, "pages": [page, *mine["pages"]]})
+    assert r.status == 200, await r.text()
+    assert (await device.post(f"{http}/api/press/own-button")).status == 404, "the server has no such tile"
+
+    async def switched(stream, me):
+        async for line in stream.content:
+            if line.decode().strip() == "event: deck":
+                deck = json.loads((await stream.content.readline()).decode().removeprefix("data: "))
+                if deck["machine"]["me"] == me:
+                    return deck
+
+    async def reading(stream, key, value):
+        async for line in stream.content:
+            if line.decode().strip() == "event: state":
+                if json.loads((await stream.content.readline()).decode().removeprefix("data: ")).get(key) == value:
+                    return True
+
+    rights = (await (await owner.get(f"{local_pc}/api/admin/link")).json())["permissions"]
+    async with device.get(f"{http}/api/events") as stream:
+        deck = await asyncio.wait_for(switched(stream, "server"), 10)
+        assert "own-page" not in [p["id"] for p in deck["pages"]]
+        await owner.put(f"{local_pc}/api/admin/link/permissions", json={"permissions": {**rights, "pages": True}})
+        deck = await asyncio.wait_for(switched(stream, f"pc:{cid}"), 20)
+        assert deck["pages"][0]["id"] == "own-page" and deck["machine"]["auto"] == f"pc:{cid}", "pushed to the open screen, with no reload"
+
+        manifest = await (await device.get(f"{http}/api/manifest")).json()
+        ids = {p["id"] for p in manifest["plugins"]}
+        assert "echo" in ids and f"pc-{cid}" not in ids and manifest["hosting"] == "server", ids
+        assert all(not p["script"] or p["script"].startswith(f"/ext/{p['id']}/") for p in manifest["plugins"])
+        edited = await (await device.get(f"{https}/api/manifest", ssl=pinned, headers={"Referer": f"{https}/edit"})).json()
+        assert f"pc-{cid}" in {p["id"] for p in edited["plugins"]}, "the editor keeps the server's own"
+        r = await device.post(f"{http}/api/press/own-button")
+        assert r.status == 200 and (await r.json())["errors"] == [], await r.text()
+        assert "du-serveur" in (pc_data / "echo.txt").read_text(), "the press ran on the PC, as on one of its screens"
+        assert await asyncio.wait_for(reading(stream, "echo", {"last": "du-serveur"}), 10), "the PC's own readings reach the open screen"
+        _, readings = await live(device, http)
+        assert readings["echo"] == {"last": "du-serveur"}, "and a screen that opens later"
+        hosting = await (await device.get(f"{https}/api/admin/hosting", ssl=pinned)).json()
+        assert next(d for d in hosting["overview"]["server"]["devices"] if d["id"] == tablet)["showing"] == cid
+
+        pc.stop()
+        deck = await asyncio.wait_for(switched(stream, "server"), 30)
+        assert "own-page" not in [p["id"] for p in deck["pages"]], "the PC is off: the server's pages"
+        pc.start()
+        await asyncio.wait_for(switched(stream, f"pc:{cid}"), 60)
+        r = await put(["server"])
+        assert r.status == 200
+        await asyncio.wait_for(switched(stream, "server"), 10)
+    await owner.put(f"{local_pc}/api/admin/link/permissions", json={"permissions": rights})
 
 
 async def add_automation(device, https, pinned, automation):

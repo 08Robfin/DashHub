@@ -25,7 +25,7 @@ from aiohttp import WSMsgType, web
 from . import deck, devices, i18n, market, permissions, photos, pki, relay
 from .admin_auth import CODE_ALPHABET, Limits
 from .api import Plugin
-from .paths import read_json, write_json
+from .paths import USER_PLUGINS, read_json, write_json
 from .usage import WORD
 
 ADDRESS = re.compile(r"url|host|address|server|endpoint|domain", re.I)
@@ -55,7 +55,9 @@ MAX_KEY_BYTES, MAX_KEYS, MAX_STATE_BYTES = 256_000, 200, 2_000_000
 STATE_BURST, STATE_WINDOW = 3, 3.0
 EXT_GET_SECONDS, EXT_IN_FLIGHT, EXT_RATE, EXT_WINDOW, EXT_CACHE, EXT_CACHE_SECONDS = 8, 4, 60, 10.0, 64, 60.0
 MAX_B64 = (relay.MAX_BYTES + 2) // 3 * 4
+MAX_PAGE_PLUGINS, MAX_PAGE_KEYS, MAX_PAGE_KEY_BYTES, MAX_PAGE_BYTES = 200, 400, 512_000, 4_000_000
 MAX_PHOTO_B64 = (photos.MAX_BYTES + 2) // 3 * 4
+PHOTO_SECONDS = 15
 
 
 class RemoteError(RuntimeError):
@@ -320,6 +322,10 @@ class LinkHub:
         self.authority = None
         self.rules = devices.Rules(folder / "device_rules.json")
         self.partners = devices.Partners(folder / "screen_pcs.json")
+        self.sources = devices.Sources(folder / "screen_pages.json")
+        # The pages each connected PC shares with the screens set to show them, and its readings for them.
+        self.shown = {}
+        self.readings = {}
         self.forwards = {}
         # Whether each PC has a screen open (old PCs never say: they count as looking), and what each PC was told last.
         self.watching = {}
@@ -442,7 +448,9 @@ class LinkHub:
         self.save()
         self.rules.forget_pc(cid)
         self.partners.forget_pc(cid)
+        self.sources.forget_pc(cid)
         self._drop_forward(cid)
+        self._drop_pages(cid)
         self.prune_state(cid)
         ws = self.sockets.pop(cid, None)
         if ws is not None:
@@ -565,6 +573,7 @@ class LinkHub:
             if self.sockets.get(cid) is ws:
                 del self.sockets[cid]
                 self._drop_forward(cid)
+                self._drop_pages(cid)
                 self.watching.pop(cid, None)
                 self.told.pop(cid, None)
                 self.tell_watched()
@@ -619,6 +628,12 @@ class LinkHub:
         if kind == "ext_state":
             self.ext_state(cid, data.get("data"), data.get("full") is True)
             return
+        if kind == "pages":
+            self.take_pages(cid, data)
+            return
+        if kind == "page_state":
+            self.page_state(cid, data)
+            return
         if kind in ("hello", "extensions"):
             # A PC that does not send them (an older one) offers nothing.
             notes = []
@@ -638,7 +653,7 @@ class LinkHub:
         if kind in ("hello", "pending"):
             pending = data.get("pending")
             client["pending"] = pending if isinstance(pending, dict) and isinstance(pending.get("what"), str) else None
-        if kind in ("result", "choices", "ext_got"):
+        if kind in ("result", "choices", "ext_got", "photo_got"):
             future = self.pending.pop(str(data.get("id")), None)
             if future and not future.done():
                 future.set_result(data)
@@ -650,13 +665,13 @@ class LinkHub:
         if kind == "hello":
             self._start_forward(cid)
 
-    async def _ask(self, cid, message, timeout):
+    async def _ask(self, cid, message, timeout, device=None):
         ws = self.sockets.get(cid)
         if ws is None:
             raise ConnectionError
         rid = secrets.token_hex(6)
         future = asyncio.get_running_loop().create_future()
-        future.cid = cid
+        future.cid, future.device = cid, device
         self.pending[rid] = future
         try:
             await ws.send_json({**message, "id": rid})
@@ -941,6 +956,7 @@ class LinkHub:
         self.told.pop(cid, None)
         self.tell_watched()
         self.sync_extensions(cid)
+        self.ask_pages(cid)
 
     def _send_readings(self, cid):
         private, own = self.host.private_state_ids, f"pc-{cid}_"
@@ -965,6 +981,142 @@ class LinkHub:
         self.overviews.pop(cid, None)
         self.wanted.pop(cid, None)
 
+    # A PC's own pages on the screens of the server. Each screen has a list of whose pages to show, and takes the first
+    # PC of it that is connected and shares its pages, else the server's. The PC answers such a screen like one of its own.
+
+    def source_of(self, device):
+        """The linked PC whose pages a screen of the server shows now. None is the server, which ends every list."""
+        # Every address is a browser to for_ip: one taken off the list, or handed to another device, gets the server's pages.
+        if not device or (device[:2] == "b:" and not any(isinstance(c, dict) and c.get("ip") == device[2:] for c in self.app["settings"].get("clients") or [])):
+            return None
+        return next((s for s in self.sources.get(device) if s in self.shown), None)
+
+    def ask_pages(self, cid):
+        self.send(cid, {"t": "pages", "want": self.sources.uses(cid)})
+
+    def set_sources(self, device, sources):
+        if (not isinstance(sources, list) or device not in {d["id"] for d in devices.listed(self.app)}
+                or any(not isinstance(s, str) or (s != "server" and s not in self.clients) for s in sources)):
+            raise ValueError("sources")
+        self.sources.set(device, sources)
+        for cid in list(self.sockets):
+            self.ask_pages(cid)
+            if not self.sources.uses(cid):
+                self._drop_pages(cid, quiet=True)
+        self.repick()
+
+    def repick(self):
+        self.host.publish("deck", self.host.deck)
+        self.host.publish("manifest", {})
+
+    def _drop_pages(self, cid, quiet=False):
+        self.readings.pop(cid, None)
+        if self.shown.pop(cid, None) is not None and not quiet:
+            self.repick()
+
+    def take_pages(self, cid, data):
+        """The pages a PC shares, as its own screens get them. Its extensions draw with the server's copy of their files and
+        its texts: from the PC come only names, sizes and where each reading is, never code."""
+        try:
+            cfg = deck.clean(data.get("deck")) if self.sources.uses(cid) else None
+        except Exception:
+            cfg = None
+        if cfg is None:
+            return self._drop_pages(cid)
+        plugins, folders = [], {}
+        for item in (data.get("plugins") if isinstance(data.get("plugins"), list) else [])[:MAX_PAGE_PLUGINS]:
+            pid = item.get("id") if isinstance(item, dict) else None
+            if not isinstance(pid, str) or not market.SLUG.fullmatch(pid) or pid in folders:
+                continue
+            own, version = self.host.plugins.get(pid), item.get("version")
+            folder = folders[pid] = own.folder if own else relay.asset_folder(pid, version if isinstance(version, str) else None)
+            files = {key: f"/ext/{pid}/{name}" if item.get(key) and folder and (folder / name).exists() else None
+                     for key, name in (("script", "widget.js"), ("style", "widget.css"))}
+            metas = {key: [m for m in item.get(key) or [] if isinstance(m, dict) and isinstance(m.get(named), str)] if isinstance(item.get(key), list) else []
+                     for key, named in (("actions", "id"), ("controls", "id"), ("widgets", "type"))}
+            entry = {"id": pid, "name": str(item.get("name") or pid)[:120], "icon": _icon(item.get("icon")) or "puzzle", "description": "",
+                     "category": str(item.get("category") or pid)[:120], "builtin": item.get("builtin") is True, "enabled": item.get("enabled") is True,
+                     "status": None, **metas, "presets": [], **files, "adds": {"widgets": 0, "presets": 0, "actions": 0, "controls": 0}}
+            if item.get("script") and not files["script"]:
+                entry.update(relayed=True, needs_install="update" if (USER_PLUGINS / pid).is_dir() else "install")
+            plugins.append(entry)
+        bound = [b for b in data.get("bound") or [] if isinstance(b, str) and market.SLUG.fullmatch(b)][:MAX_PAGE_PLUGINS] if isinstance(data.get("bound"), list) else []
+        self.shown[cid] = {"deck": cfg, "plugins": plugins, "folders": folders, "machine": {"me": f"pc:{cid}", "auto": f"pc:{cid}", "bound": bound}}
+        self.repick()
+
+    async def pc_photo(self, name):
+        for cid, shown in list(self.shown.items()):
+            if not self.online(cid) or name not in photos.named(json.dumps(shown["deck"])):
+                continue
+            try:
+                answer = await self._ask(cid, {"t": "photo_get", "name": name}, PHOTO_SECONDS)
+            except (ConnectionError, TimeoutError):
+                continue
+            raw = answer.get("data")
+            if isinstance(raw, str) and len(raw) <= MAX_PHOTO_B64:
+                with contextlib.suppress(ValueError):
+                    data = base64.b64decode(raw, validate=True)
+                    if photos.name_of(data) == name:
+                        photos.store(data)
+                        return photos.find(name)
+        return None
+
+    def page_plugins(self, cid):
+        shown = self.shown[cid]
+        return [{**p, "strings": i18n.catalog(folder / "locales") if (folder := shown["folders"].get(p["id"])) else {}} for p in shown["plugins"]]
+
+    def page_folder(self, pid):
+        return next((s["folders"][pid] for s in self.shown.values() if s["folders"].get(pid)), None)
+
+    def page_state(self, cid, data):
+        """A PC's readings for the screens that show its pages. `view` holds what a screen that only looks gets instead."""
+        if cid not in self.shown:
+            return
+        full, view = (data.get(k) if isinstance(data.get(k), dict) else {} for k in ("data", "view"))
+        kept = self.readings.setdefault(cid, {"full": {}, "view": {}, "sizes": {}})
+        sizes = kept["sizes"]
+        if data.get("full") is True:
+            full = {**dict.fromkeys(kept["full"]), **full}
+        sent, dropped = {}, 0
+        for key, value in full.items():
+            size = 0 if value is None else _size(value) + (_size(view[key]) if key in view else 0)
+            if len(key) > 100 or size > MAX_PAGE_KEY_BYTES or (key not in sizes and value is not None and len(sizes) >= MAX_PAGE_KEYS) \
+                    or sum(sizes.values()) - sizes.get(key, 0) + size > MAX_PAGE_BYTES:
+                dropped += 1
+                continue
+            for part in kept.values():
+                part.pop(key, None)
+            if value is not None:
+                kept["full"][key], sizes[key] = value, size
+                if key in view:
+                    kept["view"][key] = view[key]
+            sent[key] = value
+        if dropped:
+            self._note(cid, (self.clients.get(cid) or {}).get("name"), "page_state", "dropped", f"{dropped} keys")
+        if sent:
+            self.host.publish("shown", (cid, sent, {**sent, **{k: view[k] for k in sent if k in view}}))
+
+    def page_readings(self, cid, looks):
+        kept = self.readings.get(cid) or {"full": {}, "view": {}}
+        return {**kept["full"], **kept["view"]} if looks else dict(kept["full"])
+
+    async def screen(self, cid, device, message):
+        """What a screen that shows a PC's pages asks of that PC: a press or a level on one of its tiles, or the data of
+        one of its extensions. The PC decides, as it does for its own screens. None when it does not answer."""
+        if message["op"] != "fetch" and not self.rules.allowed(device, cid):
+            return {"refused": True}
+        if self.ext_busy.get(cid, 0) >= EXT_IN_FLIGHT * 2:
+            return None
+        self.ext_busy[cid] = self.ext_busy.get(cid, 0) + 1
+        try:
+            if message["op"] == "fetch":
+                return _ext_answer(await self._ask(cid, {"t": "screen", **message}, EXT_GET_SECONDS))
+            return await self._ask(cid, {"t": "screen", **message}, ANSWER_SECONDS, device)
+        except (ConnectionError, TimeoutError, RemoteError):
+            return None
+        finally:
+            self.ext_busy[cid] -= 1
+
     def piloted(self, device):
         """The machine a screen of the server pilots: the one set for it, else the first linked PC, so that linking
         another PC moves no screen. "server", a PC's id, or "" with no PC."""
@@ -981,10 +1133,12 @@ class LinkHub:
 
     def overview(self, viewer=None):
         pcs = [{"id": cid, "name": c.get("name") or "PC", "os": c.get("os"), "online": self.online(cid),
-                "pages": c.get("pages") or "server", "devices": c.get("devices") or [],
+                "pages": c.get("pages") or "server", "devices": c.get("devices") or [], "shares_pages": permissions.clean(c.get("permissions"))["pages"],
                 "grants": permissions.clean_grants(c.get("grants"))} for cid, c in self.clients.items()]
         pcs.sort(key=lambda p: (p["id"] != viewer, not p["online"], p["name"].lower()))
-        out = {"server": {"name": self.app["settings"].get("server_name") or "DashHub Server", "devices": devices.listed(self.app)},
+        screens = [{**d, "sources": self.sources.get(d["id"]), "showing": self.source_of(d["id"]) or "server"} if devices.SCREEN.fullmatch(d["id"]) else d
+                   for d in devices.listed(self.app)]
+        out = {"server": {"name": self.app["settings"].get("server_name") or "DashHub Server", "devices": screens},
                "pcs": pcs, "denied": self.rules.denied(), "partners": dict(self.partners.map),
                "first_pc": next(iter(self.clients), None)}
         if viewer is not None:
@@ -1048,6 +1202,12 @@ class LinkHub:
             return {"refused": True}  # a device the rules could not name must not pass as the server itself
         # Without a device, the PC acts as itself (its own screen, its automations): its grants decide, not the server's.
         acting = f"{cid}/{device or ''}"
+        if kind in ("press", "control") and device == devices.SERVER_SCREEN:
+            # One of the server's own screens pressed, on this PC's pages: the rules set for that screen apply, not this PC's.
+            asked = self.pending.get(str(data.get("via")))
+            acting = getattr(asked, "device", None) if getattr(asked, "cid", None) == cid else None
+            if not acting:
+                return {"refused": True}
         if kind == "press":
             if not grants["control"]:
                 return {"refused": True}
@@ -1225,6 +1385,10 @@ class LinkHub:
                 raise ValueError(device)
             self.partners.set(device, pc)
             self.host.publish("deck", self.host.deck)
+        elif op == "sources":
+            if not grants["manage_devices"]:
+                raise PermissionError(i18n.t("core.manage_not_allowed"))
+            self.set_sources(str(data.get("device") or ""), data.get("sources"))
         elif op in ("rename_pc", "remove_pc", "grants"):
             pc = str(data.get("pc") or "")
             if not grants["manage_pcs"] or (op != "rename_pc" and pc == cid):

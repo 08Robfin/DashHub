@@ -381,10 +381,14 @@ async def photo(req):
     name = req.match_info["name"]
     path = photos.find(name)
     host = _host(req)
-    # The first time a screen asks, a linked PC gets the server's photos.
-    if path is None and photos.NAME.fullmatch(name) and host.mirror:
+    # The first time a screen asks, a linked PC gets the server's photos, and the server those of the pages a PC shares.
+    hub = req.app.get("link_hub")
+    if path is None and photos.NAME.fullmatch(name):
         with contextlib.suppress(ConnectionError, TimeoutError, ValueError):
-            path = await host.mirror.fetch_photo(name)
+            if host.mirror:
+                path = await host.mirror.fetch_photo(name)
+            elif hub:
+                path = await hub.pc_photo(name)
     if path is None:
         raise web.HTTPNotFound()
     return web.FileResponse(path, headers={"Content-Type": photos.TYPES[path.suffix[1:]], "X-Content-Type-Options": "nosniff",

@@ -4,11 +4,12 @@ checks every request against them and reports a copy to the server, which can on
 from .profiles import SENSITIVE, SENSITIVE_PLUGINS
 
 # Every right a PC can give, in the order the editor lists them. "status" shares a few readings (CPU, the song playing),
-# "extensions" lets the server's pages show this PC's extensions.
-RIGHTS = ("control", "status", "extensions", "sleep", "advanced", "shutdown", "restart", "commands")
+# "extensions" lets the server's pages show this PC's extensions, "pages" lets the server's screens show this PC's own pages and
+# use them like a screen of this PC: it is off unless the owner turns it on.
+RIGHTS = ("control", "status", "extensions", "pages", "sleep", "advanced", "shutdown", "restart", "commands")
 SENSITIVE_RIGHTS = ("sleep", "shutdown", "restart", "commands")
 PRESETS = {
-    "recommended": {"control": True, "status": True, "extensions": True, "sleep": True, "advanced": False, "shutdown": False, "restart": False, "commands": False},
+    "recommended": {"control": True, "status": True, "extensions": True, "pages": False, "sleep": True, "advanced": False, "shutdown": False, "restart": False, "commands": False},
     "none": dict.fromkeys(RIGHTS, False),
     "all": dict.fromkeys(RIGHTS, True),
 }
@@ -57,6 +58,19 @@ def right_for(do, params=None):
     if do in SENSITIVE or plugin in ADVANCED_PLUGINS:
         return "advanced"
     return "control"
+
+
+def page_right(do, params=None):
+    """The right a button of this PC's own pages needs when a screen of the server presses it. The owner wrote the button, so
+    the PC's own logic runs, but what a right guards stays guarded: power, a command line, typing as the owner, the home."""
+    do = str(do or "")
+    if do == "windows.power":
+        return POWER.get(str((params or {}).get("what") or "shutdown"), "shutdown")
+    if do == "windows.sleep":
+        return "sleep"
+    if do == "windows.command":
+        return "commands"
+    return "advanced" if do in SENSITIVE or do.partition(".")[0] in ADVANCED_PLUGINS else "control"
 
 
 def allowed(rights, do, params=None):

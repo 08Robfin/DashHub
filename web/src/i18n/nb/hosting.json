@@ -261,5 +261,14 @@
 	"hosting.relink_steps": "På {name}, åpne Innstillinger, Tilkoblet server. Hvis den fortsatt er tilkoblet, koble den fra. Velg DashHub-server, lim inn denne lenken og trykk Koble til denne PC-en. Den beholder plassen sin her: flisene, rettighetene, reglene og de parede skjermene blir som de er.",
 	"hosting.right_extensions": "Del utvidelsene til denne PC-en",
 	"hosting.right_extensions_hint": "Serveren kan vise widgetene til utvidelsene dine på sidene sine. Det de viser, dukker opp på alle serverens skjermer og for redaktørene. Innstillingene blir her.",
-	"hosting.right_extensions_n": "{n} utvidelser å dele."
+	"hosting.right_extensions_n": "{n} utvidelser å dele.",
+	"hosting.right_pages": "Del sidene til denne PC-en",
+	"hosting.right_pages_hint": "Skjermene til serveren kan vise sidene til denne PC-en mens den er på, med alt som står på dem. Knappene virker bare hvis hverdagshandlinger også er tillatt.",
+	"hosting.source_now": "Vises nå",
+	"hosting.source_up": "Flytt {pc} opp",
+	"hosting.source_remove": "Fjern {pc}",
+	"hosting.source_add": "Legg til en PC",
+	"hosting.source_add_to": "Legg til en PC som {name} kan vise sidene til",
+	"hosting.sources_hint": "Den første PC-en som er på, viser sidene sine. Ellers vises serverens.",
+	"hosting.source_unshared": "{pc} deler ikke sidene sine ennå. På den PC-en, åpne Innstillinger, Tilkoblet server og slå på «Del sidene til denne PC-en»."
 }

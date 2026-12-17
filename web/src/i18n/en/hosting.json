@@ -261,5 +261,14 @@
 	"hosting.relink_steps": "On {name}, open Settings, Linked server. If it is still linked, unlink it. Choose DashHub server, paste this link and press Link this PC. It keeps its place here: its tiles, rights, rules and paired screens stay as they are.",
 	"hosting.pc_outdated": "{name} runs an older DashHub than the server. Update it so every tile works.",
 	"hosting.link_no_code": "This link has no code. Copy it again in full from the server, with the part after #.",
-	"hosting.pilot_of": "Computer {name} controls"
+	"hosting.pilot_of": "Computer {name} controls",
+	"hosting.right_pages": "Share this PC's pages",
+	"hosting.right_pages_hint": "Screens of the server can show this PC's pages while it is on, with everything on them. Their buttons work only if everyday actions are allowed too.",
+	"hosting.source_now": "Showing now",
+	"hosting.source_up": "Move {pc} up",
+	"hosting.source_remove": "Remove {pc}",
+	"hosting.source_add": "Add a PC",
+	"hosting.source_add_to": "Add a PC whose pages {name} can show",
+	"hosting.sources_hint": "The first PC that is on shows its pages. If none is, the server does.",
+	"hosting.source_unshared": "{pc} does not share its pages yet. On that PC, open Settings, Linked server and turn on \"Share this PC's pages\"."
 }

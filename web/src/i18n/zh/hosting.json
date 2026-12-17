@@ -261,5 +261,14 @@
 	"hosting.relink_steps": "在 {name} 上打开“设置”、“已关联服务器”。如果它仍处于关联状态，先取消关联。选择“DashHub 服务器”，粘贴此链接，然后点击“关联这台电脑”。它在这里的位置不变：它的磁贴、权限、规则和配对的屏幕都保持原样。",
 	"hosting.right_extensions": "共享这台电脑的扩展",
 	"hosting.right_extensions_hint": "服务器可以在它的页面上显示你的扩展的小组件。它们显示的内容会出现在服务器的每个屏幕上，也会被它的编辑者看到。它们的设置保留在这里。",
-	"hosting.right_extensions_n": "{n} 个扩展可共享。"
+	"hosting.right_extensions_n": "{n} 个扩展可共享。",
+	"hosting.right_pages": "共享这台电脑的页面",
+	"hosting.right_pages_hint": "这台电脑开机时，服务器的屏幕可以显示它的页面以及页面上的全部内容。只有同时允许日常操作，页面上的按钮才能使用。",
+	"hosting.source_now": "正在显示",
+	"hosting.source_up": "上移 {pc}",
+	"hosting.source_remove": "移除 {pc}",
+	"hosting.source_add": "添加电脑",
+	"hosting.source_add_to": "添加一台电脑，让 {name} 可以显示它的页面",
+	"hosting.sources_hint": "第一台开机的电脑会显示它的页面。都没开机时显示服务器的页面。",
+	"hosting.source_unshared": "{pc} 还没有共享它的页面。在那台电脑上打开“设置”、“已关联服务器”，然后开启“共享这台电脑的页面”。"
 }

@@ -19,6 +19,10 @@ acting = contextvars.ContextVar("dashhub_acting_device", default=None)
 aim = contextvars.ContextVar("dashhub_aimed_machine", default=None)
 # The machine the pressed tile or its page names, "" when it follows Auto. Unset, the aimed machine counts as named.
 pinned = contextvars.ContextVar("dashhub_pinned_machine", default=None)
+# For a press that comes with fewer rights than this machine's own screens: given an action, the refusal to show, or None to run it.
+guard = contextvars.ContextVar("dashhub_press_guard", default=None)
+# The request of the server a press answers, sent back with what the press forwards so the server knows which of its screens pressed.
+asked = contextvars.ContextVar("dashhub_asked_request", default=None)
 MACHINE = re.compile(r"server|pc:[0-9a-f]{8}")
 # A page or a widget may also aim at "profile": the machine whose app chose the screen's profile.
 TARGET = re.compile(r"server|profile|pc:[0-9a-f]{8}")
@@ -26,7 +30,13 @@ TARGET = re.compile(r"server|profile|pc:[0-9a-f]{8}")
 KINDS = ("cast", "android", "browser", "streamdeck")
 DEVICE = re.compile(r"[cabs]:[\w.:%-]{1,80}")
 KEY = re.compile(r"(?:[0-9a-f]{8}/)?[cabs]:[\w.:%-]{1,80}")
+# A screen that draws its pages in a browser. The Stream Deck is painted by the machine it is plugged into.
+SCREEN = re.compile(r"[cab]:[\w.:%-]{1,80}")
+# What acts on a linked PC for a screen of the server that shows this PC's pages: it counts as a screen kept on them.
+# No address or name of a real screen holds an underscore, so none can pass for it.
+SERVER_SCREEN = "b:_server"
 MAX = 120
+MAX_SOURCES = 8
 
 
 def for_ip(app, ip):
@@ -161,6 +171,55 @@ class Partners:
         if cid in self.map.values():
             self.map = {k: v for k, v in self.map.items() if v != cid}
             write_json(self.path, self.map)
+
+
+class Sources:
+    """Whose pages each screen of the server shows, in order of preference: the linked PCs to try first, then "server",
+    which always answers and so always ends the list. A screen with no list shows the server's pages."""
+
+    def __init__(self, path):
+        self.path = path
+        stored = read_json(path, {})
+        self.map = {}
+        for device, sources in (stored if isinstance(stored, dict) else {}).items():
+            try:
+                self.set(device, sources, write=False)
+            except ValueError:
+                continue
+
+    @staticmethod
+    def clean(sources):
+        pcs = []
+        for source in sources:
+            if source == "server":
+                break
+            if not isinstance(source, str) or not re.fullmatch(r"[0-9a-f]{8}", source):
+                raise ValueError("sources")
+            if source not in pcs:
+                pcs.append(source)
+        return [*pcs[:MAX_SOURCES], "server"]
+
+    def get(self, device):
+        return self.map.get(device) or ["server"]
+
+    def set(self, device, sources, write=True):
+        if not SCREEN.fullmatch(str(device or "")) or not isinstance(sources, list):
+            raise ValueError("device")
+        sources = self.clean(sources)
+        if len(sources) > 1:
+            self.map[device] = sources
+        else:
+            self.map.pop(device, None)
+        if write:
+            write_json(self.path, self.map)
+
+    def forget_pc(self, cid):
+        if any(cid in v for v in self.map.values()):
+            self.map = {k: kept for k, v in self.map.items() if len(kept := [s for s in v if s != cid]) > 1}
+            write_json(self.path, self.map)
+
+    def uses(self, cid):
+        return any(cid in v for v in self.map.values())
 
 
 def set_name(app, device, name):

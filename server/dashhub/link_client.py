@@ -6,6 +6,7 @@ read the rights to show them, never change them. A shutdown or a restart asked b
 (unless the owner picked another delay) and the owner can cancel it from this PC."""
 
 import asyncio
+import base64
 import contextlib
 import json
 import os
@@ -18,7 +19,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import aiohttp
 
-from . import deck, devices, i18n, market, permissions, pki
+from . import deck, devices, i18n, market, permissions, photos, pki
 from .mirror import filled
 from .paths import DATA, read_json, write_json
 
@@ -38,6 +39,8 @@ POWER_LABEL = {"shutdown": "core.link_power_shutdown", "restart": "core.link_pow
 POWER_SOON = {"shutdown": "core.link_power_soon_shutdown", "restart": "core.link_power_soon_restart", "sleep": "core.link_power_soon_sleep"}
 MAX_COMMANDS = 30
 EXT_EVERY = 1.0
+PAGE_EVERY = 0.3
+PAGE_PLUGIN = ("id", "name", "icon", "category", "builtin", "enabled", "version", "actions", "controls", "widgets")
 EXT_WIDGET = ("type", "label", "icon", "w", "h", "fields", "needs", "keywords", "may")
 EXT_PRESET = ("label", "icon", "kind", "keywords", "widget")
 
@@ -77,12 +80,19 @@ class _Listener(asyncio.Queue):
         event, data = item if isinstance(item, tuple) and len(item) == 2 else (None, None)
         if event == "state" and isinstance(data, dict):
             self.client._ext_state(data)
+            self.client._page_state(data)
         elif event == "manifest":
             self.client._lang_changed()
             self.client._extensions_changed()
+            self.client._pages_changed()
+        elif event == "deck":
+            self.client._pages_changed()
 
 
 class LinkClient:
+    # Whether a screen of the server is set to show this PC's pages, what was sent for it and the readings still to send.
+    page_want, sent_pages, page_pending, page_full, page_timer = False, None, None, False, None
+
     def _version(self):
         updates = self.app.get("updates") if self.app is not None else None
         return market.app_version(updates.snapshot() if updates is not None else {})
@@ -91,7 +101,10 @@ class LinkClient:
         self.host, self.settings, self.app = host, settings, app
         stored = read_json(CONFIG, {})
         self.config = stored if isinstance(stored, dict) else {}
-        self.config["permissions"] = permissions.clean(self.config.get("permissions", permissions.DEFAULT))
+        rights = self.config.get("permissions", permissions.DEFAULT)
+        if isinstance(rights, dict) and "pages" not in rights and permissions.preset_of({**rights, "pages": True}) == "all":
+            rights = {**rights, "pages": True}
+        self.config["permissions"] = permissions.clean(rights)
         self.config.setdefault("commands", [])
         self.config.setdefault("delay", DEFAULT_DELAY)
         if self.config.get("pages") not in PAGES:
@@ -234,7 +247,7 @@ class LinkClient:
         return answer
 
     def pages_of(self, device):
-        return self.config["screens"].get(device) or self.config["pages"]
+        return "pc" if device == devices.SERVER_SCREEN else self.config["screens"].get(device) or self.config["pages"]
 
     def devices(self):
         listed = devices.listed(self.app) if self.app is not None else []
@@ -277,6 +290,7 @@ class LinkClient:
         self._share_status(off=True)
         self._share_status()
         self._extensions_changed()
+        self._pages_changed()
         await self._send({"t": "permissions", **self._rights_message(), "catalog": self.catalog(), "levels": self.levels(), "state": self._state()})
 
     async def set_commands(self, commands):
@@ -394,6 +408,7 @@ class LinkClient:
                 self.ws, self.status, self.error = ws, "online", None
                 print(f"Linked to the DashHub server at {self.config['server']}.", flush=True)
                 self.wanted, self.ext_pending, self.ext_full = set(), {}, False
+                self.page_want, self.sent_pages = False, None
                 self.sent_extensions = self.extensions()
                 self._share_status()
                 self.sent_devices = self.devices()
@@ -464,6 +479,10 @@ class LinkClient:
                 self.save()
                 if self.host.mirror:
                     self.host.mirror.apply()
+        elif kind == "pages":
+            self.page_want, self.sent_pages = data.get("want") is True, None
+            self._share_status()
+            self._pages_changed()
         elif kind == "wants":
             pids = data.get("extensions") if isinstance(data.get("extensions"), list) else []
             self.wanted = {p for p in pids[:200] if isinstance(p, str)}
@@ -491,7 +510,7 @@ class LinkClient:
                 continue
             if data.get("t") == "revoked":
                 raise _Revoked
-            if data.get("t") in ("run", "choices", "ext_get"):
+            if data.get("t") in ("run", "choices", "ext_get", "screen", "photo_get"):
                 asyncio.get_running_loop().create_task(self._answer(ws, data))
             else:
                 self._received(data)
@@ -508,6 +527,10 @@ class LinkClient:
             reply = {"t": "choices", "id": rid, "data": await self._choices(str(data.get("url") or ""))}
         elif data["t"] == "ext_get":
             reply = {"t": "ext_got", "id": rid, **await self.ext_get(str(data.get("url") or ""))}
+        elif data["t"] == "screen":
+            reply = {"t": "result", "id": rid, **await self.screen(data)}
+        elif data["t"] == "photo_get":
+            reply = {"t": "photo_got", "id": rid, **self.photo(data.get("name"))}
         else:
             reply = {"t": "result", "id": rid, **await self.handle(str(data.get("do") or ""), data.get("params"))}
         with contextlib.suppress(Exception):
@@ -637,7 +660,8 @@ class LinkClient:
 
     def _share_status(self, off=False):
         rights = self.config["permissions"]
-        sharing = not off and self.watched and self.linked and (rights.get("status") or rights.get("extensions")) and self.ws is not None
+        shares = rights.get("status") or rights.get("extensions") or (rights.get("pages") and self.page_want)
+        sharing = not off and self.watched and self.linked and shares and self.ws is not None
         if sharing and self.listener is None:
             self.listener = _Listener(self)
             self.host.clients.add(self.listener)
@@ -647,6 +671,8 @@ class LinkClient:
                 self._state_changed()
             self.host.kick()
             self._extensions_changed()
+            self._pages_changed()
+            self._page_state({}, full=True)
         elif not sharing and self.listener is not None:
             self.host.clients.discard(self.listener)
             self.listener = None
@@ -731,17 +757,125 @@ class LinkClient:
         if shared and (data or full):
             asyncio.get_running_loop().create_task(self._send({"t": "ext_state", "data": self.host.visible(data, "view", False), "full": full}))
 
-    async def ext_get(self, url):
-        """One data route of a shared extension, for a screen of the server: GET only, as a view-only screen with no commands."""
+    # This PC's own pages on the screens of the server set to show them: the pages and what draws them, the readings, and
+    # what such a screen asks. The owner allows it with the right "pages", and a press also takes the right to control.
+
+    def pages(self):
+        if not (self.page_want and self.config["permissions"].get("pages")):
+            return None
+        from .profiles import activity_share
+
+        cfg = self.host.deck
+        with i18n.using(self.server_lang):
+            plugins = [{**{k: p[k] for k in PAGE_PLUGIN if k in p}, "script": bool(p.get("script")), "style": bool(p.get("style"))}
+                       for p in self.host.manifest(False)["plugins"]]
+        # Like a screen, the server gets the API requests without their URL, headers and body, and no automation.
+        return {"deck": {**{k: v for k, v in cfg.items() if k != "automations"},
+                         "apis": [{k: a[k] for k in ("id", "name", "every", "open", "enabled") if k in a} for a in cfg.get("apis") or [] if isinstance(a, dict)],
+                         "pages": [{**page, "widgets": [activity_share(w) for w in page.get("widgets") or []]} for page in cfg.get("pages") or []]},
+                "plugins": plugins, "bound": sorted(self.host.bound())}
+
+    def _pages_changed(self):
+        if self.ws is None:
+            return
+        now = self.pages()
+        if now != self.sent_pages:
+            self.sent_pages = now
+            with contextlib.suppress(RuntimeError):
+                asyncio.get_running_loop().create_task(self._send({"t": "pages", **(now or {"deck": None})}))
+            self._page_state({}, full=True)
+
+    def _page_state(self, data, full=False):
+        if not self.sent_pages:
+            return
+        self.page_pending = {**(self.page_pending or {}), **data}
+        self.page_full |= full
+        if self.page_timer is None:
+            with contextlib.suppress(RuntimeError):
+                self.page_timer = asyncio.get_running_loop().call_later(PAGE_EVERY, self._page_flush)
+
+    def _page_flush(self):
+        self.page_timer = None
+        pending, full = self.page_pending or {}, self.page_full
+        self.page_pending, self.page_full = None, False
+        if not self.sent_pages:
+            return
+        private = self.host.private_state_ids
+        data = {k: v for k, v in (self.host.state if full else pending).items() if k.partition("_")[0] not in private}
+        looks = self.host.visible(data, "view", False)
+        if not self.config["permissions"].get("control"):
+            # Without the right to control, the server's screens only look: what a screen that only looks gets, whatever the server says of them.
+            data = looks
+        if data or full:
+            asyncio.get_running_loop().create_task(self._send({"t": "page_state", "data": data, "full": full,
+                                                               "view": {k: looks.get(k) for k in data if looks.get(k) != data[k]}}))
+
+    async def screen(self, data):
+        """What a screen of the server that shows this PC's pages asks, answered as for a screen of this PC."""
+        rights, host, op = self.config["permissions"], self.host, data.get("op")
+        if not rights.get("pages"):
+            return {"refused": True}
+        if op == "fetch":
+            return await self.ext_get(str(data.get("url") or ""), pages=True)
+        if not rights.get("control"):
+            return {"refused": True}
+        widget = deck.find(host.deck, str(data.get("wid") or ""))
+        if widget is None:
+            return {"missing": True}
+        devices.acting.set(devices.SERVER_SCREEN)
+        devices.guard.set(self.refusal)
+        devices.asked.set(str(data.get("id") or ""))
+        devices.pinned.set(host.pinned_of(widget, devices.SERVER_SCREEN))
+        devices.aim.set(devices.pinned.get() or host.auto_of(devices.SERVER_SCREEN, data.get("by")))
+        body = data.get("body") if isinstance(data.get("body"), dict) else {}
+        if op == "press":
+            only = data.get("only")
+            return await host.press(widget, str(data.get("gesture") or "tap"), only if isinstance(only, int) and only > 0 else 0)
+        if op == "do":
+            return await host.run([body]) if host.widget_may(widget, str(body.get("do") or "")) else {"refused": True}
+        if widget.get("review"):
+            return {"refused": True}
+        if op == "control":
+            if not rights.get(permissions.page_right(widget.get("control"))):
+                return {"refused": True}
+            try:
+                await host.set_control(widget, float(body.get("value") or 0))
+            except (OSError, RuntimeError, ValueError, TypeError) as e:
+                return {"errors": [str(e)[:300]]}
+            return {"errors": []}
+        aimed = host.aimed(widget.get("control"))
+        entry = (aimed and not aimed[1] and host.controls.get(aimed[0])) or host.controls.get(widget.get("control"))
+        if op != "tap" or not entry or not entry[0].get("tap"):
+            return {"missing": True}
+        return await host.run([{**widget, "do": entry[0]["tap"]}])
+
+    def refusal(self, action):
+        """Why an action of this PC's pages does not run for a screen of the server: a right the owner did not give guards it."""
+        do = str(action.get("do") or "")
+        if self.config["permissions"].get(permissions.page_right(do, action)):
+            return None
+        self._remember(do, "refused")
+        return i18n.t("core.pc_refused_action", name=self.config.get("name") or "PC", action=do)
+
+    async def ext_get(self, url, pages=False):
+        """One data route of a shared extension, for a screen of the server: GET only, as a view-only screen with no commands.
+        For a screen that shows this PC's pages, any extension that is on answers, except the ones no server ever reaches."""
         parts = urlsplit(url)
         path = parts.path.split("/")
         plugin = self.host.plugins.get(path[2]) if len(path) == 4 and path[:2] == ["", "p"] and path[3] else None
-        if (plugin is None or not self._shares(plugin) or parts.scheme or parts.netloc or len(url) > 2000
+        shown = plugin is not None and (self._shares(plugin) if not pages else self.host.enabled(plugin) and not plugin.private_state
+                                        and plugin.id not in permissions.NEVER_PLUGINS and not plugin.id.startswith("pc-"))
+        if (not shown or parts.scheme or parts.netloc or len(url) > 2000
                 or ".." in url or "\\" in url or "%" in parts.path):
             return {"status": 404}
         from . import relay
 
         return await relay.call_route(self.host, self.app, url, "view", False)
+
+    def photo(self, name):
+        """A photo of the pages this PC shares, for the server's screens. Only one these pages show."""
+        path = photos.find(name) if name in photos.named(json.dumps(self.host.deck)) else None
+        return {"data": base64.b64encode(path.read_bytes()).decode()} if path else {}
 
 
 class _Revoked(Exception):

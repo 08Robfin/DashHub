@@ -261,5 +261,14 @@
 	"hosting.relink_steps": "Open op {name} Instellingen, Gekoppelde server. Is hij nog gekoppeld, ontkoppel hem dan. Kies DashHub-server, plak deze link en klik op Deze pc koppelen. Hij houdt hier zijn plek: zijn tegels, rechten, regels en gekoppelde schermen blijven zoals ze zijn.",
 	"hosting.right_extensions": "De extensies van deze pc delen",
 	"hosting.right_extensions_hint": "De server kan de widgets van je extensies op zijn pagina's tonen. Wat ze tonen, verschijnt op elk scherm van de server en bij zijn editors. Hun instellingen blijven hier.",
-	"hosting.right_extensions_n": "{n} extensies om te delen."
+	"hosting.right_extensions_n": "{n} extensies om te delen.",
+	"hosting.right_pages": "De pagina's van deze pc delen",
+	"hosting.right_pages_hint": "Schermen van de server kunnen de pagina's van deze pc tonen zolang hij aan staat, met alles wat erop staat. De knoppen werken alleen als dagelijkse acties ook zijn toegestaan.",
+	"hosting.source_now": "Wordt nu getoond",
+	"hosting.source_up": "{pc} omhoog",
+	"hosting.source_remove": "{pc} verwijderen",
+	"hosting.source_add": "Een pc toevoegen",
+	"hosting.source_add_to": "Een pc toevoegen waarvan {name} de pagina's kan tonen",
+	"hosting.sources_hint": "De eerste pc die aan staat toont zijn pagina's. Anders die van de server.",
+	"hosting.source_unshared": "{pc} deelt zijn pagina's nog niet. Open op die pc Instellingen, Gekoppelde server en zet 'De pagina's van deze pc delen' aan."
 }

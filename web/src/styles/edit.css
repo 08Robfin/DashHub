@@ -9916,6 +9916,18 @@ button.sm-key:active {
 	color: var(--text-2);
 	text-decoration: line-through;
 }
+.screens-table .chip.idle {
+	color: var(--text-2);
+}
+.screens-table .chip.now,
+.screens-table .chip.now:hover {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+.screens-table .chips + .select,
+.screens-table .screens-ruled + .select {
+	margin-top: 4px;
+}
 .screens-table small.hint {
 	display: block;
 	margin-top: 2px;

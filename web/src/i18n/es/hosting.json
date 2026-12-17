@@ -261,5 +261,14 @@
 	"hosting.relink_steps": "En {name}, abre Ajustes, Servidor vinculado. Si sigue vinculado, desvincúlalo. Elige Servidor DashHub, pega este enlace y pulsa Vincular este PC. Conserva su sitio aquí: sus mosaicos, permisos, reglas y pantallas emparejadas quedan como están.",
 	"hosting.right_extensions": "Compartir las extensiones de este PC",
 	"hosting.right_extensions_hint": "El servidor puede mostrar los widgets de tus extensiones en sus páginas. Lo que muestran aparece en todas las pantallas del servidor y en sus editores. Sus ajustes se quedan aquí.",
-	"hosting.right_extensions_n": "{n} extensiones para compartir."
+	"hosting.right_extensions_n": "{n} extensiones para compartir.",
+	"hosting.right_pages": "Compartir las páginas de este PC",
+	"hosting.right_pages_hint": "Las pantallas del servidor pueden mostrar las páginas de este PC mientras está encendido, con todo lo que muestran. Sus botones solo funcionan si las acciones habituales también están permitidas.",
+	"hosting.source_now": "Se muestra ahora",
+	"hosting.source_up": "Subir {pc}",
+	"hosting.source_remove": "Quitar {pc}",
+	"hosting.source_add": "Añadir un PC",
+	"hosting.source_add_to": "Añadir un PC cuyas páginas puede mostrar {name}",
+	"hosting.sources_hint": "El primer PC encendido muestra sus páginas. Si no hay ninguno, las del servidor.",
+	"hosting.source_unshared": "{pc} aún no comparte sus páginas. En ese PC, abre Ajustes, Servidor vinculado y activa «Compartir las páginas de este PC»."
 }

@@ -261,5 +261,14 @@
 	"hosting.relink_steps": "Su {name}, apri Impostazioni, Server collegato. Se è ancora collegato, scollegalo. Scegli Server DashHub, incolla questo link e premi Collega questo PC. Mantiene il suo posto qui: i suoi riquadri, permessi, regole e schermi associati restano come sono.",
 	"hosting.right_extensions": "Condividi le estensioni di questo PC",
 	"hosting.right_extensions_hint": "Il server può mostrare i widget delle tue estensioni sulle sue pagine. Ciò che mostrano appare su ogni schermo del server e ai suoi editor. Le loro impostazioni restano qui.",
-	"hosting.right_extensions_n": "{n} estensioni da condividere."
+	"hosting.right_extensions_n": "{n} estensioni da condividere.",
+	"hosting.right_pages": "Condividi le pagine di questo PC",
+	"hosting.right_pages_hint": "Gli schermi del server possono mostrare le pagine di questo PC quando è acceso, con tutto ciò che mostrano. I loro pulsanti funzionano solo se sono consentite anche le azioni quotidiane.",
+	"hosting.source_now": "Mostrato ora",
+	"hosting.source_up": "Sposta su {pc}",
+	"hosting.source_remove": "Rimuovi {pc}",
+	"hosting.source_add": "Aggiungi un PC",
+	"hosting.source_add_to": "Aggiungi un PC di cui {name} può mostrare le pagine",
+	"hosting.sources_hint": "Il primo PC acceso mostra le sue pagine. Altrimenti quelle del server.",
+	"hosting.source_unshared": "{pc} non condivide ancora le sue pagine. Su quel PC, apri Impostazioni, Server collegato e attiva \"Condividi le pagine di questo PC\"."
 }

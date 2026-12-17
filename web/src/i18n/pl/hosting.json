@@ -261,5 +261,14 @@
 	"hosting.relink_steps": "Na komputerze {name} otwórz Ustawienia, Połączony serwer. Jeśli nadal jest połączony, rozłącz go. Wybierz Serwer DashHub, wklej ten link i naciśnij Połącz ten komputer. Zachowa tu swoje miejsce: jego kafelki, uprawnienia, reguły i sparowane ekrany zostaną bez zmian.",
 	"hosting.right_extensions": "Udostępniaj rozszerzenia tego komputera",
 	"hosting.right_extensions_hint": "Serwer może pokazywać widżety twoich rozszerzeń na swoich stronach. To, co pokazują, widać na każdym ekranie serwera i u jego edytorów. Ich ustawienia zostają tutaj.",
-	"hosting.right_extensions_n": "Rozszerzenia do udostępnienia: {n}."
+	"hosting.right_extensions_n": "Rozszerzenia do udostępnienia: {n}.",
+	"hosting.right_pages": "Udostępniaj strony tego komputera",
+	"hosting.right_pages_hint": "Ekrany serwera mogą pokazywać strony tego komputera, gdy jest włączony, razem ze wszystkim, co na nich widać. Ich przyciski działają tylko wtedy, gdy dozwolone są też codzienne akcje.",
+	"hosting.source_now": "Wyświetlane teraz",
+	"hosting.source_up": "Przesuń {pc} wyżej",
+	"hosting.source_remove": "Usuń {pc}",
+	"hosting.source_add": "Dodaj komputer",
+	"hosting.source_add_to": "Dodaj komputer, którego strony może pokazywać {name}",
+	"hosting.sources_hint": "Pierwszy włączony komputer pokazuje swoje strony. Jeśli żaden nie jest włączony, widać strony serwera.",
+	"hosting.source_unshared": "{pc} nie udostępnia jeszcze swoich stron. Na tym komputerze otwórz Ustawienia, Połączony serwer i włącz „Udostępniaj strony tego komputera”."
 }

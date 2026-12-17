@@ -658,6 +658,10 @@ class Host:
                     continue
                 if where == "self":
                     a = {**a, "do": a["do"].partition(".")[2]}
+                guard = devices.guard.get()
+                if guard and (refusal := guard(a)):
+                    out["errors"].append(refusal)
+                    continue
                 entry = self.actions.get(a.get("do"))
                 if not entry and await self.wake(str(a.get("do") or "").partition(".")[0]):
                     entry = self.actions.get(a.get("do"))

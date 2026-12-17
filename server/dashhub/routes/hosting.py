@@ -509,6 +509,19 @@ async def hosting_partner(req):
     return web.json_response({"ok": True, "overview": hub.overview()})
 
 
+@routes.put("/api/admin/hosting/sources")
+async def hosting_sources(req):
+    hub, _ = _server(req)
+    body = await _json(req)
+    try:
+        hub.set_sources(str(body.get("device") or ""), body.get("sources"))
+    except ValueError:
+        raise web.HTTPBadRequest() from None
+    for cid in list(hub.sockets):
+        hub.send_overview(cid)
+    return web.json_response({"ok": True, "overview": hub.overview()})
+
+
 @routes.put("/api/admin/hosting/devices/can")
 async def hosting_device_can(req):
     hub, _ = _server(req)
@@ -711,7 +724,7 @@ async def link_client_after_done(req):
 async def link_client_manage(req):
     client = _client(req)
     body = await _json(req)
-    change = {k: body[k] for k in ("op", "device", "pc", "allow", "can", "name", "grants") if k in body}
+    change = {k: body[k] for k in ("op", "device", "pc", "allow", "can", "name", "grants", "sources") if k in body}
     before = client.overview
     try:
         await client.manage(change)

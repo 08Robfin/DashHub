@@ -86,17 +86,25 @@ async def events(req):
     queue.ip = req.remote
     queue.editing = urlsplit(req.headers.get("Referer", "")).path.startswith(EDITORS)
     device = devices.for_ip(req.app, req.remote)
-    mirror = host.mirror
+    mirror, hub = host.mirror, getattr(host, "hub", None)
     wants_server = req.query.get("deck") == "server" and req["role"] == "admin" and host.mirror is not None
+    # On a server: the linked PC whose pages this screen shows now, with its readings in place of the server's.
+    source, machine, sent = None, None, set()
 
     def deck_now():
+        nonlocal source, machine
         # The editor of a linked PC edits this PC's pages, or the server's with ?deck=server. A screen gets the pages chosen for it.
         # An explicit ?deck decides, whatever the Referer says: a stream on the wrong deck would save over the other one.
         if wants_server:
             # Never this PC's deck in their place: saved, it would replace the server's. The editor waits for them.
             return mirror.editor_deck() if mirror and mirror.on else None
         mine = req["role"] == "admin" and (queue.editing or req.query.get("deck") == "pc")
-        return host.deck if mine else host.deck_for(device)
+        source = None if mine or hub is None else hub.source_of(device)
+        machine = hub.shown[source]["machine"] if source else None
+        return hub.shown[source]["deck"] if source else host.deck if mine else host.deck_for(device)
+
+    def state_now(see, commands):
+        return hub.page_readings(source, see == "view" or not commands) if source else host.visible(host.state, see, commands)
 
     def rev_now():
         return deck.revision(mirror.server_deck if wants_server else host.deck)
@@ -112,8 +120,9 @@ async def events(req):
         index = WEB / "index.html"
         await resp.write(_sse("build", index.stat().st_mtime if index.exists() else 0))
         first = deck_now()
-        await resp.write((_sse("deck", _screen_deck(first, req["role"], req, rev_now())) if first is not None else b"")
-                         + _sse("state", host.visible(host.state, req["see"], req["commands"])))
+        now = state_now(req["see"], req["commands"])
+        sent = set(now)
+        await resp.write((_sse("deck", _screen_deck(first, req["role"], req, rev_now(), machine)) if first is not None else b"") + _sse("state", now))
         held = None
         while True:
             delay = next_sync - loop.time()
@@ -136,10 +145,25 @@ async def events(req):
             see, commands = lens(settings, req.remote)
             if event is None or see == "none" or not _session_alive(req):
                 break
-            if event == "deck" and (data := deck_now()) is None:
-                continue
-            visible = (host.visible(data, see, commands) if event == "state" else _screen_deck(data, see, req, rev_now()) if event == "deck"
-                       else host.notice(data, commands) if event == "notify" else data)
+            if event == "deck":
+                was = source
+                if (data := deck_now()) is None:
+                    continue
+                if source != was:
+                    now = state_now(see, commands)
+                    await resp.write(_sse("state", {**dict.fromkeys(sent - now.keys()), **now}))
+                    sent = set(now)
+            elif event == "shown":
+                if data[0] != source:
+                    continue
+                event, data = "state", data[2] if see == "view" or not commands else data[1]
+            elif event == "state":
+                if source:
+                    continue
+                data = host.visible(data, see, commands)
+            visible = (_screen_deck(data, see, req, rev_now(), machine) if event == "deck" else host.notice(data, commands) if event == "notify" else data)
+            if event == "state":
+                sent |= visible.keys()
             if visible or event != "state":
                 await resp.write(_sse(event, visible))
     except (ConnectionResetError, asyncio.CancelledError):
@@ -179,9 +203,9 @@ def _machines(req):
     return {"me": host.me, "auto": host.auto_of(devices.for_ip(req.app, req.remote)), "bound": sorted(host.bound())}
 
 
-def _screen_deck(cfg, role, req, rev=None):
+def _screen_deck(cfg, role, req, rev=None, machine=None):
     """A screen only needs the result of an API request: its headers and body may hold a key, so only the PC sees them."""
-    machine = _machines(req)
+    machine = machine or _machines(req)
     if role == "admin":
         return {**cfg, **({"machine": machine} if machine else {}), "rev": rev}
     out = dict(cfg, **({"machine": machine} if machine else {}))
@@ -292,11 +316,46 @@ async def manifest(req):
                 "edit": bool(mirror and mirror.editable), "pages": client.config["pages"], "screens": dict(client.config["screens"]),
                 "decks": {"pc": _deck_summary(host.deck), "server": _deck_summary(mirror.server_deck if mirror and mirror.on else None)}}
     out = {**host.manifest(admin=role == "admin"), "access": role, "hosting": hosting, "link": link}
+    if cid := _source(req):
+        out["plugins"] = host.hub.page_plugins(cid)
     mirror = host.mirror
     if mirror and mirror.on and (mirror.serves(devices.for_ip(req.app, req.remote)) or (role == "admin" and req.query.get("deck") == "server")):
         # Kept apart from the entries: this PC's own pages must not look for these extensions under another PC's name.
         out["server_machines"] = mirror.offers
     return web.json_response(out)
+
+
+def _source(req):
+    """The linked PC whose pages this screen of the server shows now, None for the server's own. Never in an editor."""
+    hub = getattr(_host(req), "hub", None)
+    if hub is None or urlsplit(req.headers.get("Referer", "")).path.startswith(EDITORS):
+        return None
+    return hub.source_of(devices.for_ip(req.app, req.remote))
+
+
+async def _asked(req, op, body=False, **more):
+    """A screen of the server that shows a linked PC's pages: that PC answers, as it does for its own screens. None otherwise."""
+    cid = _source(req)
+    if not cid:
+        return None
+    hub, device = _host(req).hub, devices.for_ip(req.app, req.remote)
+    if body:
+        more["body"] = await req.json()
+    answer = await hub.screen(cid, device, {"op": op, "wid": req.match_info["wid"], "by": req.headers.get("X-DashHub-By"), **more})
+    name = (hub.clients.get(cid) or {}).get("name") or "PC"
+    if answer is None:
+        errors = [i18n.t("core.pc_did_not_answer", name=name)]
+    elif answer.get("refused"):
+        raise web.HTTPForbidden(text=i18n.t("core.device_may_not_control", device=hub.device_name(device), name=name))
+    elif answer.get("missing"):
+        raise web.HTTPNotFound()
+    else:
+        errors = [str(e)[:300] for e in answer.get("errors") or []]
+    if op != "control":
+        return web.json_response({"client": [c for c in (answer or {}).get("client") or [] if isinstance(c, dict)], "errors": errors})
+    if errors:
+        raise web.HTTPBadRequest(text=errors[0])
+    return web.json_response({"ok": True})
 
 
 def _acting(req, widget=None):
@@ -310,15 +369,19 @@ def _acting(req, widget=None):
 
 @routes.post("/api/press/{wid}")
 async def press(req):
-    host, widget = _host(req), _widget(req)
-    _acting(req, widget)
     gesture = req.query.get("gesture") or ("hold" if req.query.get("hold") else "tap")
     only = req.query.get("only", "")
+    if away := await _asked(req, "press", gesture=gesture, only=int(only) if only.isdigit() else 0):
+        return away
+    host, widget = _host(req), _widget(req)
+    _acting(req, widget)
     return web.json_response(await host.press(widget, gesture, int(only) if only.isdigit() else 0))
 
 
 @routes.post("/api/control/{wid}")
 async def control(req):
+    if away := await _asked(req, "control", body=True):
+        return away
     host, widget = _host(req), _widget(req)
     _acting(req, widget)
     mirrored = host.mirror and host.mirror.on and widget.get("control") in host.mirror.controls
@@ -342,6 +405,8 @@ async def tap(req):
     attached = host.taps.get(req.match_info["wid"])
     if attached:
         return web.json_response(await host.run(attached))
+    if away := await _asked(req, "tap"):
+        return away
     widget = _widget(req)
     _acting(req, widget)
     aimed = host.aimed(widget.get("control"))
@@ -355,6 +420,8 @@ async def tap(req):
 
 @routes.post("/api/do/{wid}")
 async def widget_do(req):
+    if away := await _asked(req, "do", body=True):
+        return away
     host, widget = _host(req), _widget(req)
     _acting(req, widget)
     body = await req.json()
@@ -371,7 +438,7 @@ async def extension_file(req):
     shown = plugin and (host.enabled(plugin) or (host.mirror and host.mirror.shows(plugin)))
     offer = None if shown else host.relayed().get(pid)
     folder = (PLUGINS / "_shared" if pid == "_shared" else plugin.folder if shown
-              else host.relay_folder(pid, offer) if offer is not None else None)
+              else host.relay_folder(pid, offer) if offer is not None else host.hub.page_folder(pid) if getattr(host, "hub", None) else None)
     if not folder or os.path.splitext(name)[1] not in EXT_TYPES:
         raise web.HTTPNotFound()
     path = folder / name
@@ -405,6 +472,10 @@ def _relayed_reply(got, headers):
 async def extension_route(req):
     host, pid = _host(req), req.match_info["pid"]
     plugin = host.plugins.get(pid)
+    if req.method == "GET" and (cid := _source(req)):
+        # A screen that shows a linked PC's pages: that PC's extension answers, with what it shows its own screens.
+        got = await host.hub.screen(cid, devices.for_ip(req.app, req.remote), {"op": "fetch", "url": req.path_qs})
+        return _relayed_reply(got, RELAYED_HEADERS)
     if plugin and host.enabled(plugin):
         await host.wake(pid)
         for method, name, handler in plugin.routes():

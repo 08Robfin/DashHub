@@ -261,5 +261,14 @@
 	"hosting.relink_steps": "Öffne auf {name} Einstellungen, Verknüpfter Server. Wenn er noch verknüpft ist, hebe die Verknüpfung auf. Wähle DashHub-Server, füge diesen Link ein und drücke Diesen PC verknüpfen. Er behält hier seinen Platz: Seine Kacheln, Rechte, Regeln und gekoppelten Bildschirme bleiben, wie sie sind.",
 	"hosting.right_extensions": "Erweiterungen dieses PCs teilen",
 	"hosting.right_extensions_hint": "Der Server kann die Widgets deiner Erweiterungen auf seinen Seiten zeigen. Was sie anzeigen, erscheint auf jedem Bildschirm des Servers und bei seinen Bearbeitern. Ihre Einstellungen bleiben hier.",
-	"hosting.right_extensions_n": "{n} Erweiterungen zum Teilen."
+	"hosting.right_extensions_n": "{n} Erweiterungen zum Teilen.",
+	"hosting.right_pages": "Seiten dieses PCs teilen",
+	"hosting.right_pages_hint": "Bildschirme des Servers können die Seiten dieses PCs zeigen, solange er an ist, mit allem, was darauf steht. Ihre Tasten funktionieren nur, wenn auch alltägliche Aktionen erlaubt sind.",
+	"hosting.source_now": "Wird gerade angezeigt",
+	"hosting.source_up": "{pc} nach oben",
+	"hosting.source_remove": "{pc} entfernen",
+	"hosting.source_add": "PC hinzufügen",
+	"hosting.source_add_to": "PC hinzufügen, dessen Seiten {name} zeigen kann",
+	"hosting.sources_hint": "Der erste PC, der an ist, zeigt seine Seiten. Sonst die des Servers.",
+	"hosting.source_unshared": "{pc} teilt seine Seiten noch nicht. Öffne auf diesem PC Einstellungen, Verknüpfter Server und schalte „Seiten dieses PCs teilen“ ein."
 }

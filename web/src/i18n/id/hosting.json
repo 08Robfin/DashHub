@@ -261,5 +261,14 @@
 	"hosting.relink_steps": "Di {name}, buka Pengaturan, Server tertaut. Jika masih tertaut, putuskan tautannya. Pilih Server DashHub, tempel tautan ini, lalu tekan Tautkan PC ini. Posisinya di sini tetap: ubin, hak, aturan, dan layar yang dipasangkan tetap seperti semula.",
 	"hosting.right_extensions": "Bagikan ekstensi PC ini",
 	"hosting.right_extensions_hint": "Server bisa menampilkan widget ekstensi Anda di halamannya. Isinya tampil di setiap layar server dan bagi editornya. Pengaturannya tetap di sini.",
-	"hosting.right_extensions_n": "{n} ekstensi untuk dibagikan."
+	"hosting.right_extensions_n": "{n} ekstensi untuk dibagikan.",
+	"hosting.right_pages": "Bagikan halaman PC ini",
+	"hosting.right_pages_hint": "Layar server dapat menampilkan halaman PC ini selama PC menyala, beserta semua isinya. Tombolnya hanya berfungsi jika tindakan sehari-hari juga diizinkan.",
+	"hosting.source_now": "Sedang ditampilkan",
+	"hosting.source_up": "Naikkan {pc}",
+	"hosting.source_remove": "Hapus {pc}",
+	"hosting.source_add": "Tambahkan PC",
+	"hosting.source_add_to": "Tambahkan PC yang halamannya bisa ditampilkan {name}",
+	"hosting.sources_hint": "PC pertama yang menyala menampilkan halamannya. Jika tidak ada, halaman server yang tampil.",
+	"hosting.source_unshared": "{pc} belum membagikan halamannya. Di PC itu, buka Pengaturan, Server tertaut, lalu aktifkan \"Bagikan halaman PC ini\"."
 }

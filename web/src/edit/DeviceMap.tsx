@@ -15,9 +15,11 @@ export type Device = {
 	can: "view" | "control";
 	online: boolean | null;
 	pages?: "server" | "pc";
+	sources?: string[];
+	showing?: string;
 };
 export type Grants = Record<string, boolean>;
-export type OverviewPC = { id: string; name: string; os?: string; online: boolean; pages?: string; devices: Device[]; grants: Grants };
+export type OverviewPC = { id: string; name: string; os?: string; online: boolean; pages?: string; devices: Device[]; grants: Grants; shares_pages?: boolean };
 export type Overview = {
 	server: { name: string; devices: Device[] };
 	pcs: OverviewPC[];
@@ -84,6 +86,56 @@ function Name({ device, onRename }: { device: Device; onRename: (name: string) =
 	);
 }
 
+type SourcesProps = { device: Device; pcs: OverviewPC[]; edit?: (sources: string[]) => void };
+
+function Sources({ device, pcs, edit }: SourcesProps) {
+	const listed = (device.sources ?? ["server"]).filter((id) => id !== "server");
+	const now = device.showing ?? "server";
+	const named = (id: string) => pcs.find((pc) => pc.id === id);
+	const silent = listed.map(named).find((pc) => pc?.online && pc.shares_pages === false);
+	const left = pcs.filter((pc) => !listed.includes(pc.id));
+	const mini = (label: string, icon: string, next: string[]) => (
+		<button type="button" class="chip-x" aria-label={label} title={label} onClick={() => edit?.(next)}>
+			<Icon name={icon} size={14} />
+		</button>
+	);
+	const chip = (id: string, text: string, i: number) => {
+		const online = id === "server" || named(id)?.online;
+		return (
+			<span key={id} class={`chip static${now === id ? " now" : online ? "" : " idle"}`} title={now === id ? t("hosting.source_now") : online ? undefined : t("hosting.device_off")}>
+				{i + 1}. {text}
+				{now === id && <span class="sr">{t("hosting.source_now")}</span>}
+				{edit && id !== "server" && i > 0 && mini(t("hosting.source_up", { pc: text }), "chevron-up", listed.map((x, j) => (j === i - 1 ? id : j === i ? listed[i - 1] : x)))}
+				{edit && id !== "server" && mini(t("hosting.source_remove", { pc: text }), "x", listed.filter((x) => x !== id))}
+			</span>
+		);
+	};
+	return (
+		<>
+			{listed.length === 0 ? (
+				<Ruled text={t("hosting.short_server")} />
+			) : (
+				<span class="chips" role="group" aria-label={t("hosting.pages_of", { name: device.name })}>
+					{listed.map((id, i) => chip(id, named(id)?.name ?? "PC", i))}
+					{chip("server", t("hosting.short_server"), listed.length)}
+				</span>
+			)}
+			{edit && left.length > 0 && (
+				<Select
+					adder
+					value=""
+					label={t("hosting.source_add_to", { name: device.name })}
+					placeholder={t("hosting.source_add")}
+					options={left.map((pc) => ({ value: pc.id, label: pc.name, icon: "computer", hint: pc.online ? undefined : t("hosting.device_off") }))}
+					onChange={(pc) => edit([...listed, pc])}
+				/>
+			)}
+			{listed.length > 0 && <small class="hint">{t("hosting.sources_hint")}</small>}
+			{silent && <small class="hint warn">{t("hosting.source_unshared", { pc: silent.name })}</small>}
+		</>
+	);
+}
+
 export function Screens({ go }: { go: (tab: ScreensTab) => void }) {
 	useEffect(() => {
 		loadSetup();
@@ -125,6 +177,10 @@ export function Screens({ go }: { go: (tab: ScreensTab) => void }) {
 				await saveSettings({ clients: settings.clients.map((c) => (`b:${c.ip}` === d.id ? { ...c, can } : c)) });
 			}
 		});
+	const setSources = (d: Device, sources: string[]) =>
+		run(() =>
+			server ? api("PUT", "/api/admin/hosting/sources", { device: d.id, sources }) : api("POST", "/api/admin/link/manage", { op: "sources", device: d.id, sources })
+		);
 	const setRule = (key: string, pc: string, allow: boolean) =>
 		run(() => (server ? api("PUT", "/api/admin/hosting/rules", { device: key, pc, allow }) : api("POST", "/api/admin/link/manage", { op: "rule", device: key, pc, allow })));
 	const open = (d: Device) => {
@@ -202,7 +258,9 @@ export function Screens({ go }: { go: (tab: ScreensTab) => void }) {
 										)}
 										{linked && (
 											<td data-label={t("access.col_pages")}>
-												{owner === null ? (
+												{owner === null && d.sources ? (
+													<Sources device={d} pcs={pcs} edit={server || grants.manage_devices ? (sources) => void setSources(d, sources) : undefined} />
+												) : owner === null ? (
 													<Ruled text={t("hosting.short_server")} />
 												) : local && link && grants.show ? (
 													<Select

@@ -261,5 +261,14 @@
 	"hosting.relink_steps": "{name} üzerinde Ayarlar, Bağlı sunucu bölümünü aç. Hâlâ bağlıysa bağlantısını kaldır. DashHub sunucusu seçeneğini seç, bu bağlantıyı yapıştır ve Bu PC'yi bağla düğmesine bas. Buradaki yerini korur: kutucukları, hakları, kuralları ve eşleştirilmiş ekranları olduğu gibi kalır.",
 	"hosting.right_extensions": "Bu PC'nin eklentilerini paylaş",
 	"hosting.right_extensions_hint": "Sunucu, eklentilerinin widget'larını kendi sayfalarında gösterebilir. Gösterdikleri şeyler sunucunun her ekranında ve düzenleyicilerine görünür. Ayarları burada kalır.",
-	"hosting.right_extensions_n": "Paylaşılacak {n} eklenti."
+	"hosting.right_extensions_n": "Paylaşılacak {n} eklenti.",
+	"hosting.right_pages": "Bu PC'nin sayfalarını paylaş",
+	"hosting.right_pages_hint": "Sunucunun ekranları, bu PC açıkken sayfalarını üzerlerindeki her şeyle birlikte gösterebilir. Düğmeleri yalnızca günlük eylemlere de izin verilmişse çalışır.",
+	"hosting.source_now": "Şu anda gösteriliyor",
+	"hosting.source_up": "{pc} öğesini yukarı taşı",
+	"hosting.source_remove": "{pc} öğesini kaldır",
+	"hosting.source_add": "PC ekle",
+	"hosting.source_add_to": "{name} ekranının sayfalarını gösterebileceği bir PC ekle",
+	"hosting.sources_hint": "Açık olan ilk PC kendi sayfalarını gösterir. Hiçbiri açık değilse sunucunun sayfaları gösterilir.",
+	"hosting.source_unshared": "{pc} henüz sayfalarını paylaşmıyor. O PC'de Ayarlar, Bağlı sunucu bölümünü aç ve \"Bu PC'nin sayfalarını paylaş\" seçeneğini etkinleştir."
 }

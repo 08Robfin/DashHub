@@ -261,5 +261,14 @@
 	"hosting.relink_steps": "{name} で [設定]、[リンクされたサーバー] を開きます。まだリンクされていれば解除します。[DashHub サーバー] を選び、このリンクを貼り付けて [この PC をリンク] を押します。ここでの位置はそのままで、タイル、権限、ルール、ペアリングした画面も変わりません。",
 	"hosting.right_extensions": "この PC の拡張機能を共有",
 	"hosting.right_extensions_hint": "サーバーは、あなたの拡張機能のウィジェットを自分のページに表示できます。その内容はサーバーのすべての画面と編集者に見えます。設定はこの PC に残ります。",
-	"hosting.right_extensions_n": "共有する拡張機能: {n} 件。"
+	"hosting.right_extensions_n": "共有する拡張機能: {n} 件。",
+	"hosting.right_pages": "この PC のページを共有",
+	"hosting.right_pages_hint": "この PC の電源が入っている間、サーバーの画面にこの PC のページをその内容ごと表示できます。ボタンは、日常的なアクションも許可されている場合にのみ動作します。",
+	"hosting.source_now": "表示中",
+	"hosting.source_up": "{pc} を上に移動",
+	"hosting.source_remove": "{pc} を削除",
+	"hosting.source_add": "PC を追加",
+	"hosting.source_add_to": "{name} にページを表示できる PC を追加",
+	"hosting.sources_hint": "電源が入っている最初の PC のページを表示します。どれも入っていなければサーバーのページを表示します。",
+	"hosting.source_unshared": "{pc} はまだページを共有していません。その PC で [設定]、[リンクされたサーバー] を開き、[この PC のページを共有] をオンにします。"
 }

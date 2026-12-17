@@ -261,5 +261,14 @@
 	"hosting.relink_steps": "{name}에서 설정, 연결된 서버를 여세요. 아직 연결되어 있으면 연결을 해제하세요. DashHub 서버를 고르고 이 링크를 붙여 넣은 다음 이 PC 연결을 누르세요. 여기서의 자리는 그대로예요. 타일, 권한, 규칙, 페어링된 화면이 모두 유지돼요.",
 	"hosting.right_extensions": "이 PC의 확장 프로그램 공유",
 	"hosting.right_extensions_hint": "서버가 페이지에 내 확장 프로그램의 위젯을 표시할 수 있어요. 위젯 내용은 서버의 모든 화면과 편집자에게 보여요. 설정은 여기에 남아요.",
-	"hosting.right_extensions_n": "공유할 확장 프로그램 {n}개."
+	"hosting.right_extensions_n": "공유할 확장 프로그램 {n}개.",
+	"hosting.right_pages": "이 PC의 페이지 공유",
+	"hosting.right_pages_hint": "이 PC가 켜져 있는 동안 서버의 화면에 이 PC의 페이지를 내용 그대로 표시할 수 있어요. 버튼은 일상적인 작업도 허용된 경우에만 작동해요.",
+	"hosting.source_now": "지금 표시 중",
+	"hosting.source_up": "{pc} 위로 이동",
+	"hosting.source_remove": "{pc} 제거",
+	"hosting.source_add": "PC 추가",
+	"hosting.source_add_to": "{name}에 페이지를 표시할 수 있는 PC 추가",
+	"hosting.sources_hint": "켜져 있는 첫 번째 PC가 자기 페이지를 표시해요. 켜진 PC가 없으면 서버의 페이지가 표시돼요.",
+	"hosting.source_unshared": "{pc}이(가) 아직 페이지를 공유하지 않아요. 해당 PC에서 설정, 연결된 서버를 열고 '이 PC의 페이지 공유'를 켜세요."
 }

@@ -261,5 +261,14 @@
 	"hosting.relink_steps": "Sur {name}, ouvre Réglages, Serveur lié. S'il est encore lié, délie-le. Choisis Serveur DashHub, colle ce lien et appuie sur Lier ce PC. Il garde sa place ici : ses tuiles, ses droits, ses règles et les écrans associés restent tels quels.",
 	"hosting.pc_outdated": "{name} a un DashHub plus ancien que le serveur. Mets-le à jour pour que chaque tuile marche.",
 	"hosting.link_no_code": "Ce lien n'a pas de code. Copie-le de nouveau en entier depuis le serveur, avec la partie après #.",
-	"hosting.pilot_of": "Ordinateur que pilote {name}"
+	"hosting.pilot_of": "Ordinateur que pilote {name}",
+	"hosting.right_pages": "Partager les pages de ce PC",
+	"hosting.right_pages_hint": "Les écrans du serveur peuvent afficher les pages de ce PC quand il est allumé, avec tout ce qu'elles montrent. Leurs boutons marchent seulement si les actions courantes sont aussi autorisées.",
+	"hosting.source_now": "Affiché en ce moment",
+	"hosting.source_up": "Monter {pc}",
+	"hosting.source_remove": "Retirer {pc}",
+	"hosting.source_add": "Ajouter un PC",
+	"hosting.source_add_to": "Ajouter un PC dont {name} peut afficher les pages",
+	"hosting.sources_hint": "Le premier PC allumé affiche ses pages. Sinon, ce sont celles du serveur.",
+	"hosting.source_unshared": "{pc} ne partage pas encore ses pages. Sur ce PC, ouvre Réglages, Serveur lié et active « Partager les pages de ce PC »."
 }
