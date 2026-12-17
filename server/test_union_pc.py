@@ -1,12 +1,14 @@
 """The PC side of the extension union: what a linked PC tells its server about its extensions, their readings and routes."""
 
 import asyncio
+import json
 import os
 import sys
 import tempfile
 import types
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 os.environ["DASHHUB_DATA"] = tempfile.mkdtemp()
@@ -184,12 +186,38 @@ async def test_routes():
             del dashhub.relay
 
 
+async def test_server_machines():
+    """A PC's own pages never get the extensions the server's pages take from the PCs: only its editor of those pages and its screens showing them."""
+    from aiohttp.test_utils import make_mocked_request
+    from dashhub.web import manifest
+
+    host = client().host
+    host.manifest = lambda admin: {"plugins": []}
+    shown = {"tab": "server", None: "pc"}
+    host.mirror = SimpleNamespace(on=True, offers={"steam": ["pc:0000000b"]}, serves=lambda device: shown.get(device) == "server",
+                                  server_deck=None, editable=True)
+    app = web.Application()
+    app["host"], app["settings"] = host, {"casts": [{"ip": "10.0.0.5"}], "clients": []}
+
+    async def get(url, ip="127.0.0.1", device=None):
+        req = make_mocked_request("GET", url, app=app)
+        with mock.patch.object(type(req), "remote", ip), mock.patch("dashhub.devices.for_ip", lambda app, ip: device):
+            return json.loads((await manifest(req)).text)
+    assert "server_machines" not in await get("/api/manifest")
+    assert (await get("/api/manifest?deck=server"))["server_machines"] == {"steam": ["pc:0000000b"]}
+    assert "server_machines" not in await get("/api/manifest?deck=server", "10.0.0.5"), "only the PC's own editor asks with ?deck=server"
+    assert (await get("/api/manifest", "10.0.0.5", "tab"))["server_machines"] == {"steam": ["pc:0000000b"]}
+    host.mirror.on = False
+    assert "server_machines" not in await get("/api/manifest", "10.0.0.5", "tab")
+
+
 async def main():
     test_rights()
     test_filter()
     await test_state()
     await test_extensions_resend()
     await test_routes()
+    await test_server_machines()
     print("union PC side: ok")
 
 

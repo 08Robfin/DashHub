@@ -109,11 +109,11 @@ On the server, in the hub, merged into `Host.manifest()` (host.py:281). No new e
 | network | reason | local | reason |
 | --- | --- | --- | --- |
 | calendar | feeds | activity | apps |
-| elgato, hue, googlehome, printers | LAN | agents | processes |
-| github, slack, trello, twitch, youtube, spotify, jellyfin, weather | API | battery, streamdeck | hardware |
+| elgato, hue, printers | LAN | agents | processes |
+| github, slack, trello, twitch, youtube, jellyfin, weather | API | battery, streamdeck | hardware |
 | homeassistant | API | clipboard, media, notifications | session |
 | mail | IMAP | discord, obs, sonar, streamerbot, streamlabs, voicemeeter | app |
-| network, websites | pings | mcp | loopback |
+| network, websites | pings | mcp, spotify, googlehome | loopback (sign-in returns to 127.0.0.1) |
 | push | webhooks | soundboard | audio |
 | habits, reminders | data | steam | files |
 
@@ -125,6 +125,7 @@ On the server, in the hub, merged into `Host.manifest()` (host.py:281). No new e
 - On a server, a non builtin `runs == "network"` extension is started only when enabled and used. `Host.start` (117-124) skips the others. `Usage.refresh` ends with `host.sync_running()`: start what became used, stop what is unused once its hold ended (`usage.holds`, 30 s) and no editor is open.
 - Wake on demand, with a hold: `Host.run` when the action is missing (528-536), `extension_route` for a dormant plugin (web.py:378, the settings lists need it), `set_config` (236-247).
 - `opt_in`: on a server, first use adds a network extension to `opted` unless it is in `disabled`. The switch off writes both sets (`set_enabled`, 223-234), the switch on already does (`enable_on_start`, 208-211). So "off" means blocked, and a blocked extension becomes relayable from a PC (2.1).
+- Done as `Host.on_call`: an `always` extension (push, reminders, calendar, homeassistant) is not on call, since it works with no screen. That replaces the `wanted()` override planned for push. The first use does not opt in an extension a PC already serves to the pages.
 - `SESSION_ONLY` (builtin/__init__.py:30) stays the list of bundled local extensions a server does not import. A test keeps it inside the bundled `runs == "local"` set. Local extensions outside it (obs, streamdeck, streamerbot, streamlabs, voicemeeter) still run on a server when an admin turns them on.
 - PCs: nothing changes. `mirror.owned` (mirror.py:83-86) still lets a PC's own copy win on its screens.
 

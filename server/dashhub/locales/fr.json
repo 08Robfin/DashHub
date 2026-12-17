@@ -555,7 +555,7 @@
   "core.server_help_code_file": "Il est aussi enregistré dans server/setup-code.txt, dans le dossier de données de DashHub (/data avec Docker).",
   "core.server_help_code_once": "Le code ne sert qu'une fois. S'il est refusé, utilise le plus récent du journal.",
   "core.server_help_cert_title": "Le navigateur alerte sur le certificat",
-  "core.server_help_cert_body": "C'est normal la première fois : le serveur signe son propre certificat. Vérifie que son empreinte SHA-256 correspond à celle du journal du serveur, puis continue.",
+  "core.server_help_cert_body": "C'est normal la première fois : le serveur signe son propre certificat. Dans les détails du certificat, choisis celui du haut de la chaîne, nommé DashHub server CA, et vérifie que son empreinte SHA-256 correspond à celle du journal du serveur. Continue ensuite.",
   "core.server_help_reset_title": "Mot de passe oublié ?",
   "core.server_help_reset_body": "Sur le serveur, lance cette commande. Elle efface le mot de passe et déconnecte tous les navigateurs :",
   "core.server_help_reset_after": "Recharge ensuite cette page. Elle demandera le nouveau code affiché par la commande.",
@@ -574,5 +574,16 @@
   "core.push_bad_json": "Le contenu envoyé n'est pas du JSON valide.",
   "core.push_turn_on": "Active l'extension Webhooks dans l'éditeur d'abord.",
   "core.server_extensions_admin_only": "Seul un PC Admin peut changer les extensions du serveur.",
-  "core.action_failed": "{label} : {error}"
+  "core.action_failed": "{label} : {error}",
+  "core.hold_to_sleep": "Maintenir pour la veille",
+  "core.device_asks_title": "Un appareil veut afficher DashHub",
+  "core.device_asks_body": "{ip} a ouvert DashHub. Pour l'autoriser, ouvre l'éditeur, puis Réglages > Appareils.",
+  "core.link_network_refused": "Le serveur ne lie que des PC situés sur les réseaux autorisés à l'administrer, et ce PC n'en fait pas partie. Lie-le depuis chez toi ou par Tailscale, ou règle DASHHUB_ADMIN_FROM sur le serveur.",
+  "core.server_login_proxy": "Cette page est passée par un reverse proxy, et l'éditeur ne s'ouvre jamais de cette façon. Ouvre-le avec l'adresse du serveur sur ton réseau ou par Tailscale. Pour l'autoriser quand même, règle DASHHUB_ADMIN_FROM=any.",
+  "core.unknown_host": "DashHub ne répond pas à ce nom. Ouvre-le avec l'adresse que le PC affiche.",
+  "core.unknown_host_server": "Ce serveur ne répond pas à ce nom. Ajoute ce nom à DASHHUB_HOSTS et redémarre le serveur, ou utilise son adresse.",
+  "core.deck_changed_elsewhere": "Ces pages ont changé ailleurs, dans une autre fenêtre, sur un autre appareil ou par un agent. Ta dernière modification n'est pas encore enregistrée.",
+  "core.edit_needs_control": "Ce PC peut modifier les pages, pas commander les PC. Une automatisation ou une séquence qui lance l'action d'un PC demande aussi le droit Commander depuis ses écrans.",
+  "core.webhook_refused": "Webhook refusé : la clé manque ou est fausse, ou les appels depuis d'autres machines sont coupés dans l'extension Webhooks.",
+  "core.link_proxy_refused": "Le lien est passé par un reverse proxy, et le serveur ne lie jamais un PC de cette façon. Colle un lien qui utilise l'adresse du serveur sur ton réseau ou par Tailscale."
 }

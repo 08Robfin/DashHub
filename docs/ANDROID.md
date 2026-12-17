@@ -1,6 +1,6 @@
 # DashHub Companion for Android
 
-The companion shows your existing DashHub dashboard on an Android phone or tablet. Your computer still runs DashHub and owns profiles, widgets and automations. The Android app controls its own display, standby and audio. The desktop app still uses Tauri.
+The companion shows your existing DashHub dashboard on an Android phone or tablet with Android 8 or later. Your computer still runs DashHub and owns profiles, widgets and automations. The Android app controls its own display, standby and audio. The desktop app still uses Tauri.
 
 ## First launch
 
@@ -11,18 +11,19 @@ On a dedicated screen, you can separately choose DashHub as Android's Home app. 
 ## Connect over Wi-Fi (recommended)
 
 1. On the PC, open **Settings → Companion apps** and choose **Pair an Android device**.
-2. Open **DashHub Companion** on the phone and scan the QR code. You can paste the pairing link instead. Use the same local network on both devices. A QR code works once and expires in two minutes.
-3. The paired app can view the dashboard directly. To let the phone press dashboard controls, allow **Control** under **Settings → Devices → Browsers**, as you would for another screen.
+2. **Get the app.** If the phone doesn't have DashHub Companion yet, scan the first code with its camera to open the download page, then install the file that ends in `.apk`. Android may ask you to allow installs from your browser.
+3. **Scan the code.** Open DashHub Companion, tap **Scan the code** and point the camera at the pairing code. You can paste the pairing link instead. Both devices must be on the same local network. A code works once and expires in two minutes.
+4. **Choose what it can do.** Pick whether the phone's taps control this PC or only show the pages. You can change it later in **Settings → Devices**.
 
 The local QR scanner prefers the standard rear camera when Android exposes several lenses. It picks a preview size for the screen (up to 1080p on compatible cameras) and adjusts the preview as the screen rotates. Use +/− or pinch to zoom when supported by the camera. It does not need Google Play services. If the camera is unavailable or you don't want to grant permission, paste the pairing link instead.
 
-You can still paste an ordinary dashboard address and approve it under Browsers, but doing that alone doesn't give the PC remote control of the phone's settings. If the PC address changes, pair again or update the saved address. You can enter the PC's name instead of its address, such as `http://my-pc.lan:47615`: the app looks the name up each time it connects, so it keeps working when the address changes. Use HTTP only on a trusted local network. The app does not ignore invalid HTTPS certificates.
+You can still paste an ordinary dashboard address and allow it in **Settings → Devices**, but doing that alone doesn't give the PC remote control of the phone's settings. If the PC address changes, pair again or update the saved address. You can enter the PC's name instead of its address, such as `http://my-pc.lan:47615`: the app looks the name up each time it connects, so it keeps working when the address changes. Use HTTP only on a trusted local network. The app does not ignore invalid HTTPS certificates.
 
 ## Manage a phone from the PC
 
 In **Companion apps**, select a device to see its battery level, charging, active network, Android's Internet validation, ringer and media volume. The Internet indicator and the companion's connection status are separate; an offline Internet connection does not prevent a working local connection.
 
-Change brightness, standby, the OLED option, screen-on behavior, media volume or ringer from the same panel. The phone applies the change the next time it checks in and reports its actual state. A ringer or media volume change is held for ten minutes. If the phone checks in after that, DashHub drops the change and the phone keeps its current setting. Android may refuse a ringer change that crosses Do Not Disturb, and some devices use fixed media volume. Set those permissions and Android-wide network options on the phone, not through DashHub. Forget the device in Companion apps to revoke its companion token. If you also granted a manual browser permission, remove it separately in Browsers.
+Change brightness, standby, the OLED option, screen-on behavior, media volume or ringer from the same panel. The phone applies the change the next time it checks in and reports its actual state. A ringer or media volume change is held for ten minutes. If the phone checks in after that, DashHub drops the change and the phone keeps its current setting. Android may refuse a ringer change that crosses Do Not Disturb, and some devices use fixed media volume. Set those permissions and Android-wide network options on the phone, not through DashHub. Forget the device in Companion apps to revoke its companion token. If you also allowed its address as a browser, remove it separately in **Settings → Devices**.
 
 OLED protection moves the whole screen by a few pixels every minute, on the dashboard and in standby, and keeps the standby clock moving. It is on by default. Battery protection reduces screen-on time on a low, unplugged battery; it doesn't alter your Android charging limit. Standby uses the companion window's brightness, not the global phone brightness.
 

@@ -555,7 +555,7 @@
   "core.server_help_code_file": "It is also saved in server/setup-code.txt, in DashHub's data folder (/data with Docker).",
   "core.server_help_code_once": "The code works only once. If it is refused, use the latest one in the log.",
   "core.server_help_cert_title": "The browser warns about the certificate",
-  "core.server_help_cert_body": "That's expected the first time: the server signs its own certificate. Check that its SHA-256 fingerprint matches the one in the server's log, then continue.",
+  "core.server_help_cert_body": "That's expected the first time: the server signs its own certificate. In the certificate details, choose the top certificate of the chain, named DashHub server CA, and check that its SHA-256 fingerprint matches the one in the server's log. Then continue.",
   "core.server_help_reset_title": "Forgot the password?",
   "core.server_help_reset_body": "On the server, run this command. It erases the password and signs out every browser:",
   "core.server_help_reset_after": "Then reload this page. It asks for the new setup code the command printed.",
@@ -574,5 +574,16 @@
   "core.push_bad_json": "The body is not valid JSON.",
   "core.push_turn_on": "Turn on the Webhooks extension in the editor first.",
   "core.server_extensions_admin_only": "Only an Admin PC can change the server's extensions.",
-  "core.action_failed": "{label}: {error}"
+  "core.action_failed": "{label}: {error}",
+  "core.hold_to_sleep": "Hold to sleep",
+  "core.device_asks_title": "A device wants to show DashHub",
+  "core.device_asks_body": "{ip} opened DashHub. To allow it, open the editor, then Settings > Devices.",
+  "core.link_network_refused": "The server only links PCs from the networks allowed to manage it, and this PC isn't on one. Link it from home or over Tailscale, or set DASHHUB_ADMIN_FROM on the server.",
+  "core.server_login_proxy": "This page came through a reverse proxy, and the editor never opens that way. Open it with the server's own address on your network or over Tailscale. To allow it anyway, set DASHHUB_ADMIN_FROM=any.",
+  "core.unknown_host": "DashHub doesn't answer to this name. Open it with the address the PC shows.",
+  "core.unknown_host_server": "This server doesn't answer to this name. Add the name to DASHHUB_HOSTS and restart the server, or use its address.",
+  "core.deck_changed_elsewhere": "These pages changed elsewhere, in another window, on another device or through an agent. Your last change isn't saved yet.",
+  "core.edit_needs_control": "This PC may edit the pages, not control the PCs. An automation or a sequence that starts a PC's action also needs Control from its screens.",
+  "core.webhook_refused": "Webhook refused: the key is missing or wrong, or calls from other machines are off in the Webhooks extension.",
+  "core.link_proxy_refused": "The link went through a reverse proxy, and the server never links a PC that way. Paste a link that uses the server's address on your network or over Tailscale."
 }

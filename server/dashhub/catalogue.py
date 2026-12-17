@@ -136,7 +136,8 @@ TEMPLATES = (
         key(8, 7, 2, 3, "windows.settings", "core.settings", "settings"),
         key(10, 7, 2, 3, "windows.screen_off", "core.screen_off", "eye-off"),
         key(12, 7, 2, 3, "windows.lock", "core.lock", "lock"),
-        key(14, 7, 2, 3, "windows.sleep", "core.sleep", "moon"),
+        # A tap by mistake must not put the PC to sleep: only a long press does.
+        tile("button", 14, 7, 2, 3, label="core.hold_to_sleep", icon="moon", iconSize="l", actions=[], holdActions=[{"do": "windows.sleep"}]),
     )),
     Template("weather", "core.tpl_weather", "core.tpl_weather_hint", "cloud-sun", (
         tile("weather.now", 0, 0, 6, 4),

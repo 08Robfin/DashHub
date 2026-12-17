@@ -176,6 +176,90 @@ async def check_automations_idle():
     assert 0.2 < time.monotonic() - began < 0.5, "a condition keeps its fast check"
 
 
+async def check_network_on_call():
+    """On a server, a network extension runs only while the pages use it, or for a while after an action, a route or its settings."""
+    from dashhub import host as host_module
+    from dashhub.api import Plugin, action
+    from dashhub.host import Host
+
+    class Net(Plugin):
+        id, name, scope, opt_in = "zznet", "Net", "network", True
+        settings = [{"key": "city", "kind": "text", "label": "City"}]
+        starts = 0
+
+        async def start(self):
+            Net.starts += 1
+
+        @action("ping", "Ping")
+        def ping(self):
+            return {"client": [{"type": "toast", "text": "pong"}]}
+
+    class Always(Net):
+        id, always = "zzalways", True
+
+    class Local(Net):
+        id, scope = "zzlocal", "local"
+
+    host = Host({"disabled": [], "opted": ["zzalways", "zzlocal"]})
+    offers = {}
+    host.hub = SimpleNamespace(offers=lambda: offers)
+    for cls in (Net, Always, Local):
+        p = cls(host, PLUGINS / cls.id)
+        p.builtin, p.config = False, {}
+        host.plugins[cls.id] = p
+    host.deck = {"pages": [{"widgets": []}]}
+    host.usage.refresh()
+    for p in host.plugins.values():
+        if host.enabled(p) and not host.on_call(p):
+            await host._start(p)
+    await host.sync_running()
+    assert host.running == {"zzalways", "zzlocal"}, "dormant until used, opt-in left off"
+
+    host.deck = {"pages": [{"widgets": [{"id": "w", "type": "zznet.thing"}]}]}
+    host.usage.refresh()
+    await asyncio.sleep(0.05)
+    assert "zznet" in host.opted and "zznet" in host.running, "the first use turns it on and starts it"
+    entry = next(e for e in host.manifest(True)["plugins"] if e["id"] == "zznet")
+    assert entry["on_call"] and entry["running"] and entry["used"] == {"tiles": 1, "automations": 0, "sequences": 0}, entry
+    assert not any("on_call" in e for e in host.manifest(False)["plugins"]), "for the editor only"
+
+    host.deck = {"pages": [{"widgets": []}]}
+    host.usage.refresh()
+    await asyncio.sleep(0.05)
+    assert "zznet" not in host.running and "zznet" in host.opted, "unused: stopped, still allowed"
+    assert host.recheck is None
+
+    answer = await host.run([{"do": "zznet.ping"}])
+    assert answer["client"] == [{"type": "toast", "text": "pong"}] and "zznet" in host.running, "an action wakes it"
+    assert host.recheck is not None, "and it is looked at again once its hold ends"
+    host.usage.holds["zznet"] = 0
+    await host.sync_running()
+    assert "zznet" not in host.running
+
+    await host.set_config("zznet", {"city": "Lyon"})
+    assert "zznet" in host.running and host.plugins["zznet"].config["city"] == "Lyon", "its settings wake it"
+    host.usage.holds["zznet"] = 0
+    await host.set_enabled("zznet", False)
+    assert "zznet" in host.disabled and "zznet" not in host.opted and "zznet" not in host.running
+    host.deck = {"pages": [{"widgets": [{"id": "w", "type": "zznet.thing"}]}]}
+    host.usage.refresh()
+    await asyncio.sleep(0.05)
+    assert "zznet" not in host.running and not await host.wake("zznet"), "an admin's off stays off"
+    await host.set_enabled("zznet", True)
+    await asyncio.sleep(usage_module.DEBOUNCE + 0.1)
+    assert "zznet" in host.running and "zznet" not in host.disabled
+
+    await host.set_enabled("zznet", False)
+    host.disabled.discard("zznet")
+    offers["zznet"] = {"machines": ["pc:0000000b"]}
+    await host.sync_running()
+    assert "zznet" not in host.opted, "a PC already serves it to these pages: the server doesn't take it over"
+    if host.recheck:
+        host.recheck.cancel()
+    assert host_module.HOLD > 0
+
+
 asyncio.run(check_debounce())
 asyncio.run(check_automations_idle())
+asyncio.run(check_network_on_call())
 print("usage: ok")

@@ -10,6 +10,11 @@ export const DATED = !POPOVERS || !ANCHORS;
 
 /** Shown where the owner sets things up: updating the engine is the real cure. */
 export function OldEngine() {
-  if (!DATED) return null;
-  return <p class="hint warn old-engine" role="status"><Icon name="alert" size={16} /><span>{t("updates.old_engine")}</span></p>;
+	if (!DATED) return null;
+	return (
+		<p class="hint warn old-engine" role="status">
+			<Icon name="alert" size={16} />
+			<span>{t("updates.old_engine")}</span>
+		</p>
+	);
 }

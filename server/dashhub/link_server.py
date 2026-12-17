@@ -22,12 +22,13 @@ from urllib.parse import quote, urlsplit
 
 from aiohttp import WSMsgType, web
 
-from . import devices, i18n, market, permissions, pki, relay
+from . import deck, devices, i18n, market, permissions, pki, relay
 from .admin_auth import CODE_ALPHABET, Limits
 from .api import Plugin
 from .paths import read_json, write_json
 from .usage import WORD
 
+ADDRESS = re.compile(r"url|host|address|server|endpoint|domain", re.I)
 CODE_MINUTES = 10
 ANSWER_SECONDS = 15
 CHOICES_SECONDS = 8
@@ -42,7 +43,8 @@ OVERVIEW_EVERY = 3.0
 SHARED_KINDS = {"text", "textarea", "number", "bool", "select", "variant", "range", "secret", "entries", "icon", "multi"}
 LOCAL_LINK = re.compile(r"https?://(localhost|127\.0\.0\.1)\b")
 PLUGIN_KEYS = ("id", "name", "icon", "description", "builtin", "enabled", "status", "status_level", "status_field", "version",
-               "setup_help", "adds", "credits", "settings", "config", "secrets_set", "system")
+               "setup_help", "adds", "credits", "settings", "config", "secrets_set", "system", "missing", "relayed", "machines",
+               "needs_install", "on_call", "running", "used", "turned_off")
 # The extensions a PC offers to the server's pages: what they describe, the state they send and the routes they answer.
 RESERVED = {"flow", "sound", "system", "timer", "timers", "feeds", "brightness", "windows", "keyboard", "mouse", "server", "vars",
             "states", "clock", *permissions.NEVER_PLUGINS}
@@ -303,6 +305,12 @@ class _Forward:
             self.timer = None
 
 
+def _pc_actions(cfg):
+    found = [a for key in ("automations", "sequences") for item in cfg.get(key) or [] if isinstance(item, dict)
+             for a in deck.walk(item.get("actions")) if str(a.get("do") or "").startswith("pc-")]
+    return sorted(json.dumps(a, sort_keys=True) for a in found)
+
+
 class LinkHub:
     def __init__(self, app, folder):
         self.app, self.host = app, app["host"]
@@ -488,36 +496,54 @@ class LinkHub:
 
     # Pairing
 
-    def new_code(self, grants=None):
-        """A one-time code, with what the PC that uses it may do here, chosen when the link is made."""
+    def new_code(self, grants=None, again=None):
+        """A one-time code, with what the PC that uses it may do here, chosen when the link is made. `again` is a linked
+        PC the code links anew: it keeps its id, so the pages that name it keep working, and its old certificate stops."""
         now = time.time()
         self.codes = {k: v for k, v in self.codes.items() if v[0] > now}
         code = _code()
-        self.codes[_digest(code)] = (now + CODE_MINUTES * 60, permissions.clean_grants(grants))
+        # Unlinking on the PC removes it here before it uses the code: the id is kept in the code, so it comes back under it.
+        self.codes[_digest(code)] = (now + CODE_MINUTES * 60, permissions.clean_grants(grants), again if again in self.clients else None)
         return code, now + CODE_MINUTES * 60
 
+    def relinking(self, cid):
+        now = time.time()
+        return any(again == cid and expires > now for expires, _, again in self.codes.values())
+
     def take_code(self, code):
-        """The grants the code was made with, or None for a wrong or expired code."""
+        """(grants, PC linked anew or None) the code was made with, or None for a wrong or expired code."""
         given = str(code or "").strip().upper().replace(" ", "")
         if len(given) == 8:
             given = f"{given[:4]}-{given[4:]}"
         now = time.time()
-        for key, (expires, grants) in list(self.codes.items()):
+        for key, (expires, grants, again) in list(self.codes.items()):
             if expires <= now:
                 self.codes.pop(key, None)
             elif hmac.compare_digest(key, _digest(given)):
                 self.codes.pop(key, None)
-                return grants
+                return grants, again
         return None
 
     def pair(self, code, name, os_name, csr):
-        cid = secrets.token_hex(4)
+        taken = self.take_code(code)
+        if taken is None:
+            raise PermissionError("code")
+        grants, again = taken
+        if again in self.clients:
+            cid = again
+            cert, fp = self.authority.sign_request(csr, cid)
+            client = self.clients[cid]
+            client.update(fingerprint=fp, os=str(os_name or "")[:20], paired=time.time())
+            ws = self.sockets.get(cid)
+            if ws is not None:
+                asyncio.get_running_loop().create_task(ws.close())
+            self.save()
+            self._note(cid, client.get("name"), "", "paired")
+            return cid, cert
+        cid = again or secrets.token_hex(4)
         while cid in self.clients:
             cid = secrets.token_hex(4)
         cert, fp = self.authority.sign_request(csr, cid)
-        grants = self.take_code(code)
-        if grants is None:
-            raise PermissionError("code")
         self.clients[cid] = {"name": _name(name), "os": str(os_name or "")[:20], "fingerprint": fp, "paired": time.time(),
                              "lastSeen": None, "catalog": [], "permissions": permissions.clean({}), "commands": [], "state": {},
                              "grants": grants, "devices": []}
@@ -585,7 +611,9 @@ class LinkHub:
             if kind == "devices":
                 self.save()
         if kind == "bye":  # the PC unlinked itself
-            asyncio.get_running_loop().create_task(self.remove(cid, notify=False))
+            # Unlinked to use a code that links it again: it keeps its place, its rules and the screens beside it.
+            if not self.relinking(cid):
+                asyncio.get_running_loop().create_task(self.remove(cid, notify=False))
             return
         if kind == "watching":
             on = data.get("on") is True
@@ -874,7 +902,11 @@ class LinkHub:
         if not permissions.clean_grants(client.get("grants"))["show"]:
             return {"t": "mirror", "deck": None}
         host = self.host
-        return {"t": "mirror", "deck": host.deck,
+        cfg = host.deck
+        # Like a screen, a PC that cannot edit the pages gets the API requests without their URL, headers and body.
+        if not permissions.clean_grants(client.get("grants"))["edit"] and cfg.get("apis"):
+            cfg = {**cfg, "apis": [{k: a[k] for k in ("id", "name", "every", "open", "enabled") if k in a} for a in cfg["apis"] if isinstance(a, dict)]}
+        return {"t": "mirror", "deck": cfg,
                 "enabled": sorted(pid for pid, plugin in host.plugins.items() if host.enabled(plugin)),
                 "actions": sorted(host.actions), "controls": sorted(host.controls),
                 "offers": {pid: offer["machines"] for pid, offer in self.offers().items()}}
@@ -948,6 +980,11 @@ class LinkHub:
         self.overviews.pop(cid, None)
         self.wanted.pop(cid, None)
 
+    def piloted(self, device):
+        """The machine a screen of the server pilots: the one set for it, else the first linked PC, so that linking
+        another PC moves no screen. "server", a PC's id, or "" with no PC."""
+        return self.partners.get(device) or next(iter(self.clients), "")
+
     def device_name(self, key):
         """A device as people know it, for the history and the refusals."""
         if not key:
@@ -965,7 +1002,8 @@ class LinkHub:
                 "grants": permissions.clean_grants(c.get("grants"))} for cid, c in self.clients.items()]
         pcs.sort(key=lambda p: (p["id"] != viewer, not p["online"], p["name"].lower()))
         out = {"server": {"name": self.app["settings"].get("server_name") or "DashHub Server", "devices": devices.listed(self.app)},
-               "pcs": pcs, "denied": self.rules.denied(), "partners": dict(self.partners.map)}
+               "pcs": pcs, "denied": self.rules.denied(), "partners": dict(self.partners.map),
+               "first_pc": next(iter(self.clients), None)}
         if viewer is not None:
             out["me"] = viewer
             out["grants"] = permissions.clean_grants((self.clients.get(viewer) or {}).get("grants"))
@@ -973,7 +1011,8 @@ class LinkHub:
 
     def send_overview(self, cid):
         grants = permissions.clean_grants((self.clients.get(cid) or {}).get("grants"))
-        message = {"t": "overview", **self.overview(cid)} if grants["see_devices"] else {"t": "overview", "grants": grants}
+        message = {"t": "overview", **self.overview(cid)} if grants["see_devices"] else {"t": "overview", "grants": grants,
+                                                                                    "first_pc": next(iter(self.clients), None)}
         if grants["show"] and not grants["see_devices"]:
             message["server"] = {"name": self.app["settings"].get("server_name") or "DashHub Server"}
         if self.overviews.get(cid) != message:
@@ -1071,12 +1110,18 @@ class LinkHub:
         if kind == "deck":
             if not grants["show"] or not grants["edit"] or not isinstance(data.get("deck"), dict):
                 raise PermissionError(i18n.t("core.edit_not_allowed"))
+            if data.get("rev") and data["rev"] != deck.revision(self.host.deck):
+                return {"ok": False, "conflict": True}
+            # Automations run with no screen, so no device rule stops them: setting one that acts on a PC takes Control.
+            # shortcut: an automation that starts an existing sequence is not counted, check it if roles grow finer.
+            if not grants["control"] and _pc_actions(data["deck"]) != _pc_actions(self.host.deck):
+                raise PermissionError(i18n.t("core.edit_needs_control"))
             try:
                 self.host.set_deck(data["deck"])
             except ValueError as e:
                 return {"ok": False, "error": str(e)}
             self._note(cid, client.get("name"), "", "edited")
-            return {"ok": True}
+            return {"ok": True, "rev": deck.revision(self.host.deck)}
         if kind == "plugins":
             return await self._plugins(cid, grants, data)
         raise ValueError(kind)
@@ -1090,9 +1135,10 @@ class LinkHub:
                 raise PermissionError(i18n.t("core.edit_not_allowed"))
             out = []
             for entry in self.host.manifest(True)["plugins"]:
-                if entry["id"].startswith("pc-") or entry.get("load_error") or (entry.get("relayed") and not entry.get("blocked")):
+                if entry["id"].startswith("pc-") or entry.get("load_error"):
                     continue
-                entry = {**{k: entry[k] for k in PLUGIN_KEYS if k in entry}, **({"enabled": False} if entry.get("blocked") else {})}
+                # Off here and shared by a PC: listed with its switch, and where its tiles come from meanwhile.
+                entry = {**{k: entry[k] for k in PLUGIN_KEYS if k in entry}, **({"enabled": False, "relayed": False} if entry.get("blocked") else {})}
                 own = f"/p/{entry['id']}/"
                 entry["settings"] = [{**f, "server_only": True} if f.get("kind", "text") not in SHARED_KINDS
                                      and not (f.get("kind") == "remote" and str(f.get("url") or "").startswith(own)) else f
@@ -1124,7 +1170,17 @@ class LinkHub:
         if op == "enable" and not plugin.builtin:
             await self.host.set_enabled(pid, data.get("on") is True)
         elif op == "config" and isinstance(data.get("values"), dict):
-            await self.host.set_config(pid, data["values"])
+            values = data["values"]
+            # A remote PC that points an extension elsewhere must not take the saved token along: it has to give it again.
+            moved = any(f.get("kind", "text") in ("text", "textarea") and f["key"] in values and values[f["key"]] != plugin.config.get(f["key"])
+                        and (ADDRESS.search(f["key"]) or "://" in f"{values[f['key']]}{plugin.config.get(f['key']) or ''}")
+                        for f in plugin.settings)
+            cleared = [f["key"] for f in plugin.settings if moved and f.get("kind") == "secret" and plugin.config.get(f["key"]) and not values.get(f["key"])]
+            for key in cleared:
+                plugin.config.pop(key, None)
+            await self.host.set_config(pid, values)
+            self._note(cid, self.clients[cid].get("name"), pid, "edited")
+            return {"ok": True, "data": {"cleared": cleared}}
         else:
             raise ValueError(op)
         self._note(cid, self.clients[cid].get("name"), pid, "edited")
@@ -1170,7 +1226,7 @@ class LinkHub:
             device, pc = str(data.get("device") or ""), str(data.get("pc") or "")
             if "/" in device:
                 raise PermissionError(i18n.t("core.device_setting_belongs_to_pc"))
-            if pc and pc not in self.clients:
+            if pc and pc != "server" and pc not in self.clients:
                 raise ValueError(pc)
             # Only a screen paired here gets a machine: a PC must not fill the list with addresses nobody allowed yet.
             if pc and device not in {d["id"] for d in devices.listed(self.app)}:

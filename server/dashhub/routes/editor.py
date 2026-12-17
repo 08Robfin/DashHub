@@ -1,13 +1,14 @@
 import asyncio
 import copy
 import hashlib
+import json
 import os
 import re
 from urllib.parse import urlencode
 
 from aiohttp import web
 
-from .. import i18n, profiles
+from .. import deck, i18n, profiles
 from ..api import Plugin
 from ..builtin.sound import SOUNDS, wav
 from ..paths import ICONS, raw_settings
@@ -55,20 +56,27 @@ async def agents_install(req):
 @routes.put("/api/admin/deck")
 async def put_deck(req):
     host = _host(req)
+    cfg = await req.json()
+    base = cfg.pop("rev", None) if isinstance(cfg, dict) else None
     try:
         if req.query.get("deck") == "server":
             if not (host.mirror and host.mirror.editable):
                 raise web.HTTPForbidden(text=i18n.t("core.edit_not_allowed"))
-            await host.mirror.save(await req.json())
+            rev = await host.mirror.save(cfg, base)
         else:
-            host.set_deck(await req.json())
+            if base and base != deck.revision(host.deck):
+                raise deck.Conflict
+            host.set_deck(cfg)
+            rev = deck.revision(host.deck)
+    except deck.Conflict:
+        raise web.HTTPConflict(text=i18n.t("core.deck_changed_elsewhere")) from None
     except ValueError as e:
         raise web.HTTPBadRequest(text=str(e))
     except PermissionError as e:
         raise web.HTTPForbidden(text=str(e)) from None
     except (ConnectionError, TimeoutError):
         raise web.HTTPServiceUnavailable(text=i18n.t("core.server_no_answer")) from None
-    return web.json_response({"ok": True})
+    return web.json_response({"ok": True, "rev": rev})
 
 
 @routes.get("/api/admin/sequences")
@@ -168,16 +176,17 @@ async def import_profile(req):
     try:
         pid = profiles.apply(cfg, await _import_body(req), host)
         if remote:
-            await host.mirror.save(cfg)
+            rev = await host.mirror.save(cfg)
         else:
             host.set_deck(cfg)
+            rev = deck.revision(host.deck)
     except ValueError as e:
         raise web.HTTPBadRequest(text=str(e)) from None
     except PermissionError as e:
         raise web.HTTPForbidden(text=str(e)) from None
     except (ConnectionError, TimeoutError):
         raise web.HTTPServiceUnavailable(text=i18n.t("core.server_no_answer")) from None
-    return web.json_response({"ok": True, "profile": pid, "deck": cfg if remote else host.deck})
+    return web.json_response({"ok": True, "profile": pid, "deck": cfg if remote else host.deck, "rev": rev})
 
 
 @routes.post("/api/admin/run")
@@ -268,11 +277,12 @@ async def put_server_plugin(req):
     body, pid = await req.json(), req.match_info["pid"]
     if not isinstance(body, dict):
         raise web.HTTPBadRequest()
+    cleared = []
     if "config" in body:
-        await _server_plugins(req, {"t": "plugins", "op": "config", "pid": pid, "values": body["config"]})
+        cleared = json.loads((await _server_plugins(req, {"t": "plugins", "op": "config", "pid": pid, "values": body["config"]})).text).get("cleared") or []
     if "enabled" in body:
         await _server_plugins(req, {"t": "plugins", "op": "enable", "pid": pid, "on": bool(body["enabled"])})
-    return web.json_response({"ok": True})
+    return web.json_response({"ok": True, "cleared": cleared})
 
 
 @routes.get("/api/admin/server-plugins/p/{pid}/{name}")

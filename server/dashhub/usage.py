@@ -60,6 +60,19 @@ class Usage:
             self.host.kick(pid)
         if every and not was:
             self.host.kick()
+        resync = getattr(self.host, "resync", None)
+        if resync:
+            resync()
+
+    def places(self, pid):
+        """Where the deck uses an extension, with the same word scan as `used`: for the count its settings show."""
+        def uses(node):
+            words = WORD.findall(json.dumps(node, ensure_ascii=False))
+            return any(w == pid or w.partition("_")[0] == pid for w in words)
+        cfg = self.host.deck
+        return {"tiles": sum(uses(w) for page in cfg.get("pages") or [] for w in page.get("widgets") or []),
+                "automations": sum(uses(a) for a in cfg.get("automations") or []),
+                "sequences": sum(uses(s) for s in cfg.get("sequences") or [])}
 
     def editing(self):
         return any(getattr(queue, "editing", False) for queue in self.host.clients)

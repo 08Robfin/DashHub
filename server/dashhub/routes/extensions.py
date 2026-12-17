@@ -154,7 +154,10 @@ async def _install(req, files, slug, tag=None):
         fresh = not (USER_PLUGINS / slug).exists()
         try:
             await asyncio.to_thread(market.install, files, slug, tag=tag)
-            if fresh:
+            # On a server, an extension a linked PC shares is installed for its widget code only: the PC keeps running it.
+            if fresh and host.hub and slug in host.hub.offers():
+                host.off_on_start(slug)
+            elif fresh:
                 host.enable_on_start(slug)
         except OSError as e:
             print(f"Extension {slug} could not be saved: {e}", flush=True)

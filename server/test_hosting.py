@@ -16,7 +16,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from types import SimpleNamespace
+from types import MethodType, SimpleNamespace
 
 import aiohttp
 from aiohttp import web
@@ -92,16 +92,26 @@ def test_aim():
     assert seen.blocked(mute) is None and seen.state["system"] == {"cpu": 70} and seen.state["windows"]["muted"]
     assert seen.actions.get("windows.mute") is remote and seen.actions.get("flow.page") is None
 
-    # "profile" is the machine the screen says chose its profile, else Auto. Nothing else passes for a machine.
+    # Auto is the machine the screen says chose its profile, else the one the screen pilots, else the first linked PC.
+    # Nothing else passes for a machine.
     from dashhub import deck
     page = {"id": "p", "machine": "profile", "widgets": [{"id": "w"}]}
-    host = SimpleNamespace(me="server", hub=SimpleNamespace(partners=SimpleNamespace(get=lambda d: "0000000c" if d == "tab" else None)),
-                           deck_for=lambda device: {"pages": [page]})
-    assert Host.machine_of(host, {"id": "w"}, "tab", "pc:0000000b") == "pc:0000000b"
-    assert Host.machine_of(host, {"id": "w"}, "tab", None) == "pc:0000000c"
-    assert Host.machine_of(host, {"id": "w"}, None, "pc:../etc") == "server"
+    piloted = {"tab": "0000000c", "wall": "server"}
+    hub = SimpleNamespace(partners=SimpleNamespace(get=piloted.get), clients={"0000000d": {}, "0000000e": {}})
+    hub.piloted = MethodType(LinkHub.piloted, hub)
+    host = SimpleNamespace(me="server", hub=hub, deck_for=lambda device: {"pages": [page]})
+    host.auto_of, host.pinned_of = MethodType(Host.auto_of, host), MethodType(Host.pinned_of, host)
+
+    def machine_of(widget, device, by):
+        return host.pinned_of(widget, device) or host.auto_of(device, by)
+    assert machine_of({"id": "w"}, "tab", "pc:0000000b") == "pc:0000000b"
+    assert machine_of({"id": "w"}, "tab", None) == "pc:0000000c"
+    assert machine_of({"id": "w"}, "wall", None) == "server"
+    assert machine_of({"id": "w"}, None, "pc:../etc") == "pc:0000000d", "linking another PC moves no screen"
+    hub.clients = {}
+    assert machine_of({"id": "w"}, "hall", None) == "server"
     cfg = deck.clean({"pages": [page], "profiles": [{"machine": "any"}, {"machine": "pc:0000000b"}, {"machine": "profile"}, {"machine": "x"}]})
-    assert [p.get("machine") for p in cfg["profiles"]] == ["any", "pc:0000000b", None, None] and cfg["pages"][0]["machine"] == "profile"
+    assert [p.get("machine") for p in cfg["profiles"]] == ["any", "pc:0000000b", None, None] and "machine" not in cfg["pages"][0]
 
     # A PC watches its own profiles and the server's that may follow it, never those of another PC.
     mirror = SimpleNamespace(server_deck={"profiles": [{"id": "a"}, {"id": "b", "machine": "pc:0000000b"}, {"id": "c", "machine": "any"}, {"id": "d", "machine": "server"}]},
@@ -115,7 +125,6 @@ def test_aim():
 def test_relayed_extensions():
     """An extension only a linked PC runs shows on the server's pages: code from the server's own copy, state and actions from the PC."""
     from dashhub import i18n, market
-    from types import MethodType
     from dashhub.builtin.timers import Timers
     from dashhub.host import Host
     from dashhub.paths import USER_PLUGINS
@@ -129,9 +138,10 @@ def test_relayed_extensions():
               "zzold": {"meta": ext("zzold", "v2"), "machines": ["pc:0000000b", "pc:0000000c"]}}
     clients = {"0000000b": {"name": "MRED", "extensions": [o["meta"] for o in offers.values()]}, "0000000c": {"name": "Den", "extensions": []}}
     host = Host.__new__(Host)
-    hub = host.hub = SimpleNamespace(offers=lambda: offers, runs=lambda pid: False, partners={}, clients=clients,
+    hub = host.hub = SimpleNamespace(offers=lambda: offers, runs=lambda pid: False, partners={"wall": "server"}, clients=clients,
                                      online=lambda cid: (host.state.get(f"pc-{cid}") or {}).get("online"))
     hub.machine_for, hub.ext_status = MethodType(LinkHub.machine_for, hub), MethodType(LinkHub.ext_status, hub)
+    hub.piloted = MethodType(LinkHub.piloted, hub)
     host.mirror, host.plugins, host.extension_errors, host.private_state_ids = None, {}, {}, set()
     host.disabled, host.opted, host.actions, host.controls = set(), set(), {}, {}
     host._add(Timers, None)
@@ -171,7 +181,8 @@ def test_relayed_extensions():
     host.state = {"pc-0000000b": {"online": True, "name": "MRED", "state": {}}, "pc-0000000b_steam": {"games": 3}}
     seen = host.seen_by(friends, None)
     assert seen.state["steam"] == {"games": 3} and seen.blocked(friends) is None, "the PC's state under its bare name"
-    assert host.seen_by({"id": "o", "type": "zzold.friends"}, None).blocked({}) == i18n.t("core.pick_a_pc")
+    assert host.seen_by({"id": "o", "type": "zzold.friends"}, "wall").blocked({}) == i18n.t("core.pick_a_pc")
+    assert host.seen_by({"id": "o", "type": "zzold.friends"}, None).target == "pc:0000000b", "Auto is the first linked PC"
     assert host.seen_by({"id": "f", "type": "zzfar.friends"}, None).blocked({}) == i18n.t("core.install_on_server")
     host.state["pc-0000000b"]["online"] = False
     assert host.seen_by(friends, None).blocked(friends) == "MRED"
@@ -271,6 +282,27 @@ def test_pki(folder):
             raise AssertionError(bad)
         except ValueError:
             pass
+    hub = SimpleNamespace(clients={}, codes={}, sockets={}, authority=authority, save=lambda: None, _note=lambda *a: None)
+    for name in ("new_code", "take_code"):
+        setattr(hub, name, getattr(LinkHub, name).__get__(hub))
+    code, _ = hub.new_code({"edit": True})
+    cid, _ = LinkHub.pair(hub, code, "PC Bureau", "Windows", pki.certificate_request(key, "PC Bureau"))
+    hub.clients[cid]["grants"]["edit"] = False
+    old_fp = hub.clients[cid]["fingerprint"]
+    code, _ = hub.new_code(None, cid)
+    again, _ = LinkHub.pair(hub, code, "Other name", "Windows", pki.certificate_request(pki.new_key()[0], "PC Bureau"))
+    assert again == cid and len(hub.clients) == 1, "linking again keeps the PC's id, so its tiles keep working"
+    assert hub.clients[cid]["fingerprint"] != old_fp and hub.clients[cid]["name"] == "PC Bureau"
+    assert hub.clients[cid]["grants"]["edit"] is False, "and its rights stay as they were"
+    code, _ = hub.new_code(hub.clients[cid]["grants"], cid)
+    del hub.clients[cid]
+    back, _ = LinkHub.pair(hub, code, "PC Bureau", "Windows", pki.certificate_request(key, "PC Bureau"))
+    assert back == cid and hub.clients[cid]["grants"]["edit"] is False, "unlinked on the PC first, it comes back under its id"
+    try:
+        LinkHub.pair(hub, code, "PC", "Windows", pki.certificate_request(key, "PC"))
+        raise AssertionError("a code works once")
+    except PermissionError:
+        pass
     catalog = clean_catalog([{"id": "windows.command", "label": "x"}, {"id": "windows.media", "label": "Media", "fields": [{"key": "what"}]},
                              {"id": "bad"}, {"id": "link.power", "right": "shutdown", "label": "Power"}])
     assert [c["id"] for c in catalog] == ["windows.media", "link.power"], catalog
@@ -338,7 +370,7 @@ async def test_client_checks():
 
 
 def test_pages_after_link(folder):
-    """Linking keeps the PC's pages on its screens while the server has nothing to show, and a choice made stays."""
+    """Linking keeps the PC's pages on its screens until the owner picks the server's, and a choice made stays."""
     import dashhub.link_client as link_client
 
     class Host:
@@ -351,13 +383,13 @@ def test_pages_after_link(folder):
         client.save = lambda: None
         empty = {"pages": [{"id": "a", "widgets": []}]}
         full = {"pages": [{"id": "a", "widgets": [{"type": "clock"}]}]}
-        for deck, expected in ((empty, "pc"), (full, "server"), (None, "pc")):
+        for deck, expected in ((empty, "pc"), (full, "pc"), (None, "pc")):
             client.config.update(pages="pc", pages_set=False)
             client._received({"t": "mirror", "deck": deck})
             assert client.config["pages"] == expected and client.config["pages_set"] == (deck is not None), (deck, client.config)
-        client.config.update(pages="pc", pages_set=True)
-        client._received({"t": "mirror", "deck": full})
-        assert client.config["pages"] == "pc", "the owner's choice is never undone by the server's pages"
+        client.config.update(pages="server", pages_set=True)
+        client._received({"t": "mirror", "deck": empty})
+        assert client.config["pages"] == "server", "the owner's choice is never undone by the server's pages"
     finally:
         link_client.MIRROR = keep
 
@@ -457,6 +489,35 @@ def test_copy_pages():
     filled = {"pages": [{"id": "a", "name": "Salon", "widgets": [{"id": "c", "type": "clock"}]}], "profiles": []}
     assert copy_pages(filled, pc, host, "PC Nadia") == 1
     assert [p["name"] for p in filled["pages"]] == ["Salon", "Bureau"], "a server with pages keeps them first"
+    assert "machine" not in filled["pages"][1]
+    aimed = {"pages": [{"id": "a", "name": "Salon", "widgets": [{"id": "c", "type": "clock"}]}], "profiles": []}
+    copy_pages(aimed, pc, host, "PC Nadia", "pc:0a1b2c3d")
+    assert [p.get("machine") for p in aimed["pages"]] == [None, "pc:0a1b2c3d"], "copied pages keep acting on the PC that sent them"
+    assert [p.get("machine") for p in aimed["profiles"]] == ["pc:0a1b2c3d"], "and its profile follows that PC's apps"
+
+
+def test_kept_pages_and_pc_actions(folder):
+    """A replacement keeps the owner's pages, never an empty page or the template it just put in place. Automations that
+    start a PC's action are told apart, for a PC that may edit but not control."""
+    from dashhub import deck as deck_module
+    from dashhub.link_server import _pc_actions
+    from dashhub.routes import onboarding
+
+    keep, deck_module.BACKUP = deck_module.BACKUP, folder / "deck.backup.json"
+    try:
+        mine = {"pages": [{"id": "a", "widgets": [{"id": "w", "type": "clock"}]}]}
+        onboarding._keep({"pages": [{"id": "e", "widgets": []}]})
+        assert not deck_module.BACKUP.exists(), "an empty page is not worth keeping"
+        onboarding._keep(mine)
+        template = {"pages": [{"id": "t", "widgets": [{"id": "x", "type": "clock"}]}]}
+        onboarding._applied["rev"] = deck_module.revision(template)
+        onboarding._keep(template)
+        assert json.loads(deck_module.BACKUP.read_text())["pages"][0]["id"] == "a", "the template does not cover the owner's pages"
+    finally:
+        deck_module.BACKUP, onboarding._applied["rev"] = keep, None
+    plain = {"automations": [{"actions": [{"do": "flow.set"}]}]}
+    aimed = {"automations": [{"actions": [{"do": "flow.if", "then": [{"do": "pc-0a1b2c3d.link.power", "what": "shutdown"}]}]}]}
+    assert _pc_actions(plain) == [] and _pc_actions(aimed) != _pc_actions(plain), "nested PC actions count"
 
 
 def test_pages_before_access():
@@ -504,7 +565,7 @@ class Process:
 
     def start(self):
         out = self.log.open("a", encoding="utf-8")
-        self.proc = subprocess.Popen([sys.executable, "-m", "dashhub"], cwd=HERE, env={**os.environ, **self.env, "DASHHUB_DATA": str(self.data)},
+        self.proc = subprocess.Popen([sys.executable, "-m", "dashhub"], cwd=HERE, env={**os.environ, "LC_ALL": "en_US.UTF-8", **self.env, "DASHHUB_DATA": str(self.data)},
                                      stdout=out, stderr=subprocess.STDOUT)
 
     def stop(self):
@@ -866,6 +927,11 @@ async def relay_checks(device, owner, https, http, pinned, local_pc, cid, source
     server_deck, _ = await live(device, https, ssl=pinned)
     server_pages = [p.get("name") for p in server_deck["pages"]]
 
+    first = await (await owner.get(f"{local_pc}/api/admin/link")).json()
+    assert first["pages"] == "pc", "linking keeps the PC's pages until the owner picks the server's"
+    r = await owner.put(f"{local_pc}/api/admin/link/pages", json={"pages": "server"})
+    assert r.status == 200, await r.text()
+
     async def mirrored():
         state = await (await owner.get(f"{local_pc}/api/admin/link")).json()
         pc_deck, _ = await live(owner, local_pc)
@@ -958,6 +1024,9 @@ async def relay_checks(device, owner, https, http, pinned, local_pc, cid, source
                  "widgets": [{**power, "id": "auto-power"}]}
     r = await device.put(f"{https}/api/admin/deck", json={**base, "pages": [*base["pages"], aimed_page, auto_page]}, ssl=pinned)
     assert r.status == 200, await r.text()
+    r = await device.put(f"{https}/api/admin/deck", json=base, ssl=pinned)
+    assert r.status == 409, "a save from pages someone else changed since is refused"
+    base.pop("rev")
     saved, _ = await live(device, https, ssl=pinned)
     assert "machine" not in saved["pages"][-1] and saved["pages"][-2]["machine"] == f"pc:{cid}", "an unknown machine is dropped"
     out = await (await device.post(f"{http}/api/press/aim-power")).json()
@@ -967,7 +1036,11 @@ async def relay_checks(device, owner, https, http, pinned, local_pc, cid, source
     out = await (await device.post(f"{http}/api/press/aim-missing")).json()
     assert len(out["errors"]) == 1 and pc_name in out["errors"][0], out
     out = await (await device.post(f"{http}/api/press/auto-power")).json()
-    assert len(out["errors"]) == 1 and pc_name not in out["errors"][0], "Auto on a screen of the server alone is the server"
+    assert len(out["errors"]) == 1 and pc_name in out["errors"][0], "Auto on a screen of the server is the first linked PC"
+    r = await device.put(f"{https}/api/admin/hosting/partner", json={"device": f"b:{source}", "pc": "server"}, ssl=pinned)
+    assert r.status == 200 and (await r.json())["overview"]["partners"] == {f"b:{source}": "server"}
+    out = await (await device.post(f"{http}/api/press/auto-power")).json()
+    assert len(out["errors"]) == 1 and pc_name not in out["errors"][0], "a screen set to pilot the server acts on it"
     r = await device.put(f"{https}/api/admin/hosting/partner", json={"device": f"b:{source}", "pc": cid}, ssl=pinned)
     assert r.status == 200 and (await r.json())["overview"]["partners"] == {f"b:{source}": cid}
     tablet_deck, _ = await live(device, http)
@@ -1273,7 +1346,21 @@ async def test_server_extensions():
     assert toggled == [("tool", True)], "a builtin or a PC's own extension is never toggled"
     await LinkHub._plugins(hub, cid, admin, {"op": "config", "pid": "tool", "values": {"token": "", "count": 3}})
     assert host.plugins["tool"].config == {"token": "s3cret", "count": 3, "key": "pla1n"}, "the empty placeholder keeps the saved secret"
+    await LinkHub._plugins(hub, cid, admin, {"op": "config", "pid": "tool", "values": {"token": "", "key": "renamed"}})
+    assert host.plugins["tool"].config["token"] == "s3cret", "a plain text setting leaves the token alone"
+    out = await LinkHub._plugins(hub, cid, admin, {"op": "config", "pid": "tool", "values": {"token": "", "key": "https://elsewhere"}})
+    assert "token" not in host.plugins["tool"].config and out["data"]["cleared"] == ["token"], "pointing an extension elsewhere drops its token"
     assert hub.log[0]["do"] == "tool" and hub.log[0]["name"] == "Labo"
+    host.plugins["tool"].config["token"] = "s3cret"
+
+    offers = {"zzshared": {"meta": {"name": "Shared"}, "machines": ["pc:0a1b2c3d"]}, "tool": {"meta": {"name": "Tool"}, "machines": ["pc:0a1b2c3d"]}}
+    host.hub = SimpleNamespace(offers=lambda: offers)
+    for name in ("on_call", "relay_folder", "_relayed_entry"):
+        setattr(host, name, MethodType(getattr(Host, name), host))
+    listed = {p["id"]: p for p in (await LinkHub._plugins(hub, cid, admin, {"op": "list"}))["data"]["plugins"]}
+    assert listed["zzshared"]["relayed"] and listed["zzshared"]["machines"] == ["pc:0a1b2c3d"], "a PC's extension is listed, read only"
+    assert listed["tool"]["enabled"] is False and listed["tool"]["relayed"] is False and listed["tool"]["machines"] == ["pc:0a1b2c3d"], \
+        "off on the server and shared by a PC: its switch stays, with where its tiles come from"
 
 
 async def main():
@@ -1294,6 +1381,7 @@ async def main():
         test_catalogue_from_another_pc()
         await test_server_extensions()
         test_pki(base)
+        test_kept_pages_and_pc_actions(base)
         await test_client_checks()
         await test_relayed_device()
         # The server mode targets Linux and Docker. The full path with two real processes runs there (and in CI's

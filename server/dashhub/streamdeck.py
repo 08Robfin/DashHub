@@ -883,7 +883,8 @@ class StreamDecks:
         w = decks.find(self.deck, wid)
         if not w:
             return
-        devices.aim.set(self.host.machine_of(w, devices.acting.get()))
+        devices.pinned.set(self.host.pinned_of(w, devices.acting.get()))
+        devices.aim.set(devices.pinned.get() or self.host.auto_of(devices.acting.get()))
         if w.get("type") == "dial" and w.get("mode") == "control":
             # A dial set on a level acts as the slider of that level.
             w = {**w, "type": "slider"}

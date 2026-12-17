@@ -2,111 +2,180 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { CORE_WIDGETS, widgetFor } from "../core/registry";
-import { accentOf, actionMeta, deck, plugins, type PluginInfo, type Widget } from "../core/store";
+import { accentOf, actionMeta, deck, hosting, plugins, type PluginInfo, type Widget } from "../core/store";
 import { tileStyle } from "../deck/Deck";
+import { qualifyLabels } from "./catalog";
 import { addPreset, carried, currentPage, dialog, fits, keySized, machineList, newWidget, pcNames, relayedOf, showPanel, spotUnder, storeSlug, surface, type Spot } from "./model";
+import { fuzzy } from "./search";
 import { badgeOf, noteOf, shot } from "./StreamDeck";
 import { missingFields, WidgetSetup } from "./WidgetSetup";
-import { qualifyLabels } from "./catalog";
-import { fuzzy } from "./search";
 
 const units = (n: number) => (n / 2).toLocaleString(locale());
 
 type Base = Record<string, any> & { type: string; w: number; h: number };
-export type Item = { key: string; label: string; icon: string; hint: string; base: Base; from: string; source: string;
-  owner?: string; keywords?: string[]; aliases?: { key: string; label: string; keywords?: string[] }[]; where?: string };
+export type Item = {
+	key: string;
+	label: string;
+	icon: string;
+	hint: string;
+	base: Base;
+	from: string;
+	source: string;
+	owner?: string;
+	keywords?: string[];
+	aliases?: { key: string; label: string; keywords?: string[] }[];
+	where?: string;
+};
 // `where`: the linked PCs a relayed extension comes from, said once in the head when the whole section shares them.
 type Category = { id: string; name: string; icon: string; items: Item[]; mixed?: boolean; off?: boolean; where?: string; install?: PluginInfo[] };
 
 function itemsOf(p: PluginInfo, from: string): Item[] {
-  const shared = relayedOf(p);
-  const where = shared?.machines?.length ? machineList(shared.machines) : undefined;
-  const at = where ? `${p.name} · ${where}` : from;
-  return [
-    ...p.widgets.map((m) => ({
-      key: m.type, label: m.label, icon: m.icon, hint: t("editor.widget_w_h", { w: units(m.w), h: units(m.h) }),
-      base: newWidget(m.type) ?? { type: m.type, w: m.w, h: m.h }, from: at, source: p.name, owner: p.id, keywords: m.keywords, where,
-    })),
-    ...p.presets.filter((x) => !x.hidden).map((x) => ({
-      key: `${p.id}:${x.kind}:${x.label}`, label: x.label, icon: x.icon,
-      hint: x.kind === "slider" ? t("editor.slider") : x.kind === "widget" ? t("editor.widget") : t("editor.button"),
-      base: x.widget as Base, from: at, source: p.name, owner: p.id, keywords: x.keywords, where,
-    })),
-  ];
+	const shared = relayedOf(p);
+	const where = shared?.machines?.length ? machineList(shared.machines) : undefined;
+	const at = where ? `${p.name} · ${where}` : from;
+	return [
+		...p.widgets.map((m) => ({
+			key: m.type,
+			label: m.label,
+			icon: m.icon,
+			hint: t("editor.widget_w_h", { w: units(m.w), h: units(m.h) }),
+			base: newWidget(m.type) ?? { type: m.type, w: m.w, h: m.h },
+			from: at,
+			source: p.name,
+			owner: p.id,
+			keywords: m.keywords,
+			where,
+		})),
+		...p.presets
+			.filter((x) => !x.hidden)
+			.map((x) => ({
+				key: `${p.id}:${x.kind}:${x.label}`,
+				label: x.label,
+				icon: x.icon,
+				hint: x.kind === "slider" ? t("editor.slider") : x.kind === "widget" ? t("editor.widget") : t("editor.button"),
+				base: x.widget as Base,
+				from: at,
+				source: p.name,
+				owner: p.id,
+				keywords: x.keywords,
+				where,
+			})),
+	];
 }
 
 function deduplicate(categories: Category[]): Category[] {
-  const all = categories.flatMap((c) => c.items);
-  const defaults = new Map(all.filter((i) => i.key === i.base.type).map((i) => [i.key, i.base]));
-  const seen = new Map<string, Item>();
-  const kept = categories.map((c) => ({ ...c, items: c.items.filter((item) => {
-    const { label, icon, ...config } = { ...defaults.get(item.base.type), ...item.base };
-    for (const gesture of ["actions", "holdActions", "doubleActions", "leftActions", "rightActions"]) {
-      if (!Array.isArray(config[gesture])) continue;
-      config[gesture] = config[gesture].map((a) => ({
-        ...Object.fromEntries((actionMeta.value.get(a.do)?.fields ?? [])
-          .filter((f) => f.default !== undefined).map((f) => [f.key, f.default])),
-        ...a,
-      }));
-    }
-    const signature = JSON.stringify(config, (_, value) =>
-      value && typeof value === "object" && !Array.isArray(value)
-        ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, value[key]])) : value);
-    const first = seen.get(signature);
-    if (!first) {
-      seen.set(signature, item);
-      return true;
-    }
-    (first.aliases ??= []).push({ key: item.key, label: item.label, keywords: item.keywords });
-    return false;
-  }) })).filter((c) => c.items.length);
-  const names = new Map(qualifyLabels(kept.flatMap((c) => c.items), (item) => item.source).map((item) => [item.key, item.label]));
-  return kept.map((c) => ({ ...c, items: c.items.map((item) => {
-    const label = names.get(item.key) ?? item.label;
-    return { ...item, label, base: item.base.label === item.label && label !== item.label ? { ...item.base, label } : item.base };
-  }) }));
+	const all = categories.flatMap((c) => c.items);
+	const defaults = new Map(all.filter((i) => i.key === i.base.type).map((i) => [i.key, i.base]));
+	const seen = new Map<string, Item>();
+	const kept = categories
+		.map((c) => ({
+			...c,
+			items: c.items.filter((item) => {
+				const { label, icon, ...config } = { ...defaults.get(item.base.type), ...item.base };
+				for (const gesture of ["actions", "holdActions", "doubleActions", "leftActions", "rightActions"]) {
+					if (!Array.isArray(config[gesture])) continue;
+					config[gesture] = config[gesture].map((a) => ({
+						...Object.fromEntries((actionMeta.value.get(a.do)?.fields ?? []).filter((f) => f.default !== undefined).map((f) => [f.key, f.default])),
+						...a,
+					}));
+				}
+				const signature = JSON.stringify(config, (_, value) =>
+					value && typeof value === "object" && !Array.isArray(value)
+						? Object.fromEntries(
+								Object.keys(value)
+									.sort()
+									.map((key) => [key, value[key]])
+							)
+						: value
+				);
+				const first = seen.get(signature);
+				if (!first) {
+					seen.set(signature, item);
+					return true;
+				}
+				(first.aliases ??= []).push({ key: item.key, label: item.label, keywords: item.keywords });
+				return false;
+			}),
+		}))
+		.filter((c) => c.items.length);
+	const names = new Map(
+		qualifyLabels(
+			kept.flatMap((c) => c.items),
+			(item) => item.source
+		).map((item) => [item.key, item.label])
+	);
+	return kept.map((c) => ({
+		...c,
+		items: c.items.map((item) => {
+			const label = names.get(item.key) ?? item.label;
+			return { ...item, label, base: item.base.label === item.label && label !== item.label ? { ...item.base, label } : item.base };
+		}),
+	}));
 }
 
 // Widgets that belong with another section's items, by widget type: the section, then the item they follow.
 const HOME: Record<string, [string, string]> = {
-  rings: ["windows", "system.stats"], web: ["websites", "websites.status"], html: ["websites", "web"],
+	rings: ["windows", "system.stats"],
+	web: ["websites", "websites.status"],
+	html: ["websites", "web"],
 };
 
 export function useCategories(): Category[] {
-  return useMemo(() => {
-    const essentials = t("editor.essentials");
-    const core: Category = {
-      id: "core", name: essentials, icon: "grid",
-      items: CORE_WIDGETS.flatMap((m) => {
-        const item = { key: m.type, label: t(m.label), icon: m.icon, hint: `${units(m.w)} × ${units(m.h)}`, base: newWidget(m.type)!, from: essentials, source: essentials };
-        // Each clock style gets its own entry so the styles show up with a live preview.
-        const styles = m.type === "clock" ? m.fields.find((f) => f.key === "design")!.choices!.slice(1) : [];
-        return [item, ...styles.map(([v, name]) => ({ ...item, key: `clock:${v}`, label: `${item.label} (${t(name).split(":")[0].toLowerCase()})`, base: { ...item.base, design: v } }))];
-      }),
-    };
-    const groups = new Map<string, PluginInfo[]>();
-    for (const p of plugins.value) if (p.enabled || p.widgets.length) groups.set(p.category, [...(groups.get(p.category) ?? []), p]);
-    const rest = [...groups].map(([id, members]) => {
-      const head = members.find((p) => p.id === id) ?? members[0];
-      // The PC's own actions share the "windows" id on every OS, macOS included where that extension doesn't exist.
-      const [name, icon] = id === "windows" ? [t("editor.computer"), "monitor"] : [head.name, head.icon];
-      const install = members.filter((p) => relayedOf(p)?.needs_install);
-      return { id, name, icon, items: members.flatMap((p) => itemsOf(p, name)), off: members.every((p) => !p.enabled), install: install.length ? install : undefined };
-    }).filter((c) => c.items.length);
-    const all = [core, ...rest];
-    for (const from of all) for (const item of from.items.filter((i) => HOME[i.base.type])) {
-      const [id, after] = HOME[item.base.type];
-      const home = rest.find((c) => c.id === id);
-      if (!home || home === from) continue;
-      const at = home.items.map((i) => i.key === after || i.base.type === after || i.base.type === item.base.type).lastIndexOf(true);
-      home.items.splice(at < 0 ? home.items.length : at + 1, 0, { ...item, from: home.name, source: from === core ? home.name : item.source });
-      from.items = from.items.filter((i) => i !== item);
-    }
-    return deduplicate(all.filter((c) => c.items.length)).map((c) => {
-      const where = c.items[0].where;
-      return where && c.items.every((i) => i.where === where) ? { ...c, where } : c;
-    });
-  }, [plugins.value, lang.value, pcNames.value]);
+	return useMemo(() => {
+		const essentials = t("editor.essentials");
+		const core: Category = {
+			id: "core",
+			name: essentials,
+			icon: "grid",
+			items: CORE_WIDGETS.flatMap((m) => {
+				const item = {
+					key: m.type,
+					label: t(m.label),
+					icon: m.icon,
+					hint: `${units(m.w)} × ${units(m.h)}`,
+					base: newWidget(m.type)!,
+					from: essentials,
+					source: essentials,
+				};
+				// Each clock style gets its own entry so the styles show up with a live preview.
+				const styles = m.type === "clock" ? m.fields.find((f) => f.key === "design")!.choices!.slice(1) : [];
+				return [
+					item,
+					...styles.map(([v, name]) => ({
+						...item,
+						key: `clock:${v}`,
+						label: `${item.label} (${t(name).split(":")[0].toLowerCase()})`,
+						base: { ...item.base, design: v },
+					})),
+				];
+			}),
+		};
+		const groups = new Map<string, PluginInfo[]>();
+		for (const p of plugins.value) if (p.enabled || p.widgets.length) groups.set(p.category, [...(groups.get(p.category) ?? []), p]);
+		const rest = [...groups]
+			.map(([id, members]) => {
+				const head = members.find((p) => p.id === id) ?? members[0];
+				// The PC's own actions share the "windows" id on every OS, macOS included where that extension doesn't exist.
+				const [name, icon] = id === "windows" ? [t("editor.computer"), "monitor"] : [head.name, head.icon];
+				const install = members.filter((p) => relayedOf(p)?.needs_install);
+				return { id, name, icon, items: members.flatMap((p) => itemsOf(p, name)), off: members.every((p) => !p.enabled), install: install.length ? install : undefined };
+			})
+			.filter((c) => c.items.length);
+		const all = [core, ...rest];
+		for (const from of all)
+			for (const item of from.items.filter((i) => HOME[i.base.type])) {
+				const [id, after] = HOME[item.base.type];
+				const home = rest.find((c) => c.id === id);
+				if (!home || home === from) continue;
+				const at = home.items.map((i) => i.key === after || i.base.type === after || i.base.type === item.base.type).lastIndexOf(true);
+				home.items.splice(at < 0 ? home.items.length : at + 1, 0, { ...item, from: home.name, source: from === core ? home.name : item.source });
+				from.items = from.items.filter((i) => i !== item);
+			}
+		return deduplicate(all.filter((c) => c.items.length)).map((c) => {
+			const where = c.items[0].where;
+			return where && c.items.every((i) => i.where === where) ? { ...c, where } : c;
+		});
+	}, [plugins.value, lang.value, pcNames.value]);
 }
 
 /** Every name an item answers to in a search. */
@@ -116,58 +185,59 @@ export const itemWords = (i: Item) => [i.label, ...(i.aliases ?? []).map((a) => 
 export const libraryAdd: { add?: (i: Item) => void } = {};
 
 function read(key: string): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(key) ?? "[]");
-    return Array.isArray(v) ? v : [];
-  } catch {
-    return [];
-  }
+	try {
+		const v = JSON.parse(localStorage.getItem(key) ?? "[]");
+		return Array.isArray(v) ? v : [];
+	} catch {
+		return [];
+	}
 }
 
 function useStored(key: string) {
-  const [list, setList] = useState(() => read(key));
-  const save = (next: string[]) => {
-    localStorage.setItem(key, JSON.stringify(next));
-    setList(next);
-  };
-  return [list, save] as const;
+	const [list, setList] = useState(() => read(key));
+	const save = (next: string[]) => {
+		localStorage.setItem(key, JSON.stringify(next));
+		setList(next);
+	};
+	return [list, save] as const;
 }
 
 // Click adds the item to the first free spot. Dragging it onto the page drops it where the pointer is.
 function carry(e: PointerEvent, item: Item, put: (at?: Spot) => void, dragged: { current: boolean }) {
-  if (e.button !== 0) return;
-  const from = { x: e.clientX, y: e.clientY };
-  const { w, h } = item.base;
-  dragged.current = false;
-  const move = (ev: PointerEvent) => {
-    if (!dragged.current && Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < 6) return;
-    dragged.current = true;
-    carried.value = { label: item.label, icon: item.icon, w, h, add: put, x: ev.clientX, y: ev.clientY };
-  };
-  const end = (ev: PointerEvent) => {
-    window.removeEventListener("pointermove", move);
-    window.removeEventListener("pointerup", end);
-    window.removeEventListener("pointercancel", end);
-    if (!carried.value) return;
-    carried.value = null;
-    const spot = ev.type === "pointerup" ? spotUnder.find?.(ev.clientX, ev.clientY, w, h) : null;
-    if (spot) put({ x: spot.x, y: spot.y, mid: spot.mid });
-  };
-  window.addEventListener("pointermove", move);
-  window.addEventListener("pointerup", end);
-  window.addEventListener("pointercancel", end);
+	if (e.button !== 0) return;
+	const from = { x: e.clientX, y: e.clientY };
+	const { w, h } = item.base;
+	dragged.current = false;
+	const move = (ev: PointerEvent) => {
+		if (!dragged.current && Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < 6) return;
+		dragged.current = true;
+		carried.value = { label: item.label, icon: item.icon, w, h, add: put, x: ev.clientX, y: ev.clientY };
+	};
+	const end = (ev: PointerEvent) => {
+		window.removeEventListener("pointermove", move);
+		window.removeEventListener("pointerup", end);
+		window.removeEventListener("pointercancel", end);
+		if (!carried.value) return;
+		carried.value = null;
+		const spot = ev.type === "pointerup" ? spotUnder.find?.(ev.clientX, ev.clientY, w, h) : null;
+		if (spot) put({ x: spot.x, y: spot.y, mid: spot.mid });
+	};
+	window.addEventListener("pointermove", move);
+	window.addEventListener("pointerup", end);
+	window.addEventListener("pointercancel", end);
 }
 
 // The item's shape at its real proportions.
 function Thumb({ w, h, icon }: { w: number; h: number; icon: string }) {
-  const k = 30 / Math.max(w, h);
-  const tw = Math.max(8, w * k), th = Math.max(8, h * k);
-  const size = Math.min(16, Math.min(tw, th) - 4);
-  return (
-    <span class="lib-thumb" aria-hidden="true">
-      <span style={{ width: `${tw}px`, height: `${th}px` }}>{size >= 9 && <Icon name={icon} size={size} />}</span>
-    </span>
-  );
+	const k = 30 / Math.max(w, h);
+	const tw = Math.max(8, w * k),
+		th = Math.max(8, h * k);
+	const size = Math.min(16, Math.min(tw, th) - 4);
+	return (
+		<span class="lib-thumb" aria-hidden="true">
+			<span style={{ width: `${tw}px`, height: `${th}px` }}>{size >= 9 && <Icon name={icon} size={size} />}</span>
+		</span>
+	);
 }
 
 // The page grid inside the 1024 × 600 hub, once the 60px rail and the 12px padding are taken off.
@@ -179,210 +249,294 @@ const NO_PEEK = new Set(["web"]);
 
 // What the keys of a Stream Deck would show of the item, drawn by the PC the way it draws the real keys.
 function KeyPeek({ item, top, left }: { item: Item; top: number; left: number }) {
-  const size = keySized(currentPage()!, item.base);
-  const side = Math.min(96, PEEK.w / (size.w / 2), PEEK.h / (size.h / 2));
-  const tw = (size.w / 2) * side, th = (size.h / 2) * side;
-  const widget = { ...item.base, ...size, icon: item.base.icon ?? item.icon, label: item.base.label ?? item.label };
-  return (
-    <div class="lib-peek" style={{ top: `${Math.max(12, Math.min(top, innerHeight - th - 110))}px`, left: `${Math.max(12, Math.min(left, innerWidth - 316))}px` }} aria-hidden="true" inert>
-      <img class="sd-peek" src={shot(`w=${encodeURIComponent(JSON.stringify(widget))}`)} width={tw} height={th} alt="" />
-      <span class="lib-peek-name">{item.label}</span>
-      <span class="lib-hint">{noteOf(item.base.type)}</span>
-    </div>
-  );
+	const size = keySized(currentPage()!, item.base);
+	const side = Math.min(96, PEEK.w / (size.w / 2), PEEK.h / (size.h / 2));
+	const tw = (size.w / 2) * side,
+		th = (size.h / 2) * side;
+	const widget = { ...item.base, ...size, icon: item.base.icon ?? item.icon, label: item.base.label ?? item.label };
+	return (
+		<div
+			class="lib-peek"
+			style={{ top: `${Math.max(12, Math.min(top, innerHeight - th - 110))}px`, left: `${Math.max(12, Math.min(left, innerWidth - 316))}px` }}
+			aria-hidden="true"
+			inert>
+			<img class="sd-peek" src={shot(`w=${encodeURIComponent(JSON.stringify(widget))}`)} width={tw} height={th} alt="" />
+			<span class="lib-peek-name">{item.label}</span>
+			<span class="lib-hint">{noteOf(item.base.type)}</span>
+		</div>
+	);
 }
 
 function Peek({ item, top, left }: { item: Item; top: number; left: number }) {
-  const page = currentPage();
-  const w = { id: `peek-${item.key}`, x: 0, y: 0, ...item.base } as Widget;
-  const tw = span(GRID.w, (page?.cols ?? 8) * 2, w.w), th = span(GRID.h, (page?.rows ?? 5) * 2, w.h);
-  const k = Math.min(1, PEEK.w / tw, PEEK.h / th);
-  const Component = NO_PEEK.has(w.type) ? null : widgetFor(w.type);
-  const y = Math.max(12, Math.min(top, innerHeight - th * k - 92));
-  const x = Math.max(12, Math.min(left, innerWidth - tw * k - 36));
-  return (
-    <div class="lib-peek deck-tint" style={{ top: `${y}px`, left: `${x}px`, "--accent-raw": accentOf(deck.value?.theme) }} aria-hidden="true" inert>
-      <div class={`lib-peek-frame${Component ? "" : " blank"}`} style={{ width: `${tw * k}px`, height: `${th * k}px` }}>
-        <div class="tile lib-peek-tile" style={{ width: `${tw}px`, height: `${th}px`, transform: `scale(${k})`, ...tileStyle(w) }}>
-          {Component && <Component w={w} />}
-        </div>
-        <span class="lib-peek-ph">
-          <Icon name={item.icon} size={Math.min(36, th * k * 0.4)} />
-          <i /><i />
-        </span>
-      </div>
-      <span class="lib-peek-name">{item.label}</span>
-      <span class="lib-hint">{item.from} · {item.hint}</span>
-    </div>
-  );
+	const page = currentPage();
+	const w = { id: `peek-${item.key}`, x: 0, y: 0, ...item.base } as Widget;
+	const tw = span(GRID.w, (page?.cols ?? 8) * 2, w.w),
+		th = span(GRID.h, (page?.rows ?? 5) * 2, w.h);
+	const k = Math.min(1, PEEK.w / tw, PEEK.h / th);
+	const Component = NO_PEEK.has(w.type) ? null : widgetFor(w.type);
+	const y = Math.max(12, Math.min(top, innerHeight - th * k - 92));
+	const x = Math.max(12, Math.min(left, innerWidth - tw * k - 36));
+	return (
+		<div class="lib-peek deck-tint" style={{ top: `${y}px`, left: `${x}px`, "--accent-raw": accentOf(deck.value?.theme) }} aria-hidden="true" inert>
+			<div class={`lib-peek-frame${Component ? "" : " blank"}`} style={{ width: `${tw * k}px`, height: `${th * k}px` }}>
+				<div class="tile lib-peek-tile" style={{ width: `${tw}px`, height: `${th}px`, transform: `scale(${k})`, ...tileStyle(w) }}>
+					{Component && <Component w={w} />}
+				</div>
+				<span class="lib-peek-ph">
+					<Icon name={item.icon} size={Math.min(36, th * k * 0.4)} />
+					<i />
+					<i />
+				</span>
+			</div>
+			<span class="lib-peek-name">{item.label}</span>
+			<span class="lib-hint">
+				{item.from} · {item.hint}
+			</span>
+		</div>
+	);
 }
 
 export function Library() {
-  const categories = useCategories();
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState("core");
-  const [everything, setEverything] = useState(false);
-  const [favorites, setFavorites] = useStored("dashhub.library.favorites");
-  const [recent, setRecent] = useStored("dashhub.library.recent");
-  const [peek, setPeek] = useState<{ item: Item; top: number; left: number } | null>(null);
-  const [setup, setSetup] = useState<{ id: string; item: Item; at?: Spot } | null>(null);
-  const aside = useRef<HTMLElement>(null);
-  const timer = useRef(0);
-  const dragged = useRef(false);
+	const categories = useCategories();
+	const [query, setQuery] = useState("");
+	const [open, setOpen] = useState("core");
+	const [everything, setEverything] = useState(false);
+	const [favorites, setFavorites] = useStored("dashhub.library.favorites");
+	const [recent, setRecent] = useStored("dashhub.library.recent");
+	const [peek, setPeek] = useState<{ item: Item; top: number; left: number } | null>(null);
+	const [setup, setSetup] = useState<{ id: string; item: Item; at?: Spot } | null>(null);
+	const aside = useRef<HTMLElement>(null);
+	const timer = useRef(0);
+	const dragged = useRef(false);
 
-  const keys = surface.value === "streamdeck" && !!currentPage()?.target;
-  const q = query.trim().toLowerCase();
-  const byKey = new Map(categories.flatMap((c) => c.items.flatMap((i) =>
-    [i.key, ...(i.aliases ?? []).map((a) => a.key)].map((key) => [key, i] as const))));
-  const pick = (keys: string[]) => [...new Set(keys.map((k) => byKey.get(k)).filter((i): i is Item => !!i))];
-  const mine: Category[] = [
-    { id: "favorites", name: t("editor.favorites"), icon: "star", items: pick(favorites), mixed: true },
-    { id: "recent", name: t("editor.recent"), icon: "clock", items: pick(recent), mixed: true },
-  ].filter((c) => c.items.length);
-  const hidden = categories.filter((c) => c.off).length;
-  const all = [...mine, ...categories.filter((c) => everything || !c.off)];
-  const current = all.find((c) => c.id === open) ?? categories[0];
-  const found = q
-    ? categories.map((c) => {
-      const scored = c.items.map((i) => ({ i, score: fuzzy(q, `${itemWords(i)} ${c.name} ${i.hint} ${i.source}`) + fuzzy(q, i.label) }))
-        .filter((x) => x.score).sort((a, b) => b.score - a.score);
-      return { ...c, items: scored.map((x) => x.i), best: (scored[0]?.score ?? 0) - (c.off ? 0.5 : 0) };
-    }).filter((c) => c.items.length).sort((a, b) => b.best - a.best)
-    : [];
+	const keys = surface.value === "streamdeck" && !!currentPage()?.target;
+	const q = query.trim().toLowerCase();
+	const byKey = new Map(categories.flatMap((c) => c.items.flatMap((i) => [i.key, ...(i.aliases ?? []).map((a) => a.key)].map((key) => [key, i] as const))));
+	const pick = (keys: string[]) => [...new Set(keys.map((k) => byKey.get(k)).filter((i): i is Item => !!i))];
+	const mine: Category[] = [
+		{ id: "favorites", name: t("editor.favorites"), icon: "star", items: pick(favorites), mixed: true },
+		{ id: "recent", name: t("editor.recent"), icon: "clock", items: pick(recent), mixed: true },
+	].filter((c) => c.items.length);
+	const hidden = categories.filter((c) => c.off).length;
+	const all = [...mine, ...categories.filter((c) => everything || !c.off)];
+	const current = all.find((c) => c.id === open) ?? categories[0];
+	const found = q
+		? categories
+				.map((c) => {
+					const scored = c.items
+						.map((i) => ({ i, score: fuzzy(q, `${itemWords(i)} ${c.name} ${i.hint} ${i.source}`) + fuzzy(q, i.label) }))
+						.filter((x) => x.score)
+						.sort((a, b) => b.score - a.score);
+					return { ...c, items: scored.map((x) => x.i), best: (scored[0]?.score ?? 0) - (c.off ? 0.5 : 0) };
+				})
+				.filter((c) => c.items.length)
+				.sort((a, b) => b.best - a.best)
+		: [];
 
-  const place = (i: Item, at?: Spot) => {
-    addPreset(i.base, at);
-    showPanel("right", true);
-    setRecent([i.key, ...recent.filter((k) => byKey.get(k) !== i)].slice(0, 8));
-  };
-  const add = (i: Item, at?: Spot) => {
-    const page = currentPage();
-    const plugin = plugins.value.find((p) => p.id === i.owner);
-    if (plugin && page && (!at || fits(page, { ...at, w: i.base.w, h: i.base.h })) &&
-        (!plugin.enabled || missingFields(plugin, i.base.type).length)) {
-      clearTimeout(timer.current);
-      setPeek(null);
-      setSetup({ id: plugin.id, item: i, at });
-    } else place(i, at);
-  };
-  libraryAdd.add = add;
-  useEffect(() => () => { libraryAdd.add = undefined; }, []);
-  const setupPlugin = setup && plugins.value.find((p) => p.id === setup.id);
-  const favoriteItems = new Set(pick(favorites));
-  const star = (item: Item) => setFavorites(favoriteItems.has(item)
-    ? favorites.filter((k) => byKey.get(k) !== item) : [...favorites, item.key]);
-  // Waits a moment before the first preview so sweeping the pointer across the list doesn't flash one, then follows at once.
-  const peekAt = (item: Item | null, el?: HTMLElement) => {
-    clearTimeout(timer.current);
-    const top = el?.getBoundingClientRect().top ?? 0;
-    const left = (aside.current?.getBoundingClientRect().right ?? 0) + 10;
-    timer.current = window.setTimeout(() => setPeek(item && { item, top, left }), item ? (peek ? 0 : 220) : 120);
-  };
+	const place = (i: Item, at?: Spot) => {
+		addPreset(i.base, at);
+		showPanel("right", true);
+		setRecent([i.key, ...recent.filter((k) => byKey.get(k) !== i)].slice(0, 8));
+	};
+	const add = (i: Item, at?: Spot) => {
+		const page = currentPage();
+		const plugin = plugins.value.find((p) => p.id === i.owner);
+		if (plugin && page && (!at || fits(page, { ...at, w: i.base.w, h: i.base.h })) && (!plugin.enabled || missingFields(plugin, i.base.type).length)) {
+			clearTimeout(timer.current);
+			setPeek(null);
+			setSetup({ id: plugin.id, item: i, at });
+		} else place(i, at);
+	};
+	libraryAdd.add = add;
+	useEffect(
+		() => () => {
+			libraryAdd.add = undefined;
+		},
+		[]
+	);
+	const setupPlugin = setup && plugins.value.find((p) => p.id === setup.id);
+	const favoriteItems = new Set(pick(favorites));
+	const star = (item: Item) => setFavorites(favoriteItems.has(item) ? favorites.filter((k) => byKey.get(k) !== item) : [...favorites, item.key]);
+	// Waits a moment before the first preview so sweeping the pointer across the list doesn't flash one, then follows at once.
+	const peekAt = (item: Item | null, el?: HTMLElement) => {
+		clearTimeout(timer.current);
+		const top = el?.getBoundingClientRect().top ?? 0;
+		const left = (aside.current?.getBoundingClientRect().right ?? 0) + 10;
+		timer.current = window.setTimeout(() => setPeek(item && { item, top, left }), item ? (peek ? 0 : 220) : 120);
+	};
 
-  const simplified = t("streamdeck.simplified");
-  // On Stream Deck keys a badge shared by most of a section is said once in its head instead of on every row.
-  const sharedBadge = (c: Category) => {
-    if (!keys) return "";
-    const counts = new Map<string, number>();
-    for (const i of c.items) { const b = badgeOf(i.base.type); if (b) counts.set(b, (counts.get(b) ?? 0) + 1); }
-    const [badge, n] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
-    return n >= 2 && n * 2 >= c.items.length ? badge : "";
-  };
-  const head = (c: Category) => {
-    const badge = sharedBadge(c);
-    return (
-      <>
-        <h3>{c.name}<span class="count">{c.items.length}</span>{c.off && <span class="tag">{t("editor.off_2")}</span>}</h3>
-        {c.where && <p class="lib-note lib-where"><Icon name="computer" size={14} /><span>{t("editor.ext_runs_on", { list: c.where })}</span></p>}
-        {badge && <p class="lib-note"><span class="sd-badge">{badge}</span>{t(badge === simplified ? "editor.lib_sd_mostly_simplified" : "editor.lib_sd_mostly_static")}</p>}
-        {c.install?.map((p) => (
-          <p key={p.id} class="lib-note lib-install">
-            <Icon name="download" size={14} />
-            <span>{t(relayedOf(p)!.needs_install === "update" ? "editor.lib_update_on_server" : "editor.lib_install_on_server", { name: p.name })}</span>
-            <button type="button" class="btn small" onClick={() => { storeSlug.value = p.id; dialog.value = "plugins"; }}>{t("editor.lib_open_store")}</button>
-          </p>
-        ))}
-      </>
-    );
-  };
+	const simplified = t("streamdeck.simplified");
+	// On Stream Deck keys a badge shared by most of a section is said once in its head instead of on every row.
+	const sharedBadge = (c: Category) => {
+		if (!keys) return "";
+		const counts = new Map<string, number>();
+		for (const i of c.items) {
+			const b = badgeOf(i.base.type);
+			if (b) counts.set(b, (counts.get(b) ?? 0) + 1);
+		}
+		const [badge, n] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
+		return n >= 2 && n * 2 >= c.items.length ? badge : "";
+	};
+	const head = (c: Category) => {
+		const badge = sharedBadge(c);
+		return (
+			<>
+				<h3>
+					{c.name}
+					<span class="count">{c.items.length}</span>
+					{c.off && <span class="tag">{t("editor.off_2")}</span>}
+				</h3>
+				{c.where && (
+					<p class="lib-note lib-where">
+						<Icon name="computer" size={14} />
+						<span>{t("editor.ext_runs_on", { list: c.where })}</span>
+					</p>
+				)}
+				{badge && (
+					<p class="lib-note">
+						<span class="sd-badge">{badge}</span>
+						{t(badge === simplified ? "editor.lib_sd_mostly_simplified" : "editor.lib_sd_mostly_static")}
+					</p>
+				)}
+				{c.install?.map((p) => (
+					<p key={p.id} class="lib-note lib-install">
+						<Icon name="download" size={14} />
+						<span>{t(relayedOf(p)!.needs_install === "update" ? "editor.lib_update_on_server" : "editor.lib_install_on_server", { name: p.name })}</span>
+						{hosting.value === "server" ? (
+							<button
+								type="button"
+								class="btn small"
+								onClick={() => {
+									storeSlug.value = p.id;
+									dialog.value = "plugins";
+								}}>
+								{t("editor.lib_open_store")}
+							</button>
+						) : (
+							<span>{t("editor.ext_store_on_server")}</span>
+						)}
+					</p>
+				))}
+			</>
+		);
+	};
 
-  const rows = (c: Category, shared = sharedBadge(c)) => (
-    <ul class="lib-rows">
-      {c.items.map((i) => {
-        const on = favoriteItems.has(i);
-        const own = keys ? badgeOf(i.base.type) : "";
-        const badge = own === shared ? "" : own;
-        const label = t(on ? "editor.remove_name_from_favorites" : "editor.add_name_to_favorites", { name: i.label });
-        return (
-          <li key={i.key} class="lib-row">
-            <button type="button" class="lib-add" title={t("editor.add_name_to_the_page", { name: i.label })}
-              onPointerDown={(e) => carry(e, i, (at) => add(i, at), dragged)}
-              onClick={(e) => (dragged.current && e.detail ? (dragged.current = false) : add(i))}
-              onPointerEnter={(e) => e.pointerType === "mouse" && peekAt(i, e.currentTarget)}
-              onPointerLeave={() => peekAt(null)}
-              onFocus={(e) => e.currentTarget.matches(":focus-visible") && peekAt(i, e.currentTarget)}
-              onBlur={() => peekAt(null)}>
-              <Thumb w={i.base.w} h={i.base.h} icon={i.icon} />
-              <span class="lib-text"><span>{i.label}</span><span class="lib-hint">{badge ? <span class="sd-badge">{badge}</span> : c.mixed ? `${i.from} · ${i.hint}` : i.where && i.where !== c.where ? `${i.where} · ${i.hint}` : i.hint}</span></span>
-            </button>
-            <button type="button" class={`lib-star${on ? " on" : ""}`} aria-pressed={on} aria-label={label} title={label} onClick={() => star(i)}>
-              <Icon name="star" size={16} />
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  );
+	const rows = (c: Category, shared = sharedBadge(c)) => (
+		<ul class="lib-rows">
+			{c.items.map((i) => {
+				const on = favoriteItems.has(i);
+				const own = keys ? badgeOf(i.base.type) : "";
+				const badge = own === shared ? "" : own;
+				const label = t(on ? "editor.remove_name_from_favorites" : "editor.add_name_to_favorites", { name: i.label });
+				return (
+					<li key={i.key} class="lib-row">
+						<button
+							type="button"
+							class="lib-add"
+							title={t("editor.add_name_to_the_page", { name: i.label })}
+							onPointerDown={(e) => carry(e, i, (at) => add(i, at), dragged)}
+							onClick={(e) => (dragged.current && e.detail ? (dragged.current = false) : add(i))}
+							onPointerEnter={(e) => e.pointerType === "mouse" && peekAt(i, e.currentTarget)}
+							onPointerLeave={() => peekAt(null)}
+							onFocus={(e) => e.currentTarget.matches(":focus-visible") && peekAt(i, e.currentTarget)}
+							onBlur={() => peekAt(null)}>
+							<Thumb w={i.base.w} h={i.base.h} icon={i.icon} />
+							<span class="lib-text">
+								<span>{i.label}</span>
+								<span class="lib-hint">
+									{badge ? (
+										<span class="sd-badge">{badge}</span>
+									) : c.mixed ? (
+										`${i.from} · ${i.hint}`
+									) : i.where && i.where !== c.where ? (
+										`${i.where} · ${i.hint}`
+									) : (
+										i.hint
+									)}
+								</span>
+							</span>
+						</button>
+						<button type="button" class={`lib-star${on ? " on" : ""}`} aria-pressed={on} aria-label={label} title={label} onClick={() => star(i)}>
+							<Icon name="star" size={16} />
+						</button>
+					</li>
+				);
+			})}
+		</ul>
+	);
 
-  return (
-    <aside class="ed-left" ref={aside} aria-label={t("editor.library")}>
-      <div class="lib-head">
-        <h2>{t("editor.library")}</h2>
-        <input class="search" type="search" placeholder={t("editor.search_buttons_and_widgets")} aria-label={t("editor.search_the_library")}
-          value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
-      </div>
-      {carried.value && (
-        <div class="lib-carry" style={{ left: `${carried.value.x}px`, top: `${carried.value.y}px` }} aria-hidden="true">
-          <Icon name={carried.value.icon} size={18} />{carried.value.label}
-        </div>
-      )}
-      <div class="lib-body">
-        <nav class={`lib-cats${q ? " searching" : ""}`} aria-label={t("editor.extensions")}>
-          {all.map((c, n) => {
-            const on = !q && c.id === current.id;
-            return (
-              <button type="button" key={c.id} class={`lib-cat${on ? " on" : ""}${c.off ? " off" : ""}${mine.length && n === mine.length ? " split" : ""}`}
-                aria-current={on ? "true" : undefined} title={c.where ? `${c.name} · ${c.where}` : c.name} onClick={() => { setQuery(""); setOpen(c.id); }}>
-                <Icon name={c.icon} size={18} /><span>{c.name}</span>
-              </button>
-            );
-          })}
-          {hidden > 0 && (
-            <button type="button" class="lib-cat lib-more" title={t(everything ? "editor.lib_show_on" : "editor.lib_show_all_n", { n: hidden })}
-              onClick={() => setEverything(!everything)}>
-              <Icon name={everything ? "eye-off" : "eye"} size={18} /><span>{t(everything ? "editor.lib_show_on" : "editor.lib_show_all_n", { n: hidden })}</span>
-            </button>
-          )}
-        </nav>
-        <div class="lib-items" onScroll={() => peekAt(null)}>
-          {q ? (
-            found.length ? found.map((c) => (
-              <section key={c.id}>
-                {head(c)}
-                {rows(c)}
-              </section>
-            )) : <p class="empty">{t("editor.nothing_matches_query", { query })}</p>
-          ) : (
-            <section key={current.id}>
-              {head(current)}
-              {rows(current)}
-            </section>
-          )}
-        </div>
-      </div>
-      {peek && !carried.value && (keys ? <KeyPeek {...peek} /> : <Peek {...peek} />)}
-      {setup && setupPlugin && <WidgetSetup plugin={setupPlugin} type={setup.item.base.type}
-        close={() => setSetup(null)} done={() => place(setup.item, setup.at)} />}
-    </aside>
-  );
+	return (
+		<aside class="ed-left" ref={aside} aria-label={t("editor.library")}>
+			<div class="lib-head">
+				<h2>{t("editor.library")}</h2>
+				<input
+					class="search"
+					type="search"
+					placeholder={t("editor.search_buttons_and_widgets")}
+					aria-label={t("editor.search_the_library")}
+					value={query}
+					onInput={(e) => setQuery(e.currentTarget.value)}
+				/>
+			</div>
+			{carried.value && (
+				<div class="lib-carry" style={{ left: `${carried.value.x}px`, top: `${carried.value.y}px` }} aria-hidden="true">
+					<Icon name={carried.value.icon} size={18} />
+					{carried.value.label}
+				</div>
+			)}
+			<div class="lib-body">
+				<nav class={`lib-cats${q ? " searching" : ""}`} aria-label={t("editor.extensions")}>
+					{all.map((c, n) => {
+						const on = !q && c.id === current.id;
+						return (
+							<button
+								type="button"
+								key={c.id}
+								class={`lib-cat${on ? " on" : ""}${c.off ? " off" : ""}${mine.length && n === mine.length ? " split" : ""}`}
+								aria-current={on ? "true" : undefined}
+								title={c.where ? `${c.name} · ${c.where}` : c.name}
+								onClick={() => {
+									setQuery("");
+									setOpen(c.id);
+								}}>
+								<Icon name={c.icon} size={18} />
+								<span>{c.name}</span>
+							</button>
+						);
+					})}
+					{hidden > 0 && (
+						<button
+							type="button"
+							class="lib-cat lib-more"
+							title={t(everything ? "editor.lib_show_on" : "editor.lib_show_all_n", { n: hidden })}
+							onClick={() => setEverything(!everything)}>
+							<Icon name={everything ? "eye-off" : "eye"} size={18} />
+							<span>{t(everything ? "editor.lib_show_on" : "editor.lib_show_all_n", { n: hidden })}</span>
+						</button>
+					)}
+				</nav>
+				<div class="lib-items" onScroll={() => peekAt(null)}>
+					{q ? (
+						found.length ? (
+							found.map((c) => (
+								<section key={c.id}>
+									{head(c)}
+									{rows(c)}
+								</section>
+							))
+						) : (
+							<p class="empty">{t("editor.nothing_matches_query", { query })}</p>
+						)
+					) : (
+						<section key={current.id}>
+							{head(current)}
+							{rows(current)}
+						</section>
+					)}
+				</div>
+			</div>
+			{peek && !carried.value && (keys ? <KeyPeek {...peek} /> : <Peek {...peek} />)}
+			{setup && setupPlugin && <WidgetSetup plugin={setupPlugin} type={setup.item.base.type} close={() => setSetup(null)} done={() => place(setup.item, setup.at)} />}
+		</aside>
+	);
 }

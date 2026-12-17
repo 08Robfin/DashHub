@@ -1,6 +1,7 @@
 """The extensions of the linked PCs on a server's pages: what a PC may describe, the state it sends, the routes it answers."""
 
 import asyncio
+import json
 import base64
 import sys
 import tempfile
@@ -124,6 +125,11 @@ def test_two_pcs_and_resolution(folder):
     hub.clients[A]["extensions"] = clean_extensions([ext("nocopy", version="v1")])
     assert hub.ext_status("nocopy", f"pc:{A}") == ("install", None)
     assert hub.mirror_message(A)["offers"]["discord"] == [f"pc:{B}"]
+    hub.host.deck = {"pages": [], "apis": [{"id": "w", "name": "weather", "url": "https://x/?key=k3y", "headers": "Authorization: t0k"}]}
+    hub.clients[A]["grants"] = {"show": True, "edit": False}
+    assert "k3y" not in json.dumps(hub.mirror_message(A)) and "t0k" not in json.dumps(hub.mirror_message(A)), "a PC that only shows never gets API keys"
+    hub.clients[A]["grants"] = {"show": True, "edit": True}
+    assert "t0k" in json.dumps(hub.mirror_message(A)), "an editor PC needs them to edit the requests"
     hub = make_hub(folder, {A: [ext("spotify")]}, running=("spotify",))
     assert hub.offers() == {} and hub.machine_for("spotify", f"pc:{A}") == "server", "the server wins when it runs it"
 
@@ -234,7 +240,7 @@ def test_ext_get(folder):
 def test_scopes():
     import importlib.util
     from dashhub.builtin import SESSION_ONLY
-    net = set("calendar elgato hue googlehome printers github slack trello twitch youtube spotify jellyfin weather homeassistant mail network websites push habits reminders".split())
+    net = set("calendar elgato hue printers github slack trello twitch youtube jellyfin weather homeassistant mail network websites push habits reminders".split())
     root = HERE.parent / "plugins"
     for folder in sorted(root.iterdir()):
         file = folder / "plugin.py"

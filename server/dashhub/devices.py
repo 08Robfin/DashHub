@@ -17,6 +17,8 @@ from .paths import read_json, write_json
 acting = contextvars.ContextVar("dashhub_acting_device", default=None)
 # The machine a press is meant for, from its widget or its page: "server", "pc:<id>", or None to run as usual.
 aim = contextvars.ContextVar("dashhub_aimed_machine", default=None)
+# The machine the pressed tile or its page names, "" when it follows Auto. Unset, the aimed machine counts as named.
+pinned = contextvars.ContextVar("dashhub_pinned_machine", default=None)
 MACHINE = re.compile(r"server|pc:[0-9a-f]{8}")
 # A page or a widget may also aim at "profile": the machine whose app chose the screen's profile.
 TARGET = re.compile(r"server|profile|pc:[0-9a-f]{8}")
@@ -139,19 +141,19 @@ class Rules:
 
 
 class Partners:
-    """The linked PC each screen of the server stands beside: what "Auto" means on the pages it shows."""
+    """The machine each screen of the server pilots: a linked PC's id, or "server". What "Auto" means on its pages."""
 
     def __init__(self, path):
         self.path = path
         stored = read_json(path, {})
         self.map = {k: v for k, v in (stored if isinstance(stored, dict) else {}).items()
-                    if DEVICE.fullmatch(k) and isinstance(v, str) and re.fullmatch(r"[0-9a-f]{8}", v)}
+                    if DEVICE.fullmatch(k) and isinstance(v, str) and re.fullmatch(r"server|[0-9a-f]{8}", v)}
 
     def get(self, device):
         return self.map.get(device) if device else None
 
     def set(self, device, cid):
-        if not DEVICE.fullmatch(str(device or "")) or (cid and not re.fullmatch(r"[0-9a-f]{8}", str(cid))):
+        if not DEVICE.fullmatch(str(device or "")) or (cid and not re.fullmatch(r"server|[0-9a-f]{8}", str(cid))):
             raise ValueError("device")
         if cid:
             self.map[device] = cid

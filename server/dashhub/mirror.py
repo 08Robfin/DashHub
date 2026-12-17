@@ -152,7 +152,7 @@ class Mirror:
         mine = f"pc-{self.client.config.get('id')}."
         return self._renamed(self.server_deck, lambda do: do[len(mine):] if do.startswith(mine) else do)
 
-    async def save(self, cfg):
+    async def save(self, cfg, rev=None):
         """Send the server's deck edited here. An action only this PC has goes back under this PC's name on the server."""
         mine = f"pc-{self.client.config.get('id')}"
         theirs = self.actions
@@ -162,7 +162,7 @@ class Mirror:
                 return do
             return f"{mine}.{do}" if f"{mine}.{do}" in theirs else do
         cfg = deck.clean(self._renamed(cfg, named))
-        await self.client.save_deck(cfg)
+        return await self.client.save_deck(cfg, rev)
 
     # Where an action runs
 

@@ -3,8 +3,8 @@ import type { ComponentType } from "preact";
 import { setLanguage, t } from "./i18n";
 import { keyboardLayout, type Layout } from "./keyboard";
 import type { Cond, State } from "./logic";
-import { lightAt, type Theme } from "./theme";
 import { activeProfile, landingPage, pagesOf, restoreChoice, START, type Choice, type Profile } from "./profiles";
+import { lightAt, type Theme } from "./theme";
 
 export type Action = { do: string; [key: string]: any };
 export type Rule = {
@@ -134,6 +134,12 @@ export type PluginInfo = {
 	adds: { widgets: number; presets: number; actions: number; controls: number };
 	machines?: string[];
 	relayed?: boolean;
+	blocked?: boolean;
+	on_call?: boolean;
+	/** On a server: an admin turned it off, so a page using it does not start it. */
+	turned_off?: boolean;
+	running?: boolean;
+	used?: { tiles: number; automations: number; sequences: number };
 	needs_install?: "install" | "update" | null;
 };
 export type Notif = {
@@ -195,7 +201,8 @@ export const effectiveProfile = computed(() => {
 });
 /** The machine whose app chose the profile on screen, what a page aimed at "profile" acts on. */
 export const profileBy = computed(() => {
-	const choice = profileChoice.value, shown = effectiveProfile.value;
+	const choice = profileChoice.value,
+		shown = effectiveProfile.value;
 	return shown && (shown === choice.automatic || shown === choice.active) ? choice.by : undefined;
 });
 export const enabledPlugins = computed(() => new Set(plugins.value.filter((p) => p.enabled).map((p) => p.id)));
@@ -225,12 +232,19 @@ export const hosting = signal<"local" | "server">("local");
 /** On a PC linked to a DashHub server: its name, whether its pages reach this PC and whether this PC may edit them. */
 export type DeckSummary = { pages: { id: string; name: string }[]; profiles: { id: string; name: string; icon: string; pages: string[] }[] };
 export type LinkInfo = {
-	server: string; status: string; shown: boolean; edit: boolean; pages: "server" | "pc";
+	server: string;
+	status: string;
+	shown: boolean;
+	edit: boolean;
+	pages: "server" | "pc";
 	/** The screens with a choice of their own, by device ("c:<ip>", "b:<ip>", "a:<id>"). The others follow `pages`. */
 	screens: Record<string, "server" | "pc">;
 	decks: { pc: DeckSummary | null; server: DeckSummary | null };
 };
 export const linkInfo = signal<LinkInfo | null>(null);
+/** The revision of the pages the editor started from, sent back with each save so it never undoes someone else's.
+ * `busy` while the editor holds changes not saved yet: until then it keeps its own pages over the ones that arrive. */
+export const deckRev: { value: string | null; busy: boolean } = { value: null, busy: false };
 /** The editor of a linked PC edits the server's pages when it was opened with ?deck=server. */
 export const editingServer = typeof location !== "undefined" && new URLSearchParams(location.search).get("deck") === "server";
 
@@ -275,7 +289,7 @@ export async function api<T = any>(method: string, url: string, body?: unknown, 
 		// A fetch that never reached the PC: the browser's own wording ("Failed to fetch") says nothing to the owner.
 		throw e instanceof TypeError ? new Error(t("hub.the_pc_didnt_answer")) : e;
 	});
-	if (!res.ok) throw new Error((await res.text()) || t("hub.error_status", { status: res.status }));
+	if (!res.ok) throw Object.assign(new Error((await res.text()) || t("hub.error_status", { status: res.status })), { status: res.status });
 	return res.json();
 }
 
@@ -285,6 +299,12 @@ export function say(message: string, ...actions: ToastAction[]) {
 	toastActions.value = actions;
 	clearTimeout(toastTimer);
 	toastTimer = window.setTimeout(hush, actions.length ? 7000 : 4000);
+}
+
+/** A choice the owner must make: it stays until one of its buttons is pressed. */
+export function ask(message: string, ...actions: ToastAction[]) {
+	say(message, ...actions);
+	clearTimeout(toastTimer);
 }
 
 export function hush() {
@@ -327,10 +347,13 @@ const SHARED = ["system", "media", "windows"] as const;
 /** The machine a page or a widget aims at on this screen, and where its readings come from: null when it is the one this screen talks to. */
 export function aimOf(target?: string): { aim: string; from: Machine | undefined } | null {
 	const m = deck.peek()?.machine;
-	const aim = m && ((target === "profile" ? profileBy.value : target) || m.auto);
+	const aim = m && ((target !== "profile" && target) || autoAim());
 	if (!m || !aim || aim === m.me) return null;
 	return { aim, from: machineAt(aim) };
 }
+
+/** What Auto stands for on this screen: the machine whose app chose its profile, else the one the server says it pilots. */
+export const autoAim = () => profileBy.value || deck.peek()?.machine?.auto || "";
 
 const machineAt = (aim: string) => real[aim === "server" ? "server" : `pc-${aim.slice(3)}`] as Machine | undefined;
 
@@ -345,7 +368,9 @@ export function systemOf(aim: string): Record<string, any> | undefined {
 /** Every machine this screen can see: itself, its server, and the PCs linked to it. */
 export function machinesInSight() {
 	const me = deck.peek()?.machine?.me ?? "";
-	const pcs = Object.keys(real).filter((k) => /^pc-[0-9a-f]{8}$/.test(k)).map((k) => `pc:${k.slice(3)}`);
+	const pcs = Object.keys(real)
+		.filter((k) => /^pc-[0-9a-f]{8}$/.test(k))
+		.map((k) => `pc:${k.slice(3)}`);
 	return [...new Set([me, ...(real.server ? ["server"] : []), ...pcs])];
 }
 
@@ -355,8 +380,8 @@ export function aimedId(name: string | undefined, w: Widget) {
 	const pid = name?.split(".")[0] ?? "";
 	if (!name || !m?.bound.includes(pid)) return name;
 	const page = shownPages.value[pageIndex.value];
-	let aim = isRelayed(pid) ? machineFor(pid, w, page) : w.machine || page?.machine || m.auto;
-	if (aim === "profile") aim = profileBy.value || m.auto;
+	let aim = isRelayed(pid) ? machineFor(pid, w, page) : w.machine || page?.machine || "";
+	if (!aim || aim === "profile") aim = autoAim();
 	return !aim || aim === m.me || aim === "server" ? name : `pc-${aim.slice(3)}.${name}`;
 }
 
@@ -366,13 +391,17 @@ export function machineFor(pid: string, w?: Pick<Widget, "machine">, page?: Pick
 	const machines = plugins.value.find((p) => p.id === pid)?.machines ?? [];
 	if (machines.includes("server")) return "server";
 	let target = w?.machine || page?.machine || "";
-	if (target === "profile") target = profileBy.value || "";
-	// Same order as the server's hub.machine_for: a named PC that stopped sharing it says so instead of switching PC.
-	if (target.startsWith("pc:")) return machines.includes(target) ? target : null;
+	const auto = !target || target === "profile";
+	if (auto) target = autoAim();
+	if (machines.includes(target)) return target;
+	// Same order as the server's relay_target: a named PC that stopped sharing it says so instead of switching PC.
+	if (!auto && target.startsWith("pc:")) return null;
 	return machines.length === 1 ? machines[0] : null;
 }
 
 function overlay(base: State, aim: string | null | undefined, pid?: string): State {
+	// A PC keeps its own extensions' readings under their bare names, and the server never sends it its own back.
+	if (aim && aim === deck.peek()?.machine?.me) return base;
 	const from = aim?.startsWith("pc:") ? `pc-${aim.slice(3)}_` : "";
 	const mine = (key: string, prefix: string) => !pid || key === prefix + pid || key.startsWith(`${prefix}${pid}_`);
 	const next = { ...base };
@@ -448,10 +477,17 @@ export function goToPage(target: string | number) {
 const loaded = new Set<string>();
 
 export async function loadPlugins() {
-	const data = await api<{ plugins: PluginInfo[]; lang: string; keyboard?: Layout; access?: string; hosting?: string; link?: LinkInfo | null; strings?: Record<string, string>; shared?: string[] }>(
-		"GET",
-		"/api/manifest"
-	);
+	const data = await api<{
+		plugins: PluginInfo[];
+		lang: string;
+		keyboard?: Layout;
+		access?: string;
+		hosting?: string;
+		link?: LinkInfo | null;
+		strings?: Record<string, string>;
+		shared?: string[];
+		server_machines?: Record<string, string[]>;
+	}>("GET", editingServer ? "/api/manifest?deck=server" : "/api/manifest");
 	viewOnly = data.access === "view";
 	access.value = (data.access as typeof access.value) ?? "control";
 	hosting.value = data.hosting === "server" ? "server" : "local";
@@ -471,7 +507,9 @@ export async function loadPlugins() {
 	};
 	await Promise.all((data.shared ?? []).map((url) => load(url, "Shared code")));
 	await Promise.all(data.plugins.flatMap((p) => [load(p.style, `Extension ${p.id}`), load(p.script, `Extension ${p.id}`)]));
-	plugins.value = data.plugins;
+	// On a PC showing the server's pages: the extensions those pages get from the linked PCs, this one included.
+	const shared = data.server_machines;
+	plugins.value = shared ? data.plugins.map((p) => (shared[p.id] ? { ...p, relayed: true, machines: shared[p.id] } : p)) : data.plugins;
 }
 
 // Measure elapsed time on the screen even if its system clock is adjusted.
@@ -546,7 +584,11 @@ export function connect(sounds = false) {
 		build = next;
 	});
 	source.addEventListener("deck", (e) => {
-		if (!editing.value || !deck.value) deck.value = JSON.parse((e as MessageEvent).data);
+		const next = JSON.parse((e as MessageEvent).data);
+		// An editor with nothing left to save takes pages changed elsewhere (a restore, an import, another window).
+		if (editing.value && deck.value && (deckRev.busy || !next.rev || next.rev === deckRev.value)) return;
+		deckRev.value = next.rev ?? null;
+		deck.value = next;
 	});
 	source.addEventListener("state", (e) => {
 		const next = { ...real };
@@ -654,14 +696,14 @@ applyMode();
 // The PC's accent and light or dark choice. The accent is kept on this device so a page does not open in the wrong color.
 export type Appearance = { os: "Windows" | "macOS" | "Linux"; accent?: string; light?: boolean };
 export const appearance = computed(() => (state.value as any).appearance as Appearance | undefined);
-export const systemAccent = computed(() => appearance.value ? appearance.value.accent : localStorage.getItem("dashhub.system_accent") ?? undefined);
+export const systemAccent = computed(() => (appearance.value ? appearance.value.accent : (localStorage.getItem("dashhub.system_accent") ?? undefined)));
 effect(() => {
 	const a = appearance.value;
 	if (a?.accent) localStorage.setItem("dashhub.system_accent", a.accent);
 	else if (a) localStorage.removeItem("dashhub.system_accent");
 });
 // "system" follows the PC's accent, or the default red where the system gives none.
-export const accentOf = (theme?: { accent: string }) => theme?.accent === "system" ? systemAccent.value ?? "#6b1a22" : theme?.accent;
+export const accentOf = (theme?: { accent: string }) => (theme?.accent === "system" ? (systemAccent.value ?? "#6b1a22") : theme?.accent);
 const prefersLight = matchMedia("(prefers-color-scheme: light)");
 const deviceLight = signal(prefersLight.matches);
 prefersLight.addEventListener("change", (e) => (deviceLight.value = e.matches));

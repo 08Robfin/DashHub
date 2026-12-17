@@ -15,7 +15,7 @@ from urllib.parse import quote, urlsplit
 
 from aiohttp import web
 
-from .. import devices, i18n, permissions, pki, profiles
+from .. import deck, devices, i18n, market, permissions, pki, profiles
 from ..admin_auth import COOKIE, MIN_PASSWORD, SESSION_DAYS, network_allowed
 from ..deck import walk
 from ..link_client import parse_link
@@ -48,6 +48,11 @@ def admin_network(req):
     if scope() != "any" and any(h in req.headers for h in PROXY_HEADERS):
         return False
     return network_allowed(req.remote, scope())
+
+
+def network_refusal(req):
+    """Why admin_network refused: a proxy in the way needs another fix than a network outside the allowed ones."""
+    return "core.server_login_proxy" if scope() != "any" and any(h in req.headers for h in PROXY_HEADERS) else "core.server_login_network"
 
 
 def _server(req):
@@ -268,7 +273,7 @@ async def login_get(req):
         raise web.HTTPFound(secure_url(req, "/login"))
     with _language(req):
         if not admin_network(req):
-            return _page(login_page(auth, error=i18n.t("core.server_login_network")), 403)
+            return _page(login_page(auth, error=i18n.t(network_refusal(req))), 403)
         next_path = req.query.get("next", "/edit")
         if auth.session(req.cookies.get(COOKIE)):
             raise web.HTTPFound(next_path if next_path.startswith("/") and not next_path.startswith("//") else "/edit")
@@ -299,7 +304,7 @@ async def login_post(req):
             return _page(login_page(auth, next_path, message, str(form.get("code") or "")[:16] if keep_code else ""), status)
 
     if not admin_network(req):
-        return fail("core.server_login_network", 403)
+        return fail(network_refusal(req), 403)
     wait = auth.limits.blocked(ip)
     if wait:
         return fail("core.server_login_locked", 429, minutes=max(1, wait // 60))
@@ -355,7 +360,8 @@ async def link_pair(req):
     hub, _ = _server(req)
     ip = req.remote
     if not req.secure or not admin_network(req):
-        raise web.HTTPForbidden()
+        # Told apart from a wrong code, or the PC asks for new codes that can never work from where it is.
+        raise web.HTTPForbidden(text="proxy" if network_refusal(req) == "core.server_login_proxy" else "network")
     if hub.limits.blocked(ip):
         raise web.HTTPTooManyRequests()
     body = await _json(req)
@@ -415,7 +421,7 @@ async def hosting(req):
         "shared": shared_address(), "timezone": _timezone(),
         "address": address, "port": port, "tls_port": tls, "addresses": _addresses(req),
         "display_url": f"http://{address}:{port}/", "editor_url": f"https://{address}:{tls}/edit",
-        "fingerprint": hub.authority.ca_fingerprint(), "pcs": hub.summary(), "sessions": auth.count(), "scope": scope(),
+        "fingerprint": hub.authority.ca_fingerprint(), "version": market.app_version(req.app["updates"].snapshot()), "pcs": hub.summary(), "sessions": auth.count(), "scope": scope(),
         "log": list(hub.log)[:50], "docker": os.path.exists("/.dockerenv"), "rights": list(permissions.RIGHTS),
         "sensitive": list(permissions.SENSITIVE_RIGHTS), "grants": list(permissions.GRANTS), "roles": ROLES, "overview": hub.overview(),
         "start": {"timezone": settings.get("start_timezone") is True, "dismissed": settings.get("start_dismissed") is True}})
@@ -449,14 +455,16 @@ async def hosting_name(req):
 async def hosting_pair(req):
     hub, _ = _server(req)
     body = await _json(req) if req.can_read_body else {}
-    code, expires = hub.new_code(body.get("grants") if isinstance(body.get("grants"), dict) else None)
+    again = body.get("pc") if isinstance(body.get("pc"), str) and body.get("pc") in hub.clients else None
+    grants = hub.clients[again].get("grants") if again else body.get("grants") if isinstance(body.get("grants"), dict) else None
+    code, expires = hub.new_code(grants, again)
     settings = req.app["settings"]
     host = urlsplit(f"https://{req.host}").hostname if req.secure else settings["pc_ip"]
     host = host if host and host not in ("localhost",) and not host.startswith("127.") else settings["pc_ip"]
     shown = f"[{host}]" if ":" in host else host
     link = f"https://{shown}:{req.app['tls_port']}/link#ca={hub.authority.ca_fingerprint()}&code={quote(code)}"
     return web.json_response({"code": code, "link": link, "expires": expires, "fingerprint": hub.authority.ca_fingerprint(),
-                              "grants": permissions.clean_grants(body.get("grants"))})
+                              "grants": permissions.clean_grants(grants)})
 
 
 @routes.patch("/api/admin/hosting/pcs/{cid}")
@@ -506,11 +514,11 @@ async def hosting_rules(req):
 
 @routes.put("/api/admin/hosting/partner")
 async def hosting_partner(req):
-    """The PC a screen of the server stands beside: its pages on Auto act on that PC."""
+    """The machine a screen of the server pilots: its pages on Auto act on it."""
     hub, _ = _server(req)
     body = await _json(req)
     pc = str(body.get("pc") or "")
-    if pc and pc not in hub.clients:
+    if pc and pc != "server" and pc not in hub.clients:
         raise web.HTTPNotFound()
     try:
         hub.partners.set(str(body.get("device") or ""), pc)
@@ -595,7 +603,8 @@ async def link_client_pair(req):
     except ValueError:
         return web.json_response({"ok": False, "error": i18n.t("core.link_bad_link")}, status=400)
     except PermissionError as e:
-        key = "core.link_too_many_tries" if str(e) == "limit" else "core.link_bad_code"
+        key = {"limit": "core.link_too_many_tries", "network": "core.link_network_refused",
+               "proxy": "core.link_proxy_refused"}.get(str(e), "core.link_bad_code")
         return web.json_response({"ok": False, "error": i18n.t(key)}, status=403)
     except Exception as e:
         name = type(e).__name__
@@ -655,17 +664,24 @@ def _to_review(cfg):
     return sum(x.get("review") is True for x in [*widgets, *actions, *(cfg.get("apis") or [])] if isinstance(x, dict))
 
 
-def copy_pages(cfg, deck, host, name):
+def copy_pages(cfg, deck, host, name, machine=None):
     """Add the PC's pages to the server's deck, in place of a fresh server's lone empty page so its screens open on them.
+    `machine` ("pc:<id>") pins the copied pages and profiles to the PC that sent them, when the server's screens don't
+    already control it: its media keys and volume keep acting on it, and its profiles follow its apps.
     Returns how many things the copy left off for review."""
     if len(cfg.get("pages") or []) == 1 and not filled(cfg):
         cfg["pages"] = []
     before = _to_review(cfg)
+    had = {id(p) for p in [*(cfg.get("pages") or []), *(cfg.get("profiles") or [])]}
     for pid in _sent(deck):
         data = profiles.export(deck, host, pid)
         if pid is None:
             data["profile"]["name"] = i18n.t("core.pages_of_pc", name=name)
         profiles.apply(cfg, data, host)
+    if machine:
+        for item in [*(cfg.get("pages") or []), *(cfg.get("profiles") or [])]:
+            if id(item) not in had and not item.get("target") and not item.get("machine"):
+                item["machine"] = machine
     return _to_review(cfg) - before
 
 
@@ -690,9 +706,14 @@ async def link_client_send_pages(req):
     if not filled(host.deck):
         return web.json_response({"ok": False, "error": i18n.t("core.link_nothing_to_send")}, status=400)
     cfg = copy.deepcopy(mirror.editor_deck())
+    base = deck.revision(mirror.server_deck)
     try:
-        review = copy_pages(cfg, host.deck, host, client.config.get("name") or platform.node())
-        await mirror.save(cfg)
+        pc = client.config.get("id")
+        pin = f"pc:{pc}" if pc and pc != client.first_pc else None
+        review = copy_pages(cfg, host.deck, host, client.config.get("name") or platform.node(), pin)
+        await mirror.save(cfg, base)
+    except deck.Conflict:
+        return web.json_response({"ok": False, "error": i18n.t("core.deck_changed_elsewhere")}, status=409)
     except ValueError as e:
         return web.json_response({"ok": False, "error": str(e)}, status=400)
     except PermissionError as e:
@@ -754,7 +775,7 @@ def server_banner(app):
     settings, auth, hub = app["settings"], app["admin_auth"], app["link_hub"]
     address, port, tls = settings["pc_ip"], settings["port"], app["tls_port"]
     lines = ["", "DashHub server is running.", f"  Version:          {app['updates'].snapshot()['current']}", f"  Screens and Cast: http://{address}:{port}/", f"  Editor:           https://{address}:{tls}/edit",
-             f"  Certificate fingerprint (SHA-256): {hub.authority.ca_fingerprint()}"]
+             f"  Root certificate (DashHub server CA) fingerprint, SHA-256: {hub.authority.ca_fingerprint()}"]
     if shared_address():
         lines.append(f"  Warning: devices reach this container through {shared_address()}, so it cannot tell them apart. See docs/SERVER.md.")
     path = app["server_folder"] / "setup-code.txt"

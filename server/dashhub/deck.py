@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 import uuid
@@ -47,9 +48,30 @@ def save(cfg):
 SOUND_EVENTS = ("notify", "attention", "done", "error")
 
 
+BACKUP = FILE.with_name("deck.backup.json")
+
+
 def backup(cfg):
     """Keep the deck that is about to be replaced, so a ready-made deck never loses the owner's own."""
-    write_json(FILE.with_name("deck.backup.json"), cfg)
+    write_json(BACKUP, cfg)
+
+
+def saved_backup():
+    """The deck kept by the last replacement, or None."""
+    cfg = read_json(BACKUP, None)
+    try:
+        return clean(cfg) if cfg else None
+    except ValueError:
+        return None
+
+
+def revision(cfg):
+    """A short fingerprint of a deck: an editor sends back the one it started from, so a save never undoes someone else's."""
+    return hashlib.sha256(json.dumps(cfg, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()[:16]
+
+
+class Conflict(Exception):
+    pass
 
 
 def clean(cfg):
@@ -77,9 +99,11 @@ def clean(cfg):
     cfg["sounds"] = {k: v for k, v in (sounds if isinstance(sounds, dict) else {}).items()
                      if k in ("where", *SOUND_EVENTS) and isinstance(v, str) and len(v) <= 200}
     cfg.pop("machine", None)
+    cfg.pop("rev", None)
     for page in cfg["pages"]:
         page.setdefault("id", new_id())
-        if not devices.TARGET.fullmatch(str(page.get("machine") or "")):
+        # A page on "profile" acts on what Auto already stands for.
+        if page.get("machine") == "profile" or not devices.TARGET.fullmatch(str(page.get("machine") or "")):
             page.pop("machine", None)
         page.setdefault("name", i18n.t("core.page"))
         page.setdefault("icon", "grid")

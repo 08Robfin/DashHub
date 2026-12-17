@@ -135,14 +135,38 @@ def lens(settings, ip):
     return role, screen.get("commands") is not False
 
 
+def _unknown_host(server):
+    # A name this DashHub doesn't know can be a page trying to reach it through DNS rebinding: refused, but said plainly.
+    return i18n.t("core.unknown_host_server" if server else "core.unknown_host") + "\n"
+
+
 def _refused(app, ip):
     if not _private(ip):
         return
     refused = app["refused"]
-    refused.pop(ip, None)
-    refused[ip] = time.time()
+    now = time.time()
+    # The access list shows the last 15 minutes: a device back after that is waiting again, so the PC says it again.
+    new = now - (refused.pop(ip, None) or 0) > 900
+    refused[ip] = now
     while len(refused) > 16:
         refused.pop(next(iter(refused)))
+    host = app.get("host")
+    usage = getattr(host, "usage", None)
+    if new and getattr(host, "managed", False) and usage and not app["settings"].get("_server") and not usage.editing():
+        # The editor lists the device itself. Closed, nothing would tell the owner a screen is waiting.
+        _notify_pc(i18n.t("core.device_asks_title"), i18n.t("core.device_asks_body", ip=ip))
+
+
+def _notify_pc(title, body):
+    from .. import overlay
+
+    async def send():
+        try:
+            await overlay.notify(title, body)
+        except Exception as e:
+            print(f"notification failed: {e!r}", flush=True)
+    with contextlib.suppress(RuntimeError):
+        asyncio.get_running_loop().create_task(send())
 
 
 REFUSED_PAGE = """<!doctype html>
@@ -348,7 +372,7 @@ def guard(settings):
         if server:
             if req.path in SERVER_PUBLIC or (req.path.startswith("/link/") and req.secure):
                 if req.path not in ("/link/ca", "/link/pair", "/link/ws") and req.host.lower() not in hosts:
-                    raise web.HTTPForbidden()
+                    raise web.HTTPForbidden(text=_unknown_host(server))
                 origin = req.headers.get("Origin")
                 if origin and urlsplit(origin).netloc.lower() not in hosts:
                     raise web.HTTPForbidden()
@@ -365,6 +389,13 @@ def guard(settings):
             req["webhook"] = level
             req["commands"] = False
             return await handler(req)
+        # A program calling a webhook without a valid key is not a screen asking in: no access request, a logged refusal.
+        if role == "none" and _webhook_path(req.path):
+            reason = i18n.t("core.webhook_refused")
+            plugin = req.app["host"].plugins.get("push") if "host" in req.app else None
+            if plugin is not None and hasattr(plugin, "note_call"):
+                plugin.note_call(req.method, req.path, req.remote, 403, reason)
+            raise web.HTTPForbidden(text=reason + "\n")
         # Speakers on the network fetch the built-in sounds without being allowed as screens.
         if role == "none" and not (req.method == "GET" and req.path.startswith("/sounds/") and _private(address)):
             _refused(req.app, req.remote)
@@ -380,7 +411,7 @@ def guard(settings):
                 raise refused_page(address, True, secure_url(req, "/edit"))
             raise web.HTTPForbidden()
         if not usb and req.host.lower() not in hosts:
-            raise web.HTTPForbidden()
+            raise web.HTTPForbidden(text=_unknown_host(server))
         origin = req.headers.get("Origin")
         if not usb and origin and urlsplit(origin).netloc.lower() not in hosts:
             raise web.HTTPForbidden()

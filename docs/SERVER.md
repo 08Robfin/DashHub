@@ -10,7 +10,7 @@ It is a mode of the existing server, not a second app. The editor, the profiles,
 - [Move my pages to the server](#move-my-pages-to-the-server)
 - [Reference](#reference)
 
-Releases and tests are described in [SERVER-DEV.md](SERVER-DEV.md).
+Releases and tests are described in [SERVER-DEV.md](SERVER-DEV.md). A French quick start is in [SERVER_FR.md](SERVER_FR.md).
 
 ## Start in 10 minutes (Pi, NAS)
 
@@ -35,11 +35,11 @@ You need a Linux machine with Docker on your home network. The published image r
    DashHub server is running.
      Screens and Cast: http://192.168.1.20:8770/
      Editor:           https://192.168.1.20:8771/edit
-     Certificate fingerprint (SHA-256): 5c9f2e…
+     Root certificate (DashHub server CA) fingerprint, SHA-256: 5c9f2e…
      First time: open the editor and enter this setup code: FAM8-2W2N-4QAS
    ```
 
-3. Open the editor address from any device on your network. The browser warns about the certificate the first time, because it comes from the server's own authority. Check that the fingerprint matches the one in the log, then continue. Enter the setup code and choose a password of 10 characters or more. The editor starts in your browser's language.
+3. Open the editor address from any device on your network. The browser warns about the certificate the first time, because it comes from the server's own authority. In the certificate details, choose the top certificate of the chain, named "DashHub server CA", and check that its SHA-256 fingerprint matches the one in the log. Then continue. Enter the setup code and choose a password of 10 characters or more. The editor starts in your browser's language.
 
 4. In the editor, Settings, Server shows three first steps. Each one ticks itself once it is done, and the list stays until all three are done or you hide it:
    1. **Link a PC and copy its pages.** See [Move my pages to the server](#move-my-pages-to-the-server).
@@ -93,6 +93,8 @@ The server runs everything that needs no desktop session: profiles, pages, widge
 
 What needs Windows, macOS or a signed-in desktop stays on the PC that can do it: media keys, volume, the clipboard, notifications, Discord, Voicemeeter, Steam, sleep, shutdown. Link the PC and its actions appear in the server's library under its name ("Office PC · Shut down"). The server sends the action to the PC and gets the result back.
 
+On the server, a network extension that has no reason to run all the time sleeps until a tile, an automation or a sequence uses it, then starts by itself. Settings, Extensions marks it "asleep" or "starts when used". One an admin turned off stays off ("blocked") and a page using it does not start it. An extension a linked PC shares runs on that PC: install it on the server only for its widgets to show there. It stays off on the server, and its data keeps coming from the PC.
+
 When a linked PC is offline, the editor says so, the action fails at once with "Office PC is offline, so the action did not run. It will not be run later.", and the action history keeps that line. Nothing is queued: a shutdown asked at noon never happens at 6 pm because the PC came back.
 
 ### Link a PC
@@ -118,26 +120,29 @@ A PC only works for its server while someone looks. It shares its readings while
 
 When the server gives the PC "Edit the server's pages", the editor on the PC shows a switch next to the DashHub name: "This PC" or the server's name. Picking the server opens its pages in the same editor, with a note that says so. Each change is saved on the server and reaches every screen that shows its pages. An action only this PC can run (its volume, its apps) is saved under the PC's name, so the server's screens run it on this PC too.
 
-### Which machine a page acts on
+Every open editor, on the server or on a PC, shows the changes saved elsewhere as soon as it has nothing left to save. When two editors save over each other, the second one is told the pages changed elsewhere and chooses between reloading and keeping its own version.
 
-Each page has a machine, in its panel in the editor: Auto, the server, or one linked PC. A tile can aim at another machine than its page under Machine in its own panel. The choice only shows once a PC is linked.
+### Which computer a page acts on
 
-- **Auto** (default) is the PC of the screen. For a screen paired to the server it is the PC set beside that screen in Settings, Server, Devices ("Its pages on Auto act on"), and the server itself when none is set.
-- **What follows the machine.** The actions and levels that act on a computer (sound, microphone, media, keyboard and mouse, apps, power, brightness, the system) and the readings a PC shares (system, media, volume). Everything else runs where it always did: page changes, sequences, timers, API requests, and extensions such as Home Assistant.
-- **Nothing falls back.** When the machine is offline, does not share its readings, or lacks the action, the tile says so ("Office PC is offline") and a press fails with that message. It never runs on another machine instead. The one exception is a tile that only shows CPU, memory or disks: it shows the server's with a "Server" badge.
+Each screen controls one computer. A PC's own screens control that PC. A screen of the server controls the computer set for it in Settings, Devices ("Controls" column), and without a choice the first linked PC, so linking a second PC moves no screen. Pick the server there for a screen that should act on the server.
+
+Pages follow the screen by default ("The computer the screen controls" under "Acts on" in the page's panel). One page can then drive the office PC from the office tablet and the living room PC from the living room screen. A page can instead be pinned to the server or to one PC ("Always Office PC"), and a tile can be pinned apart from its page in its own panel. A pinned tile shows the computer's name as a badge in the editor's preview. These choices only show once a PC is linked.
+
+- **What follows the computer.** The actions and levels that act on a computer (sound, microphone, media, keyboard and mouse, apps, power, brightness, the system) and the readings a PC shares (system, media, volume). Everything else runs where it always did: page changes, sequences, timers, API requests, and extensions such as Home Assistant.
+- **Nothing falls back.** When the computer is offline, does not share its readings, or lacks the action, the tile says so ("Office PC is offline") and a press fails with that message. It never runs on another computer instead. The one exception is a tile that only shows CPU, memory or disks: it shows the server's with a "Server" badge.
 - An action saved with a PC's name (`pc-<id>.windows.mute`) always goes to that PC, whatever the page says.
 
 The Stream Deck follows the same rules.
 
 ### Profiles across machines
 
-A profile that switches on an app watches one machine, set under Machine watched in its editor:
+A profile that switches on an app follows the apps of one computer, set under "Follows the apps of" in its editor:
 
-- **Auto** (default) is the screen's Auto machine above.
-- **A PC** or **the server** watches that machine only.
-- **Any PC** watches every machine in sight. The latest app change wins.
+- **The computer the screen controls** (default), as above.
+- **A PC** or **the server**: that machine only.
+- **Any PC**: every machine in sight. The latest app change wins.
 
-A page or a tile can aim at **Profile's machine**: the PC whose app chose the profile on screen. When no app chose the profile, it acts on Auto. When the machine that chose a profile goes offline, the screen keeps the profile for 15 seconds, then goes back to the default profile.
+While a profile an app brought up is on screen, the pages that follow the screen act on the computer running that app. When no app chose the profile, they act on the computer the screen controls. When the machine that chose a profile goes offline, the screen keeps the profile for 15 seconds, then goes back to the default profile.
 
 ### Automations
 
@@ -153,6 +158,7 @@ Triggers that need a keyboard, a mouse or a screen (keys, clicks, screen reading
 
 - An action that could act on its own (a command, a keyboard shortcut, an extension the server lacks) is turned off and marked for review. Check it in the server's editor and turn it back on.
 - An action only the PC can run (its volume, its apps) is saved under the PC's name, so the server's screens run it on that PC.
+- From the first linked PC, the copied pages follow the screen, which controls that PC by default. From another PC, the pages are pinned to it ("Always Living room PC") and its profiles follow its apps, so they keep acting on it from any screen.
 - Automations and settings are not copied. Pressing the button again adds another copy.
 - On a fresh server, the copy replaces its single empty page, so the screens open on your pages. When the PC's pages are not all in profiles, they arrive in one profile named after the PC ("Pages from Office PC").
 - The message after the copy says how many actions wait for review, with a button that opens them.
@@ -193,7 +199,11 @@ The "Rights" button offers three roles. Each one is only a set of the rights bel
 | Editor | Same, plus Edit the server's pages and See every device |
 | Admin | Every right |
 
-"Details" under the roles shows each right as a switch. A mix that matches no role shows as "Custom". "Link a PC" offers the same roles and starts on "Editor", which matches the Default column below.
+"Details" under the roles shows each right as a switch. A mix that matches no role shows as "Custom". "Link a PC" offers the same roles. It starts on "Editor" for the first PC, which sends its pages to the server, and on "Screens only" for the next ones. The Default column below is the Editor role.
+
+Automations run with no screen, so no device rule stops them. A PC that may edit the server's pages but not control the PCs cannot add or change an automation or a sequence that starts a PC's action.
+
+A PC that may not edit the server's pages gets them without the URL, headers and body of their API requests, as a screen does.
 
 | Right | Default | What it does |
 | --- | --- | --- |
@@ -203,6 +213,10 @@ The "Rights" button offers three roles. Each one is only a set of the rights bel
 | See every device | on | The PC lists the devices of the server and of the other PCs. |
 | Manage the devices | off | The PC can change what the server's own screens may do and which PCs each of them may control. |
 | Manage the linked PCs | off | The PC can rename or remove the other PCs and change their rights. Never its own. |
+
+#### Link a PC again
+
+A reinstalled PC, or one whose certificate changed, keeps its place with "Link again" on its row in Settings, Server. On the PC, unlink it if it is still linked, choose "DashHub server" and paste the new link. It comes back under the same id, so the pages aimed at it keep working, and it keeps its rights, its rules and the screens paired with it. Each row also shows the PC's DashHub version and flags a PC older than the server.
 
 A PC always decides which PCs its own screens may control. The server's editor shows those rules read-only ("May control, set by Office PC"), and neither the server nor another PC can change them.
 
@@ -214,6 +228,7 @@ In DashHub on the PC, Settings, Linked server shows three presets with a summary
 | --- | --- | --- | --- |
 | Everyday actions (media, volume, apps, links) | on | off | on |
 | Share the status (CPU, memory, volume, song) | on | off | on |
+| Share this PC's extensions (their widgets show on the server's pages, their settings stay on the PC) | on | off | on |
 | Sleep | on | off | on |
 | Keyboard, mouse and clipboard | off | off | on |
 | Shut down | off | off | on |
@@ -228,6 +243,7 @@ Shutdown and restart are never forced. The PC waits for the delay set on it (60 
 
 Settings, Server on the server and Settings, Linked server on each PC show every screen of the setup, grouped by where it is paired: the server, this PC and the other linked PCs. For each screen the list shows its name, what it may do ("Display only" or "Display and control"), whether it stays on, and which PCs it may control.
 
+- A new screen of the server, a browser or a Cast device, starts as "Display only", because it could reach every linked PC. Choose "Display and control" when you allow it.
 - A screen of the server can be renamed there. A screen of a PC is renamed in that PC's Devices tab. A name is proposed from what DashHub knows: the TV's Cast name, the phone's model.
 - A phone paired with the Android app and allowed as a browser shows as one screen while it checks in from that address.
 - A screen may control every linked PC until a rule says otherwise. Select a PC under a screen to refuse or allow it. A refused press fails at once with "Tablet may not control Office PC." and the server's history shows "Device not allowed".

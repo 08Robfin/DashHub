@@ -233,12 +233,19 @@ async def put_settings(req):
     patch, errors = {}, []
     if "casts" in body:
         patch["casts"] = _casts(body["casts"], errors)
+        if running.get("_server"):
+            # A new screen of a server shows only until allowed to control, as browsers do: it could reach every linked PC.
+            known = {c.get("ip") for c in running.get("casts") or []}
+            given = {str(c.get("ip", "")).strip().lower() for c in body["casts"] if isinstance(c, dict) and "commands" in c}
+            for cast in patch["casts"]:
+                if cast["ip"] not in known and cast["ip"] not in given:
+                    cast["commands"] = False
     elif "hub_ip" in body:
         # The setup wizard picks one screen: it goes first, the others stay.
         ip = str(body["hub_ip"] or "").strip().lower()
         if ip and not device_address(ip):
             errors.append(i18n.t("core.invalid_cast_device_address"))
-        first = next((c for c in running["casts"] if c["ip"] == ip), {"ip": ip, "name": "", "show": ""})
+        first = next((c for c in running["casts"] if c["ip"] == ip), {"ip": ip, "name": "", "show": "", "commands": not running.get("_server")})
         patch["casts"] = [first, *(c for c in running["casts"] if c["ip"] != ip)] if ip else []
     if "casts" in patch:
         patch["hub_ip"] = patch["casts"][0]["ip"] if patch["casts"] else ""

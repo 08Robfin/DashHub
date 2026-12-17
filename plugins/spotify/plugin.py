@@ -211,7 +211,7 @@ def item_id(uri):
 
 class Spotify(Plugin):
     id = "spotify"
-    scope = "network"
+    scope = "local"  # its sign-in sends the browser back to 127.0.0.1, which a remote server never is
     opt_in = True
     name = "spotify.name"
     description = "spotify.description"

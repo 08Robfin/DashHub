@@ -13,7 +13,7 @@ from urllib.parse import urlencode, urlsplit
 
 from aiohttp import web
 
-from . import devices, i18n, overlay, power
+from . import deck, devices, i18n, overlay, power
 from .android import AndroidBridge
 from .automations import Automations
 from .cast import shown
@@ -98,6 +98,9 @@ async def events(req):
             return mirror.editor_deck() if mirror and mirror.on else None
         mine = req["role"] == "admin" and (queue.editing or req.query.get("deck") == "pc")
         return host.deck if mine else host.deck_for(device)
+
+    def rev_now():
+        return deck.revision(mirror.server_deck if wants_server else host.deck)
     host.clients.add(queue)
     _viewers_changed(req.app)
     viewers[req.remote] = viewers.get(req.remote, 0) + 1
@@ -110,7 +113,7 @@ async def events(req):
         index = WEB / "index.html"
         await resp.write(_sse("build", index.stat().st_mtime if index.exists() else 0))
         first = deck_now()
-        await resp.write((_sse("deck", _screen_deck(first, req["role"], req)) if first is not None else b"")
+        await resp.write((_sse("deck", _screen_deck(first, req["role"], req, rev_now())) if first is not None else b"")
                          + _sse("state", host.visible(host.state, req["see"], req["commands"])))
         held = None
         while True:
@@ -136,7 +139,7 @@ async def events(req):
                 break
             if event == "deck" and (data := deck_now()) is None:
                 continue
-            visible = (host.visible(data, see, commands) if event == "state" else _screen_deck(data, see, req) if event == "deck"
+            visible = (host.visible(data, see, commands) if event == "state" else _screen_deck(data, see, req, rev_now()) if event == "deck"
                        else host.notice(data, commands) if event == "notify" else data)
             if visible or event != "state":
                 await resp.write(_sse(event, visible))
@@ -176,15 +179,14 @@ def _machines(req):
     host = _host(req)
     if not host.me:
         return None
-    cid = host.hub.partners.get(devices.for_ip(req.app, req.remote)) if host.hub else None
-    return {"me": host.me, "auto": f"pc:{cid}" if cid else host.me, "bound": sorted(host.bound())}
+    return {"me": host.me, "auto": host.auto_of(devices.for_ip(req.app, req.remote)), "bound": sorted(host.bound())}
 
 
-def _screen_deck(cfg, role, req):
+def _screen_deck(cfg, role, req, rev=None):
     """A screen only needs the result of an API request: its headers and body may hold a key, so only the PC sees them."""
     machine = _machines(req)
     if role == "admin":
-        return {**cfg, "machine": machine} if machine else cfg
+        return {**cfg, **({"machine": machine} if machine else {}), "rev": rev}
     out = dict(cfg, **({"machine": machine} if machine else {}))
     if cfg.get("apis"):
         out["apis"] = [{k: src[k] for k in ("id", "name", "every", "open", "enabled") if k in src} for src in cfg["apis"]]
@@ -293,14 +295,21 @@ async def manifest(req):
         link = {"server": client.server_name(), "status": client.status, "shown": bool(mirror and mirror.on),
                 "edit": bool(mirror and mirror.editable), "pages": client.config["pages"], "screens": dict(client.config["screens"]),
                 "decks": {"pc": _deck_summary(host.deck), "server": _deck_summary(mirror.server_deck if mirror and mirror.on else None)}}
-    return web.json_response({**host.manifest(admin=role == "admin"), "access": role, "hosting": hosting, "link": link})
+    out = {**host.manifest(admin=role == "admin"), "access": role, "hosting": hosting, "link": link}
+    mirror = host.mirror
+    if mirror and mirror.on and (mirror.serves(devices.for_ip(req.app, req.remote)) or (role == "admin" and req.query.get("deck") == "server")):
+        # Kept apart from the entries: this PC's own pages must not look for these extensions under another PC's name.
+        out["server_machines"] = mirror.offers
+    return web.json_response(out)
 
 
 def _acting(req, widget=None):
     device = devices.for_ip(req.app, req.remote)
     devices.acting.set(device)
     if widget is not None:
-        devices.aim.set(_host(req).machine_of(widget, device, req.headers.get("X-DashHub-By")))
+        host = _host(req)
+        devices.pinned.set(host.pinned_of(widget, device))
+        devices.aim.set(devices.pinned.get() or host.auto_of(device, req.headers.get("X-DashHub-By")))
 
 
 @routes.post("/api/press/{wid}")
@@ -401,6 +410,7 @@ async def extension_route(req):
     host, pid = _host(req), req.match_info["pid"]
     plugin = host.plugins.get(pid)
     if plugin and host.enabled(plugin):
+        await host.wake(pid)
         for method, name, handler in plugin.routes():
             if method == req.method and name == req.match_info["name"]:
                 return await handler(req)

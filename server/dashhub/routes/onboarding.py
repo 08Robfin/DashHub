@@ -6,6 +6,7 @@ from aiohttp import web
 from .. import catalogue, deck, focus, i18n, starters, streamdeck
 from ..linux import deps as linuxdeps
 from ..apps import app_icon
+from ..mirror import filled
 from .base import NO_CACHE, _host, _installed
 from .editor import _save_program_icon
 
@@ -182,6 +183,20 @@ async def get_catalogue(req):
     return web.json_response(catalogue.catalogue(ctx, detected), headers=NO_CACHE)
 
 
+# The pages the last template put in place, untouched since: replacing them again must not cover the owner's own copy.
+_applied = {"rev": None}
+
+
+def _keep(cfg):
+    """Back up the pages a replacement is about to remove, unless they hold nothing or are only the last template."""
+    if filled(cfg) and deck.revision(cfg) != _applied["rev"]:
+        deck.backup(cfg)
+
+
+def _replaced(host):
+    return web.json_response({"deck": host.deck, "rev": deck.revision(host.deck)})
+
+
 def _this_pc_only(req):
     if req.query.get("deck") == "server":
         raise web.HTTPForbidden(text=i18n.t("core.this_pc_only"))
@@ -215,11 +230,12 @@ async def _apply(req, ids, profile=None, mode="add"):
     if mode == "build":
         return out
     if mode == "replace":
-        deck.backup(host.deck)
+        _keep(host.deck)
         cfg = {"pages": pages, "profiles": [group] if group else []}
         if group:
             cfg["defaultProfile"] = group["id"]
         host.set_deck(starters.restore(host.deck, cfg))
+        _applied["rev"] = deck.revision(host.deck)
     else:
         cfg = {**host.deck, "pages": [*host.deck["pages"], *pages], "profiles": [*host.deck.get("profiles", []), *([group] if group else [])]}
         host.set_deck(cfg)
@@ -258,8 +274,8 @@ async def use_starter(req):
         if template not in catalogue.BY_ID:
             raise web.HTTPBadRequest()
         chosen = catalogue.BY_ID[template]
-        out = await _apply(req, [template], {"name": i18n.t(chosen.name), "icon": chosen.icon}, "replace")
-        return web.json_response({"deck": out["deck"]})
+        await _apply(req, [template], {"name": i18n.t(chosen.name), "icon": chosen.icon}, "replace")
+        return _replaced(_host(req))
     if kind == "blank":
         cfg = deck.empty()
     elif kind == "default" and isinstance(landing, str) and landing in starters.PROFILES:
@@ -267,9 +283,31 @@ async def use_starter(req):
     else:
         raise web.HTTPBadRequest()
     host = _host(req)
-    deck.backup(host.deck)
+    _keep(host.deck)
     host.set_deck(starters.restore(host.deck, cfg))
-    return web.json_response({"deck": host.deck})
+    return _replaced(host)
+
+
+@routes.get("/api/admin/deck/backup")
+async def get_backup(req):
+    _this_pc_only(req)
+    cfg = deck.saved_backup()
+    if cfg is None:
+        return web.json_response({})
+    return web.json_response({"pages": len(cfg["pages"]), "saved": int(deck.BACKUP.stat().st_mtime)})
+
+
+@routes.post("/api/admin/deck/backup")
+async def restore_backup(req):
+    """Put the pages kept by the last replacement back. The pages shown now take their place, so it can be undone."""
+    _this_pc_only(req)
+    cfg = deck.saved_backup()
+    if cfg is None:
+        raise web.HTTPNotFound()
+    host = _host(req)
+    deck.backup(host.deck)
+    host.set_deck(cfg)
+    return _replaced(host)
 
 
 @routes.post("/api/admin/deck/restore")
@@ -277,6 +315,6 @@ async def restore_starter(req):
     _this_pc_only(req)
     defaults = await _starter(req, save_icons=True)
     host = _host(req)
-    deck.backup(host.deck)
+    _keep(host.deck)
     host.set_deck(starters.restore(host.deck, defaults))
-    return web.json_response({"deck": host.deck})
+    return _replaced(host)

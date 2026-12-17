@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import aiohttp
 
-from . import devices, i18n, market, permissions, pki
+from . import deck, devices, i18n, market, permissions, pki
 from .mirror import filled
 from .paths import DATA, read_json, write_json
 
@@ -83,6 +83,10 @@ class _Listener(asyncio.Queue):
 
 
 class LinkClient:
+    def _version(self):
+        updates = self.app.get("updates") if self.app is not None else None
+        return market.app_version(updates.snapshot() if updates is not None else {})
+
     def __init__(self, host, settings, app=None):
         self.host, self.settings, self.app = host, settings, app
         stored = read_json(CONFIG, {})
@@ -99,6 +103,8 @@ class LinkClient:
         self.grants = permissions.clean_grants(self.config.get("grants"))
         self.overview = None
         self.named = None
+        # The PC the server's screens control unless set otherwise: its pages need no pinning to this PC.
+        self.first_pc = None
         self.requests = {}
         self.sent_devices = None
         self.ws = None
@@ -173,7 +179,8 @@ class LinkClient:
             body = {"code": found["code"], "name": name or platform.node(), "os": _os_name(), "csr": csr}
             async with http.post(f"{found['server']}/link/pair", json=body, ssl=verified) as resp:
                 if resp.status == 403:
-                    raise PermissionError("code")
+                    said = (await resp.text()).strip()
+                    raise PermissionError(said if said in ("network", "proxy") else "code")
                 if resp.status == 429:
                     raise PermissionError("limit")
                 if resp.status != 200:
@@ -182,8 +189,10 @@ class LinkClient:
         await self.stop()
         pki.write_private(KEY, key_pem)
         pki.write_private(CERT, answer["cert"])
-        self.config.update({"server": found["server"], "ca": ca_pem, "id": answer["id"], "name": answer.get("name") or name,
-                            "paired": time.time(), "pages": "pc", "pages_set": False, "screens": {}, "after": True})
+        # Linked again under its former id: what each screen showed stays as the owner chose it.
+        back = answer["id"] == self.config.pop("was", None)
+        self.config.update({"server": found["server"], "ca": ca_pem, "id": answer["id"], "name": answer.get("name") or name, "paired": time.time(),
+                            **({"after": False} if back else {"pages": "pc", "pages_set": False, "screens": {}, "after": True})})
         if rights is not None:
             self.config["permissions"] = permissions.clean(rights)
         self.save()
@@ -198,11 +207,12 @@ class LinkClient:
         self.cancel_power(by="unlink")
         for path in (KEY, CERT, MIRROR):
             path.unlink(missing_ok=True)
+        self.config["was"] = self.config.get("id")
         for key in ("server", "ca", "id", "paired", "grants", "after"):
             self.config.pop(key, None)
         self.save()
         self.status, self.error = "off", None
-        self.grants, self.overview, self.named = permissions.clean_grants({}), None, None
+        self.grants, self.overview, self.named, self.first_pc = permissions.clean_grants({}), None, None, None
         if self.host.mirror:
             self.host.mirror.server_deck = None
             self.host.mirror.apply()
@@ -245,13 +255,17 @@ class LinkClient:
         named = ((self.overview or {}).get("server") or {}).get("name") or self.named
         return named or urlsplit(self.config.get("server") or "").hostname or "DashHub Server"
 
-    async def save_deck(self, cfg):
-        """Save the server's pages, edited in this PC's editor. The server checks that it lets this PC do it."""
-        answer = await self.request({"t": "deck", "deck": cfg}, 20)
+    async def save_deck(self, cfg, rev=None):
+        """Save the server's pages, edited in this PC's editor. The server checks that it lets this PC do it, and that
+        nobody saved them since `rev`. Returns the new revision, or None from a server too old to give it."""
+        answer = await self.request({"t": "deck", "deck": cfg, **({"rev": rev} if rev else {})}, 20)
+        if answer.get("conflict"):
+            raise deck.Conflict
         if answer.get("refused"):
             raise PermissionError(answer.get("error") or i18n.t("core.edit_not_allowed"))
         if not answer.get("ok"):
             raise ValueError(answer.get("error") or i18n.t("core.edit_not_allowed"))
+        return answer.get("rev")
 
     async def request(self, message, timeout):
         """Send one message to the server and wait for its answer."""
@@ -400,7 +414,7 @@ class LinkClient:
                 self._share_status()
                 self.sent_devices = self.devices()
                 await ws.send_json({"t": "hello", "name": self.config.get("name") or platform.node(), "os": _os_name(),
-                                    "version": self.settings.get("version", ""), "catalog": self.catalog(), "levels": self.levels(), **self._rights_message(),
+                                    "version": self._version(), "catalog": self.catalog(), "levels": self.levels(), **self._rights_message(),
                                     "extensions": self.sent_extensions,
                                     "state": self._state(), "pending": self.pending, "devices": self.sent_devices,
                                     "pages": self.config["pages"]})
@@ -441,8 +455,9 @@ class LinkClient:
             if future and not future.done():
                 future.set_result(data)
         elif kind == "mirror":
+            # The screens keep this PC's pages until the owner picks the server's in the choice shown after linking.
             if not self.config["pages_set"] and isinstance(data.get("deck"), dict):
-                self.config.update(pages="server" if filled(data["deck"]) else "pc", pages_set=True)
+                self.config["pages_set"] = True
                 self.save()
             if self.host.mirror:
                 self.host.mirror.receive(data)
@@ -457,6 +472,7 @@ class LinkClient:
         elif kind == "overview":
             self.grants = permissions.clean_grants(data.get("grants"))
             self.overview = data if self.grants["see_devices"] else None
+            self.first_pc = data.get("first_pc") if isinstance(data.get("first_pc"), str) else None
             named = (data.get("server") or {}).get("name") if isinstance(data.get("server"), dict) else None
             self.named = named if isinstance(named, str) and named else None
             if self.config.get("grants") != self.grants:

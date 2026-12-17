@@ -17,7 +17,7 @@ from .audio import AudioFeatures
 from .vision import VisionService
 from .logic import OPS
 from .relay import asset_folder
-from .usage import Usage
+from .usage import HOLD, Usage
 from .paths import DATA, PLUGINS, USER_PLUGINS, raw_settings, read_json, save_disabled, write_json
 
 _depth = ContextVar("depth", default=0)
@@ -41,6 +41,9 @@ class Host:
         self.actions = {}
         self.controls = {}
         self.tasks = {}
+        self.running = set()
+        self.syncing = asyncio.Lock()
+        self.recheck = None
         self.state_observers = {}
         self.private_state_ids = set()
         self.kicks = {}
@@ -121,8 +124,9 @@ class Host:
         self.usage.refresh()
         self.appearance = asyncio.create_task(self._follow_appearance())
         for plugin in self.plugins.values():
-            if self.enabled(plugin):
+            if self.enabled(plugin) and not self.on_call(plugin):
                 await self._start(plugin)
+        await self.sync_running()
 
     async def stop(self):
         self.appearance.cancel()
@@ -131,8 +135,61 @@ class Host:
         await self.vision.close()
         await self.http.close()
 
+    def on_call(self, plugin):
+        """On a server, a network extension runs only while its pages use it or someone just asked for it. One that works
+        with no screen at all (`always`: webhooks, reminders, alerts) runs as usual."""
+        return bool(self.hub) and not plugin.builtin and plugin.scope == "network" and not plugin.always
+
+    def resync(self):
+        if not self.hub:
+            return
+        try:
+            asyncio.get_running_loop().create_task(self.sync_running())
+        except RuntimeError:
+            pass
+
+    async def sync_running(self):
+        """Start the network extensions a server's pages came to use, stop those nobody used for a while. The first use
+        turns an opt-in one on, unless an admin turned it off or a linked PC already serves it to these pages."""
+        if not self.hub:
+            return
+        async with self.syncing:
+            now, changed, later = time.monotonic(), False, False
+            offered = self.hub.offers()
+            for plugin in list(self.plugins.values()):
+                if not self.on_call(plugin):
+                    continue
+                held = self.usage.holds.get(plugin.id, 0) > now
+                wanted = plugin.id in self.usage.used or held
+                if wanted and plugin.opt_in and plugin.id not in self.opted | self.disabled and plugin.id not in offered:
+                    self.opted.add(plugin.id)
+                    save_disabled(self.disabled, self.opted)
+                if wanted and self.enabled(plugin) and plugin.id not in self.running:
+                    await self._start(plugin)
+                    changed = True
+                elif not wanted and plugin.id in self.running and not self.usage.editing():
+                    await self._stop(plugin)
+                    changed = True
+                later = later or held or (plugin.id in self.running and not wanted)
+            if self.recheck:
+                self.recheck.cancel()
+            # Holds end and editors close without telling anyone: look again once a hold has passed.
+            self.recheck = asyncio.get_running_loop().call_later(HOLD, self.resync) if later else None
+            if changed:
+                self.publish("manifest", {})
+
+    async def wake(self, pid):
+        """A dormant network extension an action, a data route or its settings ask for: it runs for a hold at least."""
+        plugin = self.plugins.get(pid)
+        if not plugin or not self.on_call(plugin) or plugin.id in self.running or not self.enabled(plugin):
+            return False
+        self.usage.holds[pid] = time.monotonic() + HOLD
+        await self.sync_running()
+        return plugin.id in self.running
+
     async def _start(self, plugin):
         plugin.error = None
+        self.running.add(plugin.id)
         try:
             await plugin.start()
         except Exception as e:
@@ -156,6 +213,7 @@ class Host:
             await asyncio.sleep(10)
 
     async def _stop(self, plugin):
+        self.running.discard(plugin.id)
         task = self.tasks.pop(plugin.id, None)
         if task:
             task.cancel()
@@ -211,6 +269,11 @@ class Host:
         self.disabled.discard(plugin_id)
         save_disabled(self.disabled, self.opted)
 
+    def off_on_start(self, plugin_id):
+        self.opted.discard(plugin_id)
+        self.disabled.add(plugin_id)
+        save_disabled(self.disabled, self.opted)
+
     async def remove_extension(self, plugin_id):
         plugin = self.plugins.pop(plugin_id, None)
         if plugin and self.enabled(plugin):
@@ -225,12 +288,19 @@ class Host:
         plugin = self.plugins[plugin_id]
         if plugin.builtin or on == self.enabled(plugin):
             return
-        if plugin.opt_in:
-            (self.opted.add if on else self.opted.discard)(plugin_id)
+        # Off is written in both sets: on a server, a first use must not turn back on what an admin turned off.
+        if on:
+            if plugin.opt_in:
+                self.opted.add(plugin_id)
+            self.disabled.discard(plugin_id)
         else:
-            (self.disabled.discard if on else self.disabled.add)(plugin_id)
+            self.opted.discard(plugin_id)
+            self.disabled.add(plugin_id)
         save_disabled(self.disabled, self.opted)
-        await (self._start(plugin) if on else self._stop(plugin))
+        if not on and plugin.id in self.running:
+            await self._stop(plugin)
+        elif on and not self.on_call(plugin):
+            await self._start(plugin)
         self.usage.changed()
         self.publish("manifest", {})
 
@@ -241,7 +311,7 @@ class Host:
             if key in values and not (f["kind"] == "secret" and values[key] == ""):
                 plugin.config[key] = values[key]
         write_json(DATA / "plugins" / f"{plugin_id}.json", plugin.config)
-        if self.enabled(plugin):
+        if self.enabled(plugin) and not await self.wake(plugin_id):
             await plugin.configure()
             self.usage.changed()
             self.kick(plugin_id)
@@ -294,16 +364,15 @@ class Host:
         """The extensions whose actions and readings belong to one machine, chosen per tile or per page."""
         return permissions.MACHINE_PLUGINS | set(self.offered())
 
-    def relay_target(self, pid, target, device=None):
-        """(machine, asked, relayed) for a tile aimed at `target` (what machine_of gave): the machine that runs a relayed
-        extension, None when none does, and the target the pages name ("" for Auto). Auto is this machine or the screen's
-        partner PC, which wins when it offers the extension. A machine's own extension (media, steam) aimed at a PC that
+    def relay_target(self, pid, target, pinned):
+        """(machine, asked, relayed) for a tile aimed at `target`: the machine that runs a relayed
+        extension, None when none does, and the target the pages name ("" for Auto). `pinned` is the machine the tile or
+        its page names, "" for Auto: Auto wins when its machine offers the extension, else falls to the one that does. A machine's own extension (media, steam) aimed at a PC that
         doesn't offer it stays there: that PC's catalogue and status answer."""
         here, plugin, machines = target == self.me, self.plugins.get(pid), self.offered().get(pid)
         if machines is None or (here and plugin and self.enabled(plugin)) or not (here or target in machines or pid not in permissions.MACHINE_PLUGINS):
             return target, target, False
-        partner = self.hub.partners.get(device) if self.hub else None
-        asked = target if target in machines or not (here or (partner and target == f"pc:{partner}")) else ""
+        asked = target if target in machines or pinned else ""
         if self.hub:
             return self.hub.machine_for(pid, asked), asked, True
         return (asked if asked in machines else machines[0] if not asked and len(machines) == 1 else None), asked, True
@@ -372,6 +441,8 @@ class Host:
                 entry.update(enabled=True, relayed=True, blocked=True, machines=offer["machines"])
             elif self.hub and on:
                 entry["machines"] = ["server"]
+            if self.hub and admin and self.on_call(p):
+                entry.update(on_call=True, running=p.id in self.running, used=self.usage.places(p.id), turned_off=p.id in self.disabled)
             out.append(entry)
         out += [self._relayed_entry(pid, offer, admin) for pid, offer in sorted(offers.items())]
         if admin:
@@ -510,18 +581,18 @@ class Host:
         """This machine as the pages name it: "server", "pc:<id>" on a linked PC, None on a PC alone."""
         return "server" if self.hub else self.mirror.me if self.mirror else None
 
-    def machine_of(self, widget, device, by=None):
-        """The machine a widget acts on for the screen that pressed it. Auto is the PC beside a screen of the server,
-        or the server itself, and on a PC the PC. "profile" is `by`, the machine the screen says chose its profile."""
+    def pinned_of(self, widget, device):
+        """The machine a tile or its page names, "" when it follows Auto."""
         page = next((p for p in self.deck_for(device).get("pages") or [] if any(w.get("id") == widget.get("id") for w in p.get("widgets") or [])), {})
         target = str(widget.get("machine") or page.get("machine") or "")
-        if target == "profile":
-            target = str(by or "")
-        if devices.MACHINE.fullmatch(target):
-            return target
-        if self.hub and (cid := self.hub.partners.get(device)):
-            return f"pc:{cid}"
-        return self.me
+        return target if devices.MACHINE.fullmatch(target) else ""
+
+    def auto_of(self, device, by=None):
+        """What Auto stands for on a screen: the machine whose app chose its profile, else the machine the screen pilots."""
+        if devices.MACHINE.fullmatch(str(by or "")):
+            return str(by)
+        cid = self.hub.piloted(device) if self.hub else ""
+        return f"pc:{cid}" if cid and cid != "server" else self.me
 
     def aimed(self, name):
         """Where an action or a control of a machine goes for the press being run: (its name there, "server" when the
@@ -529,7 +600,8 @@ class Host:
         target, pid = devices.aim.get(), str(name or "").partition(".")[0]
         if not target or pid not in self.bound():
             return None
-        if not (target := self.relay_target(pid, target, devices.acting.get())[0]):
+        pinned = devices.pinned.get()
+        if not (target := self.relay_target(pid, target, target if pinned is None else pinned)[0]):
             return None
         if target == self.me:
             return name, None
@@ -544,9 +616,10 @@ class Host:
 
     def seen_by(self, widget, device):
         """This host as one widget sees it: itself, or the machine the widget aims at."""
-        target = self.machine_of(widget, device)
+        pinned = self.pinned_of(widget, device)
+        target = pinned or self.auto_of(device)
         pid = str(widget.get("type") or "").partition(".")[0]
-        target, asked, relayed = self.relay_target(pid, target, device)
+        target, asked, relayed = self.relay_target(pid, target, pinned)
         if relayed:
             return Aimed(self, target, pid, asked) if target != self.me else self
         return Aimed(self, target) if target and target != self.me else self
@@ -595,6 +668,8 @@ class Host:
                 if where == "self":  # an action the server names for this PC: it runs here, as itself
                     a = {**a, "do": a["do"].partition(".")[2]}
                 entry = self.actions.get(a.get("do"))
+                if not entry and await self.wake(str(a.get("do") or "").partition(".")[0]):
+                    entry = self.actions.get(a.get("do"))
                 if not entry:
                     if aimed and self.hub:
                         who = ((self.hub.clients.get(a["do"][3:11]) or {}).get("name") or "PC" if a["do"].startswith("pc-")
