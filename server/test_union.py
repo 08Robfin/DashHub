@@ -1,5 +1,3 @@
-"""The extensions of the linked PCs on a server's pages: what a PC may describe, the state it sends, the routes it answers."""
-
 import asyncio
 import json
 import base64
@@ -158,6 +156,45 @@ def test_old_pc(folder):
     asyncio.run(run())
 
 
+def test_languages(folder):
+    from dashhub import i18n
+
+    async def run():
+        hub = make_hub(folder, {A: [ext("steam")]})
+
+        async def nothing(cid):
+            pass
+        hub._refresh_actions = nothing
+        hub._start_forward = lambda cid: None
+        sent, seen = [], []
+        hub.send = lambda cid, message: sent.append(message)
+
+        async def handle(cid, data):
+            seen.append(i18n.current())
+            return {"ok": True}
+        hub._handle = handle
+        hub.actions_message = lambda cid: seen.append(i18n.current()) or {"t": "actions", "lang": i18n.current()}
+        await hub._received(A, {"t": "hello", "name": "PC", "permissions": RIGHTS})
+        await hub._answer(A, {"t": "plugins", "id": "1"})
+        assert seen == [i18n.own()], "an old PC that names no language gets the server's"
+        await hub._received(A, {"t": "hello", "name": "PC", "permissions": RIGHTS, "lang": "fr"})
+        await hub._answer(A, {"t": "plugins", "id": "2"})
+        assert seen[-1] == "fr" and i18n.current() == i18n.own(), "the PC's requests are answered in its language, and only them"
+        await hub._received(A, {"t": "lang", "lang": "de"})
+        assert hub.clients[A]["lang"] == "de" and sent[-1] == {"t": "actions", "lang": "de"}, "the server's actions follow the PC's language"
+        await hub._received(A, {"t": "lang", "lang": "<b>"})
+        assert hub.clients[A]["lang"] is None
+        sent.clear()
+        hub.send_lang(A)
+        hub.send_lang(A)
+        assert sent == [{"t": "lang", "lang": i18n.own()}], "the server names its language once"
+        hub._drop_forward(A)
+        hub.send_lang(A)
+        assert len(sent) == 2, "and again to a PC that comes back"
+
+    asyncio.run(run())
+
+
 def test_call_route(folder):
     png = b"\x89PNG" + b"0" * 100
     file = folder / "cover.png"
@@ -259,7 +296,7 @@ def main():
     test_presets_and_widgets()
     test_scopes()
     with tempfile.TemporaryDirectory(prefix="dashhub-union-") as tmp:
-        for test in (test_state_namespace, test_redact_and_echo, test_two_pcs_and_resolution, test_old_pc, test_call_route, test_ext_get):
+        for test in (test_state_namespace, test_redact_and_echo, test_two_pcs_and_resolution, test_old_pc, test_languages, test_call_route, test_ext_get):
             folder = Path(tmp) / test.__name__
             folder.mkdir()
             test(folder)

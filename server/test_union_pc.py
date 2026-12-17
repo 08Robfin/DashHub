@@ -1,5 +1,3 @@
-"""The PC side of the extension union: what a linked PC tells its server about its extensions, their readings and routes."""
-
 import asyncio
 import json
 import os
@@ -72,7 +70,7 @@ class Sent(list):
 
 def client(rights=None):
     host = Host.__new__(Host)
-    host.plugins, host.state, host.clients, host.actions = {}, {}, set(), {}
+    host.plugins, host.state, host.clients, host.actions, host.controls = {}, {}, set(), {}, {}
     host.private_state_ids, host.disabled, host.opted = set(), set(), set()
     host.mirror, host.kicks = None, {}
     for cls, folder in ((Steam, HERE), (Agents, HERE), (Hidden, HERE), (Clip, HERE), (Core, None)):
@@ -85,6 +83,7 @@ def client(rights=None):
     c.host, c.settings, c.app = host, {}, None
     c.config = {"permissions": permissions.clean(rights if rights is not None else permissions.PRESETS["recommended"]), "commands": []}
     c.wanted, c.ext_pending, c.ext_full, c.ext_timer, c.sent_extensions = set(), {}, False, None, None
+    c.server_lang, c.sent_lang = None, link_client.i18n.own()
     c.ws = Sent()
     return c
 
@@ -187,7 +186,6 @@ async def test_routes():
 
 
 async def test_server_machines():
-    """A PC's own pages never get the extensions the server's pages take from the PCs: only its editor of those pages and its screens showing them."""
     from aiohttp.test_utils import make_mocked_request
     from dashhub.web import manifest
 
@@ -211,6 +209,41 @@ async def test_server_machines():
     assert "server_machines" not in await get("/api/manifest", "10.0.0.5", "tab")
 
 
+async def test_server_language():
+    from dashhub import i18n
+
+    folder = Path(tempfile.mkdtemp())
+    (folder / "locales").mkdir()
+    (folder / "locales" / "en.json").write_text(json.dumps({"steam.name": "Games", "steam.friends": "Friends"}))
+    (folder / "locales" / "fr.json").write_text(json.dumps({"steam.name": "Jeux", "steam.friends": "Amis"}))
+    c = client()
+    steam = c.host.plugins["steam"]
+    steam.folder, steam.name, steam.widgets = folder, "steam.name", [{"type": "steam.friends", "label": "steam.friends"}]
+    i18n.set_language("fr")
+    try:
+        assert c.extensions()[0]["name"] == "Jeux", "before the server names its language, the PC's own"
+        c._received({"t": "lang", "lang": "en"})
+        assert c.server_lang == "en"
+        sent = c.extensions()[0]
+        assert (sent["name"], sent["widgets"][0]["label"]) == ("Games", "Friends"), "written in the server's language"
+        assert i18n.t("steam.name", folder / "locales") == "Jeux", "the PC's own pages keep its language"
+        await asyncio.sleep(0)
+        assert sorted(m["t"] for m in c.ws) == ["extensions", "permissions"], "the extensions and actions are sent again in the server's language"
+        c._received({"t": "lang", "lang": "xx"})
+        assert c.server_lang is None
+        await asyncio.sleep(0)
+        c.ws.clear()
+        c.sent_lang = "en"
+        c._lang_changed()
+        await asyncio.sleep(0)
+        assert c.ws == [{"t": "lang", "lang": "fr"}] and c.sent_lang == "fr", "a PC whose language changed tells the server"
+        c._lang_changed()
+        await asyncio.sleep(0)
+        assert len(c.ws) == 1
+    finally:
+        i18n.set_language("en")
+
+
 async def main():
     test_rights()
     test_filter()
@@ -218,6 +251,7 @@ async def main():
     await test_extensions_resend()
     await test_routes()
     await test_server_machines()
+    await test_server_language()
     print("union PC side: ok")
 
 

@@ -58,7 +58,7 @@ MAX_B64 = (relay.MAX_BYTES + 2) // 3 * 4
 
 
 class RemoteError(RuntimeError):
-    """What a screen and the automation history say when a linked PC can't run an action."""
+    pass
 
 
 def _name(value, fallback="PC"):
@@ -76,7 +76,6 @@ def _digest(value):
 
 
 def _field(field):
-    """A field of a remote action, kept to the keys the editor knows."""
     if not isinstance(field, dict) or not isinstance(field.get("key"), str):
         return None
     keep = ("key", "label", "kind", "default", "help", "placeholder", "min", "max", "step", "multi", "unit", "choices", "advanced",
@@ -146,7 +145,6 @@ def _box(value, low=1, high=24):
 
 
 def _smuggles(value, pid, depth=0):
-    """Whether a preset's widget holds an action or a level of another extension, or a page that runs its own code."""
     if depth > 12:
         return True
     if isinstance(value, dict):
@@ -232,8 +230,6 @@ def _ext_answer(answer):
 
 
 class RemotePC(Plugin):
-    """One linked PC, as the editor and the screens see it."""
-
     icon = "monitor"
     category = "pcs"
     description = "core.linked_pc_description"
@@ -257,16 +253,12 @@ class RemotePC(Plugin):
         return {item["id"]: (meta, fn) for item, meta, fn in found}
 
     def redact(self, key, value):
-        # Its other keys hold the state of the extensions it offers, which the PC already sent as a view-only screen sees it.
         if key != self.id or not isinstance(value, dict):
             return value
         return {k: value[k] for k in ("online", "name", "pending", "state") if k in value}
 
 
 class _Forward:
-    """What the server shows, as one linked PC's screens need it: the pages, the readings and the banners.
-    It sits with the screens of the server, so the extensions keep their readings fresh while a PC shows them."""
-
     ip = "link"
     editing = False
 
@@ -288,6 +280,7 @@ class _Forward:
                 self.timer = asyncio.get_running_loop().call_later(READINGS_DELAY, self.flush)
         elif event in ("deck", "manifest"):
             self.hub.send_mirror(self.cid)
+            self.hub.send_lang(self.cid)
             self.hub.send_actions(self.cid)
             self.hub.sync_extensions(self.cid)
         elif event == "notify" and isinstance(data, dict):
@@ -333,9 +326,8 @@ class LinkHub:
         self.overviews = {}
         self.mirrors = {}
         self.catalogs = {}
+        self.langs = {}
         self.loop_task = None
-        # The extensions the PCs offer: the size of each state key they sent, when they sent it, what each was asked for,
-        # and the data routes answered for the server's screens.
         self.ext_sizes = {}
         self.ext_times = {}
         self.wanted = {}
@@ -343,8 +335,6 @@ class LinkHub:
         self.ext_rate = {}
         self.ext_busy = {}
         self.deck_words = (None, frozenset())
-
-    # Storage and state
 
     def save(self):
         write_json(self.path, self.clients)
@@ -403,7 +393,6 @@ class LinkHub:
         self.host.publish("manifest", {})
 
     def remote_actions(self, cid):
-        """The actions of one PC as the host registers them: each one sends the request to the PC."""
         client = self.clients.get(cid) or {}
         rights = permissions.clean(client.get("permissions"))
         pid = f"pc-{cid}"
@@ -428,7 +417,6 @@ class LinkHub:
         return out
 
     def remote_levels(self, cid):
-        """The levels of one PC as the host registers them: setting one asks the PC, which checks its rights."""
         client = self.clients.get(cid) or {}
         rights = permissions.clean(client.get("permissions"))
         pid = f"pc-{cid}"
@@ -494,8 +482,6 @@ class LinkHub:
     def _note(self, cid, name, do, result, detail=""):
         self.log.appendleft({"at": time.time(), "pc": cid, "name": name or "PC", "do": do, "result": result, "detail": str(detail)[:200]})
 
-    # Pairing
-
     def new_code(self, grants=None, again=None):
         """A one-time code, with what the PC that uses it may do here, chosen when the link is made. `again` is a linked
         PC the code links anew: it keeps its id, so the pages that name it keep working, and its old certificate stops."""
@@ -554,8 +540,6 @@ class LinkHub:
     def client_for(self, fp):
         return next((cid for cid, c in self.clients.items() if fp and hmac.compare_digest(c.get("fingerprint", ""), fp)), None)
 
-    # The connection with each PC
-
     async def serve(self, req, cid):
         ws = web.WebSocketResponse(heartbeat=20, max_msg_size=4_000_000)
         await ws.prepare(req)
@@ -606,11 +590,16 @@ class LinkHub:
             client["os"] = str(data.get("os") or client.get("os") or "")[:20]
             client["version"] = str(data.get("version") or "")[:30]
             client["pages"] = data.get("pages") if data.get("pages") in ("server", "pc") else "server"
+        if kind in ("hello", "lang"):
+            client["lang"] = data.get("lang") if data.get("lang") in i18n.LANGUAGES else None
+            if kind == "lang":
+                self.send_actions(cid)
+                return
         if kind in ("hello", "devices") and "devices" in data:
             client["devices"] = devices.clean_list(data.get("devices"))
             if kind == "devices":
                 self.save()
-        if kind == "bye":  # the PC unlinked itself
+        if kind == "bye":
             # Unlinked to use a code that links it again: it keeps its place, its rules and the screens beside it.
             if not self.relinking(cid):
                 asyncio.get_running_loop().create_task(self.remove(cid, notify=False))
@@ -728,7 +717,6 @@ class LinkHub:
     # takes from the PC only data: their description, their state under the PC's own keys, and the answers of their routes.
 
     def offered(self, cid):
-        """What one PC offers here, when its rights and the server's grants let its extensions cross."""
         client = self.clients.get(cid) or {}
         rights = permissions.clean(client.get("permissions"))
         if not rights.get("extensions") or not permissions.clean_grants(client.get("grants"))["show"]:
@@ -740,7 +728,6 @@ class LinkHub:
         return plugin is not None and self.host.enabled(plugin)
 
     def offers(self):
-        """{pid: {"meta": Ext, "machines": ["pc:<cid>", ...]}} for the extensions the PCs offer and the server does not run."""
         out = {}
         for cid in sorted(self.clients):
             for ext in self.offered(cid):
@@ -782,14 +769,12 @@ class LinkHub:
         return None if self.online(cid) else ("offline", name)
 
     def prune_state(self, cid, keep=()):
-        """Clear what a PC sent of its extensions' state, except the keys of the extensions in `keep`."""
         sizes = self.ext_sizes.get(cid) or {}
         for key in [k for k in sizes if not _owns(k, keep)]:
             del sizes[key]
             self.host.set_state(f"pc-{cid}_{key}", None)
 
     def ext_state(self, cid, data, full):
-        """State a PC sends for the extensions it offers, kept under its own keys. A full one clears the keys it leaves out."""
         name = (self.clients.get(cid) or {}).get("name")
         now = time.monotonic()
         times = [t for t in self.ext_times.get(cid, ()) if now - t < STATE_WINDOW]
@@ -828,8 +813,6 @@ class LinkHub:
         return self.deck_words[1]
 
     def sync_extensions(self, cid):
-        """After the deck, the server's extensions or what a PC offers changed: drop the state it no longer sends for a
-        reason, and tell it which of its extensions the server's pages use, so it sends their state."""
         relayed = self.relayed(cid)
         self.prune_state(cid, relayed)
         if not self.online(cid):
@@ -841,7 +824,6 @@ class LinkHub:
             self.send(cid, {"t": "wants", "extensions": wants})
 
     async def ext_get(self, device, pid, path_qs):
-        """A data route of an extension a PC offers, for a screen: asked of the machines the deck binds it to, first answer wins."""
         parts = urlsplit(path_qs)
         segments = parts.path.split("/")
         offer = self.offers().get(pid)
@@ -887,9 +869,6 @@ class LinkHub:
         return out
 
 
-    # What each linked PC receives besides the actions it runs: the server's pages for its screens, the readings
-    # those pages need, and the list of every device of the setup.
-
     def send(self, cid, message):
         ws = self.sockets.get(cid)
         if ws is None or ws.closed:
@@ -918,8 +897,6 @@ class LinkHub:
             self.send(cid, message)
 
     def actions_message(self, cid):
-        """For a PC that edits the server's pages: the actions it may pick there, labelled as the server's editor shows
-        them (the PC's own come from its own catalogue), and the server's time zone for the schedules."""
         from .automations import clock_state
         from .host import Host
 
@@ -937,8 +914,14 @@ class LinkHub:
         clock = clock_state(datetime.datetime.now())
         return {"t": "actions", "groups": groups, "zone": {"zone": clock["zone"], "utc": clock["utc"]}}
 
+    def send_lang(self, cid):
+        if self.langs.get(cid) != i18n.own():
+            self.langs[cid] = i18n.own()
+            self.send(cid, {"t": "lang", "lang": i18n.own()})
+
     def send_actions(self, cid):
-        message = self.actions_message(cid)
+        with i18n.using((self.clients.get(cid) or {}).get("lang")):
+            message = self.actions_message(cid)
         if self.catalogs.get(cid) != message:
             self.catalogs[cid] = message
             self.send(cid, message)
@@ -949,6 +932,7 @@ class LinkHub:
         self.forwards[cid] = forward
         self.host.clients.add(forward)
         self.send_mirror(cid)
+        self.send_lang(cid)
         self.send_actions(cid)
         self._send_readings(cid)
         self.overviews.pop(cid, None)
@@ -963,7 +947,6 @@ class LinkHub:
                                                   if k.partition("_")[0] not in private and not k.startswith(own)}})
 
     def tell_watched(self):
-        """Tell each PC whether a screen anywhere looks at the readings, so an unwatched PC rests instead of polling for nobody."""
         on = any(getattr(c, "ip", None) != "link" for c in self.host.clients) or any(self.watching.get(cid, True) for cid in self.sockets)
         for cid in list(self.sockets):
             if self.told.get(cid) != on:
@@ -977,6 +960,7 @@ class LinkHub:
             self.host.clients.discard(forward)
         self.mirrors.pop(cid, None)
         self.catalogs.pop(cid, None)
+        self.langs.pop(cid, None)
         self.overviews.pop(cid, None)
         self.wanted.pop(cid, None)
 
@@ -986,7 +970,6 @@ class LinkHub:
         return self.partners.get(device) or next(iter(self.clients), "")
 
     def device_name(self, key):
-        """A device as people know it, for the history and the refusals."""
         if not key:
             return ""
         owner, _, device = key.rpartition("/")
@@ -996,7 +979,6 @@ class LinkHub:
         return next((d["name"] for d in found if d["id"] == device), device)
 
     def overview(self, viewer=None):
-        """Every screen of the setup, where it is paired and which PCs it may not control."""
         pcs = [{"id": cid, "name": c.get("name") or "PC", "os": c.get("os"), "online": self.online(cid),
                 "pages": c.get("pages") or "server", "devices": c.get("devices") or [],
                 "grants": permissions.clean_grants(c.get("grants"))} for cid, c in self.clients.items()]
@@ -1040,12 +1022,11 @@ class LinkHub:
         self.host.publish("manifest", {})
         return True
 
-    # What a linked PC asks of the server
-
     async def _answer(self, cid, data):
         rid = data.get("id")
         try:
-            out = await self._handle(cid, data)
+            with i18n.using((self.clients.get(cid) or {}).get("lang")):
+                out = await self._handle(cid, data)
         except PermissionError as e:
             out = {"ok": False, "refused": True, "error": str(e) or i18n.t("core.manage_not_allowed")}
         except (ValueError, KeyError, TypeError):
@@ -1095,7 +1076,6 @@ class LinkHub:
         if kind == "manage":
             return self._manage(cid, grants, data)
         if kind == "automation":
-            # The server's automations, as a PC that edits its pages sees them: their history, and a run on request.
             automations = self.app["automations"]
             if not grants["show"] or not grants["edit"]:
                 raise PermissionError(i18n.t("core.edit_not_allowed"))
@@ -1137,7 +1117,6 @@ class LinkHub:
             for entry in self.host.manifest(True)["plugins"]:
                 if entry["id"].startswith("pc-") or entry.get("load_error"):
                     continue
-                # Off here and shared by a PC: listed with its switch, and where its tiles come from meanwhile.
                 entry = {**{k: entry[k] for k in PLUGIN_KEYS if k in entry}, **({"enabled": False, "relayed": False} if entry.get("blocked") else {})}
                 own = f"/p/{entry['id']}/"
                 entry["settings"] = [{**f, "server_only": True} if f.get("kind", "text") not in SHARED_KINDS
@@ -1187,9 +1166,6 @@ class LinkHub:
         return {"ok": True}
 
     async def _fetch(self, grants, url, role=None, device=None):
-        """The data a widget of a server extension reads, for a PC that shows the server's pages. It runs the
-        extension's own handler, as a screen of the server with the rights this PC has here would. An extension another
-        PC offers is asked of that PC."""
         if not grants["show"]:
             return {"status": 404}
         path = urlsplit(url).path

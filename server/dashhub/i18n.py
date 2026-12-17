@@ -1,12 +1,13 @@
+import contextlib
 import locale
 import os
 import sys
+from contextvars import ContextVar
 from pathlib import Path
 
 from .paths import PLUGINS, read_json
 
 SOURCE = "en"
-# The most used languages for apps, after English. A language is offered only when its core catalog exists.
 ALL_LANGUAGES = {
     "en": "English", "fr": "Français", "de": "Deutsch", "es": "Español", "it": "Italiano", "pt": "Português (Brasil)",
     "nl": "Nederlands", "pl": "Polski", "ru": "Русский", "uk": "Українська", "tr": "Türkçe", "ja": "日本語",
@@ -17,6 +18,8 @@ LANGUAGES = {code: label for code, label in ALL_LANGUAGES.items() if code == "en
 SHARED = PLUGINS / "_shared" / "locales"
 
 _lang = SOURCE
+# The language of the PC or server a request comes from, when it is not this machine's own.
+_asked = ContextVar("language", default=None)
 _catalogs = {}
 
 
@@ -53,14 +56,28 @@ def set_language(setting):
 
 
 def current():
+    return _asked.get() or _lang
+
+
+def own():
     return _lang
+
+
+@contextlib.contextmanager
+def using(language):
+    token = _asked.set(language if language in LANGUAGES else None)
+    try:
+        yield
+    finally:
+        _asked.reset(token)
 
 
 def catalog(folder=None):
     folder = Path(folder) if folder else CORE
-    key = str(folder)
+    lang = current()
+    key = str(folder), lang
     if key not in _catalogs:
-        _catalogs[key] = {**read_json(folder / f"{SOURCE}.json", {}), **read_json(folder / f"{_lang}.json", {})}
+        _catalogs[key] = {**read_json(folder / f"{SOURCE}.json", {}), **read_json(folder / f"{lang}.json", {})}
     return _catalogs[key]
 
 

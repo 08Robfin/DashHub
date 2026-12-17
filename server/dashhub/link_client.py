@@ -24,7 +24,7 @@ from .paths import DATA, read_json, write_json
 
 FOLDER = DATA / "link"
 CONFIG = FOLDER / "link.json"
-MIRROR = FOLDER / "mirror.json"  # the server's pages as last received, so this PC's screens show them while it is away
+MIRROR = FOLDER / "mirror.json"
 PAGES = ("server", "pc")
 DEVICES_EVERY = 5.0
 KEY, CERT = FOLDER / "pc.key", FOLDER / "pc.crt"
@@ -43,7 +43,6 @@ EXT_PRESET = ("label", "icon", "kind", "keywords", "widget")
 
 
 def parse_link(text):
-    """The server's address, the fingerprint of its authority and the pairing code, from the link the server's editor shows."""
     text = str(text or "").strip()
     if "://" not in text:
         text = "https://" + text
@@ -79,6 +78,7 @@ class _Listener(asyncio.Queue):
         if event == "state" and isinstance(data, dict):
             self.client._ext_state(data)
         elif event == "manifest":
+            self.client._lang_changed()
             self.client._extensions_changed()
 
 
@@ -103,7 +103,6 @@ class LinkClient:
         self.grants = permissions.clean_grants(self.config.get("grants"))
         self.overview = None
         self.named = None
-        # The PC the server's screens control unless set otherwise: its pages need no pinning to this PC.
         self.first_pc = None
         self.requests = {}
         self.sent_devices = None
@@ -122,8 +121,8 @@ class LinkClient:
         self.wanted = set()
         self.ext_pending, self.ext_full, self.ext_timer = {}, False, None
         self.sent_extensions = None
-
-    # Saved link
+        self.server_lang = None
+        self.sent_lang = None
 
     @property
     def linked(self):
@@ -148,20 +147,16 @@ class LinkClient:
                 "overview": self.overview if self.linked and self.grants.get("see_devices") else None}
 
     def summary(self, rights):
-        """What the server may do here, counted from the actions this PC has right now."""
         counts = {right: 0 for right in permissions.RIGHTS}
         for do, (meta, _) in self.host.actions.items():
             right = permissions.right_for(do)
             if right and not do.startswith("pc-"):
                 counts[right] += 1
         counts["commands"] = len(self.config["commands"])
-        # Power goes through link.power, which runs this PC's own sleep and power actions.
         counts["sleep"] = int("windows.sleep" in self.host.actions)
         counts["shutdown"] = counts["restart"] = int("windows.power" in self.host.actions)
         counts["extensions"] = sum(self._shares(p, {**rights, "extensions": True}) for p in self.host.plugins.values())
         return {right: {"on": rights[right], "count": counts[right]} for right in permissions.RIGHTS}
-
-    # Pairing
 
     async def pair(self, link, name, rights=None):
         found = parse_link(link)
@@ -189,7 +184,6 @@ class LinkClient:
         await self.stop()
         pki.write_private(KEY, key_pem)
         pki.write_private(CERT, answer["cert"])
-        # Linked again under its former id: what each screen showed stays as the owner chose it.
         back = answer["id"] == self.config.pop("was", None)
         self.config.update({"server": found["server"], "ca": ca_pem, "id": answer["id"], "name": answer.get("name") or name, "paired": time.time(),
                             **({"after": False} if back else {"pages": "pc", "pages_set": False, "screens": {}, "after": True})})
@@ -217,10 +211,7 @@ class LinkClient:
             self.host.mirror.server_deck = None
             self.host.mirror.apply()
 
-    # Which pages this PC's screens show, and the devices of the whole setup
-
     def set_pages(self, pages, device=None):
-        """Which pages this PC's screens show: for one device, or for every screen that has no choice of its own."""
         if device is None:
             self.config["pages"] = pages if pages in PAGES else "server"
             self.config["pages_set"] = True
@@ -233,12 +224,10 @@ class LinkClient:
             self.host.mirror.apply()
 
     def after_done(self):
-        """The owner has made the choice offered right after the link: the step stops showing."""
         if self.config.pop("after", None) is not None:
             self.save()
 
     async def manage(self, change):
-        """Ask the server to change a device or a linked PC. The server checks that it lets this PC do it."""
         answer = await self.request({"t": "manage", **change}, 15)
         if not answer.get("ok"):
             raise PermissionError(answer.get("error") or i18n.t("core.manage_not_allowed"))
@@ -268,7 +257,6 @@ class LinkClient:
         return answer.get("rev")
 
     async def request(self, message, timeout):
-        """Send one message to the server and wait for its answer."""
         ws = self.ws
         if ws is None or ws.closed:
             raise ConnectionError
@@ -281,8 +269,6 @@ class LinkClient:
                 return await future
         finally:
             self.requests.pop(rid, None)
-
-    # Rights the owner gives on this PC
 
     async def set_permissions(self, rights):
         self.config["permissions"] = permissions.clean(rights)
@@ -315,47 +301,45 @@ class LinkClient:
         return {"permissions": permissions.clean(self.config["permissions"]), "commands": [c["name"] for c in self.config["commands"]]}
 
     def catalog(self):
-        """The actions a server could ever ask for, labelled in this PC's language. The rights decide which ones it may run."""
         from .host import Host
 
-        out = []
-        for do, (meta, _) in self.host.actions.items():
-            right = permissions.right_for(do)
-            if right is None or do.startswith("pc-"):
-                continue
-            plugin = self.host.plugins.get(do.partition(".")[0])
-            loc = plugin.folder / "locales" if plugin and plugin.folder else None
-            shown = Host._meta(meta, loc)
-            group = i18n.t(plugin.name, loc) if plugin else ""
-            out.append({"id": do, "label": shown["label"], "right": right, "group": group, "icon": meta.get("icon") or (plugin.icon if plugin else None),
-                        "short": shown.get("short"), "active": meta.get("active"), "select": meta.get("select", False), "fields": shown["fields"]})
-        what = [[w, i18n.t(POWER_LABEL[w])] for w in POWER_WHAT]
-        out.append({"id": "link.power", "label": i18n.t("core.link_power"), "right": "shutdown", "group": "DashHub", "icon": "power",
-                    "fields": [{"key": "what", "label": i18n.t("core.link_power_what"), "kind": "select", "default": "shutdown", "choices": what},
-                               {"key": "delay", "label": i18n.t("core.link_power_delay"), "kind": "select", "default": "",
-                                "choices": [["", i18n.t("core.link_power_delay_pc")], *[[str(d), i18n.t("core.link_seconds", n=d)] for d in DELAYS]]}]})
-        out.append({"id": "link.cancel_power", "label": i18n.t("core.link_cancel_power"), "right": "control", "group": "DashHub", "icon": "close", "fields": []})
-        if self.config["commands"]:
-            out.append({"id": "link.command", "label": i18n.t("core.link_command"), "right": "commands", "group": "DashHub", "icon": "terminal",
-                        "fields": [{"key": "name", "label": i18n.t("core.link_command_name"), "kind": "select",
-                                    "default": self.config["commands"][0]["name"], "choices": [[c["name"], c["name"]] for c in self.config["commands"]]}]})
-        return out
+        with i18n.using(self.server_lang):
+            out = []
+            for do, (meta, _) in self.host.actions.items():
+                right = permissions.right_for(do)
+                if right is None or do.startswith("pc-"):
+                    continue
+                plugin = self.host.plugins.get(do.partition(".")[0])
+                loc = plugin.folder / "locales" if plugin and plugin.folder else None
+                shown = Host._meta(meta, loc)
+                group = i18n.t(plugin.name, loc) if plugin else ""
+                out.append({"id": do, "label": shown["label"], "right": right, "group": group, "icon": meta.get("icon") or (plugin.icon if plugin else None),
+                            "short": shown.get("short"), "active": meta.get("active"), "select": meta.get("select", False), "fields": shown["fields"]})
+            what = [[w, i18n.t(POWER_LABEL[w])] for w in POWER_WHAT]
+            out.append({"id": "link.power", "label": i18n.t("core.link_power"), "right": "shutdown", "group": "DashHub", "icon": "power",
+                        "fields": [{"key": "what", "label": i18n.t("core.link_power_what"), "kind": "select", "default": "shutdown", "choices": what},
+                                   {"key": "delay", "label": i18n.t("core.link_power_delay"), "kind": "select", "default": "",
+                                    "choices": [["", i18n.t("core.link_power_delay_pc")], *[[str(d), i18n.t("core.link_seconds", n=d)] for d in DELAYS]]}]})
+            out.append({"id": "link.cancel_power", "label": i18n.t("core.link_cancel_power"), "right": "control", "group": "DashHub", "icon": "close", "fields": []})
+            if self.config["commands"]:
+                out.append({"id": "link.command", "label": i18n.t("core.link_command"), "right": "commands", "group": "DashHub", "icon": "terminal",
+                            "fields": [{"key": "name", "label": i18n.t("core.link_command_name"), "kind": "select",
+                                        "default": self.config["commands"][0]["name"], "choices": [[c["name"], c["name"]] for c in self.config["commands"]]}]})
+            return out
 
     def levels(self):
-        """The levels a server could set here (the volume, a screen's brightness), labelled in this PC's language."""
         from .host import Host
 
-        out = []
-        for name, (meta, _) in self.host.controls.items():
-            if name.startswith("pc-") or permissions.right_for(name) is None:
-                continue
-            plugin = self.host.plugins.get(name.partition(".")[0])
-            shown = Host._meta(meta, plugin.folder / "locales" if plugin and plugin.folder else None)
-            out.append({"id": name, "label": shown["label"], "icon": meta.get("icon") or (plugin.icon if plugin else None),
-                        "value": meta.get("value"), "muted": meta.get("muted"), "tap": meta.get("tap"), "fields": shown["fields"]})
-        return out
-
-    # The connection
+        with i18n.using(self.server_lang):
+            out = []
+            for name, (meta, _) in self.host.controls.items():
+                if name.startswith("pc-") or permissions.right_for(name) is None:
+                    continue
+                plugin = self.host.plugins.get(name.partition(".")[0])
+                shown = Host._meta(meta, plugin.folder / "locales" if plugin and plugin.folder else None)
+                out.append({"id": name, "label": shown["label"], "icon": meta.get("icon") or (plugin.icon if plugin else None),
+                            "value": meta.get("value"), "muted": meta.get("muted"), "tap": meta.get("tap"), "fields": shown["fields"]})
+            return out
 
     def start(self):
         if self.task is None and self.linked:
@@ -413,7 +397,8 @@ class LinkClient:
                 self.sent_extensions = self.extensions()
                 self._share_status()
                 self.sent_devices = self.devices()
-                await ws.send_json({"t": "hello", "name": self.config.get("name") or platform.node(), "os": _os_name(),
+                self.sent_lang = i18n.own()
+                await ws.send_json({"t": "hello", "lang": self.sent_lang, "name": self.config.get("name") or platform.node(), "os": _os_name(),
                                     "version": self._version(), "catalog": self.catalog(), "levels": self.levels(), **self._rights_message(),
                                     "extensions": self.sent_extensions,
                                     "state": self._state(), "pending": self.pending, "devices": self.sent_devices,
@@ -433,7 +418,6 @@ class LinkClient:
         self._share_status(off=True)
 
     def viewers_changed(self):
-        """Tell the server whether a screen of this PC is open: it sends its readings only then."""
         viewing = any(getattr(c, "ip", None) != "link" for c in self.host.clients)
         if self.ws is not None and viewing != self.viewing:
             self.viewing = viewing
@@ -484,6 +468,11 @@ class LinkClient:
             pids = data.get("extensions") if isinstance(data.get("extensions"), list) else []
             self.wanted = {p for p in pids[:200] if isinstance(p, str)}
             self._ext_state({}, full=True)
+        elif kind == "lang":
+            self.server_lang = data.get("lang") if data.get("lang") in i18n.LANGUAGES else None
+            self._extensions_changed()
+            with contextlib.suppress(RuntimeError):
+                asyncio.get_running_loop().create_task(self._send({"t": "permissions", **self._rights_message(), "catalog": self.catalog(), "levels": self.levels()}))
         elif kind == "watched":
             self.watched = data.get("on") is not False
             self._share_status()
@@ -529,7 +518,6 @@ class LinkClient:
         del self.recent[40:]
 
     async def handle(self, do, params):
-        """Run one request of the server, after checking it against this PC's own rights."""
         params = params if isinstance(params, dict) else {}
         rights = self.config["permissions"]
         if not permissions.allowed(rights, do, params):
@@ -594,10 +582,8 @@ class LinkClient:
         except (aiohttp.ClientError, ValueError, asyncio.TimeoutError):
             return None
 
-    # Shutdown, restart and sleep asked by the server
-
     def schedule_power(self, what, delay):
-        what = permissions.POWER.get(what, "shutdown")  # the same reading as the right it was checked against
+        what = permissions.POWER.get(what, "shutdown")
         try:
             delay = int(delay) if str(delay).strip() != "" else self.config["delay"]
         except ValueError:
@@ -621,7 +607,6 @@ class LinkClient:
         self.pending = None
         await self._send({"t": "pending", "pending": None})
         if os.environ.get("DASHHUB_LINK_DRY_POWER") == "1":
-            # Tests and demos: say what would happen, touch nothing.
             print(f"Would {what} now (DASHHUB_LINK_DRY_POWER=1).", flush=True)
             self._remember(f"link.power:{what}", "dry_run")
             return
@@ -644,8 +629,6 @@ class LinkClient:
             with contextlib.suppress(RuntimeError):
                 asyncio.get_running_loop().create_task(self._send({"t": "pending", "pending": None}))
         return was is not None
-
-    # Status shared with the server
 
     def _state(self):
         if not self.config["permissions"].get("status"):
@@ -696,21 +679,27 @@ class LinkClient:
                     and (plugin.id not in permissions.ADVANCED_PLUGINS or rights.get("advanced")))
 
     def extensions(self):
-        """What the server's pages may show of this PC's extensions, labelled in this PC's language. No settings and no status."""
         from .host import Host
 
-        out = []
-        for p in self.host.plugins.values():
-            if not self._shares(p):
-                continue
-            loc = p.folder / "locales" if p.folder else None
-            widgets = (i18n.translate_widget(w, loc) for w in p.widgets)
-            presets = (i18n.translate_widget(x, loc) for x in Host._presets(p))
-            out.append({"id": p.id, "version": market.installed_tag(p.folder) if p.folder else None, "name": i18n.t(p.name, loc),
-                        "icon": p.icon, "description": i18n.t(p.description, loc), "category": p.category or p.id, "missing": p.missing_settings(),
-                        "widgets": [{k: w[k] for k in EXT_WIDGET if k in w} for w in widgets],
-                        "presets": [{k: x[k] for k in EXT_PRESET if k in x} for x in presets]})
-        return out
+        with i18n.using(self.server_lang):
+            out = []
+            for p in self.host.plugins.values():
+                if not self._shares(p):
+                    continue
+                loc = p.folder / "locales" if p.folder else None
+                widgets = (i18n.translate_widget(w, loc) for w in p.widgets)
+                presets = (i18n.translate_widget(x, loc) for x in Host._presets(p))
+                out.append({"id": p.id, "version": market.installed_tag(p.folder) if p.folder else None, "name": i18n.t(p.name, loc),
+                            "icon": p.icon, "description": i18n.t(p.description, loc), "category": p.category or p.id, "missing": p.missing_settings(),
+                            "widgets": [{k: w[k] for k in EXT_WIDGET if k in w} for w in widgets],
+                            "presets": [{k: x[k] for k in EXT_PRESET if k in x} for x in presets]})
+            return out
+
+    def _lang_changed(self):
+        if self.ws is not None and self.sent_lang != i18n.own():
+            self.sent_lang = i18n.own()
+            with contextlib.suppress(RuntimeError):
+                asyncio.get_running_loop().create_task(self._send({"t": "lang", "lang": self.sent_lang}))
 
     def _extensions_changed(self):
         if self.ws is None:
