@@ -5,7 +5,7 @@ import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
 import { allWidgets, BACKGROUND, SHOW_WHEN, TEXT_SIZE, widgetFor } from "../core/registry";
-import { editorColor, loadEditorAccent } from "../core/server";
+import { editorColor } from "../core/server";
 import {
 	accentOf,
 	actionMeta,
@@ -13,6 +13,7 @@ import {
 	editingServer,
 	enabledPlugins,
 	hosting,
+	light,
 	linkInfo,
 	machineFor,
 	pageIndex,
@@ -360,6 +361,7 @@ function Stage({ page }: { page: Page }) {
 			)}
 			<div
 				class={`hub-frame deck-tint${keys ? " sd-frame" : ""}`}
+				data-light={light.value ? "" : undefined}
 				style={{ width: `${frame.w * scale}px`, height: `${frame.h * scale}px`, "--accent-raw": accentOf(deck.value!.theme) }}>
 				{keys ? (
 					<div class="sd" style={{ width: `${frame.w}px`, height: `${frame.h}px`, transform: `scale(${scale})`, "--k": scale }}>
@@ -1088,7 +1090,6 @@ export function Editor() {
 	};
 	const d = deck.value;
 	useTheme(d, editorColor(accentOf(d?.theme)));
-	useEffect(loadEditorAccent, []);
 	const install = storeSlug.value;
 	useEffect(() => {
 		const media = matchMedia("(max-width: 1179px)");

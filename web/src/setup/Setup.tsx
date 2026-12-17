@@ -13,7 +13,6 @@ import {
 	editorColor,
 	getNetwork,
 	getSettings,
-	loadEditorAccent,
 	restartAndOpen,
 	saveSettings,
 	type AccessState,
@@ -22,8 +21,7 @@ import {
 	type Network,
 	type SettingsView,
 } from "../core/server";
-import { accentOf, api, applyAccent, applyMode, deck, enabledPlugins, hosting, loadPlugins, plugins, state, systemLight, type Deck, type PluginInfo } from "../core/store";
-import { lightAt } from "../core/theme";
+import { accentOf, api, applyAccent, deck, enabledPlugins, hosting, loadPlugins, plugins, type Deck, type PluginInfo } from "../core/store";
 import { AccessList, Allow, connections, useAccess, usePhoneAddress, WebAddress } from "../edit/Access";
 import { AgentHooks } from "../edit/AgentHooks";
 import { PageCode, useCast } from "../edit/Cast";
@@ -1393,8 +1391,6 @@ export function Setup() {
 	const theme = deck.value?.theme;
 	const chrome = editorColor(accentOf({ accent: theme?.accent ?? ACCENTS[0] })) ?? theme?.accent ?? ACCENTS[0];
 	useEffect(() => void (theme && applyAccent(chrome)), [chrome, !!theme]);
-	const lit = !!theme && lightAt(theme, new Date(), (state.value as any).weather?.sky, systemLight.value);
-	useEffect(() => void (theme && applyMode(lit ? "light" : "dark")), [lit, !!theme]);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [linux, setLinux] = useState<LinuxDeps | null>(null);
@@ -1407,7 +1403,6 @@ export function Setup() {
 	useEffect(() => {
 		void api<LinuxDeps>("GET", "/api/admin/linux").then(setLinux, () => {});
 		void api<MacPermissions>("GET", "/api/admin/macos/permissions").then(setMac, () => setMac({ macos: false }));
-		loadEditorAccent();
 		void getSettings().then((v) => {
 			setView(v);
 			if (v.settings.onboarded) {

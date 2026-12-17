@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { OldEngine } from "../core/engine";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { accentOf, actionMeta, api, appearance, deck, editingServer, hosting, linkInfo, plugins, say, state, systemAccent } from "../core/store";
+import { accentOf, actionMeta, api, appearance, deck, editingServer, hosting, linkInfo, plugins, state, systemAccent } from "../core/store";
 import { SLEEP_SHOWS, SleepFace, sleepShows } from "../deck/Link";
 import { useAccess } from "./Access";
 import { ApiLimits } from "./Apis";
@@ -20,7 +20,7 @@ import { AccentPicker, Group, Modal, Select, Setting, Switch, ThemeField, Track 
 import { Updates } from "./Updates";
 import { Vision } from "./Vision";
 import { Suggest } from "./WhatsNew";
-import { deviceLabel, editorAccent, saveSettings, setEditorAccent } from "../core/server";
+import { deviceLabel, editorAccent, setEditorAccent } from "../core/server";
 
 const TABS = [
 	{ id: "general", icon: "settings", label: "editor.general" },
@@ -181,15 +181,7 @@ export function EditorAccent({ screens, value = editorAccent.value, onChange }: 
 	const auto = systemAccent.value
 		? { color: systemAccent.value, label: systemLabel(), icon: "computer" }
 		: { color: screens, label: t("settings.accent_same_as_screens"), icon: "tv" };
-	const save = (c: string) => {
-		const before = editorAccent.value;
-		setEditorAccent(c);
-		saveSettings({ editor_accent: c }).catch((e: Error) => {
-			setEditorAccent(before);
-			say(e.message);
-		});
-	};
-	return <AccentPicker value={value} auto={auto} onChange={onChange ?? save} />;
+	return <AccentPicker value={value} auto={auto} onChange={onChange ?? setEditorAccent} />;
 }
 
 function Appearance() {

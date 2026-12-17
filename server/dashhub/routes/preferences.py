@@ -1,7 +1,6 @@
 import asyncio
 import ipaddress
 import os
-import re
 import sys
 import threading
 import time
@@ -269,10 +268,6 @@ async def put_settings(req):
         if body["keyboard"] not in KEYBOARDS:
             errors.append(i18n.t("core.unknown_keyboard_layout"))
         patch["keyboard"] = body["keyboard"]
-    if "editor_accent" in body:
-        if body["editor_accent"] != "system" and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(body["editor_accent"])):
-            errors.append(i18n.t("core.invalid_color"))
-        patch["editor_accent"] = body["editor_accent"]
     for key in ("onboarded", "autostart"):
         if key in body:
             patch[key] = bool(body[key])

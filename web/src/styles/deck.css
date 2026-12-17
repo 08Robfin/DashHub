@@ -36,7 +36,7 @@
 }
 
 :root[data-light],
-[data-light] .deck-tint {
+.deck-tint[data-light] {
 	--a-lo: 0.46;
 	--a-hi: 0.54;
 	--a-c: 0.17;

@@ -691,6 +691,8 @@ export const systemLight = computed(() => appearance.value?.light ?? deviceLight
 const minute = signal(0);
 setInterval(() => minute.value++, 20000);
 export const light = computed(() => (minute.value, lightAt(deck.value?.theme, new Date(), (state.value as any).weather?.sky, systemLight.value)));
+// The editor wears this computer's light or dark choice. The screens' own shows in its previews, through .deck-tint.
 effect(() => {
-	if (deck.value) applyMode(light.value ? "light" : "dark");
+	if (editing.value) applyMode(systemLight.value ? "light" : "dark");
+	else if (deck.value) applyMode(light.value ? "light" : "dark");
 });

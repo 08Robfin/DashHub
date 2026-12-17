@@ -48,7 +48,7 @@ SETTINGS = DATA / "settings.json"
 LOG = DATA / "dashhub.log"
 
 DEFAULTS = {"hub_ip": "", "pc_ip": "auto", "port": 0, "language": "auto", "onboarded": False, "autostart": True, "disabled": [], "opted": [],
-            "clients": [], "others": "none", "casts": [], "keyboard": "auto", "api_limits": {}, "seen_version": "", "editor_accent": "system",
+            "clients": [], "others": "none", "casts": [], "keyboard": "auto", "api_limits": {}, "seen_version": "",
             "interfaces": []}
 KEYBOARDS = ("auto", "azerty", "qwerty", "qwertz")
 PORTS = range(40000, 49000)

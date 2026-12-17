@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { CORE_WIDGETS, widgetFor } from "../core/registry";
-import { accentOf, actionMeta, deck, hosting, plugins, type PluginInfo, type Widget } from "../core/store";
+import { accentOf, actionMeta, deck, hosting, light, plugins, type PluginInfo, type Widget } from "../core/store";
 import { tileStyle } from "../deck/Deck";
 import { qualifyLabels } from "./catalog";
 import { addPreset, carried, currentPage, dialog, fits, keySized, machineList, newWidget, pcNames, relayedOf, showPanel, spotUnder, storeSlug, surface, type Spot } from "./model";
@@ -270,7 +270,12 @@ function Peek({ item, top, left }: { item: Item; top: number; left: number }) {
 	const y = Math.max(12, Math.min(top, innerHeight - th * k - 92));
 	const x = Math.max(12, Math.min(left, innerWidth - tw * k - 36));
 	return (
-		<div class="lib-peek deck-tint" style={{ top: `${y}px`, left: `${x}px`, "--accent-raw": accentOf(deck.value?.theme) }} aria-hidden="true" inert>
+		<div
+			class="lib-peek deck-tint"
+			data-light={light.value ? "" : undefined}
+			style={{ top: `${y}px`, left: `${x}px`, "--accent-raw": accentOf(deck.value?.theme) }}
+			aria-hidden="true"
+			inert>
 			<div class={`lib-peek-frame${Component ? "" : " blank"}`} style={{ width: `${tw * k}px`, height: `${th * k}px` }}>
 				<div class="tile lib-peek-tile" style={{ width: `${tw}px`, height: `${th}px`, transform: `scale(${k})`, ...tileStyle(w) }}>
 					{Component && <Component w={w} />}

@@ -21,7 +21,6 @@ export type Settings = {
 	clients: Client[];
 	others: Others;
 	api_limits?: Record<string, number>;
-	editor_accent: string;
 };
 export type AccessState = {
 	refused: string[];
@@ -55,7 +54,7 @@ export const getNetwork = () => api<Network>("GET", "/api/admin/network");
 export const discoverDevices = () => api<{ devices: CastDevice[]; error?: string }>("GET", "/api/admin/discover");
 export const checkPort = (port: number | "random") => api<{ port: number; free: boolean; current?: boolean }>("GET", `/api/admin/port?port=${port}`);
 // The editor's own accent: "system" follows the PC's accent, or the screens' accent where the system gives none.
-// It is kept on this device so the editor does not open in the wrong color while it loads.
+// It belongs to this device only: the PC and the server never keep it.
 export const editorAccent = signal(localStorage.getItem("dashhub.editor_accent") ?? "system");
 
 export const editorColor = (screens?: string) => (editorAccent.value === "system" ? (systemAccent.value ?? screens) : editorAccent.value);
@@ -63,13 +62,6 @@ export const editorColor = (screens?: string) => (editorAccent.value === "system
 export function setEditorAccent(value: string) {
 	editorAccent.value = value;
 	localStorage.setItem("dashhub.editor_accent", value);
-}
-
-export function loadEditorAccent() {
-	void getSettings().then(
-		(v) => setEditorAccent(v.settings.editor_accent ?? "system"),
-		() => {}
-	);
 }
 
 export const castTo = (hub_ip?: string) => api<{ ok: boolean; error?: string }>("POST", "/api/admin/cast", hub_ip ? { hub_ip } : {});
