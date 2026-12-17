@@ -89,9 +89,9 @@ def test_browser(browser, base, data, capture):
     page.on("request", lambda r: calls.append(r.url) if "/p/activity/metrics?" in r.url else None)
     page.goto(f"{base}/edit")
     page.get_by_role("button", name="Extensions", exact=True).click()
-    page.get_by_role("tab", name="Activity").click()
+    page.locator(".ext-row:has(.ext-name:text-is('Activity'))").click()
     assert not (data / "storage" / "activity.db").exists(), "opt-in extension opened its database before activation"
-    page.get_by_role("button", name="Turn on", exact=True).click()
+    page.get_by_role("checkbox", name="Turn on Activity", exact=True).press("Space")
     page.get_by_role("region", name="Your activity").wait_for()
     page.get_by_text("To start, add a widget from the library", exact=False).wait_for()
     settings = page.locator(".ext-detail .fields").first
@@ -134,6 +134,7 @@ def test_browser(browser, base, data, capture):
     deck = page.evaluate("window.DashHub.deck.value")
     made = [p for p in deck["pages"] if p["name"] in reports]
     assert [p["name"] for p in made] == list(reports) and all(p["requires"] == "activity" and len(p["widgets"]) == 6 for p in made)
+    deck.pop("rev", None)
     deck["profiles"] = []
     deck.pop("defaultProfile", None)
     deck["idle"]["seconds"] = 0
@@ -213,8 +214,8 @@ def test_browser(browser, base, data, capture):
     assert page.request.get(f"{base}/p/activity/metrics?period=day&game=Minecraft").json()["gaming"] == 0
     page.set_viewport_size({"width": 1366, "height": 850})
     page.goto(f"{base}/edit")
-    page.locator("button[title=Extensions]").click()
-    page.get_by_role("tab", name="Activity", exact=True).click()
+    page.get_by_role("button", name="Extensions", exact=True).click()
+    page.locator(".ext-row:has(.ext-name:text-is('Activity'))").click()
     page.get_by_text("Export or erase history", exact=True).click()
     page.get_by_role("button", name="Delete all history", exact=True).click()
     page.get_by_role("button", name="Confirm", exact=True).click()

@@ -244,8 +244,9 @@ def main():
                 print(f"editor: {peeks} widget previews")
 
                 page.get_by_role("button", name="Profiles", exact=True).click()
-                page.wait_for_timeout(300)
-                page.keyboard.press("Escape")
+                page.locator(".studio-tab.on", has_text="Profiles").wait_for(timeout=3000)
+                page.get_by_role("button", name="Back to the editor", exact=True).click()
+                page.wait_for_selector(".ed-grid")
                 page.get_by_role("button", name="Automations and APIs", exact=True).click()
                 page.wait_for_timeout(500)
                 assert page.locator(".ed-grid").count() == 0, "the editor still shows under the automations"
@@ -299,7 +300,10 @@ def main():
                 swatch = "() => getComputedStyle(document.querySelector('.accents .swatch')).backgroundColor"
                 dark_swatch = page.evaluate(swatch)
                 page.get_by_role("radio", name="Light", exact=True).click()
-                page.wait_for_selector("html[data-light]")
+                page.wait_for_selector(".hub-frame[data-light]", state="attached")
+                # The editor wears the computer's light or dark choice, not the screens'.
+                page.evaluate("() => { const s = DashHub.state; s.value = { ...s.value, appearance: { ...s.value.appearance, light: true } }; }")
+                page.wait_for_selector("html[data-light]", state="attached")
                 assert page.evaluate(swatch) != dark_swatch, "the accent swatches follow the theme"
                 check_contrast(page, "editor")
                 page.locator("#set-accent .swatch.pick").click()

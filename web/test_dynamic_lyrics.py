@@ -50,6 +50,12 @@ def media(page, pos, playing=False, title="Voices"):
     }""", [pos, playing, title])
 
 
+def keep_media(page, shown, *args):
+    # Showing or saving a page asks the server for fresh state, which drops the fake media.
+    page.wait_for_function(f"() => ({shown}) || !window.DashHub.state.value.media")
+    media(page, *args)
+
+
 def assert_centered(stage):
     displacement = stage.evaluate("""stage => {
         const lane = stage.querySelector('.dy-main:not([hidden])');
@@ -174,6 +180,7 @@ def run():
                 page.get_by_role("button", name="Other", exact=True).click()
                 page.wait_for_function("() => window.dynamicStreams.size === 0")
                 page.get_by_role("button", name="Music", exact=True).click()
+                keep_media(page, "window.dynamicStreams.size === 1", 4.0, True)
                 page.wait_for_function("() => window.dynamicStreams.size === 1")
                 lyrics["data"] = LINE
                 media(page, 1.67, False, "Line")
@@ -396,8 +403,10 @@ def run():
                 field = page.get_by_role("group", name="Lyrics animation")
                 assert field.get_by_role("button", name="Dynamic", exact=False).get_attribute("aria-pressed") == "true"
                 field.get_by_role("button", name="Pop", exact=False).click()
+                keep_media(page, "document.querySelector('.ed-tile.sel .ly.s-pop p.words')", 2.05)
                 page.locator(".ed-tile.sel .ly.s-pop p.words").wait_for()
                 field.get_by_role("button", name="Dynamic", exact=False).click()
+                keep_media(page, "document.querySelector('.ed-inner .dy-stage')", 2.05)
                 page.locator(".ed-inner .dy-stage").wait_for()
                 assert not errors, errors
                 print("Dynamic lyrics: seven word effects, audio-weighted choice and seek, timed reveals, splits, TTML and parenthetical voices, legacy modes, editor")
