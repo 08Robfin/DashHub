@@ -88,6 +88,7 @@ class Plugin:
     private_storage = False
     private_state = False  # Internal automation data must not be sent to remote screens.
     category = None
+    system = False  # True: listed with DashHub's own extensions in the Extensions dialog
     presets = ()
     settings = ()
     credits = ()
@@ -95,6 +96,7 @@ class Plugin:
     extends = ()
     vision_zones = {}  # Optional named zones; the owner calibrates rectangles separately.
     on_demand = False  # True: the extension only publishes state, so it stops polling while no widget, automation or sequence reads it
+    scope = "local"  # "network": the extension only needs the network, so a server can run it once for every screen. "local" needs this machine
     reads = None  # ids of the extensions whose state this one reads, ("*",) for any. None means none for a bundled extension and any for an installed one
     setup_help = None  # locale key: what to do before the extension works (where to get a token...), shown when a widget is added
     retired = ()  # setting keys the extension dropped: erased from its saved settings when it loads

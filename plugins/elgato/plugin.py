@@ -41,6 +41,7 @@ def rgb(color):
 
 class Elgato(Plugin):
     id = "elgato"
+    scope = "network"
     opt_in = True
     name = "elgato.name"
     description = "elgato.description"

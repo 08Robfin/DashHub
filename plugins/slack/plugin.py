@@ -119,6 +119,7 @@ class SlackError(Exception):
 
 class Slack(Plugin):
     id = "slack"
+    scope = "network"
     name = "slack.name"
     description = "slack.description"
     icon = "chat"

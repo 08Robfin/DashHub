@@ -130,6 +130,7 @@ def session_of(node, at):
 
 class Jellyfin(Plugin):
     id = "jellyfin"
+    scope = "network"
     name = "jellyfin.name"
     description = "jellyfin.description"
     icon = "film"

@@ -47,6 +47,7 @@ def xy(color):
 
 class Hue(Plugin):
     id = "hue"
+    scope = "network"
     opt_in = True
     name = "hue.name"
     description = "hue.description"

@@ -436,6 +436,7 @@ def clamp(value, lo, hi, default):
 
 class Calendar(Plugin):
     id = "calendar"
+    scope = "network"
     name = "calendar.name"
     description = "calendar.description"
     icon = "calendar"

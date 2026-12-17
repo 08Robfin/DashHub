@@ -80,10 +80,11 @@ async def cert_days(host, port, timeout):
 
 class Websites(Plugin):
     id = "websites"
+    scope = "network"
     name = "websites.name"
     description = "websites.description"
     icon = "globe"
-    opt_in = True
+    system = True
     on_demand = True
     setup_help = "websites.sites_help"
     interval = 15

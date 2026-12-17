@@ -129,7 +129,9 @@ ADDRESS = field("target", "network.address", kind="remote", url="/p/network/targ
 
 class Network(Plugin):
     id = "network"
-    opt_in = True
+    scope = "network"
+    system = True
+    on_demand = True
     name = "network.name"
     description = "network.description"
     icon = "wifi"

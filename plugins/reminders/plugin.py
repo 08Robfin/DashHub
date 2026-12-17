@@ -84,6 +84,7 @@ def daily_lines(lines):
 
 class Reminders(Plugin):
     id = "reminders"
+    scope = "network"
     name = "reminders.name"
     category = "calendar"
     description = "reminders.description"

@@ -321,6 +321,7 @@ class CastListener:
 
 class GoogleHome(Plugin):
     id = "googlehome"
+    scope = "network"
     opt_in = True
     always = True
     interval = 30

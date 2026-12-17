@@ -160,6 +160,7 @@ def server(text):
 
 class Mail(Plugin):
     id = "mail"
+    scope = "network"
     name = "mail.name"
     description = "mail.description"
     icon = "send"

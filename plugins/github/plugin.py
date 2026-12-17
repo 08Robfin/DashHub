@@ -230,6 +230,7 @@ class GitHubError(Exception):
 
 class GitHub(Plugin):
     id = "github"
+    scope = "network"
     name = "github.name"
     description = "github.description"
     icon = "branch"

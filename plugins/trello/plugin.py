@@ -88,6 +88,7 @@ class TrelloError(Exception):
 
 class Trello(Plugin):
     id = "trello"
+    scope = "network"
     name = "trello.name"
     description = "trello.description"
     icon = "list"

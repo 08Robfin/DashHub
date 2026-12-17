@@ -27,6 +27,7 @@ def number(value):
 
 class YouTube(Plugin):
     id = "youtube"
+    scope = "network"
     opt_in = True
     name = "youtube.name"
     description = "youtube.description"

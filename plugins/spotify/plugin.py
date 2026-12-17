@@ -211,6 +211,7 @@ def item_id(uri):
 
 class Spotify(Plugin):
     id = "spotify"
+    scope = "network"
     opt_in = True
     name = "spotify.name"
     description = "spotify.description"

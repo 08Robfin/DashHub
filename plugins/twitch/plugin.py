@@ -86,6 +86,7 @@ def stamp(value):
 
 class Twitch(Plugin):
     id = "twitch"
+    scope = "network"
     opt_in = True
     name = "twitch.name"
     description = "twitch.description"

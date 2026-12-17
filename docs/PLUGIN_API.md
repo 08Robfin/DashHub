@@ -21,9 +21,11 @@ Subclass `Plugin` in `plugin.py`. Every subclass defined in that file is loaded 
 | `interval` | `None` | Seconds between two `poll()` calls. `None` turns polling off. |
 | `always` | `False` | `True` polls even when no screen is connected. |
 | `on_demand` | `False` | `True` polls only while something uses the plugin: a widget, an automation, a sequence, a profile or a template that names its id, state keys or actions. A plugin the user never uses stays idle, and polling starts within a second or two of the first use. Leave it off when the plugin must watch for events by itself, such as notifications or a low battery warning. |
+| `scope` | `"local"` | `"network"` when the plugin only needs the network (an online API, a device on the LAN, feeds, pings), so a DashHub Server can run it once for every screen. `"local"` when it needs the machine it runs on (apps, files, audio, hardware). |
 | `reads` | `None` | Ids of other plugins this plugin needs polled while it is in use, for example `("sonar",)`. `("*",)` keeps every plugin polling. Only needed with `on_demand` on a plugin that reads another plugin's state. |
 | `opt_in` | `False` | `True` keeps the plugin off until the user turns it on in **Extensions**. Use it when the plugin reaches a service or a device by itself (a sign-in, a discovery request, a connection that retries). |
 | `category` | `None` | Files the plugin's library items under another plugin's category, for example `"windows"`. Defaults to its own id. |
+| `system` | `False` | Lists the plugin with DashHub's own extensions in the Extensions dialog. It keeps its switch. |
 | `extends` | `()` | Widget types of other plugins that may run this plugin's actions, for example `["media.player"]`. Needed when the plugin adds buttons to another plugin's widget. |
 | `settings` | `()` | List of `field()`s shown in **Extensions**. Values arrive in `self.config`. |
 | `widgets` | `()` | Widgets drawn by `widget.js`. See [Widget declarations](#widget-declarations). |

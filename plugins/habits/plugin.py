@@ -35,6 +35,7 @@ def _best(days):
 
 class Habits(Plugin):
     id = "habits"
+    scope = "network"
     name = "habits.name"
     description = "habits.description"
     icon = "fire"

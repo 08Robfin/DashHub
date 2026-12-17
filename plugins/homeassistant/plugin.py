@@ -224,6 +224,7 @@ def entities_field(key, label, domains=None, **extra):
 
 class HomeAssistant(Plugin):
     id = "homeassistant"
+    scope = "network"
     opt_in = True
     interval = 30
     always = True

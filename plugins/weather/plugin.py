@@ -43,6 +43,7 @@ def widget(type, label, icon, w, h, *fields):
 
 class Weather(Plugin):
     id = "weather"
+    scope = "network"
     name = "weather.weather"
     icon = "cloud-sun"
     description = "weather.temperature_and_conditions_for_your_city"

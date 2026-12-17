@@ -31,6 +31,9 @@ class Template(Plugin):
     # Set it to None if the plugin has nothing to poll. Set `always = True` to poll with no screen.
     interval = 5
 
+    # "local" (default) needs this machine. Use "network" if only the network is needed, so a server can run it once for every screen.
+    # scope = "network"
+
     # Settings shown under Editor > Extensions. Values arrive in self.config, saved between runs.
     # quick=True also shows the field in the settings of this plugin's widgets.
     settings = [

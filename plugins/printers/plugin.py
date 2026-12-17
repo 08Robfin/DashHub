@@ -362,6 +362,7 @@ class Printer:
 
 class Printers(Plugin):
     id = "printers"
+    scope = "network"
     name = "printers.name"
     description = "printers.description"
     icon = "layers"

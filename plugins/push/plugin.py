@@ -107,6 +107,7 @@ def normalize(body):
 
 class Push(Plugin):
     id = "push"
+    scope = "network"
     name = "push.name"
     description = "push.description"
     icon = "send"
