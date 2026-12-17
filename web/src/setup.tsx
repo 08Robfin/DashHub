@@ -1,13 +1,13 @@
 import { render } from "preact";
 import { editorColor, openNewTabLinks } from "./core/server";
-import { connect, editing, loadPlugins } from "./core/store";
+import { applyAccent, connect, editing, loadPlugins } from "./core/store";
 import { Setup } from "./setup/Setup";
 import "./styles/deck.css";
 import "./styles/edit.css";
 import "./styles/setup.css";
 
 // Set before the first paint, so the editor does not fade in from the default red.
-document.documentElement.style.setProperty("--accent-raw", editorColor() ?? "");
+applyAccent(editorColor());
 editing.value = true;
 openNewTabLinks();
 await loadPlugins().catch(console.error);

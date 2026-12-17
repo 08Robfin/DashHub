@@ -22,7 +22,7 @@ import {
 	type Network,
 	type SettingsView,
 } from "../core/server";
-import { accentOf, api, applyMode, deck, enabledPlugins, hosting, loadPlugins, plugins, state, systemLight, type Deck, type PluginInfo } from "../core/store";
+import { accentOf, api, applyAccent, applyMode, deck, enabledPlugins, hosting, loadPlugins, plugins, state, systemLight, type Deck, type PluginInfo } from "../core/store";
 import { lightAt } from "../core/theme";
 import { AccessList, Allow, connections, useAccess, usePhoneAddress, WebAddress } from "../edit/Access";
 import { AgentHooks } from "../edit/AgentHooks";
@@ -61,7 +61,6 @@ type Ctx = {
 	macos: boolean;
 };
 type Ready = (save: () => Promise<void>) => void;
-/** Savers of the parts of a step, all run when the owner moves on. */
 type Savers = Record<string, () => Promise<void>>;
 
 function Choice(props: { on?: boolean; icon?: string; image?: string; mark?: string; title: string; hint?: string; disabled?: boolean; onClick: () => void }) {
@@ -406,7 +405,6 @@ function MacStep({ status, setStatus }: { status: MacPermissions; setStatus: (va
 	);
 }
 
-/** The PC's address and port, folded away: it opens by itself only when the port is taken or the automatic address can't be reached. */
 function NetworkSettings({ ctx, savers }: { ctx: Ctx; savers: Savers }) {
 	const s = ctx.view.settings;
 	const [net, setNet] = useState<Network | null>(null);
@@ -436,7 +434,6 @@ function NetworkSettings({ ctx, savers }: { ctx: Ctx; savers: Savers }) {
 			/^(127|0|169\.254)\./.test(net.detected) ||
 			(net.interfaces.length > 0 && !detected) ||
 			(saved.length > 0 && list.every((c) => !saved.includes(c.name) || !c.ips.length)));
-	// Opens once when something needs a look, and never closes under the owner while they fix it.
 	const needed = free === false || unreachable;
 	useEffect(() => {
 		if (needed) setOpen(true);
@@ -478,7 +475,6 @@ function NetworkSettings({ ctx, savers }: { ctx: Ctx; savers: Savers }) {
 	);
 }
 
-/** Saves the Cast screens picked here, keeping what each one already showed. */
 function saveScreens(ips: string[], ctx: Ctx, names: Record<string, string>) {
 	const before = ctx.view.settings.casts;
 	const casts = ips.map((ip) => before.find((c) => c.ip === ip) ?? { ip, name: names[ip] ?? "", show: "" });
@@ -518,7 +514,6 @@ function Scanning() {
 	);
 }
 
-/** Nothing answered the search: the two ways forward, instead of a button that can't be pressed. */
 function NoneFound({ ctx, scan }: { ctx: Ctx; scan: () => unknown }) {
 	return (
 		<div class="su-row">
@@ -713,7 +708,6 @@ function CastPickMany({ ctx, ips, setIps, names }: { ctx: Ctx; ips: string[]; se
 	);
 }
 
-/** After a failed test: say what was checked, and offer the page address as a QR code instead. */
 function CastFailed({ ip }: { ip: string }) {
 	const { cast } = useCast(5000);
 	const screen = cast?.casts.find((c) => c.ip === ip);
@@ -733,7 +727,6 @@ function CastFailed({ ip }: { ip: string }) {
 	);
 }
 
-/** The device that just opened the page, with one button to let it in. The full access list stays folded below. */
 function SeenDevice({ ctx, live, ip, refresh }: { ctx: Ctx; live: AccessState; ip?: string; refresh: () => void }) {
 	const s = ctx.view.settings;
 	const [busy, setBusy] = useState(false);
@@ -801,7 +794,6 @@ function SeenDevice({ ctx, live, ip, refresh }: { ctx: Ctx; live: AccessState; i
 	return <Waiting />;
 }
 
-// A device that never shows up is almost always on another network or stopped by the PC's firewall: say so after a while.
 function Waiting() {
 	const [long, setLong] = useState(false);
 	useEffect(() => {
@@ -1005,7 +997,6 @@ function iconFor(p: PluginInfo) {
 function useDetection() {
 	const [results, setResults] = useState<Detection | null>(null);
 	useEffect(() => {
-		// A headless server has no desktop apps to detect.
 		if (hosting.value === "server") {
 			setResults({});
 			return;
@@ -1026,7 +1017,6 @@ function useDetection() {
 	return results;
 }
 
-/** What the owner wants on the screen. Each one is a page of the catalogue and the profiles it points to. */
 type Intent = { id: string; icon: string; templates: string[]; packs: string[] };
 const INTENTS: Intent[] = [
 	{ id: "clock", icon: "cloud-sun", templates: ["big_clock"], packs: ["everyday", "minimal"] },
@@ -1041,12 +1031,10 @@ const INTENTS: Intent[] = [
 ];
 const INTENT = new Map(INTENTS.map((i) => [i.id, i]));
 const DEFAULT_ON = ["discord", "websites"];
-// A first run with nothing picked still gets a useful page instead of an empty one.
 const FIRST_PAGE = ["home"];
 
 const templatesOf = (ids: string[]) => [...new Set(ids.flatMap((id) => INTENT.get(id)?.templates ?? []))];
 
-/** The installed extensions the pages of these picks need. */
 function needsOf(ids: string[], data: CatalogueData | null) {
 	const byId = new Map((data?.templates ?? []).map((x) => [x.id, x]));
 	return [
@@ -1068,7 +1056,6 @@ const filled = (p: PluginInfo, key: string) => {
 };
 const emptyFields = (p: PluginInfo) => neededFields(p).filter((k) => !filled(p, k)).length;
 
-/** The picked extensions that have something to fill in before they work. */
 function setupList(w: Wants, data: CatalogueData | null, macos: boolean) {
 	const ids = [...needsOf(w.intents, data), ...Object.keys(w.selections).filter((id) => w.selections[id] && !w.quiet.has(id))];
 	return plugins.value.filter(
@@ -1076,7 +1063,6 @@ function setupList(w: Wants, data: CatalogueData | null, macos: boolean) {
 	);
 }
 
-/** The profile that covers the most picks. Ties keep the catalogue order, so Everyday wins unless one kind of use leads. */
 function bestPack(ids: string[], data: CatalogueData | null) {
 	const score = (pack: string) => ids.filter((id) => INTENT.get(id)?.packs.includes(pack)).length;
 	let best: string | undefined;
@@ -1092,11 +1078,8 @@ type Wants = {
 	setStart: (s: Start) => void;
 	selections: Record<string, boolean>;
 	setSelection: (id: string, on: boolean) => void;
-	/** Extensions turned on here for a pick, turned off again if the pick is undone. */
 	turnedOn: Set<string>;
-	/** The last pages built, so going back and forth does not build them again. */
 	applied: { current: string };
-	/** Whether the first-run picks were ticked, and the ones ticked that way that wait to be opened before asking for settings. */
 	preset: { current: boolean };
 	quiet: Set<string>;
 };
@@ -1157,7 +1140,6 @@ function MoreApps({ ctx, w, results }: { ctx: Ctx; w: Wants; results: Detection 
 	);
 }
 
-/** The few settings the picked extensions can't work without, saved as they are typed. */
 function SetupApps({ list, macos }: { list: PluginInfo[]; macos: boolean }) {
 	useEffect(() => {
 		const timer = window.setInterval(() => {
@@ -1165,7 +1147,6 @@ function SetupApps({ list, macos }: { list: PluginInfo[]; macos: boolean }) {
 		}, 3000);
 		return () => window.clearInterval(timer);
 	}, []);
-	// The first pick that needs a setting brings it into view: below the cards it would go unseen.
 	const box = useRef<HTMLDivElement>(null);
 	const armed = useRef(!list.length);
 	useEffect(() => {
@@ -1213,7 +1194,6 @@ function WantStep({ ctx, w, onReady, onData }: { ctx: Ctx; w: Wants; onReady: Re
 	const offered = INTENTS.filter((i) => i.templates.every((id) => byId.has(id)) && (i.id !== "discord" || needsOf([i.id], data).length > 0));
 	const onboarded = ctx.view.settings.onboarded;
 	const start = effectiveStart(w);
-	// A first run starts with Websites ticked, and Discord when it is on this PC. Websites asks for its sites once opened.
 	useEffect(() => {
 		if (w.preset.current || onboarded || !results || !plugins.value.length) return;
 		w.preset.current = true;
@@ -1230,7 +1210,6 @@ function WantStep({ ctx, w, onReady, onData }: { ctx: Ctx; w: Wants; onReady: Re
 		await Promise.all(ids.map((id) => api("PUT", `/api/admin/plugin/${id}`, { enabled })));
 		await loadPlugins();
 	};
-	// A pick turns its extensions on at once, so their settings (a city, an address) can be filled in right here.
 	const toggle = (id: string) => {
 		const on = !w.intents.includes(id);
 		const next = on ? [...w.intents, id] : w.intents.filter((x) => x !== id);
@@ -1406,18 +1385,16 @@ export function Setup() {
 	const turnedOn = useRef(new Set<string>()).current;
 	const applied = useRef({ current: "" }).current;
 	const [catalogue, setCatalogue] = useState<CatalogueData | null>(null);
-	// Picks that replace the owner's own pages are confirmed once, and asked again if the picks change.
 	const [asking, setAsking] = useState(false);
 	const confirmed = useRef(false);
 	useEffect(() => {
 		confirmed.current = false;
 	}, [intents, start]);
-	// The wizard is part of the editor: it wears the editor's accent, and the screens' light or dark choice (dark unless changed).
 	const theme = deck.value?.theme;
 	const chrome = editorColor(accentOf({ accent: theme?.accent ?? ACCENTS[0] })) ?? theme?.accent ?? ACCENTS[0];
-	useEffect(() => document.documentElement.style.setProperty("--accent-raw", chrome), [chrome]);
+	useEffect(() => void (theme && applyAccent(chrome)), [chrome, !!theme]);
 	const lit = !!theme && lightAt(theme, new Date(), (state.value as any).weather?.sky, systemLight.value);
-	useEffect(() => applyMode(lit ? "light" : "dark"), [lit]);
+	useEffect(() => void (theme && applyMode(lit ? "light" : "dark")), [lit, !!theme]);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [linux, setLinux] = useState<LinuxDeps | null>(null);
@@ -1435,7 +1412,6 @@ export function Setup() {
 			setView(v);
 			if (v.settings.onboarded) {
 				setStart("keep");
-				// Reopened from the settings: straight to what the screen shows.
 				if (new URLSearchParams(location.search).get("step") === "apps") {
 					setIndex(STEPS.indexOf("want"));
 					setReached(STEPS.indexOf("want"));
@@ -1450,7 +1426,6 @@ export function Setup() {
 	useEffect(() => {
 		rail.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
 	}, [index, ready]);
-	// The Stream Deck extension is turned on as soon as it is picked, so the device shows up, and off again if another screen wins.
 	const deckOn = useRef(false);
 	const finished = useRef(false);
 	const leaving = useRef(() => {});
@@ -1485,11 +1460,9 @@ export function Setup() {
 		);
 	}
 	const step = STEPS[index];
-	// Shown on Linux when a tool was missing at launch, and kept after an install so the result stays visible.
 	const showLinux = !!linux?.linux && (linux.missing.length > 0 || linux.ok !== undefined);
 	const visibleSteps = STEPS.filter((s) => (s !== "linux" || showLinux) && (s !== "macos" || mac.macos));
 	const onScreen = hubLit || !!seen;
-	// Leaving the want step without saving turns off what its picks switched on, except what built pages need.
 	const unneeded = () => {
 		const built: string[] = applied.current ? JSON.parse(applied.current)[1] : [];
 		const needed = new Set(built.flatMap((id) => catalogue?.templates.find((x) => x.id === id)?.needs.map((n) => n.id) ?? []));
@@ -1505,7 +1478,6 @@ export function Setup() {
 				.then(loadPlugins)
 				.catch(() => {});
 	};
-	// Closing the tab or opening another page on the want step also undoes what the picks switched on.
 	leaving.current = () => {
 		if (finished.current || STEPS[index] !== "want") return;
 		for (const id of unneeded()) {
@@ -1549,7 +1521,6 @@ export function Setup() {
 			if (keep && pending.current) await pending.current();
 			pending.current = null;
 			let d = deck.value;
-			// A first run that skipped the choice of pages still opens on a home page, as the footer promised.
 			if (!view.settings.onboarded && starts !== "blank" && d && !d.pages.some((p) => p.widgets.length)) {
 				d = (await api<{ deck: Deck }>("POST", "/api/admin/catalogue/apply", { templates: FIRST_PAGE, mode: "replace" })).deck;
 				deck.value = d;

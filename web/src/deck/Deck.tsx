@@ -10,6 +10,7 @@ import { activeProfile, eligible, followAll, hidesNav, pick, watches } from "../
 import { openNotification, TEXT_SIZES, widgetFor } from "../core/registry";
 import {
 	accentOf,
+	applyAccent,
 	access,
 	aimOf,
 	ambient,
@@ -66,7 +67,6 @@ function useFullscreen() {
 
 type Box = { x: number; y: number; w: number; h: number };
 
-// A phone held upright: the pages stack into a few columns and scroll, and the rail lies along the bottom unless the screen picked a side.
 const upright = matchMedia("(max-width: 499px) and (orientation: portrait)");
 const phone = signal(upright.matches);
 upright.addEventListener("change", () => (phone.value = upright.matches));
@@ -122,7 +122,6 @@ export function tileStyle(w: Widget) {
 const plugin = (id?: unknown) => String(id ?? "").split(".")[0];
 const GESTURES = ["actions", "holdActions", "doubleActions", "leftActions", "rightActions"];
 
-/** Whether a widget acts on a machine or shows its readings, so it can only work while that machine answers. */
 function machineUse(w: Widget, bound: string[]) {
 	const acts = GESTURES.some((k) => (w[k] ?? []).some((a: any) => bound.includes(plugin(a?.do)))) || bound.includes(plugin(w.control));
 	const rest = JSON.stringify(Object.fromEntries(Object.entries(w).filter(([k]) => !GESTURES.includes(k))));
@@ -136,7 +135,6 @@ function machineUse(w: Widget, bound: string[]) {
 function machineStatus(w: Widget, pageMachine?: string) {
 	const bound = deck.value?.machine?.bound;
 	const found = bound && aimOf(w.machine || pageMachine);
-	// Only a tile aimed elsewhere follows the readings here: the others redraw from their own widget, as before.
 	if (!found || (readings(), reachable(found.from))) return null;
 	const { acts, reads, onlySystem } = machineUse(w, bound);
 	if (!acts && !reads) return null;
@@ -176,7 +174,6 @@ export function Tile({ w, box, machine }: { w: Widget; box?: Box; machine?: stri
 	const away = info?.relayed || (!Component && !info) ? relayStatus(w, machine, pid, info) : machineStatus(w, machine);
 	const own = w.machine && w.machine !== machine ? scoped(readings(), w.machine) : undefined;
 	const why = away && t(WHY[away.kind][0], { name: away.name, ext: "ext" in away ? away.ext : "" });
-	// In the editor, a tile pinned elsewhere than its page says where it acts.
 	const pin = editing.value && !away && w.machine && w.machine !== machine ? w.machine : "";
 	const pinName = !pin
 		? ""
@@ -213,7 +210,6 @@ export function Tile({ w, box, machine }: { w: Widget; box?: Box; machine?: stri
 	);
 }
 
-/** In place of a widget whose code isn't here, with the reason when the server lacks an extension a PC shares. */
 export function Missing({ type }: { type: string }) {
 	const info = plugins.value.find((p) => p.id === plugin(type));
 	const need = info?.relayed ? info.needs_install : null;
@@ -267,7 +263,7 @@ export function useTheme(d: DeckConfig | null, accent?: string) {
 	const tint = editing.value ? null : ambient.value;
 	const screens = accentOf(d?.theme);
 	useEffect(() => {
-		if (d) document.documentElement.style.setProperty("--accent-raw", tint ?? accent ?? screens!);
+		if (d) applyAccent(tint ?? accent ?? screens);
 	}, [screens, tint, accent]);
 }
 

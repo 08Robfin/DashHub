@@ -55,7 +55,6 @@ export type Deck = {
 	automations?: any[];
 	sounds?: Record<string, string>;
 	screen?: Rail & { show?: string };
-	/** What "server" and "pc:<id>" mean for this screen: the machine it talks to and the one Auto stands for. */
 	machine?: MachineInfo;
 	streamdeck?: { model: string; cols: number; rows: number; dials?: number; brightness: number };
 };
@@ -175,7 +174,6 @@ function savedChoice(): Choice {
 		return START;
 	}
 }
-/** What the PC chose for this Cast screen, from the address it opened: one profile or some pages. */
 const pinned = typeof location === "undefined" ? null : new URLSearchParams(location.search);
 const pinnedProfile = pinned?.get("profile");
 const urlPages = pinned?.get("pages")?.split(",") ?? [];
@@ -185,7 +183,6 @@ function screenShow(kind: "profile" | "pages") {
 	return show.startsWith(`${kind}:`) ? show.slice(kind.length + 1).split(",") : [];
 }
 export const pinnedPages = computed(() => (urlPages.length ? urlPages : screenShow("pages")));
-/** This screen's profile, kept in its own browser: each screen picks its own. */
 export const profileChoice = signal<Choice>(
 	pinnedProfile ? { active: pinnedProfile, manual: true, locked: true, follow: false } : typeof localStorage === "undefined" ? START : savedChoice()
 );
@@ -199,20 +196,17 @@ export const effectiveProfile = computed(() => {
 	const choice = forced ? { active: forced, manual: true, locked: true, follow: false } : profileChoice.value;
 	return activeProfile(deck.value?.profiles ?? [], choice, deck.value?.defaultProfile);
 });
-/** The machine whose app chose the profile on screen, what a page aimed at "profile" acts on. */
 export const profileBy = computed(() => {
 	const choice = profileChoice.value,
 		shown = effectiveProfile.value;
 	return shown && (shown === choice.automatic || shown === choice.active) ? choice.by : undefined;
 });
 export const enabledPlugins = computed(() => new Set(plugins.value.filter((p) => p.enabled).map((p) => p.id)));
-/** The pages this screen shows: its profile's, or all of them (always all in the editor). */
 export const shownPages = computed(() => {
 	const d = deck.value;
 	if (!d) return [];
 	if (editing.value) return d.pages;
 	const enabled = enabledPlugins.value;
-	// Stream Deck pages belong to the keys, never to a screen.
 	const screens = d.pages.filter((p) => !p.target);
 	const pages = screens.filter((p) => !p.requires || enabled.has(p.requires));
 	const only = screens.filter((p) => pinnedPages.value.includes(p.id));
@@ -227,9 +221,7 @@ export const sheet = signal<Sheet | null>(null);
 export const ambient = signal<string | null>(null);
 /** What this screen may do: the PC itself is "admin", a Cast device or allowed device "control" or "view". */
 export const access = signal<"admin" | "control" | "view">("control");
-/** "server" when this editor belongs to a DashHub server running without a screen, "local" on a PC. */
 export const hosting = signal<"local" | "server">("local");
-/** On a PC linked to a DashHub server: its name, whether its pages reach this PC and whether this PC may edit them. */
 export type DeckSummary = { pages: { id: string; name: string }[]; profiles: { id: string; name: string; icon: string; pages: string[] }[] };
 export type LinkInfo = {
 	server: string;
@@ -245,7 +237,6 @@ export const linkInfo = signal<LinkInfo | null>(null);
 /** The revision of the pages the editor started from, sent back with each save so it never undoes someone else's.
  * `busy` while the editor holds changes not saved yet: until then it keeps its own pages over the ones that arrive. */
 export const deckRev: { value: string | null; busy: boolean } = { value: null, busy: false };
-/** The editor of a linked PC edits the server's pages when it was opened with ?deck=server. */
 export const editingServer = typeof location !== "undefined" && new URLSearchParams(location.search).get("deck") === "server";
 
 export function openSheet(component: ComponentType<any>, props: Record<string, any> = {}) {
@@ -301,7 +292,6 @@ export function say(message: string, ...actions: ToastAction[]) {
 	toastTimer = window.setTimeout(hush, actions.length ? 7000 : 4000);
 }
 
-/** A choice the owner must make: it stays until one of its buttons is pressed. */
 export function ask(message: string, ...actions: ToastAction[]) {
 	say(message, ...actions);
 	clearTimeout(toastTimer);
@@ -312,7 +302,6 @@ export function hush() {
 	toast.value = null;
 }
 
-/** Runs an action and says whether it went through, so an optimistic guess can be taken back. */
 export async function send(url: string, body?: unknown): Promise<boolean> {
 	try {
 		const out = await api("POST", url, body ?? {});
@@ -341,7 +330,6 @@ function setIn(node: any, [key, ...rest]: string[], value: unknown): any {
 }
 
 export type Machine = { name?: string; online?: boolean; state?: State };
-// The readings a linked PC shares, the ones a page aimed at another machine shows from there.
 const SHARED = ["system", "media", "windows"] as const;
 
 /** The machine a page or a widget aims at on this screen, and where its readings come from: null when it is the one this screen talks to. */
@@ -352,12 +340,10 @@ export function aimOf(target?: string): { aim: string; from: Machine | undefined
 	return { aim, from: machineAt(aim) };
 }
 
-/** What Auto stands for on this screen: the machine whose app chose its profile, else the one the server says it pilots. */
 export const autoAim = () => profileBy.value || deck.peek()?.machine?.auto || "";
 
 const machineAt = (aim: string) => real[aim === "server" ? "server" : `pc-${aim.slice(3)}`] as Machine | undefined;
 
-/** A machine's system readings, this screen's own included: none while it is offline or keeps them to itself. */
 export function systemOf(aim: string): Record<string, any> | undefined {
 	const me = deck.peek()?.machine?.me ?? "";
 	if (aim === me) return real.system as Record<string, any> | undefined;
@@ -365,7 +351,6 @@ export function systemOf(aim: string): Record<string, any> | undefined {
 	return there?.online ? (there.state?.system as Record<string, any> | undefined) : undefined;
 }
 
-/** Every machine this screen can see: itself, its server, and the PCs linked to it. */
 export function machinesInSight() {
 	const me = deck.peek()?.machine?.me ?? "";
 	const pcs = Object.keys(real)
@@ -410,13 +395,11 @@ function overlay(base: State, aim: string | null | undefined, pid?: string): Sta
 	return next;
 }
 
-/** The readings as the PC sends them, for a widget aimed elsewhere than its page. Reading it follows the live state. */
 export function readings() {
 	void state.value;
 	return real;
 }
 
-/** Whether a machine can answer: online, and sharing its readings. */
 export const reachable = (from?: Machine) => !!from?.online && Object.keys(from.state ?? {}).length > 0;
 
 /** The readings as a page or a widget aimed at another machine sees them. A PC that can't answer shows nothing of its own,
@@ -507,7 +490,6 @@ export async function loadPlugins() {
 	};
 	await Promise.all((data.shared ?? []).map((url) => load(url, "Shared code")));
 	await Promise.all(data.plugins.flatMap((p) => [load(p.style, `Extension ${p.id}`), load(p.script, `Extension ${p.id}`)]));
-	// On a PC showing the server's pages: the extensions those pages get from the linked PCs, this one included.
 	const shared = data.server_machines;
 	plugins.value = shared ? data.plugins.map((p) => (shared[p.id] ? { ...p, relayed: true, machines: shared[p.id] } : p)) : data.plugins;
 }
@@ -559,7 +541,6 @@ export function goToSleep() {
 export const playSound = (name?: string) => void (name && name !== "none" && new Audio(`/sounds/${name}.wav`).play().catch(() => {}));
 
 export function connect(sounds = false) {
-	// A screen turned back on, or its network coming back, asks the PC at once instead of waiting for the next ping.
 	const recheck = () => document.visibilityState === "visible" && void check();
 	document.addEventListener("visibilitychange", recheck);
 	window.addEventListener("online", recheck);
@@ -601,7 +582,6 @@ export function connect(sounds = false) {
 		show();
 	});
 	source.addEventListener("notify", (e) => (banner.value = JSON.parse((e as MessageEvent).data)));
-	// Steps the PC asks every screen to take, such as a webhook that shows a page (POST /api/goto/<page>).
 	source.addEventListener("client", (e) => {
 		if (editing.value) return;
 		for (const a of JSON.parse((e as MessageEvent).data) ?? []) if (a?.do === "flow.page") goToPage(a.page);
@@ -616,7 +596,6 @@ export function connect(sounds = false) {
 	});
 }
 
-// The dark tile tints of the editor, as their light theme counterparts.
 const LIGHT_TINTS: Record<string, string> = {
 	"#2a1618": "oklch(0.87 0.05 20)",
 	"#2b1c12": "oklch(0.88 0.055 60)",
@@ -630,10 +609,8 @@ const LIGHT_TINTS: Record<string, string> = {
 	"#2a2a2d": "oklch(0.84 0.006 60)",
 };
 
-// The fills for a key that is on. The light theme lifts them the way it lifts the accent.
 const ON_FILLS = new Set(["#6b1a22", "#6b3413", "#5c4a12", "#1c5133", "#145055", "#1c3f6e", "#2f2f7a", "#4c2470", "#6b1d4d"]);
 
-// A tile colour as the current theme shows it. In light mode a dark tint, preset or from the old picker, becomes a pale one of the same hue.
 export function paint(bg: string) {
 	if (!light.value) return bg;
 	if (bg === "#4a4a50") return "oklch(0.5 0.012 60)";
@@ -644,7 +621,6 @@ export function paint(bg: string) {
 	return LIGHT_TINTS[bg.toLowerCase()] ?? (old ? `oklch(0.87 0.05 ${old[1]})` : bg);
 }
 
-// Text that stays readable on a background the owner picked, light or dark.
 export function ink(picked?: string, fill = false) {
 	if (!picked) return {};
 	const bg = paint(picked);
@@ -660,7 +636,6 @@ export function ink(picked?: string, fill = false) {
 
 const lums = new Map<string, number>();
 
-// Relative luminance of any CSS colour, read back from a canvas.
 function lum(css: string) {
 	let seen = lums.get(css);
 	if (seen === undefined) {
@@ -693,7 +668,12 @@ export function applyMode(mode = localStorage.getItem("dashhub.mode") ?? "") {
 }
 applyMode();
 
-// The PC's accent and light or dark choice. The accent is kept on this device so a page does not open in the wrong color.
+export function applyAccent(color = localStorage.getItem("dashhub.accent") ?? "") {
+	document.documentElement.style.setProperty("--accent-raw", color);
+	if (color) localStorage.setItem("dashhub.accent", color);
+}
+applyAccent();
+
 export type Appearance = { os: "Windows" | "macOS" | "Linux"; accent?: string; light?: boolean };
 export const appearance = computed(() => (state.value as any).appearance as Appearance | undefined);
 export const systemAccent = computed(() => (appearance.value ? appearance.value.accent : (localStorage.getItem("dashhub.system_accent") ?? undefined)));
@@ -702,12 +682,10 @@ effect(() => {
 	if (a?.accent) localStorage.setItem("dashhub.system_accent", a.accent);
 	else if (a) localStorage.removeItem("dashhub.system_accent");
 });
-// "system" follows the PC's accent, or the default red where the system gives none.
 export const accentOf = (theme?: { accent: string }) => (theme?.accent === "system" ? (systemAccent.value ?? "#6b1a22") : theme?.accent);
 const prefersLight = matchMedia("(prefers-color-scheme: light)");
 const deviceLight = signal(prefersLight.matches);
 prefersLight.addEventListener("change", (e) => (deviceLight.value = e.matches));
-// The "system" theme follows the PC, or this device where the PC gives no choice.
 export const systemLight = computed(() => appearance.value?.light ?? deviceLight.value);
 
 const minute = signal(0);
