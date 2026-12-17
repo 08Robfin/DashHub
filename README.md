@@ -159,6 +159,10 @@ Then put it on a screen: install the [Android app](docs/ANDROID.md), cast to a N
 
 [docs/](docs/README.md) lists everything.
 
+## Contributing
+
+Bug reports, ideas, translations and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run DashHub from source, which checks to run and how the code is written. Report a security problem privately, as [SECURITY.md](SECURITY.md) explains.
+
 ## Image credits
 
 The pictures here and in [docs/](docs/README.md) show real works under free licences. The songs are by Josh Woodward ("The Raven and the Swan", "Bloom" and "Golden Sunrise"), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), from [joshwoodward.com](https://www.joshwoodward.com/). The game on the monitor is *Chickenhare and the Treasure of Spiking Beard*, from [screenshots by Sbounzone](https://commons.wikimedia.org/wiki/File:Screenshot_of_Chickenhare_and_the_Treasure_of_Spiking_Beard_in_a_world.jpg) under CC0. The avatars and the camera picture are CC0 or public domain photos from Flickr and rawpixel. People, channels, messages and projects on screen are made up.
