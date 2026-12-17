@@ -51,18 +51,36 @@ import { LinkLayer } from "./Link";
 import { stack, STACK_COLS } from "./stack";
 
 const companionScreen = new URLSearchParams(location.search).get("companion") === "1";
+if (companionScreen) document.documentElement.dataset.companion = "";
 
-const canFullscreen = () =>
-	document.fullscreenEnabled && !/CrKey|Nest ?Hub|Cast/i.test(navigator.userAgent) && !matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+const castScreen = /CrKey|Nest ?Hub|Cast/i.test(navigator.userAgent);
+const fullWindow = matchMedia("(display-mode: fullscreen)");
+const shortOfScreen = () => outerWidth < screen.width || outerHeight < screen.height;
+const showButton = () => document.fullscreenEnabled && !castScreen && (!!document.fullscreenElement || !fullWindow.matches || shortOfScreen());
 
 function useFullscreen() {
 	const [on, setOn] = useState(!!document.fullscreenElement);
+	const [can, setCan] = useState(showButton);
 	useEffect(() => {
-		const sync = () => setOn(!!document.fullscreenElement);
+		const sync = () => {
+			setOn(!!document.fullscreenElement);
+			setCan(showButton());
+		};
+		const fit = () => setCan(showButton());
+		// Without a window manager (gamescope on a Steam Deck) Chrome takes --start-fullscreen but keeps its default window size. An app window may resize itself.
+		// Only at load: during an F11 switch the window is briefly smaller than the screen.
+		if (/X11/.test(navigator.userAgent) && fullWindow.matches && !document.fullscreenElement && shortOfScreen()) resizeTo(screen.width, screen.height);
+		fit();
 		document.addEventListener("fullscreenchange", sync);
-		return () => document.removeEventListener("fullscreenchange", sync);
+		addEventListener("resize", fit);
+		fullWindow.addEventListener("change", fit);
+		return () => {
+			document.removeEventListener("fullscreenchange", sync);
+			removeEventListener("resize", fit);
+			fullWindow.removeEventListener("change", fit);
+		};
 	}, []);
-	return [on, () => (on ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})] as const;
+	return [on, can, () => (on ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})] as const;
 }
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -543,7 +561,7 @@ export function Deck() {
 	// Only the page on screen is drawn. Its neighbours come back for the time of a swipe or a slide.
 	const slideMs = SLIDE_MS[d?.transition ?? "normal"] ?? SLIDE_MS.normal;
 	const [near, setNear] = useState<[number, number] | null>(null);
-	const [full, toggleFull] = useFullscreen();
+	const [full, canFull, toggleFull] = useFullscreen();
 	const settling = useRef(0);
 	const settle = () => {
 		clearTimeout(settling.current);
@@ -613,7 +631,7 @@ export function Deck() {
 					</button>
 				))}
 				<div class="rail-end">
-					{canFullscreen() && (
+					{canFull && (
 						<button
 							type="button"
 							class={`rail-btn rail-fs${full ? " on" : ""}`}
