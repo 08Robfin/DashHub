@@ -57,7 +57,7 @@
 	"access.shows_or_controls_short_server": "Nur anzeigen: Er sieht deine Seiten. Anzeigen und steuern: Er kann auch die Aktionen der verknüpften PCs ausführen.",
 	"access.use_name": "„{name}“ verwenden",
 	"access.screens_title": "Bildschirme",
-	"access.screens_hint": "Alle Bildschirme deines Setups, was sie anzeigen und was sie steuern können. Klicke auf einen Bildschirm für seine weiteren Einstellungen.",
+	"access.screens_hint": "Alle Bildschirme deines Setups, was sie anzeigen und was sie steuern können. Klicke auf einen Bildschirm dieses Geräts für seine weiteren Einstellungen. Ein Bildschirm, der mit einem anderen Gerät gekoppelt ist, wird dort eingestellt.",
 	"access.col_screen": "Bildschirm",
 	"access.col_paired": "Gekoppelt mit",
 	"access.col_pages": "Seiten",

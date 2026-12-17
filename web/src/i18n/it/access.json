@@ -57,7 +57,7 @@
 	"access.shows_or_controls_short_server": "Solo visualizzazione: vede le tue pagine. Visualizza e controlla: può anche eseguire le azioni dei PC collegati.",
 	"access.use_name": "Usa «{name}»",
 	"access.screens_title": "Schermi",
-	"access.screens_hint": "Tutti gli schermi della tua configurazione, cosa mostrano e cosa possono controllare. Clicca su uno schermo per le altre impostazioni.",
+	"access.screens_hint": "Tutti gli schermi della tua configurazione, cosa mostrano e cosa possono controllare. Clicca su uno schermo di questa macchina per le altre impostazioni. Uno schermo associato a un'altra macchina si configura da quella macchina.",
 	"access.col_screen": "Schermo",
 	"access.col_paired": "Abbinato a",
 	"access.col_pages": "Pagine",

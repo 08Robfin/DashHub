@@ -57,7 +57,7 @@
 	"access.shows_or_controls_short_server": "Tylko wyświetlanie: widzi Twoje strony. Wyświetlanie i sterowanie: może też wykonywać akcje połączonych komputerów.",
 	"access.use_name": "Użyj „{name}”",
 	"access.screens_title": "Ekrany",
-	"access.screens_hint": "Wszystkie ekrany Twojej instalacji, co wyświetlają i czym mogą sterować. Kliknij ekran, aby zobaczyć jego pozostałe ustawienia.",
+	"access.screens_hint": "Wszystkie ekrany Twojej instalacji, co wyświetlają i czym mogą sterować. Kliknij ekran tego urządzenia, aby zobaczyć jego pozostałe ustawienia. Ekran sparowany z innym urządzeniem ustawia się na tamtym urządzeniu.",
 	"access.col_screen": "Ekran",
 	"access.col_paired": "Sparowany z",
 	"access.col_pages": "Strony",

@@ -57,7 +57,7 @@
 	"access.shows_or_controls_short_server": "표시만: 내 페이지를 볼 수 있어요. 표시 및 제어: 연결된 PC의 동작도 실행할 수 있어요.",
 	"access.use_name": "“{name}” 사용",
 	"access.screens_title": "화면",
-	"access.screens_hint": "설정에 있는 모든 화면과 표시하는 내용, 제어할 수 있는 범위예요. 다른 설정은 화면을 클릭하세요.",
+	"access.screens_hint": "설정에 있는 모든 화면과 표시하는 내용, 제어할 수 있는 범위예요. 이 기기의 화면을 클릭하면 다른 설정을 볼 수 있어요. 다른 기기와 페어링된 화면은 그 기기에서 설정해요.",
 	"access.col_screen": "화면",
 	"access.col_paired": "페어링 대상",
 	"access.col_pages": "페이지",

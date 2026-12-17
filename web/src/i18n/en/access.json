@@ -57,7 +57,7 @@
 	"access.shows_or_controls_short_server": "Display only: it sees your pages. Display and control: it can also run the linked PCs' actions.",
 	"access.use_name": "Use “{name}”",
 	"access.screens_title": "Screens",
-	"access.screens_hint": "Every screen of your setup, what it shows and what it can control. Click a screen for its other settings.",
+	"access.screens_hint": "Every screen of your setup, what it shows and what it can control. Click a screen of this machine for its other settings. A screen paired with another machine is set up from that machine.",
 	"access.col_screen": "Screen",
 	"access.col_paired": "Paired with",
 	"access.col_pages": "Pages",

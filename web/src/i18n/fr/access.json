@@ -57,7 +57,7 @@
 	"access.shows_or_controls_short_server": "Affiche seulement : il voit tes pages. Affiche et commande : il peut aussi lancer les actions des PC liés.",
 	"access.use_name": "Utiliser « {name} »",
 	"access.screens_title": "Écrans",
-	"access.screens_hint": "Chaque écran de l'installation, ce qu'il affiche et ce qu'il peut commander. Clique sur un écran pour ses autres réglages.",
+	"access.screens_hint": "Chaque écran de l'installation, ce qu'il affiche et ce qu'il peut commander. Clique sur un écran de cette machine pour ses autres réglages. Un écran appairé à une autre machine se règle depuis celle-ci.",
 	"access.col_screen": "Écran",
 	"access.col_paired": "Appairé à",
 	"access.col_pages": "Pages",

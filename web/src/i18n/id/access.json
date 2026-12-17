@@ -57,7 +57,7 @@
 	"access.shows_or_controls_short_server": "Hanya tampilkan: ia melihat halamanmu. Tampilkan dan kendalikan: ia juga bisa menjalankan aksi PC tertaut.",
 	"access.use_name": "Gunakan “{name}”",
 	"access.screens_title": "Layar",
-	"access.screens_hint": "Semua layar di setelanmu, apa yang ditampilkan, dan apa yang bisa dikendalikan. Klik layar untuk pengaturan lainnya.",
+	"access.screens_hint": "Semua layar di setelanmu, apa yang ditampilkan, dan apa yang bisa dikendalikan. Klik layar milik mesin ini untuk pengaturan lainnya. Layar yang dipasangkan ke mesin lain diatur dari mesin tersebut.",
 	"access.col_screen": "Layar",
 	"access.col_paired": "Dipasangkan dengan",
 	"access.col_pages": "Halaman",

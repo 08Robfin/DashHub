@@ -57,7 +57,7 @@
 	"access.shows_or_controls_short_server": "Alleen weergeven: het ziet je pagina's. Weergeven en bedienen: het kan ook de acties van de gekoppelde pc's uitvoeren.",
 	"access.use_name": "“{name}” gebruiken",
 	"access.screens_title": "Schermen",
-	"access.screens_hint": "Alle schermen van je opstelling, wat ze tonen en wat ze kunnen bedienen. Klik op een scherm voor de andere instellingen.",
+	"access.screens_hint": "Alle schermen van je opstelling, wat ze tonen en wat ze kunnen bedienen. Klik op een scherm van deze machine voor de andere instellingen. Een scherm dat aan een andere machine gekoppeld is, stel je in vanaf die machine.",
 	"access.col_screen": "Scherm",
 	"access.col_paired": "Gekoppeld aan",
 	"access.col_pages": "Pagina's",

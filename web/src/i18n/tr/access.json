@@ -57,7 +57,7 @@
 	"access.shows_or_controls_short_server": "Yalnızca göster: Sayfalarını görür. Göster ve denetle: Bağlı PC'lerin eylemlerini de çalıştırabilir.",
 	"access.use_name": "“{name}” kullan",
 	"access.screens_title": "Ekranlar",
-	"access.screens_hint": "Kurulumundaki tüm ekranlar, ne gösterdikleri ve neyi kontrol edebildikleri. Diğer ayarlar için bir ekrana tıkla.",
+	"access.screens_hint": "Kurulumundaki tüm ekranlar, ne gösterdikleri ve neyi kontrol edebildikleri. Diğer ayarlar için bu makinenin bir ekranına tıkla. Başka bir makineyle eşleşmiş bir ekran o makineden ayarlanır.",
 	"access.col_screen": "Ekran",
 	"access.col_paired": "Eşleşen",
 	"access.col_pages": "Sayfalar",

@@ -57,7 +57,7 @@
 	"access.shows_or_controls_short_server": "Solo mostrar: ve tus páginas. Mostrar y controlar: también puede ejecutar las acciones de los PC vinculados.",
 	"access.use_name": "Usar «{name}»",
 	"access.screens_title": "Pantallas",
-	"access.screens_hint": "Todas las pantallas de tu instalación, lo que muestran y lo que pueden controlar. Haz clic en una pantalla para ver sus otros ajustes.",
+	"access.screens_hint": "Todas las pantallas de tu instalación, lo que muestran y lo que pueden controlar. Haz clic en una pantalla de esta máquina para ver sus otros ajustes. Una pantalla vinculada a otra máquina se configura desde esa máquina.",
 	"access.col_screen": "Pantalla",
 	"access.col_paired": "Emparejada con",
 	"access.col_pages": "Páginas",

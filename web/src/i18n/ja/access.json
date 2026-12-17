@@ -57,7 +57,7 @@
 	"access.shows_or_controls_short_server": "表示のみ: ページを見ることができます。表示と操作: リンクされた PC のアクションを実行することもできます。",
 	"access.use_name": "「{name}」を使う",
 	"access.screens_title": "画面",
-	"access.screens_hint": "セットアップ内のすべての画面と、表示内容、操作できる範囲です。その他の設定は画面をクリックしてください。",
+	"access.screens_hint": "セットアップ内のすべての画面と、表示内容、操作できる範囲です。このマシンの画面をクリックするとその他の設定を開けます。別のマシンとペアリングされた画面は、そのマシンから設定します。",
 	"access.col_screen": "画面",
 	"access.col_paired": "ペア先",
 	"access.col_pages": "ページ",

@@ -57,7 +57,7 @@
 	"access.shows_or_controls_short_server": "Bare vis: Den ser sidene dine. Vis og styr: Den kan også kjøre handlingene til de tilkoblede PC-ene.",
 	"access.use_name": "Bruk «{name}»",
 	"access.screens_title": "Skjermer",
-	"access.screens_hint": "Alle skjermene i oppsettet ditt, hva de viser og hva de kan styre. Klikk på en skjerm for de andre innstillingene.",
+	"access.screens_hint": "Alle skjermene i oppsettet ditt, hva de viser og hva de kan styre. Klikk på en skjerm på denne maskinen for de andre innstillingene. En skjerm som er paret med en annen maskin, stilles inn fra den maskinen.",
 	"access.col_screen": "Skjerm",
 	"access.col_paired": "Koblet til",
 	"access.col_pages": "Sider",
