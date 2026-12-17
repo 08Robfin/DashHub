@@ -48,7 +48,7 @@ class Host:
         self.private_state_ids = set()
         self.kicks = {}
         self.disabled = set(settings.get("disabled", []))
-        self.opted = set(settings.get("opted", []))  # opt-in extensions the owner turned on
+        self.opted = set(settings.get("opted", []))
         self.notify_sink = None
         self.managed = False
         self.http = None
@@ -179,7 +179,6 @@ class Host:
                 self.publish("manifest", {})
 
     async def wake(self, pid):
-        """A dormant network extension an action, a data route or its settings ask for: it runs for a hold at least."""
         plugin = self.plugins.get(pid)
         if not plugin or not self.on_call(plugin) or plugin.id in self.running or not self.enabled(plugin):
             return False
@@ -204,7 +203,6 @@ class Host:
             self.tasks[plugin.id] = asyncio.create_task(self._poll(plugin))
 
     async def _follow_appearance(self):
-        # The PC's accent and light or dark choice, for the editor and the screens that follow them.
         while True:
             try:
                 self.set_state("appearance", await asyncio.to_thread(appearance.read))
@@ -230,7 +228,6 @@ class Host:
             self._publish_state(key, None)
 
     def watched(self):
-        """Whether a screen shows the readings. A link to a server or a PC counts only while a screen there looks."""
         return any(not getattr(c, "idle", False) for c in self.clients)
 
     async def _poll(self, plugin):
@@ -343,25 +340,23 @@ class Host:
         try:
             s = p.status() if self.enabled(p) else None
         except Exception as e:
-            s = "error", str(e) or type(e).__name__
+            # An asleep on-demand extension never ran start(), so its status may read attributes it does not have yet.
+            s = ("error", str(e) or type(e).__name__) if p.id in self.running else None
         level, text, field = (*s, None, None, None)[:3] if isinstance(s, (tuple, list)) else (None, s, None)
         text = text if isinstance(text, str) and text else None
         return {"status": text, "status_level": level if text and level in ("ok", "warn", "error") else None,
                 "status_field": field if text and isinstance(field, str) else None}
 
     def relayed(self):
-        """On a server, the extensions only its linked PCs run: {pid: {"meta": Ext, "machines": [...]}}."""
         offers = getattr(self.hub, "offers", None)
         return dict(offers()) if offers else {}
 
     def offered(self):
-        """{pid: machines} of the relayed extensions, on a server from its PCs, on a linked PC from the server's mirror."""
         if self.hub:
             return {pid: o["machines"] for pid, o in self.relayed().items()}
         return dict(self.mirror.offers) if self.mirror and self.mirror.on else {}
 
     def bound(self):
-        """The extensions whose actions and readings belong to one machine, chosen per tile or per page."""
         return permissions.MACHINE_PLUGINS | set(self.offered())
 
     def relay_target(self, pid, target, pinned):
@@ -573,7 +568,6 @@ class Host:
         task.add_done_callback(self.chimes.discard)
 
     def deck_for(self, device):
-        """The deck one screen shows: on a PC linked to a server, the server's pages or this PC's own."""
         return self.mirror.deck if self.mirror and self.mirror.serves(device) else self.deck
 
     @property
@@ -582,13 +576,11 @@ class Host:
         return "server" if self.hub else self.mirror.me if self.mirror else None
 
     def pinned_of(self, widget, device):
-        """The machine a tile or its page names, "" when it follows Auto."""
         page = next((p for p in self.deck_for(device).get("pages") or [] if any(w.get("id") == widget.get("id") for w in p.get("widgets") or [])), {})
         target = str(widget.get("machine") or page.get("machine") or "")
         return target if devices.MACHINE.fullmatch(target) else ""
 
     def auto_of(self, device, by=None):
-        """What Auto stands for on a screen: the machine whose app chose its profile, else the machine the screen pilots."""
         if devices.MACHINE.fullmatch(str(by or "")):
             return str(by)
         cid = self.hub.piloted(device) if self.hub else ""
@@ -609,13 +601,11 @@ class Host:
         return named, None if self.hub else "server"
 
     def profiles(self):
-        """The profiles that may follow this machine's apps: its own, and on a PC sharing its status, the server's."""
         mine = ("", "any", self.me)
         theirs = self.mirror.server_deck if self.mirror and self.mirror.server_deck and self.mirror.client.config["permissions"].get("status") else {}
         return [p for cfg in (self.deck, theirs) for p in cfg.get("profiles") or [] if p.get("machine", "") in mine]
 
     def seen_by(self, widget, device):
-        """This host as one widget sees it: itself, or the machine the widget aims at."""
         pinned = self.pinned_of(widget, device)
         target = pinned or self.auto_of(device)
         pid = str(widget.get("type") or "").partition(".")[0]
@@ -665,7 +655,7 @@ class Host:
                     out["client"] += result["client"]
                     out["errors"] += result["errors"]
                     continue
-                if where == "self":  # an action the server names for this PC: it runs here, as itself
+                if where == "self":
                     a = {**a, "do": a["do"].partition(".")[2]}
                 entry = self.actions.get(a.get("do"))
                 if not entry and await self.wake(str(a.get("do") or "").partition(".")[0]):
@@ -767,8 +757,6 @@ def machine_use(w, bound):
 
 
 class _Named:
-    """Actions or levels looked up as the machine a widget aims at names them. A machine's own has no fallback here."""
-
     def __init__(self, base, prefix, bound):
         self.base, self.prefix, self.bound = base, prefix, bound
 
@@ -806,7 +794,6 @@ class Aimed:
         return getattr(self._host, name)
 
     def blocked(self, w):
-        """The machine's name when this widget can't work, as the tiles of the screens say it. None when it works."""
         if self.pid:
             return self._relay_blocked()
         if self.live:

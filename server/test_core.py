@@ -380,7 +380,6 @@ async def screens():
     assert await status("GET", "192.168.1.99", "/sounds/chime.wav") == "none"
     assert await status("GET", "8.8.8.8", "/sounds/chime.wav") == 403
     assert await status("POST", "192.168.1.99", "/sounds/chime.wav") == 403
-    # Adding the Hub to a home screen opens nothing new: the manifest and the offline page follow the same rule as the Hub page.
     for path in ("/manifest.webmanifest", "/app-icons/icon-192.png", "/sw.js", "/offline.html"):
         assert await status("GET", "192.168.1.30", path) == "view"
         assert await status("GET", "192.168.1.99", path) == 403 and await status("GET", "8.8.8.8", path) == 403
@@ -521,7 +520,7 @@ def status_of(value):
         if isinstance(value, Exception):
             raise value
         return value
-    return Host._status(SimpleNamespace(enabled=lambda _: True), SimpleNamespace(status=status))
+    return Host._status(SimpleNamespace(enabled=lambda _: True, running={"x"}), SimpleNamespace(id="x", status=status))
 
 
 no_status = {"status": None, "status_level": None, "status_field": None}
@@ -532,6 +531,8 @@ assert status_of(("<b>", "text", {"x": 1})) == {**no_status, "status": "text"}, 
 for bad in ((), ("warn",), ("warn", None), ("error", {"html": "<img>"}), {"a": 1}, 7, None):
     assert status_of(bad) == no_status, bad
 assert status_of(RuntimeError("boom")) == {**no_status, "status": "boom", "status_level": "error"}, "a status that raises is that extension's error"
+asleep = SimpleNamespace(id="x", status=lambda: (_ for _ in ()).throw(AttributeError("problems")))
+assert Host._status(SimpleNamespace(enabled=lambda _: True, running=set()), asleep) == no_status, "an asleep extension that never started shows no error"
 
 from dashhub.host import Host as RealHost  # noqa: E402
 from dashhub.paths import raw_settings  # noqa: E402
@@ -546,8 +547,6 @@ assert not real.enabled(real.plugins["weather"]) and real.enabled(real.plugins["
 for p in real.plugins.values():
     shadowed = [a for a in ("id", "name", "icon", "description", "category", "presets", "settings", "widgets", "extends", "credits") if callable(getattr(p, a))]
     assert not shadowed, (p.id, shadowed)
-    # The library lists each thing once: a preset changes something about the widget it places,
-    # and no two library items (short buttons included) place the same thing.
     defaults = {w["type"]: {"w": w["w"], "h": w["h"], **{f["key"]: f["default"] for f in w.get("fields", []) if "default" in f}}
                 for w in p.widgets}
     acts = {f"{p.id}.{k}": {f["key"]: f["default"] for f in m["fields"] if "default" in f} for k, (m, _) in p.declared("action").items()}
@@ -614,7 +613,6 @@ asyncio.run(extension_check())
 
 
 async def notification_tap():
-    """A tap on a notification runs what the plugin attached to it, and an unknown id is refused."""
     from aiohttp.test_utils import TestClient, TestServer
 
     from dashhub import web as hub
@@ -639,7 +637,6 @@ asyncio.run(notification_tap())
 
 
 async def web_app_manifest():
-    """The Hub's web app manifest: a full screen app on the dark ground, opening the profile or pages its screen is pinned to."""
     from aiohttp.test_utils import TestClient, TestServer
 
     from dashhub import web as hub
