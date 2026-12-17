@@ -26,6 +26,7 @@ Step 2, network extensions running on demand on the server:
 
 ## Other
 
+- [ ] Library categories on the left (`Library.tsx`): list the categories of enabled extensions first, then those of turned off extensions. Keep the turned off ones visible in the list (no longer hidden behind "Show all"), greyed out as today.
 - [ ] Translate the new texts in the 14 other languages (`python packaging/translations.py status`). `server/test_i18n.py` fails until then.
 - [ ] Page catalogue: a dashed frame with overlapping labels shows at the top of the dialog in some state (seen once, not reproduced). The filter chips now wrap instead of hiding under the search field: check it on screen.
 - [ ] Hardening to decide: clear an extension's secrets when its address setting changes, so an Admin PC cannot redirect a stored token.
