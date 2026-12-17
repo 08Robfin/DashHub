@@ -88,5 +88,9 @@
 	"settings.previous_pages_hint": "{n} pages kept on {when}, when ready-made pages replaced them. The pages you have now take their place, so you can switch back.",
 	"settings.previous_page_hint": "1 page kept on {when}, when ready-made pages replaced it. The pages you have now take its place, so you can switch back.",
 	"settings.previous_bring": "Get them back",
-	"settings.previous_back": "Your previous pages are back. Click again to return to the others."
+	"settings.previous_back": "Your previous pages are back. Click again to return to the others.",
+	"settings.background_photo": "Background photo",
+	"settings.background_photo_hint": "Shows behind the tiles on every screen.",
+	"settings.photo_dim_n": "Tone down the photo: {n}%",
+	"settings.kw_photo": "wallpaper picture image background photo"
 }

@@ -4,11 +4,12 @@ import { POPOVERS } from "../core/engine";
 import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
-import { allWidgets, BACKGROUND, SHOW_WHEN, TEXT_SIZE, widgetFor } from "../core/registry";
+import { allWidgets, BACKGROUND, BACKGROUND_PHOTO, INK, SHOW_WHEN, TEXT_SIZE, widgetFor } from "../core/registry";
 import { editorColor } from "../core/server";
 import {
 	accentOf,
 	actionMeta,
+	backdrop,
 	deck,
 	editingServer,
 	enabledPlugins,
@@ -376,7 +377,9 @@ function Stage({ page }: { page: Page }) {
 						{tiles}
 					</div>
 				) : (
-					<div class="hub" style={{ width: `${HUB.w}px`, height: `${HUB.h}px`, transform: `scale(${scale})`, "--k": scale }}>
+					<div
+						class={`hub${backdrop(deck.value!.theme) ? " photo" : ""}`}
+						style={{ width: `${HUB.w}px`, height: `${HUB.h}px`, transform: `scale(${scale})`, "--k": scale, ...backdrop(deck.value!.theme) }}>
 						<nav class="rail" aria-label={t("editor.pages")}>
 							{deck.value!.pages.map(
 								(p, i) =>
@@ -416,6 +419,12 @@ const APPEARANCE = new Set([
 	"showLabel",
 	"bg",
 	"bgOn",
+	"bgImage",
+	"bgDim",
+	"textColor",
+	"iconColor",
+	"textColorOn",
+	"iconColorOn",
 	"size",
 	"align",
 	"direction",
@@ -429,7 +438,7 @@ const APPEARANCE = new Set([
 ]);
 const BEHAVIOUR = new Set(["actions", "holdActions", "holdTime", "doubleActions", "leftActions", "rightActions", "rules", "cycle", "expand", "swipePages"]);
 const BUTTON_LOGIC = new Set(["actions", "holdActions", "doubleActions", "leftActions", "rightActions", "rules", "cycle"]);
-const LIT = new Set(["iconOn", "bgOn"]);
+const LIT = new Set(["iconOn", "bgOn", "textColorOn", "iconColorOn"]);
 
 const always = (machines: Option[]) => machines.map((m) => ({ ...m, label: t("editor.machine_always", { name: m.label }) }));
 // "profile" on a tile is the screen's own computer, whatever its page is pinned to.
@@ -519,6 +528,8 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 		...(meta?.fields ?? []),
 		...(w.type === "text" ? [] : [TEXT_SIZE]),
 		BACKGROUND,
+		...(page.target ? [] : INK),
+		...(["gallery", "web", "html"].includes(w.type) || page.target ? [] : BACKGROUND_PHOTO),
 		...(styled
 			? [
 					{
@@ -563,7 +574,7 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 		[t("editor.behavior"), fields.filter((f) => BEHAVIOUR.has(f.key) && !(w.type === "button" && (BUTTON_LOGIC.has(f.key) || f.key === "holdTime")))],
 		[t("editor.appearance"), fields.filter((f) => APPEARANCE.has(f.key) && !(w.type === "button" && LIT.has(f.key)))],
 	];
-	const lit = w.type === "button" && (actionMeta.value.get(actionId)?.active || w.iconOn || w.bgOn);
+	const lit = w.type === "button" && (actionMeta.value.get(actionId)?.active || w.iconOn || w.bgOn || w.textColorOn || w.iconColorOn);
 	const what =
 		w.type === "button" ? (actionLabels.value.get(actionId) ?? actionMeta.value.get(actionId)?.label ?? t("editor.button")) : (meta?.label ?? t("editor.extension_turned_off"));
 	const tryBox = (patch: Partial<Widget>) => {
@@ -619,13 +630,15 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 							/>
 							{list.length > 0 && <Fields fields={list} values={w} onChange={(patch) => patchWidget(w.id, patch)} />}
 						</Section>
-						<Section key="states" title={t("hub.states")} closed={!w.rules?.length && !w.iconOn && !w.bgOn}>
+						<Section key="states" title={t("hub.states")} closed={!w.rules?.length && !w.iconOn && !w.bgOn && !w.textColorOn && !w.iconColorOn}>
 							{lit && (
 								<div class="state ed-lit">
 									<span class="state-name">{t("editor.state_lit")}</span>
 									<span class="hint">{t("editor.state_lit_hint", { action: what })}</span>
 									<Fields
-										fields={fields.filter((f) => LIT.has(f.key)).map((f) => ({ ...f, label: f.key === "iconOn" ? t("editor.icon") : BACKGROUND.label }))}
+										fields={fields
+											.filter((f) => LIT.has(f.key))
+											.map((f) => ({ ...f, label: { iconOn: t("editor.icon"), bgOn: BACKGROUND.label, textColorOn: t("editor.text_color"), iconColorOn: t("editor.icon_color") }[f.key]! }))}
 										values={w}
 										onChange={(patch) => patchWidget(w.id, patch)}
 									/>

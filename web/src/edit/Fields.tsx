@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon, ICONS } from "../core/icons";
 import { paths, resolve } from "../core/logic";
-import { actionMeta, api, controlMeta, deck, paint, playSound, plugins, say, state, type Field } from "../core/store";
+import { actionMeta, api, controlMeta, deck, editingServer, paint, photoUrl, playSound, plugins, say, state, type Field } from "../core/store";
 import { keyLabels, LABEL_SPOTS, MAX_LABELS, storeLabels, type KeyLabel } from "../widgets/labels";
 import { editorPlugins } from "./catalog";
 import { CodeField } from "./Code";
@@ -277,6 +277,19 @@ const TILE_COLORS: [string, string][] = [
 	["#2a2a2d", "editor.gray"],
 	["#f2efec", "editor.white"],
 ];
+const TEXT_COLORS: [string, string][] = [
+	["", "editor.color_auto"],
+	["#ffffff", "editor.white"],
+	["#1d1a19", "editor.black"],
+	["#ef6b5b", "editor.red"],
+	["#f2a65a", "editor.orange"],
+	["#f5c451", "editor.amber"],
+	["#7fd49b", "editor.green"],
+	["#6fd0d6", "editor.teal"],
+	["#7fb6f5", "editor.blue"],
+	["#b79cf2", "editor.purple"],
+	["#f29bc4", "editor.pink"],
+];
 const ON_COLORS: [string, string][] = [
 	["", "editor.accent"],
 	["#6b1a22", "editor.red"],
@@ -416,6 +429,9 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
 		case "bgcolor":
 			control = <ColorField value={value ?? ""} set={set} colors={f.source === "on" ? ON_COLORS : TILE_COLORS} label={f.label} />;
 			break;
+		case "inkcolor":
+			control = <ColorField value={value ?? ""} set={set} colors={TEXT_COLORS} label={f.label} auto />;
+			break;
 		case "page":
 			control = (
 				<Select
@@ -470,12 +486,14 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
 			control = <ConditionField value={value} set={set} />;
 			break;
 		case "range": {
-			const x = f as Field & { min?: number; max?: number; step?: number; plus?: string; minus?: string; zero?: string };
+			const x = f as Field & { min?: number; max?: number; step?: number; plus?: string; minus?: string; zero?: string; percent?: boolean };
 			const v = Number(value) || 0;
-			const text =
-				v === 0 && x.zero
+			const digits = (x.step ?? 0.1) >= 1 ? 0 : 1;
+			const text = x.percent
+				? v.toLocaleString(locale(), { style: "percent" })
+				: v === 0 && x.zero
 					? x.zero
-					: `${Math.abs(v).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${v < 0 ? (x.minus ?? "") : (x.plus ?? "")}`;
+					: `${Math.abs(v).toLocaleString(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${v < 0 ? (x.minus ?? "") : (x.plus ?? "")}`;
 			control = (
 				<>
 					<span class="range-value">{text}</span>
@@ -544,6 +562,12 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
 			break;
 		case "icon":
 			control = <IconField value={value ?? ""} set={set} />;
+			break;
+		case "image":
+			control = <PhotoField id={id} value={value ?? ""} set={set} />;
+			break;
+		case "images":
+			control = <PhotosField id={id} value={value ?? []} set={set} />;
 			break;
 		case "sound":
 			control = (
@@ -697,10 +721,10 @@ function VariantField({ label, value, choices, set }: { label: string; value: st
 	);
 }
 
-function ColorField({ value, set, colors, label }: { value: string; set: (v: string) => void; colors: [string, string][]; label: string }) {
+function ColorField({ value, set, colors, label, auto }: { value: string; set: (v: string) => void; colors: [string, string][]; label: string; auto?: boolean }) {
 	const custom = value && !colors.some(([c]) => c === value);
 	return (
-		<span class="swatches" role="group" aria-label={label}>
+		<span class={`swatches${auto ? " ink-swatches" : ""}`} role="group" aria-label={label}>
 			{colors.map(([color, name]) => (
 				<button
 					type="button"
@@ -1482,6 +1506,181 @@ function IconField({ value, set }: { value: string; set: (v: string) => void }) 
 					{!names.length && <p class="pick-empty">{t("editor.no_icon_has_that_name")}</p>}
 				</Modal>
 			)}
+		</>
+	);
+}
+
+// ---- Photos
+
+const PHOTO_MAX = 1_500_000;
+const PHOTO_SIDE = 2560;
+const PHOTO_TYPES = "image/png,image/jpeg,image/webp,image/gif";
+
+const encode = (canvas: HTMLCanvasElement, type: string, quality: number) => new Promise<Blob | null>((done) => canvas.toBlob(done, type, quality));
+
+// Phones take 12 MP photos of 4 to 8 MB: the screens only need the long side at 2560 px, re-encoded until it fits the server's limit.
+async function shrink(file: File): Promise<Blob> {
+	const bitmap = await createImageBitmap(file).catch(() => {
+		throw new Error(t("editor.photo_unreadable"));
+	});
+	const k = Math.min(1, PHOTO_SIDE / Math.max(bitmap.width, bitmap.height));
+	// A GIF that fits keeps its animation, and a photo the server takes that already fits loses nothing by staying as it is.
+	if (file.size <= PHOTO_MAX && PHOTO_TYPES.split(",").includes(file.type) && (k === 1 || file.type === "image/gif")) {
+		bitmap.close();
+		return file;
+	}
+	const canvas = Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round(bitmap.width * k)), height: Math.max(1, Math.round(bitmap.height * k)) });
+	canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+	bitmap.close();
+	for (let quality = 0.85; quality > 0.3; quality -= 0.1) {
+		let blob = await encode(canvas, "image/webp", quality);
+		if (blob?.type !== "image/webp") blob = await encode(canvas, "image/jpeg", quality);
+		if (blob && blob.size <= PHOTO_MAX) return blob;
+	}
+	throw new Error(t("editor.photo_too_big"));
+}
+
+export async function uploadPhoto(file: File): Promise<string> {
+	const body = await shrink(file);
+	const res = await fetch(`/api/admin/photo${editingServer ? "?deck=server" : ""}`, { method: "POST", body }).catch(() => {
+		throw new Error(t("hub.the_pc_didnt_answer"));
+	});
+	if (!res.ok) throw new Error((await res.text()) || t("hub.error_status", { status: res.status }));
+	const { name } = await res.json();
+	if (!photoUrl(name)) throw new Error(t("hub.error_status", { status: res.status }));
+	return name;
+}
+
+function usePhotoUpload(multiple: boolean, onAdd: (names: string[]) => void) {
+	const [busy, setBusy] = useState<[number, number] | null>(null);
+	const input = useRef<HTMLInputElement>(null);
+	const add = async (files: File[]) => {
+		if (busy || !files.length) return;
+		const done: string[] = [];
+		for (const [i, file] of files.entries()) {
+			setBusy([i + 1, files.length]);
+			try {
+				done.push(await uploadPhoto(file));
+			} catch (e) {
+				say(files.length > 1 ? `${file.name}: ${(e as Error).message}` : (e as Error).message);
+			}
+		}
+		setBusy(null);
+		if (done.length) onAdd(done);
+	};
+	const picker = (
+		<input
+			ref={input}
+			type="file"
+			accept="image/*"
+			multiple={multiple}
+			hidden
+			onChange={(e) => {
+				void add([...(e.currentTarget.files ?? [])]);
+				e.currentTarget.value = "";
+			}}
+		/>
+	);
+	const dropped = (e: DragEvent) => [...(e.dataTransfer?.files ?? [])].filter((f) => f.type.startsWith("image/"));
+	return { busy, add, picker, pick: () => input.current?.click(), dropped };
+}
+
+const busyText = (busy: [number, number]) => (busy[1] > 1 ? t("editor.photo_adding_n", { n: busy[0], total: busy[1] }) : t("editor.photo_adding"));
+
+export function PhotoField({ id, value, set }: { id: string; value: string; set: (v: string | undefined) => void }) {
+	const { busy, add, picker, pick, dropped } = usePhotoUpload(false, ([name]) => set(name));
+	return (
+		<div
+			class="photo-one"
+			onDragOver={(e) => e.preventDefault()}
+			onDrop={(e) => {
+				e.preventDefault();
+				void add(dropped(e).slice(0, 1));
+			}}>
+			{photoUrl(value) && <img class="photo-thumb" src={photoUrl(value)} alt="" decoding="async" />}
+			<div class="row wrap">
+				<button type="button" id={id} class={`btn${value ? "" : " dashed"}`} disabled={!!busy} aria-busy={!!busy} onClick={pick}>
+					<Icon name={busy ? "upload" : "image"} size={16} />
+					{busy ? busyText(busy) : t(value ? "editor.photo_replace" : "editor.photo_choose")}
+				</button>
+				{value && !busy && (
+					<button type="button" class="btn ghost" onClick={() => set(undefined)}>
+						<Icon name="trash" size={16} />
+						{t("editor.photo_remove")}
+					</button>
+				)}
+			</div>
+			{picker}
+		</div>
+	);
+}
+
+function PhotosField({ id, value, set }: { id: string; value: string[]; set: (v: string[]) => void }) {
+	const latest = useRef(value);
+	latest.current = value;
+	const { busy, add, picker, pick, dropped } = usePhotoUpload(true, (names) => set([...new Set([...latest.current, ...names])]));
+	const dragged = useRef<number | null>(null);
+	const move = (from: number, to: number) => {
+		if (to < 0 || to >= value.length || from === to) return;
+		const next = [...value];
+		next.splice(to, 0, ...next.splice(from, 1));
+		set(next);
+	};
+	return (
+		<>
+			<div
+				class="photo-list"
+				onDragOver={(e) => e.preventDefault()}
+				onDrop={(e) => {
+					e.preventDefault();
+					if (dragged.current === null) void add(dropped(e));
+				}}>
+				{value.map((name, i) => (
+					<figure
+						key={name}
+						class="photo-cell"
+						draggable
+						onDragStart={() => (dragged.current = i)}
+						onDragEnd={() => (dragged.current = null)}
+						onDrop={(e) => {
+							if (dragged.current === null) return;
+							e.preventDefault();
+							e.stopPropagation();
+							move(dragged.current, i);
+							dragged.current = null;
+						}}>
+						{photoUrl(name) && <img src={photoUrl(name)} alt={t("hub.gallery_photo_n", { n: i + 1, total: value.length })} loading="lazy" decoding="async" draggable={false} />}
+						<span class="photo-tools">
+							<button type="button" class="mini" aria-label={t("editor.photo_move_earlier")} title={t("editor.photo_move_earlier")} disabled={i === 0} onClick={() => move(i, i - 1)}>
+								<Icon name="chevron-left" size={16} />
+							</button>
+							<button
+								type="button"
+								class="mini"
+								aria-label={t("editor.photo_move_later")}
+								title={t("editor.photo_move_later")}
+								disabled={i === value.length - 1}
+								onClick={() => move(i, i + 1)}>
+								<Icon name="chevron-right" size={16} />
+							</button>
+							<button
+								type="button"
+								class="mini danger"
+								aria-label={t("editor.photo_remove")}
+								title={t("editor.photo_remove")}
+								onClick={() => set(value.filter((x) => x !== name))}>
+								<Icon name="x" size={16} />
+							</button>
+						</span>
+					</figure>
+				))}
+				<button type="button" id={id} class="photo-add" disabled={!!busy} aria-busy={!!busy} onClick={pick}>
+					<Icon name={busy ? "upload" : "plus"} size={20} />
+					<span aria-live="polite">{busy ? busyText(busy) : t("editor.photos_add")}</span>
+				</button>
+			</div>
+			<span class="hint">{t("editor.photos_hint")}</span>
+			{picker}
 		</>
 	);
 }

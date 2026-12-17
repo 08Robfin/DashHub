@@ -88,5 +88,9 @@
 	"settings.previous_bring": "Geri getir",
 	"settings.previous_page_hint": "Hazır sayfalar yerini aldığında, {when} tarihinde 1 sayfa saklandı. Şu anki sayfaların onun yerine saklanır, böylece geri dönebilirsin.",
 	"settings.previous_pages": "Önceki sayfalarımı geri getir",
-	"settings.previous_pages_hint": "Hazır sayfalar yerlerini aldığında, {when} tarihinde {n} sayfa saklandı. Şu anki sayfaların onların yerine saklanır, böylece geri dönebilirsin."
+	"settings.previous_pages_hint": "Hazır sayfalar yerlerini aldığında, {when} tarihinde {n} sayfa saklandı. Şu anki sayfaların onların yerine saklanır, böylece geri dönebilirsin.",
+	"settings.background_photo": "Arka plan fotoğrafı",
+	"settings.background_photo_hint": "Her ekranda kutucukların arkasında görünür.",
+	"settings.photo_dim_n": "Fotoğrafı soluklaştır: %{n}",
+	"settings.kw_photo": "duvar kağıdı resim görsel fotoğraf arka plan wallpaper"
 }

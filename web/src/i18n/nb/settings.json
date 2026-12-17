@@ -88,5 +88,9 @@
 	"settings.previous_bring": "Hent dem tilbake",
 	"settings.previous_page_hint": "1 side lagret {when}, da ferdige sider erstattet den. Sidene du har nå, tar plassen dens, så du kan bytte tilbake.",
 	"settings.previous_pages": "Hent tilbake de forrige sidene mine",
-	"settings.previous_pages_hint": "{n} sider lagret {when}, da ferdige sider erstattet dem. Sidene du har nå, tar plassen deres, så du kan bytte tilbake."
+	"settings.previous_pages_hint": "{n} sider lagret {when}, da ferdige sider erstattet dem. Sidene du har nå, tar plassen deres, så du kan bytte tilbake.",
+	"settings.background_photo": "Bakgrunnsbilde",
+	"settings.background_photo_hint": "Vises bak flisene på hver skjerm.",
+	"settings.photo_dim_n": "Demp bildet: {n} %",
+	"settings.kw_photo": "bakgrunn bilde foto wallpaper skrivebord"
 }

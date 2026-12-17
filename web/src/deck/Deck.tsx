@@ -7,13 +7,14 @@ import { resolve, test, testAll } from "../core/logic";
 import { Boot } from "../core/logo";
 import { NumpadLayer } from "../core/numpad";
 import { activeProfile, eligible, followAll, hidesNav, pick, watches } from "../core/profiles";
-import { openNotification, TEXT_SIZES, widgetFor } from "../core/registry";
+import { openNotification, PHOTO_DIM, TEXT_SIZES, widgetFor } from "../core/registry";
 import {
 	accentOf,
 	applyAccent,
 	access,
 	aimOf,
 	ambient,
+	backdrop,
 	banner,
 	closeSheet,
 	deck,
@@ -26,6 +27,7 @@ import {
 	machineFor,
 	machinesInSight,
 	online,
+	onPhoto,
 	openProfile,
 	openSheet,
 	pageIndex,
@@ -40,6 +42,7 @@ import {
 	shownPages,
 	state,
 	systemOf,
+	textInk,
 	toast,
 	type Deck as DeckConfig,
 	type Page,
@@ -134,7 +137,8 @@ export function isShown(w: Widget) {
 
 export function tileStyle(w: Widget) {
 	const scale = TEXT_SIZES[w.textSize] ?? 1;
-	return { ...ink(w.bg), ...(scale !== 1 ? { "--ts": scale } : {}) };
+	const photo = w.type !== "gallery" ? onPhoto(w.bgImage, w.bgDim ?? PHOTO_DIM) : {};
+	return { ...ink(w.bg), ...photo, ...textInk(w.textColor), ...(w.iconColor ? { "--icon": w.iconColor } : {}), ...(scale !== 1 ? { "--ts": scale } : {}) };
 }
 
 const plugin = (id?: unknown) => String(id ?? "").split(".")[0];
@@ -600,9 +604,9 @@ export function Deck() {
 
 	return (
 		<div
-			class={`deck deck-enter${immersive ? " immersive" : ""}${phone.value ? " phone" : ""}`}
+			class={`deck deck-enter${immersive ? " immersive" : ""}${phone.value ? " phone" : ""}${backdrop(d.theme) ? " photo" : ""}`}
 			data-side={d.screen?.side ?? (phone.value ? "bottom" : "left")}
-			style={{ "--slide": `${slideMs}ms`, "--rail": `${d.screen?.size ?? 60}px` }}>
+			style={{ "--slide": `${slideMs}ms`, "--rail": `${d.screen?.size ?? 60}px`, ...backdrop(d.theme) }}>
 			{immersive && (
 				<button type="button" class="nav-show" data-noswipe aria-label={t("hub.show_navigation")} title={t("hub.show_navigation")} onClick={() => setNavFor(profile!.id)}>
 					<Icon name="menu" size={20} />

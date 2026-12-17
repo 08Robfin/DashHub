@@ -30,6 +30,8 @@
   "core.unknown_language": "Неизвестный язык.",
   "core.unsupported_image_format": "Формат изображения не поддерживается.",
   "core.image_too_large_1_mb_max": "Изображение слишком большое (максимум 1 МБ).",
+  "core.photo_too_large": "Фото слишком большое (не более 1,5 МБ).",
+  "core.photo_too_many": "Слишком много сохранённых фото. Сначала уберите часть со своих страниц.",
   "core.choose_a_program": "Выберите программу",
   "core.programs_and_shortcuts": "Программы и ярлыки",
   "core.all_files": "Все файлы",

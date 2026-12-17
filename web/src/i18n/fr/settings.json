@@ -88,5 +88,9 @@
 	"settings.previous_pages_hint": "{n} pages gardées le {when}, quand des pages toutes prêtes les ont remplacées. Les pages actuelles prennent leur place, tu peux donc revenir en arrière.",
 	"settings.previous_page_hint": "1 page gardée le {when}, quand des pages toutes prêtes l'ont remplacée. Les pages actuelles prennent sa place, tu peux donc revenir en arrière.",
 	"settings.previous_bring": "Les récupérer",
-	"settings.previous_back": "Tes pages d'avant sont revenues. Clique à nouveau pour retrouver les autres."
+	"settings.previous_back": "Tes pages d'avant sont revenues. Clique à nouveau pour retrouver les autres.",
+	"settings.background_photo": "Photo de fond",
+	"settings.background_photo_hint": "S'affiche derrière les tuiles sur chaque écran.",
+	"settings.photo_dim_n": "Atténuer la photo : {n} %",
+	"settings.kw_photo": "fond d'écran image photo arrière-plan wallpaper"
 }

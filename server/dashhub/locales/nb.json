@@ -30,6 +30,8 @@
   "core.unknown_language": "Ukjent språk.",
   "core.unsupported_image_format": "Bildeformat som ikke støttes.",
   "core.image_too_large_1_mb_max": "Bildet er for stort (maks. 1 MB).",
+  "core.photo_too_large": "Bildet er for stort (maks 1,5 MB).",
+  "core.photo_too_many": "For mange lagrede bilder. Fjern noen fra sidene dine først.",
   "core.choose_a_program": "Velg et program",
   "core.programs_and_shortcuts": "Programmer og snarveier",
   "core.all_files": "Alle filer",

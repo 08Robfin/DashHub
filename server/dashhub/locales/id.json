@@ -30,6 +30,8 @@
   "core.unknown_language": "Bahasa tidak dikenal.",
   "core.unsupported_image_format": "Format gambar tidak didukung.",
   "core.image_too_large_1_mb_max": "Gambar terlalu besar (maks. 1 MB).",
+  "core.photo_too_large": "Foto terlalu besar (maks. 1,5 MB).",
+  "core.photo_too_many": "Terlalu banyak foto tersimpan. Hapus beberapa dari halaman Anda dulu.",
   "core.choose_a_program": "Pilih program",
   "core.programs_and_shortcuts": "Program dan pintasan",
   "core.all_files": "Semua file",

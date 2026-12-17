@@ -88,5 +88,9 @@
 	"settings.previous_bring": "元に戻す",
 	"settings.previous_page_hint": "{when} にすぐに使えるページと置き換えたとき、1 ページを保存しました。今のページがその代わりに保存されるので、いつでも切り替えられます。",
 	"settings.previous_pages": "以前のページに戻す",
-	"settings.previous_pages_hint": "{when} にすぐに使えるページと置き換えたとき、{n} ページを保存しました。今のページがその代わりに保存されるので、いつでも切り替えられます。"
+	"settings.previous_pages_hint": "{when} にすぐに使えるページと置き換えたとき、{n} ページを保存しました。今のページがその代わりに保存されるので、いつでも切り替えられます。",
+	"settings.background_photo": "背景の写真",
+	"settings.background_photo_hint": "すべての画面でタイルの後ろに表示されます。",
+	"settings.photo_dim_n": "写真を暗くする: {n}%",
+	"settings.kw_photo": "壁紙 画像 写真 背景 wallpaper"
 }

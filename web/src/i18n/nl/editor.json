@@ -516,5 +516,22 @@
 	"editor.n_sequence": "{n} reeks",
 	"editor.n_sequences": "{n} reeksen",
 	"editor.n_tile": "{n} tegel",
-	"editor.n_tiles": "{n} tegels"
+	"editor.n_tiles": "{n} tegels",
+	"editor.background_photo": "Achtergrondfoto",
+	"editor.photo_dim": "Foto dimmen",
+	"editor.photo_choose": "Kies een foto",
+	"editor.photo_replace": "Foto vervangen",
+	"editor.photo_remove": "Foto verwijderen",
+	"editor.photos_add": "Foto's toevoegen",
+	"editor.photos_hint": "Kies er meerdere tegelijk of sleep ze hierheen. Sleep een foto om de volgorde te wijzigen.",
+	"editor.photo_move_earlier": "Naar voren",
+	"editor.photo_move_later": "Naar achteren",
+	"editor.photo_adding": "Foto toevoegen…",
+	"editor.photo_adding_n": "{n} van {total} toevoegen…",
+	"editor.photo_unreadable": "DashHub kan dit bestand niet openen. Gebruik een JPEG-, PNG-, WebP- of GIF-foto.",
+	"editor.photo_too_big": "Deze foto is na verkleinen nog te groot. Probeer een kleinere.",
+	"editor.text_color": "Tekstkleur",
+	"editor.icon_color": "Pictogramkleur",
+	"editor.color_auto": "Automatisch",
+	"editor.black": "Zwart"
 }

@@ -30,6 +30,8 @@
   "core.unknown_language": "Nieznany język.",
   "core.unsupported_image_format": "Nieobsługiwany format obrazu.",
   "core.image_too_large_1_mb_max": "Obraz jest za duży (maks. 1 MB).",
+  "core.photo_too_large": "Zdjęcie jest za duże (maks. 1,5 MB).",
+  "core.photo_too_many": "Za dużo zapisanych zdjęć. Najpierw usuń kilka ze swoich stron.",
   "core.choose_a_program": "Wybierz program",
   "core.programs_and_shortcuts": "Programy i skróty",
   "core.all_files": "Wszystkie pliki",

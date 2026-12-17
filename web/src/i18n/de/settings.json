@@ -88,5 +88,9 @@
 	"settings.previous_bring": "Zurückholen",
 	"settings.previous_page_hint": "1 Seite, gespeichert am {when}, als fertige Seiten sie ersetzt haben. Deine aktuellen Seiten nehmen ihren Platz ein, du kannst also zurückwechseln.",
 	"settings.previous_pages": "Meine vorherigen Seiten zurückholen",
-	"settings.previous_pages_hint": "{n} Seiten, gespeichert am {when}, als fertige Seiten sie ersetzt haben. Deine aktuellen Seiten nehmen ihren Platz ein, du kannst also zurückwechseln."
+	"settings.previous_pages_hint": "{n} Seiten, gespeichert am {when}, als fertige Seiten sie ersetzt haben. Deine aktuellen Seiten nehmen ihren Platz ein, du kannst also zurückwechseln.",
+	"settings.background_photo": "Hintergrundfoto",
+	"settings.background_photo_hint": "Erscheint auf jedem Bildschirm hinter den Kacheln.",
+	"settings.photo_dim_n": "Foto abschwächen: {n} %",
+	"settings.kw_photo": "hintergrund bild foto wallpaper hintergrundbild"
 }

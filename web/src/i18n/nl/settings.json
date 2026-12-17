@@ -88,5 +88,9 @@
 	"settings.previous_bring": "Terughalen",
 	"settings.previous_page_hint": "1 pagina bewaard op {when}, toen kant-en-klare pagina's hem vervingen. Je huidige pagina's nemen zijn plaats in, dus je kunt terugwisselen.",
 	"settings.previous_pages": "Mijn vorige pagina's terughalen",
-	"settings.previous_pages_hint": "{n} pagina's bewaard op {when}, toen kant-en-klare pagina's ze vervingen. Je huidige pagina's nemen hun plaats in, dus je kunt terugwisselen."
+	"settings.previous_pages_hint": "{n} pagina's bewaard op {when}, toen kant-en-klare pagina's ze vervingen. Je huidige pagina's nemen hun plaats in, dus je kunt terugwisselen.",
+	"settings.background_photo": "Achtergrondfoto",
+	"settings.background_photo_hint": "Staat op elk scherm achter de tegels.",
+	"settings.photo_dim_n": "Foto dimmen: {n}%",
+	"settings.kw_photo": "achtergrond afbeelding foto wallpaper bureaublad"
 }

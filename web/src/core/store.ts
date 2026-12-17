@@ -634,6 +634,38 @@ export function ink(picked?: string, fill = false) {
 	};
 }
 
+// Only a name the server gave out becomes a URL: a deck mirrored from elsewhere can hold any text there.
+export const photoUrl = (name: unknown) => (typeof name === "string" && /^[0-9a-f]{24}\.(webp|jpg|png|gif)$/.test(name) ? `/photos/${name}` : undefined);
+
+// A veil of at least 25% plus a shadow keeps light text readable on any photo, a white sky included, in either theme.
+export function onPhoto(name: unknown, dim: number) {
+	const url = photoUrl(name);
+	if (!url) return {};
+	const veil = `rgb(0 0 0 / ${(0.25 + Math.min(0.8, Math.max(0, dim)) * 0.75).toFixed(2)})`;
+	return {
+		background: `linear-gradient(${veil}, ${veil}), url("${url}") center / cover no-repeat, #171718`,
+		"--on-photo": 1,
+		"--text": "#f4eeeb",
+		"--text-2": "#ded5d0",
+		"--tile": "rgb(0 0 0 / 0.3)",
+		"--raise": "rgb(255 255 255 / 0.16)",
+		"--line": "rgb(255 255 255 / 0.24)",
+		"--well": "rgb(0 0 0 / 0.34)",
+		"--hover": "rgb(255 255 255 / 0.22)",
+		color: "var(--text)",
+		textShadow: "0 1px 3px rgb(0 0 0 / 0.6)",
+		colorScheme: "dark",
+	};
+}
+
+// A text colour the owner picked is kept as is, the secondary text is the same colour a little fainter.
+export const textInk = (color?: string) => (color ? { "--text": color, "--text-2": `color-mix(in srgb, ${color} 72%, transparent)`, color } : {});
+
+export function backdrop(theme?: Theme) {
+	const url = photoUrl(theme?.image);
+	return url ? { "--photo": `url("${url}")`, "--photo-dim": theme!.dim ?? 0.3 } : undefined;
+}
+
 const lums = new Map<string, number>();
 
 function lum(css: string) {

@@ -516,5 +516,22 @@
 	"editor.n_sequence": "{n} sequência",
 	"editor.n_sequences": "{n} sequências",
 	"editor.n_tile": "{n} bloco",
-	"editor.n_tiles": "{n} blocos"
+	"editor.n_tiles": "{n} blocos",
+	"editor.background_photo": "Foto de fundo",
+	"editor.photo_dim": "Suavizar a foto",
+	"editor.photo_choose": "Escolher uma foto",
+	"editor.photo_replace": "Substituir a foto",
+	"editor.photo_remove": "Remover a foto",
+	"editor.photos_add": "Adicionar fotos",
+	"editor.photos_hint": "Escolha várias de uma vez ou solte-as aqui. Arraste uma foto para mudar a ordem.",
+	"editor.photo_move_earlier": "Mover para antes",
+	"editor.photo_move_later": "Mover para depois",
+	"editor.photo_adding": "Adicionando a foto…",
+	"editor.photo_adding_n": "Adicionando {n} de {total}…",
+	"editor.photo_unreadable": "O DashHub não consegue abrir este arquivo. Use uma foto JPEG, PNG, WebP ou GIF.",
+	"editor.photo_too_big": "Esta foto ainda está grande demais depois de reduzida. Tente uma menor.",
+	"editor.text_color": "Cor do texto",
+	"editor.icon_color": "Cor do ícone",
+	"editor.color_auto": "Automático",
+	"editor.black": "Preto"
 }

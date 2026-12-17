@@ -88,5 +88,9 @@
 	"settings.previous_bring": "Recuperarlas",
 	"settings.previous_page_hint": "1 página guardada el {when}, cuando unas páginas listas para usar la reemplazaron. Tus páginas actuales ocupan su lugar, así que puedes volver atrás.",
 	"settings.previous_pages": "Recuperar mis páginas anteriores",
-	"settings.previous_pages_hint": "{n} páginas guardadas el {when}, cuando unas páginas listas para usar las reemplazaron. Tus páginas actuales ocupan su lugar, así que puedes volver atrás."
+	"settings.previous_pages_hint": "{n} páginas guardadas el {when}, cuando unas páginas listas para usar las reemplazaron. Tus páginas actuales ocupan su lugar, así que puedes volver atrás.",
+	"settings.background_photo": "Foto de fondo",
+	"settings.background_photo_hint": "Se muestra detrás de los mosaicos en cada pantalla.",
+	"settings.photo_dim_n": "Atenuar la foto: {n} %",
+	"settings.kw_photo": "fondo de pantalla imagen foto wallpaper"
 }

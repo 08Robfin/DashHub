@@ -516,5 +516,22 @@
 	"editor.machine_each_screen": "L'ordinateur que pilote l'écran",
 	"editor.machine_each_screen_hint": "Chaque écran pilote un ordinateur, choisi dans Réglages, Appareils. Une même page agit donc sur un ordinateur différent d'un écran à l'autre.",
 	"editor.machine_screen_short": "ordinateur de l'écran",
-	"editor.machine_always": "Toujours {name}"
+	"editor.machine_always": "Toujours {name}",
+	"editor.background_photo": "Photo de fond",
+	"editor.photo_dim": "Atténuer la photo",
+	"editor.photo_choose": "Choisir une photo",
+	"editor.photo_replace": "Remplacer la photo",
+	"editor.photo_remove": "Retirer la photo",
+	"editor.photos_add": "Ajouter des photos",
+	"editor.photos_hint": "Choisissez-en plusieurs d'un coup ou déposez-les ici. Faites glisser une photo pour changer l'ordre.",
+	"editor.photo_move_earlier": "Déplacer avant",
+	"editor.photo_move_later": "Déplacer après",
+	"editor.photo_adding": "Ajout de la photo…",
+	"editor.photo_adding_n": "Ajout de {n} sur {total}…",
+	"editor.photo_unreadable": "DashHub ne peut pas ouvrir ce fichier. Utilisez une photo JPEG, PNG, WebP ou GIF.",
+	"editor.photo_too_big": "Cette photo est encore trop lourde une fois réduite. Essayez-en une plus petite.",
+	"editor.text_color": "Couleur du texte",
+	"editor.icon_color": "Couleur de l'icône",
+	"editor.color_auto": "Automatique",
+	"editor.black": "Noir"
 }

@@ -22,7 +22,7 @@ from urllib.parse import quote, urlsplit
 
 from aiohttp import WSMsgType, web
 
-from . import deck, devices, i18n, market, permissions, pki, relay
+from . import deck, devices, i18n, market, permissions, photos, pki, relay
 from .admin_auth import CODE_ALPHABET, Limits
 from .api import Plugin
 from .paths import read_json, write_json
@@ -55,6 +55,7 @@ MAX_KEY_BYTES, MAX_KEYS, MAX_STATE_BYTES = 256_000, 200, 2_000_000
 STATE_BURST, STATE_WINDOW = 3, 3.0
 EXT_GET_SECONDS, EXT_IN_FLIGHT, EXT_RATE, EXT_WINDOW, EXT_CACHE, EXT_CACHE_SECONDS = 8, 4, 60, 10.0, 64, 60.0
 MAX_B64 = (relay.MAX_BYTES + 2) // 3 * 4
+MAX_PHOTO_B64 = (photos.MAX_BYTES + 2) // 3 * 4
 
 
 class RemoteError(RuntimeError):
@@ -612,7 +613,7 @@ class LinkHub:
             self.host.kick()
             self.tell_watched()
             return
-        if kind in ("press", "control", "fetch", "manage", "deck", "automation", "plugins"):
+        if kind in ("press", "control", "fetch", "manage", "deck", "automation", "plugins", "photo"):
             asyncio.get_running_loop().create_task(self._answer(cid, data))
             return
         if kind == "ext_state":
@@ -1087,6 +1088,21 @@ class LinkHub:
             if auto is None:
                 return {"ok": False, "missing": True}
             return {"ok": True, "data": await automations.manual(auto)}
+        if kind == "photo":
+            if not grants["show"]:
+                raise PermissionError(i18n.t("core.edit_not_allowed"))
+            if data.get("op") == "get":
+                path = photos.find(data.get("name"))
+                return {"ok": True, "data": base64.b64encode(path.read_bytes()).decode()} if path else {"ok": False}
+            raw = data.get("data")
+            if data.get("op") != "put" or not grants["edit"]:
+                raise PermissionError(i18n.t("core.edit_not_allowed"))
+            if not isinstance(raw, str) or len(raw) > MAX_PHOTO_B64:
+                return {"ok": False, "error": i18n.t("core.photo_too_large")}
+            try:
+                return {"ok": True, "name": photos.store(base64.b64decode(raw, validate=True))}
+            except photos.Full:
+                return {"ok": False, "error": i18n.t("core.photo_too_many")}
         if kind == "deck":
             if not grants["show"] or not grants["edit"] or not isinstance(data.get("deck"), dict):
                 raise PermissionError(i18n.t("core.edit_not_allowed"))

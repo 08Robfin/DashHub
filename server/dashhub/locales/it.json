@@ -30,6 +30,8 @@
   "core.unknown_language": "Lingua sconosciuta.",
   "core.unsupported_image_format": "Formato immagine non supportato.",
   "core.image_too_large_1_mb_max": "Immagine troppo grande (max 1 MB).",
+  "core.photo_too_large": "Foto troppo grande (massimo 1,5 MB).",
+  "core.photo_too_many": "Troppe foto salvate. Togline prima qualcuna dalle tue pagine.",
   "core.choose_a_program": "Scegli un programma",
   "core.programs_and_shortcuts": "Programmi e scorciatoie",
   "core.all_files": "Tutti i file",

@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import copy
 import hashlib
 import json
@@ -8,7 +9,7 @@ from urllib.parse import urlencode
 
 from aiohttp import web
 
-from .. import deck, i18n, profiles
+from .. import deck, i18n, photos, profiles
 from ..api import Plugin
 from ..builtin.sound import SOUNDS, wav
 from ..paths import ICONS, raw_settings
@@ -350,3 +351,41 @@ async def upload_icon(req):
         raise web.HTTPBadRequest(text=i18n.t("core.image_too_large_1_mb_max"))
     (ICONS / name).write_bytes(data)
     return web.json_response({"name": name})
+
+
+@routes.post("/api/admin/photo")
+async def upload_photo(req):
+    host = _host(req)
+    data = await req.read()
+    try:
+        name = photos.store(data)
+        if req.query.get("deck") == "server":
+            if not (host.mirror and host.mirror.editable):
+                raise web.HTTPForbidden(text=i18n.t("core.edit_not_allowed"))
+            await host.mirror.push_photo(data)
+    except photos.TooLarge:
+        raise web.HTTPRequestEntityTooLarge(photos.MAX_BYTES, len(data), text=i18n.t("core.photo_too_large")) from None
+    except photos.Full:
+        raise web.HTTPInsufficientStorage(text=i18n.t("core.photo_too_many")) from None
+    except PermissionError as e:
+        raise web.HTTPForbidden(text=str(e)) from None
+    except ValueError:
+        raise web.HTTPUnsupportedMediaType(text=i18n.t("core.unsupported_image_format")) from None
+    except (ConnectionError, TimeoutError):
+        raise web.HTTPServiceUnavailable(text=i18n.t("core.server_no_answer")) from None
+    return web.json_response({"name": name})
+
+
+@routes.get("/photos/{name}")
+async def photo(req):
+    name = req.match_info["name"]
+    path = photos.find(name)
+    host = _host(req)
+    # The first time a screen asks, a linked PC gets the server's photos.
+    if path is None and photos.NAME.fullmatch(name) and host.mirror:
+        with contextlib.suppress(ConnectionError, TimeoutError, ValueError):
+            path = await host.mirror.fetch_photo(name)
+    if path is None:
+        raise web.HTTPNotFound()
+    return web.FileResponse(path, headers={"Content-Type": photos.TYPES[path.suffix[1:]], "X-Content-Type-Options": "nosniff",
+                                           "Cache-Control": "private, max-age=31536000, immutable"})

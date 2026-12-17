@@ -11,7 +11,7 @@ from contextvars import ContextVar
 
 import aiohttp
 
-from . import appearance, deck, devices, i18n, market, permissions
+from . import appearance, deck, devices, i18n, market, permissions, photos
 from .api import Plugin
 from .audio import AudioFeatures
 from .vision import VisionService
@@ -626,6 +626,7 @@ class Host:
         if self.mirror:
             self.mirror.apply()
         self.kick()
+        photos.prune()
 
 
     async def run(self, actions):

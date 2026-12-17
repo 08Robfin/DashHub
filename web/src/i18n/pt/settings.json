@@ -88,5 +88,9 @@
 	"settings.previous_bring": "Recuperar",
 	"settings.previous_page_hint": "1 página guardada em {when}, quando páginas prontas a substituíram. As páginas atuais ficam no lugar dela, então você pode voltar.",
 	"settings.previous_pages": "Recuperar minhas páginas anteriores",
-	"settings.previous_pages_hint": "{n} páginas guardadas em {when}, quando páginas prontas as substituíram. As páginas atuais ficam no lugar delas, então você pode voltar."
+	"settings.previous_pages_hint": "{n} páginas guardadas em {when}, quando páginas prontas as substituíram. As páginas atuais ficam no lugar delas, então você pode voltar.",
+	"settings.background_photo": "Foto de fundo",
+	"settings.background_photo_hint": "Aparece atrás dos blocos em todas as telas.",
+	"settings.photo_dim_n": "Suavizar a foto: {n}%",
+	"settings.kw_photo": "papel de parede imagem foto fundo wallpaper"
 }

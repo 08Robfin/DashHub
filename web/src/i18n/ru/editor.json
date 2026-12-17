@@ -516,5 +516,22 @@
 	"editor.n_sequence": "последовательность ({n})",
 	"editor.n_sequences": "последовательности ({n})",
 	"editor.n_tile": "плитка ({n})",
-	"editor.n_tiles": "плитки ({n})"
+	"editor.n_tiles": "плитки ({n})",
+	"editor.background_photo": "Фоновое фото",
+	"editor.photo_dim": "Приглушить фото",
+	"editor.photo_choose": "Выбрать фото",
+	"editor.photo_replace": "Заменить фото",
+	"editor.photo_remove": "Убрать фото",
+	"editor.photos_add": "Добавить фото",
+	"editor.photos_hint": "Выберите несколько сразу или перетащите их сюда. Перетащите фото, чтобы изменить порядок.",
+	"editor.photo_move_earlier": "Сдвинуть раньше",
+	"editor.photo_move_later": "Сдвинуть позже",
+	"editor.photo_adding": "Добавляем фото…",
+	"editor.photo_adding_n": "Добавляем {n} из {total}…",
+	"editor.photo_unreadable": "DashHub не может открыть этот файл. Используйте фото в формате JPEG, PNG, WebP или GIF.",
+	"editor.photo_too_big": "Фото слишком большое даже после уменьшения. Попробуйте фото поменьше.",
+	"editor.text_color": "Цвет текста",
+	"editor.icon_color": "Цвет значка",
+	"editor.color_auto": "Автоматически",
+	"editor.black": "Чёрный"
 }

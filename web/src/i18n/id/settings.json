@@ -88,5 +88,9 @@
 	"settings.previous_bring": "Kembalikan",
 	"settings.previous_page_hint": "1 halaman disimpan pada {when}, saat halaman siap pakai menggantikannya. Halaman Anda sekarang menempati tempatnya, jadi Anda bisa beralih kembali.",
 	"settings.previous_pages": "Kembalikan halaman saya sebelumnya",
-	"settings.previous_pages_hint": "{n} halaman disimpan pada {when}, saat halaman siap pakai menggantikannya. Halaman Anda sekarang menempati tempatnya, jadi Anda bisa beralih kembali."
+	"settings.previous_pages_hint": "{n} halaman disimpan pada {when}, saat halaman siap pakai menggantikannya. Halaman Anda sekarang menempati tempatnya, jadi Anda bisa beralih kembali.",
+	"settings.background_photo": "Foto latar",
+	"settings.background_photo_hint": "Tampil di belakang ubin di setiap layar.",
+	"settings.photo_dim_n": "Redupkan foto: {n}%",
+	"settings.kw_photo": "wallpaper gambar foto latar belakang"
 }

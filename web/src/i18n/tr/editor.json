@@ -516,5 +516,22 @@
 	"editor.n_sequence": "{n} dizi",
 	"editor.n_sequences": "{n} dizi",
 	"editor.n_tile": "{n} kutucuk",
-	"editor.n_tiles": "{n} kutucuk"
+	"editor.n_tiles": "{n} kutucuk",
+	"editor.background_photo": "Arka plan fotoğrafı",
+	"editor.photo_dim": "Fotoğrafı soluklaştır",
+	"editor.photo_choose": "Fotoğraf seç",
+	"editor.photo_replace": "Fotoğrafı değiştir",
+	"editor.photo_remove": "Fotoğrafı kaldır",
+	"editor.photos_add": "Fotoğraf ekle",
+	"editor.photos_hint": "Birkaçını birden seçin ya da buraya bırakın. Sırayı değiştirmek için bir fotoğrafı sürükleyin.",
+	"editor.photo_move_earlier": "Öne al",
+	"editor.photo_move_later": "Arkaya al",
+	"editor.photo_adding": "Fotoğraf ekleniyor…",
+	"editor.photo_adding_n": "{total} fotoğraftan {n}. ekleniyor…",
+	"editor.photo_unreadable": "DashHub bu dosyayı açamıyor. JPEG, PNG, WebP veya GIF bir fotoğraf kullanın.",
+	"editor.photo_too_big": "Bu fotoğraf küçültüldükten sonra da çok büyük. Daha küçük bir tane deneyin.",
+	"editor.text_color": "Metin rengi",
+	"editor.icon_color": "Simge rengi",
+	"editor.color_auto": "Otomatik",
+	"editor.black": "Siyah"
 }

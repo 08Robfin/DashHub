@@ -5,7 +5,7 @@ import { Icon } from "../core/icons";
 import { lookup, pathOf, render, resolve, test, testAll, withDefaults } from "../core/logic";
 import { numpad } from "../core/numpad";
 import { registerWidget, type WidgetProps } from "../core/registry";
-import { actionMeta, aimedId, ambient, api, now as clockNow, controlMeta, editing, guess, ink, legible, playSound, say, send, state, type Rule } from "../core/store";
+import { actionMeta, aimedId, ambient, api, now as clockNow, controlMeta, editing, guess, ink, legible, playSound, say, send, state, textInk, type Rule } from "../core/store";
 import { inWords, wallTime, zoneOk, ZONES } from "./clocks";
 import { keyLabels, LABEL_SIZES } from "./labels";
 import { chosen, DEFAULT_METRICS, stats } from "./measures";
@@ -41,6 +41,7 @@ function pop(el: HTMLElement, strong = false) {
 type KeyProps = {
 	active?: boolean;
 	background?: string;
+	style?: Record<string, string | undefined>;
 	label: string;
 	class?: string;
 	holdMs?: number;
@@ -82,7 +83,7 @@ export function Key(props: KeyProps) {
 	return (
 		<button
 			class={`key${props.active ? " on" : ""} ${props.class ?? ""}`}
-			style={ink(props.background, true)}
+			style={{ ...ink(props.background, true), ...props.style }}
 			aria-label={props.label}
 			aria-pressed={props.active}
 			onPointerDown={(e) => {
@@ -166,6 +167,9 @@ function Button({ w, data }: WidgetProps) {
 		if (typeof rule.active === "boolean") active = rule.active;
 	}
 	if (active && w.bgOn && !rule?.color) background = w.bgOn;
+	const textColor = (active && w.textColorOn) || w.textColor;
+	const iconColor = (active && w.iconColorOn) || w.iconColor;
+	const tint = { ...textInk(textColor), ...(textColor ? { "--on-accent": textColor } : {}), ...(iconColor ? { "--icon": iconColor } : {}) };
 	const texts = keyLabels(w, rule).map((l) => ({ ...l, text: render(l.text, s) }));
 	const shown = w.showLabel === false ? [] : texts.filter((l) => l.text);
 	const size = ({ s: 22, m: 30, l: 44 } as Record<string, number>)[w.iconSize ?? "m"] ?? 30;
@@ -173,6 +177,7 @@ function Button({ w, data }: WidgetProps) {
 		<Key
 			active={active}
 			background={background}
+			style={tint}
 			label={
 				texts
 					.map((l) => l.text)

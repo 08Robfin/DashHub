@@ -30,6 +30,8 @@
   "core.unknown_language": "Невідома мова.",
   "core.unsupported_image_format": "Непідтримуваний формат зображення.",
   "core.image_too_large_1_mb_max": "Зображення завелике (максимум 1 МБ).",
+  "core.photo_too_large": "Фото завелике (не більше 1,5 МБ).",
+  "core.photo_too_many": "Забагато збережених фото. Спершу приберіть кілька зі своїх сторінок.",
   "core.choose_a_program": "Виберіть програму",
   "core.programs_and_shortcuts": "Програми та ярлики",
   "core.all_files": "Усі файли",

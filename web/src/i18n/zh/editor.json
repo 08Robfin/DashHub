@@ -516,5 +516,22 @@
 	"editor.n_sequence": "{n} 个序列",
 	"editor.n_sequences": "{n} 个序列",
 	"editor.n_tile": "{n} 个磁贴",
-	"editor.n_tiles": "{n} 个磁贴"
+	"editor.n_tiles": "{n} 个磁贴",
+	"editor.background_photo": "背景照片",
+	"editor.photo_dim": "调暗照片",
+	"editor.photo_choose": "选择照片",
+	"editor.photo_replace": "替换照片",
+	"editor.photo_remove": "移除照片",
+	"editor.photos_add": "添加照片",
+	"editor.photos_hint": "可一次选多张，或拖放到这里。拖动照片可调整顺序。",
+	"editor.photo_move_earlier": "前移",
+	"editor.photo_move_later": "后移",
+	"editor.photo_adding": "正在添加照片…",
+	"editor.photo_adding_n": "正在添加第 {n} 张，共 {total} 张…",
+	"editor.photo_unreadable": "DashHub 无法打开此文件。请使用 JPEG、PNG、WebP 或 GIF 照片。",
+	"editor.photo_too_big": "缩小后照片仍然太大。请换一张小一些的。",
+	"editor.text_color": "文字颜色",
+	"editor.icon_color": "图标颜色",
+	"editor.color_auto": "自动",
+	"editor.black": "黑色"
 }

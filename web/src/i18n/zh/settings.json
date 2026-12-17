@@ -88,5 +88,9 @@
 	"settings.previous_bring": "找回",
 	"settings.previous_page_hint": "{when} 被现成页面替换时保留的 1 个页面。你现在的页面会接替它被保留，所以可以随时换回来。",
 	"settings.previous_pages": "找回我之前的页面",
-	"settings.previous_pages_hint": "{when} 被现成页面替换时保留的 {n} 个页面。你现在的页面会接替它们被保留，所以可以随时换回来。"
+	"settings.previous_pages_hint": "{when} 被现成页面替换时保留的 {n} 个页面。你现在的页面会接替它们被保留，所以可以随时换回来。",
+	"settings.background_photo": "背景照片",
+	"settings.background_photo_hint": "显示在每个屏幕的磁贴后面。",
+	"settings.photo_dim_n": "调暗照片：{n}%",
+	"settings.kw_photo": "壁纸 图片 照片 背景 wallpaper"
 }

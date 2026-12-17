@@ -87,7 +87,7 @@ y:8 [           ][          ][ btn 4×2 ][ btn 2×2 ][ btn 3×2 ]
 
 | type | default size | main fields |
 |---|---|---|
-| `button` | 2 × 2 | `label`, `icon`, `iconOn`, `iconSize` (s, m, l, fill), `bg`, `bgOn`, `actions`, `holdActions`, `doubleActions`, `rules`, `cycle` |
+| `button` | 2 × 2 | `label`, `icon`, `iconOn`, `iconSize` (s, m, l, fill), `bg`, `bgOn`, `textColorOn`, `iconColorOn` (colors while on, else `textColor` and `iconColor`), `actions`, `holdActions`, `doubleActions`, `rules`, `cycle` |
 | `slider` | 2 × 6 | `control` (see controls below), `label`, `icon`, `design` (fill, glass, rail, seg), `direction` (auto, v, h), `showValue`, `swipePages` (vertical only, default true: a sideways swipe changes page instead of moving the slider) |
 | `clock` | 4 × 2 | `design` (digital, analog, hour, words, binary), `zone` (an IANA time zone such as `Asia/Tokyo`, empty for local time), `label`, `seconds`, `date`, `hours` (24, 12) |
 | `worldclock` | 4 × 4 | `zones` (a list of IANA time zones), `hours` (24, 12) |
@@ -98,8 +98,11 @@ y:8 [           ][          ][ btn 4×2 ][ btn 2×2 ][ btn 3×2 ]
 | `rings` | 4 × 2 | `metrics` (list of cpu, ram, gpu, vram, disk, net, swap), `design` (ring, card) |
 | `text` | 4 × 2 | `text`, `size` (s, m, l), `align` (left, center) |
 | `web` | 6 × 4 | `url`, `zoom`, `reload` (minutes), `interactive` |
+| `gallery` | 4 × 4 | `photos` (a list of photo names), `design` (slideshow, single, grid, carousel), `every` (seconds, 3 to 120), `effect` (fade, slide, zoom), `fit` (cover, contain), `shuffle` |
 
-Every widget also takes `bg` (a background color such as `#1c3f6e`), `textSize` (s, m, l, xl) and `showWhen` (a condition, see section 7).
+Every widget also takes `bg` (a background color such as `#1c3f6e`), `bgImage` (a photo name) with `bgDim` (0 to 0.8), `textColor` and `iconColor` (colors such as `#ffffff`, left out for automatic), `textSize` (s, m, l, xl) and `showWhen` (a condition, see section 7).
+
+A photo name is what `POST /api/admin/photo` answers for the image sent as the raw body, such as `3f2a9c0e1b7d4a6f8e2c5b19.webp`. The deck only keeps names, never the image itself. `theme.image` and `theme.dim` put a photo behind every page.
 
 **Extension widgets** (only when the extension is on):
 

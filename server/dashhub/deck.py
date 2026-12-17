@@ -3,7 +3,7 @@ import json
 import re
 import uuid
 
-from . import devices, i18n
+from . import devices, i18n, photos
 from .paths import DATA, read_json, write_json
 
 FILE = DATA / "deck.json"
@@ -83,6 +83,12 @@ def clean(cfg):
     for key in ("from", "to"):
         if not (isinstance(theme.get(key), str) and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", theme[key])):
             theme.pop(key, None)
+    if not (isinstance(theme.get("image"), str) and photos.NAME.fullmatch(theme["image"])):
+        theme.pop("image", None)
+        theme.pop("dim", None)
+    elif "dim" in theme:
+        dim = theme["dim"]
+        theme["dim"] = float(min(max(dim, 0), 0.8)) if isinstance(dim, (int, float)) and not isinstance(dim, bool) and dim == dim else 0.3
     idle = cfg.setdefault("idle", {})
     for key, value in DEFAULT_IDLE.items():
         idle.setdefault(key, value)

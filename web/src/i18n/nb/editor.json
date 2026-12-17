@@ -516,5 +516,22 @@
 	"editor.n_sequence": "{n} sekvens",
 	"editor.n_sequences": "{n} sekvenser",
 	"editor.n_tile": "{n} flis",
-	"editor.n_tiles": "{n} fliser"
+	"editor.n_tiles": "{n} fliser",
+	"editor.background_photo": "Bakgrunnsbilde",
+	"editor.photo_dim": "Demp bildet",
+	"editor.photo_choose": "Velg et bilde",
+	"editor.photo_replace": "Bytt bilde",
+	"editor.photo_remove": "Fjern bildet",
+	"editor.photos_add": "Legg til bilder",
+	"editor.photos_hint": "Velg flere samtidig eller slipp dem her. Dra et bilde for å endre rekkefølgen.",
+	"editor.photo_move_earlier": "Flytt fram",
+	"editor.photo_move_later": "Flytt bak",
+	"editor.photo_adding": "Legger til bildet…",
+	"editor.photo_adding_n": "Legger til {n} av {total}…",
+	"editor.photo_unreadable": "DashHub kan ikke åpne denne filen. Bruk et JPEG-, PNG-, WebP- eller GIF-bilde.",
+	"editor.photo_too_big": "Bildet er fortsatt for stort etter forminsking. Prøv et mindre.",
+	"editor.text_color": "Tekstfarge",
+	"editor.icon_color": "Ikonfarge",
+	"editor.color_auto": "Automatisk",
+	"editor.black": "Svart"
 }

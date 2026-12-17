@@ -516,5 +516,22 @@
 	"editor.n_sequence": "sekwencja ({n})",
 	"editor.n_sequences": "sekwencje ({n})",
 	"editor.n_tile": "kafelek ({n})",
-	"editor.n_tiles": "kafelki ({n})"
+	"editor.n_tiles": "kafelki ({n})",
+	"editor.background_photo": "Zdjęcie w tle",
+	"editor.photo_dim": "Przyciemnij zdjęcie",
+	"editor.photo_choose": "Wybierz zdjęcie",
+	"editor.photo_replace": "Zmień zdjęcie",
+	"editor.photo_remove": "Usuń zdjęcie",
+	"editor.photos_add": "Dodaj zdjęcia",
+	"editor.photos_hint": "Wybierz kilka naraz albo upuść je tutaj. Przeciągnij zdjęcie, by zmienić kolejność.",
+	"editor.photo_move_earlier": "Przesuń wcześniej",
+	"editor.photo_move_later": "Przesuń później",
+	"editor.photo_adding": "Dodawanie zdjęcia…",
+	"editor.photo_adding_n": "Dodawanie {n} z {total}…",
+	"editor.photo_unreadable": "DashHub nie może otworzyć tego pliku. Użyj zdjęcia JPEG, PNG, WebP lub GIF.",
+	"editor.photo_too_big": "To zdjęcie po zmniejszeniu nadal jest za duże. Spróbuj mniejszego.",
+	"editor.text_color": "Kolor tekstu",
+	"editor.icon_color": "Kolor ikony",
+	"editor.color_auto": "Automatycznie",
+	"editor.black": "Czarny"
 }

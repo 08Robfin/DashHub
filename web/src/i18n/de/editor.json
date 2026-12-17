@@ -516,5 +516,22 @@
 	"editor.n_sequence": "{n} Sequenz",
 	"editor.n_sequences": "{n} Sequenzen",
 	"editor.n_tile": "{n} Kachel",
-	"editor.n_tiles": "{n} Kacheln"
+	"editor.n_tiles": "{n} Kacheln",
+	"editor.background_photo": "Hintergrundfoto",
+	"editor.photo_dim": "Foto abschwächen",
+	"editor.photo_choose": "Foto auswählen",
+	"editor.photo_replace": "Foto ersetzen",
+	"editor.photo_remove": "Foto entfernen",
+	"editor.photos_add": "Fotos hinzufügen",
+	"editor.photos_hint": "Wähle mehrere auf einmal oder zieh sie hierher. Zieh ein Foto, um die Reihenfolge zu ändern.",
+	"editor.photo_move_earlier": "Nach vorne",
+	"editor.photo_move_later": "Nach hinten",
+	"editor.photo_adding": "Foto wird hinzugefügt…",
+	"editor.photo_adding_n": "{n} von {total} wird hinzugefügt…",
+	"editor.photo_unreadable": "DashHub kann diese Datei nicht öffnen. Nimm ein JPEG-, PNG-, WebP- oder GIF-Foto.",
+	"editor.photo_too_big": "Dieses Foto ist auch verkleinert noch zu groß. Versuch ein kleineres.",
+	"editor.text_color": "Textfarbe",
+	"editor.icon_color": "Symbolfarbe",
+	"editor.color_auto": "Automatisch",
+	"editor.black": "Schwarz"
 }

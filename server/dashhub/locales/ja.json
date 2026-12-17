@@ -30,6 +30,8 @@
   "core.unknown_language": "不明な言語です。",
   "core.unsupported_image_format": "サポートされていない画像形式です。",
   "core.image_too_large_1_mb_max": "画像が大きすぎます (最大 1 MB)。",
+  "core.photo_too_large": "写真が大きすぎます（最大 1.5 MB）。",
+  "core.photo_too_many": "保存された写真が多すぎます。先にページからいくつか削除してください。",
   "core.choose_a_program": "プログラムを選択",
   "core.programs_and_shortcuts": "プログラムとショートカット",
   "core.all_files": "すべてのファイル",

@@ -516,5 +516,22 @@
 	"editor.n_sequence": "{n} secuencia",
 	"editor.n_sequences": "{n} secuencias",
 	"editor.n_tile": "{n} mosaico",
-	"editor.n_tiles": "{n} mosaicos"
+	"editor.n_tiles": "{n} mosaicos",
+	"editor.background_photo": "Foto de fondo",
+	"editor.photo_dim": "Atenuar la foto",
+	"editor.photo_choose": "Elegir una foto",
+	"editor.photo_replace": "Cambiar la foto",
+	"editor.photo_remove": "Quitar la foto",
+	"editor.photos_add": "Añadir fotos",
+	"editor.photos_hint": "Elige varias a la vez o suéltalas aquí. Arrastra una foto para cambiar el orden.",
+	"editor.photo_move_earlier": "Mover antes",
+	"editor.photo_move_later": "Mover después",
+	"editor.photo_adding": "Añadiendo la foto…",
+	"editor.photo_adding_n": "Añadiendo {n} de {total}…",
+	"editor.photo_unreadable": "DashHub no puede abrir este archivo. Usa una foto JPEG, PNG, WebP o GIF.",
+	"editor.photo_too_big": "Esta foto sigue pesando demasiado tras reducirla. Prueba con una más pequeña.",
+	"editor.text_color": "Color del texto",
+	"editor.icon_color": "Color del icono",
+	"editor.color_auto": "Automático",
+	"editor.black": "Negro"
 }

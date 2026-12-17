@@ -1,4 +1,4 @@
-export type Theme = { accent: string; mode?: "light" | "hours" | "sun" | "system"; from?: string; to?: string };
+export type Theme = { accent: string; mode?: "light" | "hours" | "sun" | "system"; from?: string; to?: string; image?: string; dim?: number };
 export type Sky = { rise?: number; set?: number };
 
 const minutes = (hhmm: string | undefined, fallback: number) => {

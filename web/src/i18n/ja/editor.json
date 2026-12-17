@@ -516,5 +516,22 @@
 	"editor.n_sequence": "{n} 件のシーケンス",
 	"editor.n_sequences": "{n} 件のシーケンス",
 	"editor.n_tile": "{n} 個のタイル",
-	"editor.n_tiles": "{n} 個のタイル"
+	"editor.n_tiles": "{n} 個のタイル",
+	"editor.background_photo": "背景の写真",
+	"editor.photo_dim": "写真を暗くする",
+	"editor.photo_choose": "写真を選ぶ",
+	"editor.photo_replace": "写真を差し替え",
+	"editor.photo_remove": "写真を外す",
+	"editor.photos_add": "写真を追加",
+	"editor.photos_hint": "まとめて選ぶか、ここにドロップしてください。写真をドラッグすると順番を変えられます。",
+	"editor.photo_move_earlier": "前へ移動",
+	"editor.photo_move_later": "後ろへ移動",
+	"editor.photo_adding": "写真を追加中…",
+	"editor.photo_adding_n": "{total} 枚中 {n} 枚目を追加中…",
+	"editor.photo_unreadable": "このファイルは開けません。JPEG、PNG、WebP、GIF の写真を使ってください。",
+	"editor.photo_too_big": "縮小してもまだ大きすぎます。もっと小さい写真を試してください。",
+	"editor.text_color": "文字の色",
+	"editor.icon_color": "アイコンの色",
+	"editor.color_auto": "自動",
+	"editor.black": "黒"
 }

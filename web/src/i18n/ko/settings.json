@@ -88,5 +88,9 @@
 	"settings.previous_bring": "되돌리기",
 	"settings.previous_page_hint": "{when}에 준비된 페이지로 바뀌면서 보관한 페이지 1개예요. 지금 페이지가 그 자리에 보관되니 언제든 다시 바꿀 수 있어요.",
 	"settings.previous_pages": "이전 페이지 되돌리기",
-	"settings.previous_pages_hint": "{when}에 준비된 페이지로 바뀌면서 보관한 페이지 {n}개예요. 지금 페이지가 그 자리에 보관되니 언제든 다시 바꿀 수 있어요."
+	"settings.previous_pages_hint": "{when}에 준비된 페이지로 바뀌면서 보관한 페이지 {n}개예요. 지금 페이지가 그 자리에 보관되니 언제든 다시 바꿀 수 있어요.",
+	"settings.background_photo": "배경 사진",
+	"settings.background_photo_hint": "모든 화면에서 타일 뒤에 표시됩니다.",
+	"settings.photo_dim_n": "사진 어둡게: {n}%",
+	"settings.kw_photo": "배경화면 이미지 사진 배경 wallpaper"
 }

@@ -516,5 +516,22 @@
 	"editor.n_sequence": "{n} urutan",
 	"editor.n_sequences": "{n} urutan",
 	"editor.n_tile": "{n} ubin",
-	"editor.n_tiles": "{n} ubin"
+	"editor.n_tiles": "{n} ubin",
+	"editor.background_photo": "Foto latar",
+	"editor.photo_dim": "Redupkan foto",
+	"editor.photo_choose": "Pilih foto",
+	"editor.photo_replace": "Ganti foto",
+	"editor.photo_remove": "Hapus foto",
+	"editor.photos_add": "Tambah foto",
+	"editor.photos_hint": "Pilih beberapa sekaligus atau jatuhkan di sini. Seret foto untuk mengubah urutan.",
+	"editor.photo_move_earlier": "Geser ke depan",
+	"editor.photo_move_later": "Geser ke belakang",
+	"editor.photo_adding": "Menambahkan foto…",
+	"editor.photo_adding_n": "Menambahkan {n} dari {total}…",
+	"editor.photo_unreadable": "DashHub tidak bisa membuka file ini. Gunakan foto JPEG, PNG, WebP, atau GIF.",
+	"editor.photo_too_big": "Foto ini masih terlalu besar setelah diperkecil. Coba yang lebih kecil.",
+	"editor.text_color": "Warna teks",
+	"editor.icon_color": "Warna ikon",
+	"editor.color_auto": "Otomatis",
+	"editor.black": "Hitam"
 }

@@ -13,7 +13,7 @@ import { Screens } from "./DeviceMap";
 import { Hosting, hostingTab } from "./Hosting";
 import { LAST_EXTENSION, ManageSounds, QuickSettings } from "./Extensions";
 import { editorPlugins } from "./catalog";
-import { Fields } from "./Fields";
+import { Fields, PhotoField } from "./Fields";
 import { dialog, mutate } from "./model";
 import { rank } from "./search";
 import { AccentPicker, Group, Modal, Select, Setting, Switch, ThemeField, Track } from "./ui";
@@ -51,6 +51,7 @@ const INDEX: [tab: Tab, id: string, label: string][] = [
 	["appearance", "theme", "editor.theme"],
 	["appearance", "accent", "settings.screen_accent"],
 	["appearance", "editor-accent", "settings.editor_accent"],
+	["appearance", "photo", "settings.background_photo"],
 	["appearance", "transition", "editor.page_transition"],
 	["appearance", "dim", "settings.dim_after"],
 	["appearance", "brightness", "editor.brightness_when_dimmed"],
@@ -200,6 +201,30 @@ function Appearance() {
 				<Setting id="editor-accent" label={t("settings.editor_accent")} hint={t("settings.editor_accent_hint")}>
 					<EditorAccent screens={accentOf(d.theme)!} />
 				</Setting>
+				<Setting id="photo" for="theme-photo" label={t("settings.background_photo")} hint={t("settings.background_photo_hint")}>
+					<PhotoField
+						id="theme-photo"
+						value={d.theme.image ?? ""}
+						set={(name) =>
+							mutate((x) => {
+								if (name) x.theme.image = name;
+								else delete x.theme.image;
+							})
+						}
+					/>
+				</Setting>
+				{d.theme.image && (
+					<Setting id="photo-dim" label={t("settings.photo_dim_n", { n: Math.round((d.theme.dim ?? 0.3) * 100) })}>
+						<Track
+							label={t("editor.photo_dim")}
+							value={d.theme.dim ?? 0.3}
+							min={0}
+							max={0.8}
+							step={0.05}
+							onChange={(v) => mutate((x) => (x.theme.dim = Math.round(v * 20) / 20))}
+						/>
+					</Setting>
+				)}
 				<Setting id="transition" label={t("editor.page_transition")} info={t("editor.page_transition_hint")}>
 					<Select
 						label={t("editor.page_transition")}

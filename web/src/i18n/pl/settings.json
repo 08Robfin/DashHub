@@ -88,5 +88,9 @@
 	"settings.previous_bring": "Przywróć je",
 	"settings.previous_page_hint": "1 strona zachowana {when}, gdy zastąpiły ją gotowe strony. Obecne strony zajmą jej miejsce, więc możesz potem wrócić.",
 	"settings.previous_pages": "Przywróć moje poprzednie strony",
-	"settings.previous_pages_hint": "Zachowane strony: {n} ({when}), gdy zastąpiły je gotowe strony. Obecne strony zajmą ich miejsce, więc możesz potem wrócić."
+	"settings.previous_pages_hint": "Zachowane strony: {n} ({when}), gdy zastąpiły je gotowe strony. Obecne strony zajmą ich miejsce, więc możesz potem wrócić.",
+	"settings.background_photo": "Zdjęcie w tle",
+	"settings.background_photo_hint": "Wyświetla się za kafelkami na każdym ekranie.",
+	"settings.photo_dim_n": "Przyciemnij zdjęcie: {n}%",
+	"settings.kw_photo": "tapeta obraz zdjęcie tło wallpaper"
 }

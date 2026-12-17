@@ -30,6 +30,8 @@
   "core.unknown_language": "Bilinmeyen dil.",
   "core.unsupported_image_format": "Desteklenmeyen görsel biçimi.",
   "core.image_too_large_1_mb_max": "Görsel çok büyük (en fazla 1 MB).",
+  "core.photo_too_large": "Fotoğraf çok büyük (en fazla 1,5 MB).",
+  "core.photo_too_many": "Çok fazla kayıtlı fotoğraf var. Önce sayfalarından birkaçını kaldır.",
   "core.choose_a_program": "Program seç",
   "core.programs_and_shortcuts": "Programlar ve kısayollar",
   "core.all_files": "Tüm dosyalar",

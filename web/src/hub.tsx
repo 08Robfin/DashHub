@@ -1,6 +1,7 @@
 import { render } from "preact";
 import "./styles/deck.css";
 import "./widgets/core";
+import "./widgets/Gallery";
 import "./widgets/charts";
 import { Deck } from "./deck/Deck";
 import { effect } from "@preact/signals";

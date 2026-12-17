@@ -7,6 +7,7 @@ import "./styles/deck.css";
 import "./styles/edit.css";
 import "./widgets/charts";
 import "./widgets/core";
+import "./widgets/Gallery";
 
 // Set before the first paint, so the editor does not fade in from the default red.
 applyAccent(editorColor());

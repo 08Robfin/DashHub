@@ -516,5 +516,22 @@
 	"editor.machine_each_screen": "The computer the screen controls",
 	"editor.machine_each_screen_hint": "Each screen controls one computer, set in Settings, Devices. The same page can act on a different computer from one screen to the next.",
 	"editor.machine_screen_short": "the screen's computer",
-	"editor.machine_always": "Always {name}"
+	"editor.machine_always": "Always {name}",
+	"editor.background_photo": "Background photo",
+	"editor.photo_dim": "Tone down the photo",
+	"editor.photo_choose": "Choose a photo",
+	"editor.photo_replace": "Replace photo",
+	"editor.photo_remove": "Remove photo",
+	"editor.photos_add": "Add photos",
+	"editor.photos_hint": "Pick several at once or drop them here. Drag a photo to change the order.",
+	"editor.photo_move_earlier": "Move earlier",
+	"editor.photo_move_later": "Move later",
+	"editor.photo_adding": "Adding photo…",
+	"editor.photo_adding_n": "Adding {n} of {total}…",
+	"editor.photo_unreadable": "DashHub can't open this file. Use a JPEG, PNG, WebP or GIF photo.",
+	"editor.photo_too_big": "This photo is still too large after shrinking. Try a smaller one.",
+	"editor.text_color": "Text color",
+	"editor.icon_color": "Icon color",
+	"editor.color_auto": "Automatic",
+	"editor.black": "Black"
 }

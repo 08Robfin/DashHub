@@ -88,5 +88,9 @@
 	"settings.previous_bring": "Recuperale",
 	"settings.previous_page_hint": "1 pagina conservata il {when}, quando delle pagine già pronte l'hanno sostituita. Le pagine attuali prendono il suo posto, quindi puoi tornare indietro.",
 	"settings.previous_pages": "Recupera le mie pagine precedenti",
-	"settings.previous_pages_hint": "{n} pagine conservate il {when}, quando delle pagine già pronte le hanno sostituite. Le pagine attuali prendono il loro posto, quindi puoi tornare indietro."
+	"settings.previous_pages_hint": "{n} pagine conservate il {when}, quando delle pagine già pronte le hanno sostituite. Le pagine attuali prendono il loro posto, quindi puoi tornare indietro.",
+	"settings.background_photo": "Foto di sfondo",
+	"settings.background_photo_hint": "Appare dietro i riquadri su ogni schermo.",
+	"settings.photo_dim_n": "Attenua la foto: {n}%",
+	"settings.kw_photo": "sfondo immagine foto wallpaper"
 }

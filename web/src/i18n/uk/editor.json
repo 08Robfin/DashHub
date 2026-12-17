@@ -516,5 +516,22 @@
 	"editor.n_sequence": "послідовність ({n})",
 	"editor.n_sequences": "послідовності ({n})",
 	"editor.n_tile": "плитка ({n})",
-	"editor.n_tiles": "плитки ({n})"
+	"editor.n_tiles": "плитки ({n})",
+	"editor.background_photo": "Фонове фото",
+	"editor.photo_dim": "Приглушити фото",
+	"editor.photo_choose": "Вибрати фото",
+	"editor.photo_replace": "Замінити фото",
+	"editor.photo_remove": "Прибрати фото",
+	"editor.photos_add": "Додати фото",
+	"editor.photos_hint": "Виберіть кілька одразу або перетягніть їх сюди. Перетягніть фото, щоб змінити порядок.",
+	"editor.photo_move_earlier": "Посунути раніше",
+	"editor.photo_move_later": "Посунути пізніше",
+	"editor.photo_adding": "Додаємо фото…",
+	"editor.photo_adding_n": "Додаємо {n} з {total}…",
+	"editor.photo_unreadable": "DashHub не може відкрити цей файл. Використайте фото у форматі JPEG, PNG, WebP або GIF.",
+	"editor.photo_too_big": "Фото завелике навіть після зменшення. Спробуйте менше.",
+	"editor.text_color": "Колір тексту",
+	"editor.icon_color": "Колір значка",
+	"editor.color_auto": "Автоматично",
+	"editor.black": "Чорний"
 }

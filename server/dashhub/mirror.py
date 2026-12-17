@@ -12,9 +12,11 @@ timers and linked PCs. The PC's own pages and automations stay in its data folde
 """
 
 import asyncio
+import base64
 import copy
+import json
 
-from . import deck, devices, i18n, market, permissions
+from . import deck, devices, i18n, market, permissions, photos
 
 # Run where the press happens: the logic of a sequence and what belongs to the screens.
 HERE = {"flow.if", "flow.repeat", "flow.delay", "flow.notify", "flow.pc_notify", "flow.desktop_message", "flow.page",
@@ -151,6 +153,26 @@ class Mirror:
             return f"{mine}.{do}" if f"{mine}.{do}" in theirs else do
         cfg = deck.clean(self._renamed(cfg, named))
         return await self.client.save_deck(cfg, rev)
+
+    async def push_photo(self, data):
+        answer = await self.client.request({"t": "photo", "op": "put", "data": base64.b64encode(data).decode()}, REQUEST_SECONDS)
+        if answer.get("refused"):
+            raise PermissionError(answer.get("error") or i18n.t("core.edit_not_allowed"))
+        if answer.get("name") != photos.name_of(data):
+            raise PermissionError(answer.get("error") or i18n.t("core.edit_not_allowed"))
+
+    async def fetch_photo(self, name):
+        if not self.server_deck or name not in photos.named(json.dumps(self.server_deck)):
+            return None
+        answer = await self.client.request({"t": "photo", "op": "get", "name": name}, REQUEST_SECONDS)
+        if not isinstance(answer.get("data"), str):
+            return None
+        data = base64.b64decode(answer["data"], validate=True)
+        # Only the bytes that hash to the name asked for are kept.
+        if photos.name_of(data) != name:
+            return None
+        photos.store(data)
+        return photos.find(name)
 
     def route(self, do, serving=True):
         """"server", "self" (this PC, named by the server) or None (here, as usual). On the server's pages an action

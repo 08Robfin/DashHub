@@ -30,6 +30,8 @@
   "core.unknown_language": "Onbekende taal.",
   "core.unsupported_image_format": "Afbeeldingsformaat niet ondersteund.",
   "core.image_too_large_1_mb_max": "Afbeelding te groot (max. 1 MB).",
+  "core.photo_too_large": "Foto te groot (max. 1,5 MB).",
+  "core.photo_too_many": "Te veel opgeslagen foto's. Haal er eerst een paar van je pagina's af.",
   "core.choose_a_program": "Kies een programma",
   "core.programs_and_shortcuts": "Programma's en snelkoppelingen",
   "core.all_files": "Alle bestanden",

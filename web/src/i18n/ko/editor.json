@@ -516,5 +516,22 @@
 	"editor.n_sequence": "시퀀스 {n}개",
 	"editor.n_sequences": "시퀀스 {n}개",
 	"editor.n_tile": "타일 {n}개",
-	"editor.n_tiles": "타일 {n}개"
+	"editor.n_tiles": "타일 {n}개",
+	"editor.background_photo": "배경 사진",
+	"editor.photo_dim": "사진 어둡게",
+	"editor.photo_choose": "사진 선택",
+	"editor.photo_replace": "사진 바꾸기",
+	"editor.photo_remove": "사진 제거",
+	"editor.photos_add": "사진 추가",
+	"editor.photos_hint": "여러 장을 한 번에 고르거나 여기에 끌어다 놓으세요. 사진을 끌어 순서를 바꿀 수 있습니다.",
+	"editor.photo_move_earlier": "앞으로 이동",
+	"editor.photo_move_later": "뒤로 이동",
+	"editor.photo_adding": "사진 추가 중…",
+	"editor.photo_adding_n": "{total}장 중 {n}장 추가 중…",
+	"editor.photo_unreadable": "이 파일을 열 수 없습니다. JPEG, PNG, WebP, GIF 사진을 사용하세요.",
+	"editor.photo_too_big": "줄여도 사진이 너무 큽니다. 더 작은 사진을 써 보세요.",
+	"editor.text_color": "글자 색상",
+	"editor.icon_color": "아이콘 색상",
+	"editor.color_auto": "자동",
+	"editor.black": "검은색"
 }

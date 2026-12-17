@@ -84,6 +84,47 @@ export const BACKGROUND: Field = {
 	kind: "bgcolor",
 };
 
+export const INK: Field[] = [
+	{
+		key: "textColor",
+		get label() {
+			return t("editor.text_color");
+		},
+		kind: "inkcolor",
+	},
+	{
+		key: "iconColor",
+		get label() {
+			return t("editor.icon_color");
+		},
+		kind: "inkcolor",
+	},
+];
+
+export const PHOTO_DIM = 0.35;
+export const BACKGROUND_PHOTO: Field[] = [
+	{
+		key: "bgImage",
+		get label() {
+			return t("editor.background_photo");
+		},
+		kind: "image",
+	},
+	{
+		key: "bgDim",
+		get label() {
+			return t("editor.photo_dim");
+		},
+		kind: "range",
+		default: PHOTO_DIM,
+		min: 0,
+		max: 0.8,
+		step: 0.05,
+		percent: true,
+		when: "bgImage",
+	} as Field,
+];
+
 export const TEXT_SIZES: Record<string, number> = { s: 0.85, m: 1, l: 1.2, xl: 1.45 };
 export const TEXT_SIZE: Field = {
 	key: "textSize",
@@ -162,6 +203,8 @@ export const CORE_WIDGETS: WidgetMeta[] = [
 				"m"
 			),
 			{ key: "bgOn", label: "hub.background_color_when_on", kind: "bgcolor", source: "on" },
+			{ key: "textColorOn", label: "hub.text_color_when_on", kind: "inkcolor" },
+			{ key: "iconColorOn", label: "hub.icon_color_when_on", kind: "inkcolor" },
 			{ key: "actions", label: "hub.on_tap", kind: "actions" },
 			{ key: "holdActions", label: "hub.on_long_press", kind: "actions" },
 			{
@@ -266,6 +309,62 @@ export const CORE_WIDGETS: WidgetMeta[] = [
 				],
 				"24"
 			),
+		],
+	},
+	{
+		type: "gallery",
+		label: "hub.gallery",
+		icon: "image",
+		w: 4,
+		h: 4,
+		keywords: ["hub.gallery_keywords"],
+		fields: [
+			{ key: "photos", label: "hub.gallery_photos", kind: "images", default: [] },
+			variant(
+				"design",
+				"hub.style",
+				[
+					["slideshow", "hub.gallery_slideshow"],
+					["single", "hub.gallery_single"],
+					["grid", "hub.gallery_grid"],
+					["carousel", "hub.gallery_carousel"],
+				],
+				"slideshow"
+			),
+			{
+				key: "every",
+				label: "hub.gallery_every",
+				kind: "range",
+				default: 10,
+				min: 3,
+				max: 120,
+				step: 1,
+				plus: "s",
+				when: "design=slideshow|grid",
+			} as Field,
+			{
+				...choice(
+					"effect",
+					"hub.gallery_effect",
+					[
+						["fade", "hub.gallery_fade"],
+						["slide", "hub.gallery_slide"],
+						["zoom", "hub.gallery_zoom"],
+					],
+					"fade"
+				),
+				when: "design=slideshow",
+			},
+			choice(
+				"fit",
+				"hub.gallery_fit",
+				[
+					["cover", "hub.gallery_fill"],
+					["contain", "hub.gallery_whole"],
+				],
+				"cover"
+			),
+			bool("shuffle", "hub.gallery_shuffle", false),
 		],
 	},
 	{

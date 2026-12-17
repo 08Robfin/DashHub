@@ -30,6 +30,8 @@
   "core.unknown_language": "未知的语言。",
   "core.unsupported_image_format": "不支持的图片格式。",
   "core.image_too_large_1_mb_max": "图片过大（最大 1 MB）。",
+  "core.photo_too_large": "照片太大（最大 1.5 MB）。",
+  "core.photo_too_many": "保存的照片太多。请先从页面中移除一些。",
   "core.choose_a_program": "选择程序",
   "core.programs_and_shortcuts": "程序和快捷方式",
   "core.all_files": "所有文件",
