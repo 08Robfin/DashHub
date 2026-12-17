@@ -9,6 +9,7 @@ import { keyLabels, LABEL_SPOTS, MAX_LABELS, storeLabels, type KeyLabel } from "
 import { editorPlugins } from "./catalog";
 import { CodeField } from "./Code";
 import { ActionList, States } from "./Logic";
+import { VideosField, VideoStatus } from "./VideoFields";
 import { fuzzy } from "./search";
 import { SoundManager } from "./SoundManager";
 import { ColorPop, Modal, Select, Switch, Track, type Option } from "./ui";
@@ -393,6 +394,7 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
 	}
 	if (f.kind === "labels") return <LabelsField field={f} values={values} onChange={onChange} />;
 	if (f.kind === "control") return <ControlField value={value ?? ""} values={values} onChange={onChange} />;
+	if (f.kind === "videostatus") return <VideoStatus />;
 
 	let control;
 	switch (f.kind) {
@@ -568,6 +570,12 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
 			break;
 		case "images":
 			control = <PhotosField id={id} value={value ?? []} set={set} />;
+			break;
+		case "videos":
+			control = <VideosField id={id} value={value ?? []} set={set} />;
+			break;
+		case "folder":
+			control = <FolderField id={id} value={value ?? ""} set={set} />;
 			break;
 		case "sound":
 			control = (
@@ -1510,32 +1518,169 @@ function IconField({ value, set }: { value: string; set: (v: string) => void }) 
 	);
 }
 
+// ---- Folders
+
+type Folders = { path: string; parent: string | null; folders: { name: string; path: string }[]; photos: number };
+
+function FolderField({ id, value, set }: { id: string; value: string; set: (v: string) => void }) {
+	const [open, setOpen] = useState(false);
+	const [here, setHere] = useState<Folders | null>(null);
+	const [typed, setTyped] = useState("");
+	const [error, setError] = useState("");
+	const go = (path: string) =>
+		api<Folders>("GET", `/api/admin/folders?path=${encodeURIComponent(path)}`)
+			.then((f) => {
+				setHere(f);
+				setTyped(f.path);
+				return true;
+			})
+			.catch((e) => (setError(e.message), false));
+	const visit = (path: string) => {
+		setError("");
+		void go(path);
+	};
+	useEffect(() => {
+		if (!open) return;
+		setError("");
+		setTyped(value);
+		// The server's editor runs on a linked PC, whose folders are not the server's: there the path is typed.
+		if (!editingServer) void go(value).then((ok) => {
+			if (!ok && value) void go("");
+		});
+	}, [open]);
+	const pick = (path: string) => {
+		set(path.trim());
+		setOpen(false);
+	};
+	const chosen = editingServer ? typed.trim() : here?.path;
+	const name = value.split(/[\\/]/).filter(Boolean).pop() || value;
+	return (
+		<>
+			<button type="button" id={id} class="picker" title={value || undefined} onClick={() => setOpen(true)}>
+				<span class="app-badge">
+					<Icon name="folder" size={16} />
+				</span>
+				<span class="picker-text">
+					<span>{name || t("editor.folder_choose")}</span>
+					{value && name !== value && <span class="picker-sub">{value}</span>}
+				</span>
+				<Icon name="chevron-right" size={14} />
+			</button>
+			{open && (
+				<Modal
+					title={t("editor.folder_choose")}
+					onClose={() => setOpen(false)}
+					footer={
+						<>
+							{!editingServer && here?.path && (
+								<span class="hint" role="status">
+									{t(here.photos === 1 ? "editor.folder_one_photo" : "editor.folder_n_photos", { n: here.photos })}
+								</span>
+							)}
+							<button type="button" class="btn primary" disabled={!chosen} onClick={() => chosen && pick(chosen)}>
+								<Icon name="check" size={16} />
+								{t("editor.folder_use")}
+							</button>
+						</>
+					}>
+					<div class="row">
+						<input
+							class="search"
+							autofocus
+							spellcheck={false}
+							placeholder={t("editor.folder_path_placeholder")}
+							aria-label={t("editor.folder_path")}
+							value={typed}
+							onInput={(e) => setTyped(e.currentTarget.value)}
+							onKeyDown={(e) => {
+								if (e.isComposing || e.key !== "Enter" || !typed.trim()) return;
+								e.preventDefault();
+								if (editingServer) pick(typed);
+								else visit(typed.trim());
+							}}
+						/>
+						{!editingServer && (
+							<button type="button" class="mini" title={t("editor.folder_open")} aria-label={t("editor.folder_open")} disabled={!typed.trim()} onClick={() => visit(typed.trim())}>
+								<Icon name="chevron-right" size={16} />
+							</button>
+						)}
+					</div>
+					{error && (
+						<p class="hint warn" role="alert">
+							{error}
+						</p>
+					)}
+					{editingServer ? (
+						<p class="hint">{t("editor.folder_on_server")}</p>
+					) : (
+						<ul class="picklist">
+							{!here && !error && <li class="pick-empty">{t("editor.loading")}</li>}
+							{here && here.parent !== null && (
+								<li>
+									<button type="button" class="pickrow" onClick={() => visit(here.parent ?? "")}>
+										<span class="app-badge">
+											<Icon name="arrow-up" size={16} />
+										</span>
+										<span class="picker-text">
+											<span>{t("editor.folder_up")}</span>
+											<span class="picker-sub">{here.parent || t("editor.folder_roots")}</span>
+										</span>
+									</button>
+								</li>
+							)}
+							{here?.folders.map((f) => (
+								<li key={f.path}>
+									<button type="button" class={`pickrow${f.path === value ? " on" : ""}`} onClick={() => visit(f.path)}>
+										<span class="app-badge">
+											<Icon name="folder" size={16} />
+										</span>
+										<span class="picker-text">
+											<span>{f.name}</span>
+										</span>
+										<Icon name="chevron-right" size={14} />
+									</button>
+								</li>
+							))}
+							{here && !here.folders.length && <li class="pick-empty">{t("editor.folder_no_subfolders")}</li>}
+						</ul>
+					)}
+				</Modal>
+			)}
+		</>
+	);
+}
+
 // ---- Photos
 
-const PHOTO_MAX = 1_500_000;
-const PHOTO_SIDE = 2560;
+const PHOTO_MAX = 5_000_000;
 const PHOTO_TYPES = "image/png,image/jpeg,image/webp,image/gif";
+const PHOTO_SIDES = [4096, 3072, 2560, 1920, 1440, 1080];
 
 const encode = (canvas: HTMLCanvasElement, type: string, quality: number) => new Promise<Blob | null>((done) => canvas.toBlob(done, type, quality));
 
-// Phones take 12 MP photos of 4 to 8 MB: the screens only need the long side at 2560 px, re-encoded until it fits the server's limit.
+// A photo that fits is sent as it is. Past the limit it loses as little as it can: quality first, then size, step by step.
 async function shrink(file: File): Promise<Blob> {
+	if (file.size <= PHOTO_MAX && PHOTO_TYPES.split(",").includes(file.type)) return file;
 	const bitmap = await createImageBitmap(file).catch(() => {
 		throw new Error(t("editor.photo_unreadable"));
 	});
-	const k = Math.min(1, PHOTO_SIDE / Math.max(bitmap.width, bitmap.height));
-	// A GIF that fits keeps its animation, and a photo the server takes that already fits loses nothing by staying as it is.
-	if (file.size <= PHOTO_MAX && PHOTO_TYPES.split(",").includes(file.type) && (k === 1 || file.type === "image/gif")) {
+	const long = Math.max(bitmap.width, bitmap.height);
+	const sides = [Math.min(long, PHOTO_SIDES[0]), ...PHOTO_SIDES.filter((s) => s < Math.min(long, PHOTO_SIDES[0]))];
+	const canvas = document.createElement("canvas");
+	try {
+		for (const side of sides) {
+			const k = side / long;
+			canvas.width = Math.max(1, Math.round(bitmap.width * k));
+			canvas.height = Math.max(1, Math.round(bitmap.height * k));
+			canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+			for (const quality of side === sides[sides.length - 1] ? [0.92, 0.85, 0.78, 0.65, 0.5] : [0.92, 0.85, 0.78]) {
+				let blob = await encode(canvas, "image/webp", quality);
+				if (blob?.type !== "image/webp") blob = await encode(canvas, "image/jpeg", quality);
+				if (blob && blob.size <= PHOTO_MAX) return blob;
+			}
+		}
+	} finally {
 		bitmap.close();
-		return file;
-	}
-	const canvas = Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round(bitmap.width * k)), height: Math.max(1, Math.round(bitmap.height * k)) });
-	canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-	bitmap.close();
-	for (let quality = 0.85; quality > 0.3; quality -= 0.1) {
-		let blob = await encode(canvas, "image/webp", quality);
-		if (blob?.type !== "image/webp") blob = await encode(canvas, "image/jpeg", quality);
-		if (blob && blob.size <= PHOTO_MAX) return blob;
 	}
 	throw new Error(t("editor.photo_too_big"));
 }

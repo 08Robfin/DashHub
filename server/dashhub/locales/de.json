@@ -30,8 +30,10 @@
   "core.unknown_language": "Unbekannte Sprache.",
   "core.unsupported_image_format": "Bildformat wird nicht unterstützt.",
   "core.image_too_large_1_mb_max": "Bild zu groß (max. 1 MB).",
-  "core.photo_too_large": "Foto zu groß (max. 1,5 MB).",
+  "core.photo_too_large": "Foto zu groß (max. 5 MB).",
   "core.photo_too_many": "Zu viele gespeicherte Fotos. Entferne zuerst einige von deinen Seiten.",
+  "core.folder_cant_open": "Dieser Ordner lässt sich nicht öffnen.",
+  "core.folder_needs_manage": "Nur der Editor des Servers oder ein PC, der PCs verwalten darf, kann einen Ordner für einen Bilderrahmen wählen.",
   "core.choose_a_program": "Programm auswählen",
   "core.programs_and_shortcuts": "Programme und Verknüpfungen",
   "core.all_files": "Alle Dateien",
@@ -586,5 +588,10 @@
   "core.server_login_proxy": "Diese Seite kam über einen Reverse Proxy, und auf diese Weise öffnet sich der Editor nie. Öffne ihn mit der Adresse des Servers in deinem Netzwerk oder über Tailscale. Um es trotzdem zu erlauben, setze DASHHUB_ADMIN_FROM=any.",
   "core.unknown_host": "DashHub antwortet nicht auf diesen Namen. Öffne es mit der Adresse, die der PC anzeigt.",
   "core.unknown_host_server": "Dieser Server antwortet nicht auf diesen Namen. Füge den Namen zu DASHHUB_HOSTS hinzu und starte den Server neu, oder nutze seine Adresse.",
-  "core.webhook_refused": "Webhook abgelehnt: Der Schlüssel fehlt oder ist falsch, oder Aufrufe von anderen Geräten sind in der Erweiterung Webhooks ausgeschaltet."
+  "core.webhook_refused": "Webhook abgelehnt: Der Schlüssel fehlt oder ist falsch, oder Aufrufe von anderen Geräten sind in der Erweiterung Webhooks ausgeschaltet.",
+  "core.video_upload_here_only": "Videos können nicht über die Verbindung gehen. Füge sie im Editor des Servers hinzu.",
+  "core.video_needs_ffmpeg": "Video braucht ffmpeg. Installiere es auf diesem Computer und starte DashHub dann neu.",
+  "core.video_unsupported": "DashHub kann dieses Video nicht lesen. Verwende eine MP4-, MOV-, WebM-, MKV- oder AVI-Datei.",
+  "core.video_too_large": "Video zu groß (max. 2 GB).",
+  "core.video_cant_save": "Das Video konnte nicht gespeichert werden. Prüfe, ob genug Speicherplatz frei ist."
 }

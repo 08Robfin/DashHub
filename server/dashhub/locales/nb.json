@@ -30,8 +30,10 @@
   "core.unknown_language": "Ukjent språk.",
   "core.unsupported_image_format": "Bildeformat som ikke støttes.",
   "core.image_too_large_1_mb_max": "Bildet er for stort (maks. 1 MB).",
-  "core.photo_too_large": "Bildet er for stort (maks 1,5 MB).",
+  "core.photo_too_large": "Bildet er for stort (maks 5 MB).",
   "core.photo_too_many": "For mange lagrede bilder. Fjern noen fra sidene dine først.",
+  "core.folder_cant_open": "Denne mappen kan ikke åpnes.",
+  "core.folder_needs_manage": "Bare serverens redigeringsprogram, eller en PC som har lov til å administrere PC-er, kan velge mappe for en fotoramme.",
   "core.choose_a_program": "Velg et program",
   "core.programs_and_shortcuts": "Programmer og snarveier",
   "core.all_files": "Alle filer",
@@ -586,5 +588,10 @@
   "core.server_login_proxy": "Denne siden kom gjennom en omvendt proxy, og editoren åpnes aldri på den måten. Åpne den med serverens egen adresse på nettverket ditt eller via Tailscale. For å tillate det likevel, sett DASHHUB_ADMIN_FROM=any.",
   "core.unknown_host": "DashHub svarer ikke på dette navnet. Åpne den med adressen PC-en viser.",
   "core.unknown_host_server": "Denne serveren svarer ikke på dette navnet. Legg navnet til i DASHHUB_HOSTS og start serveren på nytt, eller bruk adressen.",
-  "core.webhook_refused": "Webhook avvist: nøkkelen mangler eller er feil, eller kall fra andre maskiner er slått av i Webhooks-utvidelsen."
+  "core.webhook_refused": "Webhook avvist: nøkkelen mangler eller er feil, eller kall fra andre maskiner er slått av i Webhooks-utvidelsen.",
+  "core.video_upload_here_only": "Videoer kan ikke gå gjennom koblingen. Legg dem til fra serverens eget redigeringsverktøy.",
+  "core.video_needs_ffmpeg": "Video krever ffmpeg. Installer det på denne datamaskinen, og start DashHub på nytt.",
+  "core.video_unsupported": "DashHub kan ikke lese denne videoen. Bruk en MP4-, MOV-, WebM-, MKV- eller AVI-fil.",
+  "core.video_too_large": "Videoen er for stor (maks 2 GB).",
+  "core.video_cant_save": "Videoen kunne ikke lagres. Sjekk at det er nok ledig diskplass."
 }

@@ -41,18 +41,43 @@ def test_store():
 
 
 def test_prune():
-    kept, dropped, fresh = photos.store(PNG + b"1"), photos.store(PNG + b"2"), photos.store(PNG + b"3")
-    old = time.time() - photos.GRACE_SECONDS - 10
-    for name in (kept, dropped):
+    kept, dropped, back = photos.store(PNG + b"1"), photos.store(PNG + b"2"), photos.store(PNG + b"3")
+    old = time.time() - 90 * 86400
+    for name in (kept, dropped, back):
         os.utime(photos.FOLDER / name, (old, old))
-    write_json(DATA / "deck.json", {"pages": [{"widgets": [{"type": "gallery", "photos": [kept]}]}]})
-    real = photos.used
-    photos.used = lambda: (_ for _ in ()).throw(PermissionError())
-    photos.prune(force=True)
-    assert photos.find(dropped), "an unreadable deck file must not count as no reference"
-    photos.used = real
-    photos.prune(force=True)
-    assert photos.find(kept) and photos.find(fresh) and not photos.find(dropped)
+    deck_of = lambda *names: write_json(DATA / "deck.json", {"pages": [{"widgets": [{"type": "gallery", "photos": list(names)}]}]})
+    clock, real_time = [time.time()], photos.time.time
+    photos.time.time = lambda: clock[0]
+    try:
+        deck_of(kept, back)
+        photos.prune(force=True)
+        deck_of(kept)
+        photos.prune(force=True)
+        assert photos.find(back), "a photo uploaded long ago and just removed is not deleted at once"
+        clock[0] += 3 * 86400
+        deck_of(kept, back)
+        photos.prune(force=True)
+        clock[0] += 5 * 86400
+        deck_of(kept)
+        real = photos.used
+        photos.used = lambda: (_ for _ in ()).throw(PermissionError())
+        photos.prune(force=True)
+        assert photos.find(dropped), "an unreadable deck file must not count as no reference"
+        photos.used = real
+        photos.prune(force=True)
+        assert photos.find(back) and not photos.find(dropped), "a photo put back starts its unused time again"
+        clock[0] += 8 * 86400
+        photos.prune(force=True)
+        assert photos.find(kept) and not photos.find(dropped) and not photos.find(back)
+        assert kept not in photos.read_json(photos.UNUSED, {}) and back not in photos.read_json(photos.UNUSED, {})
+        backup = photos.store(PNG + b"4")
+        write_json(DATA / "deck.backup.json", {"theme": {"image": backup}})
+        clock[0] += 30 * 86400
+        photos.prune(force=True)
+        assert photos.find(backup), "a photo only the backup uses is kept"
+    finally:
+        photos.time.time = real_time
+        (DATA / "deck.backup.json").unlink(missing_ok=True)
 
 
 def test_full():
@@ -102,12 +127,116 @@ def test_fetch_from_server():
     asyncio.run(run())
 
 
+def test_folder():
+    from PIL import Image
+
+    root = Path(tempfile.mkdtemp())
+    (root / "trip" / "day 2").mkdir(parents=True)
+    (root / ".hidden").mkdir()
+    Image.new("RGB", (40, 30), "red").save(root / "a.png")
+    Image.merge("RGB", [Image.effect_noise((2600, 2000), 120)] * 3).save(root / "trip" / "day 2" / "big.JPG", quality=100, subsampling=0)
+    (root / "trip" / "fake.png").write_bytes(b"not a photo")
+    (root / "notes.txt").write_text("x")
+    Image.new("RGB", (8, 8)).save(root / ".hidden" / "secret.png")
+    assert os.path.getsize(root / "trip" / "day 2" / "big.JPG") > photos.MAX_BYTES
+    found = photos.scan(str(root))
+    assert [os.path.basename(p) for p in found.values()] == ["a.png", "fake.png", "big.JPG"], found
+    assert all(photos.FOLDER_NAME.fullmatch(n) for n in found)
+    names = list(found)
+    small, fake, big = names
+    assert small.endswith(".png") and big.endswith(".jpg")
+    cfg = {"pages": [{"widgets": [{"type": "gallery", "source": "folder", "folder": str(root)}, {"type": "gallery", "folder": "/elsewhere"}]}]}
+    roots = photos.folders(cfg)
+    assert roots == {str(root)}
+    assert photos.folder_file(small, roots) == root / "a.png"
+    assert photos.folder_file(fake, roots) is None, "a file whose bytes are not what its name says is never sent"
+    shrunk = photos.folder_file(big, roots)
+    assert shrunk.parent == photos.CACHE and shrunk.stat().st_size <= photos.MAX_BYTES
+    assert max(Image.open(shrunk).size) == 2600, "a photo too heavy keeps its size when a lower quality is enough"
+    assert photos.cached(big) == shrunk
+    for forged in (big.upper(), "../" + big, small[:-4] + ".svg", names[0][:24] + ".png"):
+        assert photos.folder_file(forged, roots) is None, forged
+    assert photos.folder_file(small, {"/elsewhere"}) is None
+    sent = (root / "a.png").read_bytes()
+    assert photos.keep("f" * 32 + ".png", sent) and photos.keep("e" * 32 + ".jpg", sent) is None
+    assert photos.keep("d" * 32 + ".png", sent + b"0" * photos.MAX_BYTES) is None
+    Image.effect_noise((1800, 1000), 90).convert("RGB").save(root / "trip" / "disguised.jpg", format="BMP")
+    bomb = Path(tempfile.mkdtemp()) / "bomb.png"
+    Image.new("L", (8000, 7000)).save(bomb)
+    assert photos.shrink(bomb) is None and photos.shrink(root / "trip" / "disguised.jpg") is None
+    photos._scans.clear()
+    disguised = next(n for n, p in photos.scan(str(root)).items() if p.endswith("disguised.jpg"))
+    assert photos.folder_file(disguised, roots) is None, "only JPEG, PNG, GIF and WebP are decoded"
+    outside = Path(tempfile.mkdtemp())
+    Image.new("RGB", (9, 9), "blue").save(outside / "private.png")
+    try:
+        if os.name == "nt":
+            import _winapi
+
+            _winapi.CreateJunction(str(outside), str(root / "link"))
+        else:
+            os.symlink(outside, root / "link")
+    except OSError:
+        print("skipped: no junction or symlink here")
+    else:
+        photos._scans.clear()
+        escaped = [n for n, p in photos.scan(str(root)).items() if p.endswith("private.png")]
+        assert all(photos.folder_file(n, roots) is None for n in escaped), "a link must not lead out of the folder"
+        os.rmdir(root / "link") if os.name == "nt" else os.unlink(root / "link")
+    listing = photos.browse(str(root))
+    assert listing["photos"] == 1 and [f["name"] for f in listing["folders"]] == ["trip"]
+    assert photos.browse("")["folders"]
+    for bad in ("relative/path", str(root / "a.png")):
+        try:
+            photos.browse(bad)
+            raise AssertionError(bad)
+        except ValueError:
+            pass
+
+
+def test_folder_photo_type():
+    from types import SimpleNamespace
+
+    from dashhub.routes import editor
+
+    root = Path(tempfile.mkdtemp())
+    (root / "IMG_1.JPG").write_bytes(b"\xff\xd8\xff\xe0" + b"j" * 40)
+    cfg = {"pages": [{"widgets": [{"type": "gallery", "source": "folder", "folder": str(root)}]}]}
+    name = next(iter(photos.scan(str(root))))
+    req = SimpleNamespace(match_info={"name": name}, app={"host": SimpleNamespace(deck=cfg, mirror=None)})
+    assert asyncio.run(editor.photo(req)).headers["Content-Type"] == "image/jpeg", "a file named .JPG or .jpeg is sent as its checked type"
+
+
+def test_import_carries_photos():
+    from types import SimpleNamespace
+
+    from dashhub.routes.editor import _import_photos
+
+    used, unused = PNG + b"used", PNG + b"unused"
+    name, other = photos.name_of(used), photos.name_of(unused)
+    forged = "a" * 24 + ".png"
+    pushed = []
+
+    async def push(data):
+        pushed.append(data)
+
+    body = {"pages": [{"widgets": [{"type": "gallery", "photos": [name, forged]}]}],
+            "photos": {name: base64.b64encode(used).decode(), other: base64.b64encode(unused).decode(), forged: base64.b64encode(PNG).decode()}}
+    asyncio.run(_import_photos(SimpleNamespace(mirror=SimpleNamespace(push_photo=push)), body, True))
+    assert "photos" not in body and photos.find(name) and pushed == [used]
+    assert not photos.find(other), "only photos the imported pages use are kept"
+    assert not photos.find(forged), "bytes that don't hash to their name are dropped"
+
+
 def main():
     test_store()
     test_prune()
     test_full()
     test_theme()
     test_fetch_from_server()
+    test_folder()
+    test_folder_photo_type()
+    test_import_carries_photos()
     print("Photos: all checks passed.")
 
 

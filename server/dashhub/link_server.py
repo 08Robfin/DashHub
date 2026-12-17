@@ -22,7 +22,7 @@ from urllib.parse import quote, urlsplit
 
 from aiohttp import WSMsgType, web
 
-from . import deck, devices, i18n, market, permissions, photos, pki, relay
+from . import deck, devices, i18n, market, permissions, photos, pki, relay, videos
 from .admin_auth import CODE_ALPHABET, Limits
 from .api import Plugin
 from .paths import USER_PLUGINS, read_json, write_json
@@ -550,7 +550,7 @@ class LinkHub:
         return next((cid for cid, c in self.clients.items() if fp and hmac.compare_digest(c.get("fingerprint", ""), fp)), None)
 
     async def serve(self, req, cid):
-        ws = web.WebSocketResponse(heartbeat=20, max_msg_size=4_000_000)
+        ws = web.WebSocketResponse(heartbeat=20, max_msg_size=8_000_000)
         await ws.prepare(req)
         old = self.sockets.get(cid)
         if old is not None:
@@ -1044,9 +1044,14 @@ class LinkHub:
         self.shown[cid] = {"deck": cfg, "plugins": plugins, "folders": folders, "machine": {"me": f"pc:{cid}", "auto": f"pc:{cid}", "bound": bound}}
         self.repick()
 
-    async def pc_photo(self, name):
+    async def pc_photo(self, name, device=None):
+        folder = photos.FOLDER_NAME.fullmatch(name)
+        # A folder photo can't be checked against its name: only the PC this screen shows may answer for it.
+        source = self.source_of(device) if folder and device else None
         for cid, shown in list(self.shown.items()):
-            if not self.online(cid) or name not in photos.named(json.dumps(shown["deck"])):
+            if folder and cid != source:
+                continue
+            if not self.online(cid) or not (photos.folders(shown["deck"]) if folder else name in photos.named(json.dumps(shown["deck"]))):
                 continue
             try:
                 answer = await self._ask(cid, {"t": "photo_get", "name": name}, PHOTO_SECONDS)
@@ -1056,6 +1061,10 @@ class LinkHub:
             if isinstance(raw, str) and len(raw) <= MAX_PHOTO_B64:
                 with contextlib.suppress(ValueError):
                     data = base64.b64decode(raw, validate=True)
+                    if folder:
+                        if path := photos.keep(name, data):
+                            return path
+                        continue
                     if photos.name_of(data) == name:
                         photos.store(data)
                         return photos.find(name)
@@ -1252,15 +1261,20 @@ class LinkHub:
             if not grants["show"]:
                 raise PermissionError(i18n.t("core.edit_not_allowed"))
             if data.get("op") == "get":
-                path = photos.find(data.get("name"))
+                name = data.get("name")
+                path = photos.find(name) or await asyncio.to_thread(photos.folder_file, name, photos.folders(self.host.deck))
                 return {"ok": True, "data": base64.b64encode(path.read_bytes()).decode()} if path else {"ok": False}
+            if data.get("op") == "list":
+                widget = deck.find(self.host.deck, str(data.get("wid") or ""))
+                roots = photos.folders({"pages": [{"widgets": [widget]}]}) if widget else None
+                return {"ok": True, "photos": list(await asyncio.to_thread(photos.scan, roots.pop()))} if roots else {"ok": False}
             raw = data.get("data")
             if data.get("op") != "put" or not grants["edit"]:
                 raise PermissionError(i18n.t("core.edit_not_allowed"))
             if not isinstance(raw, str) or len(raw) > MAX_PHOTO_B64:
                 return {"ok": False, "error": i18n.t("core.photo_too_large")}
             try:
-                return {"ok": True, "name": photos.store(base64.b64decode(raw, validate=True))}
+                return {"ok": True, "name": await asyncio.to_thread(photos.store, base64.b64decode(raw, validate=True))}
             except photos.Full:
                 return {"ok": False, "error": i18n.t("core.photo_too_many")}
         if kind == "deck":
@@ -1272,6 +1286,10 @@ class LinkHub:
             # shortcut: an automation that starts an existing sequence is not counted, check it if roles grow finer.
             if not grants["control"] and _pc_actions(data["deck"]) != _pc_actions(self.host.deck):
                 raise PermissionError(i18n.t("core.edit_needs_control"))
+            # A folder shown in a gallery is a read of the server's disk: a layout right is not enough to pick a new one.
+            new = any(kind.folders(data["deck"]) - kind.folders(self.host.deck) for kind in (photos, videos))
+            if not grants["manage_pcs"] and new:
+                raise PermissionError(i18n.t("core.folder_needs_manage"))
             try:
                 self.host.set_deck(data["deck"])
             except ValueError as e:

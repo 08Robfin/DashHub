@@ -202,6 +202,18 @@ export const CORE_WIDGETS: WidgetMeta[] = [
 				],
 				"m"
 			),
+			{
+				...choice(
+					"iconFit",
+					"hub.image_fit",
+					[
+						["cover", "hub.image_fit_cover"],
+						["contain", "hub.image_fit_contain"],
+					],
+					"cover"
+				),
+				when: "iconSize=fill",
+			},
 			{ key: "bgOn", label: "hub.background_color_when_on", kind: "bgcolor", source: "on" },
 			{ key: "textColorOn", label: "hub.text_color_when_on", kind: "inkcolor" },
 			{ key: "iconColorOn", label: "hub.icon_color_when_on", kind: "inkcolor" },
@@ -319,7 +331,17 @@ export const CORE_WIDGETS: WidgetMeta[] = [
 		h: 4,
 		keywords: ["hub.gallery_keywords"],
 		fields: [
-			{ key: "photos", label: "hub.gallery_photos", kind: "images", default: [] },
+			choice(
+				"source",
+				"hub.gallery_source",
+				[
+					["photos", "hub.gallery_source_photos"],
+					["folder", "hub.gallery_source_folder"],
+				],
+				"photos"
+			),
+			{ key: "photos", label: "hub.gallery_photos", kind: "images", default: [], when: "source=photos" },
+			{ key: "folder", label: "hub.gallery_folder", kind: "folder", help: "hub.gallery_folder_help", when: "source=folder" },
 			variant(
 				"design",
 				"hub.style",
@@ -364,7 +386,49 @@ export const CORE_WIDGETS: WidgetMeta[] = [
 				],
 				"cover"
 			),
-			bool("shuffle", "hub.gallery_shuffle", false),
+			{ ...bool("shuffle", "hub.gallery_shuffle", false), help: "hub.gallery_shuffle_help" },
+		],
+	},
+	{
+		type: "video",
+		label: "hub.video",
+		icon: "video",
+		w: 4,
+		h: 3,
+		keywords: ["hub.video_keywords"],
+		fields: [
+			{ key: "ffmpeg", label: "hub.video", kind: "videostatus" },
+			choice(
+				"source",
+				"hub.gallery_source",
+				[
+					["videos", "hub.video_source_videos"],
+					["folder", "hub.gallery_source_folder"],
+				],
+				"videos"
+			),
+			{ key: "videos", label: "hub.video_videos", kind: "videos", default: [], when: "source=videos" },
+			{ key: "folder", label: "hub.gallery_folder", kind: "folder", help: "hub.video_folder_help", when: "source=folder" },
+			variant(
+				"design",
+				"hub.style",
+				[
+					["one", "hub.video_one"],
+					["playlist", "hub.video_playlist"],
+				],
+				"one"
+			),
+			choice(
+				"fit",
+				"hub.gallery_fit",
+				[
+					["cover", "hub.gallery_fill"],
+					["contain", "hub.video_whole"],
+				],
+				"cover"
+			),
+			{ ...bool("shuffle", "hub.gallery_shuffle", false), help: "hub.video_shuffle_help" },
+			{ ...bool("sound", "hub.video_sound", false), help: "hub.video_sound_help" },
 		],
 	},
 	{

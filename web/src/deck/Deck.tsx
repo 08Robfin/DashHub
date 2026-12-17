@@ -139,7 +139,7 @@ export function isShown(w: Widget) {
 
 export function tileStyle(w: Widget) {
 	const scale = TEXT_SIZES[w.textSize] ?? 1;
-	const photo = w.type !== "gallery" ? onPhoto(w.bgImage, w.bgDim ?? PHOTO_DIM) : {};
+	const photo = w.type !== "gallery" && w.type !== "video" ? onPhoto(w.bgImage, w.bgDim ?? PHOTO_DIM) : {};
 	return { ...ink(w.bg), ...photo, ...textInk(w.textColor), ...(w.iconColor ? { "--icon": w.iconColor } : {}), ...(scale !== 1 ? { "--ts": scale } : {}) };
 }
 

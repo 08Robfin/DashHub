@@ -161,13 +161,22 @@ class Mirror:
         if answer.get("name") != photos.name_of(data):
             raise PermissionError(answer.get("error") or i18n.t("core.edit_not_allowed"))
 
+    async def gallery(self, wid):
+        if not self.server_deck or not deck.find(self.server_deck, wid):
+            return None
+        answer = await self.client.request({"t": "photo", "op": "list", "wid": wid}, REQUEST_SECONDS)
+        return answer.get("photos")
+
     async def fetch_photo(self, name):
-        if not self.server_deck or name not in photos.named(json.dumps(self.server_deck)):
+        folder = photos.FOLDER_NAME.fullmatch(name)
+        if not self.server_deck or not (photos.folders(self.server_deck) if folder else name in photos.named(json.dumps(self.server_deck))):
             return None
         answer = await self.client.request({"t": "photo", "op": "get", "name": name}, REQUEST_SECONDS)
         if not isinstance(answer.get("data"), str):
             return None
         data = base64.b64decode(answer["data"], validate=True)
+        if folder:
+            return photos.keep(name, data)
         # Only the bytes that hash to the name asked for are kept.
         if photos.name_of(data) != name:
             return None

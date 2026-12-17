@@ -30,8 +30,10 @@
   "core.unknown_language": "Unknown language.",
   "core.unsupported_image_format": "Unsupported image format.",
   "core.image_too_large_1_mb_max": "Image too large (1 MB max).",
-  "core.photo_too_large": "Photo too large (1.5 MB max).",
+  "core.photo_too_large": "Photo too large (5 MB max).",
   "core.photo_too_many": "Too many saved photos. Remove some from your pages first.",
+  "core.folder_cant_open": "This folder can't be opened.",
+  "core.folder_needs_manage": "Only the server's editor, or a PC allowed to manage PCs, can pick a folder for a photo frame.",
   "core.choose_a_program": "Choose a program",
   "core.programs_and_shortcuts": "Programs and shortcuts",
   "core.all_files": "All files",
@@ -586,5 +588,10 @@
   "core.deck_changed_elsewhere": "These pages changed elsewhere, in another window, on another device or through an agent. Your last change isn't saved yet.",
   "core.edit_needs_control": "This PC may edit the pages, not control the PCs. An automation or a sequence that starts a PC's action also needs Control from its screens.",
   "core.webhook_refused": "Webhook refused: the key is missing or wrong, or calls from other machines are off in the Webhooks extension.",
-  "core.link_proxy_refused": "The link went through a reverse proxy, and the server never links a PC that way. Paste a link that uses the server's address on your network or over Tailscale."
+  "core.link_proxy_refused": "The link went through a reverse proxy, and the server never links a PC that way. Paste a link that uses the server's address on your network or over Tailscale.",
+  "core.video_upload_here_only": "Videos can't go through the link. Add them from the server's own editor.",
+  "core.video_needs_ffmpeg": "Video needs ffmpeg. Install it on this computer, then restart DashHub.",
+  "core.video_unsupported": "DashHub can't read this video. Use an MP4, MOV, WebM, MKV or AVI file.",
+  "core.video_too_large": "Video too large (2 GB max).",
+  "core.video_cant_save": "The video couldn't be saved. Check that there is enough free disk space."
 }

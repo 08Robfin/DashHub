@@ -402,7 +402,7 @@ class LinkClient:
         ctx = pki.client_context(self.config["ca"], CERT, KEY)
         timeout = aiohttp.ClientTimeout(total=None, sock_connect=10)
         async with aiohttp.ClientSession(timeout=timeout) as http:
-            async with http.ws_connect(f"{self.config['server']}/link/ws", ssl=ctx, heartbeat=20, max_msg_size=4_000_000) as ws:
+            async with http.ws_connect(f"{self.config['server']}/link/ws", ssl=ctx, heartbeat=20, max_msg_size=8_000_000) as ws:
                 if ws.close_code == 4003:
                     raise _Revoked
                 self.ws, self.status, self.error = ws, "online", None
@@ -530,7 +530,7 @@ class LinkClient:
         elif data["t"] == "screen":
             reply = {"t": "result", "id": rid, **await self.screen(data)}
         elif data["t"] == "photo_get":
-            reply = {"t": "photo_got", "id": rid, **self.photo(data.get("name"))}
+            reply = {"t": "photo_got", "id": rid, **await asyncio.to_thread(self.photo, data.get("name"))}
         else:
             reply = {"t": "result", "id": rid, **await self.handle(str(data.get("do") or ""), data.get("params"))}
         with contextlib.suppress(Exception):
@@ -817,6 +817,10 @@ class LinkClient:
             return {"refused": True}
         if op == "fetch":
             return await self.ext_get(str(data.get("url") or ""), pages=True)
+        if op == "gallery":
+            widget = deck.find(host.deck, str(data.get("wid") or ""))
+            roots = photos.folders({"pages": [{"widgets": [widget]}]}) if widget else None
+            return {"photos": list(await asyncio.to_thread(photos.scan, roots.pop()))} if roots else {"missing": True}
         if not rights.get("control"):
             return {"refused": True}
         widget = deck.find(host.deck, str(data.get("wid") or ""))
@@ -874,7 +878,10 @@ class LinkClient:
 
     def photo(self, name):
         """A photo of the pages this PC shares, for the server's screens. Only one these pages show."""
-        path = photos.find(name) if name in photos.named(json.dumps(self.host.deck)) else None
+        if not self.sent_pages:
+            return {}
+        path = (photos.find(name) if name in photos.named(json.dumps(self.host.deck))
+                else photos.folder_file(name, photos.folders(self.host.deck)))
         return {"data": base64.b64encode(path.read_bytes()).decode()} if path else {}
 
 

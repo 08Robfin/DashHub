@@ -30,8 +30,10 @@
   "core.unknown_language": "Nieznany język.",
   "core.unsupported_image_format": "Nieobsługiwany format obrazu.",
   "core.image_too_large_1_mb_max": "Obraz jest za duży (maks. 1 MB).",
-  "core.photo_too_large": "Zdjęcie jest za duże (maks. 1,5 MB).",
+  "core.photo_too_large": "Zdjęcie jest za duże (maks. 5 MB).",
   "core.photo_too_many": "Za dużo zapisanych zdjęć. Najpierw usuń kilka ze swoich stron.",
+  "core.folder_cant_open": "Nie można otworzyć tego folderu.",
+  "core.folder_needs_manage": "Folder ramki na zdjęcia może wybrać tylko edytor serwera albo komputer z prawem zarządzania komputerami.",
   "core.choose_a_program": "Wybierz program",
   "core.programs_and_shortcuts": "Programy i skróty",
   "core.all_files": "Wszystkie pliki",
@@ -586,5 +588,10 @@
   "core.server_login_proxy": "Ta strona przeszła przez reverse proxy, a edytor nigdy nie otwiera się w ten sposób. Otwórz go pod adresem samego serwera w twojej sieci lub w Tailscale. Aby mimo to na to zezwolić, ustaw DASHHUB_ADMIN_FROM=any.",
   "core.unknown_host": "DashHub nie odpowiada pod tą nazwą. Otwórz go pod adresem, który pokazuje komputer.",
   "core.unknown_host_server": "Ten serwer nie odpowiada pod tą nazwą. Dodaj ją do DASHHUB_HOSTS i uruchom serwer ponownie albo użyj jego adresu.",
-  "core.webhook_refused": "Webhook odrzucony: brak klucza lub zły klucz albo wywołania z innych urządzeń są wyłączone w rozszerzeniu Webhooki."
+  "core.webhook_refused": "Webhook odrzucony: brak klucza lub zły klucz albo wywołania z innych urządzeń są wyłączone w rozszerzeniu Webhooki.",
+  "core.video_upload_here_only": "Filmy nie mogą przechodzić przez połączenie. Dodaj je w edytorze samego serwera.",
+  "core.video_needs_ffmpeg": "Wideo wymaga ffmpeg. Zainstaluj go na tym komputerze, a potem uruchom ponownie DashHub.",
+  "core.video_unsupported": "DashHub nie może odczytać tego filmu. Użyj pliku MP4, MOV, WebM, MKV lub AVI.",
+  "core.video_too_large": "Film jest za duży (maks. 2 GB).",
+  "core.video_cant_save": "Nie udało się zapisać filmu. Sprawdź, czy na dysku jest dość wolnego miejsca."
 }

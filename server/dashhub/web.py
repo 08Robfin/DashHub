@@ -13,7 +13,7 @@ from urllib.parse import urlencode, urlsplit
 
 from aiohttp import web
 
-from . import deck, devices, i18n, overlay, power
+from . import deck, devices, i18n, overlay, photos, power
 from .android import AndroidBridge
 from .automations import Automations
 from .cast import shown
@@ -365,6 +365,24 @@ def _acting(req, widget=None):
         host = _host(req)
         devices.pinned.set(host.pinned_of(widget, device))
         devices.aim.set(devices.pinned.get() or host.auto_of(device, req.headers.get("X-DashHub-By")))
+
+
+@routes.get("/api/gallery/{wid}")
+async def gallery(req):
+    """The photos of a gallery that shows a folder, from the machine whose pages hold it."""
+    host, wid, device = _host(req), req.match_info["wid"], devices.for_ip(req.app, req.remote)
+    names = None
+    with contextlib.suppress(ConnectionError, TimeoutError):
+        if cid := _source(req):
+            names = ((await host.hub.screen(cid, device, {"op": "gallery", "wid": wid})) or {}).get("photos")
+        elif host.mirror and (host.mirror.serves(device) or (req.query.get("deck") == "server" and req["role"] == "admin")):
+            names = await host.mirror.gallery(wid)
+        elif (widget := deck.find(host.deck, wid)) and (roots := photos.folders({"pages": [{"widgets": [widget]}]})):
+            names = list(await asyncio.to_thread(photos.scan, roots.pop()))
+    if not isinstance(names, list):
+        raise web.HTTPNotFound()
+    return web.json_response({"photos": [n for n in names if isinstance(n, str) and photos.FOLDER_NAME.fullmatch(n)][:photos.MAX_FOLDER]},
+                             headers=NO_CACHE)
 
 
 @routes.post("/api/press/{wid}")

@@ -224,8 +224,8 @@ def _icon(canvas, icon, box, fill, cover=False):
         if img is None:
             return False
         if cover:
-            img = ImageOps.fit(img, canvas.size, Image.LANCZOS)
-            canvas.paste(img, (0, 0), img)
+            img = ImageOps.fit(img, canvas.size, Image.LANCZOS) if cover != "contain" else ImageOps.contain(img, canvas.size, Image.LANCZOS)
+            canvas.paste(img, ((canvas.width - img.width) // 2, (canvas.height - img.height) // 2), img)
             return True
         img = img.copy()
         img.thumbnail((size, size), Image.LANCZOS)
@@ -372,7 +372,7 @@ def _button(host, w, wide, high):
         background = w["bgOn"]
     labels = [] if w.get("showLabel") is False else [{"text": logic.render(l["text"], state), "pos": l.get("pos") or "auto",
                                                       "size": l.get("size") or "m", "color": l.get("color")} for l in _labels(w, rule)]
-    return {"kind": "button", "icon": icon, "size": w.get("iconSize") or "m", "on": active, "bg": background or (None if active else w.get("bg")),
+    return {"kind": "button", "icon": icon, "size": w.get("iconSize") or "m", "fit": w.get("iconFit") or "cover", "on": active, "bg": background or (None if active else w.get("bg")),
             "labels": [l for l in labels if l["text"]]}
 
 
@@ -1382,7 +1382,7 @@ def _draw_keys(P, v):
 
 def _draw_button(P, v):
     labels, icon = v["labels"], v.get("icon")
-    if icon and v["size"] == "fill" and str(icon).startswith("img:") and _icon(P.canvas, icon, (0, 0, P.canvas.width), None, cover=True):
+    if icon and v["size"] == "fill" and str(icon).startswith("img:") and _icon(P.canvas, icon, (0, 0, P.canvas.width), None, cover=v.get("fit") or "cover"):
         icon = None
     middle = ((P.wide - 1) // 2, (P.high - 1) // 2)
     low = any(l["pos"] in ("auto", "bottom") for l in labels)

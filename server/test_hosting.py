@@ -465,10 +465,13 @@ def test_copy_pages():
     host = SimpleNamespace(plugins={"flow": flow}, enabled=lambda _: True, widget_meta=lambda _: None)
     pc = {"pages": [{"id": "p1", "name": "Bureau", "widgets": [
         {"id": "w1", "type": "button", "actions": [{"do": "windows.command", "cmd": "x"}, {"do": "flow.page", "page": "p1"}]},
-        {"id": "w2", "type": "clock"}]}], "profiles": [], "sequences": []}
+        {"id": "w2", "type": "clock"}, {"id": "w3", "type": "gallery", "source": "folder", "folder": "C:\\Users\\Nadia\\Pictures"}]}],
+          "profiles": [], "sequences": []}
     fresh = {"pages": [{"id": "empty", "name": "Page", "widgets": []}], "profiles": []}
     assert copy_pages(fresh, pc, host, "PC Nadia") == 1
     assert [p["name"] for p in fresh["pages"]] == ["Bureau"], "the lone empty page makes way"
+    frame = next(w for w in fresh["pages"][0]["widgets"] if w["type"] == "gallery")
+    assert frame["source"] == "folder" and "folder" not in frame, "a folder of the PC is not carried to the server"
     assert "PC Nadia" in fresh["profiles"][0]["name"]
     filled = {"pages": [{"id": "a", "name": "Salon", "widgets": [{"id": "c", "type": "clock"}]}], "profiles": []}
     assert copy_pages(filled, pc, host, "PC Nadia") == 1

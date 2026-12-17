@@ -87,7 +87,7 @@ y:8 [           ][          ][ btn 4×2 ][ btn 2×2 ][ btn 3×2 ]
 
 | type | default size | main fields |
 |---|---|---|
-| `button` | 2 × 2 | `label`, `icon`, `iconOn`, `iconSize` (s, m, l, fill), `bg`, `bgOn`, `textColorOn`, `iconColorOn` (colors while on, else `textColor` and `iconColor`), `actions`, `holdActions`, `doubleActions`, `rules`, `cycle` |
+| `button` | 2 × 2 | `label`, `icon`, `iconOn`, `iconSize` (s, m, l, fill), `iconFit` (cover or contain, for a fill image), `bg`, `bgOn`, `textColorOn`, `iconColorOn` (colors while on, else `textColor` and `iconColor`), `actions`, `holdActions`, `doubleActions`, `rules`, `cycle` |
 | `slider` | 2 × 6 | `control` (see controls below), `label`, `icon`, `design` (fill, glass, rail, seg), `direction` (auto, v, h), `showValue`, `swipePages` (vertical only, default true: a sideways swipe changes page instead of moving the slider) |
 | `clock` | 4 × 2 | `design` (digital, analog, hour, words, binary), `zone` (an IANA time zone such as `Asia/Tokyo`, empty for local time), `label`, `seconds`, `date`, `hours` (24, 12) |
 | `worldclock` | 4 × 4 | `zones` (a list of IANA time zones), `hours` (24, 12) |

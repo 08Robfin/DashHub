@@ -30,8 +30,10 @@
   "core.unknown_language": "Bilinmeyen dil.",
   "core.unsupported_image_format": "Desteklenmeyen görsel biçimi.",
   "core.image_too_large_1_mb_max": "Görsel çok büyük (en fazla 1 MB).",
-  "core.photo_too_large": "Fotoğraf çok büyük (en fazla 1,5 MB).",
+  "core.photo_too_large": "Fotoğraf çok büyük (en fazla 5 MB).",
   "core.photo_too_many": "Çok fazla kayıtlı fotoğraf var. Önce sayfalarından birkaçını kaldır.",
+  "core.folder_cant_open": "Bu klasör açılamıyor.",
+  "core.folder_needs_manage": "Fotoğraf çerçevesi için klasörü yalnızca sunucunun düzenleyicisi ya da bilgisayarları yönetme izni olan bir bilgisayar seçebilir.",
   "core.choose_a_program": "Program seç",
   "core.programs_and_shortcuts": "Programlar ve kısayollar",
   "core.all_files": "Tüm dosyalar",
@@ -586,5 +588,10 @@
   "core.server_login_proxy": "Bu sayfa bir reverse proxy üzerinden geldi ve düzenleyici asla bu yolla açılmaz. Sunucunun yerel ağındaki veya Tailscale üzerindeki kendi adresiyle aç. Yine de izin vermek için DASHHUB_ADMIN_FROM=any ayarını yap.",
   "core.unknown_host": "DashHub bu ada yanıt vermiyor. PC'nin gösterdiği adresle aç.",
   "core.unknown_host_server": "Bu sunucu bu ada yanıt vermiyor. Adı DASHHUB_HOSTS listesine ekleyip sunucuyu yeniden başlat ya da adresini kullan.",
-  "core.webhook_refused": "Webhook reddedildi: anahtar eksik veya yanlış ya da Webhook'lar eklentisinde başka makinelerden gelen çağrılar kapalı."
+  "core.webhook_refused": "Webhook reddedildi: anahtar eksik veya yanlış ya da Webhook'lar eklentisinde başka makinelerden gelen çağrılar kapalı.",
+  "core.video_upload_here_only": "Videolar bağlantı üzerinden geçemez. Onları sunucunun kendi düzenleyicisinden ekle.",
+  "core.video_needs_ffmpeg": "Video için ffmpeg gerekiyor. Bu bilgisayara kur, ardından DashHub'ı yeniden başlat.",
+  "core.video_unsupported": "DashHub bu videoyu okuyamıyor. MP4, MOV, WebM, MKV veya AVI dosyası kullan.",
+  "core.video_too_large": "Video çok büyük (en fazla 2 GB).",
+  "core.video_cant_save": "Video kaydedilemedi. Diskte yeterli boş alan olup olmadığına bak."
 }

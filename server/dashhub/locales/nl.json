@@ -30,8 +30,10 @@
   "core.unknown_language": "Onbekende taal.",
   "core.unsupported_image_format": "Afbeeldingsformaat niet ondersteund.",
   "core.image_too_large_1_mb_max": "Afbeelding te groot (max. 1 MB).",
-  "core.photo_too_large": "Foto te groot (max. 1,5 MB).",
+  "core.photo_too_large": "Foto te groot (max. 5 MB).",
   "core.photo_too_many": "Te veel opgeslagen foto's. Haal er eerst een paar van je pagina's af.",
+  "core.folder_cant_open": "Deze map kan niet worden geopend.",
+  "core.folder_needs_manage": "Alleen de editor van de server, of een pc die pc's mag beheren, kan een map voor een fotolijst kiezen.",
   "core.choose_a_program": "Kies een programma",
   "core.programs_and_shortcuts": "Programma's en snelkoppelingen",
   "core.all_files": "Alle bestanden",
@@ -586,5 +588,10 @@
   "core.server_login_proxy": "Deze pagina kwam via een reverse proxy, en de editor opent nooit op die manier. Open hem met het eigen adres van de server op je netwerk of via Tailscale. Wil je het toch toestaan, stel dan DASHHUB_ADMIN_FROM=any in.",
   "core.unknown_host": "DashHub reageert niet op deze naam. Open het met het adres dat de pc toont.",
   "core.unknown_host_server": "Deze server reageert niet op deze naam. Voeg de naam toe aan DASHHUB_HOSTS en start de server opnieuw, of gebruik zijn adres.",
-  "core.webhook_refused": "Webhook geweigerd: de sleutel ontbreekt of klopt niet, of oproepen vanaf andere machines staan uit in de extensie Webhooks."
+  "core.webhook_refused": "Webhook geweigerd: de sleutel ontbreekt of klopt niet, of oproepen vanaf andere machines staan uit in de extensie Webhooks.",
+  "core.video_upload_here_only": "Video's kunnen niet via de koppeling. Voeg ze toe vanuit de eigen editor van de server.",
+  "core.video_needs_ffmpeg": "Video heeft ffmpeg nodig. Installeer het op deze computer en start DashHub daarna opnieuw.",
+  "core.video_unsupported": "DashHub kan deze video niet lezen. Gebruik een MP4-, MOV-, WebM-, MKV- of AVI-bestand.",
+  "core.video_too_large": "Video te groot (max. 2 GB).",
+  "core.video_cant_save": "De video kon niet worden opgeslagen. Controleer of er genoeg schijfruimte vrij is."
 }

@@ -1,6 +1,7 @@
 import asyncio
 import contextlib
 import copy
+import json
 import html
 import os
 import platform
@@ -10,7 +11,7 @@ from urllib.parse import quote, urlsplit
 
 from aiohttp import web
 
-from .. import deck, devices, i18n, market, permissions, pki, profiles
+from .. import deck, devices, i18n, market, permissions, photos, pki, profiles
 from ..admin_auth import COOKIE, MIN_PASSWORD, SESSION_DAYS, network_allowed
 from ..deck import walk
 from ..link_client import parse_link
@@ -668,10 +669,15 @@ def copy_pages(cfg, deck, host, name, machine=None):
         if pid is None:
             data["profile"]["name"] = i18n.t("core.pages_of_pc", name=name)
         profiles.apply(cfg, data, host)
-    if machine:
-        for item in [*(cfg.get("pages") or []), *(cfg.get("profiles") or [])]:
-            if id(item) not in had and not item.get("target") and not item.get("machine"):
-                item["machine"] = machine
+    for item in [*(cfg.get("pages") or []), *(cfg.get("profiles") or [])]:
+        if id(item) in had:
+            continue
+        if machine and not item.get("target") and not item.get("machine"):
+            item["machine"] = machine
+        # A folder of the PC means nothing on the server: the frame is kept, its folder is picked again there.
+        for widget in item.get("widgets") or []:
+            if isinstance(widget, dict) and widget.get("type") in ("gallery", "video") and widget.get("source") == "folder":
+                widget.pop("folder", None)
     return _to_review(cfg) - before
 
 
@@ -700,6 +706,9 @@ async def link_client_send_pages(req):
         pc = client.config.get("id")
         pin = f"pc:{pc}" if pc and pc != client.first_pc else None
         review = copy_pages(cfg, host.deck, host, client.config.get("name") or platform.node(), pin)
+        for name in sorted(photos.named(json.dumps(cfg)) - photos.named(json.dumps(mirror.server_deck))):
+            if path := photos.find(name):
+                await mirror.push_photo(path.read_bytes())
         await mirror.save(cfg, base)
     except deck.Conflict:
         return web.json_response({"ok": False, "error": i18n.t("core.deck_changed_elsewhere")}, status=409)

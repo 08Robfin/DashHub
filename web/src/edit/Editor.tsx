@@ -1,6 +1,5 @@
 import { signal } from "@preact/signals";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { POPOVERS } from "../core/engine";
 import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
@@ -416,6 +415,7 @@ const APPEARANCE = new Set([
 	"icon",
 	"iconOn",
 	"iconSize",
+	"iconFit",
 	"showLabel",
 	"bg",
 	"bgOn",
@@ -529,7 +529,7 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 		...(w.type === "text" ? [] : [TEXT_SIZE]),
 		BACKGROUND,
 		...(page.target ? [] : INK),
-		...(["gallery", "web", "html"].includes(w.type) || page.target ? [] : BACKGROUND_PHOTO),
+		...(["gallery", "video", "web", "html"].includes(w.type) || page.target ? [] : BACKGROUND_PHOTO),
 		...(styled
 			? [
 					{
@@ -1131,7 +1131,6 @@ export function Editor() {
 	useEffect(() => {
 		if (location.hash === "#profiles") studioStart.tab = "profiles";
 		if (location.hash === "#automations" || location.hash === "#profiles") dialog.value = "automations";
-		if (!POPOVERS) say(t("editor.old_engine_toast"), { label: t("editor.settings"), run: () => openDialog("settings") });
 		if (!install) return;
 		history.replaceState(null, "", location.pathname);
 		openDialog("plugins");

@@ -1,4 +1,6 @@
 import asyncio
+import base64
+import binascii
 import contextlib
 import copy
 import hashlib
@@ -9,7 +11,7 @@ from urllib.parse import urlencode
 
 from aiohttp import web
 
-from .. import deck, i18n, photos, profiles
+from .. import deck, devices, i18n, photos, profiles
 from ..api import Plugin
 from ..builtin.sound import SOUNDS, wav
 from ..paths import ICONS, raw_settings
@@ -148,15 +150,51 @@ async def export_profile(req):
         data = profiles.export(_server_deck(req) or host.deck, host, req.query.get("profile") or None)
     except KeyError:
         raise web.HTTPNotFound()
+    remote = req.query.get("deck") == "server"
+    # The file carries its photos: imported later or on another machine, its pages find them again.
+    data["photos"] = {}
+    for name in sorted(photos.named(json.dumps(data))):
+        path = photos.find(name)
+        if path is None and remote:
+            with contextlib.suppress(ConnectionError, TimeoutError, ValueError):
+                path = await host.mirror.fetch_photo(name)
+        if path:
+            data["photos"][name] = base64.b64encode(path.read_bytes()).decode()
     name = re.sub(r"[^\w-]+", "-", data["profile"]["name"]).strip("-").lower() or "profile"
     return web.json_response(data, headers={"Content-Disposition": f'attachment; filename="dashhub-{name}.json"', "Cache-Control": "no-store"})
 
 
+IMPORT_BYTES = 200_000_000
+
+
 async def _import_body(req):
     try:
-        return await req.json()
+        return await req.clone(client_max_size=IMPORT_BYTES).json()
     except ValueError:
         raise web.HTTPBadRequest(text=i18n.t("core.this_file_isnt_a_dashhub_profile")) from None
+
+
+async def _import_photos(host, data, remote):
+    """The photos an exported file carries, each kept only if its bytes hash to its name and the pages use it."""
+    carried = data.pop("photos", None) if isinstance(data, dict) else None
+    if not isinstance(carried, dict):
+        return
+    wanted = photos.named(json.dumps(data))
+    for name, raw in carried.items():
+        if name not in wanted or not isinstance(raw, str):
+            continue
+        try:
+            body = base64.b64decode(raw, validate=True)
+            if photos.name_of(body) != name:
+                continue
+        except (ValueError, binascii.Error):
+            continue
+        try:
+            await asyncio.to_thread(photos.store, body)
+        except photos.Full:
+            raise ValueError(i18n.t("core.photo_too_many")) from None
+        if remote:
+            await host.mirror.push_photo(body)
 
 
 @routes.post("/api/admin/import/preview")
@@ -172,8 +210,10 @@ async def import_profile(req):
     host = _host(req)
     remote = _server_deck(req)
     cfg = copy.deepcopy(remote or host.deck)
+    body = await _import_body(req)
     try:
-        pid = profiles.apply(cfg, await _import_body(req), host)
+        await _import_photos(host, body, bool(remote))
+        pid = profiles.apply(cfg, body, host)
         if remote:
             rev = await host.mirror.save(cfg)
         else:
@@ -356,9 +396,9 @@ async def upload_icon(req):
 @routes.post("/api/admin/photo")
 async def upload_photo(req):
     host = _host(req)
-    data = await req.read()
+    data = await req.clone(client_max_size=photos.MAX_BYTES + 1).read()
     try:
-        name = photos.store(data)
+        name = await asyncio.to_thread(photos.store, data)
         if req.query.get("deck") == "server":
             if not (host.mirror and host.mirror.editable):
                 raise web.HTTPForbidden(text=i18n.t("core.edit_not_allowed"))
@@ -383,13 +423,24 @@ async def photo(req):
     host = _host(req)
     # The first time a screen asks, a linked PC gets the server's photos, and the server those of the pages a PC shares.
     hub = req.app.get("link_hub")
-    if path is None and photos.NAME.fullmatch(name):
+    if path is None and photos.FOLDER_NAME.fullmatch(name):
+        path = photos.cached(name) or await asyncio.to_thread(photos.folder_file, name, photos.folders(host.deck))
+    if path is None and (photos.NAME.fullmatch(name) or photos.FOLDER_NAME.fullmatch(name)):
         with contextlib.suppress(ConnectionError, TimeoutError, ValueError):
             if host.mirror:
                 path = await host.mirror.fetch_photo(name)
             elif hub:
-                path = await hub.pc_photo(name)
+                path = await hub.pc_photo(name, devices.for_ip(req.app, req.remote))
     if path is None:
         raise web.HTTPNotFound()
-    return web.FileResponse(path, headers={"Content-Type": photos.TYPES[path.suffix[1:]], "X-Content-Type-Options": "nosniff",
+    # A file of a folder keeps its own name, IMG_1.JPG or photo.jpeg: the type is the one its checked name says.
+    return web.FileResponse(path, headers={"Content-Type": photos.TYPES[name.rsplit(".", 1)[1]], "X-Content-Type-Options": "nosniff",
                                            "Cache-Control": "private, max-age=31536000, immutable"})
+
+
+@routes.get("/api/admin/folders")
+async def photo_folders(req):
+    try:
+        return web.json_response(await asyncio.to_thread(photos.browse, req.query.get("path", "")))
+    except (OSError, ValueError):
+        raise web.HTTPBadRequest(text=i18n.t("core.folder_cant_open")) from None

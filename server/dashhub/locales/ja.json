@@ -30,8 +30,10 @@
   "core.unknown_language": "不明な言語です。",
   "core.unsupported_image_format": "サポートされていない画像形式です。",
   "core.image_too_large_1_mb_max": "画像が大きすぎます (最大 1 MB)。",
-  "core.photo_too_large": "写真が大きすぎます（最大 1.5 MB）。",
+  "core.photo_too_large": "写真が大きすぎます（最大 5 MB）。",
   "core.photo_too_many": "保存された写真が多すぎます。先にページからいくつか削除してください。",
+  "core.folder_cant_open": "このフォルダーを開けません。",
+  "core.folder_needs_manage": "フォトフレームのフォルダーを選べるのは、サーバーのエディター、または PC の管理を許可された PC だけです。",
   "core.choose_a_program": "プログラムを選択",
   "core.programs_and_shortcuts": "プログラムとショートカット",
   "core.all_files": "すべてのファイル",
@@ -586,5 +588,10 @@
   "core.server_login_proxy": "このページはリバースプロキシを経由しています。エディターはこの方法では開けません。ネットワーク上または Tailscale 経由のサーバー自身のアドレスで開いてください。それでも許可するには DASHHUB_ADMIN_FROM=any を設定してください。",
   "core.unknown_host": "DashHub はこの名前には応答しません。PC に表示されているアドレスで開いてください。",
   "core.unknown_host_server": "このサーバーはこの名前には応答しません。名前を DASHHUB_HOSTS に追加してサーバーを再起動するか、アドレスを使ってください。",
-  "core.webhook_refused": "Webhook を拒否しました: キーがないか間違っています。または Webhook 拡張機能でほかのマシンからの呼び出しがオフになっています。"
+  "core.webhook_refused": "Webhook を拒否しました: キーがないか間違っています。または Webhook 拡張機能でほかのマシンからの呼び出しがオフになっています。",
+  "core.video_upload_here_only": "動画はリンク経由では送れません。サーバー自身のエディターで追加してください。",
+  "core.video_needs_ffmpeg": "動画には ffmpeg が必要です。このコンピューターにインストールしてから DashHub を再起動してください。",
+  "core.video_unsupported": "DashHub はこの動画を読み込めません。MP4、MOV、WebM、MKV、AVI のファイルを使ってください。",
+  "core.video_too_large": "動画が大きすぎます (最大 2 GB)。",
+  "core.video_cant_save": "動画を保存できませんでした。ディスクの空き容量を確認してください。"
 }

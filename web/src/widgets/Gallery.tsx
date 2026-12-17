@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { registerWidget, type WidgetProps } from "../core/registry";
-import { editing, photoUrl } from "../core/store";
+import { api, editing, editingServer, photoUrl } from "../core/store";
 import { Empty } from "./core";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -226,8 +226,36 @@ function Carousel({ list }: { list: string[] }) {
 	);
 }
 
+const REFRESH = 10 * 60 * 1000;
+
+// A folder's photos are listed by the PC, again every few minutes while the tile shows, so new photos turn up on their own.
+function useFolder(w: WidgetProps["w"], shown: boolean) {
+	const on = w.source === "folder" && Boolean(w.folder);
+	const [found, setFound] = useState<string[] | null>(null);
+	const [tick, setTick] = useState(0);
+	useEffect(() => setFound(null), [on, w.folder]);
+	useEffect(() => {
+		if (!on) return;
+		const stop = new AbortController();
+		api<{ photos?: unknown }>("GET", `/api/gallery/${encodeURIComponent(w.id)}${editingServer ? "?deck=server" : ""}`, undefined, stop.signal)
+			.then((r) => setFound(Array.isArray(r.photos) ? r.photos : []))
+			.catch(() => !stop.signal.aborted && setFound((f) => f ?? []));
+		return () => stop.abort();
+	}, [on, w.id, w.folder, tick]);
+	useEffect(() => {
+		if (!on || !shown) return;
+		const id = window.setInterval(() => setTick((n) => n + 1), editing.value ? 3000 : REFRESH);
+		return () => clearInterval(id);
+	}, [on, shown]);
+	return found;
+}
+
 function Gallery({ w }: WidgetProps) {
-	const photos: string[] = Array.isArray(w.photos) ? w.photos.filter((p: unknown) => photoUrl(p)) : [];
+	const root = useRef<HTMLDivElement>(null);
+	const shown = useShown(root);
+	const fromFolder = w.source === "folder";
+	const found = useFolder(w, shown);
+	const photos: string[] = (fromFolder ? found : Array.isArray(w.photos) ? w.photos : [])?.filter((p: unknown) => photoUrl(p)) ?? [];
 	const key = photos.join("|");
 	const list = useMemo(() => {
 		const out = [...photos];
@@ -238,12 +266,17 @@ function Gallery({ w }: WidgetProps) {
 			}
 		return out;
 	}, [key, w.shuffle]);
-	if (!list.length) return <Empty icon="image" title={t("hub.gallery_empty")} hint={t(editing.value ? "hub.gallery_empty_hint_editor" : "hub.gallery_empty_hint")} />;
 	const design = w.design || "slideshow";
 	const every = Math.max(3, Number(w.every) || 10);
 	return (
-		<div class={`gallery fit-${w.fit === "contain" ? "contain" : "cover"}`}>
-			{design === "single" ? (
+		<div ref={root} class={`gallery fit-${w.fit === "contain" ? "contain" : "cover"}`}>
+			{!list.length ? (
+				fromFolder && w.folder ? (
+					found && <Empty icon="folder" title={t("hub.gallery_folder_empty")} hint={t("hub.gallery_folder_empty_hint")} />
+				) : (
+					<Empty icon="image" title={t("hub.gallery_empty")} hint={t(editing.value ? "hub.gallery_empty_hint_editor" : "hub.gallery_empty_hint")} />
+				)
+			) : design === "single" ? (
 				<Photo name={list[0]} />
 			) : design === "grid" ? (
 				<Wall list={list} every={every} cols={Math.max(2, Math.round(w.w / 3))} rows={Math.max(2, Math.round(w.h / 3))} />

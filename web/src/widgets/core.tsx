@@ -193,7 +193,7 @@ function Button({ w, data }: WidgetProps) {
 			onDouble={w.doubleActions?.length ? () => send(`/api/press/${w.id}?gesture=double`) : undefined}>
 			{icon &&
 				(w.iconSize === "fill" && icon.startsWith("img:") ? (
-					<img class="key-fill" src={`/icons/${encodeURIComponent(icon.slice(4))}`} alt="" />
+					<img class="key-fill" style={w.iconFit === "contain" ? { objectFit: "contain" } : undefined} src={`/icons/${encodeURIComponent(icon.slice(4))}`} alt="" />
 				) : (
 					<Icon name={icon} size={size} />
 				))}

@@ -30,8 +30,10 @@
   "core.unknown_language": "未知的语言。",
   "core.unsupported_image_format": "不支持的图片格式。",
   "core.image_too_large_1_mb_max": "图片过大（最大 1 MB）。",
-  "core.photo_too_large": "照片太大（最大 1.5 MB）。",
+  "core.photo_too_large": "照片太大（最大 5 MB）。",
   "core.photo_too_many": "保存的照片太多。请先从页面中移除一些。",
+  "core.folder_cant_open": "无法打开此文件夹。",
+  "core.folder_needs_manage": "只有服务器的编辑器，或有权管理电脑的电脑，才能为相框选择文件夹。",
   "core.choose_a_program": "选择程序",
   "core.programs_and_shortcuts": "程序和快捷方式",
   "core.all_files": "所有文件",
@@ -586,5 +588,10 @@
   "core.server_login_proxy": "此页面经过了反向代理，编辑器绝不会以这种方式打开。请使用服务器在你网络中或 Tailscale 上的地址直接打开。如果仍要允许，请设置 DASHHUB_ADMIN_FROM=any。",
   "core.unknown_host": "DashHub 不响应这个名称。请使用电脑上显示的地址打开。",
   "core.unknown_host_server": "此服务器不响应这个名称。请把该名称加入 DASHHUB_HOSTS 并重启服务器，或使用它的地址。",
-  "core.webhook_refused": "Webhook 被拒绝：密钥缺失或错误，或者 Webhook 扩展中已关闭来自其他机器的调用。"
+  "core.webhook_refused": "Webhook 被拒绝：密钥缺失或错误，或者 Webhook 扩展中已关闭来自其他机器的调用。",
+  "core.video_upload_here_only": "视频无法通过连接传输。请在服务器自己的编辑器中添加。",
+  "core.video_needs_ffmpeg": "视频需要 ffmpeg。请在这台电脑上安装，然后重启 DashHub。",
+  "core.video_unsupported": "DashHub 无法读取此视频。请使用 MP4、MOV、WebM、MKV 或 AVI 文件。",
+  "core.video_too_large": "视频太大（最大 2 GB）。",
+  "core.video_cant_save": "无法保存视频。请检查磁盘空间是否充足。"
 }
