@@ -9081,3 +9081,31 @@ button.sm-key:active {
 .act-sum { display: block; flex: 0 1 auto; max-width: 40%; -webkit-line-clamp: none; text-align: right; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
 .chip.day:not(.on) { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--text-2); }
 .chip.day.on { font-weight: 600; }
+
+/* Catalogue filters wrap instead of hiding chips behind the search field */
+.cat-filters {
+  flex-wrap: wrap;
+  padding: 4px;
+  overflow: visible;
+  mask-image: none;
+}
+
+/* ---- Extensions a linked PC shares with the server: where they run, and the ones the server still has to install ---- */
+.lib-where,
+.lib-install {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 8px;
+}
+.lib-where > span,
+.lib-install > span { flex: 1 1 120px; }
+.lib-where > .icon,
+.lib-install > .icon { flex: none; margin-top: 2px; }
+.lib-install { color: var(--text); }
+.lib-install > .icon { color: var(--warn, var(--accent-hi)); }
+.plugin-status.ext-relay {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

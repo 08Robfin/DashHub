@@ -12,8 +12,8 @@ import { LinkLayer } from "./Link";
 import { STACK_COLS, stack } from "./stack";
 import { activeProfile, eligible, followAll, hidesNav, pick, watches } from "../core/profiles";
 import {
-  access, accentOf, aimOf, hosting, ambient, machinesInSight, systemOf, banner, reachable, readings, scoped, ink, pinnedPages, closeSheet, effectiveProfile, enabledPlugins, openProfile, openSheet, profileChoice, say, shownPages, deck, editing, goToPage, online, pageIndex, sheet, state, toast,
-  type Deck as DeckConfig, type Page, type Widget,
+  access, accentOf, aimOf, machineFor, plugins, hosting, ambient, machinesInSight, systemOf, banner, reachable, readings, scoped, ink, pinnedPages, closeSheet, effectiveProfile, enabledPlugins, openProfile, openSheet, profileChoice, say, shownPages, deck, editing, goToPage, online, pageIndex, sheet, state, toast,
+  type Deck as DeckConfig, type Page, type PluginInfo, type Widget,
 } from "../core/store";
 
 const companionScreen = new URLSearchParams(location.search).get("companion") === "1";
@@ -111,19 +111,41 @@ function machineStatus(w: Widget, pageMachine?: string) {
   return { kind: found.from?.online ? ("unshared" as const) : ("offline" as const), name };
 }
 
+function relayStatus(w: Widget, pageMachine: string | undefined, pid: string, info?: PluginInfo) {
+  if (info?.needs_install) return { kind: info.needs_install, name: "", ext: info.name };
+  readings();
+  const at = machineFor(pid, w, { machine: pageMachine });
+  const found = aimOf(at ?? (w.machine || pageMachine));
+  const name = found?.from?.name ?? "PC", ext = info?.name ?? pid;
+  if (!found?.aim.startsWith("pc:")) return at || !info ? null : { kind: "choose" as const, name, ext };
+  if (!found.from?.online) return { kind: "offline" as const, name, ext };
+  return at ? null : { kind: "unoffered" as const, name, ext };
+}
+
+const WHY: Record<string, [string, string]> = {
+  offline: ["hub.machine_offline", "wifi-off"],
+  unshared: ["hub.machine_unshared", "eye-off"],
+  server: ["hub.machine_server_readings", "eye-off"],
+  unoffered: ["hub.ext_not_shared", "eye-off"],
+  choose: ["hub.ext_pick_pc", "computer"],
+  install: ["hub.ext_install_on_server", "download"],
+  update: ["hub.ext_update_on_server", "download"],
+};
+
 export function Tile({ w, box, machine }: { w: Widget; box?: Box; machine?: string }) {
   const Component = widgetFor(w.type);
   const shown = isShown(w);
-  const away = machineStatus(w, machine);
+  const pid = plugin(w.type), info = plugins.value.find((p) => p.id === pid);
+  const away = info?.relayed || (!Component && !info) ? relayStatus(w, machine, pid, info) : machineStatus(w, machine);
   const own = w.machine && w.machine !== machine ? scoped(readings(), w.machine) : undefined;
-  const why = away && t(away.kind === "unshared" ? "hub.machine_unshared" : away.kind === "server" ? "hub.machine_server_readings" : "hub.machine_offline", { name: away.name });
+  const why = away && t(WHY[away.kind][0], { name: away.name, ext: "ext" in away ? away.ext : "" });
   return (
     <div class={`tile${shown ? "" : " gone"}${away && away.kind !== "server" ? " away" : ""}`} data-type={w.type} data-id={w.id} inert={!shown}
       style={{ ...place(box ?? w), ...tileStyle(w) }}>
       {away?.kind === "server" && <span class="tile-from" title={why!}>{t("hosting.short_server")}</span>}
       {away && away.kind !== "server" && (
         <button type="button" class="tile-away" title={why!} onClick={() => say(why!)}>
-          <Icon name={away.kind === "offline" ? "wifi-off" : "eye-off"} size={18} /><span>{why}</span>
+          <Icon name={WHY[away.kind][1]} size={18} /><span>{why}</span>
         </button>
       )}
       {Component ? (

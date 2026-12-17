@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import aiohttp
 
-from . import devices, i18n, permissions, pki
+from . import devices, i18n, market, permissions, pki
 from .mirror import filled
 from .paths import DATA, read_json, write_json
 
@@ -37,6 +37,9 @@ POWER_WHAT = ("shutdown", "restart", "sleep")
 POWER_LABEL = {"shutdown": "core.link_power_shutdown", "restart": "core.link_power_restart", "sleep": "core.link_power_sleep"}
 POWER_SOON = {"shutdown": "core.link_power_soon_shutdown", "restart": "core.link_power_soon_restart", "sleep": "core.link_power_soon_sleep"}
 MAX_COMMANDS = 30
+EXT_EVERY = 1.0
+EXT_WIDGET = ("type", "label", "icon", "w", "h", "fields", "needs", "keywords", "may")
+EXT_PRESET = ("label", "icon", "kind", "keywords", "widget")
 
 
 def parse_link(text):
@@ -61,13 +64,22 @@ def _os_name():
 
 
 class _Listener(asyncio.Queue):
-    """Counts as a screen while the PC shares its status, so the readings keep coming. Nothing reads what it gets."""
+    """Counts as a screen while the PC shares its status or its extensions, so the readings keep coming. It passes the
+    extensions' readings and the changes of the extensions on to the server."""
 
     ip = "link"
     editing = False
 
+    def __init__(self, client):
+        super().__init__()
+        self.client = client
+
     def put_nowait(self, item):
-        pass
+        event, data = item if isinstance(item, tuple) and len(item) == 2 else (None, None)
+        if event == "state" and isinstance(data, dict):
+            self.client._ext_state(data)
+        elif event == "manifest":
+            self.client._extensions_changed()
 
 
 class LinkClient:
@@ -101,6 +113,9 @@ class LinkClient:
         self.unsubscribe = []
         self.last_state = None
         self.recent = []
+        self.wanted = set()
+        self.ext_pending, self.ext_full, self.ext_timer = {}, False, None
+        self.sent_extensions = None
 
     # Saved link
 
@@ -137,6 +152,7 @@ class LinkClient:
         # Power goes through link.power, which runs this PC's own sleep and power actions.
         counts["sleep"] = int("windows.sleep" in self.host.actions)
         counts["shutdown"] = counts["restart"] = int("windows.power" in self.host.actions)
+        counts["extensions"] = sum(self._shares(p, {**rights, "extensions": True}) for p in self.host.plugins.values())
         return {right: {"on": rights[right], "count": counts[right]} for right in permissions.RIGHTS}
 
     # Pairing
@@ -258,7 +274,9 @@ class LinkClient:
         self.config["permissions"] = permissions.clean(rights)
         self.host.usage.changed()
         self.save()
+        self._share_status(off=True)
         self._share_status()
+        self._extensions_changed()
         await self._send({"t": "permissions", **self._rights_message(), "catalog": self.catalog(), "levels": self.levels(), "state": self._state()})
 
     async def set_commands(self, commands):
@@ -377,10 +395,13 @@ class LinkClient:
                     raise _Revoked
                 self.ws, self.status, self.error = ws, "online", None
                 print(f"Linked to the DashHub server at {self.config['server']}.", flush=True)
+                self.wanted, self.ext_pending, self.ext_full = set(), {}, False
+                self.sent_extensions = self.extensions()
                 self._share_status()
                 self.sent_devices = self.devices()
                 await ws.send_json({"t": "hello", "name": self.config.get("name") or platform.node(), "os": _os_name(),
                                     "version": self.settings.get("version", ""), "catalog": self.catalog(), "levels": self.levels(), **self._rights_message(),
+                                    "extensions": self.sent_extensions,
                                     "state": self._state(), "pending": self.pending, "devices": self.sent_devices,
                                     "pages": self.config["pages"]})
                 self.viewing = None
@@ -426,7 +447,7 @@ class LinkClient:
             if self.host.mirror:
                 self.host.mirror.receive(data)
             with contextlib.suppress(OSError):
-                write_json(MIRROR, {k: data.get(k) for k in ("deck", "enabled", "actions", "controls")})
+                write_json(MIRROR, {k: data.get(k) for k in ("deck", "enabled", "actions", "controls", "offers")})
         elif kind == "actions" and self.host.mirror:
             groups = [g for g in data.get("groups") or [] if isinstance(g, dict) and isinstance(g.get("actions"), list)]
             zone = data.get("zone") if isinstance(data.get("zone"), dict) else None
@@ -443,6 +464,10 @@ class LinkClient:
                 self.save()
                 if self.host.mirror:
                     self.host.mirror.apply()
+        elif kind == "wants":
+            pids = data.get("extensions") if isinstance(data.get("extensions"), list) else []
+            self.wanted = {p for p in pids[:200] if isinstance(p, str)}
+            self._ext_state({}, full=True)
         elif kind == "watched":
             self.watched = data.get("on") is not False
             self._share_status()
@@ -461,7 +486,7 @@ class LinkClient:
                 continue
             if data.get("t") == "revoked":
                 raise _Revoked
-            if data.get("t") in ("run", "choices"):
+            if data.get("t") in ("run", "choices", "ext_get"):
                 asyncio.get_running_loop().create_task(self._answer(ws, data))
             else:
                 self._received(data)
@@ -476,6 +501,8 @@ class LinkClient:
         rid = str(data.get("id", ""))
         if data["t"] == "choices":
             reply = {"t": "choices", "id": rid, "data": await self._choices(str(data.get("url") or ""))}
+        elif data["t"] == "ext_get":
+            reply = {"t": "ext_got", "id": rid, **await self.ext_get(str(data.get("url") or ""))}
         else:
             reply = {"t": "result", "id": rid, **await self.handle(str(data.get("do") or ""), data.get("params"))}
         with contextlib.suppress(Exception):
@@ -610,14 +637,17 @@ class LinkClient:
         return permissions.shared_state(self.host.state)
 
     def _share_status(self, off=False):
-        sharing = not off and self.watched and self.linked and self.config["permissions"].get("status") and self.ws is not None
+        rights = self.config["permissions"]
+        sharing = not off and self.watched and self.linked and (rights.get("status") or rights.get("extensions")) and self.ws is not None
         if sharing and self.listener is None:
-            self.listener = _Listener()
+            self.listener = _Listener(self)
             self.host.clients.add(self.listener)
-            for key in permissions.SHARED_STATE:
-                self.unsubscribe.append(self.host.observe_state(key, lambda *_: self._state_changed()))
+            if rights.get("status"):
+                for key in permissions.SHARED_STATE:
+                    self.unsubscribe.append(self.host.observe_state(key, lambda *_: self._state_changed()))
+                self._state_changed()
             self.host.kick()
-            self._state_changed()
+            self._extensions_changed()
         elif not sharing and self.listener is not None:
             self.host.clients.discard(self.listener)
             self.listener = None
@@ -639,6 +669,74 @@ class LinkClient:
             loop.create_task(self._send({"t": "state", "state": self._state()}))
 
         self.last_state = loop.call_later(STATE_EVERY, send)
+
+
+    # Extensions shared with the server: their description, their readings and their data routes, never their code
+
+    def _shares(self, plugin, rights=None):
+        rights = rights or self.config["permissions"]
+        return bool(rights.get("extensions") and not plugin.builtin and not plugin.private_state and self.host.enabled(plugin)
+                    and plugin.id not in permissions.NEVER_PLUGINS and not plugin.id.startswith("pc-")
+                    and (plugin.id not in permissions.ADVANCED_PLUGINS or rights.get("advanced")))
+
+    def extensions(self):
+        """What the server's pages may show of this PC's extensions, labelled in this PC's language. No settings and no status."""
+        from .host import Host
+
+        out = []
+        for p in self.host.plugins.values():
+            if not self._shares(p):
+                continue
+            loc = p.folder / "locales" if p.folder else None
+            widgets = (i18n.translate_widget(w, loc) for w in p.widgets)
+            presets = (i18n.translate_widget(x, loc) for x in Host._presets(p))
+            out.append({"id": p.id, "version": market.installed_tag(p.folder) if p.folder else None, "name": i18n.t(p.name, loc),
+                        "icon": p.icon, "description": i18n.t(p.description, loc), "category": p.category or p.id, "missing": p.missing_settings(),
+                        "widgets": [{k: w[k] for k in EXT_WIDGET if k in w} for w in widgets],
+                        "presets": [{k: x[k] for k in EXT_PRESET if k in x} for x in presets]})
+        return out
+
+    def _extensions_changed(self):
+        if self.ws is None:
+            return
+        now = self.extensions()
+        if now != self.sent_extensions:
+            self.sent_extensions = now
+            with contextlib.suppress(RuntimeError):
+                asyncio.get_running_loop().create_task(self._send({"t": "extensions", "extensions": now}))
+
+    def _ext_state(self, data, full=False):
+        # At most one message a second, and the whole state of what the server wants once after each of its requests.
+        if not self.wanted:
+            return
+        self.ext_pending.update({k: v for k, v in data.items() if k.partition("_")[0] in self.wanted})
+        self.ext_full |= full
+        if self.ext_timer is None and (self.ext_pending or self.ext_full):
+            with contextlib.suppress(RuntimeError):
+                self.ext_timer = asyncio.get_running_loop().call_later(EXT_EVERY, self._ext_flush)
+
+    def _ext_flush(self):
+        self.ext_timer = None
+        pending, full = self.ext_pending, self.ext_full
+        self.ext_pending, self.ext_full = {}, False
+        shared = {pid for pid in self.wanted if pid in self.host.plugins and self._shares(self.host.plugins[pid])}
+        if full:
+            pending = {k: v for k, v in self.host.state.items() if k.partition("_")[0] in shared}
+        data = {k: v for k, v in pending.items() if k.partition("_")[0] in shared}
+        if shared and (data or full):
+            asyncio.get_running_loop().create_task(self._send({"t": "ext_state", "data": self.host.visible(data, "view", False), "full": full}))
+
+    async def ext_get(self, url):
+        """One data route of a shared extension, for a screen of the server: GET only, as a view-only screen with no commands."""
+        parts = urlsplit(url)
+        path = parts.path.split("/")
+        plugin = self.host.plugins.get(path[2]) if len(path) == 4 and path[:2] == ["", "p"] and path[3] else None
+        if (plugin is None or not self._shares(plugin) or parts.scheme or parts.netloc or len(url) > 2000
+                or ".." in url or "\\" in url or "%" in parts.path):
+            return {"status": 404}
+        from . import relay
+
+        return await relay.call_route(self.host, self.app, url, "view", False)
 
 
 class _Revoked(Exception):

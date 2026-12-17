@@ -109,6 +109,7 @@ export type PluginInfo = {
 	description: string;
 	category: string;
 	builtin: boolean;
+	system?: boolean;
 	version?: string | null;
 	enabled: boolean;
 	status: string | null;
@@ -131,6 +132,9 @@ export type PluginInfo = {
 	strings?: Record<string, string>;
 	credits?: { name: string; url: string }[];
 	adds: { widgets: number; presets: number; actions: number; controls: number };
+	machines?: string[];
+	relayed?: boolean;
+	needs_install?: "install" | "update" | null;
 };
 export type Notif = {
 	id: string | number;
@@ -348,10 +352,33 @@ export function machinesInSight() {
 /** An action or a level as the machine a widget aims at names it: "pc-<id>.<name>" for a PC this screen does not talk to. */
 export function aimedId(name: string | undefined, w: Widget) {
 	const m = deck.value?.machine;
-	if (!name || !m?.bound.includes(name.split(".")[0])) return name;
-	let aim = w.machine || shownPages.value[pageIndex.value]?.machine || m.auto;
+	const pid = name?.split(".")[0] ?? "";
+	if (!name || !m?.bound.includes(pid)) return name;
+	const page = shownPages.value[pageIndex.value];
+	let aim = isRelayed(pid) ? machineFor(pid, w, page) : w.machine || page?.machine || m.auto;
 	if (aim === "profile") aim = profileBy.value || m.auto;
-	return aim === m.me || aim === "server" ? name : `pc-${aim.slice(3)}.${name}`;
+	return !aim || aim === m.me || aim === "server" ? name : `pc-${aim.slice(3)}.${name}`;
+}
+
+const isRelayed = (pid: string) => plugins.value.some((p) => p.id === pid && p.relayed);
+
+export function machineFor(pid: string, w?: Pick<Widget, "machine">, page?: Pick<Page, "machine">): string | null {
+	const machines = plugins.value.find((p) => p.id === pid)?.machines ?? [];
+	if (machines.includes("server")) return "server";
+	let target = w?.machine || page?.machine || "";
+	if (target === "profile") target = profileBy.value || "";
+	// Same order as the server's hub.machine_for: a named PC that stopped sharing it says so instead of switching PC.
+	if (target.startsWith("pc:")) return machines.includes(target) ? target : null;
+	return machines.length === 1 ? machines[0] : null;
+}
+
+function overlay(base: State, aim: string | null | undefined, pid?: string): State {
+	const from = aim?.startsWith("pc:") ? `pc-${aim.slice(3)}_` : "";
+	const mine = (key: string, prefix: string) => !pid || key === prefix + pid || key.startsWith(`${prefix}${pid}_`);
+	const next = { ...base };
+	if (pid) for (const key of Object.keys(next)) if (mine(key, "")) delete next[key];
+	if (from) for (const [key, value] of Object.entries(real)) if (key.startsWith(from) && mine(key, from)) next[key.slice(from.length)] = value;
+	return next;
 }
 
 /** The readings as the PC sends them, for a widget aimed elsewhere than its page. Reading it follows the live state. */
@@ -373,16 +400,25 @@ export function scoped(base: State, target?: string): State {
 	const me = deck.peek()?.machine?.me;
 	for (const key of SHARED) next[key] = live ? found.from!.state![key] : undefined;
 	if (!live && found.aim !== "server") next.system = me === "server" ? base.system : (real.server as Machine | undefined)?.state?.system;
-	return next;
+	return found.aim.startsWith("pc:") ? overlay(next, found.aim) : next;
 }
 
 function show() {
-	let next = scoped(real, shownPages.peek()[pageIndex.peek()]?.machine);
+	const page = shownPages.peek()[pageIndex.peek()];
+	let next = scoped(real, page?.machine);
+	// Plugin widgets read one global state, so the first tile of a relayed extension picks the machine for the whole page.
+	const done = new Set<string>();
+	for (const w of page?.widgets ?? []) {
+		const pid = w.type.split(".")[0];
+		if (done.has(pid) || !isRelayed(pid)) continue;
+		done.add(pid);
+		next = overlay(next, machineFor(pid, w, page), pid);
+	}
 	for (const g of guesses.values()) next = setIn(next, g.path, g.value);
 	state.value = next;
 }
 effect(() => {
-	void [deck.value, pageIndex.value, shownPages.value, profileBy.value];
+	void [deck.value, pageIndex.value, shownPages.value, profileBy.value, plugins.value];
 	show();
 });
 

@@ -34,9 +34,9 @@ class Usage:
     def refresh(self):
         self.timer = None
         cfg, plugins = self.host.deck, self.host.plugins
-        # A PC that shares its readings with its server also keeps fresh what the server's pages show of it.
+        # A PC that shares its readings or its extensions with its server also keeps fresh what the server's pages show of it.
         mirror = getattr(self.host, "mirror", None)
-        theirs = mirror.server_deck if mirror and mirror.server_deck and mirror.client.config["permissions"].get("status") else {"pages": []}
+        theirs = mirror.server_deck if mirror and mirror.server_deck and any(mirror.client.config["permissions"].get(r) for r in ("status", "extensions")) else {"pages": []}
         self.words = frozenset(WORD.findall(json.dumps([cfg, theirs], ensure_ascii=False)))
         self.types = frozenset(w["type"] for c in (cfg, theirs) for page in c["pages"] for w in page.get("widgets") or [] if isinstance(w.get("type"), str))
         enabled = [p for p in plugins.values() if self.host.enabled(p)]

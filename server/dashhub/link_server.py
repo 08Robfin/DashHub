@@ -7,6 +7,8 @@ server sends it over that connection and waits for the PC's answer. Nothing is e
 action fails at once, the history says so, and it is never run later."""
 
 import asyncio
+import base64
+import binascii
 import contextlib
 import datetime
 import hashlib
@@ -20,10 +22,11 @@ from urllib.parse import quote, urlsplit
 
 from aiohttp import WSMsgType, web
 
-from . import devices, i18n, permissions, pki
+from . import devices, i18n, market, permissions, pki, relay
 from .admin_auth import CODE_ALPHABET, Limits
 from .api import Plugin
 from .paths import read_json, write_json
+from .usage import WORD
 
 CODE_MINUTES = 10
 ANSWER_SECONDS = 15
@@ -39,7 +42,17 @@ OVERVIEW_EVERY = 3.0
 SHARED_KINDS = {"text", "textarea", "number", "bool", "select", "variant", "range", "secret", "entries", "icon", "multi"}
 LOCAL_LINK = re.compile(r"https?://(localhost|127\.0\.0\.1)\b")
 PLUGIN_KEYS = ("id", "name", "icon", "description", "builtin", "enabled", "status", "status_level", "status_field", "version",
-               "setup_help", "adds", "credits", "settings", "config", "secrets_set")
+               "setup_help", "adds", "credits", "settings", "config", "secrets_set", "system")
+# The extensions a PC offers to the server's pages: what they describe, the state they send and the routes they answer.
+RESERVED = {"flow", "sound", "system", "timer", "timers", "feeds", "brightness", "windows", "keyboard", "mouse", "server", "vars",
+            "states", "clock", *permissions.NEVER_PLUGINS}
+WIDGET_TYPE = re.compile(r"[a-z][a-z0-9_]{1,39}\.[A-Za-z0-9_-]{1,60}")
+STATE_KEY = re.compile(r"[A-Za-z0-9_]{1,100}")
+MAX_EXTENSIONS, MAX_EXT_WIDGETS, MAX_EXT_PRESETS, MAX_EXT_BYTES = 64, 40, 60, 512_000
+MAX_KEY_BYTES, MAX_KEYS, MAX_STATE_BYTES = 256_000, 200, 2_000_000
+STATE_BURST, STATE_WINDOW = 3, 3.0
+EXT_GET_SECONDS, EXT_IN_FLIGHT, EXT_RATE, EXT_WINDOW, EXT_CACHE, EXT_CACHE_SECONDS = 8, 4, 60, 10.0, 64, 60.0
+MAX_B64 = (relay.MAX_BYTES + 2) // 3 * 4
 
 
 class RemoteError(RuntimeError):
@@ -114,6 +127,108 @@ def clean_levels(items):
     return out
 
 
+def _words(value, cap=20):
+    return [str(w)[:120] for w in value[:cap] if isinstance(w, str)] if isinstance(value, list) else []
+
+
+def _size(value):
+    return len(json.dumps(value, ensure_ascii=False))
+
+
+def _icon(value):
+    return value if isinstance(value, str) and ICON.fullmatch(value) else None
+
+
+def _box(value, low=1, high=24):
+    return min(max(value, low), high) if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _smuggles(value, pid, depth=0):
+    """Whether a preset's widget holds an action or a level of another extension, or a page that runs its own code."""
+    if depth > 12:
+        return True
+    if isinstance(value, dict):
+        if value.get("type") in ("html", "web"):
+            return True
+        if any(key in value and not str(value[key]).startswith(pid + ".") for key in ("do", "control")):
+            return True
+        return any(_smuggles(v, pid, depth + 1) for v in value.values())
+    return isinstance(value, list) and any(_smuggles(v, pid, depth + 1) for v in value)
+
+
+def _ext_widget(pid, w):
+    if not isinstance(w, dict) or not isinstance(w.get("type"), str) or not w["type"].startswith(pid + ".") or not WIDGET_TYPE.fullmatch(w["type"]):
+        return None
+    out = {"type": w["type"], "label": str(w.get("label") or w["type"])[:120], "icon": _icon(w.get("icon")),
+           "w": _box(w.get("w")) or 2, "h": _box(w.get("h")) or 2, "fields": [f for f in map(_field, w.get("fields") or []) if f],
+           "needs": _words(w.get("needs")), "keywords": _words(w.get("keywords"))}
+    if "may" in w:
+        out["may"] = [m for m in _words(w.get("may"), 100) if m.startswith(pid + ".")]
+    return out
+
+
+def _ext_preset(pid, x):
+    widget = x.get("widget") if isinstance(x, dict) else None
+    kind = str(widget.get("type") or "") if isinstance(widget, dict) else ""
+    if (kind not in ("button", "slider") and not kind.startswith(pid + ".")) or _smuggles(widget, pid):
+        return None
+    return {"label": str(x.get("label") or pid)[:120], "icon": _icon(x.get("icon")),
+            "kind": x["kind"] if x.get("kind") in ("button", "slider", "widget") else "widget", "keywords": _words(x.get("keywords")), "widget": widget}
+
+
+def clean_extensions(items, reserved=(), notes=None):
+    """The extensions a PC offers, kept to data the server's editor and screens can show as text. Never code."""
+    notes = notes if notes is not None else []
+    items = items if isinstance(items, list) else []
+    if _size(items) > MAX_EXT_BYTES:
+        notes.append("too_large")
+        return []
+    out, seen = [], set()
+    for item in items:
+        pid = item.get("id") if isinstance(item, dict) else None
+        if not isinstance(pid, str) or not market.SLUG.fullmatch(pid) or pid in RESERVED or pid in reserved or pid in seen:
+            notes.append(f"refused {str(pid)[:40]}")
+            continue
+        seen.add(pid)
+        raw_widgets, raw_presets = (v if isinstance(v, list) else [] for v in (item.get("widgets"), item.get("presets")))
+        widgets = [w for w in (_ext_widget(pid, w) for w in raw_widgets) if w]
+        presets = [x for x in (_ext_preset(pid, x) for x in raw_presets) if x]
+        if len(widgets) > MAX_EXT_WIDGETS or len(presets) > MAX_EXT_PRESETS or len(widgets) + len(presets) < len(raw_widgets) + len(raw_presets):
+            notes.append(f"trimmed {pid}")
+        version = item.get("version")
+        out.append({"id": pid, "version": version if isinstance(version, str) and market.TAG.fullmatch(version) else None,
+                    "name": str(item.get("name") or pid)[:120], "icon": _icon(item.get("icon")), "description": str(item.get("description") or "")[:120],
+                    "category": str(item.get("category") or pid)[:120], "missing": _words(item.get("missing"), 40),
+                    "widgets": widgets[:MAX_EXT_WIDGETS], "presets": presets[:MAX_EXT_PRESETS]})
+        if len(out) >= MAX_EXTENSIONS:
+            break
+    return out
+
+
+def _owns(key, pids):
+    return any(key == pid or key.startswith(pid + "_") for pid in pids)
+
+
+def _ext_answer(answer):
+    """A PC's answer to a data route, as a screen of the server may get it: JSON or an image of the allowed kinds, capped."""
+    status = answer.get("status")
+    if status != 200:
+        return {"status": status if isinstance(status, int) and 400 <= status < 600 else 502}
+    kind = answer.get("type")
+    if kind == "application/json" and "data" in answer:
+        return {"status": 200, "type": kind, "data": answer["data"]} if _size(answer["data"]) <= relay.MAX_BYTES else {"status": 413}
+    b64 = answer.get("b64")
+    if kind not in relay.IMAGES or not isinstance(b64, str):
+        return {"status": 415}
+    if len(b64) > MAX_B64:
+        return {"status": 413}
+    try:
+        base64.b64decode(b64, validate=True)
+    except (ValueError, binascii.Error):
+        return {"status": 502}
+    return {"status": 200, "type": kind, "b64": b64}
+
+
 class RemotePC(Plugin):
     """One linked PC, as the editor and the screens see it."""
 
@@ -140,7 +255,8 @@ class RemotePC(Plugin):
         return {item["id"]: (meta, fn) for item, meta, fn in found}
 
     def redact(self, key, value):
-        if not isinstance(value, dict):
+        # Its other keys hold the state of the extensions it offers, which the PC already sent as a view-only screen sees it.
+        if key != self.id or not isinstance(value, dict):
             return value
         return {k: value[k] for k in ("online", "name", "pending", "state") if k in value}
 
@@ -164,13 +280,14 @@ class _Forward:
     def put_nowait(self, item):
         event, data = item
         if event == "state" and isinstance(data, dict) and not self.idle:
-            private = self.hub.host.private_state_ids
-            self.readings.update({k: v for k, v in data.items() if k.partition("_")[0] not in private})
+            private, own = self.hub.host.private_state_ids, f"pc-{self.cid}_"
+            self.readings.update({k: v for k, v in data.items() if k.partition("_")[0] not in private and not k.startswith(own)})
             if self.timer is None and self.readings:
                 self.timer = asyncio.get_running_loop().call_later(READINGS_DELAY, self.flush)
         elif event in ("deck", "manifest"):
             self.hub.send_mirror(self.cid)
             self.hub.send_actions(self.cid)
+            self.hub.sync_extensions(self.cid)
         elif event == "notify" and isinstance(data, dict):
             self.hub.send(self.cid, {"t": "notify", "item": data})
 
@@ -209,6 +326,15 @@ class LinkHub:
         self.mirrors = {}
         self.catalogs = {}
         self.loop_task = None
+        # The extensions the PCs offer: the size of each state key they sent, when they sent it, what each was asked for,
+        # and the data routes answered for the server's screens.
+        self.ext_sizes = {}
+        self.ext_times = {}
+        self.wanted = {}
+        self.ext_cache = {}
+        self.ext_rate = {}
+        self.ext_busy = {}
+        self.deck_words = (None, frozenset())
 
     # Storage and state
 
@@ -320,6 +446,7 @@ class LinkHub:
         self.rules.forget_pc(cid)
         self.partners.forget_pc(cid)
         self._drop_forward(cid)
+        self.prune_state(cid)
         ws = self.sockets.pop(cid, None)
         if ws is not None:
             if notify:
@@ -430,6 +557,7 @@ class LinkHub:
                 self.watching.pop(cid, None)
                 self.told.pop(cid, None)
                 self.tell_watched()
+                self.prune_state(cid)
                 if cid in self.clients:
                     self.clients[cid]["lastSeen"] = time.time()
                     self.save()
@@ -470,6 +598,15 @@ class LinkHub:
         if kind in ("press", "control", "fetch", "manage", "deck", "automation", "plugins"):
             asyncio.get_running_loop().create_task(self._answer(cid, data))
             return
+        if kind == "ext_state":
+            self.ext_state(cid, data.get("data"), data.get("full") is True)
+            return
+        if kind in ("hello", "extensions"):
+            # A PC that does not send them (an older one) offers nothing.
+            notes = []
+            client["extensions"] = clean_extensions(data.get("extensions"), {pid for pid, p in self.host.plugins.items() if p.builtin} | self.host.private_state_ids, notes)
+            if notes:
+                self._note(cid, client.get("name"), "extensions", "dropped", ", ".join(notes))
         if kind in ("hello", "catalog") and "catalog" in data:
             client["catalog"] = clean_catalog(data.get("catalog"))
         if kind in ("hello", "permissions") and "levels" in data:
@@ -483,17 +620,12 @@ class LinkHub:
         if kind in ("hello", "pending"):
             pending = data.get("pending")
             client["pending"] = pending if isinstance(pending, dict) and isinstance(pending.get("what"), str) else None
-        if kind == "result":
+        if kind in ("result", "choices", "ext_got"):
             future = self.pending.pop(str(data.get("id")), None)
             if future and not future.done():
                 future.set_result(data)
             return
-        if kind == "choices":
-            future = self.pending.pop(str(data.get("id")), None)
-            if future and not future.done():
-                future.set_result(data)
-            return
-        if kind in ("hello", "catalog", "permissions"):
+        if kind in ("hello", "catalog", "permissions", "extensions"):
             self.save()
             await self._refresh_actions(cid)
         self.publish(cid)
@@ -564,6 +696,168 @@ class LinkHub:
             raise web.HTTPServiceUnavailable(text=i18n.t("core.pc_did_not_answer", name=client.get("name") or "PC")) from None
         return answer.get("data")
 
+    # The extensions the PCs offer to the server's pages. The server shows them with its own copy of their files and
+    # takes from the PC only data: their description, their state under the PC's own keys, and the answers of their routes.
+
+    def offered(self, cid):
+        """What one PC offers here, when its rights and the server's grants let its extensions cross."""
+        client = self.clients.get(cid) or {}
+        rights = permissions.clean(client.get("permissions"))
+        if not rights.get("extensions") or not permissions.clean_grants(client.get("grants"))["show"]:
+            return []
+        return [e for e in client.get("extensions") or [] if e["id"] not in permissions.ADVANCED_PLUGINS or rights["advanced"]]
+
+    def runs(self, pid):
+        plugin = self.host.plugins.get(pid)
+        return plugin is not None and self.host.enabled(plugin)
+
+    def offers(self):
+        """{pid: {"meta": Ext, "machines": ["pc:<cid>", ...]}} for the extensions the PCs offer and the server does not run."""
+        out = {}
+        for cid in sorted(self.clients):
+            for ext in self.offered(cid):
+                if not self.runs(ext["id"]):
+                    out.setdefault(ext["id"], {"meta": ext, "machines": []})["machines"].append(f"pc:{cid}")
+        return out
+
+    def relayed(self, cid):
+        return {e["id"] for e in self.offered(cid) if not self.runs(e["id"])}
+
+    def machine_for(self, pid, target):
+        """The machine running an extension for a tile aimed at `target` ("pc:<cid>", "server", or empty for Auto): the
+        server when it runs it, the named PC when it offers it, else the only PC that offers it. None otherwise."""
+        if self.runs(pid):
+            return "server"
+        machines = (self.offers().get(pid) or {}).get("machines") or []
+        target = str(target or "")
+        if target.startswith("pc:"):
+            return target if target in machines else None
+        return machines[0] if len(machines) == 1 else None
+
+    def ext_status(self, pid, target):
+        """Why a tile of an extension a PC offers can't work: ("offline" | "not_shared", PC name), ("no_machine", None),
+        ("install", None) when the server has no copy of its files, or None when it works."""
+        machine = self.machine_for(pid, target)
+        if machine == "server":
+            return None
+        named = machine or str(target or "")
+        cid = named[3:] if named.startswith("pc:") else None
+        client = self.clients.get(cid) if cid else None
+        if client is None:
+            return "no_machine", None
+        name = client.get("name") or "PC"
+        if machine is None:
+            return ("not_shared" if self.online(cid) else "offline"), name
+        ext = next((e for e in client.get("extensions") or [] if e["id"] == pid), {})
+        if relay.asset_folder(pid, ext.get("version")) is None:
+            return "install", None
+        return None if self.online(cid) else ("offline", name)
+
+    def prune_state(self, cid, keep=()):
+        """Clear what a PC sent of its extensions' state, except the keys of the extensions in `keep`."""
+        sizes = self.ext_sizes.get(cid) or {}
+        for key in [k for k in sizes if not _owns(k, keep)]:
+            del sizes[key]
+            self.host.set_state(f"pc-{cid}_{key}", None)
+
+    def ext_state(self, cid, data, full):
+        """State a PC sends for the extensions it offers, kept under its own keys. A full one clears the keys it leaves out."""
+        name = (self.clients.get(cid) or {}).get("name")
+        now = time.monotonic()
+        times = [t for t in self.ext_times.get(cid, ()) if now - t < STATE_WINDOW]
+        if len(times) >= STATE_BURST:
+            self._note(cid, name, "ext_state", "dropped", "rate")
+            return
+        self.ext_times[cid] = [*times, now]
+        relayed = self.relayed(cid)
+        sizes = self.ext_sizes.setdefault(cid, {})
+        incoming = data if isinstance(data, dict) else {}
+        if full:
+            incoming = {**dict.fromkeys(sizes), **incoming}
+        dropped = 0
+        for key, value in incoming.items():
+            if not (isinstance(key, str) and STATE_KEY.fullmatch(key) and _owns(key, relayed)):
+                dropped += 1
+                continue
+            size = 0 if value is None else _size(value)
+            if size > MAX_KEY_BYTES or (key not in sizes and value is not None and len(sizes) >= MAX_KEYS) \
+                    or sum(sizes.values()) - sizes.get(key, 0) + size > MAX_STATE_BYTES:
+                dropped += 1
+                continue
+            if value is None:
+                sizes.pop(key, None)
+            else:
+                sizes[key] = size
+            self.host.set_state(f"pc-{cid}_{key}", value)
+        if dropped:
+            self._note(cid, name, "ext_state", "dropped", f"{dropped} keys")
+
+    def used_words(self):
+        deck = self.host.deck
+        if self.deck_words[0] is not deck:
+            words = set(WORD.findall(json.dumps(deck, ensure_ascii=False)))
+            self.deck_words = (deck, frozenset(words | {w.partition("_")[0] for w in words}))
+        return self.deck_words[1]
+
+    def sync_extensions(self, cid):
+        """After the deck, the server's extensions or what a PC offers changed: drop the state it no longer sends for a
+        reason, and tell it which of its extensions the server's pages use, so it sends their state."""
+        relayed = self.relayed(cid)
+        self.prune_state(cid, relayed)
+        if not self.online(cid):
+            return
+        used = self.used_words()
+        wants = sorted(pid for pid in relayed if pid in used)
+        if self.wanted.get(cid, []) != wants:
+            self.wanted[cid] = wants
+            self.send(cid, {"t": "wants", "extensions": wants})
+
+    async def ext_get(self, device, pid, path_qs):
+        """A data route of an extension a PC offers, for a screen: asked of the machines the deck binds it to, first answer wins."""
+        parts = urlsplit(path_qs)
+        segments = parts.path.split("/")
+        offer = self.offers().get(pid)
+        if (offer is None or len(segments) != 4 or segments[:3] != ["", "p", pid] or not segments[3] or parts.scheme or parts.netloc
+                or ".." in path_qs or "\\" in path_qs or len(path_qs) > 2000):
+            return {"status": 404}
+        machines = [self.machine_for(pid, w.get("machine") or page.get("machine")) for page in self.host.deck.get("pages") or []
+                    for w in page.get("widgets") or [] if str(w.get("type") or "").startswith(pid + ".")]
+        machines.append(self.machine_for(pid, ""))
+        cids = [m[3:] for m in dict.fromkeys(machines) if m and m.startswith("pc:") and self.online(m[3:])]
+        if not cids:
+            return {"status": 503}
+        now = time.monotonic()
+        key = (tuple(cids), path_qs)
+        hit = self.ext_cache.get(key)
+        if hit and hit[0] > now:
+            return hit[1]
+        device = str(device or "")
+        times = [t for t in self.ext_rate.get(device, ()) if now - t < EXT_WINDOW]
+        if len(times) >= EXT_RATE:
+            return {"status": 429}
+        self.ext_rate[device] = [*times, now]
+        while len(self.ext_rate) > 1024:
+            self.ext_rate.pop(next(iter(self.ext_rate)))
+        out = {"status": 503}
+        for cid in cids:
+            if self.ext_busy.get(cid, 0) >= EXT_IN_FLIGHT:
+                continue
+            self.ext_busy[cid] = self.ext_busy.get(cid, 0) + 1
+            try:
+                out = _ext_answer(await self._ask(cid, {"t": "ext_get", "url": path_qs}, EXT_GET_SECONDS))
+            except (ConnectionError, TimeoutError, RemoteError):
+                out = {"status": 503}
+                continue
+            finally:
+                self.ext_busy[cid] -= 1
+            if out["status"] == 200:
+                self.ext_cache = {k: v for k, v in self.ext_cache.items() if v[0] > now}
+                while len(self.ext_cache) >= EXT_CACHE:
+                    self.ext_cache.pop(next(iter(self.ext_cache)))
+                self.ext_cache[key] = (now + EXT_CACHE_SECONDS, out)
+                return out
+        return out
+
 
     # What each linked PC receives besides the actions it runs: the server's pages for its screens, the readings
     # those pages need, and the list of every device of the setup.
@@ -582,7 +876,8 @@ class LinkHub:
         host = self.host
         return {"t": "mirror", "deck": host.deck,
                 "enabled": sorted(pid for pid, plugin in host.plugins.items() if host.enabled(plugin)),
-                "actions": sorted(host.actions), "controls": sorted(host.controls)}
+                "actions": sorted(host.actions), "controls": sorted(host.controls),
+                "offers": {pid: offer["machines"] for pid, offer in self.offers().items()}}
 
     def send_mirror(self, cid):
         message = self.mirror_message(cid)
@@ -628,10 +923,12 @@ class LinkHub:
         self.send_overview(cid)
         self.told.pop(cid, None)
         self.tell_watched()
+        self.sync_extensions(cid)
 
     def _send_readings(self, cid):
-        private = self.host.private_state_ids
-        self.send(cid, {"t": "readings", "data": {k: v for k, v in self.host.state.items() if k.partition("_")[0] not in private}})
+        private, own = self.host.private_state_ids, f"pc-{cid}_"
+        self.send(cid, {"t": "readings", "data": {k: v for k, v in self.host.state.items()
+                                                  if k.partition("_")[0] not in private and not k.startswith(own)}})
 
     def tell_watched(self):
         """Tell each PC whether a screen anywhere looks at the readings, so an unwatched PC rests instead of polling for nobody."""
@@ -649,6 +946,7 @@ class LinkHub:
         self.mirrors.pop(cid, None)
         self.catalogs.pop(cid, None)
         self.overviews.pop(cid, None)
+        self.wanted.pop(cid, None)
 
     def device_name(self, key):
         """A device as people know it, for the history and the refusals."""
@@ -753,7 +1051,8 @@ class LinkHub:
                 devices.acting.reset(token)
             return {"ok": True}
         if kind == "fetch":
-            return await self._fetch(grants, str(data.get("url") or ""))
+            named = isinstance(device, str) and devices.DEVICE.fullmatch(device)
+            return await self._fetch(grants, str(data.get("url") or ""), device=acting if named else f"{cid}/")
         if kind == "manage":
             return self._manage(cid, grants, data)
         if kind == "automation":
@@ -791,9 +1090,9 @@ class LinkHub:
                 raise PermissionError(i18n.t("core.edit_not_allowed"))
             out = []
             for entry in self.host.manifest(True)["plugins"]:
-                if entry["id"].startswith("pc-") or entry.get("load_error"):
+                if entry["id"].startswith("pc-") or entry.get("load_error") or (entry.get("relayed") and not entry.get("blocked")):
                     continue
-                entry = {k: entry[k] for k in PLUGIN_KEYS if k in entry}
+                entry = {**{k: entry[k] for k in PLUGIN_KEYS if k in entry}, **({"enabled": False} if entry.get("blocked") else {})}
                 own = f"/p/{entry['id']}/"
                 entry["settings"] = [{**f, "server_only": True} if f.get("kind", "text") not in SHARED_KINDS
                                      and not (f.get("kind") == "remote" and str(f.get("url") or "").startswith(own)) else f
@@ -831,35 +1130,18 @@ class LinkHub:
         self._note(cid, self.clients[cid].get("name"), pid, "edited")
         return {"ok": True}
 
-    async def _fetch(self, grants, url, role=None):
+    async def _fetch(self, grants, url, role=None, device=None):
         """The data a widget of a server extension reads, for a PC that shows the server's pages. It runs the
-        extension's own handler, as a screen of the server with the rights this PC has here would."""
+        extension's own handler, as a screen of the server with the rights this PC has here would. An extension another
+        PC offers is asked of that PC."""
+        if not grants["show"]:
+            return {"status": 404}
         path = urlsplit(url).path
         parts = path.split("/")
-        plugin = self.host.plugins.get(parts[2]) if path.startswith("/p/") and len(parts) == 4 and ".." not in url else None
-        if not grants["show"] or plugin is None or plugin.id.startswith("pc-") or not self.host.enabled(plugin):
-            return {"status": 404}
-        handler = next((h for method, name, h in plugin.routes() if method == "GET" and name == parts[3]), None)
-        if handler is None:
-            return {"status": 404}
-        from aiohttp.test_utils import make_mocked_request
-
-        req = make_mocked_request("GET", url, app=self.app, match_info={"pid": parts[2], "name": parts[3]})
-        role = role or ("control" if grants["control"] else "view")
-        req["role"] = req["see"] = role
-        req["commands"] = grants["control"]
-        try:
-            response = await handler(req)
-        except web.HTTPException as e:
-            return {"status": e.status}
-        except Exception:
-            return {"status": 502}
-        if getattr(response, "content_type", "") != "application/json" or response.status != 200:
-            return {"status": getattr(response, "status", 502) if getattr(response, "status", 200) != 200 else 415}
-        try:
-            return {"status": 200, "data": json.loads(response.body)}
-        except (TypeError, ValueError):
-            return {"status": 502}
+        pid = parts[2] if path.startswith("/p/") and len(parts) == 4 else ""
+        if role is None and pid and not self.runs(pid) and pid in self.offers():
+            return await self.ext_get(device, pid, url)
+        return await relay.call_route(self.host, self.app, url, role or ("control" if grants["control"] else "view"), grants["control"])
 
     def _manage(self, cid, grants, data):
         op = data.get("op")

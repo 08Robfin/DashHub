@@ -14,7 +14,7 @@ timers and linked PCs. The PC's own pages and automations stay in its data folde
 import asyncio
 import copy
 
-from . import deck, devices, i18n, permissions
+from . import deck, devices, i18n, market, permissions
 
 # Run where the press happens: the logic of a sequence and what belongs to the screens.
 HERE = {"flow.if", "flow.repeat", "flow.delay", "flow.notify", "flow.pc_notify", "flow.desktop_message", "flow.page",
@@ -34,6 +34,7 @@ class Mirror:
         self.enabled = set()
         self.actions = set()
         self.controls = set()
+        self.offers = {}
         self.catalog = {"groups": [], "zone": None}
         self.saved = {}
         self.on = False
@@ -47,6 +48,9 @@ class Mirror:
         self.enabled = {str(p) for p in data.get("enabled") or [] if isinstance(p, str)}
         self.actions = {str(a) for a in data.get("actions") or [] if isinstance(a, str)}
         self.controls = {str(c) for c in data.get("controls") or [] if isinstance(c, str)}
+        offers = data.get("offers") if isinstance(data.get("offers"), dict) else {}
+        self.offers = {pid: [m for m in machines if isinstance(m, str) and devices.MACHINE.fullmatch(m)]
+                       for pid, machines in offers.items() if isinstance(pid, str) and market.SLUG.fullmatch(pid) and isinstance(machines, list)}
         self.host.usage.changed()
         self.apply()
 
@@ -181,8 +185,8 @@ class Mirror:
         return "server" if serving or do in self.actions else None
 
     def shows(self, plugin):
-        """A widget of this extension can be drawn here because the server runs it."""
-        return self.on and plugin.id in self.enabled
+        """A widget of this extension can be drawn here because the server runs it or relays it from a PC."""
+        return self.on and (plugin.id in self.enabled or plugin.id in self.offers)
 
     async def forward(self, actions):
         try:
@@ -203,9 +207,9 @@ class Mirror:
         if answer.get("refused") or answer.get("errors"):
             raise RuntimeError((answer.get("errors") or [i18n.t("core.server_refused_control")])[0])
 
-    async def fetch(self, url):
+    async def fetch(self, url, device=None):
+        """The server's answer {status, data} or {status, type, b64} to a widget's route. None when it doesn't answer."""
         try:
-            answer = await self.client.request({"t": "fetch", "url": url}, REQUEST_SECONDS)
+            return await self.client.request({"t": "fetch", "url": url, "device": device}, REQUEST_SECONDS)
         except (ConnectionError, asyncio.TimeoutError, TimeoutError):
-            return None, 503
-        return answer.get("data"), int(answer.get("status") or 502)
+            return None

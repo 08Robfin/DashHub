@@ -1,4 +1,6 @@
 import asyncio
+import base64
+import binascii
 import contextlib
 import os
 import platform
@@ -11,7 +13,7 @@ from urllib.parse import urlencode, urlsplit
 
 from aiohttp import web
 
-from . import devices, i18n, overlay, permissions, power
+from . import devices, i18n, overlay, power
 from .android import AndroidBridge
 from .automations import Automations
 from .cast import shown
@@ -175,7 +177,7 @@ def _machines(req):
     if not host.me:
         return None
     cid = host.hub.partners.get(devices.for_ip(req.app, req.remote)) if host.hub else None
-    return {"me": host.me, "auto": f"pc:{cid}" if cid else host.me, "bound": sorted(permissions.MACHINE_PLUGINS)}
+    return {"me": host.me, "auto": f"pc:{cid}" if cid else host.me, "bound": sorted(host.bound())}
 
 
 def _screen_deck(cfg, role, req):
@@ -362,7 +364,9 @@ async def extension_file(req):
     pid, name = req.match_info["pid"], os.path.basename(req.match_info["file"])
     plugin = host.plugins.get(pid)
     shown = plugin and (host.enabled(plugin) or (host.mirror and host.mirror.shows(plugin)))
-    folder = PLUGINS / "_shared" if pid == "_shared" else plugin.folder if shown else None
+    offer = None if shown else host.relayed().get(pid)
+    folder = (PLUGINS / "_shared" if pid == "_shared" else plugin.folder if shown
+              else host.relay_folder(pid, offer) if offer is not None else None)
     if not folder or os.path.splitext(name)[1] not in EXT_TYPES:
         raise web.HTTPNotFound()
     path = folder / name
@@ -371,20 +375,41 @@ async def extension_file(req):
     return web.FileResponse(path, headers=NO_CACHE)
 
 
+RELAYED_IMAGES = {"image/png", "image/jpeg", "image/webp", "image/gif"}
+SAFE_HEADERS = {"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox"}
+RELAYED_HEADERS = {**SAFE_HEADERS, "Cache-Control": "private, max-age=60"}
+
+
+def _relayed_reply(got, headers):
+    """A route answered by another machine through the link: JSON or one of a few image types, nothing a browser runs."""
+    status = got.get("status") if isinstance(got, dict) else 503
+    if status != 200:
+        raise {404: web.HTTPNotFound, 429: web.HTTPTooManyRequests, 413: web.HTTPBadGateway, 415: web.HTTPBadGateway}.get(status, web.HTTPServiceUnavailable)()
+    if "b64" not in got:
+        return web.json_response(got.get("data"), headers=headers)
+    if got.get("type") not in RELAYED_IMAGES or not isinstance(got["b64"], str):
+        raise web.HTTPBadGateway()
+    try:
+        body = base64.b64decode(got["b64"], validate=True)
+    except (binascii.Error, ValueError):
+        raise web.HTTPBadGateway() from None
+    return web.Response(body=body, content_type=got["type"], headers=headers)
+
+
 @routes.route("*", "/p/{pid}/{name}")
 async def extension_route(req):
-    host = _host(req)
-    plugin = host.plugins.get(req.match_info["pid"])
+    host, pid = _host(req), req.match_info["pid"]
+    plugin = host.plugins.get(pid)
     if plugin and host.enabled(plugin):
         for method, name, handler in plugin.routes():
             if method == req.method and name == req.match_info["name"]:
                 return await handler(req)
+    elif req.method == "GET" and host.hub and pid in host.relayed():
+        # A widget of an extension only a linked PC runs asks that PC, through the link.
+        return _relayed_reply(await host.hub.ext_get(devices.for_ip(req.app, req.remote), pid, req.path_qs), RELAYED_HEADERS)
     elif plugin and req.method == "GET" and host.mirror and host.mirror.shows(plugin):
-        # A widget of an extension the server runs asks the server, through the link.
-        data, status = await host.mirror.fetch(req.path_qs)
-        if status == 200:
-            return web.json_response(data)
-        raise web.HTTPServiceUnavailable()
+        # A widget of an extension the server runs, or relays from another PC, asks the server, through the link.
+        return _relayed_reply(await host.mirror.fetch(req.path_qs, devices.for_ip(req.app, req.remote)), SAFE_HEADERS)
     raise web.HTTPNotFound()
 
 

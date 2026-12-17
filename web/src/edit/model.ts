@@ -1,13 +1,15 @@
-import { signal } from "@preact/signals";
-import { t } from "../core/i18n";
+import { computed, signal } from "@preact/signals";
+import { locale, t } from "../core/i18n";
 import { allWidgets } from "../core/registry";
-import { api, deck, editingServer, pageIndex, say, state, type Deck, type Page, type Widget } from "../core/store";
+import { api, deck, editingServer, pageIndex, plugins, say, state, type Deck, type Page, type PluginInfo, type Widget } from "../core/store";
 import type { Option } from "./ui";
 import { moving, without } from "./drag";
 
 export const selected = signal<string | null>(null);
 export const dialog = signal<"plugins" | "settings" | "automations" | "profiles" | null>(null);
 export const saving = signal<"saved" | "saving" | "error">("saved");
+/** The market extension the Extensions dialog opens on in its store, from ?install= or a "to install on the server" link. */
+export const storeSlug = signal<string | undefined>(new URLSearchParams(location.search).get("install") ?? undefined);
 
 export const uid = () => Math.random().toString(16).slice(2, 10);
 
@@ -183,7 +185,7 @@ function freeSpot(page: Page, w: number, h: number) {
 function drop(given: Record<string, any> & { type: string; w: number; h: number }, at?: Spot) {
   const page = currentPage();
   if (!page) return;
-  const base = { ...given, ...keySized(page, given) };
+  const base = stamped(page, { ...given, ...keySized(page, given) });
   if (at) {
     const box = fitAround(page, seat(page, { x: at.x, y: at.y, w: base.w, h: base.h }), undefined, at.mid);
     if (!box) return say(t("editor.that_spot_is_taken_or_goes"));
@@ -329,14 +331,55 @@ export function movePage(index: number, by: number) {
   pageIndex.value = target;
 }
 
-/** The machines a page, a widget or a profile can aim at, once this screen sees a linked PC. */
-export function machineOptions(): Option[] {
+// ---- Machines: the server, its linked PCs, and the extensions a PC shares with the server ----
+
+const PC_KEY = /^pc-[0-9a-f]{8}$/;
+
+/** The extension a widget belongs to: its type's, else its control's or first action's. */
+export const extensionOf = (w: { type: string; control?: string; actions?: { do: string }[] }) =>
+  (w.type.includes(".") ? w.type : w.control || w.actions?.[0]?.do || w.type).split(".")[0];
+
+/** An extension the server shows from a linked PC, with the machines that share it. */
+export const relayedOf = (p?: PluginInfo) => (p?.relayed ? p : undefined);
+export const relayedMachines = (pid: string) => relayedOf(plugins.value.find((p) => p.id === pid))?.machines ?? null;
+
+export const machineName = (m: string) =>
+  m === "server" ? t("hosting.short_server") : ((state.value as Record<string, any>)[`pc-${m.slice(3)}`]?.name as string | undefined) ?? m.slice(3);
+/** The linked PCs' names, as one value that changes only when a name does: a dependency for lists that show them. */
+export const pcNames = computed(() => Object.entries(state.value).filter(([k]) => PC_KEY.test(k)).map(([k, v]) => `${k}=${(v as any)?.name ?? ""}`).join("|"));
+export const machineList = (machines: string[]) => new Intl.ListFormat(locale(), { type: "conjunction" }).format(machines.map(machineName));
+
+// A page shows one machine per relayed extension: a new tile follows the tiles of its extension already there,
+// else the page when its machine has the extension, else the first machine that shares it.
+function stamped<T extends Record<string, any> & { type: string }>(page: Page, w: T): T {
+  const pid = extensionOf(w);
+  const machines = w.machine || page.target ? null : relayedMachines(pid);
+  if (!machines?.length) return w;
+  const sibling = page.widgets.find((o) => extensionOf(o) === pid);
+  const machine = sibling ? sibling.machine : machines.includes(page.machine ?? "") ? undefined : machines[0];
+  return machine ? { ...w, machine } : w;
+}
+
+/** Aims a tile at a machine, and with it the page's other tiles of the same relayed extension. Returns how many others moved. */
+export function aimTile(id: string, machine: string | undefined) {
+  const page = currentPage();
+  const w = page?.widgets.find((o) => o.id === id);
+  if (!page || !w) return 0;
+  const pid = extensionOf(w);
+  const ids = new Set(relayedMachines(pid) ? page.widgets.filter((o) => extensionOf(o) === pid).map((o) => o.id) : [id]);
+  mutate((d) => d.pages[pageIndex.value].widgets.forEach((o) => { if (ids.has(o.id)) o.machine = machine; }));
+  return ids.size - 1;
+}
+
+/** The machines a page, a widget or a profile can aim at, once this screen sees a linked PC. With `only`, just those. */
+export function machineOptions(only?: string[] | null): Option[] {
   const info = deck.value?.machine;
-  const pcs = Object.entries(state.value).filter(([k, v]) => k.startsWith("pc-") && (v as any)?.name) as [string, { name: string; online?: boolean }][];
+  const pcs = Object.entries(state.value).filter(([k, v]) => PC_KEY.test(k) && (v as any)?.name) as [string, { name: string; online?: boolean }][];
   if (!info || !pcs.length) return [];
   const here = (id: string, name: string) => (id === info.me ? t("editor.machine_here", { name }) : name);
-  return [
+  const all = [
     { value: "server", label: here("server", t("hosting.short_server")), icon: "cloud" },
     ...pcs.map(([k, v]) => ({ value: `pc:${k.slice(3)}`, label: here(`pc:${k.slice(3)}`, v.name), icon: "computer", hint: v.online ? undefined : t("hosting.device_off") })),
   ];
+  return only ? all.filter((o) => only.includes(o.value)) : all;
 }

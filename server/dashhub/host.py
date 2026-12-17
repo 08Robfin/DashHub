@@ -16,6 +16,7 @@ from .api import Plugin
 from .audio import AudioFeatures
 from .vision import VisionService
 from .logic import OPS
+from .relay import asset_folder
 from .usage import Usage
 from .paths import DATA, PLUGINS, USER_PLUGINS, raw_settings, read_json, save_disabled, write_json
 
@@ -278,23 +279,79 @@ class Host:
         return {"status": text, "status_level": level if text and level in ("ok", "warn", "error") else None,
                 "status_field": field if text and isinstance(field, str) else None}
 
+    def relayed(self):
+        """On a server, the extensions only its linked PCs run: {pid: {"meta": Ext, "machines": [...]}}."""
+        offers = getattr(self.hub, "offers", None)
+        return dict(offers()) if offers else {}
+
+    def offered(self):
+        """{pid: machines} of the relayed extensions, on a server from its PCs, on a linked PC from the server's mirror."""
+        if self.hub:
+            return {pid: o["machines"] for pid, o in self.relayed().items()}
+        return dict(self.mirror.offers) if self.mirror and self.mirror.on else {}
+
+    def bound(self):
+        """The extensions whose actions and readings belong to one machine, chosen per tile or per page."""
+        return permissions.MACHINE_PLUGINS | set(self.offered())
+
+    def relay_target(self, pid, target, device=None):
+        """(machine, asked, relayed) for a tile aimed at `target` (what machine_of gave): the machine that runs a relayed
+        extension, None when none does, and the target the pages name ("" for Auto). Auto is this machine or the screen's
+        partner PC, which wins when it offers the extension. A machine's own extension (media, steam) aimed at a PC that
+        doesn't offer it stays there: that PC's catalogue and status answer."""
+        here, plugin, machines = target == self.me, self.plugins.get(pid), self.offered().get(pid)
+        if machines is None or (here and plugin and self.enabled(plugin)) or not (here or target in machines or pid not in permissions.MACHINE_PLUGINS):
+            return target, target, False
+        partner = self.hub.partners.get(device) if self.hub else None
+        asked = target if target in machines or not (here or (partner and target == f"pc:{partner}")) else ""
+        if self.hub:
+            return self.hub.machine_for(pid, asked), asked, True
+        return (asked if asked in machines else machines[0] if not asked and len(machines) == 1 else None), asked, True
+
+    def relay_folder(self, pid, offer):
+        """The server's own copy of a relayed extension, where its widget code comes from. Never the PC's."""
+        own = self.plugins.get(pid)
+        return own.folder if own else asset_folder(pid, (offer.get("meta") or {}).get("version"))
+
+    def _relayed_entry(self, pid, offer, admin):
+        meta, folder = offer.get("meta") or {}, self.relay_folder(pid, offer)
+        loc = folder / "locales" if folder else None
+        widgets = [{"fields": [], **w} for w in meta.get("widgets") or []]
+        presets = list(meta.get("presets") or [])
+        entry = {"id": pid, "name": meta.get("name") or pid, "icon": meta.get("icon") or "puzzle", "description": meta.get("description") or "",
+                 "category": meta.get("category") or pid, "builtin": False, "enabled": True, "relayed": True, "machines": offer["machines"],
+                 "status": None, "status_level": None, "status_field": None, "version": meta.get("version"),
+                 "actions": [], "controls": [], "widgets": widgets, "presets": presets,
+                 "strings": i18n.catalog(loc) if loc else {}, "credits": [], "setup_help": None,
+                 "script": f"/ext/{pid}/widget.js" if folder and (folder / "widget.js").exists() else None,
+                 "style": f"/ext/{pid}/widget.css" if folder and (folder / "widget.css").exists() else None,
+                 "adds": {"widgets": len(widgets), "presets": len(presets), "actions": 0, "controls": 0}}
+        if not folder:
+            entry["needs_install"] = "update" if (USER_PLUGINS / pid).is_dir() else "install"
+        if admin:
+            entry.update(removable=False, settings=[], config={}, secrets_set=[], missing=list(meta.get("missing") or []))
+        return entry
+
     def manifest(self, admin):
         out = []
         mirror = self.mirror if self.mirror and self.mirror.on else None
+        offers = self.relayed()
         for p in self.plugins.values():
             on = self.enabled(p) or bool(mirror and mirror.shows(p))
+            offer = None if self.enabled(p) else offers.pop(p.id, None)
+            shown = on or bool(offer)
             loc = p.folder / "locales" if p.folder else None
             entry = {
                 "id": p.id, "name": i18n.t(p.name, loc), "icon": p.icon, "description": i18n.t(p.description, loc),
-                "category": p.category or p.id, "builtin": p.builtin, "enabled": on, **self._status(p),
+                "category": p.category or p.id, "builtin": p.builtin, "system": p.builtin or p.system, "enabled": on, **self._status(p),
                 "version": None if p.builtin or not p.folder else market.installed_tag(p.folder),
                 "actions": [{**self._meta(m, loc), "id": f"{p.id}.{k}"} for k, (m, _) in p.declared("action").items()] if on else [],
                 "controls": [{**self._meta(m, loc), "id": f"{p.id}.{k}"} for k, (m, _) in p.declared("control").items()] if on else [],
-                "widgets": [{"fields": [], **i18n.translate_widget(w, loc)} for w in p.widgets] if on or admin else [],
-                "presets": [i18n.translate_widget(x, loc) for x in self._presets(p)] if on or admin else [],
-                "strings": i18n.catalog(loc) if on and loc else {},
-                "script": f"/ext/{p.id}/widget.js" if on and p.folder and (p.folder / "widget.js").exists() else None,
-                "style": f"/ext/{p.id}/widget.css" if on and p.folder and (p.folder / "widget.css").exists() else None,
+                "widgets": [{"fields": [], **i18n.translate_widget(w, loc)} for w in p.widgets] if shown or admin else [],
+                "presets": [i18n.translate_widget(x, loc) for x in self._presets(p)] if shown or admin else [],
+                "strings": i18n.catalog(loc) if shown and loc else {},
+                "script": f"/ext/{p.id}/widget.js" if shown and p.folder and (p.folder / "widget.js").exists() else None,
+                "style": f"/ext/{p.id}/widget.css" if shown and p.folder and (p.folder / "widget.css").exists() else None,
                 "credits": [{"name": name, "url": url} for name, url in p.credits],
                 "setup_help": i18n.t(p.setup_help, loc) if p.setup_help else None,
                 "adds": {
@@ -310,7 +367,13 @@ class Host:
                 entry["config"] = {f["key"]: ("" if f["kind"] == "secret" else p.config.get(f["key"])) for f in p.settings}
                 entry["secrets_set"] = [f["key"] for f in p.settings if f["kind"] == "secret" and p.config.get(f["key"])]
                 entry["missing"] = p.missing_settings()
+            if offer:
+                # Blocked on the server and run by a PC: its widgets draw from the server's copy, its data from the PC.
+                entry.update(enabled=True, relayed=True, blocked=True, machines=offer["machines"])
+            elif self.hub and on:
+                entry["machines"] = ["server"]
             out.append(entry)
+        out += [self._relayed_entry(pid, offer, admin) for pid, offer in sorted(offers.items())]
         if admin:
             for pid, error in self.extension_errors.items():
                 out.append({"id": pid, "name": pid, "icon": "puzzle", "description": "", "category": pid,
@@ -463,8 +526,10 @@ class Host:
     def aimed(self, name):
         """Where an action or a control of a machine goes for the press being run: (its name there, "server" when the
         server runs it for this PC, or None here). None when it runs as usual. It never falls back to another machine."""
-        target = devices.aim.get()
-        if not target or str(name or "").partition(".")[0] not in permissions.MACHINE_PLUGINS:
+        target, pid = devices.aim.get(), str(name or "").partition(".")[0]
+        if not target or pid not in self.bound():
+            return None
+        if not (target := self.relay_target(pid, target, devices.acting.get())[0]):
             return None
         if target == self.me:
             return name, None
@@ -480,6 +545,10 @@ class Host:
     def seen_by(self, widget, device):
         """This host as one widget sees it: itself, or the machine the widget aims at."""
         target = self.machine_of(widget, device)
+        pid = str(widget.get("type") or "").partition(".")[0]
+        target, asked, relayed = self.relay_target(pid, target, device)
+        if relayed:
+            return Aimed(self, target, pid, asked) if target != self.me else self
         return Aimed(self, target) if target and target != self.me else self
 
     def set_deck(self, cfg):
@@ -593,6 +662,11 @@ class Host:
         owner = do.split(".")[0]
         if widget.get("review"):
             return False
+        pid = str(widget.get("type")).partition(".")[0]
+        if do not in self.actions and (offer := self.relayed().get(pid)):
+            # A relayed widget: what the PC declared, checked again by the PC's rights when it runs there.
+            meta = next((w for w in (offer.get("meta") or {}).get("widgets") or [] if w.get("type") == widget["type"]), None)
+            return do in meta["may"] if meta and "may" in meta else owner == pid
         if do not in self.actions and self.mirror and self.mirror.on and self.mirror.route(do, self.mirror.serves(devices.acting.get())) == "server":
             return owner == str(widget.get("type")).split(".")[0]
         if do not in self.actions:
@@ -606,13 +680,13 @@ class Host:
 GESTURES = ("actions", "holdActions", "doubleActions", "leftActions", "rightActions")
 
 
-def machine_use(w):
+def machine_use(w, bound):
     """(acts on a machine, shows its readings, shows only its system readings), like machineUse in deck/Deck.tsx."""
     plugin = lambda value: str(value or "").partition(".")[0]  # noqa: E731
-    acts = any(plugin(a.get("do")) in permissions.MACHINE_PLUGINS for k in GESTURES for a in w.get(k) or [] if isinstance(a, dict)) \
-        or plugin(w.get("control")) in permissions.MACHINE_PLUGINS
+    acts = any(plugin(a.get("do")) in bound for k in GESTURES for a in w.get(k) or [] if isinstance(a, dict)) \
+        or plugin(w.get("control")) in bound
     rest = json.dumps({k: v for k, v in w.items() if k not in GESTURES}, default=str)
-    own = plugin(w.get("type")) in permissions.MACHINE_PLUGINS and plugin(w.get("type")) != "system"
+    own = plugin(w.get("type")) in bound and plugin(w.get("type")) != "system"
     reads = own or w.get("type") == "rings" or bool(re.search(r"\b(system|media|windows)\.", rest))
     return acts, reads, not own and not re.search(r"\b(media|windows)\.", rest)
 
@@ -620,11 +694,11 @@ def machine_use(w):
 class _Named:
     """Actions or levels looked up as the machine a widget aims at names them. A machine's own has no fallback here."""
 
-    def __init__(self, base, prefix):
-        self.base, self.prefix = base, prefix
+    def __init__(self, base, prefix, bound):
+        self.base, self.prefix, self.bound = base, prefix, bound
 
     def get(self, name, default=None):
-        if self.prefix and str(name or "").partition(".")[0] in permissions.MACHINE_PLUGINS:
+        if self.prefix and str(name or "").partition(".")[0] in self.bound:
             return self.base.get(self.prefix + name, default)
         return self.base.get(name, default)
 
@@ -636,30 +710,48 @@ class Aimed:
     """The host as a widget aimed at another machine sees it: that machine's readings, its actions and levels.
     A machine that can't answer shows nothing of its own, except the system readings, which come from the server."""
 
-    def __init__(self, host, target):
-        self._host, self.target = host, target
-        self.source = host.state.get("server" if target == "server" else f"pc-{target[3:]}") or {}
+    def __init__(self, host, target, pid=None, asked=None):
+        self._host, self.target, self.pid, self.asked = host, target, pid, asked
+        self.source = (host.state.get("server" if target == "server" else f"pc-{target[3:]}") or {}) if target else {}
         self.live = bool(self.source.get("online") and self.source.get("state"))
         state = dict(host.state)
         for key in permissions.SHARED_STATE:
             state[key] = self.source["state"].get(key) if self.live else None
         if not self.live and target != "server":
             state["system"] = host.state.get("system") if host.hub else ((host.state.get("server") or {}).get("state") or {}).get("system")
+        if target and target != "server":
+            mine = f"pc-{target[3:]}_"
+            state.update({k[len(mine):]: v for k, v in host.state.items() if k.startswith(mine)})
         self.state = state
-        prefix = "" if target == "server" else f"pc-{target[3:]}."
-        self.actions, self.controls = _Named(host.actions, prefix), _Named(host.controls, prefix)
+        self._bound = host.bound()
+        prefix = "" if target in ("server", None) else f"pc-{target[3:]}."
+        self.actions, self.controls = _Named(host.actions, prefix, self._bound), _Named(host.controls, prefix, self._bound)
 
     def __getattr__(self, name):
         return getattr(self._host, name)
 
     def blocked(self, w):
         """The machine's name when this widget can't work, as the tiles of the screens say it. None when it works."""
+        if self.pid:
+            return self._relay_blocked()
         if self.live:
             return None
-        acts, reads, only_system = machine_use(w)
+        acts, reads, only_system = machine_use(w, self._bound)
         if (not acts and not reads) or (self.source.get("online") and not reads) or (not acts and only_system and self.target != "server"):
             return None
         return self.source.get("name") or ("DashHub Server" if self.target == "server" else "PC")
+
+    def _relay_blocked(self):
+        host = self._host
+        if host.hub:
+            kind, name = host.hub.ext_status(self.pid, self.asked) or (None, None)
+        else:
+            kind, name = ("no_machine", None) if not self.target else (None if self.source.get("online") else "offline", self.source.get("name") or "PC")
+        if kind == "not_shared":
+            meta = (host.relayed().get(self.pid) or {}).get("meta") or {}
+            return i18n.t("core.pc_not_sharing", name=name, extension=meta.get("name") or self.pid)
+        return {"offline": name, "no_machine": i18n.t("core.pick_a_pc"), "install": i18n.t("core.install_on_server")}.get(kind)
+
 
 
 def _dict(value):

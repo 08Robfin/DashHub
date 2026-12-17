@@ -3,11 +3,12 @@ checks every request against them and reports a copy to the server, which can on
 
 from .profiles import SENSITIVE, SENSITIVE_PLUGINS
 
-# Every right a PC can give, in the order the editor lists them. "status" shares a few readings (CPU, the song playing).
-RIGHTS = ("control", "status", "sleep", "advanced", "shutdown", "restart", "commands")
+# Every right a PC can give, in the order the editor lists them. "status" shares a few readings (CPU, the song playing),
+# "extensions" lets the server's pages show this PC's extensions.
+RIGHTS = ("control", "status", "extensions", "sleep", "advanced", "shutdown", "restart", "commands")
 SENSITIVE_RIGHTS = ("sleep", "shutdown", "restart", "commands")
 PRESETS = {
-    "recommended": {"control": True, "status": True, "sleep": True, "advanced": False, "shutdown": False, "restart": False, "commands": False},
+    "recommended": {"control": True, "status": True, "extensions": True, "sleep": True, "advanced": False, "shutdown": False, "restart": False, "commands": False},
     "none": dict.fromkeys(RIGHTS, False),
     "all": dict.fromkeys(RIGHTS, True),
 }

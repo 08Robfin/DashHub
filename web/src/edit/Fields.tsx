@@ -42,7 +42,7 @@ const word = (key: string, owner = "") => {
 // A linked PC or the server keeps its own state under pc-xxx.state or server.state, named by the machine.
 const machineOf = (top: string): string | undefined => {
   const node = state.value[top];
-  return (top === "server" || top.startsWith("pc-")) && node && typeof node === "object" && typeof node.name === "string" ? node.name : undefined;
+  return (top === "server" || /^pc-[0-9a-f]{8}$/.test(top)) && node && typeof node === "object" && typeof node.name === "string" ? node.name : undefined;
 };
 
 /** A variable as people read it: its name where an extension gives one, else its words in the owner's language, never the raw key alone. */

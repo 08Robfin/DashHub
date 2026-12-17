@@ -58,7 +58,10 @@ def test_aim():
     """Where a machine's action goes for the machine a page aims at: never to another one than asked."""
     from dashhub.host import Host
 
-    pc, server = SimpleNamespace(me="pc:0000000a", hub=None), SimpleNamespace(me="server", hub=object())
+    bound = lambda: permissions.MACHINE_PLUGINS  # noqa: E731
+    same = lambda pid, target, device: (target, target, False)  # noqa: E731
+    pc = SimpleNamespace(me="pc:0000000a", hub=None, bound=bound, relay_target=same)
+    server = SimpleNamespace(me="server", hub=object(), bound=bound, relay_target=same)
     for host, target, name, want in [
         (pc, "pc:0000000a", "windows.mute", ("windows.mute", None)),
         (pc, "server", "windows.mute", ("windows.mute", "server")),
@@ -79,7 +82,7 @@ def test_aim():
     mute = {"type": "button", "actions": [{"do": "windows.mute"}]}
     remote = ({"active": "pc-0000000b.state.windows.muted"}, None)
     host = SimpleNamespace(me="server", hub=object(), state={"system": {"cpu": 5}, "pc-0000000b": {"online": False, "name": "Fixe", "state": {}}},
-                           actions={"pc-0000000b.windows.mute": remote}, controls={})
+                           actions={"pc-0000000b.windows.mute": remote}, controls={}, bound=bound)
     seen = Aimed(host, "pc:0000000b")
     assert seen.blocked(mute) == "Fixe" and seen.blocked({"type": "clock"}) is None
     assert seen.blocked({"type": "system.stats"}) is None and seen.state["system"] == {"cpu": 5}, "the system readings come from the server"
@@ -107,6 +110,90 @@ def test_aim():
     assert [p["id"] for p in Host.profiles(pc)] == ["e", "f", "a", "c"]
     mirror.client.config["permissions"]["status"] = False
     assert [p["id"] for p in Host.profiles(pc)] == ["e", "f"]
+
+
+def test_relayed_extensions():
+    """An extension only a linked PC runs shows on the server's pages: code from the server's own copy, state and actions from the PC."""
+    from dashhub import i18n, market
+    from types import MethodType
+    from dashhub.builtin.timers import Timers
+    from dashhub.host import Host
+    from dashhub.paths import USER_PLUGINS
+    from dashhub.web import _relayed_reply
+
+    def ext(pid, version=None):
+        return {"id": pid, "version": version, "name": pid.title(), "icon": "puzzle", "description": "", "category": "games", "missing": [],
+                "widgets": [{"type": f"{pid}.friends", "label": "Friends", "may": [f"{pid}.launch"]}], "presets": []}
+    offers = {"steam": {"meta": ext("steam"), "machines": ["pc:0000000b"]},
+              "zzfar": {"meta": ext("zzfar", "v2"), "machines": ["pc:0000000b"]},
+              "zzold": {"meta": ext("zzold", "v2"), "machines": ["pc:0000000b", "pc:0000000c"]}}
+    clients = {"0000000b": {"name": "MRED", "extensions": [o["meta"] for o in offers.values()]}, "0000000c": {"name": "Den", "extensions": []}}
+    host = Host.__new__(Host)
+    hub = host.hub = SimpleNamespace(offers=lambda: offers, runs=lambda pid: False, partners={}, clients=clients,
+                                     online=lambda cid: (host.state.get(f"pc-{cid}") or {}).get("online"))
+    hub.machine_for, hub.ext_status = MethodType(LinkHub.machine_for, hub), MethodType(LinkHub.ext_status, hub)
+    host.mirror, host.plugins, host.extension_errors, host.private_state_ids = None, {}, {}, set()
+    host.disabled, host.opted, host.actions, host.controls = set(), set(), {}, {}
+    host._add(Timers, None)
+    old = USER_PLUGINS / "zzold"
+    old.mkdir(parents=True, exist_ok=True)
+    try:
+        entries = {e["id"]: e for e in host.manifest(admin=False)["plugins"]}
+        steam, far, stale = entries["steam"], entries["zzfar"], entries["zzold"]
+        assert entries["timer"]["machines"] == ["server"] and "relayed" not in entries["timer"]
+        assert steam["relayed"] and steam["enabled"] and steam["machines"] == ["pc:0000000b"] and steam["actions"] == []
+        assert steam["script"] == "/ext/steam/widget.js" and steam["widgets"][0]["fields"] == [], "the widget code is the server's bundled copy"
+        assert "needs_install" not in steam and steam["strings"], steam
+        assert far["script"] is None and far["style"] is None and far["needs_install"] == "install"
+        assert stale["script"] is None and stale["needs_install"] == "update", "a copy at another version is not used"
+        (old / market.RELEASE).write_text(json.dumps({"tag": "v2"}), encoding="utf-8")
+        assert host.relay_folder("zzold", offers["zzold"]) == old
+        assert host.relay_folder("../x", {"meta": {"version": "v2"}}) is None
+    finally:
+        (old / market.RELEASE).unlink(missing_ok=True)
+        old.rmdir()
+
+    assert host.bound() == permissions.MACHINE_PLUGINS | {"steam", "zzfar", "zzold"}
+    for target, name, want in [("server", "steam.launch", ("pc-0000000b.steam.launch", None)),
+                               ("pc:0000000c", "steam.launch", ("pc-0000000c.steam.launch", None)),
+                               ("pc:0000000c", "zzfar.launch", None),
+                               ("server", "zzold.launch", None),
+                               ("server", "timer.start", None)]:
+        token = devices.aim.set(target)
+        try:
+            assert host.aimed(name) == want, (target, name)
+        finally:
+            devices.aim.reset(token)
+    friends = {"id": "w", "type": "steam.friends"}
+    assert host.widget_may(friends, "steam.launch") and not host.widget_may(friends, "steam.quit")
+
+    host.deck = {"pages": [{"id": "p", "widgets": [friends, {"id": "o", "type": "zzold.friends"}, {"id": "f", "type": "zzfar.friends"}]}]}
+    host.state = {"pc-0000000b": {"online": True, "name": "MRED", "state": {}}, "pc-0000000b_steam": {"games": 3}}
+    seen = host.seen_by(friends, None)
+    assert seen.state["steam"] == {"games": 3} and seen.blocked(friends) is None, "the PC's state under its bare name"
+    assert host.seen_by({"id": "o", "type": "zzold.friends"}, None).blocked({}) == i18n.t("core.pick_a_pc")
+    assert host.seen_by({"id": "f", "type": "zzfar.friends"}, None).blocked({}) == i18n.t("core.install_on_server")
+    host.state["pc-0000000b"]["online"] = False
+    assert host.seen_by(friends, None).blocked(friends) == "MRED"
+    host.state["pc-0000000b"]["online"] = True
+    offers["steam"]["machines"] = ["pc:0000000b", "pc:0000000c"]
+    assert host.seen_by({**friends, "machine": "pc:0000000b"}, None).blocked(friends) is None
+    offers["steam"]["machines"] = ["pc:0000000c"]
+    assert host.seen_by({**friends, "machine": "pc:0000000b"}, None).pid is None, "a machine's own extension stays with its catalogue"
+    offers["zzfar"]["machines"] = ["pc:0000000c"]
+    seen = host.seen_by({"id": "f", "type": "zzfar.friends", "machine": "pc:0000000b"}, None)
+    assert seen.target is None and seen.blocked({}) == i18n.t("core.pc_not_sharing", name="MRED", extension="Zzfar"), "never another PC than named"
+    hub.partners = {"tab": "0000000c"}
+    assert host.seen_by({"id": "o", "type": "zzold.friends"}, "tab").target == "pc:0000000c", "Auto is the screen's PC when it has it"
+
+    png = _relayed_reply({"status": 200, "type": "image/png", "b64": "iVBORw=="}, {})
+    assert png.body == b"\x89PNG" and png.content_type == "image/png"
+    for bad in ({"status": 200, "type": "image/svg+xml", "b64": "PHN2Zz4="}, {"status": 200, "type": "image/png", "b64": "%%"}, {"status": 404}, None):
+        try:
+            _relayed_reply(bad, {})
+            raise AssertionError(bad)
+        except (web.HTTPBadGateway, web.HTTPServiceUnavailable, web.HTTPNotFound):
+            pass
 
 
 def test_admin_auth(folder):
@@ -1134,13 +1221,13 @@ async def test_server_extensions():
         fetched.append((url, role))
         return {"status": 200, "data": []}
 
-    host = SimpleNamespace(mirror=None, extension_errors={}, plugins={}, enabled=lambda p: p.id in on, publish=lambda *_: None,
+    host = SimpleNamespace(mirror=None, hub=None, extension_errors={}, plugins={}, enabled=lambda p: p.id in on, publish=lambda *_: None,
                            set_enabled=set_enabled, _meta=Host._meta, _presets=Host._presets)
     for cls in (Tool, Clock, Remote):
         host.plugins[cls.id] = cls(host, None)
         host.plugins[cls.id].builtin = cls is Clock
     host.plugins["tool"].config = {"token": "s3cret", "count": 1, "key": "pla1n"}
-    for name in ("_status", "manifest", "set_config"):
+    for name in ("_status", "manifest", "set_config", "relayed"):
         setattr(host, name, MethodType(getattr(Host, name), host))
     hub = SimpleNamespace(clients={"0a1b2c3d": {"name": "Labo"}}, host=host, log=deque())
     hub._note = lambda *a: LinkHub._note(hub, *a)
@@ -1192,6 +1279,7 @@ async def test_server_extensions():
 async def main():
     test_permissions()
     test_aim()
+    test_relayed_extensions()
     with tempfile.TemporaryDirectory(prefix="dashhub-hosting-") as tmp:
         base = Path(tmp)
         test_admin_auth(base)

@@ -29,11 +29,11 @@ type LinkView = {
 // Written out so the catalog checks can see every key.
 const RIGHT_LABEL: Record<string, string> = {
   control: "hosting.right_control", status: "hosting.right_status", sleep: "hosting.right_sleep", advanced: "hosting.right_advanced",
-  shutdown: "hosting.right_shutdown", restart: "hosting.right_restart", commands: "hosting.right_commands",
+  shutdown: "hosting.right_shutdown", restart: "hosting.right_restart", commands: "hosting.right_commands", extensions: "hosting.right_extensions",
 };
 const RIGHT_HINT: Record<string, string> = {
   control: "hosting.right_control_hint", status: "hosting.right_status_hint", sleep: "hosting.right_sleep_hint", advanced: "hosting.right_advanced_hint",
-  shutdown: "hosting.right_shutdown_hint", restart: "hosting.right_restart_hint", commands: "hosting.right_commands_hint",
+  shutdown: "hosting.right_shutdown_hint", restart: "hosting.right_restart_hint", commands: "hosting.right_commands_hint", extensions: "hosting.right_extensions_hint",
 };
 const PRESET_LABEL: Record<string, string> = {
   recommended: "hosting.preset_recommended", none: "hosting.preset_none", all: "hosting.preset_all", custom: "hosting.preset_custom",
@@ -570,7 +570,7 @@ function Permissions({ view, set }: { view: LinkView; set: (body: object, url?: 
   const row = (right: string) => (
     <Setting key={right} id={`right-${right}`} label={t(RIGHT_LABEL[right] ?? right)}
       hint={SYSTEM_RIGHTS.includes(right) ? t(RIGHT_HINT[right] ?? right)
-        : [t(RIGHT_HINT[right] ?? right), view.summary[right]?.count && t("hosting.right_actions", { n: view.summary[right].count })].filter(Boolean).join(" ")}>
+        : [t(RIGHT_HINT[right] ?? right), view.summary[right]?.count && t(right === "extensions" ? "hosting.right_extensions_n" : "hosting.right_actions", { n: view.summary[right].count })].filter(Boolean).join(" ")}>
       <Switch checked={!!view.permissions[right]} label={t(RIGHT_LABEL[right] ?? right)} onChange={(on) => toggle(right, on)} />
     </Setting>
   );

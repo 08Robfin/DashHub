@@ -4,7 +4,7 @@ import { Icon } from "../core/icons";
 import { CORE_WIDGETS, widgetFor } from "../core/registry";
 import { accentOf, actionMeta, deck, plugins, type PluginInfo, type Widget } from "../core/store";
 import { tileStyle } from "../deck/Deck";
-import { addPreset, carried, currentPage, fits, keySized, newWidget, showPanel, spotUnder, surface, type Spot } from "./model";
+import { addPreset, carried, currentPage, dialog, fits, keySized, machineList, newWidget, pcNames, relayedOf, showPanel, spotUnder, storeSlug, surface, type Spot } from "./model";
 import { badgeOf, noteOf, shot } from "./StreamDeck";
 import { missingFields, WidgetSetup } from "./WidgetSetup";
 import { qualifyLabels } from "./catalog";
@@ -14,19 +14,23 @@ const units = (n: number) => (n / 2).toLocaleString(locale());
 
 type Base = Record<string, any> & { type: string; w: number; h: number };
 export type Item = { key: string; label: string; icon: string; hint: string; base: Base; from: string; source: string;
-  owner?: string; keywords?: string[]; aliases?: { key: string; label: string; keywords?: string[] }[] };
-type Category = { id: string; name: string; icon: string; items: Item[]; mixed?: boolean; off?: boolean };
+  owner?: string; keywords?: string[]; aliases?: { key: string; label: string; keywords?: string[] }[]; where?: string };
+// `where`: the linked PCs a relayed extension comes from, said once in the head when the whole section shares them.
+type Category = { id: string; name: string; icon: string; items: Item[]; mixed?: boolean; off?: boolean; where?: string; install?: PluginInfo[] };
 
 function itemsOf(p: PluginInfo, from: string): Item[] {
+  const shared = relayedOf(p);
+  const where = shared?.machines?.length ? machineList(shared.machines) : undefined;
+  const at = where ? `${p.name} · ${where}` : from;
   return [
     ...p.widgets.map((m) => ({
       key: m.type, label: m.label, icon: m.icon, hint: t("editor.widget_w_h", { w: units(m.w), h: units(m.h) }),
-      base: newWidget(m.type)!, from, source: p.name, owner: p.id, keywords: m.keywords,
+      base: newWidget(m.type) ?? { type: m.type, w: m.w, h: m.h }, from: at, source: p.name, owner: p.id, keywords: m.keywords, where,
     })),
     ...p.presets.filter((x) => !x.hidden).map((x) => ({
       key: `${p.id}:${x.kind}:${x.label}`, label: x.label, icon: x.icon,
       hint: x.kind === "slider" ? t("editor.slider") : x.kind === "widget" ? t("editor.widget") : t("editor.button"),
-      base: x.widget as Base, from, source: p.name, owner: p.id, keywords: x.keywords,
+      base: x.widget as Base, from: at, source: p.name, owner: p.id, keywords: x.keywords, where,
     })),
   ];
 }
@@ -86,7 +90,8 @@ export function useCategories(): Category[] {
       const head = members.find((p) => p.id === id) ?? members[0];
       // The PC's own actions share the "windows" id on every OS, macOS included where that extension doesn't exist.
       const [name, icon] = id === "windows" ? [t("editor.computer"), "monitor"] : [head.name, head.icon];
-      return { id, name, icon, items: members.flatMap((p) => itemsOf(p, name)), off: members.every((p) => !p.enabled) };
+      const install = members.filter((p) => relayedOf(p)?.needs_install);
+      return { id, name, icon, items: members.flatMap((p) => itemsOf(p, name)), off: members.every((p) => !p.enabled), install: install.length ? install : undefined };
     }).filter((c) => c.items.length);
     const all = [core, ...rest];
     for (const from of all) for (const item of from.items.filter((i) => HOME[i.base.type])) {
@@ -97,8 +102,11 @@ export function useCategories(): Category[] {
       home.items.splice(at < 0 ? home.items.length : at + 1, 0, { ...item, from: home.name, source: from === core ? home.name : item.source });
       from.items = from.items.filter((i) => i !== item);
     }
-    return deduplicate(all.filter((c) => c.items.length));
-  }, [plugins.value, lang.value]);
+    return deduplicate(all.filter((c) => c.items.length)).map((c) => {
+      const where = c.items[0].where;
+      return where && c.items.every((i) => i.where === where) ? { ...c, where } : c;
+    });
+  }, [plugins.value, lang.value, pcNames.value]);
 }
 
 /** Every name an item answers to in a search. */
@@ -285,7 +293,15 @@ export function Library() {
     return (
       <>
         <h3>{c.name}<span class="count">{c.items.length}</span>{c.off && <span class="tag">{t("editor.off_2")}</span>}</h3>
+        {c.where && <p class="lib-note lib-where"><Icon name="computer" size={14} /><span>{t("editor.ext_runs_on", { list: c.where })}</span></p>}
         {badge && <p class="lib-note"><span class="sd-badge">{badge}</span>{t(badge === simplified ? "editor.lib_sd_mostly_simplified" : "editor.lib_sd_mostly_static")}</p>}
+        {c.install?.map((p) => (
+          <p key={p.id} class="lib-note lib-install">
+            <Icon name="download" size={14} />
+            <span>{t(relayedOf(p)!.needs_install === "update" ? "editor.lib_update_on_server" : "editor.lib_install_on_server", { name: p.name })}</span>
+            <button type="button" class="btn small" onClick={() => { storeSlug.value = p.id; dialog.value = "plugins"; }}>{t("editor.lib_open_store")}</button>
+          </p>
+        ))}
       </>
     );
   };
@@ -307,7 +323,7 @@ export function Library() {
               onFocus={(e) => e.currentTarget.matches(":focus-visible") && peekAt(i, e.currentTarget)}
               onBlur={() => peekAt(null)}>
               <Thumb w={i.base.w} h={i.base.h} icon={i.icon} />
-              <span class="lib-text"><span>{i.label}</span><span class="lib-hint">{badge ? <span class="sd-badge">{badge}</span> : c.mixed ? `${i.from} · ${i.hint}` : i.hint}</span></span>
+              <span class="lib-text"><span>{i.label}</span><span class="lib-hint">{badge ? <span class="sd-badge">{badge}</span> : c.mixed ? `${i.from} · ${i.hint}` : i.where && i.where !== c.where ? `${i.where} · ${i.hint}` : i.hint}</span></span>
             </button>
             <button type="button" class={`lib-star${on ? " on" : ""}`} aria-pressed={on} aria-label={label} title={label} onClick={() => star(i)}>
               <Icon name="star" size={16} />
@@ -336,7 +352,7 @@ export function Library() {
             const on = !q && c.id === current.id;
             return (
               <button type="button" key={c.id} class={`lib-cat${on ? " on" : ""}${c.off ? " off" : ""}${mine.length && n === mine.length ? " split" : ""}`}
-                aria-current={on ? "true" : undefined} title={c.name} onClick={() => { setQuery(""); setOpen(c.id); }}>
+                aria-current={on ? "true" : undefined} title={c.where ? `${c.name} · ${c.where}` : c.name} onClick={() => { setQuery(""); setOpen(c.id); }}>
                 <Icon name={c.icon} size={18} /><span>{c.name}</span>
               </button>
             );

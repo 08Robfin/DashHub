@@ -5,7 +5,7 @@ import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
 import { allWidgets, BACKGROUND, SHOW_WHEN, TEXT_SIZE, widgetFor } from "../core/registry";
-import { accentOf, actionMeta, api, deck, editingServer, enabledPlugins, hosting, linkInfo, pageIndex, plugins, say, state, type Deck as DeckConfig, type Field, type LinkInfo, type Page, type Widget } from "../core/store";
+import { accentOf, actionMeta, api, deck, editingServer, enabledPlugins, hosting, linkInfo, machineFor, pageIndex, plugins, say, state, type Deck as DeckConfig, type Field, type LinkInfo, type Page, type Widget } from "../core/store";
 import { isShown, place, tileStyle, useTheme } from "../deck/Deck";
 import { AutomationStudio, studioStart } from "./Automations";
 import { Gestures, States } from "./Logic";
@@ -19,8 +19,8 @@ import { Profiles } from "./Profiles";
 import { reopen as openDialog, Settings } from "./Settings";
 import { openPalette, paletteKeys } from "./CommandPalette";
 import {
-  addPage, carried, copied, copyWidget, currentPage, dialog, dialTop, duplicatePage, duplicateWidget, findWidget, fitAround, fits, isDial, keySized, machineOptions, menu, moveWidget, mutate, onSurface, pasteWidget, patchWidget,
-  movePage, panels, redo, removePage, removeWidget, saveNow, saving, seat, selected, showPanel, spotUnder, stepOf, steps, surface, undo,
+  addPage, aimTile, carried, copied, copyWidget, currentPage, dialog, dialTop, duplicatePage, duplicateWidget, extensionOf, findWidget, fitAround, fits, isDial, keySized, machineList, machineName, machineOptions, menu, moveWidget, mutate, onSurface, pasteWidget, patchWidget,
+  movePage, panels, redo, relayedMachines, relayedOf, removePage, removeWidget, saveNow, saving, seat, selected, showPanel, spotUnder, stepOf, steps, storeSlug, surface, undo,
 } from "./model";
 import { DeckLink, DeckPanel, DeckSetup, DeckStatus, firstPage, KeyShots, levelOf, marks, marksOf, noteOf, openScreens, openStreamDeck, presets } from "./StreamDeck";
 import { AccessAsks } from "./Access";
@@ -326,8 +326,20 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
   const fields: Field[] = [...(meta?.fields ?? []), ...(w.type === "text" ? [] : [TEXT_SIZE]), BACKGROUND,
     ...(styled ? [{ key: "look", label: t("streamdeck.look"), kind: "select", help: t("streamdeck.look_help"),
       choices: [["", t("streamdeck.look_clear")], ["styled", t("streamdeck.look_styled")]] } as Field] : [])];
-  const machines = page.target ? [] : withProfile(machineOptions());
-  const owner = plugins.value.find((p) => p.id === (w.type.includes(".") ? w.type : w.control || w.actions?.[0]?.do || w.type).split(".")[0]);
+  const owner = plugins.value.find((p) => p.id === extensionOf(w));
+  const shared = relayedOf(owner);
+  const offered = shared?.machines ?? [];
+  const machines = page.target ? [] : shared ? machineOptions(offered) : withProfile(machineOptions());
+  const pageAim = machines.find((m) => m.value === page.machine)?.label;
+  // A relayed extension runs only on a PC that shares it (machineFor): the choice to follow the page says where that lands.
+  const follow: Option = !shared || pageAim ? { value: "", label: t("editor.machine_like_page", { name: pageAim ?? t("access.machine_of_screen") }) }
+    : page.machine?.startsWith("pc:") ? { value: "", label: t("editor.machine_like_page", { name: machineName(page.machine) }), hint: t("editor.machine_lacks", { name: machineName(page.machine), ext: shared.name }) }
+    : offered.length === 1 ? { value: "", label: t("editor.machine_auto", { name: machineName(offered[0]) }) }
+    : { value: "", label: t("editor.machine_choose"), hint: t("editor.machine_several", { list: machineList(offered) }) };
+  const aim = (v: string) => {
+    const others = aimTile(w.id, v || undefined);
+    if (others) say(t(others === 1 ? "editor.machine_aligned_one" : "editor.machine_aligned", { n: others, name: shared!.name }));
+  };
   const needsSetup = owner && (!owner.enabled || missingFields(owner, w.type).length > 0);
   const actionId = w.actions?.[0]?.do;
   const groups: [string, Field[]][] = [
@@ -390,12 +402,10 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
         </Section>
       )}
       {machines.length > 0 && (
-        <Section title={t("editor.machine")} closed={!w.machine}>
-          <Select label={t("editor.machine")} value={w.machine ?? ""}
-            options={[{ value: "", label: t("editor.machine_like_page", { name: machines.find((m) => m.value === page.machine)?.label ?? t("access.machine_of_screen") }) }, ...machines]}
-            onChange={(v) => patchWidget(w.id, { machine: v || undefined })} />
-          <span class="hint">{t("editor.machine_tile_hint")}</span>
-          {!w.machine && !page.machine && <span class="hint">{autoLine()}</span>}
+        <Section title={t("editor.machine")} closed={!w.machine && !shared}>
+          <Select label={t("editor.machine")} value={w.machine ?? ""} options={[follow, ...machines]} onChange={aim} />
+          <span class="hint">{shared ? t("editor.machine_shared_hint", { name: shared.name, list: machineList(offered) }) : t("editor.machine_tile_hint")}</span>
+          {!w.machine && !page.machine && !shared && <span class="hint">{autoLine()}</span>}
         </Section>
       )}
       <Section title={t("editor.conditional_display")} closed={!w.showWhen?.path}>
@@ -498,6 +508,17 @@ function PagePanel({ page }: { page: Page }) {
   const [confirm, setConfirm] = useState(false);
   useEffect(() => setConfirm(false), [page.id]);
   const set = (patch: Partial<Page>) => mutate((d) => Object.assign(d.pages[index], patch));
+  // Tiles of a relayed extension that followed the page keep the machine they had when the new one doesn't share it.
+  const aimPage = (machine?: string) => mutate((d) => {
+    const p = d.pages[index];
+    for (const w of p.widgets) {
+      const pid = extensionOf(w);
+      if (w.machine || !relayedMachines(pid)) continue;
+      const was = machineFor(pid, w, p);
+      if (was && was !== machineFor(pid, w, { machine })) w.machine = was;
+    }
+    p.machine = machine;
+  });
   const machines = page.target ? [] : withProfile(machineOptions());
   const resize = (patch: { cols?: number; rows?: number }) => {
     const next = { cols: page.cols, rows: page.rows, ...patch };
@@ -530,7 +551,7 @@ function PagePanel({ page }: { page: Page }) {
       {machines.length > 0 && (
         <Section title={t("editor.machine")}>
           <Select label={t("editor.machine")} value={page.machine ?? ""} options={[{ value: "", label: t("access.machine_of_screen") }, ...machines]}
-            onChange={(v) => set({ machine: v || undefined })} />
+            onChange={(v) => aimPage(v || undefined)} />
           {!page.machine && <span class="hint">{autoLine()}</span>}
           <span class="hint">{t("editor.machine_page_help")}</span>
         </Section>
@@ -728,7 +749,7 @@ export function Editor() {
   const d = deck.value;
   useTheme(d, editorColor(accentOf(d?.theme)));
   useEffect(loadEditorAccent, []);
-  const [install, setInstall] = useState(() => new URLSearchParams(location.search).get("install") ?? undefined);
+  const install = storeSlug.value;
   useEffect(() => {
     const media = matchMedia("(max-width: 1179px)");
     let desktopPanels = media.matches ? null : { ...panels.peek() };
@@ -906,7 +927,7 @@ export function Editor() {
       {right && <PanelResize side="right" onResize={resizePanel} />}
 
       {dialog.value === "plugins" && (
-        <Extensions install={install} onClose={() => { dialog.value = null; setInstall(undefined); }} />
+        <Extensions install={install} onClose={() => { dialog.value = null; storeSlug.value = undefined; }} />
       )}
       {dialog.value === "profiles" && <Profiles onClose={() => (dialog.value = null)} />}
       {dialog.value === "settings" && <Settings onClose={() => (dialog.value = null)} />}

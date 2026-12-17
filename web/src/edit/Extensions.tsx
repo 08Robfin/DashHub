@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { restartAndOpen } from "../core/server";
-import { api, editingServer, plugins, say, state, type PluginInfo } from "../core/store";
+import { api, editingServer, hosting, plugins, say, state, type PluginInfo } from "../core/store";
 import { AgentHooks } from "./AgentHooks";
 import { ActivityHistory } from "./ActivityHistory";
 import { computerBrightness, editorPlugins } from "./catalog";
@@ -12,7 +12,7 @@ import { loadSetup, setupView } from "./machines";
 import { fuzzy } from "./search";
 import { Market } from "./Market";
 import { SoundManager } from "./SoundManager";
-import { dialog } from "./model";
+import { dialog, machineList, relayedOf } from "./model";
 import { openStreamDeck } from "./StreamDeck";
 import { Modal, Switch } from "./ui";
 import { ExtensionVision } from "./Vision";
@@ -104,7 +104,38 @@ function useAutosave(p: PluginInfo, base = LOCAL_BASE, onSaved?: () => void) {
   return { draft, change, saved, error };
 }
 
-function Detail({ p, server }: { p: PluginInfo; server?: ServerSide }) {
+// An extension the server shows from a linked PC: it runs and is set up there, so the server only says where.
+function RelayedDetail({ p, provides, onStore }: { p: PluginInfo; provides: string[]; onStore?: (id: string) => void }) {
+  const shared = relayedOf(p)!;
+  const missing = shared.needs_install;
+  return (
+    <div class="ext-detail">
+      <header class="ext-head">
+        <span class="lib-key"><Icon name={p.icon} size={24} /></span>
+        <div class="ext-title">
+          <h3>{p.name}{p.version && <span class="ext-version">v{p.version.replace(/^v/, "")}</span>}</h3>
+          <p>{p.description}</p>
+        </div>
+        <span class="tag">{t("editor.ext_from_pc")}</span>
+      </header>
+      <p class="plugin-status ext-relay"><Icon name="computer" size={16} />{t("editor.ext_runs_on", { list: machineList(shared.machines ?? []) })}</p>
+      {missing && (
+        <div class="ext-update">
+          <p class="hint warn">{t(missing === "update" ? "editor.ext_update_on_server" : "editor.ext_install_on_server")}</p>
+          {onStore && <button type="button" class="btn primary" onClick={() => onStore(p.id)}><Icon name="store" size={16} />{t("editor.lib_open_store")}</button>}
+        </div>
+      )}
+      <section>
+        <h4>{t("editor.what_it_adds")}</h4>
+        {provides.length ? <span class="chips">{provides.map((x) => <span key={x} class="chip static">{x}</span>)}</span>
+          : <p class="hint">{t("editor.nothing_to_add_to_a_page")}</p>}
+      </section>
+      <p class="hint">{t("editor.ext_relayed_hint")}</p>
+    </div>
+  );
+}
+
+function Detail({ p, server, onStore }: { p: PluginInfo; server?: ServerSide; onStore?: (id: string) => void }) {
   const local = !server;
   const { draft, change, saved, error } = useAutosave(p, local ? LOCAL_BASE : SERVER_BASE, server?.reload);
   const toggle = (on: boolean) => api("PUT", `${local ? LOCAL_BASE : SERVER_BASE}/${p.id}`, { enabled: on }).then(server?.reload).catch((e) => say(e.message));
@@ -119,6 +150,7 @@ function Detail({ p, server }: { p: PluginInfo; server?: ServerSide }) {
     actions && (actions > 1 ? t("editor.n_actions", { n: actions }) : t("editor.n_action", { n: actions })),
     controls && (controls > 1 ? t("editor.n_slider_settings", { n: controls }) : t("editor.n_slider_setting", { n: controls })),
   ].filter(Boolean) as string[];
+  if (relayedOf(p)) return <RelayedDetail p={p} provides={provides} onStore={onStore} />;
   if (p.load_error) return (
     <div class="ext-detail">
       <h3>{p.name}</h3>
@@ -209,6 +241,7 @@ function Row({ p, on, pick }: { p: PluginInfo; on: boolean; pick: (id: string) =
         <Icon name={p.icon} size={18} />
         <span class="ext-name">{p.name}</span>
         {p.enabled && p.status_level && p.status_level !== "ok" && <span class={`st-dot st-${p.status_level}`} role="img" aria-label={p.status ?? ""} />}
+        {relayedOf(p)?.needs_install && <span class="st-dot st-warn" role="img" aria-label={t("editor.ext_install_on_server")} />}
         {!p.enabled && <span class="tag">{t(p.load_error ? "editor.ext_error" : "editor.off_2")}</span>}
       </button>
     </li>
@@ -216,6 +249,22 @@ function Row({ p, on, pick }: { p: PluginInfo; on: boolean; pick: (id: string) =
 }
 
 type ServerList = { plugins: PluginInfo[]; admin: boolean; server: string };
+
+// The server's own extensions first, then those its linked PCs share (read only), then the system ones.
+function Groups({ list, row }: { list: PluginInfo[]; row: (p: PluginInfo) => any }) {
+  const relayed = list.filter((p) => relayedOf(p));
+  const mine = (p: PluginInfo) => (p.builtin || p.system) && !relayedOf(p);
+  const system = list.filter(mine);
+  return (
+    <>
+      {list.filter((p) => !mine(p) && !relayedOf(p)).map(row)}
+      {relayed.length > 0 && <li class="ext-group"><h4>{t("editor.ext_group_relayed")}</h4></li>}
+      {relayed.map(row)}
+      {system.length > 0 && <li class="ext-group"><h4>{t("editor.ext_group_system")}</h4></li>}
+      {system.map(row)}
+    </>
+  );
+}
 
 function ServerExtensions({ list, offline, reload }: { list: ServerList | null; offline: boolean; reload: () => void }) {
   const [current, setCurrent] = useState<string>();
@@ -227,17 +276,14 @@ function ServerExtensions({ list, offline, reload }: { list: ServerList | null; 
   );
   if (!list) return <div class="ext-pane"><p class="hint" role="status">{t("editor.loading")}</p></div>;
   const all = list.plugins;
-  const selected = all.find((p) => p.id === current) ?? all.find((p) => !p.builtin) ?? all[0];
-  const system = all.filter((p) => p.builtin);
+  const selected = all.find((p) => p.id === current) ?? all.find((p) => !p.builtin && !relayedOf(p)) ?? all[0];
   const row = (p: PluginInfo) => <Row key={p.id} p={p} on={p.id === selected?.id} pick={setCurrent} />;
   return (
     <div class="ext">
       <div class="settings-side ext-side">
         {!list.admin && <p class="hint" role="note">{t("editor.ext_server_read_only")}</p>}
         <ul class="ext-list" aria-label={list.server}>
-          {all.filter((p) => !p.builtin).map(row)}
-          {system.length > 0 && <li class="ext-group"><h4>{t("editor.ext_group_system")}</h4></li>}
-          {system.map(row)}
+          <Groups list={all} row={row} />
         </ul>
       </div>
       {selected && <Detail key={selected.id} p={selected} server={{ admin: list.admin, reload }} />}
@@ -281,6 +327,9 @@ type Tab = "installed" | "store" | "updates";
 export function Extensions({ onClose, install }: { onClose: () => void; install?: string }) {
   const catalog = editorPlugins.value;
   const [tab, setTab] = useState<Tab>(install ? "store" : "installed");
+  const [wanted, setWanted] = useState(install);
+  // On the server the store is the server's own, so a relayed extension it lacks opens there.
+  const openStore = hosting.value === "server" ? (id: string) => { setWanted(id); setTab("store"); } : undefined;
   const [current, setCurrent] = useState(() => {
     let saved: string | null = null;
     try { saved = localStorage.getItem(LAST_EXTENSION); } catch { /* Storage may be unavailable. */ }
@@ -316,7 +365,6 @@ export function Extensions({ onClose, install }: { onClose: () => void; install?
   useEffect(() => { if (linkedPc) loadServer(); }, [linkedPc]);
   const serverName = serverList?.server || t("editor.ext_scope_server");
   const onServerTab = linkedPc && scope === "server";
-  const system = shown.filter((p) => p.builtin);
   const tabs: [Tab, string, number][] = [["installed", "editor.ext_tab_installed", 0], ["store", "editor.ext_tab_store", 0], ["updates", "editor.ext_tab_updates", updates]];
   return (
     <Modal title={t("editor.extensions")} wide onClose={onClose}>
@@ -359,15 +407,13 @@ export function Extensions({ onClose, install }: { onClose: () => void; install?
                     }} />
                 </label>
                 <ul class="ext-list" aria-label={t("editor.extensions")}>
-                  {shown.filter((p) => !p.builtin).map(row)}
-                  {system.length > 0 && <li class="ext-group"><h4>{t("editor.ext_group_system")}</h4></li>}
-                  {system.map(row)}
+                  <Groups list={shown} row={row} />
                   {searching && !shown.length && <li class="hint ext-none" role="status">{t("editor.no_extension_matches")}</li>}
                 </ul>
               </div>
-              {selected && <Detail key={selected.id} p={selected} />}
+              {selected && <Detail key={selected.id} p={selected} onStore={openStore} />}
             </>
-          ) : tab === "store" ? <Market initial={install} /> : <UpdatesPane />}
+          ) : tab === "store" ? <Market key={wanted} initial={wanted} /> : <UpdatesPane />}
         </div>}
       </div>
     </Modal>
