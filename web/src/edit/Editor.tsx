@@ -257,7 +257,9 @@ function Stage({ page }: { page: Page }) {
 				if (w.y >= dialTop(page)) box = { ...box, y: w.y, h: w.h };
 			} else {
 				box = seat(page, box);
-				const fit = fitAround(page, box, w.id);
+				// Let go off the grid and the move is called off, so only aim inside it.
+				const inside = ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom;
+				const fit = inside && fitAround(page, box, w.id, { x: (ev.clientX - rect.left) / stepX, y: (ev.clientY - rect.top) / stepY });
 				if (fit) box = fit;
 			}
 			live.current = { id: w.id, ...box, ok: fits(page, box, w.id) };

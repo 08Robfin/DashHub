@@ -173,7 +173,7 @@ export function fits(page: Page, box: Box, ignore?: string) {
 }
 
 // The biggest box that still covers the point aimed at (the pointer, else the middle of the box asked), from its size
-// down to half of it, the shape closest to it first, then the place closest to centred.
+// down to half of it, the shape closest to it first, then the place closest to centred. Else the nearest free place.
 export function fitAround(page: Page, box: Box, ignore?: string, mid?: { x: number; y: number }): Box | null {
 	const clamp = (n: number | undefined, lo: number, size: number) => (n === undefined ? lo + size / 2 : Math.min(Math.max(n, lo), lo + size - 0.01));
 	const step = stepOf(page),
@@ -196,6 +196,18 @@ export function fitAround(page: Page, box: Box, ignore?: string, mid?: { x: numb
 				const at = seat(page, { x, y, w, h });
 				if (fits(page, at, ignore)) return at;
 			}
+	// Nothing covers the point: the free place closest to it, at the biggest size that has one.
+	for (const [w, h] of sizes) {
+		let best: Box | null = null,
+			far = Infinity;
+		for (let y = 0; y + h <= bottom; y += step)
+			for (let x = 0; x + w <= page.cols * 2; x += step) {
+				const at = seat(page, { x, y, w, h });
+				const d = Math.hypot(Math.max(at.x - cx, 0, cx - at.x - at.w), Math.max(at.y - cy, 0, cy - at.y - at.h));
+				if (d < far && fits(page, at, ignore)) [best, far] = [at, d];
+			}
+		if (best) return best;
+	}
 	return null;
 }
 
