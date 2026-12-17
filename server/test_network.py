@@ -48,6 +48,17 @@ assert gone["_addresses"] == [] and gone["pc_ip"] == "192.168.1.10", "a disconne
 fixed = settings("10.0.0.5")
 assert fixed["pc_ip"] == "10.0.0.5" and paths.address_for(fixed, "100.90.1.1") == "10.0.0.5", "an older fixed address still wins"
 
+bridge = settings("100.85.97.82, 192.168.1.200,", up={"eth0": ["10.0.13.3"]})
+assert bridge["pc_ip"] == "100.85.97.82" and bridge["_addresses"] == ["100.85.97.82", "192.168.1.200"]
+assert paths.address_for(bridge, "192.168.1.130") == "192.168.1.200", "a TV at home gets the host's home address"
+assert paths.address_for(bridge, "100.90.1.1") == "100.85.97.82", "a Tailscale device gets the Tailscale address"
+assert paths.address_for(settings("100.85.97.82", up={"eth0": ["10.0.13.3"]}), "192.168.1.130") == "100.85.97.82"
+
+from dashhub.cast import scan_targets
+lan = scan_targets(["192.168.1.200", "100.85.97.82", "10.0.13.3x"])
+assert len(lan) == 253 and "192.168.1.200" not in lan and lan[0] == "192.168.1.1", "only the home /24, Tailscale left out"
+assert scan_targets(["8.8.8.8", "127.0.0.1"]) == []
+
 assert paths.offered(auto) == ["192.168.1.10"] and paths.offered(picked) == ["192.168.1.10", "100.101.102.103"]
 assert paths.page_url(picked, "100.101.102.103", "127.0.0.1") == "http://100.101.102.103:4000/"
 assert paths.page_url(picked, None, "100.101.102.103") == "http://100.101.102.103:4000/", "the editor's own address"

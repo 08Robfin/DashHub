@@ -142,10 +142,10 @@ def locate(settings, up=None):
     `pc_ip` is the preferred one, `_addresses` those a device may be given (empty: any of `_local`, the route decides)."""
     up = up_addresses() if up is None else up
     local = sorted({ip for ips in up.values() for ip in ips})
-    choice = settings.get("_pc_choice", settings["pc_ip"])
+    fixed = [c.strip() for c in str(settings.get("_pc_choice", settings["pc_ip"])).split(",") if c.strip() not in ("", "auto")]
     route = local_ip(settings["hub_ip"] or "192.168.0.1")
-    if choice not in ("", "auto"):
-        chosen = [choice]
+    if fixed:
+        chosen = list(dict.fromkeys(fixed))
     else:
         # A chosen interface that is down or has lost its address gives none: the others, or the route, take over.
         chosen = list(dict.fromkeys(ip for name in settings.get("interfaces") or () for ip in up.get(name, ())))
@@ -160,7 +160,22 @@ def address_for(settings, peer):
     except ValueError:
         return settings["pc_ip"]
     route = local_ip(peer)
-    return route if route in (settings.get("_addresses") or settings.get("_local") or ()) else settings["pc_ip"]
+    given, local = offered(settings), settings.get("_local") or ()
+    if route in (settings.get("_addresses") or local):
+        return route
+    if set(given) & set(local):
+        return settings["pc_ip"]
+    # Behind Docker's bridge the addresses given are the host's and the route only shows the container's: the closest to the device wins.
+    best = max(given, key=lambda ip: _shared_bits(ip, peer))
+    return best if _shared_bits(best, peer) >= 8 else settings["pc_ip"]
+
+
+def _shared_bits(a, b):
+    try:
+        diff = int(ipaddress.IPv4Address(a)) ^ int(ipaddress.IPv4Address(b))
+    except ValueError:
+        return -1
+    return 32 - diff.bit_length()
 
 
 def hub_url(settings, peer=""):

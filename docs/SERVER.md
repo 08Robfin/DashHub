@@ -67,9 +67,11 @@ The root `docker-compose.yaml` builds from the checkout with host networking. Ru
 
 **On a remote server, your screens at home go through a linked PC.** A VPS cannot see your home network, so it finds no TV to cast to. Behind Docker's bridge network it also sees every device at the same address, so it cannot tell your screens apart. Pair the screens at home to a linked PC on your network and set them to the server's pages: the PC shows them and passes the presses on. The server's editor says so at the top of Settings, Server when it detects this setup.
 
-Use `docker-compose-coolify.yaml`. It builds from source, uses bridge networking and publishes both ports only on the private IPv4 address set in `DASHHUB_ADDRESS` (for example the host's Tailscale address).
+A VPS that reaches your home network through a VPN such as WireGuard can cast directly. Set `DASHHUB_SECOND_ADDRESS` to its address on that network, for example `192.168.1.200`. The server then publishes both ports on it, gives it to the devices at home and searches that network for TVs.
 
-- **Coolify.** Choose Docker Compose, use `/` as the base directory and `/docker-compose-coolify.yaml` as the Compose location, set `DASHHUB_ADDRESS` and deploy.
+Use `docker-compose-coolify.yaml`. It builds from source, uses bridge networking and publishes both ports only on the private IPv4 address set in `DASHHUB_ADDRESS` (for example the host's Tailscale address) and on `DASHHUB_SECOND_ADDRESS` if set. In this file, each variable holds one address.
+
+- **Coolify.** Choose Docker Compose, use `/` as the base directory and `/docker-compose-coolify.yaml` as the Compose location, set `DASHHUB_ADDRESS`, and `DASHHUB_SECOND_ADDRESS` if needed, then deploy.
 - **Any other remote Docker host.** Set the same variable in `.env` and run `docker compose -f docker-compose-coolify.yaml up -d --build`.
 
 Do not add a public HTTP reverse proxy or a generated domain: the editor and the linked PCs use DashHub's own TLS, and a request that went through a proxy never opens the editor. Clients must reach the private address. Keep both ports private and check the host's firewall and VPN rules.
@@ -257,7 +259,7 @@ Settings, Server on the server and Settings, Linked server on each PC show every
 | `DASHHUB_DATA` | `/data` in the image | Where everything is stored. |
 | `DASHHUB_PORT` | `8770` | Port for screens and Cast (HTTP). |
 | `DASHHUB_TLS_PORT` | port + 1 | Port for the editor and linked PCs (HTTPS). |
-| `DASHHUB_ADDRESS` | detected | The address screens and PCs use. Set it on a bridge network or when the server has several addresses. |
+| `DASHHUB_ADDRESS` | detected | The address screens and PCs use. Set it on a bridge network or when the server has several addresses. List several with commas: each device gets the one closest to its own address, and the first is the default. |
 | `DASHHUB_HOSTS` | none | Other names that reach the server, comma-separated, such as `dashhub.home.arpa` or a Tailscale name. They go into its certificate and its list of accepted hosts. |
 | `DASHHUB_ADMIN_FROM` | `lan` | Where the editor can be opened: `lan` (private networks and Tailscale), `local` (this machine only) or `any`. |
 | `DASHHUB_BIND` | `0.0.0.0` | Address the server listens on. |
@@ -267,7 +269,7 @@ Settings, Server on the server and Settings, Linked server on each PC show every
 
 Cast needs two things from the network:
 
-1. **Discovery.** Chromecasts and Nest Hubs announce themselves with mDNS (multicast on 224.0.0.251, UDP 5353). A container on Docker's default bridge network doesn't see this multicast traffic, so it finds no TV.
+1. **Discovery.** Chromecasts and Nest Hubs announce themselves with mDNS (multicast on 224.0.0.251, UDP 5353). A container on Docker's default bridge network doesn't see this multicast traffic, so mDNS finds no TV there.
 2. **A reachable address.** The TV opens the dashboard at the server's address. That address must be one the TV can reach, not the container's internal 172.17.x.x address.
 
 With `network_mode: host`, both work with no extra setting. Host networking exposes both ports on the host's interfaces, so keep them private with your firewall.
@@ -277,7 +279,7 @@ Without host networking, use `packaging/docker/compose.bridge.yaml`:
 - Publish both ports with the same numbers on both sides (`8770:8770` and `8771:8771`).
 - Set `DASHHUB_ADDRESS` to the host's address on your network, so screens, PCs and the certificate use it.
 - Browsers, phones, the Android app, the editor and linked PCs all work.
-- Cast discovery doesn't, so the editor finds no TV. A macvlan network, which gives the container its own address on your LAN, brings discovery back.
+- Cast discovery by mDNS doesn't work. The editor also looks for Cast devices at every address in the /24 around `DASHHUB_ADDRESS`, so it still finds the TVs on that network. A macvlan network gives the container its own address on your LAN and brings mDNS back.
 
 On a bridge, a device on your LAN usually keeps its own address as seen by DashHub. Requests sent from the Docker host itself appear to come from the bridge gateway. When every device appears at the gateway, see [VPS and Coolify](#vps-and-coolify).
 

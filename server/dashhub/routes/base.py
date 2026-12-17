@@ -20,7 +20,7 @@ from .. import deck, devices, i18n
 from ..host import Host
 from ..android import SCREEN_PREFIX
 from .companion import NATIVE
-from ..paths import raw_settings
+from ..paths import offered, raw_settings
 from ..apps import installed_apps
 
 LOCAL = {"127.0.0.1", "::1"}
@@ -303,7 +303,7 @@ def server_hosts(settings, tls_port):
 
     extra = [h.strip().lower() for h in os.environ.get("DASHHUB_HOSTS", "").split(",") if h.strip()]
     names, ips = local_names(extra)
-    found = {*names, *ips, settings["pc_ip"], "127.0.0.1", "localhost"}
+    found = {*names, *ips, *offered(settings), "127.0.0.1", "localhost"}
     out = {f"{h}:{port}" for h in found for port in (settings["port"], tls_port)}
     out |= {f"[{h}]:{port}" for h in found if ":" in h for port in (settings["port"], tls_port)}
     return out | set(extra)

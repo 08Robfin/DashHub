@@ -103,14 +103,14 @@ export default function ServerHostingGuide() {
 						<td>
 							<code>packaging/docker/compose.bridge.yaml</code>
 						</td>
-						<td>Only with a macvlan network</td>
+						<td>Yes, on the network of <code>DASHHUB_ADDRESS</code></td>
 					</tr>
 					<tr>
 						<td>A VPS, Coolify or any remote Docker host</td>
 						<td>
 							<code>docker-compose-coolify.yaml</code>
 						</td>
-						<td>Through a linked PC at home</td>
+						<td>Through a linked PC at home, or directly over a VPN</td>
 					</tr>
 					<tr>
 						<td>Linux without Docker</td>
@@ -152,8 +152,9 @@ export default function ServerHostingGuide() {
 				<code>{BRIDGE_ENV}</code>
 			</pre>
 			<p>
-				Browsers, phones, the Android app, the editor and linked PCs all work. Cast discovery doesn't, so the editor finds no TV. A macvlan network, which gives the
-				container its own address on your LAN, brings discovery back.
+				Browsers, phones, the Android app, the editor and linked PCs all work. Cast discovery by mDNS doesn't work. The editor also looks for Cast devices at every
+				address in the /24 around <code>DASHHUB_ADDRESS</code>, so it still finds the TVs on that network. A macvlan network gives the container its own address on
+				your LAN and brings mDNS back.
 			</p>
 			<p>
 				A device on your LAN usually keeps its own address as DashHub sees it. Requests from the Docker host itself appear to come from the bridge gateway. If every device
@@ -171,8 +172,12 @@ export default function ServerHostingGuide() {
 				</span>
 			</p>
 			<p>
+				A VPS that reaches your home network through a VPN such as WireGuard can cast directly. Set <code>DASHHUB_SECOND_ADDRESS</code> to its address on that network,
+				for example <code>192.168.1.200</code>. The server then publishes both ports on it, gives it to the devices at home and searches that network for TVs.
+			</p>
+			<p>
 				Use <code>docker-compose-coolify.yaml</code>. It builds from source, uses bridge networking and publishes both ports only on the private IPv4 address in{" "}
-				<code>DASHHUB_ADDRESS</code>, such as the host's Tailscale address. The file refuses to start without it.
+				<code>DASHHUB_ADDRESS</code>, such as the host's Tailscale address, and on <code>DASHHUB_SECOND_ADDRESS</code> if set. Each variable holds one address. The file refuses to start without the first.
 			</p>
 			<h3>With Coolify</h3>
 			<ol>
@@ -183,7 +188,7 @@ export default function ServerHostingGuide() {
 					Set the base directory to <code>/</code> and the Compose location to <code>/docker-compose-coolify.yaml</code>.
 				</li>
 				<li>
-					Add the variable <code>DASHHUB_ADDRESS</code> with the host's private address, then deploy.
+					Add the variable <code>DASHHUB_ADDRESS</code> with the host's private address, and <code>DASHHUB_SECOND_ADDRESS</code> if needed, then deploy.
 				</li>
 			</ol>
 			<h3>On any other Docker host</h3>

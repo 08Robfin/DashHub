@@ -29,9 +29,9 @@ async def port_check(req):
 
 
 @routes.get("/api/admin/discover")
-async def discover_route(_):
+async def discover_route(req):
     try:
-        return web.json_response({"devices": await asyncio.to_thread(discover, 5)})
+        return web.json_response({"devices": await asyncio.to_thread(discover, 5, offered(settings) if (settings := req.app["settings"]).get("_server") else ())})
     except Exception as e:
         return web.json_response({"devices": [], "error": str(e) or type(e).__name__})
 

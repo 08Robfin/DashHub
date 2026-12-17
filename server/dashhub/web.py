@@ -23,7 +23,7 @@ from .market import app_version
 from .streamdeck import StreamDecks
 from .updates import ServerUpdates, Updates
 from .usage import EDITORS
-from .paths import DATA, ICONS, PLUGINS, WEB, free_port, load_settings, raw_settings, save_settings, server_ports
+from .paths import DATA, ICONS, PLUGINS, WEB, free_port, load_settings, offered, raw_settings, save_settings, server_ports
 from .routes import TABLES
 from .routes.base import LOCAL, RESTART, EXT_TYPES, NO_CACHE, CLOCK_SYNC_INTERVAL, access, follow_names, guard, lens, screen_of, _host, _widget, _sse, _announce
 from .routes.extensions import _extension_updates
@@ -601,10 +601,10 @@ def make_app(settings, managed=False):
         folder.mkdir(parents=True, exist_ok=True)
         app["server_folder"] = folder
         app["tls_port"] = settings["_tls_port"]
-        app["extra_names"] = [h.strip() for h in os.environ.get("DASHHUB_HOSTS", "").split(",") if h.strip()]
+        app["extra_names"] = list(dict.fromkeys([*offered(settings), *(h.strip() for h in os.environ.get("DASHHUB_HOSTS", "").split(",") if h.strip())]))
         app["admin_auth"] = AdminAuth(folder / "admin.json")
         app["link_hub"] = app["host"].hub = LinkHub(app, folder)
-        app["link_hub"].authority = Authority(folder / "pki", [settings["pc_ip"], *app["extra_names"]])
+        app["link_hub"].authority = Authority(folder / "pki", app["extra_names"])
     else:
         from .link_client import LinkClient
 

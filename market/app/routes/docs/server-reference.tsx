@@ -32,7 +32,7 @@ const SETTINGS: [name: string, value: string, text: string][] = [
 	["DASHHUB_DATA", "/data in the image", "Where everything is stored."],
 	["DASHHUB_PORT", "8770", "Port for screens and Cast, over HTTP."],
 	["DASHHUB_TLS_PORT", "port + 1", "Port for the editor and linked PCs, over HTTPS."],
-	["DASHHUB_ADDRESS", "detected", "The address screens and PCs use. Set it on a bridge network or when the server has several addresses."],
+	["DASHHUB_ADDRESS", "detected", "The address screens and PCs use. Set it on a bridge network or when the server has several addresses. List several with commas: each device gets the one closest to its own address, and the first is the default."],
 	[
 		"DASHHUB_HOSTS",
 		"none",
