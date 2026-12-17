@@ -31,7 +31,7 @@ export const PHONE_QUESTIONS = [
 	},
 	{ q: "Does it work on an iPhone or iPad?", a: "Yes, in Safari. There is no iOS app, so you open the address DashHub shows and allow the device once. [See the browser guide](/docs/browser)." },
 	{ q: "Does my PC need to be on?", a: "Yes. DashHub runs on your PC and handles every action, so the screen only works while the PC is awake." },
-	{ q: "Do I need a Stream Deck?", a: "No. DashHub gives you keys, sliders and live widgets on a screen you already own. [See how it compares with Stream Deck](/compare/stream-deck)." },
+	{ q: "Do I need a Stream Deck?", a: "No. DashHub gives you keys, sliders and live widgets on a screen you already own, and if you have a Stream Deck, it can drive that too. [See how it compares with Stream Deck](/compare/stream-deck)." },
 ] as const;
 
 export const NEST_GUIDE = {
@@ -68,12 +68,12 @@ export const COMPARISONS = [
 		path: "/compare/stream-deck",
 		name: "Stream Deck",
 		title: "A free Stream Deck alternative for the screen you own",
-		description: "Compare DashHub with Elgato Stream Deck and Stream Deck Mobile. Turn an old phone, a tablet or a Nest Hub into a free PC control deck with live widgets.",
+		description: "Compare DashHub with Elgato Stream Deck and Stream Deck Mobile. Use a phone, a tablet or a Nest Hub as a free PC control deck, or run your Stream Deck with DashHub.",
 		intro: "If you want a control deck beside your keyboard, start with the screen that’s already there. DashHub puts OBS scene buttons, audio sliders and live status on a tablet, phone or Google Nest Hub.",
-		answer: "DashHub is free and open source, and it runs on a screen you already own: an Android phone or tablet with the DashHub Companion app, a browser on a tablet, phone or second computer, or a Google Nest Hub over Cast. You can build a deck with keys, sliders and live status without buying hardware. Keys you can find by touch are what a Stream Deck does best.",
+		answer: "DashHub is free and open source, and it runs on a screen you already own: an Android phone or tablet with the DashHub Companion app, a browser on a tablet, phone or second computer, or a Google Nest Hub over Cast. You can build a deck with keys, sliders and live status without buying hardware. If you already own a Stream Deck, DashHub can drive it over USB in place of the Elgato app, with the same actions as your screens and most widgets spread across its keys (web pages and camera pictures only show their name there).",
 		fits: {
-			dashhub: "You have a spare screen, you want live widgets beside your keys, or you run Linux.",
-			other: "You want physical keys you can press without looking, or dials and a touch strip.",
+			dashhub: "You have a spare screen, you want live widgets beside your keys, you run Linux, or you own a Stream Deck and want DashHub on its keys.",
+			other: "You want the Elgato app with its plugins and marketplace, or Stream Deck Mobile on an iPhone.",
 		},
 		image: { src: "/shots/obs.jpg", alt: "An OBS dashboard in DashHub with scenes, audio levels and stream stats", caption: "An OBS layout in DashHub." },
 		scenes: [
@@ -96,7 +96,7 @@ export const COMPARISONS = [
 			},
 			{
 				topic: "Which screen it runs on",
-				dashhub: "The DashHub Companion app on an Android phone or tablet, any browser on your network (a tablet, an iPad, a spare phone, a second computer or a second monitor), or a Google Nest Hub or another Cast display.",
+				dashhub: "The DashHub Companion app on an Android phone or tablet, any browser on your network (a tablet, an iPad, a spare phone, a second computer or a second monitor), a Google Nest Hub or another Cast display, or the keys, dials and touch strip of an Elgato Stream Deck over USB.",
 				other: "Elgato’s own keys, or the Stream Deck Mobile app on iOS 15 and Android 9 or newer, connected over Wi-Fi. Google Cast and browser access aren’t listed on Elgato’s pages.",
 			},
 			{
@@ -129,7 +129,11 @@ export const COMPARISONS = [
 		faq: [
 			{
 				q: "Is DashHub a free alternative to Stream Deck?",
-				a: "DashHub is free and open source under the MIT licence, and it runs on a screen you already own. It gives you keys, sliders and live widgets on a phone, a tablet or a Nest Hub. It doesn’t give you physical keys, which is where a Stream Deck is strongest.",
+				a: "DashHub is free and open source under the MIT licence, and it runs on a screen you already own. It gives you keys, sliders and live widgets on a phone, a tablet or a Nest Hub. For physical keys, it can also drive an Elgato Stream Deck you already own.",
+			},
+			{
+				q: "Can DashHub control my Stream Deck?",
+				a: "Yes. Turn on the Stream Deck extension and plug the Stream Deck in. DashHub draws your pages on its keys, with the same actions as your screens, and on a Stream Deck + it runs the dials and the touch strip too. Most widgets have a version drawn for keys. Web pages, camera pictures and a few lists only show their name. Only one program can use the device at a time, so DashHub offers to close the Elgato app first. The Stream Deck Studio and the Pedal aren’t supported yet.",
 			},
 			{
 				q: "Do I need to buy anything to use DashHub?",

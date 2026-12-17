@@ -122,7 +122,7 @@ export async function llms(full: boolean, type = "text/plain") {
 		`- [Server reference](${o}/docs/server/reference): environment variables, security, password reset, updates and troubleshooting`,
 		`- [FAQ](${o}/docs/faq): screens that work, antivirus warnings, privacy, and what each version (Windows, Linux, macOS) can do`,
 		`- [Google Nest Hub dashboard](${o}/guides/google-nest-hub-dashboard): cast DashHub to a Nest Hub from a PC, with no jailbreak or custom firmware`,
-		`- [DashHub vs Stream Deck](${o}/compare/stream-deck): a free control deck on a screen you own, compared with Elgato Stream Deck and Stream Deck Mobile`,
+		`- [DashHub vs Stream Deck](${o}/compare/stream-deck): a free control deck on a screen you own, compared with Elgato Stream Deck and Stream Deck Mobile, and how DashHub drives a Stream Deck over USB`,
 		`- [DashHub vs Macro Deck](${o}/compare/macro-deck): Google Cast, Sonar, Discord and AI agent approvals, compared with Macro Deck`,
 		`- [Link Discord](${o}/docs/discord): create the Discord app DashHub needs, step by step`,
 		`- [API requests](${o}/docs/api-requests): call any web API from the PC and show its answer in widgets, with a path, fields or JavaScript`,

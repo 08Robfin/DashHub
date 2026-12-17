@@ -43,7 +43,7 @@ const GROUPS: Group[] = [
 				id: "stream-deck",
 				q: "Do I need a Stream Deck?",
 				a: [
-					"No. DashHub puts shortcut keys, sliders and live widgets on a screen you already own. See how it compares with [Stream Deck and Stream Deck Mobile](/compare/stream-deck) or [Macro Deck](/compare/macro-deck).",
+					"No. DashHub puts shortcut keys, sliders and live widgets on a screen you already own. If you already have a Stream Deck, DashHub can drive its keys too. See how it compares with [Stream Deck and Stream Deck Mobile](/compare/stream-deck) or [Macro Deck](/compare/macro-deck).",
 				],
 			},
 			{

@@ -72,7 +72,7 @@ const VERSUS = [
 	},
 	{
 		topic: "The screen",
-		dashhub: "The Android app, any browser on your network, or a Nest Hub over Google Cast.",
+		dashhub: "The Android app, any browser on your network, a Nest Hub over Google Cast, or the keys of an Elgato Stream Deck.",
 		deck: "Elgato's own keys, or the Stream Deck Mobile app.",
 		macro: "A browser on your network, or the Companion app over Wi-Fi or USB.",
 	},
@@ -248,6 +248,25 @@ function Versus() {
 				Checked in {CHECKED}. Read the full comparison with <Link to="/compare/stream-deck">Stream Deck</Link> or <Link to="/compare/macro-deck">Macro Deck</Link>, sources
 				included.
 			</p>
+			<div className="more reveal" id="stream-deck">
+				<div>
+					<h3>Already own a Stream Deck? DashHub can drive it.</h3>
+					<p>
+						Plug it in over USB and DashHub takes the place of the Elgato app. The keys run the same actions as your screens, and most widgets* spread over several
+						keys, like the music player, a gauge or your Discord voice channel. On a Stream Deck +, each dial gets a job per page and the touch strip shows what it
+						controls.
+					</p>
+					<p className="fine">
+						* Web pages, camera pictures and a few lists only show their icon and name on the keys. DashHub and the Elgato app can't use the same Stream Deck at
+						once.
+					</p>
+				</div>
+				<div className="actions">
+					<Link className="button" to="/compare/stream-deck">
+						How it compares
+					</Link>
+				</div>
+			</div>
 		</section>
 	);
 }
@@ -361,7 +380,7 @@ export function LandingBody() {
 					</div>
 					<p className="fine rise">
 						Free and open source, no account. Runs on Windows, Linux and macOS. The <Link to="/download#android-companion">Android Companion</Link> app pairs over
-						Wi-Fi.
+						Wi-Fi, and an <a href="#stream-deck">Elgato Stream Deck</a> plugs in over USB.
 					</p>
 				</div>
 				<picture className="hero-shot rise">
@@ -409,7 +428,7 @@ export function LandingBody() {
 				</ol>
 				<div className="details">
 					<div className="reveal">
-						<h3>Shows on an Android phone or tablet, an iPad, any browser or a Nest Hub.</h3>
+						<h3>Shows on an Android phone or tablet, an iPad, any browser, a Nest Hub or a Stream Deck.</h3>
 						<ul className="screens">
 							<li>
 								<span>Android phones and tablets</span>
@@ -434,6 +453,10 @@ export function LandingBody() {
 							<li>
 								<span>Nest Hub Max, Lenovo Smart Display</span>
 								<span>Reported, not tested here</span>
+							</li>
+							<li>
+								<span>Elgato Stream Deck</span>
+								<span>Over USB, keys and dials (most widgets)</span>
 							</li>
 							<li>
 								<span>TVs and Chromecast</span>
