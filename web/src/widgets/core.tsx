@@ -214,10 +214,11 @@ function Slider({ w, data }: WidgetProps) {
 	const remote = Number(level ?? 0);
 	const muted = meta?.muted ? Boolean(lookup(s, meta.muted, params)) : false;
 	const [local, setLocal] = useState<number | null>(null);
-	const drag = useRef<{ from: number; value: number; moved: boolean } | null>(null);
+	const drag = useRef<{ from: number; value: number; moved: boolean; x: number; y: number } | null>(null);
 	const flight = useRef<{ busy: boolean; next: number | null }>({ busy: false, next: null });
 	const hold = useRef(0);
 	const vertical = w.direction === "v" || (w.direction !== "h" && w.h >= w.w);
+	const swipes = vertical && w.swipePages !== false;
 	const value = local ?? remote;
 
 	// One request at a time, the latest value wins: a slow device never gets an older value after the last one.
@@ -269,7 +270,7 @@ function Slider({ w, data }: WidgetProps) {
 		<div
 			class={`slider ${vertical ? "v" : "h"}${design === "fill" ? "" : ` rail d-${design}`}${muted ? " muted" : ""}`}
 			style={{ "--v": `${value * 100}%` }}
-			data-noswipe
+			data-noswipe={!swipes || undefined}
 			role="slider"
 			tabIndex={0}
 			aria-label={w.label}
@@ -280,11 +281,21 @@ function Slider({ w, data }: WidgetProps) {
 			onPointerDown={(e) => {
 				if (editing.value || (e.target as HTMLElement).closest(".slider-tap")) return;
 				e.currentTarget.setPointerCapture(e.pointerId);
-				drag.current = { from: at(e), value, moved: false };
+				drag.current = { from: at(e), value, moved: false, x: e.clientX, y: e.clientY };
 			}}
 			onPointerMove={(e) => {
 				const d = drag.current;
-				if (!d || (!d.moved && Math.abs(at(e) - d.from) <= 3)) return;
+				if (!d) return;
+				if (!d.moved) {
+					const dx = Math.abs(e.clientX - d.x);
+					if (swipes && dx > 3 && dx > Math.abs(e.clientY - d.y)) {
+						drag.current = null;
+						return;
+					}
+					if (Math.abs(at(e) - d.from) <= 3) return;
+				}
+				// Once the slider owns the drag, the page under it must not start swiping.
+				if (swipes) e.stopPropagation();
 				d.moved = true;
 				const raw = d.value + (at(e) - d.from) / length(e.currentTarget);
 				if (raw < 0 || raw > 1) Object.assign(d, { from: at(e), value: Math.min(1, Math.max(0, raw)) });
@@ -322,6 +333,7 @@ function Slider({ w, data }: WidgetProps) {
 			)}
 			<button
 				class="slider-tap"
+				data-noswipe
 				aria-label={t(muted ? "hub.unmute_name" : "hub.mute_name", { name: w.label ?? "" })}
 				aria-pressed={muted}
 				disabled={!meta?.tap}

@@ -425,7 +425,7 @@ const APPEARANCE = new Set([
 	"textSize",
 	"look",
 ]);
-const BEHAVIOUR = new Set(["actions", "holdActions", "holdTime", "doubleActions", "leftActions", "rightActions", "rules", "cycle", "expand"]);
+const BEHAVIOUR = new Set(["actions", "holdActions", "holdTime", "doubleActions", "leftActions", "rightActions", "rules", "cycle", "expand", "swipePages"]);
 const BUTTON_LOGIC = new Set(["actions", "holdActions", "doubleActions", "leftActions", "rightActions", "rules", "cycle"]);
 const LIT = new Set(["iconOn", "bgOn"]);
 

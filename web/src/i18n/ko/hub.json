@@ -59,6 +59,7 @@
 	"hub.vertical": "세로",
 	"hub.horizontal": "가로",
 	"hub.show_percentage": "백분율 표시",
+	"hub.swipe_sideways_changes_page": "옆으로 밀어 페이지 넘기기",
 	"hub.clock": "시계",
 	"hub.show_seconds": "초 표시",
 	"hub.show_date": "날짜 표시",

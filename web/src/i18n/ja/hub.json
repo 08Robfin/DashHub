@@ -59,6 +59,7 @@
 	"hub.vertical": "縦",
 	"hub.horizontal": "横",
 	"hub.show_percentage": "パーセントを表示",
+	"hub.swipe_sideways_changes_page": "横スワイプでページを切り替える",
 	"hub.clock": "時計",
 	"hub.show_seconds": "秒を表示",
 	"hub.show_date": "日付を表示",

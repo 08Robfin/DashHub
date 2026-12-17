@@ -211,6 +211,7 @@ export const CORE_WIDGETS: WidgetMeta[] = [
 				"auto"
 			),
 			bool("showValue", "hub.show_percentage", true),
+			{ ...bool("swipePages", "hub.swipe_sideways_changes_page", true), when: "direction=auto|v" },
 		],
 	},
 	{

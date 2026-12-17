@@ -59,6 +59,7 @@
 	"hub.vertical": "Dikey",
 	"hub.horizontal": "Yatay",
 	"hub.show_percentage": "Yüzdeyi göster",
+	"hub.swipe_sideways_changes_page": "Yana kaydırınca sayfa değişir",
 	"hub.clock": "Saat",
 	"hub.show_seconds": "Saniyeleri göster",
 	"hub.show_date": "Tarihi göster",
