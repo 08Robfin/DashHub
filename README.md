@@ -107,6 +107,12 @@ Drag a widget in, resize it, point a key at a hotkey or an app, and the screen u
 
 Pick a theme, set the hours, or let it follow the sun. The accent colour is yours to choose too.
 
+### Full Automation Control
+
+<img width="100%" alt="showcase-automations" src="https://github.com/user-attachments/assets/1d2aa44a-8cc6-4cd5-a687-a4a64a11131c" />
+
+Use the DashHub automation engine to automate almost anything !
+
 ### Private by default
 
 Only the PC and the screens you allow can connect, each one as view only or with control. Data leaves the PC only when an extension needs it. [Privacy and security](docs/PRIVACY.md) says exactly what goes where.
