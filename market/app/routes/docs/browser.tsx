@@ -16,6 +16,7 @@ const CONTENTS: [string, string][] = [
 	["fullscreen", "Full screen and staying on"],
 	["echo", "Amazon Echo Show"],
 	["monitor", "A second monitor on the same computer"],
+	["handheld", "Steam Deck and other handheld PCs"],
 	["troubleshoot", "Troubleshooting"],
 ];
 
@@ -145,6 +146,31 @@ export default function BrowserGuide() {
 				port in <strong>Settings</strong>, <strong>Devices</strong>, <strong>Network settings</strong>. This computer doesn't need to be allowed.
 			</p>
 
+			<h2 id="handheld">Steam Deck and other handheld PCs</h2>
+			<p>On a Steam Deck, or another handheld running SteamOS or Bazzite, you can open your deck from Game Mode with Chrome.</p>
+			<ol>
+				<li>
+					In Desktop Mode, install Google Chrome from Discover. In Steam, choose <strong>Games</strong>, then <strong>Add a Non-Steam Game to My Library</strong>,
+					and pick Chrome.
+				</li>
+				<li>
+					Open the Chrome shortcut's <strong>Properties</strong>. At the end of <strong>Launch Options</strong>, add a space, then{" "}
+					<code>--start-fullscreen --app=http://192.168.1.20:48213/</code> with your own address.
+				</li>
+				<li>Go back to Game Mode and start the shortcut. You can rename it DashHub.</li>
+			</ol>
+			<p>
+				If the deck doesn't fill the screen, Game Mode kept Chrome's window at its default size. Add your screen's resolution to the launch options, width first,
+				for example <code>--window-size=1280,800</code>.
+			</p>
+			<ul>
+				<li>Steam Deck, LCD and OLED: 1280,800</li>
+				<li>ASUS ROG Ally and Ally X: 1920,1080</li>
+				<li>Lenovo Legion Go S: 1920,1200</li>
+				<li>Lenovo Legion Go: 2560,1600</li>
+			</ul>
+			<p>On another device, use the resolution shown in its display settings.</p>
+
 			<h2 id="troubleshoot">Troubleshooting</h2>
 			<ul>
 				<li>
@@ -157,6 +183,10 @@ export default function BrowserGuide() {
 				<li>
 					<strong>The deck says PC not reachable.</strong> DashHub isn't running or your computer is asleep. The page tries again every 10 seconds and comes back on
 					its own.
+				</li>
+				<li>
+					<strong>The deck doesn't fill the screen on a Steam Deck.</strong> Add your screen's resolution to Chrome's launch options, as shown in{" "}
+					<a href="#handheld">Steam Deck and other handheld PCs</a>.
 				</li>
 				<li>
 					<strong>It doesn't work away from home.</strong> DashHub only answers on your local network. Opening a port on your router doesn't help. A VPN that
