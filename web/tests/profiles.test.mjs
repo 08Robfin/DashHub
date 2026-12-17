@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { testAll } from "../src/core/logic.ts";
-import { activeProfile, eligible, follow, hidesNav, landingPage, pagesOf, pick, restoreChoice, START } from "../src/core/profiles.ts";
+import { activeProfile, eligible, follow, followAll, hidesNav, lingering, landingPage, pagesOf, pick, restoreChoice, START } from "../src/core/profiles.ts";
 
 const profiles = [
   { id: "stream", name: "Stream", icon: "video", pages: ["p2"], apps: ["obs64.exe"] },
@@ -85,3 +85,30 @@ assert.equal(sim("airplane").automatic, "plane");
 assert.equal(sim("helicopter", sim("airplane")).automatic, "heli", "the vehicle picks between two profiles of the same app");
 assert.equal(sim(null, sim("airplane")).automatic, undefined, "no profile while the condition fails, so the screen goes back");
 assert.deepEqual(eligible(profiles, () => false), profiles, "profiles without a condition always qualify");
+
+const morning = { id: "morning", name: "Morning", icon: "clock", pages: [], apps: [], trigger: "hours", from: "00:00", to: "23:59" };
+const music = { id: "music", name: "Music", icon: "music", pages: [], apps: [], trigger: "state", when: { conds: [{ path: "spotify.playing", op: "true" }] } };
+const gaming = { id: "gaming", name: "Gaming", icon: "app", pages: [], apps: ["game.exe"] };
+const screen = (app) => [{ id: "pc", app, started: [], changed: 0, steady: true, gone: false }];
+const step = (list, app, now) => followAll(list, screen(app), "pc", now, false);
+let handover = step([morning, music], "", START);
+assert.equal(handover.automatic, "morning");
+handover = step([music], "", handover);
+assert.equal(handover.automatic, "music", "a timed profile that ends hands over to one that still holds");
+assert.equal(step([], "", handover).automatic, undefined);
+assert.deepEqual(eligible([music], () => false), []);
+assert.deepEqual(eligible([{ ...music, when: undefined }], () => true), [], "a state profile with no condition never shows");
+let back = step([music, gaming], "", START);
+back = step([music, gaming], "game.exe", back);
+assert.equal(back.automatic, "gaming");
+assert.equal(step([music, gaming], "notepad.exe", back).automatic, "music", "a state that still holds comes back after the app");
+const chosen = pick(step([music], "", START), "code");
+assert.equal(step([music], "notepad.exe", chosen).automatic, undefined, "a profile chosen by hand stays");
+
+const heldAt = new Map();
+const at = (on, ms, p = music) => eligible([p], () => on, lingering(heldAt, ms)).length === 1;
+assert.equal(at(false, 0), false, "a state that never held does not show");
+assert.equal(at(true, 1000), true);
+assert.equal(at(false, 5900), true, "a state that flickers off keeps its profile for the hold");
+assert.equal(at(false, 6000), false);
+assert.equal(at(true, 7000, { ...music, hold: 0 }) && at(false, 7001, { ...music, hold: 0 }), false, "a hold of 0 leaves at once");

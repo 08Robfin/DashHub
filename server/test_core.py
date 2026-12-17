@@ -56,6 +56,11 @@ assert "defaultPage" not in deck.clean(cfg)["profiles"][0]
 timed = deck.clean({**cfg, "profiles": [{"name": "Morning", "trigger": "hours", "from": "6:00", "to": "25:00", "days": [1, 9, 1, "x"]}]})["profiles"][0]
 assert (timed["trigger"], timed["from"], timed["to"], timed["days"]) == ("hours", "06:00", "09:00", [1]), timed
 assert "from" not in deck.clean({**cfg, "profiles": [{"name": "Old", "from": "06:00"}]})["profiles"][0], "only a timed profile keeps its hours"
+playing = {"conds": [{"path": "spotify.playing", "op": "true"}, {"op": "true"}], "join": "or"}
+stated = deck.clean({**cfg, "profiles": [{"name": "Music", "trigger": "state", "when": playing, "hold": 9999.4}, {"name": "Old", "when": playing, "hold": 5}]})["profiles"]
+assert stated[0]["hold"] == 3600 and "hold" not in stated[1], stated
+assert stated[0]["when"] == {"conds": [{"path": "spotify.playing", "op": "true"}], "join": "or"}, stated[0]
+assert "when" not in stated[1], "only a state profile keeps its state"
 
 looped = copy.deepcopy(cfg)
 looped["sequences"] = [{"id": "a", "name": "A", "actions": [{"do": "flow.call", "sequence": "b"}]},

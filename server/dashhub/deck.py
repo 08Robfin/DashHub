@@ -260,7 +260,7 @@ def _streamdeck(cfg):
 
 def profile_trigger(profile):
     trigger = profile.get("trigger")
-    return trigger if trigger in ("foreground", "fullscreen", "launch", "manual", "hours") else "foreground"
+    return trigger if trigger in ("foreground", "fullscreen", "launch", "manual", "hours", "state") else "foreground"
 
 
 def _hour(text, default):
@@ -286,13 +286,14 @@ def _profiles(cfg):
             profile[key] = [str(a).strip().lower()[:120] for a in apps if str(a).strip()][:20] if isinstance(apps, list) else []
         profile["anyFullscreen"] = profile.get("anyFullscreen") is True
         profile["immersive"] = profile.get("immersive") is True
-        only = profile.get("only") if isinstance(profile.get("only"), dict) else {}
-        conds = [c for c in only.get("conds", []) if isinstance(c, dict) and isinstance(c.get("path"), str) and c["path"]] if isinstance(only.get("conds"), list) else []
-        if conds:
-            profile["only"] = {"conds": conds[:8], "join": "or" if only.get("join") == "or" else "and"}
-        else:
-            profile.pop("only", None)
         profile["trigger"] = profile_trigger(profile)
+        for key in ("only", "when"):
+            only = profile.get(key) if isinstance(profile.get(key), dict) else {}
+            conds = [c for c in only.get("conds", []) if isinstance(c, dict) and isinstance(c.get("path"), str) and c["path"]] if isinstance(only.get("conds"), list) else []
+            if conds and (key == "only" or profile["trigger"] == "state"):
+                profile[key] = {"conds": conds[:8], "join": "or" if only.get("join") == "or" else "and"}
+            else:
+                profile.pop(key, None)
         if profile["trigger"] == "hours":
             profile["from"], profile["to"] = _hour(profile.get("from"), "06:00"), _hour(profile.get("to"), "09:00")
             days = profile.get("days")
@@ -300,6 +301,10 @@ def _profiles(cfg):
         else:
             for key in ("from", "to", "days"):
                 profile.pop(key, None)
+        if profile["trigger"] == "state" and isinstance(profile.get("hold"), (int, float)) and not isinstance(profile["hold"], bool):
+            profile["hold"] = min(max(round(profile["hold"]), 0), 3600)
+        else:
+            profile.pop("hold", None)
         if profile.get("machine") != "any" and not devices.MACHINE.fullmatch(str(profile.get("machine") or "")):
             profile.pop("machine", None)
 

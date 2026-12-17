@@ -1,6 +1,6 @@
 import type { Cond } from "./logic";
 
-export type Trigger = "foreground" | "fullscreen" | "launch" | "manual" | "hours";
+export type Trigger = "foreground" | "fullscreen" | "launch" | "manual" | "hours" | "state";
 export type Profile = {
 	id: string;
 	name: string;
@@ -15,6 +15,8 @@ export type Profile = {
 	review?: boolean;
 	machine?: string;
 	only?: { conds: Cond[]; join?: "and" | "or" };
+	when?: { conds: Cond[]; join?: "and" | "or" };
+	hold?: number;
 	from?: string;
 	to?: string;
 	days?: number[];
@@ -55,6 +57,7 @@ export const appName = (app: string) =>
 		.replace(/\.(exe|app)$/, "");
 const context = (front: Foreground) => `${appName(front.app)}:${front.fullscreen === true}`;
 const mode = (p: Profile) => p.trigger ?? "foreground";
+const timedMode = (p: Profile) => mode(p) === "hours" || mode(p) === "state";
 
 export function follow(profiles: Profile[], activity: Activity, now: Choice, busy: boolean, by?: string): Choice {
 	if (!now.follow || now.locked || busy) return now;
@@ -65,7 +68,7 @@ export function follow(profiles: Profile[], activity: Activity, now: Choice, bus
 	const focus = name ? context(activity) : undefined;
 	if (focus === now.dismissed && focus !== undefined) return now;
 
-	const matching = profiles.filter((p) => name && mode(p) !== "hours" && p.apps.some((app) => appName(app) === name));
+	const matching = profiles.filter((p) => name && !timedMode(p) && p.apps.some((app) => appName(app) === name));
 	const previous = profiles.find((p) => p.id === now.automatic);
 	const anyFull = (p: Profile) => !!p.anyFullscreen && mode(p) !== "manual";
 	const keep = previous && (anyFull(previous) || (previous.apps.length && (mode(previous) === "foreground" || mode(previous) === "fullscreen")));
@@ -76,7 +79,7 @@ export function follow(profiles: Profile[], activity: Activity, now: Choice, bus
 			? previous.id
 			: activity.fullscreen === undefined && previous && (anyFull(previous) || (mode(previous) === "fullscreen" && matching.includes(previous)))
 				? previous.id
-				: (match ?? matching.find((p) => mode(p) === "foreground") ?? any ?? (previous && mode(previous) === "hours" ? previous : undefined))?.id;
+				: (match ?? matching.find((p) => mode(p) === "foreground") ?? any ?? (previous && (timedMode(previous) ? previous : profiles.find((p) => p.id === now.timed))))?.id;
 	const dismissed = name ? undefined : now.dismissed;
 	return automatic === now.automatic && dismissed === now.dismissed ? now : { ...now, automatic, dismissed, by: automatic ? by : now.automatic ? undefined : now.by };
 }
@@ -93,10 +96,10 @@ export function followAll(profiles: Profile[], machines: Watched[], auto: string
 	let choice = now;
 	if (choice.by && machines.find((m) => m.id === choice.by)?.gone !== false)
 		choice = { ...choice, automatic: undefined, by: undefined, ...(choice.automatic ? {} : { active: null, manual: false }) };
-	const timed = profiles.find((p) => mode(p) === "hours")?.id;
+	const timed = profiles.find(timedMode)?.id;
 	if (timed !== choice.timed) {
-		const ends = !timed && choice.automatic === choice.timed;
-		choice = { ...choice, timed, ...(timed && !choice.automatic ? { automatic: timed, by: undefined } : ends ? { automatic: undefined } : {}) };
+		const shown = !choice.automatic || choice.automatic === choice.timed;
+		choice = { ...choice, timed, ...(shown ? { automatic: timed, by: undefined } : {}) };
 	}
 	for (const m of [...machines].sort((a, b) => a.changed - b.changed)) {
 		const mine = profiles.filter((p) => watches(p, m.id, auto));
@@ -138,8 +141,25 @@ export function hoursConds(p: Profile): NonNullable<Profile["only"]> {
 	return { conds, join: "and" };
 }
 
-export const eligible = (profiles: Profile[], holds: (only: NonNullable<Profile["only"]>) => boolean) =>
-	profiles.filter((p) => (!p.only?.conds?.length || holds(p.only)) && (mode(p) !== "hours" || holds(hoursConds(p))));
+export const STATE_HOLD = 5;
+
+/** Keeps a state profile on for its hold after the state stops, so a state that flickers for a second does not switch the screen. */
+export function lingering(heldAt: Map<string, number>, now: number) {
+	return (p: Profile, on: boolean) => {
+		if (on) heldAt.set(p.id, now);
+		return on || now - (heldAt.get(p.id) ?? -Infinity) < (p.hold ?? STATE_HOLD) * 1000;
+	};
+}
+
+export const eligible = (
+	profiles: Profile[],
+	holds: (only: NonNullable<Profile["only"]>) => boolean,
+	held: (p: Profile, on: boolean) => boolean = (_, on) => on
+) =>
+	profiles.filter(
+		(p) =>
+			(!p.only?.conds?.length || holds(p.only)) && (mode(p) !== "hours" || holds(hoursConds(p))) && (mode(p) !== "state" || held(p, !!p.when?.conds?.length && holds(p.when)))
+	);
 
 export const hidesNav = (profile: Profile | undefined, shownFor: string | null) => !!profile?.immersive && shownFor !== profile.id;
 

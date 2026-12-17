@@ -6,7 +6,7 @@ import { KeyboardLayer } from "../core/keyboard";
 import { resolve, test, testAll } from "../core/logic";
 import { Boot } from "../core/logo";
 import { NumpadLayer } from "../core/numpad";
-import { activeProfile, eligible, followAll, hidesNav, pick, watches } from "../core/profiles";
+import { activeProfile, eligible, followAll, hidesNav, lingering, pick, watches } from "../core/profiles";
 import { openNotification, PHOTO_DIM, TEXT_SIZES, widgetFor } from "../core/registry";
 import {
 	accentOf,
@@ -457,6 +457,7 @@ function useFollow() {
 			: ({ minimal: 3000, light: 1500, balanced: 400, fast: 250 }[checks] ?? 400);
 	useEffect(() => {
 		const seen = new Map<string, { sample: string; changed: number; launches?: Record<string, number>; pending: Set<string>; away?: number }>();
+		const heldAt = new Map<string, number>();
 		const touch = () => (touched.current = Date.now());
 		window.addEventListener("pointerdown", touch, true);
 		const id = setInterval(() => {
@@ -488,7 +489,7 @@ function useFollow() {
 					return { ...front, id: m, started: [...s.pending], changed: s.changed, steady, gone: s.away !== undefined && now - s.away > GONE_MS };
 				});
 			const next = followAll(
-				eligible(d.profiles, (only) => testAll(state.value, only.conds, only.join)),
+				eligible(d.profiles, (only) => testAll(state.value, only.conds, only.join), lingering(heldAt, now)),
 				machines,
 				auto,
 				choice,

@@ -179,7 +179,7 @@ def export(cfg, host, profile_id=None):
     return {
         "format": FORMAT, "version": VERSION, "exported": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "profile": {**{k: profile[k] for k in ("name", "icon", "apps", "exclude", "anyFullscreen", "immersive")}, "trigger": profile_trigger(profile),
-                    **{k: profile[k] for k in ("from", "to", "days") if k in profile}, **({"only": profile["only"]} if profile.get("only") else {}),
+                    **{k: profile[k] for k in ("from", "to", "days", "only", "when", "hold") if k in profile},
            "defaultPage": profile.get("defaultPage")}
         if profile else {"name": i18n.t("core.all_pages"), "icon": "layers", "apps": [], "trigger": "manual"},
         "pages": pages, "sequences": chosen, "apis": _apis_used(cfg, [pages, chosen]), "requires": sorted(needs - builtin - {""}),
@@ -332,7 +332,7 @@ def apply(cfg, data, host):
            "icon": str(profile.get("icon") or "layers")[:40], "pages": page_ids,
            **{k: [str(a).lower()[:120] for a in profile.get(k) or [] if isinstance(a, str)][:20] for k in ("apps", "exclude")},
            "anyFullscreen": profile.get("anyFullscreen") is True, "immersive": profile.get("immersive") is True,
-           "trigger": profile_trigger(profile), **({"only": profile["only"]} if isinstance(profile.get("only"), dict) else {}),
+           "trigger": profile_trigger(profile), **{k: profile[k] for k in ("only", "when") if isinstance(profile.get(k), dict)}, **({"hold": profile["hold"]} if "hold" in profile else {}),
            **{k: profile[k] for k in ("from", "to", "days") if k in profile},
            **({"review": True} if marked or apis else {})}
     default = profile.get("defaultPage")

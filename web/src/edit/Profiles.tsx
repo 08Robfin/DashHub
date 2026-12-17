@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { appName, type Profile, type Trigger } from "../core/profiles";
+import { appName, STATE_HOLD, type Profile, type Trigger } from "../core/profiles";
 import { allWidgets } from "../core/registry";
 import { actionMeta, api, deck, deckRev, editingServer, hosting, pageIndex, plugins, say, state, type Action, type Deck, type Widget } from "../core/store";
 import { DayChips, Fields, TimeSelect } from "./Fields";
@@ -126,6 +126,7 @@ type Mode = Trigger | "any";
 const TRIGGERS: [Mode, string, string][] = [
 	["manual", "profiles.trigger_manual", "user"],
 	["hours", "profiles.trigger_hours", "clock"],
+	["state", "profiles.trigger_state", "pulse"],
 	["foreground", "profiles.trigger_foreground", "window"],
 	["launch", "profiles.trigger_launch", "rocket"],
 	["fullscreen", "profiles.trigger_fullscreen", "monitor"],
@@ -138,6 +139,7 @@ const TRIGGER_HINTS = {
 	manual: "profiles.trigger_manual_hint",
 	any: "profiles.trigger_any_hint",
 	hours: "profiles.trigger_hours_hint",
+	state: "profiles.trigger_state_hint",
 };
 const hoursLine = (p: Profile) => {
 	const days = p.days?.length && p.days.length < 7 ? ` · ${p.days.map((d) => new Date(2026, 0, 4 + d).toLocaleDateString(locale(), { weekday: "short" })).join(", ")}` : "";
@@ -290,6 +292,7 @@ function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) 
 									trigger: value === "any" ? "fullscreen" : value,
 									anyFullscreen: value === "any",
 									...(value === "hours" ? { from: p.from ?? "06:00", to: p.to ?? "09:00", days: p.days ?? [] } : {}),
+									...(value === "state" && !p.when?.conds.length ? { when: { conds: [{ path: "", op: "true" }], join: "and" as const } } : {}),
 								})
 							}>
 							<Icon name={icon} size={18} />
@@ -301,7 +304,25 @@ function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) 
 					))}
 				</div>
 				{mode === "hours" && <Hours p={p} onChange={onChange} />}
-				{mode !== "manual" && mode !== "hours" && (
+				{mode === "state" && (
+					<div class="prof-sub">
+						<h4>{t("profiles.state_that_switches_to_it")}</h4>
+						<CondList flat conds={p.when?.conds ?? []} join={p.when?.join} onChange={(conds, join) => onChange({ ...p, when: { conds, join } })} />
+						<span class="hint">{t("profiles.state_hint")}</span>
+						<div class="field inline">
+							<span class="label">{t("profiles.state_hold")}</span>
+							<Select
+								label={t("profiles.state_hold")}
+								custom
+								value={String(p.hold ?? STATE_HOLD)}
+								options={[0, 2, 5, 10, 30, 60].map((n) => ({ value: String(n), label: t("hosting.seconds", { n }) }))}
+								onChange={(v) => onChange({ ...p, hold: Math.min(3600, Math.max(0, Math.round(Number(v)) || 0)) })}
+							/>
+						</div>
+						<span class="hint">{t("profiles.state_hold_hint")}</span>
+					</div>
+				)}
+				{mode !== "manual" && mode !== "hours" && mode !== "state" && (
 					<>
 						{mode === "any" ? (
 							<div class="prof-sub">
@@ -583,7 +604,7 @@ export function ProfilesBody({ start }: { start?: string }) {
 									<span class="auto-row-when">
 										{modeOf(p) === "hours"
 											? `${pagesLine(p)} · ${hoursLine(p)}`
-											: modeOf(p) === "any" || modeOf(p) === "manual"
+											: modeOf(p) === "any" || modeOf(p) === "manual" || modeOf(p) === "state"
 												? t(TRIGGERS.find(([m]) => m === modeOf(p))![1])
 												: pagesLine(p) + (p.apps.length ? ` · ${appsLine(p.apps)}` : "")}
 									</span>
