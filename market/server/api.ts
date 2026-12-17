@@ -12,7 +12,6 @@ export const json = (data: unknown, init: ResponseInit = {}) =>
 		headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "public, max-age=60", ...init.headers },
 	});
 
-/** What the DashHub app needs to install an extension: its releases and which one fits the given DashHub version. */
 export const installInfo = (slug: string, app: string | null) => cached(`info:${slug}:${app}`, 60_000, () => loadInstallInfo(slug, app));
 
 async function loadInstallInfo(slug: string, app: string | null) {

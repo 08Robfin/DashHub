@@ -19,7 +19,6 @@ _finished = threading.Event()
 
 
 def session_ending():
-    """True while Windows is shutting down or logging off, when any program it starts fails with an error box."""
     if ending:
         return True
     if sys.platform != "win32":
@@ -54,7 +53,6 @@ def guard_spawns():
 
 
 def finished():
-    """The server has stopped its extensions and their programs: Windows may end the process now."""
     _finished.set()
 
 
@@ -123,7 +121,6 @@ def _emit(event):
 
 
 def on_message(msg, wparam):
-    """Answer one window message, or None to leave it to Windows."""
     global ending
     if msg == WM_POWERBROADCAST:
         if wparam == PBT_APMSUSPEND:
@@ -136,7 +133,7 @@ def on_message(msg, wparam):
         _emit("sleep")
         return True
     if msg == WM_ENDSESSION:
-        if not wparam:  # the shutdown was cancelled
+        if not wparam:
             ending = False
             _emit("wake")
             return 0

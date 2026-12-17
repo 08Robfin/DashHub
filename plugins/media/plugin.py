@@ -68,7 +68,6 @@ def _unquote(value):
     return value
 
 def parse_lyricsfile(text):
-    """Read the timed lines of a Lyricsfile (YAML), indented or not under "lines:"."""
     lines = []
     line = word = None
     in_lines = False
@@ -143,7 +142,6 @@ def _seconds(clock):
     return seconds
 
 def parse_ttml(text, voices=None):
-    """Read Apple Music style TTML, as lrc.red and Unison send it."""
     out = []
     lead_singer = None
     paragraphs = list(ET.fromstring(text).iter(TTML + "p"))

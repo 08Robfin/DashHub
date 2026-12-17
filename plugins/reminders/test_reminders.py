@@ -57,7 +57,7 @@ def rules():
     f = mod.following
     fri = D(2026, 12, 11, 9, 0)
     assert f(fri, "daily", fri, fri) == D(2026, 12, 12, 9, 0)
-    assert f(fri, "daily", fri, D(2026, 12, 20, 12, 0)) == D(2026, 12, 21, 9, 0)  # missed days are skipped
+    assert f(fri, "daily", fri, D(2026, 12, 20, 12, 0)) == D(2026, 12, 21, 9, 0)
     assert f(fri, "weekdays", fri, fri) == D(2026, 12, 14, 9, 0)
     assert f(fri, "weekly", fri, D(2026, 12, 25, 9, 0)) == D(2027, 1, 1, 9, 0)
     jan31 = D(2027, 1, 31, 18, 0)
@@ -105,7 +105,7 @@ async def plugin():
 
     clock.at = paris(2026, 12, 11, 8, 9, 45)
     await p.poll()
-    assert p.timer is not None and host.banners == []  # woken right at 08:10 rather than at the next interval
+    assert p.timer is not None and host.banners == []
     clock.at = paris(2026, 12, 11, 8, 10)
     await p.poll()
     await p.poll()
@@ -115,7 +115,6 @@ async def plugin():
     assert b["title"] == "Tea" and b["sticky"] and b["kind"] == "attention" and b["until"] == f"reminders.due.{tea['id']}"
     assert b["actions"] == [{"do": "reminders.done", "id": tea["id"], "at": paris(2026, 12, 11, 8, 10)}]
 
-    # Snoozed: quiet until the snooze ends, then it rings again.
     await p.snooze(tea["id"], 5)
     assert host.state["reminders"]["due_count"] == 0 and host.state["reminders"]["items"][0]["snoozed"]
     clock.at = paris(2026, 12, 11, 8, 14)
@@ -124,13 +123,12 @@ async def plugin():
     clock.at = paris(2026, 12, 11, 8, 15)
     await p.poll()
     assert len(host.banners) == 2 and host.state["reminders"]["due_count"] == 1
-    await p.done(**{k: v for k, v in host.banners[0]["actions"][0].items() if k != "do"})  # a tap on the first banner
+    await p.done(**{k: v for k, v in host.banners[0]["actions"][0].items() if k != "do"})
     s = host.state["reminders"]
     assert s["due_count"] == 0 and s["items"][-1]["text"] == "Tea" and s["items"][-1]["done"] and s["count"] == 3
-    await p.done(tea["id"])  # a second tap changes nothing
+    await p.done(tea["id"])
     assert host.state["reminders"]["items"][-1]["done"]
 
-    # The daily reminder from the settings: done moves it to tomorrow, and its old banner can't move it again.
     clock.at = paris(2026, 12, 11, 8, 31)
     await p.poll()
     pills = next(i for i in host.state["reminders"]["items"] if i["text"] == "Take my pills")
@@ -143,7 +141,6 @@ async def plugin():
     assert next(i for i in host.state["reminders"]["items"] if i["text"] == "Take my pills")["when"] == int(paris(2026, 12, 12, 8, 30))
     await fails(p.delete(pills["id"]), "Every day setting")
 
-    # Weekdays: Friday's stand-up comes back on Monday; snooze_next takes every due reminder.
     clock.at = paris(2026, 12, 11, 9, 0)
     await p.poll()
     await p.snooze_next()
@@ -153,7 +150,6 @@ async def plugin():
     standup = next(i for i in host.state["reminders"]["items"] if i["text"] == "Stand-up")
     assert standup["when"] == int(paris(2026, 12, 14, 9, 0)) and not standup["snoozed"]
 
-    # A restart keeps everything and doesn't ring again what already rang.
     rang = len(host.banners)
     again = make()
     again.config["daily"] = []
@@ -162,7 +158,6 @@ async def plugin():
     assert len(host.banners) == rang and [i["text"] for i in s["items"]] == ["Stand-up", "Reminder", "Tea"]
     assert again.status() is None
 
-    # Banners can be turned off; the state still says it's due.
     again.config["banner"] = False
     clock.at = paris(2026, 12, 14, 9, 1)
     await again.poll()
@@ -175,7 +170,7 @@ async def plugin():
     await again.done(old_id)
     clock.at = paris(2026, 12, 22, 9, 0)
     await again.poll()
-    assert "Old" not in [i["text"] for i in host.state["reminders"]["items"]]  # done one-offs go after a week
+    assert "Old" not in [i["text"] for i in host.state["reminders"]["items"]]
     await again.delete(next(i["id"] for i in host.state["reminders"]["items"] if i["text"] == "Reminder"))
     await fails(again.done("nope"), "no longer exists")
     await again.stop()

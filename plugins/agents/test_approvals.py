@@ -384,7 +384,6 @@ async def replies():
     assert rid is None and (await task).body == b"{}", "at the PC: nothing goes to the Hub"
     plugin.config["only_away"] = False
 
-    # Risky actions: a second tap from the same screen, and no lasting rule from the Hub.
     rules = [{"type": "addRules", "behavior": "allow", "destination": "localSettings", "rules": [{"toolName": "Bash", "ruleContent": "rm:*"}]}]
     task, rid = await ask(plugin, event={**EVENT, "permission_suggestions": rules})
     shown = host.state["agents_approvals"][rid]
@@ -408,7 +407,6 @@ async def replies():
     assert (await asyncio.wait_for(task, 2)).body == b"{}" and not plugin.pending, "no screen: straight back to the agent"
     host.clients = {object()}
 
-    # Cursor: only with its own option on.
     cursor = {**EVENT, "session_id": "c9", "tool_input": {"command": "npm publish"}}
     done = await plugin.approval_hook(Request(dict(cursor), name="cursor-approval"))
     assert done.body == b"{}" and not plugin.pending
@@ -419,7 +417,6 @@ async def replies():
     body = json.loads((await task).body)
     assert body["hookSpecificOutput"]["decision"]["behavior"] == "deny" and body["hookSpecificOutput"]["decision"]["message"]
 
-    # Session details from the hooks: turn timer, last tool, what it does, the last test run.
     hook(plugin, "claude", "UserPromptSubmit", session_id="d1")
     hook(plugin, "claude", "PreToolUse", session_id="d1", tool_name="Grep", tool_input={"pattern": "x"})
     s = plugin.sessions[("claude", "d1")]

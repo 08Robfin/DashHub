@@ -83,7 +83,6 @@ def _lookup(name):
 
 
 async def follow_names(app):
-    """Devices saved under a name: a request from the address the name points to is known by that name."""
     settings = app["settings"]
     while True:
         app["names_changed"].clear()
@@ -115,7 +114,6 @@ def access(settings, ip):
 
 
 def screen_of(settings, ip):
-    """The owner's settings for one screen: a Cast device, an allowed browser or a paired Android companion."""
     found = next((s for s in (*settings["casts"], *settings["clients"]) if isinstance(s, dict) and s.get("ip") == ip), None)
     companion = settings.get("_companion_screen")
     return found if found is not None or not ip or not companion else companion(ip)
@@ -153,7 +151,6 @@ def _refused(app, ip):
     host = app.get("host")
     usage = getattr(host, "usage", None)
     if new and getattr(host, "managed", False) and usage and not app["settings"].get("_server") and not usage.editing():
-        # The editor lists the device itself. Closed, nothing would tell the owner a screen is waiting.
         _notify_pc(i18n.t("core.device_asks_title"), i18n.t("core.device_asks_body", ip=ip))
 
 
@@ -180,7 +177,6 @@ code{{padding:2px 8px;border-radius:8px;background:#27252e;font:15px ui-monospac
 
 
 def refused_page(ip, server=False, editor=""):
-    """What a device that has no access sees: where to allow it, with its real address. On a server, the editor's address too."""
     ip = str(ip)
     if not server:
         steps = [("core.refused_where", ip)]
@@ -303,7 +299,6 @@ SESSION_LOOPBACK = "127.0.0.1"
 
 
 def server_hosts(settings, tls_port):
-    """The names a browser may use to reach a server: its addresses, its names and any listed in DASHHUB_HOSTS."""
     from ..pki import local_names
 
     extra = [h.strip().lower() for h in os.environ.get("DASHHUB_HOSTS", "").split(",") if h.strip()]
@@ -459,7 +454,6 @@ async def _installed(app):
     return app["apps"]
 
 
-# The desktop app's tray menu items, translated here so the app needs no catalog of its own.
 # Tray menu items and their texts, written out so the i18n test sees each key in use.
 TRAY = {"open": "core.tray_open", "recast": "core.tray_recast", "uncast": "core.tray_uncast", "restart": "core.tray_restart",
         "log": "core.tray_log", "update_install": "core.tray_update_install", "update_check": "core.tray_update_check",

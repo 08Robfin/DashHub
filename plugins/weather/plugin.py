@@ -133,8 +133,6 @@ class Weather(Plugin):
         return shape(data, air, self.place, imperial, self.t)
 
 
-    # ---- Stream Deck keys ----
-
     def stream_deck(self, w, wide, high):
         x = self.host.state.get("weather") or {}
         if x.get("temp") is None:

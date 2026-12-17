@@ -13,7 +13,6 @@ function fit(width: number, height: number, count: number, card: boolean, ts: nu
 		const cw = (width - GAP * (cols - 1)) / cols;
 		const ch = (height - GAP * (rows - 1)) / rows;
 		for (const side of [false, true]) {
-			// The text under or beside the dial needs more room once the dial is big enough for larger type.
 			const size = (big: boolean) => {
 				const room = side ? [card ? 76 : 60, card ? 96 : 84][+big] * ts : [card ? 30 : 36, card ? 34 : 52][+big] * ts;
 				return Math.min(MAX, side ? Math.min(cw - room - 10, ch / ratio) : Math.min(cw, (ch - room) / ratio));

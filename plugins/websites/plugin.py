@@ -1,5 +1,3 @@
-"""Website status monitor: asks each site for its home page and tells whether it answers well."""
-
 import asyncio
 import hashlib
 import ssl
@@ -16,7 +14,7 @@ from dashhub.api import Plugin, action, button, field, preset
 clock = time.monotonic
 wall = time.time
 
-HISTORY = 30          # latencies kept per site, for the sparkline
+HISTORY = 30
 FAILS_TO_DOWN = 2     # consecutive failures before a site counts as down, so one lost request doesn't flap
 RETRY = 15            # seconds before the check that confirms a first failure
 CERT_EVERY = 12 * 3600
@@ -64,7 +62,6 @@ def parse(lines):
 
 
 async def cert_days(host, port, timeout):
-    """Days left on the site's TLS certificate, read from a plain handshake."""
     reader, writer = await asyncio.wait_for(asyncio.open_connection(host, port, ssl=tls_context(), server_hostname=host), timeout)
     try:
         cert = writer.get_extra_info("peercert") or {}

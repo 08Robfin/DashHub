@@ -177,7 +177,6 @@ async def check_automations_idle():
 
 
 async def check_network_on_call():
-    """On a server, a network extension runs only while the pages use it, or for a while after an action, a route or its settings."""
     from dashhub import host as host_module
     from dashhub.api import Plugin, action
     from dashhub.host import Host

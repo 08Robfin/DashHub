@@ -62,8 +62,6 @@ function useHold(onTap, onHold) {
 
 const live = (p, w) => (intent, key, value) => !editing.value && p.do(w, key, intent, value);
 
-// Building blocks
-
 function Range({ label, value, min = 0, max = 100, step = 1, show, onSet, compact }) {
   const [local, setLocal] = useState(null);
   const shown = local ?? value ?? min;
@@ -133,8 +131,6 @@ function Missing({ p, picked, icon, pick }) {
   if (!picked) return html`<${Empty} icon=${icon} title=${pick} hint=${t("shared.home_in_the_editor")} />`;
   return html`<${Empty} icon=${icon} title=${t("shared.home_not_found")} hint=${String(picked)} />`;
 }
-
-// One device
 
 function tapOf(p, w, key, th, mode = w.tap ?? "auto") {
   const sheet = () => openSheet(Sheet, { p, w, key });
@@ -272,8 +268,6 @@ function Chip({ p, w, k, tap = "auto" }) {
     </button>`;
 }
 
-// Rooms and the whole home
-
 function Air({ room }) {
   if (room.temp === undefined && room.humidity === undefined) return null;
   return html`
@@ -409,8 +403,6 @@ function AlertSheet({ p, w, kind, keys }) {
       <div class="hm-controls"><div class="hm-grid">${keys.map((k) => html`<${Chip} key=${k} p=${p} w=${w} k=${k} />`)}</div></div>
     </div>`;
 }
-
-// Cards for one kind of device
 
 function Thermostat({ p, w }) {
   const key = p.key(w);

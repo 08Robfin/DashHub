@@ -42,7 +42,6 @@
   object-fit: cover;
 }
 
-/* Tile: a header with the Spotify mark, then the list. */
 .sp-tile {
   position: absolute;
   inset: 0;
@@ -135,7 +134,6 @@ button.sp-title:active {
   color: var(--on-accent);
 }
 
-/* Rows: one line each, the current song on the accent fill. */
 .sp-rows {
   display: flex;
   flex-direction: column;
@@ -302,7 +300,6 @@ button.sp-title:active {
   margin: 10px auto 4px;
 }
 
-/* Cards: covers in a grid that scrolls, or a single row that the header opens in full. */
 .sp-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
@@ -364,7 +361,6 @@ button.sp-title:active {
   width: 100%;
 }
 
-/* Skeleton while the first page loads: still blocks, nothing moves. */
 .sp-skeleton {
   display: flex;
   flex-direction: column;
@@ -383,7 +379,6 @@ button.sp-title:active {
   width: 82%;
 }
 
-/* Not connected */
 .sp-gate {
   position: absolute;
   inset: 0;
@@ -412,7 +407,6 @@ button.sp-title:active {
   margin-top: 6px;
 }
 
-/* Up next */
 .sp-next {
   position: absolute;
   inset: 0;
@@ -462,7 +456,6 @@ button.sp-title:active {
   scrollbar-width: none;
 }
 
-/* Spotify Connect */
 .sp-devicon {
   display: grid;
   flex: none;
@@ -509,7 +502,6 @@ button.sp-title:active {
   text-align: right;
 }
 
-/* Search */
 .sp-search {
   display: flex;
   flex: 1;
@@ -591,7 +583,6 @@ button.sp-title:active {
   font-size: calc(22px * var(--ts, 1));
 }
 
-/* Sheet */
 .sp-sheet .sp-mark .sp-title {
   padding-right: 60px;
   font-size: 22px;
@@ -702,7 +693,6 @@ button.sp-title:active {
   background: var(--ground);
 }
 
-/* Panels beside the lyrics in the player sheet. */
 .sp-panel {
   position: absolute;
   inset: 0;
@@ -715,7 +705,6 @@ button.sp-title:active {
   background: rgb(255 255 255 / 0.12);
 }
 
-/* Small tiles: fewer words, same targets. */
 @container (max-height: 150px) {
   .sp-tile {
     flex-direction: row;
@@ -853,7 +842,6 @@ button.sp-title:active {
   display: none;
 }
 
-/* A narrow widget keeps its title: the badge drops the time, then its words (the tooltip keeps them). */
 @container (max-width: 440px) {
   .sp-mark .sp-badge .sp-long,
   .sp-kicker .sp-badge .sp-long {
@@ -878,7 +866,6 @@ button.sp-title:active {
   }
 }
 
-/* Jam: the join code on its left, the people on its right, the host's switches below. */
 .sp-jamidle {
   display: flex;
   flex: 1;
@@ -1010,7 +997,6 @@ button.sp-title:active {
   border-radius: 20px;
 }
 
-/* A short or narrow Jam keeps the people and the switches: the code opens bigger on tap from wider tiles. */
 @container (max-width: 380px) {
   .sp-jam.coded {
     grid-template: "list" 1fr "foot" auto / 1fr;
@@ -1066,7 +1052,6 @@ button.sp-title:active {
   }
 }
 
-/* Taste: Spotify's description reads as the tile's voice, its stressed phrases in full color. */
 .sp-taste {
   display: flex;
   flex: 1;
@@ -1138,7 +1123,6 @@ button.sp-title:active {
   }
 }
 
-/* About this song: the numbers a DJ reads at a glance, then the artist. */
 .sp-about {
   display: flex;
   flex: 1;
@@ -1295,7 +1279,6 @@ button.sp-title:active {
   }
 }
 
-/* Strips: under 150px the tile lays its header and content in a row, so each widget keeps only what a glance needs. */
 @container (max-height: 150px) {
   .sp-jamidle {
     flex-direction: row;
@@ -1425,7 +1408,6 @@ button.sp-title:active {
   }
 }
 
-/* One row tall: the other Spotify tiles keep only their header, these keep their one useful control or fact. */
 @container (max-height: 74px) {
   .sp-tile > :is(.sp-jamidle, .sp-jam, .sp-about, .sp-taste) {
     display: flex;
@@ -1460,7 +1442,6 @@ button.sp-title:active {
   }
 }
 
-/* Too low for a 44px control: the header alone, and the song title for About. */
 @container (max-height: 50px) {
   .sp-tile > :is(.sp-jamidle, .sp-jam, .sp-taste) {
     display: none;

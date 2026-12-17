@@ -18,7 +18,6 @@ IMAGES = {"image/png", "image/jpeg", "image/webp", "image/gif"}
 
 
 def asset_folder(pid, version):
-    """The server's own folder holding the widget files of an extension a PC offers, or None without a matching copy."""
     if not isinstance(pid, str) or not market.SLUG.fullmatch(pid):
         return None
     if (PLUGINS / pid).is_dir():
@@ -36,7 +35,6 @@ def _image(ctype, body):
 
 
 async def call_route(host, app, url, role, commands):
-    """One GET data route of an enabled extension run as a screen with this role would: JSON as data, an image as base64."""
     path = urlsplit(url).path
     parts = path.split("/")
     plugin = host.plugins.get(parts[2]) if path.startswith("/p/") and len(parts) == 4 and ".." not in url else None

@@ -6,7 +6,6 @@ import { Icon } from "./Icon";
 type Rel = { tag: string; version: string; dashhub: string; publishedAt: Date | string };
 const KEY = "dashhub-version";
 
-/** The DashHub version the visitor runs. Remembered on this browser, the newest release until they pick. */
 export function useDashhubVersion(versions: string[]) {
 	const [version, setVersion] = useState(versions[0] ?? "");
 	useEffect(() => {
@@ -94,7 +93,6 @@ function Warning({ advice: a, version }: { advice: ReturnType<typeof useAdvice>;
 	);
 }
 
-/** Opens DashHub through its dashhub:// link, then explains what to do if nothing happened. */
 export function InstallButton({
 	slug,
 	title,

@@ -1,8 +1,3 @@
-"""Where DashHub runs: this computer, or a DashHub server that runs without a screen.
-
-On a server: the sign-in page of the editor, the pairing and the connection of linked PCs, and the editor's server
-panel. On a PC: the "Linked server" panel, where the owner pairs the PC and decides what the server may do here."""
-
 import asyncio
 import contextlib
 import copy
@@ -51,7 +46,6 @@ def admin_network(req):
 
 
 def network_refusal(req):
-    """Why admin_network refused: a proxy in the way needs another fix than a network outside the allowed ones."""
     return "core.server_login_proxy" if scope() != "any" and any(h in req.headers for h in PROXY_HEADERS) else "core.server_login_network"
 
 
@@ -88,14 +82,10 @@ async def _json(req):
     return body
 
 
-# Health, for Docker and systemd: says only that the server answers.
-
 @routes.get("/healthz")
 async def healthz(_):
     return web.Response(text="ok", headers={"Cache-Control": "no-store"})
 
-
-# The pages a server shows before its editor opens: the first setup, the sign-in, and "not set up yet" on its screens' address.
 
 SHELL = """<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -168,7 +158,6 @@ CODE_PLACEHOLDER = "XXXX-XXXX-XXXX"
 
 
 def browser_language(req):
-    """The first language of the browser's Accept-Language that DashHub has, or None."""
     found = []
     for i, part in enumerate(req.headers.get("Accept-Language", "").split(",")[:20]):
         code, _, weight = part.strip().partition(";q=")
@@ -246,7 +235,6 @@ def login_page(auth, next_path="/edit", error="", code=""):
 
 
 def welcome_page(req):
-    """What the screens' address shows before anyone has set the server up: nobody can allow a screen yet."""
     with _language(req):
         return _welcome_page(req)
 
@@ -316,7 +304,6 @@ async def login_post(req):
             lang = browser_language(req)
             token = auth.setup(form.get("code"), password)
             (req.app["server_folder"] / "setup-code.txt").unlink(missing_ok=True)
-            # Whoever sets the server up has chosen no language yet: the editor starts in the browser's.
             if lang and raw_settings()["language"] in ("en", "auto"):
                 req.app["settings"]["language"] = save_settings({"language": lang})["language"]
                 i18n.set_language(lang)
@@ -344,8 +331,6 @@ async def logout(req):
     resp.del_cookie(COOKIE, path="/")
     return resp
 
-
-# Pairing and connection of the PCs (server)
 
 @routes.get("/link/ca")
 async def link_ca(req):
@@ -396,8 +381,6 @@ async def link_ws(req):
     return await hub.serve(req, cid)
 
 
-# The server panel of the editor
-
 def _addresses(req):
     names, ips = pki.local_names(req.app.get("extra_names", ()))
     return [n for n in (*ips, *names) if n != "localhost" and not n.startswith("127.")]
@@ -429,7 +412,6 @@ async def hosting(req):
 
 @routes.put("/api/admin/hosting/start")
 async def hosting_start(req):
-    """The getting-started steps the owner ticks: the time zone is right, or the whole list is no longer wanted."""
     _server(req)
     body = await _json(req)
     patch = {f"start_{k}": True for k in ("timezone", "dismissed") if body.get(k) is True}
@@ -514,7 +496,6 @@ async def hosting_rules(req):
 
 @routes.put("/api/admin/hosting/partner")
 async def hosting_partner(req):
-    """The machine a screen of the server pilots: its pages on Auto act on it."""
     hub, _ = _server(req)
     body = await _json(req)
     pc = str(body.get("pc") or "")
@@ -545,7 +526,6 @@ async def hosting_device_can(req):
 
 @routes.put("/api/admin/devices/name")
 async def device_name(req):
-    """The name of one screen of this DashHub, in every list. An empty name goes back to what is known of it."""
     body = await _json(req)
     try:
         found = devices.set_name(req.app, str(body.get("device") or ""), body.get("name"))
@@ -589,8 +569,6 @@ async def hosting_close_sessions(req):
     resp.del_cookie(COOKIE, path="/")
     return resp
 
-
-# The "Linked server" panel of a PC's editor
 
 @routes.post("/api/admin/link/pair")
 async def link_client_pair(req):
@@ -657,7 +635,6 @@ async def link_client_pages(req):
 
 
 def _to_review(cfg):
-    """How many widgets, actions and API requests wait for the owner to turn them on."""
     widgets = [w for p in cfg.get("pages") or [] for w in p.get("widgets") or [] if isinstance(w, dict)]
     actions = [a for w in widgets for key in profiles.GESTURES for a in walk(w.get(key))]
     actions += [a for s in cfg.get("sequences") or [] if isinstance(s, dict) for a in walk(s.get("actions"))]
@@ -686,7 +663,6 @@ def copy_pages(cfg, deck, host, name, machine=None):
 
 
 def _sent(deck):
-    """The PC's pages as profile exports: one per profile when the profiles hold every page, else all of them at once."""
     profiles_ = [p for p in deck.get("profiles") or [] if isinstance(p, dict) and p.get("id")]
     held = {x for p in profiles_ for x in p.get("pages") or []}
     every = {p.get("id") for p in deck.get("pages") or [] if isinstance(p, dict)}
@@ -733,7 +709,6 @@ async def link_client_after_done(req):
 
 @routes.post("/api/admin/link/manage")
 async def link_client_manage(req):
-    """Change a device or a linked PC from this PC, when the server lets this PC do it."""
     client = _client(req)
     body = await _json(req)
     change = {k: body[k] for k in ("op", "device", "pc", "allow", "can", "name", "grants") if k in body}
@@ -744,7 +719,7 @@ async def link_client_manage(req):
         return web.json_response({"ok": False, "error": str(e)}, status=403)
     except (ConnectionError, TimeoutError):
         return web.json_response({"ok": False, "error": i18n.t("core.server_no_answer")}, status=503)
-    for _ in range(10):  # the server sends the new list along with its answer
+    for _ in range(10):
         if client.overview is not before:
             break
         await asyncio.sleep(0.1)
@@ -771,7 +746,6 @@ async def link_client_get(req):
 
 
 def server_banner(app):
-    """What the log says when a server starts: where the screens and the editor are, and the setup code the first time."""
     settings, auth, hub = app["settings"], app["admin_auth"], app["link_hub"]
     address, port, tls = settings["pc_ip"], settings["port"], app["tls_port"]
     lines = ["", "DashHub server is running.", f"  Version:          {app['updates'].snapshot()['current']}", f"  Screens and Cast: http://{address}:{port}/", f"  Editor:           https://{address}:{tls}/edit",

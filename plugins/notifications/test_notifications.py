@@ -57,7 +57,6 @@ async def main():
         assert popen.call_args_list == [mock.call(["explorer.exe", "shell:AppsFolder\com.squirrel.Discord.Discord"])]
     await p.stop()
 
-    # Windows: the action center is read again only when its store on disk changed, or after RECHECK seconds.
     win = mod.Notifications(FakeHost(), HERE)
     await win.start()
     reads, stamp = [], ["a"]
@@ -85,7 +84,6 @@ async def main():
         await win.poll()
         assert len(reads) == 5
 
-    # macOS must keep the internal notifications sink without calling D-Bus.
     mac_host = FakeHost()
     mac = mod.Notifications(mac_host, HERE)
     with mock.patch.object(mod.sys, "platform", "darwin"), mock.patch.object(mac, "_poll_dbus", new_callable=mock.AsyncMock) as dbus_poll:

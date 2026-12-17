@@ -1,4 +1,3 @@
-"""Same public contracts on each native OS. No real input, power or network-device actions."""
 import asyncio
 import os
 import sys
@@ -40,7 +39,6 @@ with tempfile.TemporaryDirectory(prefix="dashhub-contract-") as data:
     if sys.platform == "darwin":
         assert "sonar" not in manifest
 
-    # Synthetic hardware fixtures run on every OS, including absence and invalid data.
     gpu = machardware.gpu_cards([
         {"IOClass": "AGXAccelerator", "PerformanceStatistics": {"Device Utilization %": 42, "In use system memory": 2**30}},
         {"IOName": "Intel", "PerformanceStatistics": {"GPU Activity(%)": 0}},

@@ -34,7 +34,6 @@ class Usage:
     def refresh(self):
         self.timer = None
         cfg, plugins = self.host.deck, self.host.plugins
-        # A PC that shares its readings or its extensions with its server also keeps fresh what the server's pages show of it.
         mirror = getattr(self.host, "mirror", None)
         theirs = mirror.server_deck if mirror and mirror.server_deck and any(mirror.client.config["permissions"].get(r) for r in ("status", "extensions")) else {"pages": []}
         self.words = frozenset(WORD.findall(json.dumps([cfg, theirs], ensure_ascii=False)))
@@ -65,7 +64,6 @@ class Usage:
             resync()
 
     def places(self, pid):
-        """Where the deck uses an extension, with the same word scan as `used`: for the count its settings show."""
         def uses(node):
             words = WORD.findall(json.dumps(node, ensure_ascii=False))
             return any(w == pid or w.partition("_")[0] == pid for w in words)

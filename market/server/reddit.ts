@@ -1,5 +1,3 @@
-// The Reddit post for a DashHub release. Pure functions, so they can be tested without GitHub.
-
 export const SUBREDDIT = "https://www.reddit.com/r/DashHubApp";
 export const MAX_TITLE = 300;
 const MAX_LINK = 6000;
@@ -21,7 +19,6 @@ function title(version: string, notes: string) {
 	return full && full.length <= MAX_TITLE ? full : `DashHub ${version} is out`;
 }
 
-/** A title and a Markdown body Reddit shows well: pictures become links, and #12 points to its issue. */
 export function redditPost(site: string, repo: string, release: { tag: string; body: string; url: string }) {
 	const version = release.tag.replace(/^v/, "");
 	const notes = release.body

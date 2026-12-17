@@ -30,7 +30,6 @@ MAX = 120
 
 
 def for_ip(app, ip):
-    """The device behind one address on this DashHub, or None for the PC itself and unknown addresses."""
     settings = app.get("settings") or {}
     if not ip or ip in ("127.0.0.1", "::1"):
         return None
@@ -44,7 +43,6 @@ def for_ip(app, ip):
 
 
 def listed(app):
-    """The screens paired to this DashHub, as the device lists show them."""
     from .routes.device_names import known_names
 
     settings = app["settings"]
@@ -81,7 +79,6 @@ def listed(app):
 
 
 def clean_list(devices):
-    """A device list a linked PC sent, kept to what the lists show."""
     out = []
     for d in devices if isinstance(devices, list) else []:
         if not isinstance(d, dict) or not DEVICE.fullmatch(str(d.get("id") or "")):
@@ -122,7 +119,6 @@ class Rules:
         write_json(self.path, self.rules)
 
     def forget_pc(self, cid):
-        """A PC that is removed takes its devices and the rules about it with it."""
         changed = False
         for device in list(self.rules):
             if device.startswith(cid + "/"):
@@ -168,7 +164,6 @@ class Partners:
 
 
 def set_name(app, device, name):
-    """The name one screen of this DashHub goes by. Returns False for a device that is not here."""
     from .companion import clean_text
     from .paths import save_settings
 
@@ -202,7 +197,6 @@ def set_name(app, device, name):
 
 
 def set_can(app, device, can):
-    """What one screen of this DashHub may do: see only, or also press. Returns False for a device that is not here."""
     if can not in ("view", "control"):
         raise ValueError("can")
     from .paths import save_settings

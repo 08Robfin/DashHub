@@ -36,7 +36,6 @@ async function call<T>(path: string, query: Record<string, string | number>, bod
 const day = (d: Date) => d.toISOString().slice(0, 10);
 const cache = new Map<number, { at: number; value: Traffic }>();
 
-/** Site traffic for the last `days` days and the period before it, read from Rybbit's API and kept five minutes. */
 export async function traffic(days: number): Promise<Traffic> {
 	if (!rybbitEnabled()) return { state: "off" };
 	const hit = cache.get(days);
@@ -112,7 +111,6 @@ export const FUNNELS: { title: string; steps: FunnelStep[] }[] = [
 
 const insightCache = new Map<number, { at: number; value: Insights }>();
 
-/** Custom events, the two funnels and weekly retention, kept ten minutes: these queries are heavier. */
 export async function insights(days: number): Promise<Insights> {
 	if (!rybbitEnabled()) return { state: "off" };
 	const hit = insightCache.get(days);

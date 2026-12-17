@@ -50,7 +50,6 @@ function* walk(list?: Action[]): Generator<Action> {
 	}
 }
 
-/** What an imported profile keeps turned off until the owner approves it: its sensitive widgets, the actions they and their sequences run, and its API requests. */
 function pending(d: Deck, p: Profile) {
 	const widgets = d.pages.filter((x) => p.pages.includes(x.id)).flatMap((x) => x.widgets);
 	const actions = widgets.flatMap((w) => [...walk(w.actions), ...walk(w.holdActions), ...walk(w.doubleActions), ...walk(w.leftActions), ...walk(w.rightActions)]);
@@ -198,7 +197,6 @@ function AppList({ apps, onChange }: { apps: string[]; onChange: (apps: string[]
 	);
 }
 
-// "steam.exe, steam, steam.app, discord.exe…" reads as "steam, discord +3": one name per app, the first two.
 function appsLine(apps: string[]) {
 	const names = [...new Set(apps.map(appName))];
 	return names.slice(0, 2).join(", ") + (names.length > 2 ? ` +${names.length - 2}` : "");
@@ -207,7 +205,6 @@ function appsLine(apps: string[]) {
 const pagesLine = (p: Profile) => t(p.pages.length === 1 ? "profiles.one_page" : "profiles.n_pages", { n: p.pages.length });
 
 function Detail({ p, onChange, onRemove }: { p: Profile; onChange: (p: Profile) => void; onRemove: () => void }) {
-	// A profile chooses the pages of the screens: Stream Deck pages live apart and never show there.
 	const pages = deck.value!.pages.filter((x) => x.target !== "streamdeck");
 	const [confirm, setConfirm] = useState(false);
 	const mode = modeOf(p);
@@ -454,7 +451,6 @@ function ImportPreview({ file, preview, onDone, onCancel }: { file: unknown; pre
 	);
 }
 
-/** The catalogue in the detail pane: a profile's whole set in one click, or a few pages gathered into a new profile. */
 function FromCatalogue({ onDone, onCancel }: { onDone: (id: string) => void; onCancel: () => void }) {
 	const { data, error, retry } = useCatalogue();
 	const [pick, setPick] = useState<Pick>({ templates: [] });
@@ -516,7 +512,6 @@ export function ProfilesBody({ start }: { start?: string }) {
 		setIncoming(null);
 		setBrowsing(false);
 	};
-	// The morning shortcut brings the catalogue's morning page, so the profile never opens on every page.
 	const morning = async () => {
 		const had = items.find((p) => p.trigger === "hours" && p.from === "06:00" && p.to === "09:00");
 		if (had) {

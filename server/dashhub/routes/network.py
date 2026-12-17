@@ -82,7 +82,6 @@ async def qr_code(req):
 
     # A standalone SVG file (with its namespace): the editor shows it in an <img>, where inline SVG doesn't render.
     out = io.BytesIO()
-    # The address asked for (?ip=), else the one this editor is open at: a phone on the same network reaches it too.
     url = page_url(req.app["settings"], req.query.get("ip"), req.url.host)
     segno.make(url, error="m").save(out, kind="svg", scale=4, border=2, dark="#141012", light="#d8d0cd", xmldecl=False)
     return web.Response(body=out.getvalue(), content_type="image/svg+xml", headers={"Cache-Control": "no-store"})

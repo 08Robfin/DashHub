@@ -140,7 +140,6 @@ function useSettings() {
 	return { view, save };
 }
 
-// The pages a ready-made deck replaced. Getting them back keeps the current ones in their place, so a second click undoes it.
 function Previous() {
 	const [kept, setKept] = useState<{ pages?: number; saved?: number } | null>(null);
 	const [busy, setBusy] = useState(false);

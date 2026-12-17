@@ -88,7 +88,6 @@ import { WhatsNew } from "./WhatsNew";
 import { missingFields, WidgetSetup } from "./WidgetSetup";
 
 const HUB = { w: 1024, h: 600 };
-// One Stream Deck key with its share of the gap, and the case around the keys.
 const KEY = 116,
 	CASE = 26;
 const SIZES: [number, number][] = [
@@ -184,7 +183,6 @@ const EDGES: Record<string, [number, number, number, number]> = {
 
 type Ghost = { id: string; x: number; y: number; w: number; h: number; ok: boolean };
 
-/** What a tile is called for people: its own text, else the action of a button or the name of its widget, never its raw type. */
 const nameOf = (w: Widget) =>
 	w.label ||
 	(w.type === "button" && (actionLabels.value.get(w.actions?.[0]?.do) ?? actionMeta.value.get(w.actions?.[0]?.do)?.label)) ||
@@ -212,7 +210,6 @@ function Stage({ page }: { page: Page }) {
 		return () => observer.disconnect();
 	}, [frame.w, frame.h]);
 
-	// The grid spot a library item lands on: centred on the pointer, kept inside the page.
 	const spotAt = (px: number, py: number, wide: number, high: number) => {
 		const r = grid.current?.getBoundingClientRect();
 		if (!r || px < r.left || px > r.right || py < r.top || py > r.bottom) return null;
@@ -256,7 +253,6 @@ function Stage({ page }: { page: Page }) {
 				const left = l ? Math.min(dx, w.w - step) : 0,
 					top = u ? Math.min(dy, w.h - step) : 0;
 				box = { x: w.x + left, y: w.y + top, w: Math.max(step, w.w - left + (r ? dx : 0)), h: Math.max(step, w.h - top + (b ? dy : 0)) };
-				// On the touch strip an item only grows sideways.
 				if (w.y >= dialTop(page)) box = { ...box, y: w.y, h: w.h };
 			} else {
 				box = seat(page, box);
@@ -429,10 +425,8 @@ const APPEARANCE = new Set([
 ]);
 const BEHAVIOUR = new Set(["actions", "holdActions", "holdTime", "doubleActions", "leftActions", "rightActions", "rules", "cycle", "expand"]);
 const BUTTON_LOGIC = new Set(["actions", "holdActions", "doubleActions", "leftActions", "rightActions", "rules", "cycle"]);
-// A button's look while its action is on lives with its other states, not in Appearance.
 const LIT = new Set(["iconOn", "bgOn"]);
 
-/** The machines a page or a tile can be pinned to: the server and each linked PC, once there is a PC to choose. */
 const always = (machines: Option[]) => machines.map((m) => ({ ...m, label: t("editor.machine_always", { name: m.label }) }));
 // "profile" on a tile is the screen's own computer, whatever its page is pinned to.
 const screenAim = (): Option => ({ value: "profile", label: t("editor.machine_each_screen"), icon: "monitor", hint: t("editor.machine_each_screen_hint") });
@@ -516,7 +510,6 @@ function DialPanel({ w }: { w: Widget }) {
 function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 	const [setup, setSetup] = useState(false);
 	const meta = allWidgets().find((m) => m.type === w.type);
-	// On Stream Deck keys, a widget that shows more than its name can trade the large clear look for a styled one.
 	const styled = page.target && !["button", "slider", "dial"].includes(w.type) && levelOf(w.type) !== "static";
 	const fields: Field[] = [
 		...(meta?.fields ?? []),
@@ -684,7 +677,6 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 
 const SHORTCUTS = { duplicate: "Ctrl+D", copy: "Ctrl+C", paste: "Ctrl+V" };
 
-/** The menu of a tile, of a page tab, or of the grid (only Paste): opened by a right click, the Menu key or Shift+F10. */
 function TileMenu({ at }: { at: { x: number; y: number; id?: string; page?: number; order?: number[] } }) {
 	const el = useRef<HTMLDivElement>(null);
 	const pages = deck.value!.pages;
@@ -855,7 +847,6 @@ function PagePanel({ page }: { page: Page }) {
 	);
 }
 
-/** Which screens of this PC show the pages being edited: the default, then the screens with a choice of their own. */
 function mirrorNote(link: LinkInfo) {
 	const side = editingServer ? "server" : "pc";
 	if (editingServer && link.status !== "online") return t("hosting.editing_server_offline", { server: link.server });
@@ -865,7 +856,6 @@ function mirrorNote(link: LinkInfo) {
 	return t(`hosting.editing_${side}_note_${key}${odd === 1 ? "_one" : ""}`, { server: link.server, n: odd });
 }
 
-/** On a PC linked to a DashHub server: which pages the editor changes, this PC's or the server's. */
 function EditingWhere() {
 	const link = linkInfo.value!;
 	const go = (server: boolean) => {
@@ -895,22 +885,18 @@ function EditingWhere() {
 	);
 }
 
-// The profile whose pages the page row shows, or "" for every page.
 const rowProfile = signal("");
 
-/** The pages of the surface being edited, above the preview: a profile filter, its pages sorted by dragging, a list of every page, a new page. */
 function PageRow({ onCatalogue }: { onCatalogue: () => void }) {
 	const d = deck.value!;
 	const keys = surface.value === "streamdeck";
 	const all = d.pages.map((p, i) => ({ p, i })).filter(({ p }) => onSurface(p));
 	const here = currentPage();
-	// Profiles group screen pages only, and one without a page here has nothing to show.
 	const profiles = keys ? [] : (d.profiles ?? []).filter((x) => all.some(({ p }) => x.pages.includes(p.id)));
 	const picked = profiles.find((x) => x.id === rowProfile.value);
 	const profile = picked && here && picked.pages.includes(here.id) ? picked : undefined;
 	const tabs = profile ? all.filter(({ p }) => profile.pages.includes(p.id)) : all;
 	const remember = (id: string) => (rowProfile.value = id);
-	// The page shown is always in the row: going to a page outside the profile shows every page again.
 	useEffect(() => {
 		if (rowProfile.value && !profile) remember("");
 	}, [profile?.id, here?.id]);
@@ -928,7 +914,6 @@ function PageRow({ onCatalogue }: { onCatalogue: () => void }) {
 		selected.value = null;
 	};
 
-	// The strip fades on the side that still has pages to scroll to, and the current page stays in sight.
 	const strip = useRef<HTMLElement>(null);
 	const fade = () => {
 		const el = strip.current;
@@ -946,7 +931,6 @@ function PageRow({ onCatalogue }: { onCatalogue: () => void }) {
 		return () => observer.disconnect();
 	}, [here?.id, tabs.length, panels.value, surface.value]);
 
-	// A tab dragged along the strip follows the pointer, and the others slide aside to show where it lands.
 	const grab = (e: PointerEvent, from: number) => {
 		const el = strip.current;
 		if (e.button || !el) return;
@@ -1131,7 +1115,6 @@ export function Editor() {
 	useEffect(() => {
 		if (location.hash === "#profiles") studioStart.tab = "profiles";
 		if (location.hash === "#automations" || location.hash === "#profiles") dialog.value = "automations";
-		// Without popovers no list can open, so the owner has to hear it before hunting for a setting.
 		if (!POPOVERS) say(t("editor.old_engine_toast"), { label: t("editor.settings"), run: () => openDialog("settings") });
 		if (!install) return;
 		history.replaceState(null, "", location.pathname);
@@ -1141,7 +1124,6 @@ export function Editor() {
 		const onKey = (e: KeyboardEvent) => {
 			const el = e.target as HTMLElement;
 			const key = e.key.toLowerCase();
-			// Undo anywhere in the editor, except where the browser undoes the typing itself.
 			if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === "z" || key === "y") && !el.closest("input, textarea, select, dialog, [contenteditable]")) {
 				e.preventDefault();
 				if (key === "y" || e.shiftKey) redo();
@@ -1181,10 +1163,8 @@ export function Editor() {
 		return () => window.removeEventListener("keydown", onKey);
 	}, []);
 
-	// The tabs of the surface being edited, each with its place in the deck's one list of pages.
 	const tabsOf = (d?.pages ?? []).map((p, i) => ({ p, i })).filter(({ p }) => onSurface(p));
 	const here = d?.pages[Math.min(pageIndex.value, (d?.pages.length ?? 1) - 1)];
-	// The Stream Deck surface exists only while its extension is on.
 	const keysOn = enabledPlugins.value.has("streamdeck");
 	useEffect(() => {
 		if (surface.value === "streamdeck" && !keysOn && plugins.value.length) openScreens();
@@ -1192,7 +1172,6 @@ export function Editor() {
 		else if (here && !onSurface(here) && (surface.value === "screens" || tabsOf.length)) (surface.value === "screens" ? openScreens : openStreamDeck)();
 	}, [here?.id, surface.value, tabsOf.length, keysOn]);
 
-	// The top bar folds step by step until it fits: first its tools go into a menu, then the labels that have an icon.
 	const top = useRef<HTMLElement>(null);
 	const fit = () => {
 		const el = top.current;

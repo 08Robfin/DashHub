@@ -1,4 +1,3 @@
-"""Activity session and privacy contracts; no real user data."""
 import importlib.util
 import sys
 import unittest

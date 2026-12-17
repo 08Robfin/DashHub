@@ -29,14 +29,13 @@ def blocked(start):
 
 async def main():
     power.guard_spawns()
-    power.guard_spawns()  # a second call keeps one guard
+    power.guard_spawns()
     assert getattr(subprocess.Popen._execute_child, "_dashhub_guard", False)
     assert subprocess.run(TRUE).returncode == 0, "the guard blocks programs on an ordinary day"
 
     events = []
     power._listener = events.append
 
-    # Windows asks whether the session may end: nothing starts from then on, asyncio included.
     assert power.on_message(power.WM_QUERYENDSESSION, 0) is True
     assert power.ending and power.asleep and events == ["sleep"]
     assert blocked(lambda: subprocess.run(TRUE)), "a program started while Windows ends the session"
@@ -46,7 +45,6 @@ async def main():
     except OSError:
         pass
 
-    # The network monitor and the Spotify app answer an error rather than start their program.
     import importlib.util
     plugins = Path(__file__).resolve().parent.parent / "plugins"
     spec = importlib.util.spec_from_file_location("network_plugin", plugins / "network" / "plugin.py")
@@ -64,19 +62,17 @@ async def main():
     except desktop.DesktopError:
         pass
 
-    # A cancelled shutdown lets programs start again.
     assert power.on_message(power.WM_ENDSESSION, 0) == 0
     assert not power.ending and not power.asleep and events[-1] == "wake"
     assert subprocess.run(TRUE).returncode == 0
 
-    # The session really ends: the server is told to stop, and Windows waits until it says it has.
     power.on_message(power.WM_QUERYENDSESSION, 0)
     done = []
 
     def server_stops():
         while events[-1] != "end":
             time.sleep(0.01)
-        time.sleep(0.2)  # extensions stopping
+        time.sleep(0.2)
         done.append(time.monotonic())
         power.finished()
 
@@ -87,13 +83,11 @@ async def main():
     assert done and done[0] <= returned, "Windows was let go before the server stopped"
     assert returned - began < power.END_WAIT, "the stop waited for the whole delay"
 
-    # A server that hangs does not hold the shutdown for more than END_WAIT.
     power.END_WAIT = 0.3
     began = time.monotonic()
     power.on_message(power.WM_ENDSESSION, 1)
     assert 0.25 < time.monotonic() - began < 2
 
-    # A ping cut off by the server stopping does not leave ping.exe behind.
     power.ending = False
     started = []
     real = asyncio.create_subprocess_exec

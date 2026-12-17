@@ -90,7 +90,7 @@ class ComposedRules(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(studio.granted(permits, "test", self.auto["trigger"]))
         self.assertTrue(studio.granted(permits, "test", self.auto["only"]["conds"][0]["vision"]))
         self.host.state["work"]["active"] = True
-        self.runner.launch(self.auto)  # The Vision watcher starts this same path on a confirmed edge.
+        self.runner.launch(self.auto)
         await self.finish()
         self.host.run.assert_awaited_once()
 

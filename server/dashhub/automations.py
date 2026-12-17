@@ -23,7 +23,6 @@ def _at(text):
 
 
 def clock_state(now):
-    """This machine's local time as the screens read it, so a profile set for some hours follows the machine and not the screen."""
     offset = now.astimezone().utcoffset() or datetime.timedelta()
     minutes = int(offset.total_seconds() // 60)
     sign = "+" if minutes >= 0 else "-"
@@ -100,7 +99,6 @@ class Automations:
         return not last or time.time() - last >= _number(auto.get("cooldown"))
 
     async def _check_vision_gate(self, auto):
-        """Read a condition at trigger time, not on the background tick."""
         only = auto["only"]
         current = [c for c in only["conds"] if isinstance(c, dict) and "vision" not in c]
         any_of = only.get("join") == "or"
@@ -156,7 +154,6 @@ class Automations:
         return await self.run(auto, "trigger")
 
     async def manual(self, auto):
-        # Keep the existing Run now behaviour for ordinary automations.
         if self._vision_conditions(auto):
             if auto["id"] in self.running:
                 return {"errors": [], "skipped": "busy"}

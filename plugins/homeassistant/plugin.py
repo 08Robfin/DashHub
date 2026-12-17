@@ -387,8 +387,6 @@ class HomeAssistant(Plugin):
                 ("GET", "notifiers", self._notifiers), ("GET", "voices", self._voices), ("GET", "watch", self._watch),
                 ("GET", "camera", self._camera), ("GET", "art", self._art)]
 
-    # Routes
-
     def _list(self, domain):
         async def route(req):
             query = req.query if req is not None else {}
@@ -461,8 +459,6 @@ class HomeAssistant(Plugin):
         except (aiohttp.ClientError, asyncio.TimeoutError, OSError):
             raise web.HTTPBadGateway() from None
         return web.Response(body=body, content_type=kind, headers={"Cache-Control": "no-store"})
-
-    # Connection
 
     async def _keep(self):
         wait = 2
@@ -629,8 +625,6 @@ class HomeAssistant(Plugin):
         self.problem = problem
         self._flush()
 
-    # State
-
     def _later(self):
         if self.timer is None:
             self.timer = asyncio.get_running_loop().call_later(max(0.0, GAP - (time.monotonic() - self.last)), self._flush)
@@ -780,8 +774,6 @@ class HomeAssistant(Plugin):
                                  "done": i.get("status") == "completed"} for i in items[:60]]
         self._later()
 
-    # Calls
-
     async def _service(self, domain, service, entity_id=None, response=False, timeout=10, **data):
         result = await self.call("call_service", timeout=timeout, domain=domain, service=service,
                                  **({"target": {"entity_id": entity_id}} if entity_id else {}),
@@ -849,8 +841,6 @@ class HomeAssistant(Plugin):
                 await self._service("humidifier", "set_humidity", entity_id, humidity=round(target))
             else:
                 await self._service(domain, "set_value", entity_id, value=target)
-
-    # Actions
 
     @action("light", "homeassistant.light_action", icon="lightbulb", active="homeassistant_entities.0.{light}.on", fields=[
         field("light", "homeassistant.light", kind="remote", url="/p/homeassistant/light"),
@@ -1035,7 +1025,6 @@ class HomeAssistant(Plugin):
         field("area", "homeassistant.area"), field("percent", "homeassistant.level", kind="number"), field("color", "homeassistant.color"),
     ])
     async def area_lights(self, area="", percent=None, color=""):
-        """The room card's slider and swatches: brightness, or a color for the lights that take one."""
         if not area:
             raise ValueError(self.t("homeassistant.pick_an_area"))
         if self.ws is None:
@@ -1149,8 +1138,6 @@ class HomeAssistant(Plugin):
         await self.call("call_service", domain=domain, service=name, **({"target": target} if target else {}),
                         **({"service_data": extra} if extra else {}))
 
-    # Stream Deck
-
     def stream_deck(self, w, wide, high):
         kind, state = str(w.get("type")).partition(".")[2], self.host.state
         view = getattr(self, f"_deck_{kind}", None)
@@ -1189,7 +1176,6 @@ class HomeAssistant(Plugin):
             return [{"do": "homeassistant.command", "entity": entity_id, "command": command}]
         options = e.get("options") or []
         if s in options:
-            # A press moves to the next option, the way a wall switch cycles modes.
             return [{"do": "homeassistant.option", "entity": entity_id, "option": f"option:{options[(options.index(s) + 1) % len(options)]}"}]
         return None
 

@@ -112,7 +112,6 @@ function Spotlight({ d, open }) {
     </div>`;
 }
 
-// Push to talk with no key bound in Discord: nobody hears you. One tap goes back to voice activity.
 const PttWarning = ({ w, d }) => d.ptt_nokey && html`
   <button class="dv-warn" onClick=${() => !editing.value && run(w, "discord.ptt")}>
     <${Icon} name="alert" size=${18} />
@@ -155,7 +154,6 @@ function Voice({ w }) {
     </div>`;
 }
 
-// <t:unix:style> from Discord, written in this screen's language and time zone
 const STAMP = /<t:(-?\d{1,12})(?::([tTdDfFR]))?>/g;
 const UNITS = [["year", 31536000], ["month", 2592000], ["week", 604800], ["day", 86400], ["hour", 3600], ["minute", 60], ["second", 1]];
 function stamp(seconds, style) {
@@ -284,7 +282,6 @@ const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 // Discord ids grow with time: the longer one is newer, then the larger
 const newer = (a, b) => !!a && (!b || (a.length === b.length ? a > b : a.length > b.length));
 
-// The newest message seen in each channel, per widget, kept on this screen
 function useSeen(id) {
   const key = `discord.seen.${id}`;
   const [seen, setSeen] = hooks.useState(() => {
@@ -342,7 +339,6 @@ function Channel({ w }) {
     }, every);
     return () => clearInterval(timer);
   }, [w.rotate, w.every, followed.length]);
-  // the channel on screen is read; a channel never seen before starts as read
   const shown = followed[at]?.value;
   const newest = (cid) => { const list = chats[cid]?.messages; return list?.length ? list[list.length - 1].id : null; };
   const marks = {};
@@ -419,7 +415,6 @@ function Lobby({ w }) {
   if (!w.guild) return empty(["discord.no_server_picked", "discord.pick_a_server_in_the_editor"]);
   const rooms = (state.value.discord_lobby ?? {})[w.guild];
   if (!rooms) return empty(["discord.loading_voice_channels", ""]);
-  // pinned channels first, in the order picked, and always shown
   const pinned = (w.favorites ?? []).slice(0, 30).map((c) => c.value);
   const rank = (r) => (pinned.includes(r.id) ? pinned.indexOf(r.id) : pinned.length);
   const ordered = pinned.length ? [...rooms].sort((a, b) => rank(a) - rank(b)) : rooms;
@@ -443,7 +438,6 @@ function Lobby({ w }) {
     </div>`;
 }
 
-// Discord's own sounds first, then the server you are in, then the others
 function Soundboard({ w }) {
   const d = state.value.discord ?? { status: "connecting" };
   const board = state.value.discord_sounds ?? null;

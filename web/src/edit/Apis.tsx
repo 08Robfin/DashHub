@@ -50,7 +50,6 @@ function usedBy(name: string) {
 	return (deck.value?.pages ?? []).map((p) => ({ page: p.name, n: p.widgets.filter((w) => reads.test(JSON.stringify(w))).length })).filter((x) => x.n);
 }
 
-// Ready-made requests for public APIs people often chart. OWNER, REPO, SITE_ID and the key are placeholders to replace.
 const EXAMPLES: { name: string; label: string; source: Partial<ApiSource> }[] = [
 	{
 		name: "github_releases",
@@ -95,8 +94,6 @@ function Health({ name }: { name: string }) {
 		</span>
 	);
 }
-
-// ---------- Headers as a table, stored as the JSON text the server reads
 
 type Row = { key: string; value: string };
 const SECRET = /auth|key|token|secret|pass|cookie/i;
@@ -167,8 +164,6 @@ function Headers({ text, onChange }: { text?: string; onChange: (text: string) =
 	);
 }
 
-// ---------- The answer as a tree: a click on a field keeps it
-
 function Leaf({ value }: { value: unknown }) {
 	if (typeof value === "string") return <span class="jv-str">"{value.length > 140 ? `${value.slice(0, 140)}…` : value}"</span>;
 	if (typeof value === "number") return <span class="jv-num">{value}</span>;
@@ -216,8 +211,6 @@ function Node({ name, value, keys, open, picked, onPick }: { name?: Key; value: 
 		</details>
 	);
 }
-
-// ---------- Workspace
 
 const keptOf = (a: Answer): Kept =>
 	a.status && a.status >= 400 ? { error: t("automate.api_failed_status", { status: a.status }) } : a.error ? { error: a.error } : { value: a.value };
@@ -269,7 +262,6 @@ export function Apis({ pick, setPick }: { pick?: string; setPick: (id?: string) 
 		if (selected?.url && !cached && !selected.manual) send();
 	}, [selected?.id]);
 
-	// The kept value follows the processing as it is typed, on the answer already received.
 	const shaping = selected && JSON.stringify([selected.mode, selected.path, selected.map, selected.whole, selected.script]);
 	useEffect(() => {
 		if (!selected || answer?.data == null || (answer.status ?? 0) >= 400) return;

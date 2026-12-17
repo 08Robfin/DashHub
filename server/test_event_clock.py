@@ -1,5 +1,3 @@
-"""The event stream refreshes the client clock even while state keeps changing."""
-
 import asyncio
 from contextlib import suppress
 from types import SimpleNamespace

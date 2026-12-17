@@ -173,7 +173,6 @@ def _mic_state(force=True):
 
 
 def audio_snapshot():
-    """State for poll(): volume, muted, mic_muted and the default devices, whichever can be read."""
     out = {}
     level, muted, _ = volume_state()
     if level is not None and muted is not None:
@@ -239,7 +238,6 @@ def volume_key(key):
 
 
 def audio_devices():
-    """([(value, name)] outputs, [(value, name)] inputs), values from coreaudio.device_value()."""
     found = coreaudio.devices()
     return ([(coreaudio.device_value(d["uid"], False), d["name"]) for d in found if d["output"]],
             [(coreaudio.device_value(d["uid"], True), d["name"]) for d in found if d["input"]])

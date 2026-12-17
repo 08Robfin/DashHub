@@ -85,8 +85,6 @@ def move(x, y, relative=False):
         user32.SetCursorPos(int(x), int(y))
 
 
-# ---- Passive listener for the keyboard and mouse triggers ----
-
 _u32 = ctypes.WinDLL("user32", use_last_error=True)
 _u32.CreateWindowExW.restype = wintypes.HWND
 _u32.CreateWindowExW.argtypes = [wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD] + [ctypes.c_int] * 4 + [wintypes.HWND] * 2 + [ctypes.c_void_p] * 2

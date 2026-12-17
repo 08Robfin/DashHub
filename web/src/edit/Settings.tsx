@@ -39,7 +39,6 @@ type Tab = (typeof TABS)[number]["id"];
 const DECK_TABS: Tab[] = ["appearance", "sounds", "performance"];
 const NO_SAVE_TABS: Tab[] = ["suggest", "help"];
 const onServer = () => hosting.value === "server";
-/** The Server tab is called Linked server on a PC. */
 const labelOf = (s: (typeof TABS)[number]) => t(s.id === "hosting" ? hostingTab() : s.label);
 
 // Every setting the search can land on: its tab, the id of its row and its label. Its other names live in settings.kw_<id>.
@@ -80,7 +79,6 @@ const INDEX: [tab: Tab, id: string, label: string][] = [
 	["help", "macos", "setup.mac_title"],
 ];
 
-/** One place a search can land on: a settings tab or one of its rows, an extension or one of its settings. */
 export type SettingEntry = { id: string; name: string; where: string; icon: string; text: string; tab?: Tab; plugin?: string; field?: string; off?: boolean };
 
 export function settingEntries(mac: boolean): SettingEntry[] {
@@ -127,7 +125,6 @@ export function settingEntries(mac: boolean): SettingEntry[] {
 	return [...rows, ...pages, ...extensions];
 }
 
-/** Where the settings window opens next: its tab and the row to show. */
 export const settingsJump = signal<{ tab: Tab; id: string } | null>(null);
 
 export function reopen(name: NonNullable<typeof dialog.value>) {
@@ -157,7 +154,6 @@ export function reveal(find: () => HTMLElement | null | undefined, done?: () => 
 	return () => clearInterval(id);
 }
 
-/** Opens what a search result points to, from anywhere in the editor. */
 export function openSetting(e: SettingEntry) {
 	if (e.tab) {
 		settingsJump.value = { tab: e.tab, id: e.id };
@@ -176,7 +172,6 @@ const SLEEP_LABELS: Record<string, string> = { date: "editor.sleep_show_date", w
 
 const systemLabel = () => t("settings.accent_system", { os: appearance.value?.os ?? "Windows" });
 
-// The screens' accent picker offers the PC's accent too, and keeps showing that choice on a PC whose system gives none.
 export function ScreenAccent({ value, onChange }: { value: string; onChange: (c: string) => void }) {
 	const auto = systemAccent.value || value === "system" ? { color: accentOf({ accent: "system" })!, label: systemLabel(), icon: "computer" } : undefined;
 	return <AccentPicker value={value} auto={auto} onChange={onChange} />;

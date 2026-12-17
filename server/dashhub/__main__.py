@@ -61,7 +61,6 @@ def run_script():
 
 
 def admin_command(args):
-    """`python -m dashhub --server admin reset`: forget the editor's password and print a new setup code."""
     from .admin_auth import AdminAuth
     from .paths import DATA
 

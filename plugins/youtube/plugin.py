@@ -64,8 +64,6 @@ class YouTube(Plugin):
             "limited": self.t("youtube.too_many_requests"), "quota": self.t("youtube.quota_used_up"),
         }.get(self.problem, self.problem)
 
-    # Sign-in
-
     @property
     def file(self):
         return self.data_dir / "youtube.token.json"
@@ -155,8 +153,6 @@ class YouTube(Plugin):
         self._save()
         return True
 
-    # Requests
-
     async def _call(self, method, path, **kw):
         for retry in (True, False):
             if not self.token:
@@ -217,8 +213,6 @@ class YouTube(Plugin):
             "subscribers": None if stats.get("hiddenSubscriberCount") else number(stats.get("subscriberCount")),
             "likes": number((video.get("statistics") or {}).get("likeCount")) if broadcast else None,
         }
-
-    # Actions
 
     @action("chat", "youtube.send_a_chat_message", icon="chat", fields=[field("text", "youtube.message")])
     async def chat(self, text=""):

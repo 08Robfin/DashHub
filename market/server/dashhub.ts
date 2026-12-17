@@ -32,7 +32,6 @@ async function load(): Promise<Info> {
 	return { breaks: breaks.sort((a, b) => compare(a.version, b.version)), versions: releases.map((r) => r.tag_name.replace(/^v/, "")), assets, downloads, at: Date.now() };
 }
 
-/** The plugin API breaks, the published DashHub versions newest first, and the installers of the newest one. Refreshed every hour. */
 export async function dashhub() {
 	if (!cache || Date.now() - cache.at > HOUR) cache = await load();
 	return cache;

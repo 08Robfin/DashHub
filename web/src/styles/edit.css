@@ -207,7 +207,6 @@ button.save:hover {
 	outline: none;
 }
 
-/* Not enough room for both panels beside the page: they float over it instead, one at a time. */
 @media (max-width: 1179px) {
 	.ed,
 	.ed.no-left,
@@ -1076,7 +1075,6 @@ a.chip {
 	outline-offset: 2px;
 }
 
-/* An accent swatch shows the tone the current theme gives that colour. */
 .accents .swatch:not(.pick),
 .accents .swatch.pick.on {
 	background: oklch(from var(--c) clamp(var(--a-lo), l, var(--a-hi)) min(calc(c + var(--a-add)), var(--a-c)) h);
@@ -1521,7 +1519,6 @@ kbd {
 	text-transform: uppercase;
 }
 
-/* Modes: two or three ways to connect, side by side when there's room. */
 .modes {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -2196,7 +2193,6 @@ kbd {
 	color: var(--on-accent);
 }
 
-/* Separates the person's own favorites and recent items from the extensions. */
 .lib-cat.split {
 	margin-top: 9px;
 	position: relative;
@@ -2336,7 +2332,6 @@ kbd {
 	font-size: 13px;
 }
 
-/* A live copy of the widget, drawn at the size it takes on the hub and scaled down to fit. */
 .lib-peek {
 	position: fixed;
 	z-index: 40;
@@ -2380,7 +2375,6 @@ kbd {
 	transform-origin: 0 0;
 }
 
-/* Stands in for a widget that still needs a device, an account or a value, so the preview shows its shape rather than its setup message. */
 .lib-peek-ph {
 	position: absolute;
 	inset: 0;
@@ -3850,7 +3844,6 @@ input.auto-name {
 	opacity: 1;
 }
 
-/* The import choice stays in view however long the list of items to check is. */
 .import-foot {
 	position: sticky;
 	bottom: -12px;
@@ -3982,8 +3975,6 @@ input.auto-name {
 	display: grid;
 	gap: 2px;
 }
-
-/* Automation studio */
 
 .studio {
 	--panel: color-mix(in oklab, var(--shell) 50%, var(--ground));
@@ -4406,8 +4397,6 @@ input.auto-name {
 .studio-page-head .segmented button {
 	padding: 0 14px;
 }
-
-/* Marketplace */
 
 .mk {
 	gap: 18px;
@@ -4890,8 +4879,6 @@ a.btn {
 	margin-left: -8px;
 }
 
-/* Profiles */
-
 .modal:has(.prof) {
 	width: min(1120px, calc(100vw - 48px));
 	max-height: min(880px, calc(100vh - 48px));
@@ -5034,8 +5021,6 @@ a.btn {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-
-/* ---------- API requests workspace */
 
 .studio-split.apis {
 	grid-template-columns: 240px minmax(0, 1fr);
@@ -6124,8 +6109,6 @@ a.btn {
 	}
 }
 
-/* ---- Settings window ---- */
-
 .settings-title {
 	margin: 0;
 	font-size: 18px;
@@ -6364,7 +6347,6 @@ a.btn {
 	justify-content: flex-end;
 }
 
-/* Narrow places such as a device dialog: the control goes under its text, a switch stays on the side. */
 .set-group {
 	container-type: inline-size;
 }
@@ -7019,8 +7001,6 @@ button.sm-key:active {
 	padding: 8px 10px;
 }
 
-/* Automation templates: the Templates tab of the automations window (web/src/edit/Automations.tsx) */
-
 .tpl-count {
 	margin: 0;
 	color: var(--text-2);
@@ -7215,8 +7195,6 @@ button.sm-key:active {
 	gap: 8px;
 }
 
-/* ---------- Page catalogue (editor, profiles, setup) */
-
 .modal:has(> .modal-body > .cat) {
 	width: min(1180px, calc(100vw - 48px));
 	height: min(880px, calc(100dvh - 48px));
@@ -7303,7 +7281,6 @@ button.sm-key:active {
 	grid-template-columns: repeat(auto-fit, minmax(min(272px, 100%), 1fr));
 }
 
-/* Side by side, a profile card stacks: name, its pages, then the button. */
 .cat-packs.many .cat-pack {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
@@ -7609,7 +7586,6 @@ button.sm-key:active {
 	padding: 24px 0;
 }
 
-/* The miniature of a page: one grid track per half button, like the Hub. */
 .page-preview {
 	display: grid;
 	grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
@@ -7728,8 +7704,6 @@ button.sm-key:active {
 		transition: none;
 	}
 }
-
-/* Code editor: a plain textarea with line numbers, and the widget's live preview beside it */
 
 .code-small,
 .code-area,
@@ -8219,8 +8193,6 @@ button.sm-key:active {
 	accent-color: var(--accent);
 }
 
-/* ---- Stream Deck: the device on the stage, its status above it, and the simulator ---- */
-
 .ed-surface {
 	margin-right: 4px;
 }
@@ -8268,7 +8240,6 @@ button.sm-key:active {
 	background-image: none;
 }
 
-/* Under the keys of a Stream Deck with dials: the touch strip, then the dials, each under its part of the strip. */
 .sd-keys i.sd-off {
 	visibility: hidden;
 }
@@ -8276,7 +8247,6 @@ button.sm-key:active {
 .sd-keys i.sd-under {
 	margin: 0 0 58px;
 	border-radius: 0;
-	/* One screen across the dials, with a hairline where each dial's part ends. */
 	box-shadow: inset -1px 0 0 rgb(255 255 255 / 0.05);
 }
 
@@ -8306,7 +8276,6 @@ button.sm-key:active {
 	inset: 0;
 }
 
-/* What the dial shows on its part of the strip. */
 .sd-knob i {
 	position: absolute;
 	inset: auto 0 100%;
@@ -8320,7 +8289,6 @@ button.sm-key:active {
 	box-shadow: inset 0 0 0 2px var(--accent-hi);
 }
 
-/* The dial seen from above: a knurled rim that turns, a smooth cap lit from the top, and the icon of its job. */
 .sd-knob b {
 	position: absolute;
 	top: calc(50% - 24px);
@@ -8368,7 +8336,6 @@ button.sm-key:active {
 	z-index: 1;
 }
 
-/* A dial with no job of its own waits for the item above it. */
 .sd-knob[data-mode="follow"] b {
 	color: rgb(216 208 205 / 0.34);
 }
@@ -8560,7 +8527,6 @@ button.sm-key:active {
 	border-radius: 10px;
 }
 
-/* Settings, Server and Linked server */
 .host-status {
 	display: inline-flex;
 	align-items: center;
@@ -8627,7 +8593,6 @@ button.sm-key:active {
 	font-variant-numeric: tabular-nums;
 }
 
-/* Where to show: the four ways side by side, then the address. */
 .host-show {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -8658,7 +8623,6 @@ button.sm-key:active {
 	font-size: 13px;
 }
 
-/* One card per linked PC: its name and state on top, its rights unfolding below at full width. */
 .host-pcs {
 	gap: 10px;
 	margin-bottom: 14px;
@@ -8716,7 +8680,6 @@ button.sm-key:active {
 	border-top: 0;
 }
 
-/* A new link: what the PC may do first, then the link itself. */
 .host-pair,
 .host-confirm,
 .host-pending,
@@ -8815,7 +8778,6 @@ button.sm-key:active {
 	gap: 6px;
 }
 
-/* Where DashHub runs, before linking. */
 .host-choices {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -8860,7 +8822,6 @@ button.sm-key:active {
 	background: none;
 }
 
-/* The linked server, as one card at the top of the tab. */
 .host-server {
 	display: flex;
 	flex-direction: column;
@@ -8903,7 +8864,6 @@ button.sm-key:active {
 	margin: 0;
 }
 
-/* Pages on this PC's screens: one default, then each screen with its own choice. */
 .host-pages {
 	flex: none;
 	align-self: flex-end;
@@ -8918,7 +8878,6 @@ button.sm-key:active {
 	cursor: not-allowed;
 }
 
-/* The fine rights stay folded under the presets. */
 .host-advanced {
 	margin-top: 14px;
 }
@@ -8929,7 +8888,6 @@ button.sm-key:active {
 	border-top: 0;
 }
 
-/* Long lists, closed until opened: every device, the history. */
 .host-fold {
 	border-top: 1px solid color-mix(in oklch, var(--line) 62%, transparent);
 }
@@ -9067,7 +9025,6 @@ button.sm-key:active {
 	}
 }
 
-/* The editor of a linked PC: this PC's pages or the server's. */
 .ed-where {
 	margin-right: 4px;
 }
@@ -9137,8 +9094,6 @@ button.sm-key:active {
 .flow-where .chip.off {
 	color: var(--warn);
 }
-
-/* Library and Extensions window, round 2: tabs, Système group, autosave status, hidden turned-off sections (web/src/edit/Library.tsx, Extensions.tsx) */
 
 .modal:has(.ext-shell) {
 	width: min(1180px, calc(100vw - 96px));
@@ -9252,8 +9207,6 @@ button.sm-key:active {
 	font-size: 11px;
 }
 
-/* ---- Editor top bar: it folds until it fits (see fit() in Editor.tsx), and the page row under it ---- */
-
 .ed-top .save > span:not(.save-dot) {
 	white-space: nowrap;
 }
@@ -9326,7 +9279,6 @@ button.sm-key:active {
 	gap: 8px;
 }
 
-/* Server tab and Linked server: first steps, topology, the step after linking, screen names. The authorization prompt stays clear of the selection panel. */
 .host-topology {
 	display: flex;
 	align-items: flex-start;
@@ -9422,8 +9374,6 @@ button.sm-key:active {
 		left: 16px;
 	}
 }
-
-/* ---------- Logic review: variables, palette badges, webhooks, timed profiles ---------- */
 
 .select-two {
 	display: grid;
@@ -9574,7 +9524,6 @@ button.sm-key:active {
 	gap: 12px;
 }
 
-/* Extension status levels (E) */
 .st-dot {
 	flex: none;
 	width: 8px;
@@ -9627,8 +9576,6 @@ button.sm-key:active {
 .plugin-off {
 	display: block;
 }
-
-/* ---------- Round 3 A: page row (profile chip, every page, new page), page on no screen, access prompt that wraps ---------- */
 
 .ed-pages-profile .select-btn {
 	display: flex;
@@ -9711,7 +9658,6 @@ button.sm-key:active {
 	margin: 0;
 }
 
-/* ---- Command palette (agent G) ---- */
 .modal.cmdk {
 	--panel: color-mix(in oklab, var(--shell) 50%, var(--ground));
 	--field: color-mix(in oklab, var(--accent) 6%, var(--well));
@@ -9822,9 +9768,6 @@ button.sm-key:active {
 	}
 }
 
-/* ---- Round 3, agent B: logic studio ---- */
-
-/* One chosen look for choice cards: a radio dot, a firm border and a tint, readable with a grey accent too. */
 .choice {
 	position: relative;
 	padding-right: 38px;
@@ -9860,7 +9803,6 @@ button.sm-key:active {
 	display: none;
 }
 
-/* Action lines keep two lines of name and summary. */
 .act-main {
 	height: auto;
 	min-height: 36px;
@@ -9890,7 +9832,6 @@ button.sm-key:active {
 	overflow: visible;
 }
 
-/* Profiles as a studio tab: the studio's list and work area instead of the window's. */
 .studio-profiles {
 	padding: 0;
 	overflow: hidden;
@@ -9918,7 +9859,6 @@ button.sm-key:active {
 	overflow-y: auto;
 }
 
-/* Round 3 D: the Screens table and the one-button allow */
 .screens {
 	display: flex;
 	flex-direction: column;
@@ -10068,7 +10008,6 @@ button.sm-key:active {
 	max-width: 180px;
 }
 
-/* Round 4, A: narrow top bar */
 @media (max-width: 480px) {
 	.ed-top {
 		gap: 4px;
@@ -10079,7 +10018,6 @@ button.sm-key:active {
 	}
 }
 
-/* Round 4, C: the Screens table becomes one card per screen when it is narrow */
 .screens-device-text {
 	flex: 1;
 }
@@ -10146,8 +10084,6 @@ button.sm-key:active {
 	}
 }
 
-/* Extensions window: "This PC" and server tabs for a linked PC (web/src/edit/Extensions.tsx) */
-
 .ext-bar {
 	display: flex;
 	flex-wrap: wrap;
@@ -10206,7 +10142,6 @@ button.sm-key:active {
 	font-weight: 600;
 }
 
-/* Catalogue filters wrap instead of hiding chips behind the search field */
 .cat-filters {
 	flex-wrap: wrap;
 	padding: 4px;
@@ -10214,7 +10149,6 @@ button.sm-key:active {
 	mask-image: none;
 }
 
-/* ---- Extensions a linked PC shares with the server: where they run, and the ones the server still has to install ---- */
 .lib-where,
 .lib-install {
 	display: flex;

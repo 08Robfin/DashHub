@@ -49,7 +49,7 @@ host.discover()
 for plugin in host.plugins.values():
     plugin.status = lambda: None  # status() needs a started plugin
 on = {p.id: host.enabled(p) for p in host.plugins.values()}
-host.enabled = lambda plugin: True  # every extension's widgets and strings, so the site's demo can turn any of them on
+host.enabled = lambda plugin: True
 tauri = ROOT / "desktop" / "src-tauri" / "tauri.conf.json"
 version = json.loads(tauri.read_text(encoding="utf-8"))["version"] if tauri.exists() else ""
 out = {**host.manifest(admin=True), "access": "control", "settings": DEFAULTS, "version": version}

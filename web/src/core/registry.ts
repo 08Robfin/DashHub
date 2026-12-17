@@ -36,7 +36,6 @@ export type WidgetProps = { w: Widget; data?: Record<string, unknown> };
 const registry = new Map<string, ComponentType<WidgetProps>>();
 export const registered = signal(0);
 
-// One widget that throws must not take the whole page down with it.
 function guard(Widget: ComponentType<WidgetProps>): ComponentType<WidgetProps> {
 	return (props) => {
 		const [error] = hooks.useErrorBoundary((e) => console.error(`DashHub: the ${props.w.type} widget failed`, e));

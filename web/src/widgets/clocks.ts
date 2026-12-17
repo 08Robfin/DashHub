@@ -53,7 +53,6 @@ export function wallTime(date: Date, zone?: string) {
 const FR = ["minuit", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "midi"];
 const EN = ["midnight", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "noon"];
 
-// Rounded to the nearest five minutes, the way people say the time.
 export function inWords(h: number, m: number, lang: string): [string, string] {
 	const five = Math.round(m / 5) * 5;
 	const to = five > 30;

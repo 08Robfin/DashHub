@@ -70,7 +70,6 @@ function Batteries() {
     return html`<${Empty} icon="battery" title=${t("battery.no_wireless_devices")} hint=${t("battery.connected_mice_headsets_and_controllers_show")} />`;
   }
   const fit = size ? layout(size.width, size.height, list) : { kind: "row", cols: 1, shown: list.length };
-  // When they don't all fit, keep the ones that need attention.
   const shown = fit.shown < list.length
     ? [...list].sort((a, c) => Number(!!a.offline) - Number(!!c.offline) || a.level - c.level).slice(0, fit.shown)
     : list;

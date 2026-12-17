@@ -12,14 +12,11 @@ import { openSetting, reopen, settingEntries } from "./Settings";
 import { openScreens, openStreamDeck } from "./StreamDeck";
 
 const mac = /Mac/.test(navigator.platform);
-/** The shortcut as the keyboard of this computer writes it. */
 export const paletteKeys = mac ? "⌘ K" : "Ctrl K";
 
 const open = signal(false);
-/** Opens the search over everything, as Ctrl K does. */
 export const openPalette = () => (open.value = true);
 
-/** The automation or sequence the studio should show when it opens, set by the palette. */
 export const studioJump = signal<{ tab: "automations" | "sequences" | "profiles"; id: string } | null>(null);
 
 type Result = { key: string; name: string; text: string; icon: string; hint?: string; off?: boolean; run: () => void };

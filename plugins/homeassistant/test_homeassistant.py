@@ -262,7 +262,6 @@ async def main():
         await until(lambda: state()["connected"])
         act = lambda: fake.calls[-1]  # noqa: E731
 
-        # Watched entities
         used = {"light.desk", "light.ceiling", "sensor.power", "todo.shopping", "media_player.tv", "lock.front_door", "alarm_control_panel.home",
                 "sensor.living_temp", "sensor.living_humidity", "climate.living", "cover.blind"}
         assert set(records()) == used == plugin.watched, set(records()) ^ used
@@ -306,7 +305,6 @@ async def main():
         await fake.push("light.desk", "on")
         await until(lambda: state()["on"]["light"]["desk"] and state()["lights_on"] == 3)
 
-        # Registries and rooms
         assert part("rooms") == {"living_room": {"name": "Living room", "lights": ["light.ceiling", "light.desk"], "temp": "sensor.living_temp",
                                                  "humidity": "sensor.living_humidity", "sensors": ["sensor.living_humidity", "sensor.living_temp"],
                                                  "things": ["light.ceiling", "light.desk", "climate.living", "cover.blind", "media_player.tv"],
@@ -325,11 +323,9 @@ async def main():
         assert await listed(plugin._areas) == [{"value": "kitchen", "label": "Kitchen", "icon": "sofa"},
                                                {"value": "living_room", "label": "Living room", "icon": "sofa"}]
 
-        # Media
         assert part("media") == {"media_player.tv": {"title": "Song", "artist": "Band", "album": "Album", "playing": True, "pos": 12, "dur": 200,
                                                      "at": 1796119200.0, "volume": 0.25, "muted": False, "source": "Netflix", "art": True}}
 
-        # Pickers
         devices = await listed(plugin._list(None))
         assert {"value": "lock.front_door", "label": "Front door", "icon": "lock", "group": "lock"} in devices
         assert not any(d["value"].startswith(("sensor.", "camera.")) or d["value"] == "switch.hidden" for d in devices)
@@ -345,7 +341,6 @@ async def main():
                                                    {"value": "notify.kitchen_display", "label": "Kitchen display"}]
         assert await listed(plugin._voices) == [{"value": "tts.piper", "label": "Piper"}, {"value": "tts.google_translate_say", "label": "tts.google_translate_say"}]
 
-        # Pictures
         shot = await plugin._camera(ask(entity="camera.door"))
         assert shot.body == JPEG and shot.content_type == "image/jpeg" and fake.seen_auth[-1] == f"Bearer {TOKEN}"
         art = await plugin._art(ask(entity="media_player.tv"))
@@ -359,7 +354,6 @@ async def main():
         assert TOKEN not in str((await refused(web.HTTPBadGateway, plugin._camera(ask(entity="camera.door")))))
         plugin.config["token"] = TOKEN
 
-        # Lights
         fake.calls.clear()
         await plugin.light("light.ceiling")
         await until(lambda: state()["on"]["light"]["ceiling"] is False)
@@ -379,7 +373,6 @@ async def main():
         for call, eid in ((plugin.light, "lock.front_door"), (plugin.light, "light.missing"), (plugin.light, "")):
             await refused(ValueError, call(eid))
 
-        # Levels
         fake.calls.clear()
         for eid, value in (("cover.blind", 0.3), ("valve.garden", 0.5), ("fan.bedroom", 0.5), ("fan.bedroom", 0), ("media_player.tv", 0.4),
                            ("climate.living", 0.5), ("input_number.delay", 0.34), ("number.offset", 0.26), ("humidifier.bedroom", 0.5), ("light.desk", 1)):
@@ -397,7 +390,6 @@ async def main():
         assert "Heater" in await refused(ValueError, plugin.level(value=0.5, entity="switch.heater"))
         assert "Garage" in await refused(ValueError, plugin.level(value=0.5, entity="cover.garage"))
 
-        # Any device
         fake.calls.clear()
         await plugin.entity("lock.front_door")
         await until(lambda: state()["on"]["lock"]["front_door"] is False)
@@ -412,7 +404,6 @@ async def main():
                               ("cover", "open_cover", "cover.garage", None), ("homeassistant", "turn_off", "switch.heater", None)]
         assert "Power" in await refused(ValueError, plugin.entity("sensor.power"))
 
-        # Commands
         fake.calls.clear()
         wanted = []
         for eid, commands in (("cover.blind", {"stop": "stop_cover"}), ("valve.garden", {"close": "close_valve"}),
@@ -437,7 +428,6 @@ async def main():
         said = await refused(RuntimeError, plugin.command("alarm_control_panel.home", "arm_night"))
         assert said.startswith("Home Assistant refused: Invalid code") and CODE not in said and TOKEN not in said
 
-        # Options and temperature
         fake.calls.clear()
         for eid, option in (("input_select.mode", "option:Night"), ("select.profile", "B"), ("climate.living", "mode:off"), ("climate.living", "preset:eco"),
                             ("climate.living", "eco"), ("fan.bedroom", "preset:sleep"), ("media_player.tv", "source:HDMI 1"), ("light.ceiling", "effect:rainbow")):
@@ -457,7 +447,6 @@ async def main():
         await refused(ValueError, plugin.temperature("climate.living", value="warm"))
         await refused(ValueError, plugin.temperature("light.desk", value=20))
 
-        # Notifications, speech, Assist, areas, events
         fake.calls.clear()
         await plugin.send_notification("notify.mobile_app_phone", "Laundry", "The wash is done")
         await plugin.send_notification("notify.kitchen_display", "", "Dinner")
@@ -495,7 +484,6 @@ async def main():
         await refused(ValueError, plugin.event(""))
         await refused(ValueError, plugin.event("x", "[1]"))
 
-        # To-do lists
         await until(lambda: "todo.shopping" in part("todo"))
         assert part("todo") == {"todo.shopping": [{"uid": "u1", "summary": "Milk", "done": False}, {"uid": "u2", "summary": "Eggs", "done": True}]}
         await plugin.todo_add("todo.shopping", " Bread ")
@@ -506,7 +494,6 @@ async def main():
         await refused(ValueError, plugin.todo_add("todo.shopping", ""))
         await refused(ValueError, plugin.todo_add("light.desk", "x"))
 
-        # Raw service
         fake.calls.clear()
         await plugin.service("media_player.volume_set", "media_player.tv", '{"volume_level": 0.3}')
         await plugin.service("homeassistant.restart")
@@ -516,7 +503,6 @@ async def main():
         for bad in (("nodot",), ("light.turn_on", "", "{nope")):
             await refused(ValueError, plugin.service(*bad))
 
-        # Banners from Home Assistant
         host.banners.clear()
         await fake.send({"id": fake.subs["dashhub_notify"], "type": "event", "event": {"event_type": "dashhub_notify", "data": {
             "title": "Doorbell", "message": "Someone is at the door"}}})
@@ -529,7 +515,6 @@ async def main():
         assert host.banners == [("Doorbell", "Someone is at the door"), ("Wash done", ""), ("Update", "Core 2026.12 is ready")]
         assert [(i["icon"], i["title"]) for i in part("feed")[-3:]] == [("bell", "Doorbell"), ("bell", "Wash done"), ("bell", "Update")]
 
-        # Disconnect, then reconnect
         await fake.drop()
         await until(lambda: not state()["connected"])
         assert state()["on"] == {} and state()["lights_on"] is None and records() == {} and part("rooms") == {} and part("media") == {}

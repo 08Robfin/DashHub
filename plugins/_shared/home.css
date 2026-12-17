@@ -593,8 +593,6 @@
   }
 }
 
-/* Appliance */
-
 .hm-scenes {
   position: absolute;
   inset: 0;
@@ -635,8 +633,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-/* Home status */
 
 .hm-energy-total {
   display: flex;
@@ -763,8 +759,6 @@
   gap: 4px;
 }
 
-/* Rooms */
-
 .hm-room-lights {
   display: flex;
   align-items: center;
@@ -792,8 +786,6 @@
     display: none;
   }
 }
-
-/* The whole home */
 
 .hm-home {
   position: absolute;
@@ -908,8 +900,6 @@
   align-items: center;
   gap: 3px;
 }
-
-/* Lists of lights and blinds */
 
 .hm-list {
   position: absolute;
@@ -1055,8 +1045,6 @@
   }
 }
 
-/* Sensors at a glance */
-
 .hm-glance {
   position: absolute;
   inset: 0;
@@ -1117,8 +1105,6 @@
   white-space: nowrap;
 }
 
-/* Alarm */
-
 .hm-alarm {
   position: absolute;
   inset: 0;
@@ -1170,8 +1156,6 @@
   align-content: end;
 }
 
-/* Energy */
-
 .hm-energy {
   position: absolute;
   inset: 0;
@@ -1195,8 +1179,6 @@
     display: none;
   }
 }
-
-/* Small sizes */
 
 .hm-energy-total .hm-list-sub {
   max-width: 100%;

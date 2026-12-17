@@ -119,7 +119,6 @@ async def main():
         if s is not None:
             host.set_state("trello", s)
 
-    # Setup steps, each with what to do next.
     plugin = trello.Trello(host, HERE)
     plugin.config = dict(base)
     await plugin.start()
@@ -134,7 +133,6 @@ async def main():
     await tick(plugin)
     assert "token" in plugin.status() and not fake.calls
 
-    # Every open board, cards assigned to me with a due date in the next 14 days, soonest first.
     plugin.config = {**base, "key": f" {KEY} ", "token": TOKEN}
     await plugin.configure()
     await tick(plugin)
@@ -161,11 +159,9 @@ async def main():
     seen = plugin.redact("trello", s)
     assert all(c["url"] == "" for c in seen["cards"]) and seen["cards"][0]["name"] == "Fix the login" and s["cards"][0]["url"]
 
-    # Throttled: buttons call poll(), Trello is asked every few minutes at most.
     count = len(fake.calls)
     assert await plugin.poll() is None and len(fake.calls) == count
 
-    # Picked boards, everyone's cards, fewer days.
     plugin.config = {**plugin.config, "boards": [{"value": B1, "label": "Work"}], "mine": False, "days": 0}
     await plugin.configure()
     count = len(fake.calls)
@@ -174,7 +170,6 @@ async def main():
     assert names == ["Fix the login", "Someone else's", "Ship it"], names
     assert [c[0] for c in fake.calls[count:]] == ["/members/me", "/members/me/boards", f"/boards/{B1}/cards"]
 
-    # A card whose due time passes: one banner, with a tap that opens it on the PC.
     plugin.config = {**base, "key": KEY, "token": TOKEN}
     await plugin.configure()
     await tick(plugin)
@@ -195,7 +190,6 @@ async def main():
             pass
     assert len(opened) == 1
 
-    # The boards for the settings dropdown, for the PC only.
     req = make_mocked_request("GET", "/p/trello/boards")
     try:
         await plugin._boards_route(req.clone(remote="192.168.1.20"))
@@ -205,7 +199,6 @@ async def main():
     boards = json.loads((await plugin._boards_route(req.clone(remote="127.0.0.1"))).text)
     assert boards == [{"value": B2, "label": "Home"}, {"value": B1, "label": "Work"}], boards
 
-    # Errors keep the cards; a refused token clears them and stops asking.
     kept = state()
     fake.fail = "rate"
     await tick(plugin)

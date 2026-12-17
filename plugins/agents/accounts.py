@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 class Stale(Exception):
-    """The token is expired or refused. Wait for the agent to renew it."""
+    pass
 
 
 class Later(Exception):

@@ -53,14 +53,12 @@ assert paths.page_url(picked, "100.101.102.103", "127.0.0.1") == "http://100.101
 assert paths.page_url(picked, None, "100.101.102.103") == "http://100.101.102.103:4000/", "the editor's own address"
 assert paths.page_url(picked, "8.8.8.8", "localhost") == "http://192.168.1.10:4000/", "only an address this PC gives out"
 
-# The real interfaces of this machine, whatever the system: loopback and link-local are never given out.
 real = paths.up_addresses()
 assert all(not ip.startswith(("127.", "169.254.")) for ips in real.values() for ip in ips)
 assert set(paths.locate({"pc_ip": "auto", "interfaces": [], "hub_ip": "", "port": 1}, real)["_local"]) == {ip for ips in real.values() for ip in ips}
 
 
 async def live():
-    """An address that appears later is let in and moves the Cast screens it now serves, with no restart."""
     state = settings(interfaces=["wlan0", "wg0"], up={"wlan0": UP["wlan0"]})
     state["casts"] = [{"ip": "10.8.0.40", "show": ""}, {"ip": "192.168.1.20", "show": ""}]
     app = web.Application(middlewares=[guard(state)])
@@ -84,7 +82,6 @@ async def live():
 
 
 def gateway():
-    """In a container the default gateway stands for every device Docker's network rewrote: the editor warns about it."""
     import os
     import tempfile
     from unittest import mock
@@ -97,7 +94,6 @@ def gateway():
     with mock.patch("os.path.exists", lambda path: path == "/.dockerenv"):
         assert container_gateway(route) == "10.0.13.1"
         assert container_gateway(route + ".missing") is None
-    # "Every other device" never covers that address. An explicit entry for it still works.
     from dashhub.routes import base
     base.shared_address.cache_clear()
     with mock.patch.object(base, "container_gateway", lambda: "10.0.13.1"):

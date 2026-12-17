@@ -1,4 +1,3 @@
-"""The screen page at /: the owner on this PC lands in the assistant until setup is done, every screen always gets the page."""
 import asyncio
 import tempfile
 from pathlib import Path

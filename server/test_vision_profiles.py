@@ -1,4 +1,3 @@
-"""Named Vision declaration, local persistence, authorization, scope and HTTP contract."""
 import asyncio
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -125,7 +124,7 @@ class VisionProfilesTests(unittest.IsolatedAsyncioTestCase):
             await self.plugin.vision.read_calibrated()
             probe.return_value = [{"monitor": 1, "width": 1366, "height": 768}]
             await self.plugin.vision.read_calibrated()
-            probe.assert_called_once()  # Serve the cached topology within a second.
+            probe.assert_called_once()
             self.profiles._topology_until = 0
             await self.plugin.vision.read_calibrated()
             self.assertEqual(probe.call_count, 2)

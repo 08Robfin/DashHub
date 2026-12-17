@@ -29,7 +29,6 @@ def server_version():
 
 
 def newest_server(releases):
-    """The newest published server release among GitHub's releases, as (version, notes), or None."""
     found = [(match.group(1), r.get("body") or "") for r in releases if isinstance(r, dict)
              and not r.get("draft") and not r.get("prerelease") and (match := SERVER_TAG.match(str(r.get("tag_name") or "")))]
     return max(found, key=lambda f: parse(f[0]), default=None)

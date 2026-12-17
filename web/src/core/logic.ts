@@ -9,7 +9,6 @@ export function resolve(state: any, path: string): any {
 	return node;
 }
 
-/** The state path a template like "obs.muted.{input}" points to for these params. */
 export function pathOf(template: string, params: Record<string, any>): string[] {
 	return template.split(".").map((seg) =>
 		seg.replace(/\{(\w+)(?:\|(\w+))?\}/g, (_, key, filter) => {

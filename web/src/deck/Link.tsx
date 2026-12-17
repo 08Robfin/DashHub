@@ -71,7 +71,6 @@ function useClock(on: boolean) {
 }
 
 const clock = (now: Date) => now.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
-// "21:00" from the forecast, said the way this language says the big clock above it: 9 PM or 21 h.
 const hour = (time: string) => new Date(2000, 0, 1, Number(time.slice(0, 2))).toLocaleTimeString(locale(), { hour: "numeric" });
 
 export function SleepFace({ shows, weather, onWake }: { shows: string[]; weather?: SleepWeather | null; onWake?: () => void }) {

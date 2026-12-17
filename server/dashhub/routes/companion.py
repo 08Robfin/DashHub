@@ -136,7 +136,6 @@ async def patch(req):
     settings = app["settings"]
     client = service.browser_client(uid, settings["clients"]) if screen else None
     if client is not None:
-        # The explicit IP policy already decides what the browser can see and do.
         clients = [{**c, **screen} if c is client else c for c in settings["clients"]]
         settings["clients"] = save_settings({"clients": clients})["clients"]
     if native or (screen and client is None):

@@ -127,7 +127,6 @@ const minutes = (text?: string) => {
 	return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
 };
 
-/** A timed profile's hours as conditions on "clock", the local time of the machine the screen talks to (the server or the PC). */
 export function hoursConds(p: Profile): NonNullable<Profile["only"]> {
 	const from = minutes(p.from) ?? 360,
 		to = minutes(p.to) ?? 540;
@@ -139,8 +138,6 @@ export function hoursConds(p: Profile): NonNullable<Profile["only"]> {
 	return { conds, join: "and" };
 }
 
-/** Profiles whose Only if conditions hold right now, so a value such as the vehicle in a game can choose between profiles of the same app.
- * A timed profile also needs its hours. */
 export const eligible = (profiles: Profile[], holds: (only: NonNullable<Profile["only"]>) => boolean) =>
 	profiles.filter((p) => (!p.only?.conds?.length || holds(p.only)) && (mode(p) !== "hours" || holds(hoursConds(p))));
 

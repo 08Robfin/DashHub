@@ -3,16 +3,12 @@ import { locale, t } from "../core/i18n";
 import { actionMeta, api, deck, editingServer, hosting, state, type Meta } from "../core/store";
 import type { Device, Grants, Overview } from "./DeviceMap";
 
-// Where an action of the server's automations runs, seen from the server's own editor or from a linked PC editing them.
-
 type Pc = { name?: string; online?: boolean };
 export type RemoteGroup = { id: string; name: string; icon: string; actions: Meta[] };
 
 type ServerCatalog = { actions: string[]; groups: RemoteGroup[]; zone: { zone?: string; utc?: string } | null };
 
-/** The actions the server runs, its linked PCs' among them, for a PC editing the server's pages. */
 export const serverActions = signal<Set<string> | null>(null);
-/** The same actions labelled as the server's editor shows them, and the server's time zone. */
 const serverCatalog = signal<ServerCatalog | null>(null);
 export const serverZone = computed(() => serverCatalog.value?.zone ?? null);
 let loading = false;
@@ -33,7 +29,6 @@ export const onServer = () => hosting.value === "server" || editingServer;
 export const pcOf = (id: string) => (state.value as Record<string, Pc | undefined>)[id];
 export const pcName = (id: string) => pcOf(id)?.name ?? id;
 
-/** This PC as the server names it ("pc-<id>"), when it is linked. */
 export const myPc = () => {
 	const me = deck.value?.machine?.me;
 	return me?.startsWith("pc:") ? `pc-${me.slice(3)}` : undefined;
@@ -73,9 +68,6 @@ export const remoteGroups = computed((): RemoteGroup[] => {
 
 export const remoteMeta = (id: string) => remoteGroups.value.flatMap((g) => g.actions).find((a) => a.id === id);
 
-// The machine each screen pilots, from the same view as the Screens table.
-
-/** GET /api/admin/hosting: the server's view, or a PC's link with its own screens. */
 export type SetupView = { mode: "server"; name: string; overview: Overview } | { mode: "local"; link: LinkSnapshot };
 export type LinkSnapshot = {
 	linked: boolean;
@@ -88,7 +80,6 @@ export type LinkSnapshot = {
 };
 export const setupView = signal<SetupView | null>(null);
 
-/** The machine a screen of the server controls: "server" or a PC's id. Without a choice, the first linked PC. */
 export const pilotOf = (ov: Overview, device: string) => ov.partners?.[device] || ov.first_pc || "server";
 let setupLoading = false;
 
@@ -101,7 +92,6 @@ export function loadSetup() {
 		.finally(() => (setupLoading = false));
 }
 
-/** Every screen of the setup as one overview. A PC alone, or one the server shows no devices to, sees its own screens. */
 export const setupOverview = computed((): Overview | null => {
 	const v = setupView.value;
 	if (!v) return null;
@@ -113,7 +103,6 @@ export const setupOverview = computed((): Overview | null => {
 	return { ...link.overview, pcs: link.overview.pcs.map((pc) => (pc.id === me ? { ...pc, devices: link.screens } : pc)) };
 });
 
-/** "Ici : PC Labo sur Nest Hub cuisine, Serveur sur Téléphone": the machine each screen showing these pages acts on. */
 // One try per editor load: a failing fetch must not repeat on every render.
 let setupTried = false;
 export function autoLine() {

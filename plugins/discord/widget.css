@@ -959,7 +959,6 @@
   min-height: 0;
 }
 
-/* Push to talk without a key: nobody hears the owner, so it takes the full accent fill */
 .dv-warn {
   display: flex;
   flex: none;
@@ -1063,7 +1062,6 @@
   font-weight: 600;
 }
 
-/* a message that mentions the owner: a tint of the one accent, no side bar */
 .dc-msg.dc-mentioned {
   margin: 0 -8px;
   padding-right: 8px;

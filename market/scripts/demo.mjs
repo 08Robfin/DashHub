@@ -1,4 +1,3 @@
-// Builds the live Hub and editor demos from web/ and copies them to public/demo, where the landing page embeds them.
 import { execSync } from "node:child_process";
 import { cpSync, rmSync } from "node:fs";
 

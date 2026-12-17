@@ -12,7 +12,6 @@ export type Pick = { kind: "action" | "trigger"; id: string };
 export type PaletteItem = { id: string; label: string; icon: string; kind: Pick["kind"]; setup?: string; keywords?: string[] };
 type Group = { name: string; icon: string; items: PaletteItem[]; where?: string };
 
-// A turned-off extension sends no actions, only its ready-made buttons: their actions stand for it, found by their keywords too.
 function offItems(p: PluginInfo): PaletteItem[] {
 	const items = new Map<string, PaletteItem>();
 	for (const x of p.presets) {
@@ -24,7 +23,6 @@ function offItems(p: PluginInfo): PaletteItem[] {
 
 const isPlugin = (p: PluginInfo | { id: string }): p is PluginInfo => "builtin" in p;
 
-// One group per extension, except the Soundboard's actions, which sit with Sound's as in the library.
 function withSound(list: PluginInfo[]) {
 	const sound = list.find((p) => p.id === "sound");
 	return list
@@ -32,7 +30,6 @@ function withSound(list: PluginInfo[]) {
 		.map((p) => ({ name: p.name, icon: p.icon, members: p === sound ? [p, ...list.filter((x) => x.id === "soundboard")] : [p] }));
 }
 
-// The words of the ready-made buttons that run an action, so "live" finds the go-live action.
 function keywordsByAction() {
 	const out = new Map<string, string[]>();
 	for (const p of plugins.value)
@@ -175,7 +172,6 @@ export function Palette({ triggers, onPick, autofocus }: { triggers?: PaletteIte
 					type=""
 					close={() => setSetup((s) => (s?.again ? { ...s, again: false } : undefined))}
 					done={() => {
-						// Turned on but still missing a setting: its setup comes next, then the action picked.
 						const now = plugins.value.find((p) => p.id === setup.plugin);
 						if (!setupPlugin.enabled && now?.enabled && missingFields(now, "").length) setSetup({ ...setup, again: true });
 						else if (setup.then) onPick({ kind: "action", id: setup.then });

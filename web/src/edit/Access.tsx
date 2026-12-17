@@ -57,7 +57,6 @@ function suggestedCan(): Can {
 	return pages.some((p) => p.widgets.some((w) => w.actions?.length || w.hold?.length || w.control)) ? "control" : "view";
 }
 
-/** One "Autoriser" button and the right it gives, beside it. Nothing is granted until the button is pressed. */
 export function Allow({ label, busy, onAllow }: { label: string; busy: boolean; onAllow: (can: Can) => void }) {
 	const [can, setCan] = useState<Can>(suggestedCan);
 	return (
@@ -76,10 +75,8 @@ export function Allow({ label, busy, onAllow }: { label: string; busy: boolean; 
 	);
 }
 
-// Devices the owner said "not now" to, until the editor is reloaded.
 const ignored = new Set<string>();
 
-/** A device that was refused asks here, so the owner can let it in without opening the settings. */
 export function AccessAsks() {
 	const [request, setRequest] = useState<{ ip: string; label: string } | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -142,8 +139,6 @@ export function AccessAsks() {
 	);
 }
 
-/** This PC's connections by name and the chosen ones, kept while disconnected so they can be unchecked.
- * An older fixed address counts as the connection that carries it. */
 export function connections(net: Network | null, s: Settings) {
 	const byName = new Map<string, string[]>();
 	for (const i of net?.interfaces ?? []) byName.set(i.name, [...(byName.get(i.name) ?? []), i.ip]);
@@ -152,7 +147,6 @@ export function connections(net: Network | null, s: Settings) {
 	return { list: [...byName].map(([name, ips]) => ({ name, ips })), chosen };
 }
 
-/** The address a phone is shown when this PC is on several chosen networks: one tab per network, the editor's own first. */
 export function usePhoneAddress(net: Network | null) {
 	const [picked, pick] = useState("");
 	const list = net?.addresses ?? [];

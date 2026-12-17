@@ -1,7 +1,6 @@
 import type { Action } from "../core/store";
 import type { Cond } from "./Logic";
 
-// What is being dragged: an action or condition already in the flow, or a palette item.
 export type Carry = { kind: "action"; item: Action } | { kind: "cond"; item: Cond } | { kind: "new"; id: string } | { kind: "trigger"; id: string };
 
 // A drop zone: a list (items picks its rows, the drop gets the index) or a single button.
@@ -43,7 +42,6 @@ function scroller(el: Element | null): HTMLElement | null {
 	return null;
 }
 
-// Like the page tabs: past a few pixels a phantom of the row follows the pointer, the drop point lights up, Escape cancels.
 export function grab(e: PointerEvent, carry: Carry, source: HTMLElement, look: HTMLElement = source) {
 	if (e.button) return;
 	const x0 = e.clientX,

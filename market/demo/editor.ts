@@ -1,4 +1,3 @@
-// The real editor on demo data, under a thin bar that says so and links back to the market site, which serves it at /demo.
 import "./font.css";
 import "./demo.css";
 import { resetDemo } from "./mock";

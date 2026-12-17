@@ -90,7 +90,6 @@ function UpdateCheck({ p }: { p: PluginInfo }) {
 	);
 }
 
-// A status line often names a page to open on this PC (a sign-in, a setup page): it becomes a link.
 const linked = (text: string) =>
 	text.split(/(https?:\/\/[^\s"<>]+[^\s"<>.,;:!?)])/).map((part, i) =>
 		i % 2 ? (
@@ -102,7 +101,6 @@ const linked = (text: string) =>
 		)
 	);
 
-// Settings save themselves a moment after the last change, like the rest of the editor.
 function useAutosave(p: PluginInfo, base = LOCAL_BASE, onSaved?: () => void) {
 	const [draft, setDraft] = useState<Record<string, any>>(p.config ?? {});
 	const [saved, setSaved] = useState(false);
@@ -159,7 +157,6 @@ function useAutosave(p: PluginInfo, base = LOCAL_BASE, onSaved?: () => void) {
 	return { draft, change, saved, error };
 }
 
-// An extension the server shows from a linked PC: it runs and is set up there, so the server only says where.
 function RelayedDetail({ p, provides, onStore }: { p: PluginInfo; provides: string[]; onStore?: (id: string) => void }) {
 	const shared = relayedOf(p)!;
 	const missing = shared.needs_install;
@@ -429,7 +426,6 @@ function Row({ p, on, pick }: { p: PluginInfo; on: boolean; pick: (id: string) =
 
 type ServerList = { plugins: PluginInfo[]; admin: boolean; server: string };
 
-// The server's own extensions first, then those its linked PCs share (read only), then the system ones.
 function Groups({ list, row }: { list: PluginInfo[]; row: (p: PluginInfo) => any }) {
 	const relayed = list.filter((p) => relayedOf(p));
 	const mine = (p: PluginInfo) => (p.builtin || p.system) && !relayedOf(p);
@@ -545,12 +541,9 @@ export const LAST_EXTENSION = "dashhub.editor.lastExtension";
 type Tab = "installed" | "store" | "updates";
 
 export function Extensions({ onClose, install }: { onClose: () => void; install?: string }) {
-	// While editing the server's pages, the extensions they get from the PCs are marked relayed: this list is this PC's own.
-	// An extension off on the server that a PC shares keeps its switch here.
 	const catalog = editorPlugins.value.map((p) => (p.blocked ? { ...p, enabled: false, relayed: false } : editingServer && p.relayed ? { ...p, relayed: false } : p));
 	const [tab, setTab] = useState<Tab>(install ? "store" : "installed");
 	const [wanted, setWanted] = useState(install);
-	// On the server the store is the server's own, so a relayed extension it lacks opens there.
 	const openStore =
 		hosting.value === "server"
 			? (id: string) => {

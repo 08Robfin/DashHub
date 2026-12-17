@@ -82,7 +82,6 @@ export async function syncExtension(ext: Extension, { trust = false, notifyRevie
 
 let running = false;
 
-/** Syncs every community extension that is waiting for review or published, then every shared profile, one after the other. */
 export async function syncAll() {
 	if (running) return;
 	running = true;

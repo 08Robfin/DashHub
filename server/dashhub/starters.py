@@ -38,7 +38,6 @@ NEEDS_CONFIG = {
     "homeassistant": ("token",),
 }
 
-# Sonar channels shown on the mixer page, in this order.
 CHANNELS = (("master", "core.master", "volume"), ("game", "core.game", "gamepad"), ("chatRender", "core.chat", "chat"),
             ("chatCapture", "core.mic", "mic"), ("media", "core.media", "music"))
 
@@ -57,10 +56,6 @@ def restore(current, defaults):
 
 
 class Kit:
-    """The pages of the ready-made deck, one method per page. Each page uses the extensions in `enabled`
-    and falls back to a clock or a system meter where one is missing, so it always fills the screen.
-    The template catalogue builds some of its pages with the same methods."""
-
     def __init__(self, enabled, state, apps=()):
         self.enabled = set(enabled)
         self.state = state or {}
@@ -92,7 +87,6 @@ class Kit:
                       requires=control.split(".")[0], **props)
 
     def player(self, x, y, width, height, fallback, **props):
-        """Spotify's player when it is set up (it shows what the PC plays while Spotify is idle), the PC's, or `fallback`."""
         if self.spotify:
             return self.w("spotify.player", x, y, width, height, **props)
         return self.w("media.player", x, y, width, height, **props) if self.media else fallback
@@ -154,7 +148,6 @@ class Kit:
         ]
 
     def music(self):
-        """Name, widgets and required extension of the music page: Spotify when it is set up, the media session otherwise."""
         if not self.spotify:
             return "core.music", [
                 self.w("media.player", 0, 0, 7, 10, design="cover"),
@@ -222,7 +215,6 @@ class Kit:
 
     @staticmethod
     def studio_page(studio, record):
-        """Name and icon of a studio page."""
         obs_recording = record and studio == "obs"
         return "OBS" if studio == "obs" else "Streamlabs", "monitor" if obs_recording else "video" if studio == "obs" else "film"
 

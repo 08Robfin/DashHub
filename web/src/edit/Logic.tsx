@@ -97,7 +97,6 @@ export function summarize(a: Action): string {
 		.join(" · ");
 }
 
-// The main action list on screen, so the docked palette can add to it with a click.
 export const root: { add?: (id: string) => void } = {};
 
 export function ActionList({ actions, onChange, nested, inSequence }: { actions: Action[]; onChange: (v: Action[]) => void; nested?: boolean; inSequence?: string }) {
@@ -335,7 +334,6 @@ export function CondList({
 	const j = join === "or" ? "or" : "and";
 	const other = j === "or" ? "and" : "or";
 	const linkOf = (c: Cond) => c.link ?? j;
-	// Screen readings are checked in one pass, so a list holding one keeps a single and / or for every link.
 	const uniform = conds.some((c) => c.vision);
 	const flip = (i: number) => {
 		const to = linkOf(conds[i]) === "or" ? "and" : "or";
@@ -563,13 +561,11 @@ const GESTURES: [keyof Widget & string, string, string][] = [
 	["doubleActions", "logic.double_tap", "logic.two_quick_taps_when_this_list"],
 ];
 
-// On the touch strip of a Stream Deck, the dial under a button runs a list of its own for each side it turns to.
 const TURNS: typeof GESTURES = [
 	["leftActions", "streamdeck.turn_left", "streamdeck.turn_hint"],
 	["rightActions", "streamdeck.turn_right", "streamdeck.turn_hint"],
 ];
 
-// A new button still called "Button" with the star takes the name and icon of its first action.
 function namedAfter(w: Widget, key: string, next: Action[]): Values {
 	const meta = key === "actions" && w.type === "button" && !w.actions?.length && next[0] ? metaOf(next[0].do) : undefined;
 	if (!meta) return {};

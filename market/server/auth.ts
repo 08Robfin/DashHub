@@ -95,7 +95,6 @@ async function freeUsername(base: string) {
 	return `${clean}${randomBytes(3).toString("hex")}`;
 }
 
-/** Creates the account on first sign-in, refreshes the picture on the next ones, and opens a session. */
 export async function signIn(p: Provider, profile: Profile) {
 	const admin = env.admins.includes(`${p}:${profile.id}`);
 	let user = await db.query.users.findFirst({ where: and(eq(users.provider, p), eq(users.providerId, profile.id)) });

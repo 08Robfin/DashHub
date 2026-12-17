@@ -1,4 +1,3 @@
-/* The DashHub site. Same world as the Hub: oxblood on near-black, fills mean "on", Google Sans. */
 :root {
 	--accent: #6b1a22;
 	--ground: color-mix(in oklab, var(--accent) 8%, #050506);
@@ -98,7 +97,6 @@ p {
 	top: 12px;
 }
 
-/* Buttons: the primary is a lit key, the other one a key at rest. */
 .actions {
 	display: flex;
 	flex-wrap: wrap;

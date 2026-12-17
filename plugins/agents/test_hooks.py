@@ -383,7 +383,6 @@ assert found[2]["answers"] == {"Quelle base ?": "SQLite"} and found[4]["text"] =
 shaped, _ = conversation.shape(found)
 assert shaped[-1]["role"] == "assistant" and shaped[-1].get("final"), shaped
 
-# Cursor's commands, in the PermissionRequest shape, and its answers.
 shell = relay.cursor_request({"command": "npm publish", "conversation_id": "c1", "workspace_roots": ["/w"]}, "beforeShellExecution")
 shell = relay.normalize(shell, "PermissionRequest")
 assert (shell["tool_name"], shell["tool_input"], shell["session_id"], shell["cwd"]) == ("Bash", {"command": "npm publish"}, "c1", "/w")
@@ -397,7 +396,6 @@ assert relay.reply("cursor", "PermissionRequest", {}) is None and relay.reply("c
 assert relay.reply("claude", "Reply", {"decision": "block", "reason": "Go on"}) == {"decision": "block", "reason": "Go on"}
 assert relay.reply("claude", "Reply", {}) is None and relay.reply("claude", "Reply", None) is None
 
-# Test runs judged in the hook, so their output never leaves it.
 ran = lambda out, name="PostToolUse", command="pytest -q": relay.normalize(
     {"tool_name": "Bash", "tool_input": {"command": command}, "tool_response": out}, name).get("tests")
 assert ran({"stdout": "12 passed in 0.4s", "stderr": ""}) == "ok"
@@ -406,7 +404,6 @@ assert ran({"stdout": "Ran 3 tests\nOK (failures=0)"}) == "ok" and ran("0 errors
 assert ran({}, "PostToolUseFailure") == "fail" and ran({"stdout": "1 failed"}, command="ls") is None
 assert "tool_response" not in relay.normalize({"tool_name": "Bash", "tool_input": {"command": "npm test"}, "tool_response": {"stdout": "x"}}, "PostToolUse")
 
-# Pace: share of the quota used against the share of the window gone by.
 from agents import pace, quotas
 H = 3600
 assert pace.pace(50, 1000 + 2.5 * H, 5 * H, 1000) == {"elapsed": 0.5, "state": "on", "full_at": None}
@@ -422,7 +419,6 @@ assert pace.pace(50, 0, 5 * H, 1000) is None and pace.span_of("seven_day_fable",
 live = pace.windows({"five_hour": {"pct": 10, "resets_at": 1000 + H}, "seven_day": {"pct": 5, "resets_at": 10}, "plan": "pro"}, 1000)
 assert list(live) == ["five_hour"] and live["five_hour"]["pace"]["elapsed"] == 0.8
 
-# Quotas read with fake services: nothing is sent without a sign-in or a key.
 now = time.time()
 iso = lambda t: datetime.fromtimestamp(t, timezone.utc).isoformat()
 grok_home = Path(tempfile.mkdtemp())
@@ -521,7 +517,6 @@ cost = quotas.codexbar_cost(json.dumps([{"provider": "claude", "last30DaysCostUS
                                         {"provider": "codex", "totals": {"totalCost": 3, "totalTokens": 10}}, {"provider": "zai"}]))
 assert cost["total"] == 44.2 and [p["name"] for p in cost["providers"]] == ["Claude", "Codex"] and cost["currency"] == "USD"
 
-# Session details: Claude's tokens over the whole session, each message counted once.
 detail = Path(tempfile.mkdtemp()) / "d.jsonl"
 usage = lambda i, o: {"input_tokens": i, "output_tokens": o, "cache_read_input_tokens": 100, "cache_creation_input_tokens": 10}
 detail.write_text("\n".join(json.dumps({"type": "assistant", "message": {"id": mid, "role": "assistant", "model": "claude-x", "usage": u}})

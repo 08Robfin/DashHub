@@ -166,7 +166,6 @@
   }
 }
 
-/* Half-button tile: icon and figures on one line. */
 @container (max-height: 74px) {
   .trello-compact {
     flex-direction: row;
@@ -188,7 +187,6 @@
   }
 }
 
-/* One button wide and half a button high: the figures only. */
 @container (max-width: 150px) and (max-height: 74px) {
   .trello-word {
     display: none;

@@ -184,8 +184,6 @@ class Obs(Plugin):
             return "warn", self.t("obs.obs_isnt_answering")
         return "error", self.problem
 
-    # Stream Deck
-
     def stream_deck(self, w, wide, high):
         state, kind, keys = self.host.state, str(w.get("type")).partition(".")[2], wide * high
         s = state.get(self.id) or {}
@@ -227,8 +225,6 @@ class Obs(Plugin):
         if keys == 1:
             return {"faces": [stream if s.get("streaming") or not s.get("recording") else record]}
         return {"faces": [stream, record, *stats][:keys]}
-
-    # Routes
 
     def routes(self):
         live, kinds = self.live, self.kinds
@@ -317,8 +313,6 @@ class Obs(Plugin):
             shot = self.shots[(name, width)] = (time.monotonic(), base64.b64decode(data.split(",", 1)[-1]))
         return web.Response(body=shot[1], content_type="image/jpeg" if self.image == "jpg" else "image/png",
                             headers={"Cache-Control": "no-store"})
-
-    # Connection
 
     def _password(self):
         given = self.config.get("password") or ""
@@ -659,8 +653,6 @@ class Obs(Plugin):
             "mic": self.mic, "mic_muted": bool(live["muted"].get(self.mic)) if ready and self.mic else None,
         })
 
-    # Health
-
     async def poll(self):
         self._tick()
         now = time.monotonic()
@@ -743,8 +735,6 @@ class Obs(Plugin):
             await self.call(kind, **data)
         except Refused as e:
             raise RuntimeError({UNKNOWN_REQUEST: self.t("obs.needs_a_newer_obs"), NOT_RUNNING: self.t("obs.not_recording_now")}.get(e.code, refused)) from None
-
-    # Actions
 
     @action("scene", "obs.switch_scene", icon="video", active="obs.current.{scene}", select=True, fields=[
         field("scene", "obs.scene", kind="remote", url="/p/obs/scenes"),

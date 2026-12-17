@@ -147,7 +147,6 @@ async def setup_apps(req):
 
 
 async def _save_icons(pages, installed):
-    """Give each app button the program's own icon, saved next to the deck."""
     programs = {app["path"]: app for app in installed}
     for page in pages:
         for widget in page["widgets"]:
@@ -188,7 +187,6 @@ _applied = {"rev": None}
 
 
 def _keep(cfg):
-    """Back up the pages a replacement is about to remove, unless they hold nothing or are only the last template."""
     if filled(cfg) and deck.revision(cfg) != _applied["rev"]:
         deck.backup(cfg)
 
@@ -299,7 +297,6 @@ async def get_backup(req):
 
 @routes.post("/api/admin/deck/backup")
 async def restore_backup(req):
-    """Put the pages kept by the last replacement back. The pages shown now take their place, so it can be undone."""
     _this_pc_only(req)
     cfg = deck.saved_backup()
     if cfg is None:

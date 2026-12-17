@@ -97,7 +97,6 @@ class Discord(Plugin):
         self._changed()
 
     def _scan(self):
-        """What the deck's Discord widgets need: followed chats, servers shown, pinned channels, soundboard."""
         out = {"chat": False, "call": False, "texts": [], "lobbies": set(), "pinned": [], "sounds": False}
         deck = getattr(self.host, "deck", None) or {}
         for page in deck.get("pages") or []:
@@ -134,7 +133,7 @@ class Discord(Plugin):
         self.publish(state)
         if getattr(self, "call_id", None) != self.rpc.channel_id:
             self.call_id = self.rpc.channel_id
-            self.refresh()  # the call's chat and the soundboard follow at once
+            self.refresh()
 
     async def poll(self):
         scan = self._scan()

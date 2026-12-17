@@ -57,7 +57,6 @@ def backup(cfg):
 
 
 def saved_backup():
-    """The deck kept by the last replacement, or None."""
     cfg = read_json(BACKUP, None)
     try:
         return clean(cfg) if cfg else None
@@ -313,7 +312,6 @@ def _sequences(cfg):
 
 
 def walk(actions):
-    """Every action in a list, nested ones included (If branches, Else, Repeat)."""
     for a in actions or []:
         if not isinstance(a, dict):
             continue
@@ -326,7 +324,6 @@ def walk(actions):
 
 
 def sequence_cycle(cfg):
-    """Name of a sequence that ends up calling itself, or None."""
     calls = {s["id"]: {a.get("sequence") for a in walk(s["actions"]) if a.get("do") == "flow.call"} for s in cfg["sequences"]}
     names = {s["id"]: s["name"] for s in cfg["sequences"]}
     done, path = set(), []

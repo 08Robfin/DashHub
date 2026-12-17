@@ -327,14 +327,10 @@ async def main():
         plugin.due, plugin.seen = 0, time.monotonic()
         host.set_state("spotify", await plugin.poll())
 
-    # links and URIs
-
     assert spotify.spotify_uri(f"https://open.spotify.com/intl-fr/track/{'T' * 22}?si=abc") == TRACK
     assert spotify.spotify_uri(TRACK, ("album",)) is None and spotify.spotify_uri("spotify:track:short") is None
     assert spotify.spotify_uri("spotify:user:me:collection", collection=True) == "spotify:user:me:collection"
     assert spotify.spotify_uri("https://evil.example/track/" + "T" * 22) is None
-
-    # guided setup
 
     await tick()
     assert "/p/spotify/setup" in plugin.status()[1] and redirect in plugin.status()[1]
@@ -362,8 +358,6 @@ async def main():
     assert f"http://127.0.0.1:{PORT}/p/spotify/login" in plugin.status()[1] and redirect in plugin.status()[1]
     assert state()["connected"] is False and not fake.calls
 
-    # PKCE sign-in
-
     assert await refused(plugin.login, request("/p/spotify/login", remote="192.168.1.5"))
     url = urlsplit(await redirected(plugin.login, request("/p/spotify/login")))
     q = {k: v[0] for k, v in parse_qs(url.query).items()}
@@ -386,8 +380,6 @@ async def main():
     assert plugin.file.parent == host.data / "plugins"
     resp = await plugin.callback(request(f"/p/spotify/callback?code=good-code&state={q['state']}"))
     assert resp.status == 400
-
-    # state: one contains for song, album and artist, once per song
 
     fake.calls.clear()
     await tick()
@@ -413,15 +405,11 @@ async def main():
     assert state()["pos"] == 90.0 and state()["at"] >= at
     assert "Signed in" in plugin.status()[1] and "/p/spotify/setup" in plugin.status()[1]
 
-    # adaptive pace: no request between due times, quick after an action
-
     fake.calls.clear()
     assert await plugin.poll() is None and not fake.calls
     assert spotify.Spotify._pace(None) == 45 and spotify.Spotify._pace({"is_playing": False}) == 30
     assert spotify.Spotify._pace({**PLAYER, "progress_ms": 199000}) == 2
     assert spotify.Spotify._pace({**PLAYER, "progress_ms": 0}) == 15
-
-    # no request while no screen shows a Spotify widget, unless an automation reads its state
 
     plugin.due, plugin.seen = 0, 0
     assert await plugin.poll() is None and not fake.calls
@@ -432,15 +420,11 @@ async def main():
     resp = await plugin.seen_route(request("/p/spotify/seen", remote="192.168.1.5", role="view"))
     assert resp.status == 204 and plugin.seen and plugin.due == 0
 
-    # missing scopes ask for a new sign-in
-
     plugin.tokens["scope"] = "user-read-playback-state"
     assert "/p/spotify/login" in plugin.status()[1]
     await tick()
     assert state()["reconnect"] is True
     plugin.tokens["scope"] = spotify.SCOPES
-
-    # refresh
 
     fake.valid = "revoked"
     fake.calls.clear()
@@ -449,8 +433,6 @@ async def main():
     assert fake.grants[-1]["client_id"] == CID
     saved = json.loads(plugin.file.read_text("utf-8"))
     assert saved["access_token"] == "tok-r1" and saved["refresh_token"] == "ref-1" and saved["scope"] == spotify.SCOPES
-
-    # actions
 
     async def hit(coro):
         fake.calls.clear()
@@ -500,8 +482,6 @@ async def main():
         except ValueError as e:
             assert words in str(e), str(e)
 
-    # shared cache: one request for screens asking together, dropped when the account changes
-
     plugin.cache.clear()
     fake.calls.clear()
     fake.delay = 0.05
@@ -512,8 +492,6 @@ async def main():
     rev = plugin.rev
     await plugin.like("remove", TRACK)
     assert plugin.rev == rev + 1 and not any(k.startswith("/me/tracks") for k in plugin.cache)
-
-    # editor routes, PC only
 
     resp = await plugin.playlists_route(request("/p/spotify/playlists"))
     assert [p["value"] for p in json.loads(resp.text)] == [P1, P2, P3]
@@ -527,8 +505,6 @@ async def main():
     resp = await plugin.find_route(request("/p/spotify/find?q=mi&kinds=playlist,track"))
     assert [x["value"] for x in json.loads(resp.text)] == [P1, TRACK]
     assert await refused(plugin.find_route, request("/p/spotify/find?q=x", remote="192.168.1.5"))
-
-    # screen routes: only screens that control
 
     for route, path in ((plugin.browse_route, "/p/spotify/browse"), (plugin.search_route, "/p/spotify/search?q=x"),
                         (plugin.queue_route, "/p/spotify/queue"), (plugin.connect_route, "/p/spotify/connect"),
@@ -549,8 +525,6 @@ async def main():
     assert [d["id"] for d in body] == ["dev1", "dev2"] and body[0]["active"] and body[1]["type"] == "smartphone"
     body = json.loads((await plugin.contains_route(request(f"/p/spotify/contains?uris={TRACK},{ALBUM},bad", **tablet))).text)
     assert set(body) == {TRACK, ALBUM}
-
-    # errors
 
     for reply, words in ((PREMIUM, "Premium"), (NO_DEVICE, "No device"), (NOT_ALLOWED, "User Management")):
         fake.override = reply
@@ -603,8 +577,6 @@ async def main():
     await tick()
     assert state()["connected"] is False and not plugin.file.exists() and "/p/spotify/login" in plugin.status()[1]
     assert not plugin.cache and not plugin.saved and not plugin.contexts
-
-    # sign-out
 
     plugin.tokens = {"access_token": "tok-x", "refresh_token": "ref-1", "expires_at": 9e9}
     plugin.file.write_text(json.dumps(plugin.tokens), "utf-8")

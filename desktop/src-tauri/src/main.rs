@@ -515,7 +515,6 @@ fn read(app: &AppHandle, stdout: ChildStdout) {
         }
     }
 }
-// A message an automation shows on the desktop: a small window above everything that takes no focus and no clicks, then closes.
 fn overlay(app: &AppHandle, msg: &Value) {
     let Some(url) = msg["url"].as_str().and_then(|u| Url::parse(u).ok()).filter(local) else {
         return;

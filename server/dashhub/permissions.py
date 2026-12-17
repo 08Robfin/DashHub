@@ -30,7 +30,6 @@ SHARED_STATE = {"system": None, "media": ("has", "playing", "title", "artist", "
 
 
 def clean(rights):
-    """A complete set of rights from anything: unknown keys are dropped, missing ones are off."""
     rights = rights if isinstance(rights, dict) else {}
     return {key: rights.get(key) is True for key in RIGHTS}
 
@@ -66,7 +65,6 @@ def allowed(rights, do, params=None):
 
 
 def shared_state(state):
-    """The part of a PC's state its server may show, when the PC shares its status."""
     out = {}
     for key, fields in SHARED_STATE.items():
         value = state.get(key)

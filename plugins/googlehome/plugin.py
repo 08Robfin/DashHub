@@ -94,8 +94,6 @@ class GoogleError(Exception):
     pass
 
 
-# Protocol buffers, just what the Assistant request and answer need
-
 def varint(n):
     out = bytearray()
     while True:
@@ -452,8 +450,6 @@ class GoogleHome(Plugin):
             return chosen
         return "fr-FR" if i18n.current() == "fr" else "en-US"
 
-    # Google sign-in
-
     def _page(self, text, status=200):
         return web.Response(text=f'<!doctype html><meta charset="utf-8"><title>DashHub · Google Home</title>'
                                  f'<p style="font:16px/1.5 system-ui;max-width:640px;margin:40px auto">{html.escape(text)}</p>',
@@ -523,8 +519,6 @@ class GoogleHome(Plugin):
             if self.oauth["access"] == failed or self.oauth["expires"] < time.time() + 120:
                 await self._grant(grant_type="refresh_token", refresh_token=self.oauth["refresh"])
             return self.oauth["access"]
-
-    # Google Assistant
 
     async def assist(self, text, follow=False):
         text = str(text or "").strip()
@@ -647,8 +641,6 @@ class GoogleHome(Plugin):
         self.remembered[key] = d
         self._spawn(self.storage.set("devices", self.remembered))
         self._publish()
-
-    # Speakers and screens on the network (Google Cast)
 
     def _discover(self):
         import zeroconf
@@ -813,8 +805,6 @@ class GoogleHome(Plugin):
             return
         await self.play_url(speaker, url, "audio/wav" if url.endswith(".wav") else "audio/mpeg")
 
-    # Nest thermostats (Device Access)
-
     async def poll(self):
         project = str(self.config.get("project") or "").strip()
         if not project or not self.oauth or SCOPE_SDM not in (self.oauth or {}).get("scope", SCOPE_SDM):
@@ -927,8 +917,6 @@ class GoogleHome(Plugin):
         self.nest_at = time.monotonic() - SDM_EVERY + 3
         self._publish()
 
-    # Routes and state
-
     def routes(self):
         return [("GET", "login", self._login), ("GET", "callback", self._callback), ("GET", "logout", self._logout),
                 ("GET", "casts", self._casts_route), ("GET", "thermostats", self._thermostats_route), ("GET", "things", self._things_route),
@@ -987,8 +975,6 @@ class GoogleHome(Plugin):
         task = asyncio.create_task(job)
         self.jobs.add(task)
         task.add_done_callback(self.jobs.discard)
-
-    # Stream Deck keys
 
     def stream_deck(self, w, wide, high):
         kind = str(w.get("type") or "").partition(".")[2]

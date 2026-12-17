@@ -1,4 +1,3 @@
-"""Browser coverage for extension setup, the page catalogue and onboarding."""
 import json
 import os
 import tempfile

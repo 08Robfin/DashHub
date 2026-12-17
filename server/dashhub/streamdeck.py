@@ -44,7 +44,6 @@ SCAN_EVERY, ASKED_FOR = 2, 15
 
 
 def dials_of(cls):
-    # The dials DashHub lays out: those under a touch strip, each with its own part of it.
     return cls.DIAL_COUNT if cls.TOUCHSCREEN_PIXEL_WIDTH else 0
 
 
@@ -170,8 +169,6 @@ class Hid(Transport):
             self.listing, self.listed = hid.enumerate(vid, 0), time.monotonic()
         return [Hid.Device(d) for d in self.listing if d["product_id"] == pid]
 
-
-# ---- A pretend MK.2 or Stream Deck + behind the same HID reports: it keeps the pictures DashHub writes and replays presses ----
 
 class Sim(Transport):
     # model: (USB product, keys, dials)
@@ -324,8 +321,6 @@ class StreamDecks:
         self.pixels = {}
         self.skipped = 0.0
 
-    # ---- Lifecycle ----
-
     def start(self):
         if self.task:
             return
@@ -350,7 +345,6 @@ class StreamDecks:
         self.nudge()
 
     async def quit_elgato(self):
-        # Only when the owner asks for it from the editor.
         if self.simulated():
             self.sim.elgato = False
         else:
@@ -412,7 +406,6 @@ class StreamDecks:
         self.wake.event.set()
 
     async def lyrics(self):
-        # The same lyrics the screens ask the media extension for, kept in its cache so they are looked up once.
         (title, artist, duration), keyart.LYRICS = keyart.LYRICS, None
         media, key = self.host.plugins.get("media"), f"{title}|{artist}"
         try:
@@ -423,15 +416,12 @@ class StreamDecks:
         self.singing = None
         self.wake.event.set()
 
-    # ---- Which device, and who holds it ----
-
     @property
     def device_key(self):
         return f"s:{self.info['serial']}" if isinstance(self.info, dict) and self.info.get("serial") else None
 
     @property
     def deck(self):
-        """The server's pages or this PC's own, as chosen for this Stream Deck on a PC linked to a server."""
         return self.host.deck_for(self.device_key)
 
     def seen(self, w):
@@ -564,8 +554,6 @@ class StreamDecks:
         return {"state": state, "device": device, "elgato": self.elgato, "access": self.access, "why": self.why,
                 "page": self.current(pages)["id"] if pages else None, "error": self.error, "sim": sim}
 
-    # ---- Painting ----
-
     def current(self, pages):
         return next((p for p in pages if p["id"] == self.page), pages[0]) if pages else None
 
@@ -606,7 +594,6 @@ class StreamDecks:
         return {w["x"] // 2: w for w in page["widgets"] if w.get("type") == "dial"} if page else {}
 
     def face(self, knob, page):
-        # What a dial with a job of its own shows on its part of the strip while no item is placed there, as a widget keyart can draw.
         mode, box = knob.get("mode"), {"id": knob["id"], "x": knob["x"], "y": knob["y"] - 1, "w": 4, "h": 2}
         if mode == "control" and knob.get("control") in self.seen(knob).controls:
             return {**knob, **box, "type": "slider", "direction": "h", "dial": True}
@@ -726,8 +713,6 @@ class StreamDecks:
             out[w["id"]] = hashlib.md5(keyart.signature(self.seen(shown[0]), shown[0]).encode()).hexdigest()[:10] if shown else ""
         return out
 
-    # ---- Keys ----
-
     def widget_at(self, col, row, strip=False, part=0):
         # The widget under a key, or under a part of the touch strip: (widget as keyart sees it, its key across, its key down).
         pages = self.pages()
@@ -752,7 +737,6 @@ class StreamDecks:
         self.push(key, down, self.widget_at(key % device.KEY_COLS, key // device.KEY_COLS) if down else None)
 
     def driven(self, dial):
-        # What a dial acts on: its own job when it has one, the item above it on the strip otherwise.
         pages = self.pages()
         knob = self.knobs(self.current(pages) if pages else None).get(dial)
         if knob and knob.get("mode") in ("control", "media", "pages", "actions"):
@@ -778,7 +762,6 @@ class StreamDecks:
         if not device or not device.DIAL_COUNT:
             return
         if event == TouchscreenEventType.DRAG:
-            # A swipe along the strip turns the pages, as it does with the Elgato app.
             return self.go("next" if at["x_out"] < at["x"] else "prev")
         part = device.TOUCHSCREEN_PIXEL_WIDTH // device.DIAL_COUNT
         spot = self.widget_at(at["x"] // part, self.grid().get("rows", 0), strip=True, part=at["x"] % part * 2 // part)
@@ -796,7 +779,6 @@ class StreamDecks:
             if not w:
                 return
             if w.get("type") not in PRESSED:
-                # Any other widget says itself what each of its keys does.
                 do = (keyart.face_at(self.seen(w), w, dx, dy) or {}).get("do")
                 return self.fire(w["id"], do) if do and not w.get("review") else None
             self.down[key] = w["id"]
@@ -832,7 +814,6 @@ class StreamDecks:
             return
         self.fire(wid, part)
         if part != "mute":
-            # A key held down keeps stepping, like a volume key on a keyboard.
             self.holds[key] = self.loop.call_later(wait, self.slide, key, wid, part, REPEAT_EVERY)
 
     async def step(self, w, part):
@@ -852,7 +833,6 @@ class StreamDecks:
         return out
 
     async def turned(self, w, clicks):
-        # A dial turned: a level follows it, a player skips a track, and a button or a dial runs its own actions for that side, once per click.
         kind, mode = w.get("type"), w.get("mode")
         if kind == "slider":
             return await self.step(w, clicks * TICK)
@@ -886,7 +866,6 @@ class StreamDecks:
         devices.pinned.set(self.host.pinned_of(w, devices.acting.get()))
         devices.aim.set(devices.pinned.get() or self.host.auto_of(devices.acting.get()))
         if w.get("type") == "dial" and w.get("mode") == "control":
-            # A dial set on a level acts as the slider of that level.
             w = {**w, "type": "slider"}
         if isinstance(gesture, list):
             out = await self.host.run(gesture)

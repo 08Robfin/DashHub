@@ -8,11 +8,9 @@ import { api, deck, editingServer, hosting, linkInfo, say, type DeckSummary, typ
 import { loadSetup, pilotOf, setupOverview } from "./machines";
 import { Modal, Select, Switch } from "./ui";
 
-/** What the owner sets for any screen, whether it is a Cast device, a browser or the Android companion. */
 export type ScreenPrefs = Rail & { name?: string; show?: string; can?: Can; commands?: boolean; patient?: boolean };
 export type ScreenKind = "cast" | "browser" | "companion";
 
-// One pair of words for what a screen may do, in every list.
 export const CAN_LABEL: Record<Can, string> = { view: "access.shows_only", control: "access.shows_and_controls" };
 const SIDES: Side[] = ["left", "right", "top", "bottom"];
 const SIZES = [48, 60, 76, 96];
@@ -49,14 +47,12 @@ const SHOWS: [Show, string][] = [
 const showOf = (show = ""): Show => (show.startsWith("profile:") ? "profile" : show.startsWith("pages:") ? "pages" : "pc");
 const idsOf = (show: string) => show.slice(show.indexOf(":") + 1).split(",");
 
-/** Where a screen of a linked PC takes its pages, or null when there is no choice: not linked, or on the server itself. */
 function sourceOf(device?: string): Source | null {
 	const link = linkInfo.value;
 	if (!link?.shown) return null;
 	return (device && link.screens?.[device]) || link.pages;
 }
 
-/** The profiles and pages a screen picks from: those of the deck it shows. The editor holds one of them live. */
 function choicesFor(source: Source | null): DeckSummary {
 	const live = deck.value;
 	const here = editingServer ? "server" : "pc";
@@ -65,7 +61,6 @@ function choicesFor(source: Source | null): DeckSummary {
 	return { pages: (live?.pages ?? []).filter((p) => p.target !== "streamdeck"), profiles: live?.profiles ?? [] };
 }
 
-/** One line for a screen's row: what it shows, by name. */
 export function showSummary(show = "", device?: string) {
 	const d = choicesFor(sourceOf(device));
 	if (showOf(show) === "profile") {
@@ -80,7 +75,6 @@ export function showSummary(show = "", device?: string) {
 	return t("setup.auto_profile");
 }
 
-/** A screen's row: the rights it has, whose pages it shows on a linked PC, then which of them. */
 export const screenSummary = (screen: ScreenPrefs, kind: ScreenKind, device?: string) => {
 	const source = sourceOf(device);
 	return [
@@ -111,17 +105,12 @@ function Option({ title, hint, children }: { title: string; hint: string; childr
 
 type Props = {
 	kind: ScreenKind;
-	/** The device as the link names it ("c:<ip>", "b:<ip>", "a:<id>"), for the pages it picks from on a linked PC. */
 	device?: string;
 	title: string;
 	value: ScreenPrefs;
-	/** A name known for this screen (its Cast name, the phone's model), offered while it has none of its own. */
 	suggest?: string;
-	/** The live state of this screen, above its settings. */
 	status?: ComponentChildren;
-	/** Settings only this kind of screen has, under the shared ones. */
 	children?: ComponentChildren;
-	/** Changes outside the shared settings are waiting to be saved. */
 	dirty?: boolean;
 	busy?: boolean;
 	note?: ComponentChildren;
@@ -131,7 +120,6 @@ type Props = {
 	onClose: () => void;
 };
 
-/** The settings window every screen shares, so a phone, a tablet, a PC browser and a Cast device are set up the same way. */
 export function ScreenDialog({ kind, device, title, value, suggest, status, children, dirty, busy, note, removeLabel, onSave, onRemove, onClose }: Props) {
 	const source = sourceOf(device);
 	const { profiles, pages } = choicesFor(source);

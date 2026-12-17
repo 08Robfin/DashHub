@@ -41,7 +41,6 @@ def check_slug(slug):
 
 
 def unpack(data, slug=None):
-    """Validates the archive and returns {relative path: bytes} of the plugin folder. Without a slug, the manifest's id is used."""
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile:

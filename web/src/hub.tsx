@@ -13,7 +13,6 @@ await loadPlugins().catch(console.error);
 homeScreen();
 connect(true);
 watchLink();
-// API requests set to refresh when a page opens wait for this signal from the screen that shows it.
 effect(() => {
 	const page = shownPages.value[pageIndex.value];
 	if (page && access.value !== "view" && deck.value?.apis?.some((a) => a.open)) void api("POST", "/api/feeds/open", { page: page.id }).catch(() => {});

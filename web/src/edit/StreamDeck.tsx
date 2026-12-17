@@ -20,15 +20,12 @@ type Status = {
 };
 
 const models = signal<Model[]>([]);
-// Ready-made pages the server can lay out on any grid.
 export const presets = signal<{ id: string; name: string; icon: string }[]>([]);
 const support = signal<Record<string, Level>>({});
 export const status = signal<Status | null>(null);
-// A short mark per widget that changes when its key picture does.
 export const marks = signal<Record<string, string>>({});
 // The page those marks are for. A page the Stream Deck does not show (it shows the server's pages) gets none.
 export const marksOf = signal<string | null>(null);
-// Simulated keys only: a click presses the key instead of selecting its widget.
 export const pressing = signal(false);
 
 export const levelOf = (type: string): Level => support.value[type] ?? "static";
@@ -119,7 +116,6 @@ export function DeckStatus() {
 		idle: t("streamdeck.state_idle", { name }),
 	}[s.state];
 	const other = d && grid && (d.cols !== grid.cols || d.rows !== grid.rows || d.dials !== (grid.dials ?? 0));
-	// When the keys show the profile there is nothing to say: the box is for what needs the owner.
 	if (s.state === "on" && !other && !s.error) return null;
 	const stuck = s.state === "elgato" || s.state === "busy" || s.state === "kept";
 	return (
@@ -188,7 +184,6 @@ export function setGrid(next: { model?: string; cols?: number; rows?: number; di
 	const grid = { ...now, ...next, dials: Math.min(next.dials ?? now.dials ?? 0, next.cols ?? now.cols) };
 	const was = now.dials ? now.rows * 2 : Infinity,
 		top = grid.dials ? grid.rows * 2 : Infinity;
-	// The touch strip follows the keys: its items stay on it when the number of key rows changes.
 	const moved = (w: Widget) => (w.y >= was ? { ...w, y: top } : w);
 	const stays = (w: Widget) => isDial(w) || (w.y >= top ? w.y === top && w.x + w.w <= grid.dials * 2 : w.x + w.w <= grid.cols * 2 && w.y + w.h <= grid.rows * 2);
 	if (streamdeckPages().some((p) => p.widgets.some((w) => !stays(moved(w))))) return say(t("editor.some_items_wouldnt_fit_move_them"));
@@ -281,7 +276,6 @@ function Simulator() {
 	);
 }
 
-// A new Stream Deck page: blank, or a ready-made one laid out by the server for this grid.
 export async function firstPage(id: string, grid?: Grid) {
 	const out = id ? await ask("/presets", { id, grid }) : null;
 	addPage(out?.page);
@@ -466,7 +460,6 @@ export function KeyShots({ page, w }: { page: Page; w: Widget }) {
 	if (dial) {
 		const cell = w.x >> 1,
 			mode = w.mode ?? "follow";
-		// The dial's own picture shows on the strip above it while no item lies there.
 		const covered = page.widgets.some((o) => !isDial(o) && o.y === w.y - 1 && o.x <= w.x && w.x < o.x + o.w);
 		return (
 			<div class="sd-knob" data-mode={mode}>

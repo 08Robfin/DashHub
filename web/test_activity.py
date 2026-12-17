@@ -1,5 +1,3 @@
-"""Packaged-web Activity smoke: real DashHub server and SQLite, seeded session fixture."""
-
 import argparse
 import asyncio
 import datetime as dt
@@ -136,7 +134,6 @@ def test_browser(browser, base, data, capture):
     deck = page.evaluate("window.DashHub.deck.value")
     made = [p for p in deck["pages"] if p["name"] in reports]
     assert [p["name"] for p in made] == list(reports) and all(p["requires"] == "activity" and len(p["widgets"]) == 6 for p in made)
-    # Remove profiles in this test copy so all three pages are directly reachable in the rail.
     deck["profiles"] = []
     deck.pop("defaultProfile", None)
     deck["idle"]["seconds"] = 0
@@ -180,7 +177,6 @@ def test_browser(browser, base, data, capture):
     activity = page.request.get(f"{base}/api/manifest").json()
     catalog = next(p for p in activity["plugins"] if p["id"] == "activity")["presets"]
     assert len(catalog) == 51 and sum(not p.get("hidden") for p in catalog) == 7
-    # Show all presets at their own default size across a full dashboard page.
     every = []
     col, y, tallest = 0, 0, 0
     for i, preset in enumerate(catalog):
@@ -191,7 +187,6 @@ def test_browser(browser, base, data, capture):
         col += w["w"]
         tallest = max(tallest, w["h"])
         every.append(w)
-    # Override filtered cards with choices observed in the test fixture.
     for w in every:
         if w["report"] in ("app_time", "category_time", "project_time", "language_time", "game_time"):
             w.update({**{"app_time": {"app": "Firefox"}, "category_time": {"category": "gaming"},
@@ -201,7 +196,6 @@ def test_browser(browser, base, data, capture):
                       "rows": (y + tallest + 1) // 2, "widgets": every}]
     no_error = page.request.put(f"{base}/api/admin/deck", data=deck)
     assert no_error.ok, no_error.text()
-    # The paired screen (the Nest Hub) gets the same data as the PC by default.
     status, body = as_screen(base, "/p/activity/metrics?period=week&limit=5")
     assert status == 200 and "Minecraft" in body and '"current"' in body, (status, body[:200])
     assert as_screen(base, "/p/activity/export")[0] == 403
@@ -215,7 +209,6 @@ def test_browser(browser, base, data, capture):
     active_calls = len(calls)
     assert active_calls <= 9, f"{active_calls} requests for 51 widgets didn't share queries"
     assert not page.locator(".missing").count() and not errors, errors
-    # These authenticated test-browser requests exercise the real endpoints.
     assert page.request.post(f"{base}/p/activity/delete", data={"app": "Minecraft"}).ok
     assert page.request.get(f"{base}/p/activity/metrics?period=day&game=Minecraft").json()["gaming"] == 0
     page.set_viewport_size({"width": 1366, "height": 850})

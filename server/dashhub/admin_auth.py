@@ -48,7 +48,6 @@ def check_password(password, stored):
 
 
 def network_allowed(ip, scope):
-    """Where the editor answers from. "lan" (the default): this machine, the local network and Tailscale."""
     if scope == "any":
         return True
     try:
@@ -63,8 +62,6 @@ def network_allowed(ip, scope):
 
 
 class Limits:
-    """Ten wrong answers in ten minutes from one address lock it out for fifteen minutes."""
-
     FAILS, WINDOW, LOCKOUT = 10, 600.0, 900.0
 
     def __init__(self):
@@ -130,7 +127,6 @@ class AdminAuth:
         return bool(self.data.get("password"))
 
     def setup_code(self, *, new=False, saved=None):
-        """The one-time code that sets the first password, or a new one after `dashhub admin reset`."""
         if self.configured and not new:
             return None
         # Only the hash is kept. The code saved in setup-code.txt survives a restart and the reset command's code,
@@ -145,7 +141,6 @@ class AdminAuth:
         return self._setup_code
 
     def reset(self):
-        """Forget the password and every session; return a new setup code."""
         self._fresh()
         self.data.pop("password", None)
         self.data["sessions"] = {}

@@ -48,7 +48,6 @@ APP_GROUND = "#08070d"
 
 
 def app_manifest(query):
-    """The web app manifest of the Hub page. A screen pinned to a profile or to some pages keeps them once added to its home screen."""
     pinned = {kind: query[kind] for kind in ("profile", "pages") if query.get(kind)}
     start = "/" + ("?" + urlencode(pinned, safe=",") if pinned else "")
     icons = [{"src": "/app-icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
@@ -163,7 +162,6 @@ def _viewers_changed(app):
 
 
 def _session_alive(req):
-    """A signed-in editor of a server loses its live updates as soon as its session is closed."""
     token = req.get("session")
     return token is None or req.app["admin_auth"].session(token)
 
@@ -175,7 +173,6 @@ def _activity_shared(req):
 
 
 def _machines(req):
-    """What the pages' machines mean for this screen: which one it talks to, and what Auto stands for here."""
     host = _host(req)
     if not host.me:
         return None
@@ -272,7 +269,6 @@ async def ping(_):
 
 
 def _deck_summary(cfg):
-    """The profiles and screen pages of a deck, by name, for the settings of a screen that shows it."""
     if not isinstance(cfg, dict):
         return None
     pages = [{"id": p["id"], "name": p.get("name") or ""} for p in cfg.get("pages") or []
@@ -415,10 +411,8 @@ async def extension_route(req):
             if method == req.method and name == req.match_info["name"]:
                 return await handler(req)
     elif req.method == "GET" and host.hub and pid in host.relayed():
-        # A widget of an extension only a linked PC runs asks that PC, through the link.
         return _relayed_reply(await host.hub.ext_get(devices.for_ip(req.app, req.remote), pid, req.path_qs), RELAYED_HEADERS)
     elif plugin and req.method == "GET" and host.mirror and host.mirror.shows(plugin):
-        # A widget of an extension the server runs, or relays from another PC, asks the server, through the link.
         return _relayed_reply(await host.mirror.fetch(req.path_qs, devices.for_ip(req.app, req.remote)), SAFE_HEADERS)
     raise web.HTTPNotFound()
 
@@ -510,7 +504,7 @@ def _on_power(app, loop, event):
             plugin.power_changed("sleep" if event == "end" else event)
 
     loop.call_soon_threadsafe(notify_activity)
-    if event == "end":  # Windows is ending the session: stop cleanly before it cuts the server off
+    if event == "end":
         def stop_now():
             app["exit"] = "quit"
             app["stop"].set()

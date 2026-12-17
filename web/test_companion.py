@@ -1,5 +1,3 @@
-"""Browser smoke test for Companion Apps with real server routes and a simulated Android client."""
-
 import argparse
 import json
 import tempfile

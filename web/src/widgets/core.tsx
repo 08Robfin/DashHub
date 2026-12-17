@@ -92,7 +92,6 @@ export function Key(props: KeyProps) {
 				el.classList.add("down");
 				ember(el, e);
 				if (props.onHold) {
-					// The key fills from the bottom for exactly the hold time, so the finger sees how long is left.
 					sweep.current =
 						ring.current?.animate(
 							[
@@ -182,7 +181,6 @@ function Button({ w, data }: WidgetProps) {
 			holdMs={(Number(w.holdTime) || HOLD_MS / 1000) * 1000}
 			onPress={() => {
 				const done = send(`/api/press/${w.id}?gesture=tap`);
-				// A selection (a scene, a profile) stays on when pressed again, anything else flips.
 				if (meta?.active && !w.cycle) guess(pathOf(meta.active, first), meta.select || !on, done);
 			}}
 			onHold={w.holdActions?.length ? () => send(`/api/press/${w.id}?gesture=hold`) : undefined}
@@ -240,7 +238,6 @@ function Slider({ w, data }: WidgetProps) {
 				if (next !== null) push(next);
 			});
 	};
-	// Optimistic: the slider shows the new value at once and keeps it until the device reports it (or gives up).
 	const set = (v: number, final: boolean) => {
 		const next = v < 0.01 ? 0 : v > 0.99 ? 1 : v;
 		setLocal(next);
@@ -288,7 +285,6 @@ function Slider({ w, data }: WidgetProps) {
 				if (!d || (!d.moved && Math.abs(at(e) - d.from) <= 3)) return;
 				d.moved = true;
 				const raw = d.value + (at(e) - d.from) / length(e.currentTarget);
-				// Past an end, start over from there: coming back moves the value at once instead of after a dead zone.
 				if (raw < 0 || raw > 1) Object.assign(d, { from: at(e), value: Math.min(1, Math.max(0, raw)) });
 				set(raw, false);
 			}}
@@ -815,7 +811,6 @@ function CustomHtml({ w }: WidgetProps) {
 	const paint = () => frame.current?.contentWindow?.postMessage({ dashhub: "theme", css: theme() }, "*");
 	const tint = ambient.value;
 	useEffect(() => {
-		// After the deck has applied the new accent.
 		const later = requestAnimationFrame(paint);
 		return () => cancelAnimationFrame(later);
 	}, [tint]);

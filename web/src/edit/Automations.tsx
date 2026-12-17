@@ -49,7 +49,6 @@ type Run = { id: string; name: string; at: number; ms: number; source: "trigger"
 export type Activity = { runs: Run[]; running: string[] };
 type Tab = "automations" | "sequences" | "apis" | "webhooks" | "profiles" | "templates" | "history";
 
-// The tab the studio opens on, set by whoever opens it (the top bar opens Profiles here).
 export const studioStart: { tab: Tab } = { tab: "automations" };
 
 const KINDS: { kind: Kind; icon: string; name: string; hint: string }[] = [
@@ -88,7 +87,6 @@ const triggerItems = (): PaletteItem[] =>
 const SESSION_KINDS: Kind[] = ["keys", "click", "vision"];
 const kindsHere = () => (onServer() ? KINDS.filter((k) => !SESSION_KINDS.includes(k.kind)) : KINDS);
 
-/** The linked PCs an automation's actions run on, found anywhere in its steps. */
 function targetsOf(actions: unknown): string[] {
 	const found = new Set<string>();
 	const walk = (v: unknown) => {
@@ -260,7 +258,6 @@ function ButtonField({ value, set }: { value: string; set: (button: string) => v
 	);
 }
 
-// The server's clock, or this PC's, with the zone so a server set to UTC does not surprise anyone.
 function clockHint() {
 	if (!onServer()) return t("logic.the_pcs_time_24_hour_clock");
 	if (editingServer) loadServerActions();
@@ -904,7 +901,6 @@ function ActivityTab({ activity, onOpen }: { activity: Activity; onOpen: (id: st
 }
 
 export function AutomationStudio({ onClose }: { onClose: () => void }) {
-	// Opened on a tab (the top bar's Profiles) or on one item (picked in the Ctrl K palette), once.
 	const [jump] = useState(() => {
 		const j = studioJump.peek();
 		studioJump.value = null;

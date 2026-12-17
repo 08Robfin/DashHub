@@ -226,8 +226,6 @@ async def main():
         if banner:
             assert host.notes[-1] == ("Twitch", title, body)
 
-    # Sign-in
-
     plugin = tw.Twitch(host, HERE)
     await plugin.start()
     assert plugin.problem == "setup" and "Client ID" in plugin.status() and state() == tw.BLANK
@@ -243,8 +241,6 @@ async def main():
     await until(lambda: plugin.problem == "connecting")
     assert json.loads(file.read_text("utf-8"))["refresh_token"] == "ref-secret-1"
 
-    # Subscriptions
-
     await until(lambda: plugin.listening)
     subs = {s["type"]: s for s in fake.subs}
     assert set(subs) == set(tw.SUBS) - {REDEMPTION} and len(fake.subs) == len(tw.SUBS) - 1 and len(fake.sockets) == 1
@@ -257,8 +253,6 @@ async def main():
                                      "transport": {"method": "websocket", "session_id": "session-1"}}
     fake.blocked = set()
 
-    # State
-
     await tick(plugin)
     s = state()
     assert s["connected"] and s["live"] is True and s["viewers"] == 12 and s["title"] == "Hello" and s["game"] == "Chess"
@@ -267,8 +261,6 @@ async def main():
     assert re.fullmatch(r"\d+:\d\d", s["uptime"]) and s["shield"] is False and s["events"] is True
     assert s["next_ad"] == 1796380200 and s["ad_at"] == time.strftime("%H:%M", time.localtime(1796380200)) and s["snoozes"] == 2
     assert set(s) == set(tw.BLANK) and json.loads(file.read_text("utf-8"))["user_id"] == "42" and fake.validations == 1
-
-    # Events
 
     await event("channel.follow", {"user_name": "Alex"}, "Alex followed", icon="user-add")
     await event("channel.subscribe", {"user_name": "Sam", "tier": "1000", "is_gift": False}, "Sam subscribed", icon="star")
@@ -308,8 +300,6 @@ async def main():
     assert [item["title"] for item in feed()[count:]] == ["Twice followed", "Last followed"]
     assert len(feed()) <= 30 and all(set(item) == {"id", "icon", "title", "body", "time"} for item in feed())
 
-    # Banner setting
-
     attempts = len(fake.attempts)
     plugin.config = {"client_id": "cid", "banners": ["follow"]}
     await plugin.configure()
@@ -327,8 +317,6 @@ async def main():
         assert feed()[-1]["title"] == title and host.notes[-1][1] == title
     assert plugin.raider == "900" and len(fake.attempts) == attempts and plugin.listening
     await refuses(lambda: plugin.test(kind="nope"), ValueError, "event")
-
-    # Chat
 
     assert chat() == []
     sets = host.sets["twitch_chat"]
@@ -358,8 +346,6 @@ async def main():
     await fake.send("channel.chat.message", {"message_id": "after", "chatter_user_id": "7", "chatter_user_name": "Viewer", "message": {"text": "back"}})
     await until(lambda: len(chat()) == 1)
 
-    # Reconnect message
-
     subscribed, old = len(fake.subs), fake.sockets[-1]
     await fake.control("session_reconnect", {"id": "session-1", "status": "reconnecting", "keepalive_timeout_seconds": None,
                                              "reconnect_url": f"http://127.0.0.1:{port}/ws?again=session-1"})
@@ -367,8 +353,6 @@ async def main():
     await until(lambda: len(fake.sockets) == 2 and old.closed)
     assert feed()[-1]["title"] == "Late followed" and len(fake.subs) == subscribed and plugin.listening
     await event("channel.follow", {"user_name": "Moved"}, "Moved followed")
-
-    # Keepalive timeout
 
     fake.keepalive = 0.3
     await fake.sockets[-1].close()
@@ -383,8 +367,6 @@ async def main():
     await until(lambda: plugin.listening and len(fake.subs) == subscribed + 2 * len(tw.SUBS))
     await event("channel.follow", {"user_name": "Again"}, "Again followed")
 
-    # Backoff
-
     fake.down, attempts = True, len(fake.attempts)
     await fake.sockets[-1].close()
     await until(lambda: len(fake.attempts) >= attempts + 4)
@@ -398,16 +380,12 @@ async def main():
     assert state()["events"] is True
     await event("channel.follow", {"user_name": "Back"}, "Back followed")
 
-    # Revocation
-
     sockets, subscribed = len(fake.sockets), len(fake.subs)
     await fake.control("revocation")
     await until(lambda: len(fake.sockets) == sockets + 1 and len(fake.subs) == subscribed + len(tw.SUBS) and plugin.listening)
     await event("channel.follow", {"user_name": "Renewed"}, "Renewed followed")
     await plugin.stop()
     await until(lambda: fake.sockets[-1].closed)
-
-    # Saved token
 
     devices, validations = len(fake.devices), fake.validations
     plugin = tw.Twitch(host, HERE)
@@ -418,8 +396,6 @@ async def main():
     await until(lambda: plugin.listening)
     assert state()["connected"] and fake.validations == validations + 1
     await plugin.stop()
-
-    # New scopes
 
     fake.scopes, fake.approved, calls = OLD_SCOPES, False, len(fake.calls)
     plugin = tw.Twitch(host, HERE)
@@ -434,8 +410,6 @@ async def main():
     await until(lambda: plugin.listening)
     await tick(plugin)
     assert state()["connected"] and plugin.status() is None and not plugin.upgrade
-
-    # Expired token
 
     fake.valid.clear()
     await tick(plugin)
@@ -452,8 +426,6 @@ async def main():
     assert len(fake.refreshes) == 2 and json.loads(file.read_text("utf-8"))["access_token"] == "tok-secret-3"
     await tick(plugin)
     assert state()["connected"]
-
-    # Actions
 
     await plugin.marker()
     assert fake.last() == ("POST", "/streams/markers", {}, {"user_id": "42"})
@@ -546,8 +518,6 @@ async def main():
     await plugin.shield()
     assert fake.last()[3] == {"is_active": False} and state()["shield"] is False
 
-    # Not live
-
     fake.live = False
     await tick(plugin)
     assert state()["live"] is False and state()["viewers"] == 0 and state()["started"] is None and state()["uptime"] is None
@@ -562,15 +532,11 @@ async def main():
     i18n.set_language("en")
     assert len(fake.calls) == count
 
-    # Optional reads
-
     fake.fail = {("GET", "/moderation/shield_mode"): 403}
     await tick(plugin)
     assert state()["connected"] and state()["shield"] is None and plugin.problem == "ready"
     await refuses(plugin.shield(), RuntimeError, "connected")
     fake.fail = {}
-
-    # Rate limit
 
     fake.limit = True
     await tick(plugin)
@@ -581,16 +547,12 @@ async def main():
     await tick(plugin)
     assert state()["connected"]
 
-    # Network down
-
     api, tw.API = tw.API, "http://127.0.0.1:9/helix"
     await tick(plugin)
     assert plugin.problem == "offline" and state()["viewers"] is None and state()["live"] is None and "internet" in plugin.status()
     tw.API = api
     await tick(plugin)
     assert state()["connected"] and plugin.listening
-
-    # Sign-out
 
     kept, sockets = file.read_text("utf-8"), len(fake.sockets)
     await fake.send("channel.chat.message", {"message_id": "bye", "chatter_user_id": "7", "chatter_user_name": "Viewer", "message": {"text": "bye"}})
@@ -616,8 +578,6 @@ async def main():
     await plugin.stop()
     await asyncio.sleep(0.1)
     assert host.sets == sets
-
-    # Presets
 
     safe = {"twitch.marker", "twitch.clip"}
     assert {a["do"] for p in tw.Twitch.presets for a in p["widget"].get("actions", [])} == safe

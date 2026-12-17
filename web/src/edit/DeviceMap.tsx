@@ -7,7 +7,6 @@ import { loadSetup, pilotOf, setupOverview, setupView } from "./machines";
 import { CAN_LABEL, openScreen } from "./ScreenDialog";
 import { Menu, Select } from "./ui";
 
-/** One screen of the setup: a Cast display, an Android phone, a browser or a Stream Deck. */
 export type Device = {
 	id: string;
 	kind: "cast" | "android" | "browser" | "streamdeck";
@@ -54,7 +53,6 @@ export const GRANT_HINT: Record<string, string> = {
 	manage_pcs: "hosting.grant_manage_pcs_hint",
 };
 
-/** The settings tab a screen's window or its pairing lives in. */
 export type ScreensTab = "devices" | "companions";
 
 function Ruled({ text, by }: { text: string; by?: string }) {
@@ -86,8 +84,6 @@ function Name({ device, onRename }: { device: Device; onRename: (name: string) =
 	);
 }
 
-/** Every screen of the setup in one table, the same in a PC's settings and on the server. A click on one of this
- * machine's screens opens its settings window for the rest. */
 export function Screens({ go }: { go: (tab: ScreensTab) => void }) {
 	useEffect(() => {
 		loadSetup();

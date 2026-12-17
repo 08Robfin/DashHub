@@ -82,7 +82,6 @@ def _retire(keeper):
 
 
 def _sync_casts(app):
-    """Keep a screen's keeper while its page stays the same, recast the screens whose page changed, take the page off removed screens."""
     old, app["casts"] = app["casts"], _keepers(app)
     for ip, keeper in app["casts"].items():
         previous = old.pop(ip, None)
@@ -102,8 +101,6 @@ def _interfaces():
 
 
 async def follow_addresses(app):
-    """Follow this PC's addresses as interfaces come, go or change address, without a restart:
-    the new ones are let in, and each Cast screen whose route now leaves from another address is recast."""
     settings = app["settings"]
     found = await asyncio.to_thread(locate, settings)
     if all(settings.get(k) == v for k, v in found.items()):
@@ -151,7 +148,6 @@ def _version(app):
 
 
 def _release(app):
-    """The version the editor announces and its release tag: a server has its own releases."""
     state = app["updates"].snapshot()
     return (state["current"], f"server-v{state['current']}") if state.get("server") else (_version(app), f"v{_version(app)}")
 
@@ -241,7 +237,6 @@ async def put_settings(req):
                 if cast["ip"] not in known and cast["ip"] not in given:
                     cast["commands"] = False
     elif "hub_ip" in body:
-        # The setup wizard picks one screen: it goes first, the others stay.
         ip = str(body["hub_ip"] or "").strip().lower()
         if ip and not device_address(ip):
             errors.append(i18n.t("core.invalid_cast_device_address"))
@@ -281,7 +276,6 @@ async def put_settings(req):
     for key in ("onboarded", "autostart"):
         if key in body:
             patch[key] = bool(body[key])
-    # A new install has nothing to be told about: only a later version shows what changed.
     if patch.get("onboarded") and not raw_settings()["onboarded"]:
         patch["seen_version"] = _version(req.app)
     if "clients" in body:
@@ -311,7 +305,6 @@ async def put_settings(req):
         _sync_casts(app)
     if "casts" in patch or "clients" in patch or "others" in patch:
         host.publish("state", dict(host.state))
-        # The screen's rights and pages changed: it reloads its manifest, so a view-only screen can control at once.
         host.publish("deck", host.deck)
         host.publish("manifest", {})
     if "pc_ip" in patch or "interfaces" in patch or "casts" in patch:

@@ -201,7 +201,6 @@ button {
 	color: var(--on-accent);
 }
 
-/* The screen's own buttons stay in sight however many pages the rail scrolls through: the page keys slide under them. */
 .rail-end {
 	position: sticky;
 	bottom: 0;
@@ -239,7 +238,6 @@ button {
 	display: none;
 }
 
-/* Each screen picks the side of its rail: left by default, along the bottom on a phone held upright. */
 .deck[data-side="right"] {
 	grid-template-columns: minmax(0, 1fr) var(--rail);
 }
@@ -289,7 +287,6 @@ button {
 	background: linear-gradient(to right, transparent, var(--shell));
 }
 
-/* A phone held upright fits four pages and the screen's own buttons without scrolling the rail. */
 @media (max-width: 400px) {
 	.deck:is([data-side="top"], [data-side="bottom"]) > .rail {
 		gap: 4px;
@@ -322,7 +319,6 @@ button {
 .grid.stack {
 	height: auto;
 	grid-template-rows: none;
-	/* Square half-buttons: the width left by the page's padding and the gaps, over the columns. */
 	grid-auto-rows: calc((100vw - var(--rail-x, 0px) - 24px - (var(--cols) - 1) * 8px) / var(--cols));
 }
 
@@ -415,7 +411,6 @@ button {
 		visibility 0s 240ms;
 }
 
-/* A tile aimed at a machine that can't answer: only the reason shows, and a press only says why. */
 .tile.away > :not(.tile-away) {
 	visibility: hidden;
 }
@@ -2045,7 +2040,6 @@ button {
 	vector-effect: non-scaling-stroke;
 }
 
-/* Charts: series alternate between shades of the accent and neutrals, so neighbours stay apart. */
 .s0 {
 	--c: var(--accent-hi);
 }
@@ -2157,7 +2151,6 @@ button {
 	font-size: calc(11px * var(--ts, 1));
 }
 
-/* One grid for every column, so all bars share the same baseline whatever their labels. */
 .chart-bars {
 	display: grid;
 	flex: 1;
@@ -3375,8 +3368,6 @@ button {
 	}
 }
 
-/* Number pad: the value and OK on one side, large keys on the other */
-
 .np {
 	justify-content: center;
 	align-items: center;
@@ -3530,8 +3521,6 @@ button {
 		animation: none;
 	}
 }
-
-/* A page with nothing on it says so, instead of a black screen */
 
 .page-empty {
 	display: flex;

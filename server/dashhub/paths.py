@@ -77,7 +77,6 @@ def _env_port(name, fallback):
 
 
 def server_ports(settings):
-    """The two ports of a DashHub server: plain HTTP for the screens and Cast devices, HTTPS for the editor and the PCs."""
     return settings["port"], _env_port("DASHHUB_TLS_PORT", settings["port"] + 1)
 
 
@@ -127,7 +126,6 @@ def local_ip(toward):
 
 
 def up_addresses():
-    """This PC's IPv4 addresses by interface, for the interfaces that are up. Loopback and link-local left out."""
     import psutil
 
     stats = psutil.net_if_stats()
@@ -156,7 +154,6 @@ def locate(settings, up=None):
 
 
 def address_for(settings, peer):
-    """The address a device at `peer` reaches this PC by: the one its route leaves from, when this PC gives that one out."""
     try:
         if ipaddress.ip_address(peer).version != 4:
             return settings["pc_ip"]
@@ -171,12 +168,10 @@ def hub_url(settings, peer=""):
 
 
 def offered(settings):
-    """The addresses a phone may be shown, in a QR code: the preferred one, then the other chosen interfaces'."""
     return list(dict.fromkeys([settings["pc_ip"], *(settings.get("_addresses") or ())]))
 
 
 def page_url(settings, *wanted):
-    """The page address for a device not known yet: the first of `wanted` this PC gives out, else the preferred one."""
     ip = next((w for w in wanted if w in offered(settings)), settings["pc_ip"])
     return f"http://{ip}:{settings['port']}/"
 

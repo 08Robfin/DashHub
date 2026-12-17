@@ -30,7 +30,6 @@ function hit(token: Word, word: Word, typos: boolean) {
 	return slack && [-1, 0, 1].some((d) => edits(t, w.slice(0, t.length + d)) <= slack) ? 1 : 0;
 }
 
-/** How well every word of the query is found in the text, typos and missing accents included. 0 when one word is not found. */
 export function fuzzy(query: string, text: string, typos = true) {
 	const pool = words(text);
 	let total = 0;

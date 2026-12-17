@@ -66,8 +66,6 @@ function describe(id, e) {
   return label(s);
 }
 
-// Home Assistant entities as shared home things
-
 function alertOf(domain, e) {
   if (e.state === "unavailable") return KINDS[domain] === "sensor" ? undefined : "offline";
   if (e.cls === "battery") return (domain === "binary_sensor" ? e.on : typeof e.state === "number" && e.state <= 15) ? "battery" : undefined;
@@ -256,8 +254,6 @@ home.register(provider, {
   lights: "homeassistant.lights", covers: "homeassistant.covers", sensors: "homeassistant.sensors", scenes: "homeassistant.scenes",
   remote: "homeassistant.remote", alarm: "homeassistant.alarm", energy: "homeassistant.energy",
 });
-
-// Cameras, lists and the activity feed
 
 function Missing({ picked, icon, pick }) {
   if (!link().connected) return html`<span class="hm-off" title=${provider.offline().hint}><${Icon} name="wifi-off" size=${16} />${provider.offline().title}</span>`;

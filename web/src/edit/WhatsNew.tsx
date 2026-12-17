@@ -12,7 +12,6 @@ const DISCORD = "https://discord.gg/M5Wr5Np6JK";
 
 type News = { show: boolean; version: string; sections: { title: string; items: string[] }[]; repo: string; url: string };
 
-/** The web engine and what it can do, since a list that will not open often comes down to an old engine. */
 function engine() {
 	const names = (navigator.userAgent.match(/(AppleWebKit|Chrome|Firefox|Version|Edg)\/[\d.]+/g) ?? []).map((part) => part.replace("/", " "));
 	const can = (ok: boolean, what: string) => (ok ? what : `no ${what}`);

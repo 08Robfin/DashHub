@@ -1,4 +1,3 @@
-"""Platform contracts that don't require an interactive desktop."""
 import asyncio
 import unittest
 from unittest import mock

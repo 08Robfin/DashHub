@@ -19,7 +19,6 @@ async function copy(text: string) {
 	say(t("automate.hook_copied"));
 }
 
-/** Adds a tile showing a webhook value to the page open in the editor. */
 export function showPushed(key: string) {
 	addPreset({ type: "push.value", w: 4, h: 2, key, style: "value", stale: true });
 	say(t("automate.added_to_page", { page: currentPage()?.name ?? "" }));

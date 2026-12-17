@@ -1,5 +1,3 @@
-/* Admin: a working surface. Dense, tabular numbers, the accent only for state. */
-
 .admin {
 	display: grid;
 	grid-template-columns: 232px minmax(0, 1fr);
@@ -94,7 +92,6 @@
 	padding: 28px clamp(20px, 3vw, 40px) 64px;
 }
 
-/* Page head */
 .a-head {
 	display: flex;
 	flex-wrap: wrap;
@@ -136,7 +133,6 @@
 	color: var(--text);
 }
 
-/* Boxes */
 .a-grid {
 	display: grid;
 	gap: 16px;
@@ -208,7 +204,6 @@
 	margin-top: 12px;
 }
 
-/* Figures: number first, label under, change last */
 .figures {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -256,7 +251,6 @@
 	color: var(--text);
 }
 
-/* Attention list */
 .todo {
 	display: grid;
 	margin: 0;
@@ -311,7 +305,6 @@
 	font-size: 13px;
 }
 
-/* Tables */
 .table-wrap {
 	overflow-x: auto;
 }
@@ -445,7 +438,6 @@
 	overflow-wrap: anywhere;
 }
 
-/* Flags next to a status */
 .flags {
 	display: inline-flex;
 	flex-wrap: wrap;
@@ -497,7 +489,6 @@
 	color: var(--on-accent);
 }
 
-/* Toolbar above a table */
 .filters {
 	display: flex;
 	flex-wrap: wrap;
@@ -585,7 +576,6 @@
 	font-weight: 500;
 }
 
-/* Bar chart: one series, columns anchored to the baseline */
 .chart {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
@@ -690,7 +680,6 @@
 	font-weight: 500;
 }
 
-/* Share bars in top lists */
 .share {
 	position: relative;
 }
@@ -708,7 +697,6 @@
 	position: relative;
 }
 
-/* Funnels */
 .funnel {
 	display: grid;
 	gap: 10px;
@@ -742,7 +730,6 @@
 	font-size: 13px;
 }
 
-/* Retention: one hue, darker is more people coming back */
 .cohorts td.cell {
 	min-width: 48px;
 	padding: 8px 6px;
@@ -752,7 +739,6 @@
 	font-size: 12px;
 }
 
-/* Controls panel on a detail page */
 .control {
 	display: grid;
 	gap: 10px;
@@ -821,7 +807,6 @@
 	overflow-wrap: anywhere;
 }
 
-/* Decision bar under the review conversation */
 .decide {
 	display: grid;
 	gap: 10px;
@@ -985,7 +970,6 @@
 	grid-template-columns: minmax(0, 1fr) auto;
 }
 
-/* Shared profiles */
 .pack-admin {
 	margin: 0;
 	padding: 0;

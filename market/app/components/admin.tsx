@@ -35,7 +35,6 @@ export function Ago({ at }: { at: Date | string | null }) {
 	);
 }
 
-/** Builds a link that keeps the current filters and changes some of them. */
 export function query(base: string, current: Record<string, string | number | undefined>, change: Record<string, string | number | undefined>) {
 	const p = new URLSearchParams();
 	for (const [k, v] of Object.entries({ ...current, page: undefined, ...change })) if (v !== undefined && v !== "" && !(k === "page" && Number(v) === 1)) p.set(k, String(v));
@@ -135,7 +134,6 @@ const nice = (max: number) => {
 	return [1, 2, 2.5, 5, 10].map((m) => m * p).find((c) => c >= max) ?? max;
 };
 
-/** One series per day as columns. Hover shows the day and the value, a hidden table carries the numbers for screen readers. */
 export function Bars({ data, unit, label }: { data: { day: string; value: number }[]; unit: [string, string]; label: string }) {
 	const top = nice(Math.max(0, ...data.map((d) => d.value)));
 	const day = (d: string) => short.format(new Date(`${d}T00:00:00Z`));

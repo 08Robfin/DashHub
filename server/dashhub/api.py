@@ -124,7 +124,6 @@ class Plugin:
         return False
 
     def deck_widgets(self, *types):
-        """The widgets of this extension placed on the deck, optionally only the given types (with or without the id prefix)."""
         wanted = {t if "." in t else f"{self.id}.{t}" for t in types}
         for page in (getattr(self.host, "deck", None) or {}).get("pages", []):
             for widget in page.get("widgets", []):
@@ -133,7 +132,6 @@ class Plugin:
                     yield widget
 
     def missing_settings(self):
-        """Keys of the settings marked required=True, or named by a widget's needs, that are still empty."""
         named = {k for w in self.widgets for k in w.get("needs", ())}
         out = []
         for f in self.settings:

@@ -1,4 +1,3 @@
-"""The template catalogue: every page builds, fits the grid, uses real widgets, and the routes apply it."""
 import asyncio
 import contextlib
 import io
@@ -60,7 +59,6 @@ def check_page(page, template):
     assert len(seen) == catalogue.COLS * catalogue.ROWS, ("the page has holes", template, catalogue.COLS * catalogue.ROWS - len(seen))
 
 
-# Every template, with every shipped extension installed.
 ctx = catalogue.Context(host, [{"name": "Steam", "path": "Steam.lnk", "process": "steam.exe"}])
 out = catalogue.catalogue(ctx, {"steam", "obs64"})
 ids = [t["id"] for t in out["templates"]]
@@ -83,7 +81,6 @@ assert out["templates"][0]["page"]["widgets"][0]["id"] != catalogue.catalogue(ct
 pages = {t["id"]: t["page"] for t in out["templates"]}
 assert pages["screen_time"].get("requires") == "activity" and pages["obs_live"].get("requires") == "obs"
 assert "requires" not in pages["focus"], "a page that mixes extensions stays when one of them is turned off"
-# Once Spotify is set up, the music slots get its player, which still shows the PC's media while Spotify is idle.
 assert "media.player" in {w["type"] for w in pages["focus"]["widgets"]}
 tuned = catalogue.Context(host, [])
 tuned.ready = tuned.ready | {"spotify"}
@@ -108,7 +105,6 @@ assert all(catalogue.tags(t.id) for t in catalogue.TEMPLATES), "every template b
 profiles = {p["id"]: p for p in out["profiles"]}
 assert profiles["gamer"]["match"] > 0 and profiles["streamer"]["match"] > 0 and profiles["office"]["match"] == 0
 
-# Without some extensions: a widget whose extension is missing becomes a core widget, the needs say so.
 gone = {"calendar", "obs", "discord", "activity"}
 partial = catalogue.Context(host, [])
 partial.host = type("Partial", (), {"plugins": {k: v for k, v in host.plugins.items() if k not in gone},
@@ -175,7 +171,6 @@ async def routes():
                     raise AssertionError(bad)
                 except web.HTTPBadRequest:
                     pass
-        # The first catalogue's IDs still work for a fresh start.
         req = make_mocked_request("POST", "/api/admin/starter", app=app)
         with mock.patch("aiohttp.web_request.BaseRequest.json", mock.AsyncMock(return_value={"kind": "template", "template": "code"})):
             res = json.loads((await onboarding.use_starter(req)).text)

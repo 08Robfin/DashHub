@@ -37,7 +37,6 @@ const ENDED: Record<Resolved["state"], string> = {
 	elsewhere: "agents.answered_in_app",
 };
 
-/** Seconds left before the request goes back to the agent's own dialog, ticking once a second. */
 function useLeft(expires?: number) {
 	const [left, setLeft] = useState(() => (expires ? Math.ceil(expires - now()) : Infinity));
 	useEffect(() => {

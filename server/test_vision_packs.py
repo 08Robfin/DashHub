@@ -1,4 +1,3 @@
-"""Tests for authenticated, opt-in and atomic OCR pack installation."""
 import asyncio
 import base64
 import hashlib

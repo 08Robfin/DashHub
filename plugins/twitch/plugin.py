@@ -142,8 +142,6 @@ class Twitch(Plugin):
     def routes(self):
         return [("GET", "categories", self.categories)]
 
-    # Sign-in
-
     @property
     def file(self):
         return self.data_dir / "twitch.token.json"
@@ -259,8 +257,6 @@ class Twitch(Plugin):
                 raise Problem("starting", self.t("twitch.new_permissions_needed"))
             self.checked = time.monotonic() + CHECK
 
-    # Requests
-
     async def _call(self, method, path, refused=None, **kw):
         for retry in (True, False):
             if not self.token:
@@ -367,8 +363,6 @@ class Twitch(Plugin):
         except (Problem, RuntimeError, aiohttp.ClientError, asyncio.TimeoutError) as e:
             raise web.HTTPServiceUnavailable(text=str(e) or self.t("twitch.cant_reach_twitch"))
         return web.json_response([{"value": game["id"], "label": game["name"]} for game in found["data"]])
-
-    # Events
 
     async def _listen(self):
         wait = BACKOFF
@@ -529,8 +523,6 @@ class Twitch(Plugin):
         self.timer, self.sent = None, time.monotonic()
         self.publish(self.lines, part="chat")
 
-    # Actions
-
     @action("marker", "twitch.add_a_stream_marker", icon="bookmark")
     async def marker(self):
         self._need_live()
@@ -669,8 +661,6 @@ class Twitch(Plugin):
         if kind not in SAMPLES:
             raise ValueError(self.t("twitch.pick_an_event"))
         self._event(*SAMPLES[kind])
-
-    # ---- Stream Deck keys ----
 
     def stream_deck(self, w, wide, high):
         state, keys = self.host.state, wide * high

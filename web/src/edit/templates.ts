@@ -62,7 +62,6 @@ const sequence = (id: string, cat: Category, icon: string, actions: () => Action
 });
 
 export const TEMPLATES: Template[] = [
-	// Work and meetings
 	automation("daystart", "work", "sun", () => ({ trigger: at("09:00", WEEKDAYS), actions: [bright(80), notify(t("automate.tpl_daystart_note"))] })),
 	sequence("workstart", "work", "rocket", () => [bright(80), { do: "mail.check" }, notify(t("automate.tpl_workstart_note"), t("automate.tpl_workstart_body"))]),
 	automation("agenda", "work", "calendar", () => ({
@@ -107,7 +106,6 @@ export const TEMPLATES: Template[] = [
 	automation("lunch", "work", "clock", () => ({ trigger: at("12:30", WEEKDAYS), actions: [pauseMusic(), notify(t("automate.tpl_lunch_note"))] })),
 	sequence("dayend", "work", "power", () => [pauseMusic(), notify(t("automate.tpl_dayend_note")), wait(5000), { do: "windows.sleep" }]),
 
-	// Developer, webhooks and counters
 	automation("cifail", "developer", "branch", () => ({
 		trigger: watch([cond("github.failing", ">", "0")]),
 		actions: [sound("error"), desktop(t("automate.tpl_cifail_note"), t("automate.tpl_cifail_body"))],
@@ -158,7 +156,6 @@ export const TEMPLATES: Template[] = [
 		actions: [sound("levelup"), notify(t("automate.tpl_countergoal_note"))],
 	})),
 
-	// Streaming
 	sequence("golive", "streaming", "rocket", () => [{ do: "obs.stream", mode: "start" }, { do: "obs.record", mode: "start" }, notify(t("automate.tpl_golive_note"))]),
 	sequence("endlive", "streaming", "stop", () => [{ do: "obs.stream", mode: "stop" }, { do: "obs.record", mode: "stop" }, notify(t("automate.tpl_endlive_note"))]),
 	automation("live", "streaming", "broadcast", () => ({ trigger: watch([cond("obs.streaming", "true")]), actions: [pauseMusic(), notify(t("automate.tpl_live_note"))] })),
@@ -220,7 +217,6 @@ export const TEMPLATES: Template[] = [
 		actions: [pauseMusic(), notify(t("automate.tpl_live_note"))],
 	})),
 
-	// Gaming
 	automation("gamemode", "gaming", "steam", () => ({ trigger: watch([cond("steam.playing", "true")]), actions: [bright(100), pauseMusic()] })),
 	automation("gameover", "gaming", "steam", () => ({ trigger: watch([cond("steam.playing", "false")], 30), actions: [bright(70)] })),
 	automation("anygame", "gaming", "gamepad", () => ({ trigger: watch([cond("activity.category", "==", "gaming")]), actions: [bright(100), pauseMusic()] })),
@@ -245,7 +241,6 @@ export const TEMPLATES: Template[] = [
 		actions: [desktop(t("automate.tpl_batterydesk_note"), "{battery.list.0.name}", "bottom-right")],
 	})),
 
-	// Media
 	automation("song", "media", "music", () => ({
 		trigger: changes("media.title"),
 		only: only(cond("media.playing", "true")),
@@ -263,7 +258,6 @@ export const TEMPLATES: Template[] = [
 	automation("moviedim", "media", "film", () => ({ trigger: watch([cond("jellyfin.playing", "true")]), actions: [bright(25)] })),
 	automation("movieend", "media", "film", () => ({ trigger: watch([cond("jellyfin.playing", "false")], 15), actions: [bright(70)] })),
 
-	// Home
 	automation("lightsleft", "home", "lightbulb", () => ({
 		trigger: at("23:00"),
 		only: only(cond("homeassistant.lights_on", ">", "0")),
@@ -298,7 +292,6 @@ export const TEMPLATES: Template[] = [
 		actions: [notify(t("automate.tpl_airq_note"), t("automate.tpl_airq_body"))],
 	})),
 
-	// Computer
 	automation("night", "system", "moon", () => ({
 		trigger: at("23:30"),
 		actions: [muteOn(), notify(t("automate.tpl_night_note")), wait(5000), { do: "windows.screen_off" }],
@@ -348,7 +341,6 @@ export const TEMPLATES: Template[] = [
 		ifThen(cond("discord.deaf", "false"), [{ do: "discord.deafen" }]),
 	]),
 
-	// Wellbeing
 	automation("break", "wellbeing", "timer", () => ({ trigger: every(60), actions: [notify(t("automate.tpl_break_note"), t("automate.tpl_break_body"))] })),
 	automation("eyes", "wellbeing", "eye", () => ({ trigger: every(20), actions: [notify(t("automate.tpl_eyes_note"), t("automate.tpl_eyes_body"))] })),
 	automation("posture", "wellbeing", "user", () => ({ trigger: every(45), actions: [notify(t("automate.tpl_posture_note"), t("automate.tpl_posture_body"))] })),
@@ -397,7 +389,6 @@ function collect(value: unknown, out: Set<string>, key = "") {
 	}
 }
 
-/** The extensions a template uses, built-in ones left out, in the order they appear. */
 export function usesOf(tpl: Template): PluginInfo[] {
 	const roots = new Set<string>(tpl.needs);
 	collect(tpl.make(), roots);
@@ -412,5 +403,4 @@ export function usesOf(tpl: Template): PluginInfo[] {
 	return [...out.values()];
 }
 
-/** Extensions in the way: off, not installed, or missing a setting they need. */
 export const blocking = (uses: PluginInfo[]) => uses.filter((p) => !p.enabled || (p.missing?.length ?? 0) > 0);

@@ -24,7 +24,6 @@ export function homeScreen() {
 	// Only the page the PC serves links its manifest: the demo on the website runs the same Hub and must not get any of this.
 	const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
 	if (!manifest) return;
-	// A screen pinned to a profile or to some pages keeps them when its icon opens it.
 	const query = new URLSearchParams(location.search);
 	const kept = new URLSearchParams(PINNED.filter((kind) => query.get(kind)).map((kind) => [kind, query.get(kind)!]));
 	if (String(kept)) manifest.href = `/manifest.webmanifest?${kept}`;

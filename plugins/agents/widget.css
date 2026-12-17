@@ -1929,7 +1929,6 @@
   font-size: 13px;
 }
 
-/* Session details: a small label over each value, as many to a row as fit. */
 .as-facts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
@@ -1956,7 +1955,6 @@
   white-space: nowrap;
 }
 
-/* What a session does right now, or how its last test run went. */
 .ag-doing {
   display: inline-flex;
   margin-left: 8px;
@@ -1974,7 +1972,6 @@
   color: var(--accent-hi);
 }
 
-/* The share of the window gone by, as a thin mark across the usage bar. */
 .au-track,
 .us-track {
   position: relative;
@@ -2010,7 +2007,6 @@
   }
 }
 
-/* Reply to Claude at the end of a turn. */
 .as-reply {
   display: flex;
   flex-direction: column;

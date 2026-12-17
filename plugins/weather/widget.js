@@ -64,7 +64,6 @@ const METRIC_LABELS = {
 };
 const DEFAULT_METRICS = ["feels", "humidity", "wind", "uv", "pressure", "visibility"];
 
-// Picks the column count that gives each cell the most room, and drops cells that would not fit at a readable size.
 function grid(width, height, count, cellW, cellH, gap = 6) {
   for (let shown = count; shown >= 1; shown--) {
     let best = { score: 0, cols: 1 };

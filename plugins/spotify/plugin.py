@@ -325,8 +325,6 @@ class Spotify(Plugin):
         granted = (self.tokens or {}).get("scope")
         return granted is not None and bool(set(SCOPES.split()) - set(granted.split()))
 
-    # Web API
-
     async def _send(self, method, url, **kw):
         if time.monotonic() < self.until:
             raise self._error(self.problem if self.problem in ("rate", "quota") else "rate")
@@ -442,8 +440,6 @@ class Spotify(Plugin):
     async def _me(self):
         return (await self.get("/me", 3600) or {}).get("id")
 
-    # State
-
     async def _desktop(self, method, path, kw):
         return await self._native(self.local.call, method, path, kw.get("params"), kw.get("json"))
 
@@ -503,7 +499,6 @@ class Spotify(Plugin):
         return max(2, min(15, left + 0.6)) if left > 0 else 15
 
     def wanted(self):
-        # The media and lyrics players show Spotify's buttons and state when the app plays on this PC.
         pages = (getattr(self.host, "deck", None) or {}).get("pages") or []
         return self.desktop_mode and any(w.get("type") in PLAYERS for p in pages for w in p.get("widgets") or [])
 
@@ -657,8 +652,6 @@ class Spotify(Plugin):
         if fallback is None:
             raise ValueError(self.t("spotify.no_song_is_playing"))
         return fallback
-
-    # Routes
 
     def routes(self):
         return [("GET", "setup", self.setup_page), ("POST", "setup", self.setup_save),
@@ -994,8 +987,6 @@ class Spotify(Plugin):
             return self._failed(e)
         return web.json_response(body)
 
-    # Actions
-
     async def _player(self, method, path, **kw):
         await self.call(method, "/me/player" + path, **kw)
         self.premium = True
@@ -1257,14 +1248,11 @@ class Spotify(Plugin):
     async def volume(self, value):
         await self._player("PUT", "/volume", params={"volume_percent": round(value * 100)})
 
-    # ---- Stream Deck keys ----
-
     def stream_deck(self, w, wide, high):
         s = self.host.state.get("spotify") or {}
         if w.get("type") == "spotify.devices":
             return self._deck_devices(s, wide if wide > 1 else high)
         if not (s.get("connected") and s.get("track")) and (self.host.state.get("media") or {}).get("has"):
-            # Nothing live on Spotify: the player shows what this PC plays, as on the screens.
             return keyart.VIEWS["media.player"](self.host, w, wide, high)
         if not s.get("track"):
             return keyart.away("spotify")

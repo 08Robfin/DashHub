@@ -3,7 +3,6 @@ import builtin from "./builtin.json";
 import { db, extensions, migrateDb } from "./db";
 import { startSync } from "./sync";
 
-/** Brings the extensions that ship with DashHub into the catalog, so a search for "Spotify" finds one. */
 async function seedBuiltin() {
 	for (const b of builtin) {
 		const logo = "logo" in b ? b.logo : null;

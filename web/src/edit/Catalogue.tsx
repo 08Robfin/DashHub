@@ -12,7 +12,6 @@ export type Need = { id: string; name: string; installed: boolean; enabled: bool
 export type Template = { id: string; name: string; description: string; icon: string; tags: string[]; needs: Need[]; page: Page };
 export type Pack = { id: string; name: string; description: string; icon: string; pages: string[]; more: string[]; match: number };
 export type CatalogueData = { profiles: Pack[]; templates: Template[] };
-/** What the owner picked: pages in order, and the profile they came with. */
 export type Pick = { templates: string[]; pack?: string };
 
 const FOR_YOU = "for-you",
@@ -39,8 +38,6 @@ export function useCatalogue() {
 	};
 }
 
-/** Everyday first, then the two profiles that best match the extensions turned on and the apps found on this PC.
- * An app that is merely installed (Steam, Discord) never puts a niche profile ahead of Everyday. */
 export function forYou(data: CatalogueData) {
 	const everyday = data.profiles.find((p) => p.id === "everyday") ?? data.profiles[0];
 	const found = data.profiles.filter((p) => p !== everyday && p.match > 0).sort((a, b) => b.match - a.match);
@@ -65,12 +62,10 @@ const WIDGET_ICONS: Record<string, string> = {
 
 function tileName(w: Widget, metas: ReturnType<typeof allWidgets>) {
 	if (typeof w.label === "string" && w.label) return w.label;
-	// Report widgets share one type: the preset with the same report names them better.
 	const report = typeof w.report === "string" && plugins.value.flatMap((p) => p.presets).find((p) => p.widget.type === w.type && p.widget.report === w.report);
 	return report ? report.label : (metas.find((m) => m.type === w.type)?.label ?? "");
 }
 
-/** A scaled plan of a page: each tile at its own place and size, with its icon and, when it fits, its name. */
 export function PagePreview({ page, labels = true }: { page: Page; labels?: boolean }) {
 	const metas = allWidgets();
 	return (
@@ -315,7 +310,6 @@ export function Catalogue({
 	);
 }
 
-/** Loading and error states shared by the three places that show the catalogue. */
 export function CatalogueState({ error, retry }: { error: string; retry: () => void }) {
 	return error ? (
 		<div class="cat-state">
@@ -335,7 +329,6 @@ export function CatalogueState({ error, retry }: { error: string; retry: () => v
 
 type Built = { pages: Page[]; profile: Profile | null; enabled: string[] };
 
-/** Build the pages on the PC (it turns on what they need), then add them to the deck being edited, as one undo step. */
 export async function addFromCatalogue(templates: string[], profile?: { pack?: string; name?: string; icon?: string }) {
 	const out = await api<Built>("POST", "/api/admin/catalogue/apply", { templates, profile, mode: "build" });
 	if (out.enabled.length) await loadPlugins();
@@ -351,7 +344,6 @@ export async function addFromCatalogue(templates: string[], profile?: { pack?: s
 	return out;
 }
 
-/** The selection line: how many pages, and with which profile. */
 export function pickedLine(pick: Pick, data: CatalogueData | null) {
 	const n = pick.templates.length;
 	const count = t(n === 0 ? "editor.catalogue_selected_none" : n === 1 ? "editor.catalogue_selected_one" : "editor.catalogue_selected_n", { n });
@@ -359,7 +351,6 @@ export function pickedLine(pick: Pick, data: CatalogueData | null) {
 	return pack ? `${count} · ${t("editor.catalogue_with_profile", { name: pack.name })}` : count;
 }
 
-/** The editor's window: pick pages, or a profile's whole set, and add them after the current pages. */
 export function PagesFromCatalogue({ onClose }: { onClose: () => void }) {
 	const { data, error, retry } = useCatalogue();
 	const [pick, setPick] = useState<Pick>({ templates: [] });

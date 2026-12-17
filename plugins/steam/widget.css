@@ -1,4 +1,3 @@
-/* Covers keep Steam's 2:3 library shape, dimmed like cover art; the name stays underneath in case the picture can't load. */
 .steam-cover {
   position: relative;
   display: grid;
@@ -29,8 +28,6 @@
   -webkit-line-clamp: 4;
 }
 
-/* Library: a grid that scrolls up and down. */
-
 .steam-grid {
   position: absolute;
   inset: 0;
@@ -58,7 +55,6 @@
   transform: scale(0.96);
 }
 
-/* the game being played: a thin ring */
 .steam-card.on .steam-cover {
   outline: 3px solid var(--accent-hi);
   outline-offset: -3px;
@@ -86,7 +82,6 @@
   color: var(--text-2);
 }
 
-/* download progress: a neutral meter */
 .steam-bar {
   position: absolute;
   right: 6px;
@@ -108,7 +103,6 @@
   background: var(--text-2);
 }
 
-/* A short tile shows one row; covers that don't fit whole wrap out of view, never cut in half. */
 @container (max-height: 220px) {
   .steam-grid {
     --ch: calc(100cqh - 20px);
@@ -150,8 +144,6 @@
     bottom: 6px;
   }
 }
-
-/* Game sheet */
 
 .steam-game {
   flex-direction: row;
@@ -215,8 +207,6 @@
   color: var(--accent-hi);
 }
 
-/* Friends */
-
 .steam-friends {
   position: absolute;
   inset: 0;
@@ -276,7 +266,6 @@
   font-size: calc(15px * var(--ts, 1));
 }
 
-/* a friend in game: a thin ring */
 .steam-avatar.in_game {
   outline: 2px solid var(--accent-hi);
   outline-offset: 2px;
@@ -332,7 +321,6 @@
   }
 }
 
-/* One button wide: the faces alone. */
 @container (max-width: 150px) {
   .steam-friends {
     padding: 8px;
@@ -353,7 +341,6 @@
   }
 }
 
-/* Half-button tile: the count only. */
 @container (max-height: 74px) {
   .steam-friends {
     justify-content: center;

@@ -175,7 +175,7 @@ async def main():
                       "Birthday"], titles
     at = {e["title"]: e for e in events}
     assert at["Team sync (moved)"]["start"] == utc(2026, 12, 7, 10) and at["Team sync (moved)"]["calendar"] == "Work"
-    assert not any(e["title"] == "Team sync" for e in events)  # Monday moved, Wednesday excluded, next Monday out of range
+    assert not any(e["title"] == "Team sync" for e in events)
     assert [e["start"] for e in events if e["title"] == "Stand-up"] == [utc(2026, 12, 7, 8), utc(2026, 12, 9, 8), utc(2026, 12, 10, 8)]
     holiday = at["Holiday"]
     assert holiday["all_day"] and holiday["days"] == 2 and holiday["day"] == "2026-12-08"
@@ -198,12 +198,11 @@ async def main():
     assert "Room 4, 2nd floor" not in json.dumps(p.redact("calendar_events", events))
     assert host.banners == []
 
-    # Ten minutes before the stand-up: one banner, only once.
     clock.at = utc(2026, 12, 7, 7, 52)
     await p.poll()
     await p.poll()
     assert [(b[0], b[1]) for b in host.banners] == [("Stand-up", "Starts in 8 min")], host.banners
-    assert server.hits == 1  # nothing downloaded again before the refresh time
+    assert server.hits == 1
     assert host.banners[0][2]["open"] == {"plugin": "calendar", "params": {"agenda": True}}
     clock.at = utc(2026, 12, 7, 9, 55)
     state = await p.poll()
@@ -215,7 +214,6 @@ async def main():
     await p.poll()
     assert not any(e["all_day"] for e in host.state["calendar_events"]) and server.hits == 3
 
-    # A restart while offline keeps the agenda from the saved copy, and no banner is shown twice.
     await server.runner.cleanup()
     again = plugin()
     again.config = {**p.config, "hide_all_day": False}

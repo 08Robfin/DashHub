@@ -189,14 +189,12 @@ export const uploads = pgTable("uploads", {
 	createdAt: stamp("created_at").notNull().defaultNow(),
 });
 
-/** Site settings the admins change from the admin pages, such as the Discord webhooks. */
 export const settings = pgTable("settings", {
 	key: text("key").primaryKey(),
 	value: text("value").notNull(),
 	updatedAt: stamp("updated_at").notNull().defaultNow(),
 });
 
-/** DashHub releases whose notes were posted to Discord. */
 export const changelogs = pgTable("changelogs", {
 	tag: text("tag").primaryKey(),
 	sentAt: stamp("sent_at").notNull().defaultNow(),

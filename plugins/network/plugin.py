@@ -200,8 +200,6 @@ class Network(Plugin):
     async def targets_route(self, _):
         return web.json_response([{"value": t["name"], "label": t["name"], "icon": "wifi"} for t in self.targets.values()])
 
-    # Stream Deck
-
     def stream_deck(self, w, wide, high):
         known, kind, keys = (self.host.state.get("network") or {}).get("targets") or {}, w.get("type"), wide * high
 
@@ -224,8 +222,6 @@ class Network(Plugin):
             return {"faces": [face(x, True), face(x)][:keys]}
         trail = [v for v in x.get("history") or [] if v is not None]
         return {"faces": [face(x)], "body": {"t": "plot", "series": [trail]}} if keys > 1 and len(trail) > 1 else {"faces": [face(x)]}
-
-    # Deck-driven config
 
     def _wanted(self):
         cfg, found, lines = self.host.deck or {"pages": []}, [], []
@@ -264,8 +260,6 @@ class Network(Plugin):
     def _publish(self):
         self.publish(copy.deepcopy({"targets": self.targets, "wol": self.wol, "names": [t["name"] for t in self.targets.values()]}))
 
-    # Monitor
-
     async def _monitor(self):
         while True:
             if power.asleep or power.session_ending():  # Windows shows an error box for a ping started while the session ends
@@ -301,8 +295,6 @@ class Network(Plugin):
         except (aiohttp.ClientError, asyncio.TimeoutError, OSError, ValueError) as e:
             return None, str(e) or type(e).__name__
         return round((time.perf_counter() - began) * 1000, 1), None
-
-    # Wake-on-LAN
 
     @action("wake", "network.wake_a_device", icon="power", short="network.wake_a_device", active="network.wol.{device|lower}.waiting",
             fields=[field("device", "network.device", kind="remote", url="/p/network/devices", custom=True, help="network.device_help"),

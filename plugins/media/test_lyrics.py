@@ -71,12 +71,10 @@ assert parse_ttml(TTML) == [
     [72.0, "Line only", []],
 ]
 
-# LRC: one line sung twice, enhanced word tags stripped.
 assert parse_lrc("[ar:x]\n[00:01.50][01:00.00]Chorus\n[00:30.00]<00:30.00>Two <00:30.50>words") == [
     [1.5, "Chorus", []], [30.0, "Two words", []], [60.0, "Chorus", []]]
 print("ok")
 
-# A timed parent vocal can overlap the next lead, with a nested ad-lib and a different singer.
 voices = []
 extended = """<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata"><body><div>
 <p begin="1s" end="2s" ttm:agent="v1"><span begin="1s" end="2s">(Keep singing)</span>

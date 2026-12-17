@@ -8,7 +8,6 @@ export const POPOVERS = typeof HTMLElement !== "undefined" && "popover" in HTMLE
 export const ANCHORS = can("position-anchor: --a") && can("top: anchor(bottom)");
 export const DATED = !POPOVERS || !ANCHORS;
 
-/** Shown where the owner sets things up: updating the engine is the real cure. */
 export function OldEngine() {
 	if (!DATED) return null;
 	return (

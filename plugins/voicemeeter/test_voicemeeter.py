@@ -81,7 +81,6 @@ async def main():
     await plugin.route("strip0", "B2")
     assert vm.values["Strip[0].B2"] == 1.0 and plugin.host.state["voicemeeter"]["strip0"]["B2"]
 
-    # A read right after a change would show the old value: the state shown stays until Voicemeeter settles.
     vm.values["Strip[0].B2"] = 0.0
     assert (await plugin.poll())["strip0"]["B2"]
     plugin.settled = 0

@@ -98,7 +98,6 @@ function diagnose(c: Screen): string | null {
 
 type Step = { on: boolean; pending?: boolean; label: string; fix?: string };
 
-/** The chain from the network to the page, in order. The first link that fails says why and carries the button that repairs it. */
 function CastStatus({ screen, url, check }: { screen: Screen; url: string; check: () => Promise<void> }) {
 	const [busy, setBusy] = useState(false);
 	const problem = diagnose(screen);
@@ -180,7 +179,6 @@ function CastStatus({ screen, url, check }: { screen: Screen; url: string; check
 	);
 }
 
-/** Adding a Cast screen, by search or by address. The Screens table lists them and opens their settings window here. */
 export function CastScreens({ settings, onSave, names }: { settings: Settings; onSave: (patch: Partial<Settings>) => Promise<boolean>; names?: Record<string, string> }) {
 	const { cast, check } = useCast();
 	const [devices, setDevices] = useState<CastDevice[] | null>(null);

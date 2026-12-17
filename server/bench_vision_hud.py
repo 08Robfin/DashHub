@@ -146,7 +146,6 @@ class Hud:
         if blur:
             frame = frame.filter(ImageFilter.GaussianBlur(blur))
         if resize:
-            # Resize and remap the actual Tk window, retaining the synthetic regions at the mapped location.
             self.tk.geometry(f"{self.w-6}x{self.h-8}+0+0")
         self.photo = ImageTk.PhotoImage(frame)
         self.label.configure(image=self.photo)
@@ -169,7 +168,6 @@ def mean(samples):
     return round(statistics.mean(samples), 3) if samples else None
 
 class Sampler:
-    """CPU includes process tree only (100% equals a logical core); RSS can double-count shared pages."""
     def __init__(self, process):
         self.proc = process
         self.stop = threading.Event()

@@ -357,7 +357,6 @@ export function meta({ loaderData: data }: Route.MetaArgs) {
 	});
 }
 
-/** A link to one question opens it, on arrival and when the hash changes. */
 function useOpenFromHash() {
 	useEffect(() => {
 		const open = () => {

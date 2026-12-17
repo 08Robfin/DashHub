@@ -59,7 +59,6 @@ def _number(text):
 
 
 def normalize(body):
-    """A pushed body as the state keeps it. Plain text or a number is the value; an object can carry the other fields."""
     if not isinstance(body, dict):
         if isinstance(body, str):
             raw = body.strip()
@@ -192,7 +191,6 @@ class Push(Plugin):
         return self.config.get("read_key") or ""
 
     def runnable(self, sequence):
-        """The id of a sequence the owner lets other machines run, found by id or name, or None."""
         allowed = set(self.config.get("sequences") or [])
         for seq in self.host.deck.get("sequences", []) or []:
             if seq.get("id") in allowed and sequence in (seq.get("id"), seq.get("name")):
@@ -317,8 +315,6 @@ class Push(Plugin):
         if ratio is not None and head["t"] == "big":
             head["bar"] = keyart.part(ratio)
         return {"faces": [head] + sub}
-
-    # Actions, for buttons and automations.
 
     @action("set", "push.set_a_value", icon="send", fields=[
         field("key", "push.key", kind="remote", url="/p/push/keys", custom=True),

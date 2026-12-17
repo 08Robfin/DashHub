@@ -246,8 +246,6 @@ class Mcp(Plugin):
             raise LookupError(f"No extension has the id {pid}. Call list_extensions.")
         return found
 
-    # Reading
-
     async def tool_get_deck(self):
         cfg = self.host.deck
 
@@ -341,8 +339,6 @@ class Mcp(Plugin):
         return {"id": p["id"], "name": p["name"], "does": p["description"], "on": p["enabled"], "status": p["status"], "always_on": p["builtin"],
                 "settings": [brief(f) for f in p.get("settings") or []], "values": p.get("config") or {}, "secrets_set": p.get("secrets_set") or []}
 
-    # Using
-
     def _ran(self, out, done):
         if out["errors"]:
             raise RuntimeError(" / ".join(out["errors"]))
@@ -388,8 +384,6 @@ class Mcp(Plugin):
     async def tool_run_actions(self, actions):
         self._known(actions)
         return self._ran(await self.host.run(actions), "Done.")
-
-    # Changing the deck
 
     def _save(self, cfg):
         if self.host.deck is not self.saved:
@@ -488,8 +482,6 @@ class Mcp(Plugin):
         self.host.set_deck(self.undone.pop())
         self.saved = self.host.deck
         return f"Undone. {len(self.undone)} more to undo."
-
-    # Extensions
 
     async def tool_configure_extension(self, id, enabled=None, settings=None):
         plugin = self.host.plugins.get(id)

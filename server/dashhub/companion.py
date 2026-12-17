@@ -1,4 +1,3 @@
-"""Explicitly paired Android screens and revisioned, bounded native preferences."""
 import asyncio
 import hashlib
 import hmac
@@ -59,7 +58,6 @@ def clean_settings(body, *, strict=False):
 
 
 def clean_screen(body):
-    """What a paired screen may do and shows, the same fields a browser or Cast screen has."""
     if not isinstance(body, dict):
         raise ValueError("screen")
     out = {}
@@ -235,7 +233,6 @@ class Companions:
         return None
 
     def screen_for(self, ip):
-        """The fallback when there is no explicit browser policy at this address."""
         uid = self.wifi_devices().get(ip)
         return self.screen(uid) if uid else None
 
@@ -251,7 +248,6 @@ class Companions:
                     future.set_result(None)
 
     async def wait(self, uid, seconds):
-        """Hold a sync until the PC changes something for this device, so a change shows on the screen at once."""
         future = asyncio.get_running_loop().create_future()
         self.waiters.setdefault(uid, set()).add(future)
         try:
@@ -318,7 +314,6 @@ class Companions:
             device["pendingAudio"] = []
             changed = True
         if (ack == current or current == 0) and isinstance(body.get("settings"), dict):
-            # Display preferences are persistent; ringer and media changes are one-shot.
             reported = clean_settings(body["settings"])
             new = {**device["settings"], **{k: v for k, v in reported.items() if k not in ("ringer", "mediaVolume")}}
             if new != device["settings"]:

@@ -61,7 +61,6 @@ def load_key(pem):
 
 
 def local_names(extra=()):
-    """Every address and name a browser or a PC may use to reach this machine."""
     names, ips = set(), set()
     host = socket.gethostname().lower()
     if host:
@@ -91,8 +90,6 @@ def local_names(extra=()):
 
 
 class Authority:
-    """The server's certificate authority and TLS certificate, kept in `folder`."""
-
     def __init__(self, folder: Path, extra_names=()):
         self.folder = Path(folder)
         self.extra_names = tuple(extra_names)

@@ -89,7 +89,6 @@ function failure(e: unknown, fallback: string) {
 		if (json.error === "preview_busy") return t("vision.preview_wait");
 		message = json.message ?? "";
 	} catch {
-		// Network failures and plain-text server errors use the localized fallback.
 		message = "";
 	}
 	if (/wayland/i.test(message)) return t("vision.wayland");

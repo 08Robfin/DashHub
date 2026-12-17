@@ -86,8 +86,6 @@ class Elgato(Plugin):
         return web.json_response(sorted(({"value": k, "label": v["name"], "icon": "sun"} for k, v in self.lights.items()),
                                         key=lambda i: i["label"]))
 
-    # Lights
-
     def _seen(self, zeroconf, service_type, name, state_change):
         if state_change is ServiceStateChange.Removed:
             self.found.pop(name, None)
@@ -151,8 +149,6 @@ class Elgato(Plugin):
                 r.raise_for_status()
         except (aiohttp.ClientError, OSError) as e:
             raise ConnectionError(self.t("elgato.isnt_answering", name=target["name"])) from e
-
-    # Actions
 
     @action("light", "elgato.light_action", icon="sun", active="elgato.on.{light}", fields=[
         LIGHT, field("mode", "elgato.what_to_do", kind="select", default="toggle", choices=MODES),

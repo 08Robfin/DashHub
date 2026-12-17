@@ -14,7 +14,6 @@ export const epoch = (version: string, breaks: Break[]) => breaks.filter((b) => 
 
 export const fits = (release: Versioned, app: string, breaks: Break[]) => compare(release.dashhub, app) <= 0 && epoch(release.dashhub, breaks) === epoch(app, breaks);
 
-/** The newest release that fits the given DashHub version, and the breaks that sit between the latest release and that version. */
 export function advise<R extends Versioned>(newestFirst: R[], app: string, breaks: Break[]) {
 	const latest = newestFirst[0] ?? null;
 	const recommended = newestFirst.find((r) => fits(r, app, breaks)) ?? null;

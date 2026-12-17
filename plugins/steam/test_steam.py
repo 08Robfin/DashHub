@@ -256,7 +256,6 @@ async def main():
     assert [p.name for p in steam.candidates(home, "darwin")] == ["Steam"]
     assert any("com.valvesoftware.Steam" in str(p) for p in steam.candidates(home, "linux"))
 
-    # Covers: new, nested and older flat names; never a link out of the cache
     assert steam.find_cover(root, "620").read_bytes() == JPEG
     assert steam.find_cover(root, "1145360").read_bytes() == JPEG + b"nested"
     assert steam.find_cover(root, "70").read_bytes() == JPEG + b"flat"
@@ -298,7 +297,6 @@ async def main():
     assert [g["id"] for g in host.state["steam_library"]] == ["620", "1145360", "70"] and fake.calls == []
     assert [p["widget"]["actions"][0]["game"] for p in plugin.presets if p.get("kind") == "button"] == ["620", "1145360"]
 
-    # Launch: only installed games, by a URL built from the manifest's own number
     await plugin.launch("620")
     await plugin.launch("hades")
     assert opened == ["steam://rungameid/620", "steam://rungameid/1145360"]
@@ -312,7 +310,6 @@ async def main():
     options = json.loads(await body(plugin._games_route))
     assert [o["label"] for o in options] == ["Hades", "Half-Life", "Portal 2"]
 
-    # Covers through the route: local first, the CDN only when allowed, the wide header last
     assert await body(plugin._cover, id="620") == JPEG
     await missing(plugin._cover, id="4000")
     await missing(plugin._cover, id="../../outside")
@@ -321,16 +318,14 @@ async def main():
     plugin.config["cdn"] = True
     assert await body(plugin._cover, id="70") == b"cdn70" and ("cdn", "70") in fake.calls
 
-    # The game being played
     write(root / "registry.vdf", '"Registry" { "HKCU" { "Software" { "Valve" { "Steam" { "RunningAppID" "620" } } } } }')
     os.environ["HOME"] = str(home / "elsewhere")
-    if sys.platform == "win32":  # there Steam keeps RunningAppID in the registry
+    if sys.platform == "win32":
         sys.modules["winreg"] = fake_winreg(RunningAppID=620)
     await plugin.poll()
     s = host.state["steam"]
     assert s["playing"] and s["running"] == "Portal 2" and s["running_id"] == "620"
 
-    # Steam Web API: the vanity name, friends in batches of 100, recently played
     plugin.config.update(key=KEY, account="https://steamcommunity.com/id/me/", notify=True)
     await plugin.configure()
     await plugin.poll()
@@ -348,23 +343,21 @@ async def main():
     assert host.banners == []
     assert plugin.wanted()
 
-    # A friend starting a game shows a banner (not the ones already playing)
     calls = len(fake.calls)
     await plugin.poll()
-    assert len(fake.calls) == calls  # summaries are kept for a minute
+    assert len(fake.calls) == calls
     plugin.friends_at = 0
     fake.first_plays = "Portal 2"
     await plugin.poll()
     assert host.banners == [("Friend 0 is playing Portal 2", "")], host.banners
 
-    # Failures as sentences, never with the address or the key
     fake.private = True
     plugin.list_at = 0
     await plugin.poll()
     assert "private" in plugin.status().lower() and host.state["steam_friends"] == []
     calls = len(fake.calls)
     await plugin.poll()
-    assert len(fake.calls) == calls  # asked again in a minute, not at every poll
+    assert len(fake.calls) == calls
     fake.private = False
     plugin.config["key"] = "WRONGKEY0000"
     await plugin.configure()
@@ -372,7 +365,7 @@ async def main():
     assert "refused" in plugin.status().lower() and KEY not in plugin.status()
     calls = len(fake.calls)
     await plugin.poll()
-    assert len(fake.calls) == calls and "refused" in plugin.status().lower()  # a refused key waits for new settings
+    assert len(fake.calls) == calls and "refused" in plugin.status().lower()
     plugin.config.update(key=KEY, account="nobody")
     await plugin.configure()
     await plugin.poll()
@@ -386,7 +379,7 @@ async def main():
     await plugin.configure()
     await plugin.poll()
     assert "isn't answering" in plugin.status().lower() and "127.0.0.1" not in plugin.status()
-    assert host.state["steam"]["games"] == 3  # the library doesn't depend on the Web API
+    assert host.state["steam"]["games"] == 3
 
     plugin.config = {"folder": str(home / "nothing")}
     await plugin.configure()

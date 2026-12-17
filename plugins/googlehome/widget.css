@@ -44,8 +44,6 @@
   color: var(--on-accent);
 }
 
-/* Speakers */
-
 .gh-speakers {
   position: absolute;
   inset: 0;
@@ -143,8 +141,6 @@
 .gh-mute.on {
   color: var(--accent-hi);
 }
-
-/* Assistant */
 
 .gh-assistant {
   position: absolute;

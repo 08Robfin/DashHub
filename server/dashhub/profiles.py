@@ -224,7 +224,6 @@ def _review(action, have):
 
 
 def _review_widget(widget, host):
-    """True when a widget calls sensitive actions by itself (not through its own action lists), or comes from a missing extension."""
     wtype = str(widget.get("type", ""))
     if widget.get("control") and _sensitive(widget["control"]):
         return True

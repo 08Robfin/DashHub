@@ -3,7 +3,6 @@ import { plugins } from "../core/store";
 
 export const computerBrightness = computed(() => plugins.value.find((p) => p.id === "brightness" && p.enabled && p.category === "windows"));
 
-// Keep the runtime IDs while presenting the display controls with the other computer controls.
 export const editorPlugins = computed(() => {
 	const brightness = computerBrightness.value;
 	const computer = plugins.value.find((p) => p.id === "windows");

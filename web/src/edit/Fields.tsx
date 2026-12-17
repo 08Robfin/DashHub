@@ -13,7 +13,6 @@ import { fuzzy } from "./search";
 import { SoundManager } from "./SoundManager";
 import { ColorPop, Modal, Select, Switch, Track, type Option } from "./ui";
 
-// Names for state paths, taken from the extensions' ready-made tiles that show them ("{system.cpu} %" in a tile named CPU).
 const varNames = computed(() => {
 	const out = new Map<string, string>();
 	for (const p of plugins.value)
@@ -31,8 +30,6 @@ const humanize = (key: string) => {
 	return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
-// A word of a state key in the owner's language when the dictionary has it ("deaf" reads "Sourdine du casque"), else humanized.
-// An extension can give a word its own meaning ("sonar_streaming" is a mix, "streaming" alone is a live stream).
 const word = (key: string, owner = "") => {
 	const own = `logic.var_${owner}_${key.toLowerCase()}`;
 	const name = `logic.var_${key.toLowerCase()}`;
@@ -40,13 +37,11 @@ const word = (key: string, owner = "") => {
 	return known === name ? humanize(key) : known;
 };
 
-// A linked PC or the server keeps its own state under pc-xxx.state or server.state, named by the machine.
 const machineOf = (top: string): string | undefined => {
 	const node = state.value[top];
 	return (top === "server" || /^pc-[0-9a-f]{8}$/.test(top)) && node && typeof node === "object" && typeof node.name === "string" ? node.name : undefined;
 };
 
-/** A variable as people read it: its name where an extension gives one, else its words in the owner's language, never the raw key alone. */
 export function varLabel(path: string): string {
 	const named = varNames.value.get(path);
 	if (named) return named;
@@ -92,7 +87,6 @@ function duration(seconds: number) {
 const isMoment = (v: number) => v > 1e9 && v < 4e9;
 const DURATION = /(^|_)(seconds|dur|pos|daylight)$/i;
 
-/** A live value as text: yes or no, a number in the user's format, a moment or a duration when its key says so, "no value" instead of null. */
 export function formatValue(v: unknown, path?: string): string {
 	if (v === undefined || v === null || v === "") return t("editor.no_value");
 	if (typeof v === "boolean") return t(v ? "logic.yes" : "logic.no");
@@ -119,7 +113,6 @@ export function variableOptions(): Option[] {
 	});
 }
 
-// The list searched by what it shows and by its key, word by word: "ci main valeur" or "push ci_main" both find {push.ci_main.value}.
 function useVarSearch(options: Option[]) {
 	const [query, setQuery] = useState("");
 	const q = query.trim();
@@ -127,7 +120,6 @@ function useVarSearch(options: Option[]) {
 	return { options: shown, onQuery: setQuery };
 }
 
-/** Picks a variable: its name, its live value and its key, and also takes a typed key. */
 export function VariableSelect({
 	id,
 	value,
@@ -160,7 +152,6 @@ export function VariableSelect({
 	);
 }
 
-/** The { } button beside a text field: puts a variable where the cursor was, written the way the text fields read it. */
 export function VarButton({ target, value, set }: { target: { current: HTMLInputElement | HTMLTextAreaElement | null }; value: string; set: (v: string) => void }) {
 	return (
 		<span class="var-insert">
@@ -192,7 +183,6 @@ export function readTime(text: string): string | undefined {
 
 const QUARTERS = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4)).padStart(2, "0")}:${String((i % 4) * 15).padStart(2, "0")}`);
 
-/** A time of day: every quarter hour in the list, and any typed time. */
 export function TimeSelect({ id, value, label, onChange }: { id?: string; value: string; label?: string; onChange: (time: string) => void }) {
 	const options = (QUARTERS.includes(value) || !value ? QUARTERS : [...QUARTERS, value].sort()).map((x) => ({ value: x, label: x }));
 	return (
@@ -354,7 +344,6 @@ function AppBadge({ exe, name, process }: { exe?: string; name: string; process?
 	);
 }
 
-// The text fields the screens and the actions fill with live values, written {path}.
 const TEMPLATED = ["text", "title", "body", "value"];
 
 function FieldRow({ field: f, values, onChange }: { field: Field; values: Values; onChange: Change }) {
@@ -729,7 +718,6 @@ function ColorField({ value, set, colors, label }: { value: string; set: (v: str
 	);
 }
 
-// Big choices: what each way gives and what it asks for, so the owner can tell which one fits.
 function ModesField({ field: f, value, set }: { field: Field; value: string; set: (v: string) => void }) {
 	const lines = (text?: string) => (text ?? "").split("\n").filter(Boolean);
 	return (
@@ -808,7 +796,6 @@ function useRemote(field: Field, values: Values) {
 	const waiting = searching && q !== sent;
 	const short = searching && q.length < min;
 	const loading = !short && (waiting || options === null);
-	// "Choose above first" only when the list waits on another field that is still empty.
 	const blocked = [...(field.url ?? "").matchAll(/\{(\w+)\}/g)].some(([, key]) => key !== "query" && !values[key]);
 	return {
 		empty: !searching && !loading && !(options ?? []).length ? t(blocked ? "editor.choose_above_first" : "editor.nothing_to_choose_yet") : undefined,
@@ -1052,7 +1039,6 @@ const OTHER_KEYS = [
 	"mediaprev",
 	"mediastop",
 ];
-// Modifier keys first, in the order shortcuts are usually written, so the order they were added in never matters.
 const arrange = (keys: string[]) => [...new Set([...MODIFIERS.filter((m) => keys.includes(m)), ...keys.filter((k) => !MODIFIERS.includes(k))])].join("+");
 
 export function KeysField({ id, value, set }: { id: string; value: string; set: (v: string) => void }) {

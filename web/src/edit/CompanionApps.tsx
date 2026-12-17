@@ -94,7 +94,6 @@ const percent = (n: unknown) =>
 		: label("unavailable");
 const choices = (group: string, values: readonly string[]) => values.map((value) => ({ value, label: label(`${group}_${value}`) }));
 const IDLE = [0, 1, 3, 5, 15, 30, 60];
-// The phone's own defaults, shown until it reports its settings.
 const DEFAULTS: Preferences = {
 	fullScreen: true,
 	awake: "charging",
@@ -129,7 +128,6 @@ function Steps({ at }: { at: number }) {
 	);
 }
 
-/** Pairing, one step at a time: get the app, scan the code, then say what the new screen may do. */
 function PairWizard({ linked, onRights, onClose }: { linked?: Device; onRights: (device: Device, can: "view" | "control") => Promise<boolean>; onClose: () => void }) {
 	const [step, setStep] = useState(0);
 	const [pairing, setPairing] = useState<Pairing | null>(null);
@@ -739,7 +737,6 @@ export function CompanionApps() {
 			}
 		};
 		void load();
-		// Faster while a dialog is open, so a phone that just paired or saved shows at once.
 		const timer = window.setInterval(load, busy ? 1500 : 4000);
 		const wake = () => void load();
 		document.addEventListener("visibilitychange", wake);
@@ -750,7 +747,6 @@ export function CompanionApps() {
 		};
 	}, [epoch, busy]);
 
-	// The Screens table asks for a phone's settings window, or for a new pairing.
 	const asked = openScreen.value;
 	useEffect(() => {
 		if (asked === "pair" && devices) {

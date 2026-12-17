@@ -85,7 +85,6 @@ except Exception:
     pass
 assert picked.place["admin1"] == "Île-de-France" and picked.http.calls[0]["name"] == "Paris" and picked.missing is None
 
-# The city search answers the owner's editor only: a screen or a linked PC never makes this machine query the geocoder.
 import json
 
 from aiohttp import web

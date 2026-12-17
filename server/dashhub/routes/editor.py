@@ -87,7 +87,6 @@ async def sequences(req):
 
 @routes.get("/api/admin/server-actions")
 async def server_actions(req):
-    """For the editor of a linked PC working on the server's pages: the actions the server runs, its linked PCs' among them."""
     mirror = _host(req).mirror
     if not (mirror and mirror.editable):
         raise web.HTTPNotFound()
@@ -133,7 +132,6 @@ async def builtin_sound(req):
 
 
 def _server_deck(req):
-    """The server's deck as the editor shows it when asked with ?deck=server, else None."""
     host = _host(req)
     if req.query.get("deck") != "server":
         return None
@@ -200,7 +198,6 @@ async def automation_choices(req):
 
 
 async def _server_automations(req, message, timeout):
-    """The server's automations, for the editor of a linked PC working on the server's pages. The server checks the grants."""
     mirror, client = _host(req).mirror, req.app.get("link_client")
     if not (mirror and mirror.editable and client is not None):
         raise web.HTTPForbidden(text=i18n.t("core.edit_not_allowed"))
@@ -246,7 +243,6 @@ async def put_plugin(req):
 
 
 async def _server_plugins(req, message):
-    """The server's extensions, for the Extensions window of a linked PC. The server checks the grants."""
     client = req.app.get("link_client")
     if client is None or not client.linked:
         raise web.HTTPNotFound()
@@ -287,7 +283,6 @@ async def put_server_plugin(req):
 
 @routes.get("/api/admin/server-plugins/p/{pid}/{name}")
 async def server_plugin_route(req):
-    """A list a setting of a server extension offers, read on the server through the link."""
     query = urlencode([(k, v) for k, v in req.query.items() if k != "deck"])
     url = f"/p/{req.match_info['pid']}/{req.match_info['name']}" + (f"?{query}" if query else "")
     return await _server_plugins(req, {"t": "plugins", "op": "fetch", "url": url})

@@ -26,7 +26,6 @@ export type Item = {
 	aliases?: { key: string; label: string; keywords?: string[] }[];
 	where?: string;
 };
-// `where`: the linked PCs a relayed extension comes from, said once in the head when the whole section shares them.
 type Category = { id: string; name: string; icon: string; items: Item[]; mixed?: boolean; off?: boolean; where?: string; install?: PluginInfo[] };
 
 function itemsOf(p: PluginInfo, from: string): Item[] {
@@ -137,7 +136,6 @@ export function useCategories(): Category[] {
 					from: essentials,
 					source: essentials,
 				};
-				// Each clock style gets its own entry so the styles show up with a live preview.
 				const styles = m.type === "clock" ? m.fields.find((f) => f.key === "design")!.choices!.slice(1) : [];
 				return [
 					item,
@@ -178,7 +176,6 @@ export function useCategories(): Category[] {
 	}, [plugins.value, lang.value, pcNames.value]);
 }
 
-/** Every name an item answers to in a search. */
 export const itemWords = (i: Item) => [i.label, ...(i.aliases ?? []).map((a) => a.label), ...[i, ...(i.aliases ?? [])].flatMap((x) => x.keywords ?? []).map((k) => t(k))].join(" ");
 
 // The command palette adds items through the mounted library, which owns the setup dialog an item may need first.
@@ -202,7 +199,6 @@ function useStored(key: string) {
 	return [list, save] as const;
 }
 
-// Click adds the item to the first free spot. Dragging it onto the page drops it where the pointer is.
 function carry(e: PointerEvent, item: Item, put: (at?: Spot) => void, dragged: { current: boolean }) {
 	if (e.button !== 0) return;
 	const from = { x: e.clientX, y: e.clientY };
@@ -227,7 +223,6 @@ function carry(e: PointerEvent, item: Item, put: (at?: Spot) => void, dragged: {
 	window.addEventListener("pointercancel", end);
 }
 
-// The item's shape at its real proportions.
 function Thumb({ w, h, icon }: { w: number; h: number; icon: string }) {
 	const k = 30 / Math.max(w, h);
 	const tw = Math.max(8, w * k),
@@ -244,10 +239,8 @@ function Thumb({ w, h, icon }: { w: number; h: number; icon: string }) {
 const GRID = { w: 940, h: 576, gap: 8 };
 const span = (room: number, cells: number, n: number) => ((room - (cells - 1) * GRID.gap) / cells) * n + (n - 1) * GRID.gap;
 const PEEK = { w: 280, h: 220 };
-// These load something heavy or outside the hub as soon as they show, so the preview keeps their icon.
 const NO_PEEK = new Set(["web"]);
 
-// What the keys of a Stream Deck would show of the item, drawn by the PC the way it draws the real keys.
 function KeyPeek({ item, top, left }: { item: Item; top: number; left: number }) {
 	const size = keySized(currentPage()!, item.base);
 	const side = Math.min(96, PEEK.w / (size.w / 2), PEEK.h / (size.h / 2));
@@ -357,7 +350,6 @@ export function Library() {
 	const setupPlugin = setup && plugins.value.find((p) => p.id === setup.id);
 	const favoriteItems = new Set(pick(favorites));
 	const star = (item: Item) => setFavorites(favoriteItems.has(item) ? favorites.filter((k) => byKey.get(k) !== item) : [...favorites, item.key]);
-	// Waits a moment before the first preview so sweeping the pointer across the list doesn't flash one, then follows at once.
 	const peekAt = (item: Item | null, el?: HTMLElement) => {
 		clearTimeout(timer.current);
 		const top = el?.getBoundingClientRect().top ?? 0;
@@ -366,7 +358,6 @@ export function Library() {
 	};
 
 	const simplified = t("streamdeck.simplified");
-	// On Stream Deck keys a badge shared by most of a section is said once in its head instead of on every row.
 	const sharedBadge = (c: Category) => {
 		if (!keys) return "";
 		const counts = new Map<string, number>();

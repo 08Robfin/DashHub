@@ -50,13 +50,11 @@ export function formatHtml(code: string): string {
 
 // insertText goes through the browser's own undo history, so Ctrl+Z and Ctrl+Y also step through indents, formatting
 // and inserted variables. setRangeText is only the fallback for a browser without it.
-// ---- Checking ----
 
 export type Problem = { from: number; to: number; message: string };
 type Script = { code: string; at: number };
 
 const TOKEN = /<(script|style|pre|textarea)\b[^>]*>[\s\S]*?<\/\1\s*>|<!--[\s\S]*?-->|<[a-z!/][^<>]*>|(?:[^<]|<(?![a-z!/]))+|</gi;
-// Elements whose closing tag HTML lets you leave out.
 const OPTIONAL = new Set([
 	"p",
 	"li",
@@ -145,7 +143,6 @@ function jsProblem(script: Script, line: number, col: number, message: string): 
 	return { from, to: from + Math.max(1, word), message: t("editor.code_js_error", { message }) };
 }
 
-// Checks the code a moment after the typing stops, only while the large editor is open.
 function useProblems(code: string, frame: { current: HTMLIFrameElement | null }, ready: boolean): Problem[] {
 	const [problems, setProblems] = useState<Problem[]>([]);
 	useEffect(() => {
@@ -172,7 +169,6 @@ function useProblems(code: string, frame: { current: HTMLIFrameElement | null },
 	return problems;
 }
 
-// The code drawn again under the transparent-background textarea, with each problem underlined.
 function Marks({ code, problems, box }: { code: string; problems: Problem[]; box: { current: HTMLDivElement | null } }) {
 	const parts: ComponentChildren[] = [];
 	let at = 0;
@@ -194,8 +190,6 @@ function Marks({ code, problems, box }: { code: string; problems: Problem[]; box
 	);
 }
 
-// ---- Editing ----
-
 function edit(area: HTMLTextAreaElement, text: string, start: number, end: number, select: [number, number], set: (v: string) => void) {
 	area.focus();
 	area.setSelectionRange(start, end);
@@ -204,7 +198,6 @@ function edit(area: HTMLTextAreaElement, text: string, start: number, end: numbe
 	set(area.value);
 }
 
-// Ctrl+Z and Ctrl+Y anywhere in the code window undo the code, even when a button has the focus.
 function onHistory(e: KeyboardEvent, area: HTMLTextAreaElement | null) {
 	const key = e.key.toLowerCase();
 	if (!area || e.target === area || !(e.ctrlKey || e.metaKey) || e.altKey || (key !== "z" && key !== "y")) return;
@@ -213,14 +206,12 @@ function onHistory(e: KeyboardEvent, area: HTMLTextAreaElement | null) {
 	document.execCommand(key === "y" || e.shiftKey ? "redo" : "undo");
 }
 
-// Right after `[` or `["`, the path alone fits. Anywhere else, the whole `dashhub.state["…"]` read.
 function variableText(before: string, path: string): string {
 	if (/\[\s*["'`]$/.test(before)) return path;
 	if (/\[\s*$/.test(before)) return `"${path}"`;
 	return `dashhub.state["${path}"]`;
 }
 
-// Tab and Shift+Tab indent the selected lines, Enter keeps the indent of the line (one more after an opening tag or brace).
 function onKey(e: KeyboardEvent, set: (v: string) => void) {
 	const area = e.currentTarget as HTMLTextAreaElement;
 	const { value, selectionStart: a, selectionEnd: b } = area;

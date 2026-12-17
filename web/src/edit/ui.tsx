@@ -52,7 +52,6 @@ const EDGE = 12,
 	GAP = 6;
 const anchorOf = (pop: HTMLElement) => document.querySelector<HTMLElement>(`[popovertarget="${pop.id}"]`)?.getBoundingClientRect();
 
-// The list may grow as tall as the roomier side of its button, and opens there when it does not fit below.
 function room(pop: HTMLElement, b: DOMRect) {
 	const below = innerHeight - EDGE - GAP - b.bottom;
 	pop.style.setProperty("--room", `${Math.floor(Math.max(below, b.top - GAP - EDGE))}px`);
@@ -254,7 +253,6 @@ export function Select(props: SelectProps) {
 
 export type MenuItem = { icon: string; label: string; run: () => void; hint?: string };
 
-/** A button that opens a short list of commands under it. */
 export function Menu({ label, icon, text, items, class: extra }: { label: string; icon: string; text?: string; items: MenuItem[]; class?: string }) {
 	const uid = useId().replace(/[^a-z0-9]/gi, "");
 	const pop = useRef<HTMLDivElement>(null);
@@ -370,7 +368,6 @@ export function Info({ text }: { text: string }) {
 
 type SettingProps = { id?: string; label: string; hint?: ComponentChildren; info?: string; for?: string; stack?: boolean; children: ComponentChildren };
 
-/** One row of the settings window: what it is on the left, the control on the right. `stack` puts a wide control under its label. */
 export function Setting({ id, label, hint, info, for: target, stack, children }: SettingProps) {
 	return (
 		<div class={`set${stack ? " stack" : ""}`} id={id && `set-${id}`}>
@@ -447,7 +444,6 @@ export function Track({ value, min, max, step = (max - min) / 20, onChange, labe
 
 export const ACCENTS = ["#6b1a22", "#6b3413", "#5c4a12", "#1c5133", "#145055", "#1c3f6e", "#2f2f7a", "#4c2470", "#6b1d4d"];
 
-// `auto` adds a first swatch for the value "system": a color the app follows rather than one the owner picked.
 export function AccentPicker({ value, onChange, auto }: { value: string; onChange: (c: string) => void; auto?: { color: string; label: string; icon: string } }) {
 	const custom = !ACCENTS.includes(value) && !(auto && value === "system");
 	return (
@@ -482,7 +478,6 @@ export function AccentPicker({ value, onChange, auto }: { value: string; onChang
 
 const MODES = ["dark", "light", "auto"] as const;
 
-// The theme choice with its schedule, shared by Settings and the setup assistant. `set` receives the whole theme.
 export function ThemeField({ theme, set }: { theme: Theme; set: (next: Theme) => void }) {
 	const shown = !theme.mode ? "dark" : theme.mode === "light" ? "light" : "auto";
 	const pick = (m: (typeof MODES)[number]) => {
@@ -565,7 +560,6 @@ function toHex([h, s, v]: Hsv) {
 
 type ColorProps = { value: string; onChange: (v: string) => void; active: boolean; label: string };
 
-// The picker browsers ship: a saturation and brightness area, a hue strip, a hex field.
 export function ColorPop({ value, onChange, active, label }: ColorProps) {
 	const uid = useId().replace(/[^a-z0-9]/gi, "");
 	const [hsv, setHsv] = useState<Hsv>(() => toHsv(value || "#c0392b"));

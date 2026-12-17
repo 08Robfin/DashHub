@@ -48,7 +48,6 @@ function Done({ done }: { done: { failed: string[]; any: boolean } }) {
 
 const restart = () => restartAndOpen("/edit").catch((e) => say(e.message));
 
-// The Updates tab of the Extensions window.
 export function UpdatesPane() {
 	const list = (state.value.extension_updates ?? []) as ExtensionUpdate[];
 	const [busy, setBusy] = useState<"" | "check" | "update">("");

@@ -23,7 +23,6 @@ REQUEST_SECONDS = 20
 
 
 def filled(cfg):
-    """Whether a deck has anything on its pages: a fresh server has one empty page."""
     return isinstance(cfg, dict) and any(isinstance(p, dict) and p.get("widgets") for p in cfg.get("pages") or [])
 
 
@@ -39,8 +38,6 @@ class Mirror:
         self.saved = {}
         self.on = False
         self.deck = None
-
-    # What the server sends
 
     def receive(self, data):
         cfg = data.get("deck")
@@ -74,7 +71,6 @@ class Mirror:
             self.host.set_state("server", {"online": True, "name": self.client.server_name(), "state": {**(before.get("state") or {}), **own}})
 
     def link_down(self):
-        """The server's own readings, kept under "server" for the pages aimed at it, go stale with the link."""
         before = self.host.state.get("server")
         if before:
             self.host.set_state("server", {**before, "online": False})
@@ -89,8 +85,6 @@ class Mirror:
         plugin = self.host.plugins.get(key.partition("_")[0])
         return bool(plugin and not plugin.id.startswith("pc-") and self.host.enabled(plugin))
 
-    # Turning it on and off
-
     @property
     def wanted(self):
         return self.client.linked and self.client.grants.get("show", False) and self.server_deck is not None
@@ -104,7 +98,6 @@ class Mirror:
         return self.on and self.client.grants.get("edit", False)
 
     def apply(self):
-        """Called when the server's pages, this PC's own deck or a screen's choice change."""
         if self.wanted:
             self.on = True
             self.deck = self.merged()
@@ -120,7 +113,6 @@ class Mirror:
         self.host.kick()
 
     def merged(self):
-        """The server's pages with this PC's own sequences, which its screens may call."""
         own = self.host.deck
         cfg = copy.deepcopy(self.server_deck)
         theirs = [s for s in cfg.get("sequences") or [] if isinstance(s, dict)]
@@ -130,8 +122,6 @@ class Mirror:
             return deck.clean(cfg)
         except Exception:
             return cfg
-
-    # Editing the server's pages from this PC
 
     def _renamed(self, cfg, change):
         def walk(node):
@@ -148,12 +138,10 @@ class Mirror:
         return cfg
 
     def editor_deck(self):
-        """The server's deck as this PC's editor shows it: an action the server names for this PC goes by its own name here."""
         mine = f"pc-{self.client.config.get('id')}."
         return self._renamed(self.server_deck, lambda do: do[len(mine):] if do.startswith(mine) else do)
 
     async def save(self, cfg, rev=None):
-        """Send the server's deck edited here. An action only this PC has goes back under this PC's name on the server."""
         mine = f"pc-{self.client.config.get('id')}"
         theirs = self.actions
 
@@ -163,8 +151,6 @@ class Mirror:
             return f"{mine}.{do}" if f"{mine}.{do}" in theirs else do
         cfg = deck.clean(self._renamed(cfg, named))
         return await self.client.save_deck(cfg, rev)
-
-    # Where an action runs
 
     def route(self, do, serving=True):
         """"server", "self" (this PC, named by the server) or None (here, as usual). On the server's pages an action
@@ -185,7 +171,6 @@ class Mirror:
         return "server" if serving or do in self.actions else None
 
     def shows(self, plugin):
-        """A widget of this extension can be drawn here because the server runs it or relays it from a PC."""
         return self.on and (plugin.id in self.enabled or plugin.id in self.offers)
 
     async def forward(self, actions):
@@ -208,7 +193,6 @@ class Mirror:
             raise RuntimeError((answer.get("errors") or [i18n.t("core.server_refused_control")])[0])
 
     async def fetch(self, url, device=None):
-        """The server's answer {status, data} or {status, type, b64} to a widget's route. None when it doesn't answer."""
         try:
             return await self.client.request({"t": "fetch", "url": url, "device": device}, REQUEST_SECONDS)
         except (ConnectionError, asyncio.TimeoutError, TimeoutError):

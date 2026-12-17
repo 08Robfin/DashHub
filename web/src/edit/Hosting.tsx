@@ -135,10 +135,8 @@ const ROLE_HINT: Record<string, string> = {
 const POWER_LABEL: Record<string, string> = { shutdown: "hosting.power_shutdown", restart: "hosting.power_restart", sleep: "hosting.power_sleep" };
 const ERROR_LABEL: Record<string, string> = { revoked: "hosting.error_revoked", certificate: "hosting.error_certificate", unreachable: "hosting.error_unreachable" };
 const SCOPE_LABEL: Record<string, string> = { lan: "hosting.scope_lan", any: "hosting.scope_any", local: "hosting.scope_local" };
-// Rights that act on the machine itself: a count of actions means nothing for them.
 const SYSTEM_RIGHTS = ["status", "sleep", "shutdown", "restart"];
 
-/** The error a route sent back, in words, instead of its raw JSON. */
 function reason(e: unknown) {
 	const text = (e as Error).message ?? String(e);
 	try {
@@ -149,12 +147,10 @@ function reason(e: unknown) {
 	}
 }
 
-/** The role whose grants are exactly these, or "custom". */
 function roleOf(roles: Record<string, Grants> | undefined, grants: Grants) {
 	return Object.entries(roles ?? {}).find(([, set]) => Object.keys(set).every((g) => !!grants[g] === set[g]))?.[0] ?? "custom";
 }
 
-/** "Alice allows: Recommended (12 actions)", without a count of zero that would read as nothing allowed. */
 function allows(name: string, preset: string, n: number) {
 	const shown = t(PRESET_LABEL[preset] ?? "hosting.preset_custom");
 	return n ? t("hosting.pc_allows", { name, preset: shown, n }) : t("hosting.pc_allows_plain", { name, preset: shown });
@@ -224,7 +220,6 @@ function Log({ entries, server }: { entries: Entry[]; server: boolean }) {
 	);
 }
 
-/** A section that stays closed until it is needed: the long lists and the fine settings. */
 function Fold({ id, title, hint, count, children }: { id?: string; title: string; hint?: string; count?: number; children: ComponentChildren }) {
 	return (
 		<details class="host-fold" id={id && `set-${id}`}>
@@ -242,8 +237,6 @@ function Fold({ id, title, hint, count, children }: { id?: string; title: string
 		</details>
 	);
 }
-
-// The server side: linked PCs, where to show the dashboards, and who may administer them.
 
 function WhereToShow({ view, address, onScreens }: { view: ServerView; address: boolean; onScreens?: (tab?: ScreensTab) => void }) {
 	const cast: [string, string, string] = ["broadcast", "hosting.show_cast", view.shared ? "hosting.show_cast_shared_hint" : "hosting.show_cast_hint"];
@@ -277,7 +270,6 @@ function WhereToShow({ view, address, onScreens }: { view: ServerView; address: 
 	);
 }
 
-/** What a PC may do with the server, as switches: for a linked PC, or for the next one before its link is made. */
 function GrantList({ order, grants, label, onChange }: { order: string[]; grants: Grants; label: string; onChange: (grant: string, on: boolean) => void }) {
 	return (
 		<div class="host-grants" role="group" aria-label={label}>
@@ -290,7 +282,6 @@ function GrantList({ order, grants, label, onChange }: { order: string[]; grants
 	);
 }
 
-/** A PC's rights as three roles, each a set of grants, with every grant as a switch under "Détail". */
 function Roles({
 	order,
 	roles,
@@ -377,7 +368,6 @@ function PairCode({ pair, steps, onAgain, onClose }: { pair: Code; steps: string
 
 function PairPC({ order, roles, first, onDone }: { order: string[]; roles: Record<string, Grants>; first: boolean; onDone: () => void }) {
 	const [step, setStep] = useState<"idle" | "rights" | "link">("idle");
-	// The first PC sends its pages to the server, which takes Editor: the next ones mostly lend their actions.
 	const [grants, setGrants] = useState<Grants>(first ? roles.editor : roles.screens);
 	const [pair, setPair] = useState<Code | null>(null);
 	const create = async () => {
@@ -667,7 +657,6 @@ function Security({ view, onChange }: { view: ServerView; onChange: () => void }
 	);
 }
 
-/** The steps a fresh server still needs, each ticked from what is really set up. */
 function startSteps(view: ServerView, screens: number) {
 	return { link: view.pcs.length > 0 && view.filled, screen: screens > 0, timezone: view.start.timezone };
 }
@@ -823,9 +812,6 @@ function ServerPanel({ view, refresh, onScreens }: { view: ServerView; refresh: 
 	);
 }
 
-// The PC side: link it to a server and decide, here, what that server may do.
-
-/** The editor of a server, from a pairing link or a plain address. */
 export function serverEditor(text: string) {
 	const raw = text.trim();
 	if (!raw) return null;
@@ -1006,7 +992,6 @@ function Commands({ view, set }: { view: LinkView; set: (body: object, url?: str
 	);
 }
 
-/** Server or this PC, for every screen at once or for one of them. */
 function PagesChoice({ value, shared, label, onPick }: { value: "server" | "pc"; shared: boolean; label: string; onPick: (pages: "server" | "pc") => void }) {
 	return (
 		<span class="segmented small host-pages" role="radiogroup" aria-label={label}>
@@ -1029,7 +1014,6 @@ function PagesChoice({ value, shared, label, onPick }: { value: "server" | "pc";
 
 function Pages({ view, set, onScreens }: { view: LinkView; set: (body: object, url?: string) => Promise<void>; onScreens?: () => void }) {
 	const shared = !!view.grants.show;
-	// A screen set to the same pages as the default drops its own choice, so it keeps following the default.
 	const pick = (pages: "server" | "pc") => void set({ pages }, "/api/admin/link/pages");
 	return (
 		<Group id="link-pages" title={t("hosting.pages")} hint={t("hosting.pages_hint")}>
@@ -1125,7 +1109,6 @@ function LinkForm({ view, refresh }: { view: LinkView; refresh: () => void }) {
 	);
 }
 
-/** Copy this PC's pages to the server, as a profile import would. */
 function useSendPages(refresh: () => void, server: string) {
 	const [busy, setBusy] = useState(false);
 	const send = async () => {
@@ -1156,7 +1139,6 @@ function useSendPages(refresh: () => void, server: string) {
 
 const serverOf = (view: LinkView) => view.overview?.server.name ?? (view.server ? new URL(view.server).hostname : "");
 
-/** Right after the link: keep this PC's pages on its screens, take the server's, or fill an empty server with them. */
 function AfterLink({ view, refresh }: { view: LinkView; refresh: () => void }) {
 	const server = serverOf(view);
 	const onDone = () => void api("POST", "/api/admin/link/after-done").then(refresh, (e) => say(reason(e)));
@@ -1382,7 +1364,6 @@ function LinkPanel({ view, refresh, onScreens }: { view: LinkView; refresh: () =
 	);
 }
 
-/** Settings, Server (on a DashHub server) or Linked server (on a PC). */
 export function Hosting({ onScreens }: { onScreens?: (tab?: ScreensTab) => void }) {
 	const [view, setView] = useState<ServerView | { mode: "local"; link: LinkView } | null>(null);
 	const [failed, setFailed] = useState<string | null>(null);

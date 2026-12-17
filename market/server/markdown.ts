@@ -26,7 +26,6 @@ export function imageAllowed(src: string) {
 	}
 }
 
-/** GitHub and GitLab "blob" page links point at a page, the raw form points at the file. */
 export const rawImage = (src: string) => src.replace(/^(https:\/\/github\.com\/[^/]+\/[^/]+)\/blob\//, "$1/raw/").replace(/\/-\/blob\//, "/-/raw/");
 
 const marked: Marked = new Marked({
@@ -90,7 +89,6 @@ export function renderMarkdown(source: string) {
 	});
 }
 
-/** Plain text, for meta descriptions and llms.txt. */
 export const plainText = (md: string) =>
 	md
 		.replace(/!\[[^\]]*\]\([^)]*\)/g, "")

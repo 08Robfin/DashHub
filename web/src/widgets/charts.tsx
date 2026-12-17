@@ -46,7 +46,6 @@ export function format(n: number | null | undefined, how = "compact", unit = "")
 	return unit ? `${text}\u00a0${unit}` : text;
 }
 
-// 2026-12-05 reads as a short local date, anything else stays as it is.
 export function nice(label: string) {
 	if (!/^\d{4}-\d{2}-\d{2}/.test(label)) return label;
 	const d = new Date(`${label.slice(0, 10)}T12:00:00`);
@@ -71,7 +70,6 @@ function Head({ w, value }: { w: WidgetProps["w"]; value?: string }) {
 	);
 }
 
-// A list read from a failing API request says why, so an empty chart is never a mystery.
 function noData(w: WidgetProps["w"]) {
 	const failed = w.path?.startsWith("api.") && state.value.api_status?.[w.path.split(".")[1]];
 	if (failed && !failed.ok) return <Empty icon="alert" title={t("hub.api_request_failed")} hint={failed.error} />;
@@ -205,7 +203,6 @@ function BarChart({ w, data }: WidgetProps) {
 	const [box, width] = useWidth();
 	const rows = rowsOf(read(w.path, data), w.labelKey, w.valueKey).slice(-Math.min(Number(w.max) || 30, width ? Math.max(1, Math.floor((width + 2) / 5)) : 99));
 	if (!rows.length) return noData(w);
-	// One label every few bars when they don't all fit, counted from the newest.
 	const step = Math.ceil(rows.length / Math.max(1, Math.floor(width / 52)));
 	const max = Math.max(...rows.map((r) => r.value), 0) || 1;
 	const total = rows.reduce((n, r) => n + r.value, 0);
@@ -286,7 +283,6 @@ function PieChart({ w, data }: WidgetProps) {
 	);
 }
 
-// A ranking sorts its rows and compares them with the largest, a funnel keeps their order and compares them with the first.
 function Ranks({ w, data, funnel }: WidgetProps & { funnel?: boolean }) {
 	let rows = rowsOf(read(w.path, data), w.labelKey, w.valueKey);
 	if (!funnel) rows = rows.sort((a, b) => b.value - a.value);
@@ -383,5 +379,4 @@ registerWidget("funnel", (p) => <Ranks {...p} funnel />);
 registerWidget("heatmap", Heatmap);
 registerWidget("goal", Goal);
 
-// Use the same locale and duration conventions for charts rendered by extensions.
 (window as any).DashHub.formatMetric = format;

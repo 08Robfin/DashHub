@@ -28,7 +28,6 @@ function wait(seconds) {
   return t("calendar.n_days", { n: Math.round(seconds / 86400) });
 }
 
-// Events grouped by day; an event that began before today shows under today.
 function byDay(list) {
   const today = todayIso();
   const days = new Map();

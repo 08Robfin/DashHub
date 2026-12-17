@@ -8,12 +8,10 @@ import type { Option } from "./ui";
 export const selected = signal<string | null>(null);
 export const dialog = signal<"plugins" | "settings" | "automations" | "profiles" | null>(null);
 export const saving = signal<"saved" | "saving" | "error">("saved");
-/** The market extension the Extensions dialog opens on in its store, from ?install= or a "to install on the server" link. */
 export const storeSlug = signal<string | undefined>(new URLSearchParams(location.search).get("install") ?? undefined);
 
 export const uid = () => Math.random().toString(16).slice(2, 10);
 
-// What the editor is laying out: the pages of the screens, or the keys of a Stream Deck.
 export const surface = signal<"screens" | "streamdeck">(new URLSearchParams(location.search).get("surface") === "streamdeck" ? "streamdeck" : "screens");
 export const onSurface = (p: Page) => (surface.value === "streamdeck") === (p.target === "streamdeck");
 // A Stream Deck key is one whole button (two grid units), so its widgets move and grow by whole keys.
@@ -48,7 +46,6 @@ export function keySized(page: Page, box: { w: number; h: number }) {
 	return { w: whole(box.w, page.cols), h: whole(box.h, page.rows) };
 }
 
-// Below this width the side panels float over the page instead of taking room beside it, so only one is open at a time.
 const narrow = () => matchMedia("(max-width: 1179px)").matches;
 const PANELS = "dashhub.editor.panels";
 function savedPanels() {
@@ -68,7 +65,6 @@ export function showPanel(side: "left" | "right", open: boolean) {
 
 export type Spot = { x: number; y: number; mid?: { x: number; y: number } };
 export type Carried = { label: string; icon: string; w: number; h: number; add: (at?: Spot) => void; x: number; y: number };
-// A library item being dragged to the page, and how the page turns a pointer position into a grid spot.
 export const carried = signal<Carried | null>(null);
 export const spotUnder: { find: ((x: number, y: number, w: number, h: number) => (Spot & { ok: boolean }) | null) | null } = { find: null };
 
@@ -172,7 +168,6 @@ export function overlaps(page: Page, box: { x: number; y: number; w: number; h: 
 
 export function fits(page: Page, box: Box, ignore?: string) {
 	const top = dialTop(page);
-	// An item sits on the keys or lies on the touch strip above the dials, never across both.
 	const placed = box.y >= top ? box.y === top && box.h === 1 && box.x + box.w <= deck.value!.streamdeck!.dials! * 2 : box.y + box.h <= Math.min(top, page.rows * 2);
 	return box.x >= 0 && box.y >= 0 && box.w >= 1 && box.h >= 1 && box.x + box.w <= page.cols * 2 && box.y + box.h <= page.rows * 2 && placed && !overlaps(page, box, ignore);
 }
@@ -206,7 +201,6 @@ export function fitAround(page: Page, box: Box, ignore?: string, mid?: { x: numb
 
 function freeSpot(page: Page, w: number, h: number) {
 	const step = stepOf(page);
-	// An item of the touch strip only finds room on the strip.
 	for (let y = page.target && h < 2 ? dialTop(page) : 0; y + h <= page.rows * 2; y += step)
 		for (let x = 0; x + w <= page.cols * 2; x += step) if (fits(page, { x, y, w, h })) return { x, y };
 	return null;
@@ -252,7 +246,6 @@ export function addPreset(widget: Record<string, any>, at?: Spot) {
 
 export function removeWidget(id: string) {
 	const dial = deck.value && findWidget(deck.value, id);
-	// A dial cannot go away: deleting it gives it back its default job.
 	if (isDial(dial))
 		return mutate(
 			(d) => d.pages.forEach((p) => (p.widgets = p.widgets.map((w) => (w.id === id ? ({ id, type: "dial", mode: "follow", x: w.x, y: w.y, w: 2, h: 1 } as Widget) : w)))),
@@ -279,7 +272,6 @@ export function duplicateWidget(id: string) {
 	selected.value = copy.id;
 }
 
-// The widget last copied, and the menu opened on a tile or on the page (no id).
 export const copied = signal<Widget | null>(null);
 // A page menu carries the order of the page row it was opened from, so Move left and Move right follow what the row shows.
 export const menu = signal<{ x: number; y: number; id?: string; page?: number; order?: number[] } | null>(null);
@@ -311,7 +303,6 @@ export function moveWidget(id: string, to: number) {
 	say(t("editor.moved_to_page", { page: target.name }), { label: t("editor.undo"), run: undo });
 }
 
-// A new page never takes the name of another page of its kind: it gets the first free number instead.
 function freeName(d: Deck, kind: string | undefined, name: (n: number) => string, from: number) {
 	const taken = new Set(d.pages.filter((p) => !p.target === !kind).map((p) => p.name));
 	let n = from;
@@ -319,7 +310,6 @@ function freeName(d: Deck, kind: string | undefined, name: (n: number) => string
 	return name(n);
 }
 
-// A new screen page joins the profile asked for, else the one the screens show by default, so it never lands on no screen.
 export function addPage(template?: Page, profile?: string) {
 	const keys = surface.value === "streamdeck" && !template ? deck.value?.streamdeck : undefined;
 	const id = uid();
@@ -384,15 +374,11 @@ export function movePage(index: number, by: number) {
 	pageIndex.value = target;
 }
 
-// ---- Machines: the server, its linked PCs, and the extensions a PC shares with the server ----
-
 const PC_KEY = /^pc-[0-9a-f]{8}$/;
 
-/** The extension a widget belongs to: its type's, else its control's or first action's. */
 export const extensionOf = (w: { type: string; control?: string; actions?: { do: string }[] }) =>
 	(w.type.includes(".") ? w.type : w.control || w.actions?.[0]?.do || w.type).split(".")[0];
 
-/** An extension the server shows from a linked PC, with the machines that share it. */
 export const relayedOf = (p?: PluginInfo) => (p?.relayed ? p : undefined);
 export const relayedMachines = (pid: string) => relayedOf(plugins.value.find((p) => p.id === pid))?.machines ?? null;
 
@@ -422,7 +408,6 @@ function stamped<T extends Record<string, any> & { type: string }>(page: Page, w
 	return machine ? { ...w, machine } : w;
 }
 
-/** Aims a tile at a machine, and with it the page's other tiles of the same relayed extension. Returns how many others moved. */
 export function aimTile(id: string, machine: string | undefined) {
 	const page = currentPage();
 	const w = page?.widgets.find((o) => o.id === id);
@@ -437,7 +422,6 @@ export function aimTile(id: string, machine: string | undefined) {
 	return ids.size - 1;
 }
 
-/** The machines a page, a widget or a profile can aim at, once this screen sees a linked PC. With `only`, just those. */
 export function machineOptions(only?: string[] | null): Option[] {
 	const info = deck.value?.machine;
 	const pcs = Object.entries(state.value).filter(([k, v]) => PC_KEY.test(k) && (v as any)?.name) as [string, { name: string; online?: boolean }][];

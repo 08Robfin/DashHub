@@ -34,7 +34,7 @@ class AuthFailed(Exception):
 
 
 class Failure(Exception):
-    """A failure the user can act on. The message is a translation key."""
+    pass
 
 
 def utf7(name):
@@ -103,7 +103,6 @@ def connect(host, port):
 
 
 def fetch(host, port, user, password, folders):
-    """Signs in and asks STATUS for each folder. Runs on a thread."""
     box = connect(host, port)
     try:
         try:

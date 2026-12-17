@@ -119,7 +119,6 @@ async def main():
         if s is not None:
             host.set_state("slack", s)
 
-    # Not set up: no call, an actionable status.
     plugin = slack.Slack(host, HERE)
     plugin.config = {"notify": True}
     await plugin.start()
@@ -130,7 +129,6 @@ async def main():
     await tick(plugin)
     assert state() == slack.BLANK and "xoxp-" in plugin.status() and not fake.calls
 
-    # First read: counts, names, plain text, no banner for what was already there.
     plugin.config = {"token": f"  {TOKEN} ", "notify": True}
     await plugin.configure()
     await tick(plugin)
@@ -161,16 +159,13 @@ async def main():
     assert search == {"query": "<@UME>", "sort": "timestamp", "sort_dir": "desc", "count": str(slack.SEARCH_COUNT)}
     assert ("conversations.replies", {"channel": "C1", "ts": "1700000000.000000", "limit": "1"}) in fake.calls
 
-    # View-only screens get who and where, never the text or the link.
     seen = plugin.redact("slack", s)
     assert all(m["text"] == "" and m["permalink"] == "" for m in seen["recent"]) and seen["recent"][0]["author"]
     assert s["recent"][0]["text"], "redact() must not change the published state"
 
-    # At most one read a minute, even when buttons call poll().
     count = len(fake.calls)
     assert await plugin.poll() is None and len(fake.calls) == count
 
-    # A new mention: one banner with who and where, and a tap that opens it on the PC.
     ts = f"{NOW + 5:.6f}"
     fake.mentions.insert(0, match("C1", ts, "U1", "urgent <@UME>", name="general"))
     count = len(fake.calls)
@@ -193,13 +188,11 @@ async def main():
             pass
     assert len(opened) == 1
 
-    # Read in Slack: the count goes down.
     fake.read["C1"] = f"{NOW + 10:.6f}"
     await tick(plugin)
     await tick(plugin)
     assert state()["mentions"] == 0, state()
 
-    # Two new messages at once: one summary banner. The setting turns banners off.
     fake.direct.insert(0, match("D1", f"{NOW + 20:.6f}", "U2", "one", name="U2", is_im=True))
     fake.direct.insert(0, match("G1", f"{NOW + 21:.6f}", "U1", "two", name="mpdm-ada--bob--me-1", is_mpim=True))
     await tick(plugin)
@@ -210,7 +203,6 @@ async def main():
     await tick(plugin)
     assert len(host.notes) == 2 and state()["mentions"] == 1
 
-    # Rate limits: wait as long as Slack asks, keep the list.
     fake.fail = "rate"
     kept = state()
     await tick(plugin)
@@ -229,7 +221,6 @@ async def main():
     await tick(plugin)
     assert plugin.status() and "chat:write" in plugin.status()
 
-    # A refused token clears the list and stops asking until the settings change.
     fake.fail = "token_revoked"
     await tick(plugin)
     assert state() == slack.BLANK and "token_revoked" in plugin.status()
@@ -241,7 +232,6 @@ async def main():
     await tick(plugin)
     assert state()["connected"] and fake.calls[count][0] == "auth.test"
 
-    # The manifest: the route, the help text and the scopes the code checks are the same list.
     req = make_mocked_request("GET", "/p/slack/manifest")
     text = (await plugin._manifest(req)).text
     assert all(f"      - {scope}\n" in text for scope in slack.SCOPES) and text.startswith("display_information:")

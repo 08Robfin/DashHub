@@ -22,7 +22,6 @@ const EVENTS: Record<string, { icon: IconName; text: string }> = {
 	unhide: { icon: "eye", text: "made it visible again" },
 };
 
-/** The review conversation: messages as bubbles, decisions as lines in between. */
 export function Thread({ messages }: { messages: Message[] }) {
 	if (!messages.length) return null;
 	return (

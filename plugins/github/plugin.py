@@ -90,7 +90,6 @@ PROBLEMS = {
 
 
 def open_url(url):
-    """Opens an address in the PC's default browser."""
     if sys.platform == "win32":
         os.startfile(url)
     else:
@@ -150,7 +149,6 @@ def stamp(text):
 
 
 def repo_name(text):
-    """owner/name from what the user typed, also as a github.com address or with .git, or None."""
     s = str(text or "").strip()
     for prefix in ("https://github.com/", "http://github.com/", "github.com/"):
         if s.lower().startswith(prefix):
@@ -421,10 +419,7 @@ class GitHub(Plugin):
         return {"id": f"{repo.lower()}/{feed}/{identifier}", "title": fold(title) or "…",
                 "detail": fold(detail, 80), "status": status, "url": url if allowed else ""}
 
-    # Sign-in
-
     async def _auth(self, now):
-        """The token to use, or None with self.problem saying why."""
         base = api_base(self.config.get("api"))
         if not base:
             self.problem = "address"
@@ -453,8 +448,6 @@ class GitHub(Plugin):
             return None
         self.token = token
         return token
-
-    # Requests
 
     def _headers(self, token):
         headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "DashHub"}
@@ -587,7 +580,6 @@ class GitHub(Plugin):
 
     @staticmethod
     def _branch(n, host, recent):
-        """The CI of a repository's default branch, or None for an archived or empty repository."""
         if not isinstance(n, dict) or n.get("isArchived"):
             return None
         repo, ref = n.get("nameWithOwner"), n.get("defaultBranchRef")
@@ -641,8 +633,6 @@ class GitHub(Plugin):
             self.notify(self.t("github.branch_failed", branch=b["branch"]), self.t("github.branch_line", repo=b["repo"], title=b["title"]),
                         kind="error", actions=[{"do": "github.open_item", "id": b["id"]}])
 
-    # Stars
-
     async def _stars(self, base, token, now):
         repos = self._repos()
         self.view["star_defaults"] = list(self._star_names(self.config.get("stars") or []))
@@ -683,8 +673,6 @@ class GitHub(Plugin):
         history = {r: {d: n for d, n in counts.items() if d >= oldest} for r, counts in history.items() if r in repos}
         await self.storage.set("stars", history)
         self.view["stars"] = out
-
-    # Polling
 
     async def poll(self):
         now = time.monotonic()
@@ -800,8 +788,6 @@ class GitHub(Plugin):
                 + [{"t": "words", "text": p["title"], "top": f"#{p['number']}", "icon": CI_ICONS.get(p.get("ci")) if part == "mine" else "eye" if part == "review" else "target",
                     "fill": keyart.ALERT if part == "mine" and p.get("ci") == "failure" else None} for p, part in rows]}
 
-    # Actions
-
     @action("open_pr", "github.open_a_pr_on_the_pc", hidden=True, fields=[field("id", "github.pull_request")])
     async def open_pr(self, id=""):
         link = self.links.get(str(id))
@@ -836,10 +822,7 @@ class GitHub(Plugin):
             raise ValueError(self.t("github.repository_help"))
         await asyncio.to_thread(open_url, f"https://{web_host(base)}/{path}")
 
-    # Writes
-
     async def _write(self, method, path, json=None):
-        """Status and body of a write. GitHub's refusals become a message that says what to change."""
         base = api_base(self.config.get("api"))
         token = base and await self._auth(time.monotonic())
         if not token:
@@ -858,7 +841,7 @@ class GitHub(Plugin):
             message = body.get("message") if isinstance(body, dict) else None
             raise ValueError(self.t("github.status_error", code=fold(message, 120) or status))
         if method != "GET":
-            self.due = 0  # the next read shows the result
+            self.due = 0
         return status, body
 
     async def _default_branch(self, repo):
@@ -874,7 +857,6 @@ class GitHub(Plugin):
               help="github.branch_help"),
     ])
     async def rerun(self, repository="", branch=""):
-        """Re-runs the failed jobs of every workflow whose latest finished run on the branch failed."""
         repo = repo_name(repository)
         if not repo:
             raise ValueError(self.t("github.repository_help"))
@@ -935,14 +917,11 @@ class GitHub(Plugin):
         self.modified = None
         self.publish(dict(self.view))
 
-    # Routes
-
     def routes(self):
         return [("GET", "repos", self.repos_route), ("GET", "branches", self.branches_route),
                 ("GET", "workflows", self.workflows_route)]
 
     async def _list(self, repository, path, rows):
-        """Options read from one repository for the action pickers, or none when GitHub can't tell."""
         repo = repo_name(repository)
         base = api_base(self.config.get("api"))
         if not repo or not base or time.monotonic() < self.rate_until or not (token := await self._auth(time.monotonic())):
@@ -965,7 +944,6 @@ class GitHub(Plugin):
         ] if isinstance(body, dict) else [])
 
     async def repos_route(self, _):
-        """Your repositories, most recently pushed first, for the repository pickers. Read again at most every 10 minutes."""
         now = time.monotonic()
         base = api_base(self.config.get("api"))
         if base and now - self.repo_list_at > 600 and now >= self.rate_until and (token := await self._auth(now)):

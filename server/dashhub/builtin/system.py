@@ -377,7 +377,6 @@ class System(Plugin):
         }
         usage = self.host.usage
         if self.mac_gpu and usage.reads("system", "cpu_temp", "gpu_temp"):
-            # SMC temperatures (macos/smc.py); missing on Macs that do not expose them.
             from ..macos.hardware import temperatures
             out.update(await asyncio.to_thread(temperatures))
         gpu = usage.reads("system", *GPU_KEYS)

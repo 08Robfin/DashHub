@@ -8,7 +8,6 @@ export const REDDIT = SUBREDDIT;
 
 type Seo = { title: string; description: string; origin: string; path: string; image?: string; noindex?: boolean; type?: string; jsonLd?: object | object[] };
 
-/** Title, description, canonical, Open Graph and JSON-LD for one page, all from the same facts. */
 export function seo({ title, description, origin, path, image, noindex, type = "website", jsonLd }: Seo): MetaDescriptor[] {
 	const url = origin + path;
 	// Discord, X and Facebook don't show SVG previews.

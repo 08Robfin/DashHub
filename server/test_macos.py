@@ -42,11 +42,7 @@ def raises(error, fn, *args, **kwargs):
     raise AssertionError(f"{fn.__name__} did not raise {error.__name__}")
 
 
-# ---------------------------------------------------------------- portable: CoreAudio logic over a fake HAL
-
 class FakeHAL:
-    """Properties keyed (object, selector, scope, element); only keys in `writable` accept writes."""
-
     def __init__(self, props, writable=()):
         self.props, self.writable, self.writes = dict(props), set(writable), []
 
@@ -115,10 +111,9 @@ def test_coreaudio():
     assert ca.default_device(h=hal) == 50 and ca.default_device(True, h=hal) is None
     assert ca.volume(50, h=hal) == 0.3 and ca.volume(51, h=hal) == 0.4
     assert ca.volume(52, h=hal) is None and ca.volume(53, h=hal) is None and ca.volume(53, True, h=hal) == 0.7
-    assert ca.mute(50, h=hal) is True and ca.mute(51, h=hal) is False  # no mute property at all
+    assert ca.mute(50, h=hal) is True and ca.mute(51, h=hal) is False
     assert ca.can_mute(50, h=hal) and not ca.can_mute(51, h=hal) and ca.can_set_volume(51, h=hal)
     assert ca.set_volume(50, 1.7, h=hal) and hal.props[(50, ca.VIRTUAL_MAIN, O, M)] == 1.0
-    # Per-channel output: keeps the balance and still reaches the requested average.
     assert ca.set_volume(51, 0.8, h=hal)
     left, right = hal.props[(51, ca.VOLUME, O, 1)], hal.props[(51, ca.VOLUME, O, 2)]
     assert math.isclose(left, 0.6) and right == 1.0
@@ -146,7 +141,7 @@ def test_coreaudio():
     assert ca.set_default("BuiltInSpeakerDevice", h=hal) == "output"
     assert hal.props[(ca.SYSTEM, ca.DEFAULT_OUTPUT, ca.GLOBAL, M)] == 10
     writes = len(hal.writes)
-    assert ca.set_default("BuiltInMicrophoneDevice", h=hal) is None  # an input is not an output
+    assert ca.set_default("BuiltInMicrophoneDevice", h=hal) is None
     assert ca.set_default("CADefaultDeviceAggregate", h=hal) is None and ca.set_default("", h=hal) is None
     assert len(hal.writes) == writes
     assert ca.default_values(h=hal) == {"BuiltInSpeakerDevice", "in:BuiltInMicrophoneDevice"}
@@ -167,7 +162,6 @@ def test_slow_volume_reading():
         assert ca.read_state(slow, h=native) == (0.5, False, 0.25)
     script.assert_not_called()
 
-    # An HDMI output CoreAudio cannot read: AppleScript at most every 10 s, not on every poll.
     hdmi = FakeHAL({(ca.SYSTEM, ca.DEFAULT_OUTPUT, ca.GLOBAL, M): 7, (ca.SYSTEM, ca.DEFAULT_INPUT, ca.GLOBAL, M): 6,
                     (6, ca.VIRTUAL_MAIN, I, M): 0.25})
     assert ca.read_state(slow, h=hdmi) == (0.42, False, 0.25)
@@ -180,7 +174,6 @@ def test_slow_volume_reading():
     ca.read_state(slow, force=True, h=hdmi)
     assert script.call_count == 3
 
-    # Empty AppleScript readings back off 10, 20, 40 ... up to 5 minutes.
     script.reset_mock(return_value=True)
     script.return_value = (None, None, 0.2)
     slow = ca.SlowReading(script, clock=lambda: now[0])
@@ -192,7 +185,6 @@ def test_slow_volume_reading():
             now[0] += 1
         waits.append(slow.max_age())
     assert waits == [10, 20, 40, 80, 160, 300, 300, 300], waits
-    # A failing osascript is a failed reading too, and another output starts over at once.
     script.side_effect = RuntimeError("osascript failed")
     slow.invalidate()
     assert ca.read_state(slow, h=hdmi) == (None, None, 0.25)
@@ -200,14 +192,11 @@ def test_slow_volume_reading():
     hdmi.props[(ca.SYSTEM, ca.DEFAULT_OUTPUT, ca.GLOBAL, M)] = 8
     assert ca.read_state(slow, h=hdmi) == (0.1, True, 0.25) and slow.failures == 0
 
-    # No microphone at all: nothing to ask AppleScript.
     script.reset_mock()
     speakers = FakeHAL({(ca.SYSTEM, ca.DEFAULT_OUTPUT, ca.GLOBAL, M): 5, (5, ca.VOLUME, O, M): 0.5})
     assert ca.read_state(ca.SlowReading(script), h=speakers) == (0.5, False, None)
     script.assert_not_called()
 
-
-# ---------------------------------------------------------------- portable: SMC temperatures over a fake user client
 
 class FakeSMC:
     def __init__(self, keys):
@@ -225,7 +214,7 @@ class FakeSMC:
                 return None
             struct.pack_into("<I", out, 0, smc.fourcc(self.order[index]))
         elif name not in self.keys:
-            out[40] = 0x84  # key not found
+            out[40] = 0x84
         elif command == smc.READ_KEY_INFO:
             kind, payload = self.keys[name]
             struct.pack_into("<II", out, 28, len(payload), smc.fourcc(kind))
@@ -252,9 +241,9 @@ def test_smc():
             "Tg0f": flt(40.0), "Tg1f": flt(0.0), "Tp02": sp78(70.0), "TaLP": flt(30.0)}
     sensor = smc.SMC(FakeSMC(keys))
     assert sensor.find_keys(apple_silicon=True)
-    assert sorted(map(smc.key_name, sensor.cpu)) == ["Te05", "Tp01"]  # Ts?P and non-float keys left out
+    assert sorted(map(smc.key_name, sensor.cpu)) == ["Te05", "Tp01"]
     assert sorted(map(smc.key_name, sensor.gpu)) == ["Tg0f", "Tg1f"]
-    assert sensor.read() == (55.0, 40.0)  # a sensor reading 0 is off, not cold
+    assert sensor.read() == (55.0, 40.0)
     intel = smc.SMC(FakeSMC({"TC0P": sp78(45.5), "TG0P": sp78(50.0), "TC0D": sp78(0)}))
     assert intel.find_keys(apple_silicon=False) and intel.read() == (45.5, 50.0)
     assert not smc.SMC(FakeSMC({"#KEY": ("ui32", struct.pack(">I", 0))})).find_keys()
@@ -282,8 +271,6 @@ def test_smc():
     with mock.patch.object(machardware, "registry", return_value=[{"IOClass": "AGX", "PerformanceStatistics": {"Device Utilization %": 3}}]):
         assert gpus.read() == [{"name": "AGX", "gpu": 3, "gpu_temp": 50}]
 
-
-# ---------------------------------------------------------------- portable: nowplaying-cli parsing
 
 nowplaying = load("dashhub_test_nowplaying", ROOT / "plugins/media/nowplaying.py")
 
@@ -317,13 +304,12 @@ def test_nowplaying():
     state = clock.state({"title": "Song", "artist": "A", "duration": 200, "elapsedTime": 10, "playbackRate": 1,
                          "timestamp": now - 5, "bundle": "com.apple.Safari"})
     assert state["pos"] == 15 and state["playing"] and state["app"] == "Safari" and state["timed"]
-    # No timestamp and the same stale elapsed value: count on from our own last position.
     stale = {"title": "Song", "artist": "A", "duration": 200, "elapsedTime": 30, "playbackRate": 1, "bundle": "x.y.Player"}
     assert clock.state(stale)["pos"] == 30
     mono[0] += 3
     assert clock.state(stale)["pos"] == 33 and clock.state(stale)["app"] == "Player"
     mono[0] += 500
-    assert clock.state(stale)["pos"] == 200  # never past the end
+    assert clock.state(stale)["pos"] == 200
     assert clock.state({**stale, "elapsedTime": 40})["pos"] == 40
     paused = clock.state({**stale, "elapsedTime": 40, "playbackRate": 0})
     assert not paused["playing"] and paused["pos"] == 40
@@ -393,10 +379,10 @@ def test_bluetooth_profiler():
     profiler = machardware.Profiler(run, clock=lambda: now[0])
     assert profiler.read(wait=True) == found and run.call_count == 1
     now[0] += 59
-    assert profiler.read(wait=True) == found and run.call_count == 1  # at most once a minute
+    assert profiler.read(wait=True) == found and run.call_count == 1
     now[0] += 1
     run.side_effect = OSError("system_profiler failed")
-    assert profiler.read(wait=True) == found and run.call_count == 2  # a failed run keeps the last result
+    assert profiler.read(wait=True) == found and run.call_count == 2
     with mock.patch.object(machardware, "registry", return_value=[{"BluetoothDevice": True, "Product": "MX Master 3", "BatteryPercent": 60}]), \
             mock.patch.object(machardware, "_profiler", SimpleNamespace(read=lambda: found)):
         assert [(d["name"], d["level"]) for d in machardware.bluetooth()] == [("MX Master 3", 60), ("Alex's AirPods Pro", 75)]
@@ -406,8 +392,6 @@ mediaremote = importlib.import_module("media.mediaremote")
 
 
 class FakeHelperProcess:
-    """Answers like the helper: one JSON line per request, optionally a change notification first."""
-
     def __init__(self, media=None, available=True, silent=False):
         self.lines, self.media, self.available, self.silent = queue.Queue(), media, available, silent
         self.requests, self.code = [], None
@@ -458,7 +442,7 @@ def test_mediaremote():
     state = source.read()
     assert state["title"] == "Song" and state["app"] == "Safari" and state["pos"] == 10 and state["source"] == "mediaremote"
     assert len(process.requests) == 1
-    assert source.read()["title"] == "Song" and len(process.requests) == 1  # cached between notifications
+    assert source.read()["title"] == "Song" and len(process.requests) == 1
     process.notify({**song, "title": "Next"})
     for _ in range(100):
         if helper.cache and helper.cache.get("title") == "Next":
@@ -467,21 +451,19 @@ def test_mediaremote():
     assert source.read()["title"] == "Next" and len(process.requests) == 1
     now[0] += helper.TTL
     source.read()
-    assert len(process.requests) == 2  # a liveness check after the TTL
+    assert len(process.requests) == 2
     source.command("seek", 12.5)
     source.command("toggle")
     assert [(r["command"], r.get("value")) for r in process.requests[2:]] == [("seek", 12500), ("playpause", None)]
     raises(ValueError, source.command, "seek", float("inf"))
     helper.close()
 
-    # MediaRemote refused: no answer, no restart in this session, the caller falls back.
     refused = FakeHelperProcess(available=False)
     starts = []
     helper = mediaremote.Helper(spawn=lambda: starts.append(1) or refused, clock=lambda: now[0])
     helper.usable = lambda: not helper.refused
     raises(RuntimeError, helper.media)
     assert helper.refused and not helper.usable()
-    # A helper that does not answer is replaced, after a pause that grows.
     silent = FakeHelperProcess(silent=True)
     helper = mediaremote.Helper(spawn=lambda: silent, clock=lambda: now[0])
     helper.usable = lambda: True
@@ -500,8 +482,6 @@ test_mediaremote()
 if sys.platform != "darwin":
     print("macOS portable tests: ok; native tests skipped on this platform")
     raise SystemExit(0)
-
-# ---------------------------------------------------------------- native (macOS + PyObjC)
 
 import objc
 from AppKit import NSPasteboard
@@ -586,9 +566,8 @@ def test_audio():
         macos.set_mute(True)
         script.assert_called_once_with("set volume output muted true")
     with mock.patch.object(macos, "volume_state", return_value=(None, None, 0.2)):
-        raises(RuntimeError, macos._master_volume)  # unsupported hardware must not report a fake volume
+        raises(RuntimeError, macos._master_volume)
 
-    # Microphone: gain to zero and back, as before, through CoreAudio when it can.
     states = [(0.5, False, 0.4), (0.5, False, 0.0), (0.5, False, 0.0), (0.5, False, 0.4)]
     with mock.patch.object(macos, "volume_state", side_effect=states), \
             mock.patch.object(macos.coreaudio, "default_device", return_value=9), \
@@ -600,7 +579,6 @@ def test_audio():
         assert macos._master_volume(mute=False, microphone=True) == (0.4, False)
         assert [c.args[1] for c in set_volume.call_args_list] == [0, 0.4]
         script.assert_not_called()
-    # An input with a mute switch but no gain uses the switch.
     with mock.patch.object(macos, "volume_state", return_value=(0.5, False, None)), \
             mock.patch.object(macos.coreaudio, "default_device", return_value=9), \
             mock.patch.object(macos.coreaudio, "mute", side_effect=[False, True]), \
@@ -683,7 +661,6 @@ def test_media():
             with mock.patch.object(media, "running", return_value=[]), mock.patch.object(media, "tell") as tell:
                 assert await backend.read("Music") is None
                 tell.assert_not_called()
-            # Nothing readable: media keys reach any player, and say what is missing without Accessibility.
             with mock.patch.object(media, "running", return_value=[]), mock.patch.object(media, "media_key") as key:
                 await backend.next("Music")
                 key.assert_called_once_with("next")
@@ -702,7 +679,6 @@ def test_media():
                     raises_async = True
                 assert raises_async and not key.called
 
-        # nowplaying-cli first: any app, controlled through the tool.
         safari = {"title": "Clip", "artist": "", "playing": True, "pos": 3.0, "dur": 60.0, "app": "Safari",
                   "timed": True, "source": media.NOWPLAYING}
         cli = FakeCli(safari)
@@ -714,7 +690,6 @@ def test_media():
             await backend.toggle("Spotify")
             assert cli.commands == [("seek", 12.0), ("toggle", None)]
             assert await backend.art("Spotify") == (b"art", "image/png")
-        # The opt-in MediaRemote helper comes before nowplaying-cli, and is stopped when the setting goes off.
         helper = FakeCli({**safari, "source": media.MEDIAREMOTE, "app": "Chrome"})
         helper.usable = lambda: True
         helper.helper = SimpleNamespace(close=mock.Mock())
@@ -727,12 +702,10 @@ def test_media():
             backend.options = lambda: {}
             backend.reset()
             assert (await backend.read("Music"))["app"] == "Safari" and helper.helper.close.called
-        # The tool failing falls back to a media key for a non-scriptable app.
         backend = backend_with(FakeCli(safari, fail=True))
         with mock.patch.object(media, "running", return_value=[]), mock.patch.object(media, "media_key") as key:
             await backend.prev("Music")
             key.assert_called_once_with("prev")
-        # Spotify without a usable position in Now Playing: the app's own AppleScript reading wins.
         spotify = {**safari, "app": "Spotify", "timed": False}
         exact = {"title": "Song", "artist": "A", "playing": True, "pos": 42.0, "dur": 100.0, "app": "Spotify", "art_url": ""}
         backend = backend_with(FakeCli(spotify))
