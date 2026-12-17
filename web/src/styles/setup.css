@@ -86,6 +86,12 @@
 	background: color-mix(in oklab, var(--on-accent) 18%, transparent);
 }
 
+@supports not (color: color-mix(in srgb, red, red)) {
+	.su-stepbtn.on .su-num {
+		background: rgb(255 255 255 / 0.18);
+	}
+}
+
 .su-help {
 	justify-content: flex-start;
 	margin-top: auto;

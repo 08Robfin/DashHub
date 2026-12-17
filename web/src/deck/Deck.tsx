@@ -53,7 +53,9 @@ import { Approval } from "../widgets/Approval";
 import { LinkLayer } from "./Link";
 import { stack, STACK_COLS } from "./stack";
 
-const companionScreen = new URLSearchParams(location.search).get("companion") === "1";
+const companionQuery = new URLSearchParams(location.search);
+const companionScreen = companionQuery.get("companion") === "1";
+const companionHome = companionScreen && companionQuery.get("home") === "1";
 if (companionScreen) document.documentElement.dataset.companion = "";
 
 const castScreen = /CrKey|Nest ?Hub|Cast/i.test(navigator.userAgent);
@@ -649,11 +651,11 @@ export function Deck() {
 					{companionScreen && !editing.value ? (
 						<a
 							class="rail-btn rail-editor rail-companion"
-							href="/_companion/settings"
+							href={companionHome ? "/_companion/apps" : "/_companion/settings"}
 							data-noswipe
-							aria-label={t("android.screen_settings")}
-							title={t("android.screen_settings")}>
-							<Icon name="settings" size={22} />
+							aria-label={t(companionHome ? "android.all_apps" : "android.screen_settings")}
+							title={t(companionHome ? "android.all_apps" : "android.screen_settings")}>
+							<Icon name={companionHome ? "app" : "settings"} size={22} />
 						</a>
 					) : (
 						access.value === "admin" && (

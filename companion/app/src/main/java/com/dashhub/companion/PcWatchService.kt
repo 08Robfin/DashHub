@@ -1,6 +1,5 @@
 package com.dashhub.companion
 
-import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
@@ -9,6 +8,7 @@ import android.content.pm.ServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.PowerManager
+import androidx.core.app.NotificationCompat
 import kotlin.concurrent.thread
 
 /** For a dedicated screen on power whose display went dark: waits for the PC to come back, then turns the display on. */
@@ -19,9 +19,10 @@ class PcWatchService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val named = intent?.getStringExtra(PANEL_URL)?.let(::parseHttp)
-        getSystemService(NotificationManager::class.java).createNotificationChannel(
+        if (Build.VERSION.SDK_INT >= 26) getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.connection), NotificationManager.IMPORTANCE_MIN))
-        val notice = Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_link)
+        val notice = NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_link)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
             .setContentTitle(getString(R.string.waiting_for_pc)).setOngoing(true).build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         else startForeground(1, notice)

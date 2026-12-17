@@ -554,6 +554,20 @@ button {
 	pointer-events: none;
 }
 
+/* Without color-mix() these flashes keep their strength through a filter, they hold no content it could fade. */
+@supports not (color: color-mix(in srgb, red, red)) {
+	.ember,
+	.hold {
+		background: var(--accent-hi);
+		filter: opacity(0.35);
+	}
+
+	.key.on .hold {
+		background: var(--on-accent);
+		filter: opacity(0.24);
+	}
+}
+
 .key > .icon,
 .key > .icon-img,
 .key-label {
@@ -2507,6 +2521,13 @@ button {
 .heat-cell {
 	border-radius: 2px;
 	background: color-mix(in oklab, var(--accent-hi) calc(var(--v) * 100%), var(--raise));
+}
+
+@supports not (color: color-mix(in srgb, red, red)) {
+	.heat-cell {
+		background: var(--accent-hi);
+		opacity: calc(0.15 + var(--v) * 0.85);
+	}
 }
 
 .heat-cell.future {

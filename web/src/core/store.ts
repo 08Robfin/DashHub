@@ -4,6 +4,7 @@ import { setLanguage, t } from "./i18n";
 import { keyboardLayout, type Layout } from "./keyboard";
 import type { Cond, State } from "./logic";
 import { activeProfile, landingPage, pagesOf, restoreChoice, START, type Choice, type Profile } from "./profiles";
+import { flat, flatten, RELATIVE, shift } from "./oklch";
 import { lightAt, type Theme } from "./theme";
 
 export type Action = { do: string; [key: string]: any };
@@ -481,7 +482,11 @@ export async function loadPlugins() {
 	const load = async (url: string | null | undefined, from: string) => {
 		if (!url || loaded.has(url)) return;
 		loaded.add(url);
-		if (/\.css(\?|$)/.test(url)) return void document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: url }));
+		if (/\.css(\?|$)/.test(url)) {
+			const old = RELATIVE ? null : await fetch(url).then((r) => (r.ok ? r.text() : null), () => null);
+			const sheet = old === null ? Object.assign(document.createElement("link"), { rel: "stylesheet", href: url }) : Object.assign(document.createElement("style"), { textContent: flatten(old, url) });
+			return void document.head.append(sheet);
+		}
 		try {
 			await import(/* @vite-ignore */ url);
 		} catch (e) {
@@ -612,19 +617,21 @@ const LIGHT_TINTS: Record<string, string> = {
 const ON_FILLS = new Set(["#6b1a22", "#6b3413", "#5c4a12", "#1c5133", "#145055", "#1c3f6e", "#2f2f7a", "#4c2470", "#6b1d4d"]);
 
 export function paint(bg: string) {
-	if (!light.value) return bg;
-	if (bg === "#4a4a50") return "oklch(0.5 0.012 60)";
+	if (!light.value) return flat(bg);
+	if (bg === "#4a4a50") return flat("oklch(0.5 0.012 60)");
 	if (ON_FILLS.has(bg.toLowerCase()) || /^oklch\(0\.[34]\d* 0\.11 \d+\)$/.test(bg)) {
+		if (!RELATIVE) return shift(flat(bg), (l, c) => [Math.min(0.54, Math.max(0.46, l)), Math.min(c + 0.04, 0.17)]);
 		return `oklch(from ${bg} clamp(var(--a-lo), l, var(--a-hi)) min(calc(c + var(--a-add)), var(--a-c)) h)`;
 	}
 	const old = /^oklch\(0\.[23]\d* 0\.045 (\d+)\)$/.exec(bg);
-	return LIGHT_TINTS[bg.toLowerCase()] ?? (old ? `oklch(0.87 0.05 ${old[1]})` : bg);
+	return flat(LIGHT_TINTS[bg.toLowerCase()] ?? (old ? `oklch(0.87 0.05 ${old[1]})` : bg));
 }
 
 export function ink(picked?: string, fill = false) {
 	if (!picked) return {};
 	const bg = paint(picked);
-	const tone = (dark: number, light: number, c = 0.01) => `oklch(from ${bg} clamp(${dark}, calc((0.56 - l) * 999), ${light}) ${c} h)`;
+	const tone = (dark: number, light: number, c = 0.01) =>
+		RELATIVE ? `oklch(from ${bg} clamp(${dark}, calc((0.56 - l) * 999), ${light}) ${c} h)` : shift(flat(bg), (l) => [l < 0.56 ? light : dark, c]);
 	// `color` is set here too: the one inherited from the page was computed with the page's own text token.
 	return {
 		background: bg,
@@ -635,7 +642,7 @@ export function ink(picked?: string, fill = false) {
 }
 
 // Only a name the server gave out becomes a URL: a deck mirrored from elsewhere can hold any text there.
-export const photoUrl = (name: unknown) => (typeof name === "string" && /^[0-9a-f]{24}\.(webp|jpg|png|gif)$/.test(name) ? `/photos/${name}` : undefined);
+export const photoUrl = (name: unknown) => (typeof name === "string" && /^([0-9a-f]{24}|[0-9a-f]{32})\.(webp|jpg|png|gif)$/.test(name) ? `/photos/${name}` : undefined);
 
 // A veil of at least 25% plus a shadow keeps light text readable on any photo, a white sky included, in either theme.
 export function onPhoto(name: unknown, dim: number) {
@@ -659,7 +666,7 @@ export function onPhoto(name: unknown, dim: number) {
 }
 
 // A text colour the owner picked is kept as is, the secondary text is the same colour a little fainter.
-export const textInk = (color?: string) => (color ? { "--text": color, "--text-2": `color-mix(in srgb, ${color} 72%, transparent)`, color } : {});
+export const textInk = (color?: string) => (color ? { "--text": color, "--text-2": RELATIVE ? `color-mix(in srgb, ${color} 72%, transparent)` : color, color } : {});
 
 export function backdrop(theme?: Theme) {
 	const url = photoUrl(theme?.image);
@@ -697,14 +704,35 @@ export function legible(color: string | undefined, surface?: string) {
 export function applyMode(mode = localStorage.getItem("dashhub.mode") ?? "") {
 	document.documentElement.toggleAttribute("data-light", mode === "light");
 	localStorage.setItem("dashhub.mode", mode);
+	oldAccent();
 }
 applyMode();
 
 export function applyAccent(color = localStorage.getItem("dashhub.accent") ?? "") {
 	document.documentElement.style.setProperty("--accent-raw", color);
 	if (color) localStorage.setItem("dashhub.accent", color);
+	oldAccent();
 }
 applyAccent();
+
+// The accent tokens of deck.css, for an engine without relative colours.
+function oldAccent() {
+	if (RELATIVE) return;
+	const root = document.documentElement,
+		raw = root.style.getPropertyValue("--accent-raw") || "#6b1a22",
+		on = root.hasAttribute("data-light");
+	const accent = (l: number, c: number): [number, number] => (on ? [Math.min(0.54, Math.max(0.46, l)), Math.min(c + 0.04, 0.17)] : [Math.min(0.42, Math.max(0.3, l)), Math.min(c, 0.14)]);
+	root.style.setProperty("--accent", shift(flat(raw), accent));
+	root.style.setProperty(
+		"--accent-hi",
+		shift(flat(raw), (l, c) => {
+			const [al, ac] = accent(l, c);
+			return on ? [al - 0.07, ac + 0.02] : [al + 0.33, ac + 0.03];
+		})
+	);
+	if (on) root.style.setProperty("--tint", shift(flat(raw), (l, c) => [0.72, accent(l, c)[1] * 0.75]));
+	else root.style.removeProperty("--tint");
+}
 
 export type Appearance = { os: "Windows" | "macOS" | "Linux"; accent?: string; light?: boolean };
 export const appearance = computed(() => (state.value as any).appearance as Appearance | undefined);

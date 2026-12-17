@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -16,8 +17,14 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.DigestInputStream
+import java.security.KeyStore
 import java.security.MessageDigest
+import java.security.cert.CertificateFactory
 import java.util.concurrent.Executors
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.TrustManagerFactory
 
 internal data class CompanionRelease(
     val versionCode: Long,
@@ -134,7 +141,12 @@ internal class CompanionUpdates private constructor(private val app: Context) {
     }
 
     fun installer(file: File): Intent {
-        val uri = FileProvider.getUriForFile(app, "${app.packageName}.updates", file)
+        val uri = if (Build.VERSION.SDK_INT >= 24) FileProvider.getUriForFile(app, "${app.packageName}.updates", file) else {
+            // The Android 6 installer only opens file URIs, so it must be able to read the APK itself.
+            file.parentFile?.setExecutable(true, false)
+            file.setReadable(true, false)
+            Uri.fromFile(file)
+        }
         return Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
@@ -176,11 +188,25 @@ internal class CompanionUpdates private constructor(private val app: Context) {
         return bytes.copyOf(size)
     }
 
+    // GitHub release assets use a Let's Encrypt chain whose ISRG Root X1 Android only trusts from 7.1.1.
+    private val legacyTls: SSLSocketFactory? by lazy {
+        if (Build.VERSION.SDK_INT > 25) return@lazy null
+        val store = KeyStore.getInstance(KeyStore.getDefaultType()).apply { load(null) }
+        val system = KeyStore.getInstance("AndroidCAStore").apply { load(null) }
+        for (alias in system.aliases()) store.setCertificateEntry(alias, system.getCertificate(alias))
+        app.resources.openRawResource(R.raw.isrg_root_x1).use {
+            store.setCertificateEntry("isrg_root_x1", CertificateFactory.getInstance("X.509").generateCertificate(it))
+        }
+        val trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(store) }
+        SSLContext.getInstance("TLS").apply { init(null, trust.trustManagers, null) }.socketFactory
+    }
+
     private fun <T> read(source: URL, consume: (InputStream) -> T): T {
         var url = source
         repeat(5) {
             check(url.protocol == "https" && url.host in releaseHosts && url.userInfo == null && url.port in listOf(-1, 443))
             val connection = url.openConnection() as HttpURLConnection
+            if (connection is HttpsURLConnection) legacyTls?.let { connection.sslSocketFactory = it }
             try {
                 connection.instanceFollowRedirects = false
                 connection.connectTimeout = 10_000

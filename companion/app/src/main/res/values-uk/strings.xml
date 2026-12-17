@@ -183,4 +183,7 @@
     <string name="update_downloading">Завантаження та перевірка оновлення…</string>
     <string name="update_install_failed">Не вдалося підготувати оновлення. Спробуйте ще раз.</string>
     <string name="update_panel_notice">Companion %1$s доступний у налаштуваннях застосунку.</string>
+    <string name="apps_search">Пошук застосунків</string>
+    <string name="apps_settings">Налаштування Companion</string>
+    <string name="apps_none">Немає застосунків за цим запитом.</string>
 </resources>

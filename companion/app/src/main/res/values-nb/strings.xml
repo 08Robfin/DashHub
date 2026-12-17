@@ -183,4 +183,7 @@
     <string name="update_downloading">Laster ned og kontrollerer oppdateringen …</string>
     <string name="update_install_failed">Kunne ikke klargjøre oppdateringen. Prøv igjen.</string>
     <string name="update_panel_notice">Companion %1$s er tilgjengelig i appinnstillingene.</string>
+    <string name="apps_search">Søk i apper</string>
+    <string name="apps_settings">Companion-innstillinger</string>
+    <string name="apps_none">Ingen apper samsvarer med søket.</string>
 </resources>

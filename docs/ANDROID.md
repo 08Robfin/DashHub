@@ -1,6 +1,6 @@
 # DashHub Companion for Android
 
-The companion shows your existing DashHub dashboard on an Android phone or tablet with Android 8 or later. Your computer still runs DashHub and owns profiles, widgets and automations. The Android app controls its own display, standby and audio. The desktop app still uses Tauri.
+The companion shows your existing DashHub dashboard on an Android phone or tablet with Android 6 or later. Your computer still runs DashHub and owns profiles, widgets and automations. The Android app controls its own display, standby and audio. The desktop app still uses Tauri.
 
 ## First launch
 

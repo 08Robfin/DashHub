@@ -183,4 +183,7 @@
     <string name="update_downloading">Téléchargement et vérification de la mise à jour…</string>
     <string name="update_install_failed">Impossible de préparer la mise à jour. Réessayez.</string>
     <string name="update_panel_notice">Companion %1$s est disponible dans les réglages de l’application.</string>
+    <string name="apps_search">Rechercher une application</string>
+    <string name="apps_settings">Réglages du compagnon</string>
+    <string name="apps_none">Aucune application ne correspond à votre recherche.</string>
 </resources>

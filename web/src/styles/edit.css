@@ -946,12 +946,23 @@ a.chip {
 	overflow-wrap: anywhere;
 }
 
-.select-pop:popover-open {
+.select-pop:is(:popover-open, .popover-open) {
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
 	opacity: 1;
 	transform: none;
+}
+
+/* Without popovers (Chromium 106) the closed ones are hidden here and the open ones sit above the page instead of in the top layer. */
+@supports not selector(:popover-open) {
+	[popover] {
+		z-index: 2147483647;
+	}
+
+	[popover]:not(.popover-open) {
+		display: none;
+	}
 }
 
 @starting-style {
@@ -2052,7 +2063,7 @@ kbd {
 	font-variant-numeric: tabular-nums;
 }
 
-.color-pop:popover-open {
+.color-pop:is(:popover-open, .popover-open) {
 	gap: 10px;
 	width: 248px;
 	padding: 10px;
@@ -2414,6 +2425,7 @@ kbd {
 	display: grid;
 	grid-template-columns: 240px minmax(0, 1fr);
 	gap: 18px;
+	height: min(790px, calc(100vh - 140px));
 	height: min(790px, calc(100dvh - 140px));
 }
 
@@ -3403,6 +3415,7 @@ input.auto-name {
 .app-logs {
 	margin: 0;
 	padding: 12px;
+	max-height: 50vh;
 	max-height: 50dvh;
 	overflow: auto;
 	white-space: pre-wrap;
@@ -5841,6 +5854,7 @@ a.btn {
 }
 
 .modal:has(.vision-automation-modal) {
+	max-height: min(940px, calc(100vh - 32px));
 	max-height: min(940px, calc(100dvh - 32px));
 	width: min(780px, calc(100% - 24px));
 }
@@ -6118,12 +6132,14 @@ a.btn {
 .modal:has(.settings),
 .modal:has(.ext) {
 	width: min(1180px, calc(100vw - 96px));
+	max-height: min(900px, calc(100vh - 56px));
 	max-height: min(900px, calc(100dvh - 56px));
 }
 
 .ext.settings {
 	grid-template-columns: 256px minmax(0, 1fr);
 	gap: 0;
+	height: min(790px, calc(100vh - 140px));
 	height: min(790px, calc(100dvh - 140px));
 }
 
@@ -6411,8 +6427,7 @@ a.btn {
 		color 140ms var(--ease);
 }
 
-.info:hover,
-.info:popover-open {
+.info:is(:hover, :popover-open) {
 	background: var(--field);
 	color: var(--text);
 }
@@ -7197,6 +7212,7 @@ button.sm-key:active {
 
 .modal:has(> .modal-body > .cat) {
 	width: min(1180px, calc(100vw - 48px));
+	height: min(880px, calc(100vh - 48px));
 	height: min(880px, calc(100dvh - 48px));
 	max-height: none;
 }
@@ -9097,6 +9113,7 @@ button.sm-key:active {
 
 .modal:has(.ext-shell) {
 	width: min(1180px, calc(100vw - 96px));
+	max-height: min(900px, calc(100vh - 56px));
 	max-height: min(900px, calc(100dvh - 56px));
 }
 
@@ -9114,6 +9131,7 @@ button.sm-key:active {
 	display: flex;
 	flex-direction: column;
 	gap: 14px;
+	height: min(790px, calc(100vh - 140px));
 	height: min(790px, calc(100dvh - 140px));
 }
 

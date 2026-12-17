@@ -183,4 +183,7 @@
     <string name="update_downloading">Descargando y verificando la actualización…</string>
     <string name="update_install_failed">No se ha podido preparar esta actualización. Inténtalo de nuevo.</string>
     <string name="update_panel_notice">Companion %1$s está disponible en los ajustes de la app.</string>
+    <string name="apps_search">Buscar aplicaciones</string>
+    <string name="apps_settings">Ajustes de Companion</string>
+    <string name="apps_none">Ninguna aplicación coincide con la búsqueda.</string>
 </resources>

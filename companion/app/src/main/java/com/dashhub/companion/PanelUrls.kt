@@ -65,8 +65,8 @@ internal fun pairingLink(value: String): PairingLink? {
     return PairingLink(origin, token)
 }
 
-internal fun companionDashboardUrl(address: URI): String =
-    dashboardUrl(address).let { it + (if ('?' in it) "&" else "?") + "companion=1" }
+internal fun companionDashboardUrl(address: URI, home: Boolean = false): String =
+    dashboardUrl(address).let { it + (if ('?' in it) "&" else "?") + "companion=1" + if (home) "&home=1" else "" }
 
 
 internal const val RESTORE_USB = "resume_current_usb"

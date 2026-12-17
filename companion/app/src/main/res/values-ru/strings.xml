@@ -183,4 +183,7 @@
     <string name="update_downloading">Скачивание и проверка обновления…</string>
     <string name="update_install_failed">Не удалось подготовить обновление. Повторите попытку.</string>
     <string name="update_panel_notice">Companion %1$s доступен в настройках приложения.</string>
+    <string name="apps_search">Поиск приложений</string>
+    <string name="apps_settings">Настройки Companion</string>
+    <string name="apps_none">Нет приложений, подходящих под запрос.</string>
 </resources>

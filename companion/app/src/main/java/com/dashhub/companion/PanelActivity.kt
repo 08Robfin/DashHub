@@ -1,6 +1,5 @@
 package com.dashhub.companion
 
-import android.app.Activity
 import android.app.ActivityManager
 import android.app.KeyguardManager
 import android.content.Context
@@ -13,7 +12,11 @@ import android.net.http.SslError
 import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -39,6 +42,7 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.widget.TextViewCompat
 import com.google.android.material.button.MaterialButton
 import java.net.URI
@@ -47,7 +51,7 @@ import java.util.Date
 import java.util.concurrent.Executors
 import com.google.android.material.R as M
 
-class PanelActivity : Activity() {
+class PanelActivity : ComponentActivity() {
     private lateinit var panel: WebView
     private lateinit var root: FrameLayout
     private lateinit var idle: FrameLayout
@@ -127,6 +131,7 @@ class PanelActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        onBackPressedDispatcher.addCallback(this) { leave() }
         prefs = storage.read()
         val initialUrl = intent.getStringExtra(PANEL_URL).orEmpty()
         val resuming = if (intent.getBooleanExtra(RESTORE_USB, false)) LiveUsbPanel.url else null
@@ -147,7 +152,7 @@ class PanelActivity : Activity() {
         address = startAddress
         named = startAddress
         reportPanel("connecting")
-        resumeUrl = companionDashboardUrl(address)
+        resumeUrl = companionDashboardUrl(address, isHomeApp())
         if (usbSession) {
             if (resuming != null) {
                 usbManagement = LiveUsbPanel.management
@@ -232,11 +237,15 @@ class PanelActivity : Activity() {
                 if (!request.isForMainFrame) return false
                 val next = parseHttp(request.url.toString()) ?: return true
                 if (!sameOrigin(address, next)) return true
-                if (next.rawPath == "/_companion/settings" && next.rawQuery == null && request.method == "GET") {
-                    openSettings()
-                    return true
-                }
+                if (request.method == "GET" && openCompanionPage(next)) return true
                 return next.rawPath != "/"
+            }
+
+            // Android 6 only calls this overload, for subframes too, so only companion pages and non-web schemes are caught here.
+            @Deprecated("Deprecated in Java")
+            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+                val next = parseHttp(url) ?: return true
+                return sameOrigin(address, next) && openCompanionPage(next)
             }
 
             override fun onPageFinished(view: WebView, url: String) {
@@ -353,6 +362,19 @@ class PanelActivity : Activity() {
             pinPrompted = true
             runCatching { startLockTask() }
         }
+    }
+
+    private fun openCompanionPage(next: URI): Boolean {
+        if (next.rawQuery != null) return false
+        when (next.rawPath) {
+            "/_companion/settings" -> openSettings()
+            "/_companion/apps" -> {
+                unpin()
+                startActivity(Intent(this, AppDrawerActivity::class.java))
+            }
+            else -> return false
+        }
+        return true
     }
 
     private fun unpin() {
@@ -584,7 +606,7 @@ class PanelActivity : Activity() {
                 // The PC's name points to another address now: follow it.
                 if (target != null && !sameOrigin(target, address)) {
                     address = target
-                    resumeUrl = companionDashboardUrl(address)
+                    resumeUrl = companionDashboardUrl(address, isHomeApp())
                     shouldReload = true
                 }
                 if (pageHeld) {
@@ -760,6 +782,7 @@ class PanelActivity : Activity() {
         lastChargeCheck = -60_000L
         probeGeneration++
         prefs = storage.read()
+        applyScreenPin()
         lastTouch = SystemClock.elapsedRealtime()
         // Wi-Fi often needs a few seconds once the screen is back on: don't go dark for being offline at once.
         suppressUntil = lastTouch + 15_000
@@ -770,7 +793,11 @@ class PanelActivity : Activity() {
         pageHeld = !usbSession && loaded && dimReason.isEmpty()
         if (dimReason.isNotEmpty()) pausePanelWork()
         else if (!pageHeld) panel.onResume()
-        runCatching { getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(network, handler) }
+        runCatching {
+            val connectivity = getSystemService(ConnectivityManager::class.java)
+            if (Build.VERSION.SDK_INT >= 26) connectivity?.registerDefaultNetworkCallback(network, handler)
+            else connectivity?.registerNetworkCallback(NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), network)
+        }
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_POWER_CONNECTED)
             addAction(Intent.ACTION_POWER_DISCONNECTED)
@@ -794,7 +821,7 @@ class PanelActivity : Activity() {
 
     // In split screen on Android 9 and older, the window without focus is paused but still on screen: it stays live.
     override fun onPause() {
-        if (!isInMultiWindowMode) stopWork()
+        if (Build.VERSION.SDK_INT < 24 || !isInMultiWindowMode) stopWork()
         super.onPause()
     }
 
@@ -827,7 +854,7 @@ class PanelActivity : Activity() {
         // A dedicated screen that goes dark on power is turned back on when the PC returns.
         if (!usbSession && storage.usageMode() == UsageMode.DEDICATED && health.read().plugged == true &&
             getSystemService(PowerManager::class.java)?.isInteractive == false)
-            runCatching { startForegroundService(Intent(this, PcWatchService::class.java).putExtra(PANEL_URL, named.toString())) }
+            runCatching { ContextCompat.startForegroundService(this, Intent(this, PcWatchService::class.java).putExtra(PANEL_URL, named.toString())) }
     }
 
     // A dedicated screen with no PIN or pattern skips Android's swipe screen. A secure lock is never bypassed.
@@ -839,10 +866,9 @@ class PanelActivity : Activity() {
         if (open) window.addFlags(flags) else window.clearFlags(flags)
     }
 
-    // Back leaves the app with the dashboard still in front, so coming back shows it again.
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        moveTaskToBack(true)
+    // Back leaves the app with the dashboard still in front, so coming back shows it again. As the Home app there is nothing behind it to show.
+    private fun leave() {
+        if (!isHomeApp()) moveTaskToBack(true)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

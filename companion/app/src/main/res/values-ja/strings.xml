@@ -183,4 +183,7 @@
     <string name="update_downloading">アップデートをダウンロードして検証しています…</string>
     <string name="update_install_failed">このアップデートを準備できませんでした。もう一度お試しください。</string>
     <string name="update_panel_notice">Companion %1$s をアプリの設定から入手できます。</string>
+    <string name="apps_search">アプリを検索</string>
+    <string name="apps_settings">Companion の設定</string>
+    <string name="apps_none">検索に一致するアプリはありません。</string>
 </resources>

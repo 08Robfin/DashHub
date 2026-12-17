@@ -1,6 +1,7 @@
 package com.dashhub.companion
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.AppOpsManager
 import android.app.role.RoleManager
@@ -32,6 +33,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -71,6 +73,14 @@ class MainActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private var usbPrompt: AlertDialog? = null
     private var showSettings = false
+    // As the Home task root, finishing would reveal another launcher, so Back returns to the dashboard instead.
+    private val homeBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            if (restorePanel()) return
+            isEnabled = false
+            onBackPressedDispatcher.onBackPressed()
+        }
+    }
     private var focusSettings = false
     private var pairing = false
     private var pairingError = 0
@@ -102,11 +112,11 @@ class MainActivity : AppCompatActivity() {
     private val camera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { render() }
 
     private val homeRole = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (!homeEnabled()) disableDedicated(false) else store.dismissHome()
+        if (!isHomeApp()) disableDedicated(false) else store.dismissHome()
         render()
     }
     private val allowUpdates = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (packageManager.canRequestPackageInstalls()) {
+        if (canInstallPackages()) {
             updates.result?.getOrNull()?.let(::installUpdate)
         }
     }
@@ -119,6 +129,7 @@ class MainActivity : AppCompatActivity() {
         }
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
+        onBackPressedDispatcher.addCallback(this, homeBack)
         showSettings = savedInstanceState?.getBoolean("settings") ?: (intent.action == SETTINGS_ACTION)
         focusSettings = savedInstanceState == null && intent.action == SETTINGS_ACTION
         render()
@@ -152,6 +163,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        homeBack.isEnabled = isTaskRoot && isHomeApp()
         render()
         grantNext()
         startLive()
@@ -349,7 +361,7 @@ class MainActivity : AppCompatActivity() {
             store.dismissHome()
             restorePanel()
         }, full(top = 22))
-        if (store.usageMode() == UsageMode.DEDICATED && store.suggestHome() && !homeEnabled()) {
+        if (store.usageMode() == UsageMode.DEDICATED && store.suggestHome() && !isHomeApp()) {
             addView(text(getString(R.string.usage_home_optional), M.style.TextAppearance_Material3_BodyMedium, muted = true), full(top = 16))
             addView(tonalButton(R.string.tablet_choose) { enableDedicated() }, wrap(top = 8))
         }
@@ -568,7 +580,7 @@ class MainActivity : AppCompatActivity() {
             usage.addView(choices, full())
             switchRow(usage, R.string.auto_open, R.string.auto_open_hint, "autoOpen", prefs)
             switchRow(usage, R.string.pin_dashboard, R.string.pin_hint, "pinScreen", prefs)
-            if (homeEnabled()) actionRow(usage, R.string.tablet_disable, R.string.tablet_disable_hint) { disableDedicated() }
+            if (isHomeApp()) actionRow(usage, R.string.tablet_disable, R.string.tablet_disable_hint) { disableDedicated() }
             else actionRow(usage, R.string.tablet_choose, R.string.tablet_hint) { enableDedicated() }
         }
 
@@ -616,12 +628,15 @@ class MainActivity : AppCompatActivity() {
         updateButton?.setText(if (available == null) R.string.update_check else R.string.update_install)
     }
 
+    private fun canInstallPackages() = Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()
+
+    @SuppressLint("InlinedApi")
     private fun updateAction() {
         installFailed = false
         val release = updates.result?.getOrNull()
         if (release == null) {
             updates.check(manual = true) { if (resumed) paintUpdate() }
-        } else if (packageManager.canRequestPackageInstalls()) {
+        } else if (canInstallPackages()) {
             installUpdate(release)
         } else {
             val settings = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.fromParts("package", packageName, null))
@@ -1105,12 +1120,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-    }
-
-    private fun homeEnabled(): Boolean {
-        if (Build.VERSION.SDK_INT >= 29) return getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_HOME) == true
-        return packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
-            PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName == packageName
     }
 
     private fun homeAlias() = ComponentName(packageName, "$packageName.TabletHome")

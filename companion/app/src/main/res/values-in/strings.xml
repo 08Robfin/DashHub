@@ -183,4 +183,7 @@
     <string name="update_downloading">Mendownload dan memverifikasi pembaruan…</string>
     <string name="update_install_failed">Pembaruan ini tidak dapat disiapkan. Coba lagi.</string>
     <string name="update_panel_notice">Companion %1$s tersedia di pengaturan aplikasi.</string>
+    <string name="apps_search">Cari aplikasi</string>
+    <string name="apps_settings">Pengaturan Companion</string>
+    <string name="apps_none">Tidak ada aplikasi yang cocok dengan pencarian Anda.</string>
 </resources>

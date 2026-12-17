@@ -374,6 +374,7 @@ div.wv {
 }
 
 .wh-rain.wet {
+  color: #67addd;
   color: oklch(72% 0.1 240);
 }
 
@@ -485,6 +486,7 @@ div.wv {
 }
 
 .wk-rain {
+  color: #67addd;
   color: oklch(72% 0.1 240);
   font-size: calc(12px * var(--ts, 1));
   text-align: right;

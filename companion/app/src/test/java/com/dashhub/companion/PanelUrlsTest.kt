@@ -60,6 +60,7 @@ class PanelUrlsTest {
         val address = URI("http://127.0.0.1:50000/?usb=${"z".repeat(32)}&profile=Desk")
         assertEquals("http://127.0.0.1:50000/?profile=Desk&companion=1", companionDashboardUrl(address))
         assertEquals("http://pc.local/?companion=1", companionDashboardUrl(URI("http://pc.local/")))
+        assertEquals("http://pc.local/?companion=1&home=1", companionDashboardUrl(URI("http://pc.local/"), home = true))
     }
 
     @Test

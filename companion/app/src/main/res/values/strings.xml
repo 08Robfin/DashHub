@@ -183,4 +183,7 @@
     <string name="update_downloading">Downloading and verifying the update…</string>
     <string name="update_install_failed">Couldn’t prepare this update. Try again.</string>
     <string name="update_panel_notice">Companion %1$s is available in app settings.</string>
+    <string name="apps_search">Search apps</string>
+    <string name="apps_settings">Companion settings</string>
+    <string name="apps_none">No apps match your search.</string>
 </resources>

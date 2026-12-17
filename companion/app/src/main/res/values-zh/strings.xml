@@ -183,4 +183,7 @@
     <string name="update_downloading">正在下载并验证更新…</string>
     <string name="update_install_failed">无法准备此更新。请重试。</string>
     <string name="update_panel_notice">Companion %1$s 已可在应用设置中更新。</string>
+    <string name="apps_search">搜索应用</string>
+    <string name="apps_settings">Companion 设置</string>
+    <string name="apps_none">没有匹配的应用。</string>
 </resources>

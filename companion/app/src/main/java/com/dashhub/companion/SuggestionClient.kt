@@ -2,6 +2,7 @@ package com.dashhub.companion
 
 import android.content.Context
 import android.os.Build
+import androidx.core.os.ConfigurationCompat
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -17,7 +18,7 @@ internal object SuggestionClient {
         val body = JSONObject().put("text", message)
             .put("version", version)
             .put("os", "android")
-            .put("lang", context.resources.configuration.locales[0].language)
+            .put("lang", ConfigurationCompat.getLocales(context.resources.configuration)[0]?.language)
             .put("system", "Android " + Build.VERSION.RELEASE)
             .toString().toByteArray(Charsets.UTF_8)
         val connection = URL("https://dashhub.alexistb.com/api/v1/feedback").openConnection() as HttpURLConnection

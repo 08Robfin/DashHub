@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { ANCHORS } from "../core/engine";
+import { ANCHORS, POPOVERS } from "../core/engine";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { hush, toast, toastActions } from "../core/store";
@@ -85,9 +85,16 @@ function place(pop: HTMLElement) {
 	pop.style.translate = "none";
 	const below = room(pop, b);
 	const r = pop.getBoundingClientRect();
-	const top = r.height > below ? b.top - GAP - r.height : b.bottom + GAP;
-	pop.style.top = `${Math.round(Math.max(EDGE, top))}px`;
-	pop.style.left = `${Math.round(across(b, r.width))}px`;
+	const top = Math.round(Math.max(EDGE, r.height > below ? b.top - GAP - r.height : b.bottom + GAP)),
+		left = Math.round(across(b, r.width));
+	pop.style.top = `${top}px`;
+	pop.style.left = `${left}px`;
+	// Outside the top layer an ancestor with container-type holds a fixed popover, so its offset is taken back.
+	const got = pop.getBoundingClientRect();
+	if (POPOVERS || !got.height) return;
+	const move = new DOMMatrixReadOnly(getComputedStyle(pop).transform);
+	pop.style.top = `${2 * top - Math.round(got.top - move.m42)}px`;
+	pop.style.left = `${2 * left - Math.round(got.left - move.m41)}px`;
 }
 
 if (!ANCHORS && typeof document !== "undefined") {
@@ -96,10 +103,56 @@ if (!ANCHORS && typeof document !== "undefined") {
 		if (!(pop instanceof HTMLElement) || !pop.classList.contains("select-pop") || (e as ToggleEvent).newState !== "open") return;
 		place(pop);
 		// The list is drawn once the popover is open, so its real size comes a frame later.
-		if (e.type === "toggle") requestAnimationFrame(() => pop.matches(":popover-open") && place(pop));
+		if (e.type === "toggle") requestAnimationFrame(() => pop.matches(POPOVERS ? ":popover-open" : ".popover-open") && place(pop));
 	};
 	document.addEventListener("beforetoggle", watch, true);
 	document.addEventListener("toggle", watch, true);
+}
+
+// Chromium 106, the WebView frozen on Android 6, has no popovers. There an open one wears the popover-open class and is opened,
+// light dismissed and announced (beforetoggle, toggle) here.
+if (!POPOVERS && typeof document !== "undefined") {
+	const opened = () => Array.from(document.querySelectorAll<HTMLElement>("[popover].popover-open"));
+	const set = (el: HTMLElement, on: boolean) => {
+		if (el.classList.contains("popover-open") === on) return;
+		const state = (type: string) => Object.assign(new Event(type), { oldState: on ? "closed" : "open", newState: on ? "open" : "closed" });
+		el.dispatchEvent(state("beforetoggle"));
+		if (on) for (const other of opened()) if (!other.contains(el)) set(other, false);
+		el.classList.toggle("popover-open", on);
+		el.dispatchEvent(state("toggle"));
+	};
+	Object.assign(HTMLElement.prototype, {
+		showPopover(this: HTMLElement) {
+			set(this, true);
+		},
+		hidePopover(this: HTMLElement) {
+			set(this, false);
+		},
+		togglePopover(this: HTMLElement) {
+			set(this, !this.classList.contains("popover-open"));
+		},
+	});
+	document.addEventListener("click", (e) => {
+		const id = (e.target as Element).closest?.("[popovertarget]")?.getAttribute("popovertarget");
+		const pop = id && document.getElementById(id);
+		if (pop) set(pop, !pop.classList.contains("popover-open"));
+	});
+	document.addEventListener(
+		"pointerdown",
+		(e) => {
+			const at = e.target as Element;
+			for (const pop of opened()) if (!pop.contains(at) && !at.closest?.(`[popovertarget="${pop.id}"]`)) set(pop, false);
+		},
+		true
+	);
+	document.addEventListener("keydown", (e) => {
+		const top = e.key === "Escape" && opened().pop();
+		if (!top) return;
+		set(top, false);
+		// The default would close the dialog the popover sits in too.
+		e.preventDefault();
+		e.stopPropagation();
+	});
 }
 
 export function Select(props: SelectProps) {

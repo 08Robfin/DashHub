@@ -183,4 +183,7 @@
     <string name="update_downloading">Güncelleme indiriliyor ve doğrulanıyor…</string>
     <string name="update_install_failed">Bu güncelleme hazırlanamadı. Tekrar dene.</string>
     <string name="update_panel_notice">Companion %1$s uygulama ayarlarında kullanılabilir.</string>
+    <string name="apps_search">Uygulama ara</string>
+    <string name="apps_settings">Companion ayarları</string>
+    <string name="apps_none">Aramanla eşleşen uygulama yok.</string>
 </resources>
