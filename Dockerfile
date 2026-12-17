@@ -20,7 +20,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     DASHHUB_TLS_PORT=8771
 WORKDIR /app
 COPY server/requirements.txt server/requirements.txt
-RUN pip install -r server/requirements.txt
+# quickjs has no arm64 wheel, so it is compiled here and the compiler removed in the same layer.
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev \
+    && pip install -r server/requirements.txt \
+    && apt-get purge -y --auto-remove gcc libc6-dev && rm -rf /var/lib/apt/lists/*
 COPY server/ server/
 COPY plugins/ plugins/
 COPY desktop/src-tauri/tauri.conf.json desktop/src-tauri/tauri.conf.json
