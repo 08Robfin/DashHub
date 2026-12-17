@@ -11,20 +11,31 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/alexistb2904/DashHub/releases/latest"><strong>Download</strong></a> ·
-  <a href="https://dashhub.alexistb.com/download#android-companion">Android app</a> ·
-  <a href="https://dashhub.alexistb.com">Website</a> ·
-  <a href="https://dashhub.alexistb.com/demo/editor.html">Try the editor in your browser</a> ·
-  <a href="https://www.youtube.com/watch?v=jbH5P3Oc31g">Watch the demo</a>
+  <a href="https://github.com/alexistb2904/DashHub/releases/latest"><img src="https://img.shields.io/badge/Download-for%20PC-E5484D?style=for-the-badge&logo=github&logoColor=white" alt="Download DashHub for PC"></a>
+  <a href="https://github.com/alexistb2904/DashHub/releases/latest"><img src="https://img.shields.io/badge/Android-app-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android app"></a>
+  <a href="https://dashhub.alexistb.com/demo/editor.html"><img src="https://img.shields.io/badge/Try%20the-editor-111111?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Try the editor in your browser"></a>
+  <a href="https://youtu.be/j8EKNkZ57dc?si=aGhMFSSSHMhkY3u3"><img src="https://img.shields.io/badge/Watch-the%20demo-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch the demo"></a>
+  <a href="https://discord.gg/JCHJynjHPg"><img src="https://img.shields.io/badge/Join-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/alexistb2904/DashHub/releases/latest"><img src="https://img.shields.io/github/v/release/alexistb2904/DashHub?label=release" alt="Latest release"></a>
-  <a href="https://github.com/alexistb2904/DashHub/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/alexistb2904/DashHub/release.yml?label=build" alt="Build status"></a>
+  <a href="https://dashhub.alexistb.com"><strong>Website</strong></a> ·
+  <a href="https://dashhub.alexistb.com/docs/server">DashHub Server</a> ·
+  <a href="https://github.com/alexistb2904/DashHub/releases">Changelog</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/alexistb2904/DashHub/releases/latest"><img src="https://img.shields.io/github/v/release/alexistb2904/DashHub?style=flat-square&label=release&color=E5484D" alt="Latest release"></a>
   <a href="https://github.com/alexistb2904/DashHub/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fdashhub.alexistb.com%2Fapi%2Fv1%2Fbadge%2Fdownloads" alt="Downloads"></a>
-  <img src="https://img.shields.io/badge/PC-Windows%20%7C%20macOS%20%7C%20Linux-informational" alt="Runs on Windows, macOS and Linux">
-  <img src="https://img.shields.io/badge/screen-Android%20app%20%7C%20any%20browser%20%7C%20Nest%20Hub-informational" alt="Screens: Android app, any browser, Nest Hub">
-  <a href="https://github.com/alexistb2904/DashHub/commits/main"><img src="https://img.shields.io/github/last-commit/alexistb2904/DashHub" alt="Last commit"></a>
+  <a href="https://github.com/alexistb2904/DashHub/stargazers"><img src="https://img.shields.io/github/stars/alexistb2904/DashHub?style=flat-square&color=E5484D" alt="GitHub stars"></a>
+  <a href="https://discord.gg/JCHJynjHPg"><img src="https://img.shields.io/discord/1578777258871623722?style=flat-square&logo=discord&logoColor=white&label=discord&color=5865F2" alt="Discord members online"></a>
+  <a href="https://github.com/alexistb2904/DashHub/actions/workflows/BUILD_WORKFLOW.yml"><img src="https://img.shields.io/github/actions/workflow/status/alexistb2904/DashHub/BUILD_WORKFLOW.yml?style=flat-square&label=build" alt="Build status"></a>
+  <img src="https://img.shields.io/badge/license-MIT-informational?style=flat-square" alt="MIT license">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/PC-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Docker-555?style=flat-square" alt="Runs on Windows, macOS, Linux and Docker">
+  <img src="https://img.shields.io/badge/screens-Android%20%7C%20Nest%20Hub%20%7C%20Chromecast%20%7C%20any%20browser-555?style=flat-square" alt="Android,IOS, Nest Hub, Chromecast, any browser">
 </p>
 
 <p align="center">
