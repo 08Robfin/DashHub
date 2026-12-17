@@ -9,8 +9,9 @@ assert.ok(fuzzy("tablet allow", "Tablets, phones and computers: allow a device")
 assert.equal(fuzzy("tablet sound", "Tablets, phones and computers"), 0, "every word must be found");
 assert.equal(fuzzy("ip", "Shipping"), 0, "two letters only match a word start");
 assert.equal(fuzzy("zzzz", "Language"), 0);
-assert.equal(fuzzy("ai", "Les aiguilles"), 0, "two letters only match a whole word");
-assert.ok(fuzzy("ai", "Assistant AI"), "a whole two letter word");
+assert.ok(fuzzy("sp", "Spotify"), "two letters match a word start");
+assert.ok(fuzzy("ai", "Assistant AI") > fuzzy("ai", "Les aiguilles"), "a whole two letter word beats a word start");
+assert.equal(fuzzy("a", "Les aiguilles"), 0, "one letter only matches a whole word");
 assert.equal(fuzzy("dé", "Écran de veille"), 0, "short words keep their accents");
 assert.ok(fuzzy("de", "Écran de veille"));
 assert.ok(fuzzy("cpu", "CPU usage"), "three letters match a word start");

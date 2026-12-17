@@ -17,11 +17,11 @@ function edits(a: string, b: string) {
 	return row[b.length];
 }
 
-// 1 or 2 letters only find that very word, accents included ("dé" is not "de"), 3 and 4 letters the start of a word, typos from 5 letters.
+// 1 letter only finds that very word, 2 letters the start of a word, accents included ("dé" is not "de"), 3 and 4 letters the start of a word, typos from 5 letters.
 function hit(token: Word, word: Word, typos: boolean) {
 	const t = token.bare,
 		w = word.bare;
-	if (t.length <= 2) return token.raw === word.raw ? 3 : 0;
+	if (t.length <= 2) return token.raw === word.raw ? 3 : t.length === 2 && word.raw.startsWith(token.raw) ? 2 : 0;
 	if (w === t) return 5;
 	if (w.startsWith(t)) return 3;
 	if (t.length < 5) return 0;
