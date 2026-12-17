@@ -1,4 +1,4 @@
-const { html, hooks, state, editing, registerWidget, Icon, Empty, openSheet, run, guess, t, player, TextField, locale } = window.DashHub;
+const { html, hooks, state, editing, registerWidget, Icon, Empty, openSheet, run, guess, t, player, TextField, locale, useCoverGrid } = window.DashHub;
 const { useState, useEffect, useRef } = hooks;
 
 const sp = () => state.value.spotify ?? {};
@@ -223,8 +223,8 @@ function Rows({ w, list, within, editable, onOpen, numbered, current }) {
   </ul>`;
 }
 
-function Cards({ list, onPick, titles = true }) {
-  return html`<div class="sp-cards">
+function Cards({ list, onPick, titles = true, fit = [] }) {
+  return html`<div class="sp-cards" ref=${fit[0]} style=${fit[1]}>
     ${list.items.map((item, i) => html`<button key=${item.uri + i} class="sp-card" onClick=${() => !editing.value && onPick(item)}
       aria-label=${[item.name, item.sub].filter(Boolean).join(", ")}>
       <${Art} item=${item} size=${160} />
@@ -464,11 +464,13 @@ function Shelf({ w, view }) {
   const blocked = Status({ list, icon: VIEW_ICON[view], empty: t("spotify.nothing_here_yet") });
   const songs = list.items.length && SONGS.includes(list.items[0].type);
   const shown = { ...list, more: null };
+  const rows = layout === "list" || songs || view.endsWith("artists");
+  const fit = useCoverGrid(blocked || rows ? 0 : list.items.length, { min: 90, ideal: 140, scroll: layout === "shelf" ? "horizontal" : "vertical", cover: ".sp-art" });
   return html`<div class=${`sp-tile l-${layout}`}>
     <${Mark} title=${title} sub=${list.first?.total ?? undefined} onTitle=${() => browse(w, { type: "view", view, range: w.range })} />
-    ${blocked || (layout === "list" || songs || view.endsWith("artists")
+    ${blocked || (rows
       ? html`<${Rows} w=${w} list=${shown} within=${list.first?.context} onOpen=${open} numbered=${view === "top_tracks"} current=${sp().uri} />`
-      : html`<${Cards} list=${shown} onPick=${open} titles=${w.titles !== false} />`)}
+      : html`<${Cards} list=${shown} onPick=${open} titles=${w.titles !== false} fit=${fit} />`)}
   </div>`;
 }
 

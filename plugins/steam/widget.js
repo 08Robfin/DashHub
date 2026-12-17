@@ -1,4 +1,4 @@
-const { html, state, registerWidget, run, Icon, Empty, openSheet, closeSheet, t, locale, editing } = window.DashHub;
+const { html, state, registerWidget, run, Icon, Empty, openSheet, closeSheet, t, locale, editing, useCoverGrid } = window.DashHub;
 
 const steam = () => state.value.steam;
 const cover = (id) => `/p/steam/cover?id=${encodeURIComponent(id)}`;
@@ -41,11 +41,12 @@ function GameSheet({ w, id, close }) {
 
 function Library({ w }) {
   const s = steam();
-  if (!s) return html`<${Empty} icon="gamepad" title=${t("steam.steam_is_off")} hint=${t("steam.turn_it_on_in_extensions")} />`;
-  if (!s.found) return html`<${Empty} icon="gamepad" title=${t("steam.no_steam_here")} hint=${t("steam.see_extensions")} />`;
   const picked = new Set((w.games ?? []).map((g) => String(g.value ?? g)));
   const games = (state.value.steam_library ?? []).filter((g) => !picked.size || picked.has(String(g.id)))
     .slice(0, Math.max(1, Number(w.count) || 12));
+  const [grid, fit] = useCoverGrid(games.length, { ratio: 1.5, min: 72, ideal: 120, scroll: w.layout === "shelf" ? "horizontal" : "vertical", cover: ".steam-cover" });
+  if (!s) return html`<${Empty} icon="gamepad" title=${t("steam.steam_is_off")} hint=${t("steam.turn_it_on_in_extensions")} />`;
+  if (!s.found) return html`<${Empty} icon="gamepad" title=${t("steam.no_steam_here")} hint=${t("steam.see_extensions")} />`;
   if (!games.length) return html`<${Empty} icon="gamepad" title=${t("steam.no_games_installed")} />`;
   const tap = (g) => {
     if (editing.value || w.tap === "none") return;
@@ -53,7 +54,7 @@ function Library({ w }) {
     else openSheet(GameSheet, { w, id: g.id });
   };
   return html`
-    <div class=${`steam-grid${w.names ? " names" : ""}`} role="group" aria-label=${t("steam.library")}>
+    <div class=${`steam-grid${w.names ? " names" : ""}`} ref=${grid} style=${fit} role="group" aria-label=${t("steam.library")}>
       ${games.map((g) => html`
         <button key=${g.id} class=${`steam-card${s.running_id === g.id ? " on" : ""}`} aria-label=${g.name}
           aria-disabled=${w.tap === "none"} onClick=${() => tap(g)}>

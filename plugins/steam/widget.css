@@ -103,34 +103,8 @@
   background: var(--text-2);
 }
 
-@container (max-height: 220px) {
-  .steam-grid {
-    --ch: calc(100cqh - 20px);
-    display: flex;
-    flex-wrap: wrap;
-    align-content: flex-start;
-    overflow: hidden;
-  }
-
-  .steam-grid.names {
-    --ch: calc(100cqh - 40px);
-  }
-
-  .steam-card {
-    flex: none;
-    width: calc(var(--ch) * 2 / 3);
-    min-width: 40px;
-  }
-
-  .steam-card .steam-cover {
-    height: var(--ch);
-  }
-}
-
 @container (max-height: 74px) {
-  .steam-grid,
-  .steam-grid.names {
-    --ch: calc(100cqh - 12px);
+  .steam-grid {
     gap: 6px;
     padding: 6px;
   }

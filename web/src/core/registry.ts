@@ -7,6 +7,7 @@ import { ZONES } from "../widgets/clocks";
 import { choices, DEFAULT_METRICS, statChoices } from "../widgets/measures";
 import { locale, t } from "./i18n";
 import { Icon } from "./icons";
+import { useCoverGrid } from "./covers";
 import { keyboard, TextField } from "./keyboard";
 import { lookup, render, resolve, test } from "./logic";
 import { numpad } from "./numpad";
@@ -629,6 +630,7 @@ export const html = htm.bind(h);
 	closeSheet,
 	keyboard,
 	TextField,
+	useCoverGrid,
 	numpad,
 	sound: playSound,
 	registerOpener,

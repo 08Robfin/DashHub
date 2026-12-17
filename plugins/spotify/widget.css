@@ -346,21 +346,6 @@ button.sp-title:active {
   color: var(--text-2);
 }
 
-.l-shelf .sp-cards {
-  display: flex;
-  flex-wrap: wrap;
-  overflow: hidden;
-  gap: 12px;
-}
-
-.l-shelf .sp-card {
-  width: min(160px, calc(100cqh - 124px));
-}
-
-.l-shelf .sp-card .sp-art {
-  width: 100%;
-}
-
 .sp-skeleton {
   display: flex;
   flex-direction: column;
@@ -717,14 +702,8 @@ button.sp-title:active {
     max-width: 45%;
   }
 
-  .sp-cards {
-    display: flex;
-    overflow: hidden;
-  }
-
-  .sp-card {
-    width: calc(100cqh - 16px);
-    flex: none;
+  .sp-tile > .sp-cards {
+    align-self: stretch;
   }
 
   .sp-card :is(.sp-t, .sp-s) {

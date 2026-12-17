@@ -377,6 +377,8 @@ class Steam(Plugin):
             field("tap", "steam.on_tap", kind="select", default="sheet", choices=[
                 ["sheet", "steam.show_the_game"], ["launch", "steam.start_the_game"], ["none", "steam.nothing"]], help="steam.on_tap_help"),
             field("count", "steam.games_shown", kind="range", default=12, min=1, max=60, step=1),
+            field("layout", "steam.layout", kind="variant", default="grid", choices=[
+                ["grid", "steam.layout_grid"], ["shelf", "steam.layout_shelf"]]),
             field("names", "steam.show_names", kind="bool", default=False),
             field("games", "steam.game", kind="remote", url="/p/steam/games", multi=True, default=[]),
         ]),
