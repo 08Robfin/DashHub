@@ -18,6 +18,12 @@ export function pathOf(template: string, params: Record<string, any>): string[] 
 	);
 }
 
+// A widget saved without a field (catalogue pages) reads the same default the plugin acts with.
+export const withDefaults = (fields: { key: string; default?: any }[] | undefined, params: Record<string, any>) => ({
+	...Object.fromEntries((fields ?? []).map((f) => [f.key, f.default])),
+	...params,
+});
+
 export function lookup(state: any, template: string, params: Record<string, any>): any {
 	let node = state;
 	for (const seg of pathOf(template, params)) {

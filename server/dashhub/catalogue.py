@@ -1,7 +1,7 @@
 import re
 from dataclasses import dataclass
 
-from . import deck, i18n, starters
+from . import deck, i18n, logic, starters
 from .focus import app_name
 from .paths import PLUGINS
 
@@ -561,7 +561,7 @@ def _slots(template, ctx):
         picked.append(slot)
     taken = {s[0] for s in picked}
     fallbacks = iter([(k, p) for k, p in FALLBACKS if k not in taken] + [FALLBACKS[1]] * len(picked))
-    out = []
+    out, aimed = [], {}
     for kind, x, y, w, h, props in picked:
         if not all(ctx.installed(pid) for pid in _uses(kind, props)):
             kind, props = next(fallbacks)
@@ -571,6 +571,7 @@ def _slots(template, ctx):
                   **{k: ctx.label(v) if k in ("label", "name") else v for k, v in props.items()}}
         if uses := _uses(kind, props):
             widget.setdefault("requires", uses[0])
+        _aim(widget, ctx, aimed)
         out.append(widget)
     for widget in out:
         for rule in widget.get("rules", ()):
@@ -578,6 +579,28 @@ def _slots(template, ctx):
             if "label" in rule:
                 rule["label"] = ctx.label(rule["label"])
     return out
+
+
+# A template cannot name the user's device: aim the widget at the first one its extension lists, the same one for the whole page.
+def _aim(widget, ctx, aimed):
+    actions = widget.get("actions") or [None]
+    kind, args = ("control", widget) if widget.get("control") else ("action", actions[0])
+    if not isinstance(args, dict):
+        return
+    pid, _, name = (args["control"] if kind == "control" else args.get("do", "")).partition(".")
+    plugin = ctx.host.plugins.get(pid)
+    meta = (plugin.declared(kind).get(name) or ({},))[0] if plugin else {}
+    path = re.fullmatch(r"([\w.]+)\.\{(\w+)\}", meta.get("value") or meta.get("active") or "")
+    if not path or path[2] in args or any(f["key"] == path[2] and "default" in f for f in meta.get("fields", ())):
+        return
+    known = logic.resolve(ctx.state, path[1])
+    if not isinstance(known, dict) or not known:
+        return
+    target = aimed.setdefault((pid, path[2]), next((k for k, v in known.items() if v is not None), next(iter(known))))
+    if kind == "control":
+        widget[path[2]] = target
+    else:
+        widget["actions"] = [{**args, path[2]: target}, *actions[1:]]
 
 
 def offered(template, ctx):

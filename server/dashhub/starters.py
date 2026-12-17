@@ -169,7 +169,7 @@ class Kit:
         rail = 12 // len(channels)
         edge = rail * len(channels)
         return [
-            *(self.volume(i * rail, 0, rail, 10, "sonar.volume", label, icon, design="glass", direction="v", channel=channel)
+            *(self.volume(i * rail, 0, rail, 10, "sonar.volume", label, icon, design="glass", direction="v", channel=channel, mix="monitoring")
               for i, (channel, label, icon) in enumerate(channels)),
             self.player(edge, 0, 16 - edge, 5, self.clock(edge, 0, 16 - edge, 5), design="minimal"),
             self.key(edge, 5, 16 - edge, 3, "core.mic", "mic", "sonar.mute", active="sonar.monitoring.chatCapture.muted",

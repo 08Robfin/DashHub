@@ -246,6 +246,10 @@ def _lookup(state, template, params):
     return node
 
 
+def _defaults(meta, params):
+    return {**{f["key"]: f.get("default") for f in meta.get("fields") or ()}, **params}
+
+
 def _number(value):
     try:
         return float(value)
@@ -350,7 +354,7 @@ def _button(host, w, wide, high):
     state = host.state
     first = next(iter(w.get("actions") or []), None) or {}
     meta = (host.actions.get(first.get("do")) or ({},))[0]
-    active = bool(_lookup(state, meta["active"], first)) if meta.get("active") else False
+    active = bool(_lookup(state, meta["active"], _defaults(meta, first))) if meta.get("active") else False
     icon = w.get("iconOn") if active and w.get("iconOn") else w.get("icon")
     rules = [r for r in w.get("rules") or [] if isinstance(r, dict)]
     if w.get("cycle"):
@@ -380,11 +384,11 @@ def level_of(host, w):
     if w.get("control") == "brightness.level":
         level = ((state.get("brightness") or {}).get("levels") or {}).get(w.get("display") or "all")
     else:
-        level = _lookup(state, meta["value"], w) if meta.get("value") else 0
+        level = _lookup(state, meta["value"], _defaults(meta, w)) if meta.get("value") else 0
     held = HELD.get(w.get("id"))
     if held and held[1] > time.monotonic():
         level = held[0]
-    return _part(_number(level)), bool(_lookup(state, meta["muted"], w)) if meta.get("muted") else False, meta
+    return _part(_number(level)), bool(_lookup(state, meta["muted"], _defaults(meta, w))) if meta.get("muted") else False, meta
 
 
 def _axis(w):

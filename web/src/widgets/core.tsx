@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { lookup, pathOf, render, resolve, test, testAll } from "../core/logic";
+import { lookup, pathOf, render, resolve, test, testAll, withDefaults } from "../core/logic";
 import { numpad } from "../core/numpad";
 import { registerWidget, type WidgetProps } from "../core/registry";
 import { actionMeta, aimedId, ambient, api, now as clockNow, controlMeta, editing, guess, ink, legible, playSound, say, send, state, type Rule } from "../core/store";
@@ -152,7 +152,8 @@ function Button({ w, data }: WidgetProps) {
 	const s = data ?? state.value;
 	const first = (w.actions ?? [])[0];
 	const meta = first && (actionMeta.value.get(aimedId(first.do, w)!) ?? actionMeta.value.get(first.do));
-	let active = meta?.active ? Boolean(lookup(s, meta.active, first)) : false;
+	const args = withDefaults(meta?.fields, first ?? {});
+	let active = meta?.active ? Boolean(lookup(s, meta.active, args)) : false;
 	const on = active;
 	let { icon } = w;
 	let background: string | undefined;
@@ -181,7 +182,7 @@ function Button({ w, data }: WidgetProps) {
 			holdMs={(Number(w.holdTime) || HOLD_MS / 1000) * 1000}
 			onPress={() => {
 				const done = send(`/api/press/${w.id}?gesture=tap`);
-				if (meta?.active && !w.cycle) guess(pathOf(meta.active, first), meta.select || !on, done);
+				if (meta?.active && !w.cycle) guess(pathOf(meta.active, args), meta.select || !on, done);
 			}}
 			onHold={w.holdActions?.length ? () => send(`/api/press/${w.id}?gesture=hold`) : undefined}
 			onDouble={w.doubleActions?.length ? () => send(`/api/press/${w.id}?gesture=double`) : undefined}>
@@ -208,9 +209,10 @@ function Slider({ w, data }: WidgetProps) {
 	const s = data ?? state.value;
 	const brightness = w.control === "brightness.level";
 	const display = w.display || "all";
-	const level = brightness ? s.brightness?.levels?.[display] : meta?.value ? lookup(s, meta.value, w) : 0;
+	const params = withDefaults(meta?.fields, w);
+	const level = brightness ? s.brightness?.levels?.[display] : meta?.value ? lookup(s, meta.value, params) : 0;
 	const remote = Number(level ?? 0);
-	const muted = meta?.muted ? Boolean(lookup(s, meta.muted, w)) : false;
+	const muted = meta?.muted ? Boolean(lookup(s, meta.muted, params)) : false;
 	const [local, setLocal] = useState<number | null>(null);
 	const drag = useRef<{ from: number; value: number; moved: boolean } | null>(null);
 	const flight = useRef<{ busy: boolean; next: number | null }>({ busy: false, next: null });
@@ -326,7 +328,7 @@ function Slider({ w, data }: WidgetProps) {
 				onClick={() => {
 					if (editing.value) return;
 					const done = send(`/api/tap/${w.id}`);
-					if (meta?.muted) guess(pathOf(meta.muted, w), !muted, done);
+					if (meta?.muted) guess(pathOf(meta.muted, params), !muted, done);
 				}}>
 				<Icon name={muted ? "volume-off" : w.icon || "volume"} size={24} />
 			</button>

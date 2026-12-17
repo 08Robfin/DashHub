@@ -54,11 +54,19 @@ def check_page(page, template):
             assert name in host.plugins[pid].declared("action"), ("unknown action", where, action["do"])
         for text in (w.get("label"), *(r.get("name") for r in w.get("rules", ())), *(r.get("label") for r in w.get("rules", ()))):
             assert not (isinstance(text, str) and KEY.fullmatch(text)), ("untranslated label", where, text)
+        first = next(iter(w.get("actions") or []), {})
+        kind, args = ("control", w) if w.get("control") else ("action", first)
+        pid, _, name = (args.get(kind) if kind == "control" else args.get("do", "")).partition(".")
+        meta = (host.plugins[pid].declared(kind).get(name) or ({},))[0] if pid in host.plugins else {}
+        for path in (meta.get("value"), meta.get("muted"), meta.get("active")):
+            missing = set(re.findall(r"\{(\w+)", path or "")) - set(args)
+            assert not missing, ("state path placeholder not saved on the widget", where, path, missing)
         if w["type"].startswith("activity."):
             assert w.get("chart") and w.get("reportPeriod"), ("activity report without its preset", where, w.get("report"))
     assert len(seen) == catalogue.COLS * catalogue.ROWS, ("the page has holes", template, catalogue.COLS * catalogue.ROWS - len(seen))
 
 
+host.state["elgato"] = {"names": {"off": "Old", "key": "Key Light"}, "brightness": {"off": None, "key": 0.4}, "on": {"off": False, "key": True}}
 ctx = catalogue.Context(host, [{"name": "Steam", "path": "Steam.lnk", "process": "steam.exe"}])
 out = catalogue.catalogue(ctx, {"steam", "obs64"})
 ids = [t["id"] for t in out["templates"]]
@@ -82,6 +90,9 @@ pages = {t["id"]: t["page"] for t in out["templates"]}
 assert pages["screen_time"].get("requires") == "activity" and pages["obs_live"].get("requires") == "obs"
 assert "requires" not in pages["focus"], "a page that mixes extensions stays when one of them is turned off"
 assert "media.player" in {w["type"] for w in pages["focus"]["widgets"]}
+elgato = [w for w in pages["lights"]["widgets"] if (w.get("control") or w.get("actions", [{}])[0].get("do", "")).startswith("elgato.")]
+assert len(elgato) == 2 and all((w.get("light") or w["actions"][0].get("light")) == "key" for w in elgato), "aimed at the light that answers"
+assert "light" not in catalogue.BY_ID["lights"].slots[2][5]["actions"][0], "the template itself stays untouched"
 tuned = catalogue.Context(host, [])
 tuned.ready = tuned.ready | {"spotify"}
 spotted = {t["id"]: t["page"] for t in catalogue.catalogue(tuned)["templates"]}
