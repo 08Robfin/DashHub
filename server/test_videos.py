@@ -48,7 +48,7 @@ def test_names():
 
 
 def test_folder():
-    root = Path(tempfile.mkdtemp())
+    root = Path(tempfile.mkdtemp()).resolve()
     (root / "trip" / "day 2").mkdir(parents=True)
     (root / ".hidden").mkdir()
     for path in (root / "a.MP4", root / "trip" / "day 2" / "b.webm", root / "notes.txt", root / ".hidden" / "c.mp4", root / "empty.mkv"):
@@ -195,7 +195,7 @@ def test_real():
     if not videos.available():
         print("skipped: ffmpeg is not on this machine")
         return
-    folder = Path(tempfile.mkdtemp())
+    folder = Path(tempfile.mkdtemp()).resolve()
     src = folder / "tall.mkv"
     subprocess.run([videos.FFMPEG, "-v", "error", "-f", "lavfi", "-i", "testsrc=size=1200x2400:rate=10:duration=1", "-c:v", "mpeg4", str(src)], check=True)
 

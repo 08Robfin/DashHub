@@ -130,7 +130,7 @@ def test_fetch_from_server():
 def test_folder():
     from PIL import Image
 
-    root = Path(tempfile.mkdtemp())
+    root = Path(tempfile.mkdtemp()).resolve()
     (root / "trip" / "day 2").mkdir(parents=True)
     (root / ".hidden").mkdir()
     Image.new("RGB", (40, 30), "red").save(root / "a.png")
@@ -161,13 +161,13 @@ def test_folder():
     assert photos.keep("f" * 32 + ".png", sent) and photos.keep("e" * 32 + ".jpg", sent) is None
     assert photos.keep("d" * 32 + ".png", sent + b"0" * photos.MAX_BYTES) is None
     Image.effect_noise((1800, 1000), 90).convert("RGB").save(root / "trip" / "disguised.jpg", format="BMP")
-    bomb = Path(tempfile.mkdtemp()) / "bomb.png"
+    bomb = Path(tempfile.mkdtemp()).resolve() / "bomb.png"
     Image.new("L", (8000, 7000)).save(bomb)
     assert photos.shrink(bomb) is None and photos.shrink(root / "trip" / "disguised.jpg") is None
     photos._scans.clear()
     disguised = next(n for n, p in photos.scan(str(root)).items() if p.endswith("disguised.jpg"))
     assert photos.folder_file(disguised, roots) is None, "only JPEG, PNG, GIF and WebP are decoded"
-    outside = Path(tempfile.mkdtemp())
+    outside = Path(tempfile.mkdtemp()).resolve()
     Image.new("RGB", (9, 9), "blue").save(outside / "private.png")
     try:
         if os.name == "nt":
@@ -199,7 +199,7 @@ def test_folder_photo_type():
 
     from dashhub.routes import editor
 
-    root = Path(tempfile.mkdtemp())
+    root = Path(tempfile.mkdtemp()).resolve()
     (root / "IMG_1.JPG").write_bytes(b"\xff\xd8\xff\xe0" + b"j" * 40)
     cfg = {"pages": [{"widgets": [{"type": "gallery", "source": "folder", "folder": str(root)}]}]}
     name = next(iter(photos.scan(str(root))))
