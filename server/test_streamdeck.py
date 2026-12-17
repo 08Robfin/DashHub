@@ -113,7 +113,7 @@ async def main():
 
     decks.start()
 
-    await settle(lambda: decks.status()["state"] == "on" and len(sim.images) == 15)
+    await settle(lambda: (host.state.get("streamdeck") or {}).get("state") == "on" and len(sim.images) == 15)
     status = host.state["streamdeck"]
     assert status["device"] == {"name": "Stream Deck MK.2", "cols": 5, "rows": 3, "dials": 0, "px": 72, "visual": True, "simulated": True, "model": "mk2",
                                 "serial": "SIMULATED", "firmware": "0.00.000"}, status

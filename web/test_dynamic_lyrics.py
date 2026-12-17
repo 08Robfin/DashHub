@@ -51,7 +51,6 @@ def media(page, pos, playing=False, title="Voices"):
 
 
 def keep_media(page, shown, *args):
-    # Showing or saving a page asks the server for fresh state, which drops the fake media.
     page.wait_for_function(f"() => ({shown}) || !window.DashHub.state.value.media")
     media(page, *args)
 

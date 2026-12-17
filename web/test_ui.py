@@ -34,7 +34,6 @@ sys.path.insert(0, 'server')
 from dashhub import appearance
 from dashhub.host import Host
 
-# Without the OS's light or dark choice, the editor follows the browser's, which the test sets on every runner.
 appearance.read = lambda: {"os": "test"}
 
 discover = Host.discover
@@ -305,7 +304,6 @@ def main():
                 dark_swatch = page.evaluate(swatch)
                 page.get_by_role("radio", name="Light", exact=True).click()
                 page.wait_for_selector(".hub-frame[data-light]", state="attached")
-                # The editor wears the computer's light or dark choice, not the screens'.
                 page.emulate_media(color_scheme="light")
                 page.wait_for_selector("html[data-light]", state="attached")
                 assert page.evaluate(swatch) != dark_swatch, "the accent swatches follow the theme"

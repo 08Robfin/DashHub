@@ -77,8 +77,9 @@ for files, known in scopes:
                     errors.append(f"{f.relative_to(ROOT)}: text instead of a key in t(): {s!r}")
 
 dynamic = tuple(set(re.findall(r"`([a-z]+\.[a-z0-9_]+_)\$\{", sources)))
+quoted = set(re.findall(r"(?<=[\"'`])[^\"'`\s]+(?=[\"'`])", sources))
 for ref, keys in catalogs.items():
-    for k in sorted(k for k in keys if not k.startswith(dynamic) and not re.search(f"[\"'`]{re.escape(k)}[\"'`]", sources)):
+    for k in sorted(k for k in keys if not k.startswith(dynamic) and k not in quoted):
         warnings.append(f"{ref.relative_to(ROOT)}: {k} is never used")
 
 for warning in warnings:

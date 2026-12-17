@@ -220,7 +220,6 @@ class VisionLifecycleTests(unittest.IsolatedAsyncioTestCase):
                 patch.object(self.service, "_exchange", return_value={"red":{"value":True}}):
             reader = asyncio.create_task(self.service.read(self.plugin("ocr"),OCR,hz=20))
             self.addAsyncCleanup(self._cancel_and_join, reader)
-            # A Python child can take seconds to start on a busy Windows runner.
             for _ in range(500):
                 if path.exists():
                     break
