@@ -1994,6 +1994,35 @@ html {
 	font-weight: 500;
 }
 
+.dl-server-hint {
+	margin-top: 20px;
+}
+
+.dl-server {
+	display: grid;
+	grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+	gap: 20px 40px;
+	margin-top: 56px;
+	padding: 28px 32px;
+	border-radius: 22px;
+	background: var(--tile);
+	scroll-margin-top: 90px;
+}
+
+.dl-server h2 {
+	font-size: clamp(1.6rem, 2.6vw, 2rem);
+	letter-spacing: -0.02em;
+}
+
+.dl-server .cmd {
+	margin-top: 4px;
+}
+
+.dl-server .screen-facts a {
+	color: var(--text);
+	overflow-wrap: anywhere;
+}
+
 .dl-foot {
 	margin-top: 40px;
 	color: var(--text-2);
@@ -2022,7 +2051,8 @@ html {
 		gap: 20px;
 	}
 
-	.screen-panel {
+	.screen-panel,
+	.dl-server {
 		grid-template-columns: minmax(0, 1fr);
 		padding: 24px;
 	}
