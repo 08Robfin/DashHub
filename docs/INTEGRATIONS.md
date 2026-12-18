@@ -17,7 +17,7 @@ What the pages can show, and how to connect each app or device. Discord has [its
 - **Stream alerts:** a follow, a sub, bits, a raid or a tip shows as a banner on every screen, and a widget keeps the list. They come from Twitch or from your Streamlabs account, and you pick which kinds get a banner.
 - **Twitch and YouTube:** viewers, followers or subscribers, the Twitch chat on screen, stream markers, clips, polls, raids, ads, chat messages and chat modes.
 - **Spotify:** like the current song, start a playlist, shuffle, repeat, volume, move playback to another device, and a player that follows your account even when the music plays on a phone or a speaker.
-- **Lights and home:** Home Assistant devices of any kind with their own controls, a view of the whole home with its rooms and what needs a look, cards for lights, blinds, sensors, scenes, a TV remote, the alarm and power use, thermostats, cameras, speakers, to-do lists and banners sent by your automations. Google Home gets the same cards, with Google speakers and Nest thermostats. Philips Hue and Elgato lights too.
+- **Lights and home:** Home Assistant devices of any kind with their own controls, a view of the whole home with its rooms and what needs a look, cards for lights, blinds, sensors, scenes, a TV remote, the alarm and power use, thermostats, cameras, speakers, to-do lists and banners sent by your automations. Google Home gets the same cards, with Google speakers and Nest thermostats. Philips Hue, Elgato, Govee, WiZ, LIFX and Nanoleaf lights too, and the RGB lighting of your PC through OpenRGB.
 - **Calendar and reminders:** your agenda from Google Calendar, Outlook or iCloud, a "next up" key with a countdown, a month view, and local reminders that stay on screen until you tap them.
 - **Work:** GitHub pull requests, CI, notifications and contributions, with buttons to re-run CI and start workflows, Slack mentions and direct messages, Trello cards by due date, and unread counts for up to three mail accounts.
 - **Games and films:** the Steam library with one-tap launch and friends in game, and what plays on a Jellyfin server.
@@ -233,6 +233,17 @@ Google doesn't tell DashHub the state of these devices, so the tiles show the la
 **Elgato** Key Light, Key Light Air, Ring Light and Light Strip are found by themselves. If yours doesn't show up, enter its IP address in the settings (the Elgato Control Center app shows it). You get on and off, brightness, white temperature, and color on the Light Strip.
 
 Neither needs anything plugged into the PC.
+
+## Govee, WiZ, LIFX, Nanoleaf and OpenRGB
+
+The **Lights** extension drives these brands on your local network, without any account. Each light gets on and off, a brightness slider, color and white temperature when it has them.
+
+- **Govee:** turn on **LAN Control** for each light in the Govee Home app. Lights without it can't be reached this way.
+- **WiZ** and **LIFX** are found by themselves.
+- **Nanoleaf:** when the status line asks, hold the power button of the panels for 5 to 7 seconds, until they flash. DashHub keeps the key it gets and never asks again.
+- **OpenRGB:** turn on the SDK server in OpenRGB (**SDK Server → Start Server**). Each device (keyboard, mouse, RAM…) shows up as one light with one color. If OpenRGB runs on another computer, enter its address in the settings.
+
+If a light is missing, add its IP address in the settings. TP-Link Tapo lights aren't supported: they only answer with your TP-Link account.
 
 ## Network and Wake-on-LAN
 
