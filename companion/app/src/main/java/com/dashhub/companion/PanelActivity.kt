@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.MutableContextWrapper
 import android.content.IntentFilter
 import android.graphics.Color
+import android.net.Uri
 import android.graphics.Typeface
 import android.net.http.SslError
 import android.net.ConnectivityManager
@@ -180,7 +181,7 @@ class PanelActivity : ComponentActivity() {
         // The screen being replaced may not be destroyed yet: take its page now rather than load another one.
         KeptPanels.current?.get()?.takeIf { it !== this && !it.isDestroyed }?.handOverPanel()?.let(KeptPanels::keep)
         KeptPanels.current = WeakReference(this)
-        keepKey = (if (usbSession) "usb " else "lan ") + startUrl
+        keepKey = if (usbSession) "usb " + Uri.parse(startUrl).let { "${it.scheme}://${it.encodedAuthority}" } else "lan $startUrl"
         val kept = KeptPanels.take(keepKey)
         panel = kept?.view?.also(::adoptPanel) ?: createPanel()
         root.addView(panel, FrameLayout.LayoutParams(-1, -1))
@@ -941,7 +942,6 @@ internal const val COMPANION_LOG = "DashHubCompanion"
 
 internal class KeptPanel(val key: String, val view: WebView, val address: URI, val resumeUrl: String, val waitingAccess: Boolean)
 
-/** The one dashboard page kept alive between two dashboard screens, paused while nobody shows it. */
 internal object KeptPanels {
     private const val KEEP_MS = 30 * 60_000L
     private val handler = Handler(Looper.getMainLooper())
@@ -972,6 +972,11 @@ internal object KeptPanels {
         keeper.keep(kept.key, kept, SystemClock.elapsedRealtime())
         handler.removeCallbacks(expiry)
         handler.postDelayed(expiry, KEEP_MS)
+    }
+
+    fun release() {
+        handler.removeCallbacks(expiry)
+        keeper.clear()
     }
 
     fun take(key: String): KeptPanel? {

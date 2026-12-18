@@ -1,11 +1,5 @@
 package com.dashhub.companion
 
-/**
- * Holds one loaded dashboard between two dashboard screens, so coming back shows it at once instead of
- * connecting and loading the page again. Android destroys the dashboard screen whenever the app's root
- * screen is brought back (pressing Home as the Home app, the launcher icon, closing the settings).
- * Only an exact [key] gets it back, and only until [ttlMs] has passed; anything else releases it.
- */
 internal class PanelKeeper<T : Any>(private val ttlMs: Long, private val release: (T) -> Unit) {
     private var key: String? = null
     private var value: T? = null
