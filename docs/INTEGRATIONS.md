@@ -23,7 +23,7 @@ What the pages can show, and how to connect each app or device. Discord has [its
 - **Games and films:** the Steam library with one-tap launch and friends in game, and what plays on a Jellyfin server.
 - **3D printers:** progress, time left and temperatures from Klipper, OctoPrint and Bambu Lab printers, with a banner when a print ends.
 - **Websites:** whether your sites answer, how fast, and when their certificate expires.
-- **Home lab:** Docker containers with their CPU and memory, and buttons to restart, stop or start them, and the monitors of an Uptime Kuma status page.
+- **Home lab:** Docker containers with their CPU and memory, and buttons to restart, stop or start them, the monitors of an Uptime Kuma status page, and what Pi-hole or AdGuard Home blocks, with a button to pause it.
 - **Your own values:** anything a script, Home Assistant or a CI job sends to DashHub, see [Webhooks](WEBHOOKS.md).
 
 ## Connect an extension
@@ -426,6 +426,19 @@ Shows the monitors of one Uptime Kuma status page: which are up, how fast they a
 3. Add the **Uptime Kuma monitors** widget, or **Uptime Kuma alert**, which only appears while a monitor is down.
 
 DashHub reads the status page once a minute, the same public page anyone with its address can open, so it needs no password.
+
+## Pi-hole and AdGuard Home
+
+Shows how many DNS queries your ad blocker handled and blocked, and pauses blocking for a few minutes when a site breaks.
+
+1. Turn on **Pi-hole and AdGuard Home** in **Editor → Extensions** and pick your **Ad blocker**.
+2. Enter the address you open its web page at, like `http://192.168.1.2` or `http://pi.hole`.
+3. Enter the password:
+   - **Pi-hole** (version 6 or later): in Pi-hole, open **Settings → Web interface / API**, make an **app password** and paste it. Your own password then stays yours, and you can revoke the app password alone. Leave it empty if your Pi-hole has no password.
+   - **AdGuard Home:** the user name and password you sign in with.
+4. Add the **Ad blocking** widget. Its button pauses blocking for 5 minutes (change it in the widget's settings), and resumes it if it's already paused. The **Pause ad blocking** action does the same from any button or automation.
+
+The counts cover the period your blocker shows on its own dashboard, usually the last 24 hours. The password stays on this PC and only goes to your blocker. For a blocker outside your home, use an address that starts with `https`, so the password can't be read on the way. Pi-hole 5 and older aren't supported, since their API is gone in version 6.
 
 ## Webhooks
 
