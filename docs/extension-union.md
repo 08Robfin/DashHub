@@ -110,7 +110,7 @@ On the server, in the hub, merged into `Host.manifest()` (host.py:281). No new e
 | --- | --- | --- | --- |
 | calendar | feeds | activity | apps |
 | elgato, hue, printers | LAN | agents | processes |
-| github, slack, trello, twitch, youtube, jellyfin, weather | API | battery, streamdeck | hardware |
+| github, slack, trello, twitch, youtube, jellyfin, plex, kodi, weather | API | battery, streamdeck | hardware |
 | homeassistant | API | clipboard, media, notifications | session |
 | mail | IMAP | discord, obs, sonar, streamerbot, streamlabs, voicemeeter | app |
 | network, websites | pings | mcp, spotify, googlehome | loopback (sign-in returns to 127.0.0.1) |
