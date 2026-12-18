@@ -577,7 +577,7 @@ export function Extensions({ onClose, install }: { onClose: () => void; install?
 		? catalog
 				.map((p) => ({
 					p,
-					score: fuzzy(query, `${p.name} ${p.description ?? ""} ${p.id}`) + fuzzy(query, p.name) + (p.id === "windows" ? fuzzy(query, brightnessName) : 0),
+					score: fuzzy(query, `${p.name} ${p.description ?? ""} ${p.id} ${(p.settings ?? []).map((f) => f.label).join(" ")}`) + fuzzy(query, p.name) + (p.id === "windows" ? fuzzy(query, brightnessName) : 0),
 				}))
 				.filter((r) => r.score > 0)
 				.sort((a, b) => b.score - a.score)

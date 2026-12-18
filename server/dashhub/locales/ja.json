@@ -105,7 +105,7 @@
   "core.y": "Y",
   "core.relative_to_the_current_position": "現在の位置からの相対値",
   "core.hardware": "ハードウェア",
-  "core.cpu_memory_graphics_card_disk_and": "CPU、メモリ、グラフィックカード、ディスク、ネットワーク。",
+  "core.cpu_memory_graphics_card_disk_and": "CPU、メモリ、グラフィックカード、ディスク、ネットワーク、PCの使用状況、コマンドセンサー、Home Assistant。",
   "core.cpu": "CPU",
   "core.memory": "メモリ",
   "core.gpu": "GPU",

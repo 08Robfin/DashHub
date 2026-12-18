@@ -105,7 +105,7 @@
   "core.y": "Y",
   "core.relative_to_the_current_position": "相对于当前位置",
   "core.hardware": "硬件",
-  "core.cpu_memory_graphics_card_disk_and": "CPU、内存、显卡、磁盘和网络。",
+  "core.cpu_memory_graphics_card_disk_and": "CPU、内存、显卡、磁盘和网络，电脑是否在使用、命令传感器和 Home Assistant。",
   "core.cpu": "CPU",
   "core.memory": "内存",
   "core.gpu": "GPU",

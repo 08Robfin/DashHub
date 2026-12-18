@@ -105,7 +105,7 @@
   "core.y": "Y",
   "core.relative_to_the_current_position": "Відносно поточного положення",
   "core.hardware": "Обладнання",
-  "core.cpu_memory_graphics_card_disk_and": "Процесор, пам'ять, відеокарта, диск і мережа.",
+  "core.cpu_memory_graphics_card_disk_and": "Процесор, пам'ять, відеокарта, диск і мережа, чи використовується ПК, датчики команд і Home Assistant.",
   "core.cpu": "Процесор",
   "core.memory": "Пам'ять",
   "core.gpu": "Відеокарта",

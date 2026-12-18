@@ -105,7 +105,7 @@
   "core.y": "Y",
   "core.relative_to_the_current_position": "Rispetto alla posizione attuale",
   "core.hardware": "Hardware",
-  "core.cpu_memory_graphics_card_disk_and": "CPU, memoria, scheda video, disco e rete.",
+  "core.cpu_memory_graphics_card_disk_and": "CPU, memoria, scheda video, disco e rete, se il PC è in uso, sensori di comando e Home Assistant.",
   "core.cpu": "CPU",
   "core.memory": "Memoria",
   "core.gpu": "GPU",

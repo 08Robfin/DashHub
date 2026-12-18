@@ -105,7 +105,7 @@
   "core.y": "Y",
   "core.relative_to_the_current_position": "Relatif terhadap posisi saat ini",
   "core.hardware": "Perangkat keras",
-  "core.cpu_memory_graphics_card_disk_and": "CPU, memori, kartu grafis, disk, dan jaringan.",
+  "core.cpu_memory_graphics_card_disk_and": "CPU, memori, kartu grafis, disk, dan jaringan, apakah PC sedang dipakai, sensor perintah, dan Home Assistant.",
   "core.cpu": "CPU",
   "core.memory": "Memori",
   "core.gpu": "GPU",

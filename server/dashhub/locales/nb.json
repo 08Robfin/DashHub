@@ -105,7 +105,7 @@
   "core.y": "Y",
   "core.relative_to_the_current_position": "I forhold til gjeldende posisjon",
   "core.hardware": "Maskinvare",
-  "core.cpu_memory_graphics_card_disk_and": "CPU, minne, grafikkort, disk og nettverk.",
+  "core.cpu_memory_graphics_card_disk_and": "CPU, minne, grafikkort, disk og nettverk, om PC-en er i bruk, kommandosensorer og Home Assistant.",
   "core.cpu": "CPU",
   "core.memory": "Minne",
   "core.gpu": "GPU",

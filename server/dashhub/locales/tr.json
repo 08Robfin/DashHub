@@ -105,7 +105,7 @@
   "core.y": "Y",
   "core.relative_to_the_current_position": "Geçerli konuma göre",
   "core.hardware": "Donanım",
-  "core.cpu_memory_graphics_card_disk_and": "İşlemci, bellek, ekran kartı, disk ve ağ.",
+  "core.cpu_memory_graphics_card_disk_and": "İşlemci, bellek, ekran kartı, disk ve ağ, bilgisayarın kullanımda olup olmadığı, komut sensörleri ve Home Assistant.",
   "core.cpu": "İşlemci",
   "core.memory": "Bellek",
   "core.gpu": "Ekran kartı",
