@@ -77,6 +77,14 @@ watcher = Usage(host)
 watcher.refresh()
 assert watcher.reads("system", "gpu_temp", strict=True)
 assert Usage(host).reads("system", "gpu_temp", strict=True), "nothing is known before the first refresh, so everything is read"
+bridge = plugin("bridge", reads=("system",), wanted=True)
+bridge.watching = lambda: ["system", "gpu_temp"]
+watcher, _ = used_by(deck(), bridge)
+assert watcher.used == {"bridge", "system"} and watcher.reads("system", "gpu_temp", strict=True), "what an extension sends elsewhere stays computed"
+idle = plugin("bridge", reads=("system",))
+idle.watching = lambda: ["system", "gpu_temp"]
+watcher, _ = used_by(deck(), idle)
+assert watcher.used == set() and not watcher.reads("system", "gpu_temp", strict=True)
 
 battery = plugin("battery", on_demand=False, reads=("sonar",))
 watcher, _ = used_by(deck(), battery)

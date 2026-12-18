@@ -45,6 +45,7 @@ All are optional.
 | `async stop()` | – | When DashHub stops, or when the plugin is turned off. Exceptions are ignored. |
 | `async poll()` | `dict` or `None` | Every `interval` seconds while a screen is connected (or always, with `always`), after every button press, and after `refresh()`. A returned value replaces the plugin's state. |
 | `wanted()` | `bool` | With `on_demand`, return `True` to keep polling for a reason the deck can't show, such as a setting that drives an ambient effect. The default returns `False`. |
+| `watching()` | list of words | While `wanted()` is true, the state words this extension reads by itself, such as `["system", "gpu_temp"]`, so the values it sends elsewhere stay computed as if a screen showed them. The default returns nothing. |
 | `async configure()` | – | After the user saves the settings, before the next poll. |
 | `status()` | `str`, `(level, text)`, `(level, text, setting_key)` or `None` | When the editor lists the plugin. The default returns `self.error`. `level` is `"ok"`, `"warn"` or `"error"`: the editor shows a colored dot in the list and a colored status in the plugin's page, and with `setting_key` it also shows `text` under that setting when the level is `"error"`. A plain string has no level, as before. |
 | `routes()` | list of `(method, name, handler)` | Once per request to `/p/<id>/<name>`. `handler` is `async def handler(request) -> aiohttp.web.Response`. |

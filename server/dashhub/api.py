@@ -123,6 +123,10 @@ class Plugin:
     def wanted(self):
         return False
 
+    def watching(self):
+        """State words this extension reads by itself, like a screen would: what it sends elsewhere stays computed."""
+        return ()
+
     def deck_widgets(self, *types):
         wanted = {t if "." in t else f"{self.id}.{t}" for t in types}
         for page in (getattr(self.host, "deck", None) or {}).get("pages", []):

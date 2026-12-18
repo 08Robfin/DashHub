@@ -604,9 +604,10 @@ async def _close_streams(app):
 
 def _on_power(app, loop, event):
     def notify_activity():
-        plugin = app["host"].plugins.get("activity")
-        if plugin and app["host"].enabled(plugin):
-            plugin.power_changed("sleep" if event == "end" else event)
+        for pid in ("activity", "computer"):
+            plugin = app["host"].plugins.get(pid)
+            if plugin and app["host"].enabled(plugin) and hasattr(plugin, "power_changed"):
+                plugin.power_changed("sleep" if event == "end" else event)
 
     loop.call_soon_threadsafe(notify_activity)
     if event == "end":

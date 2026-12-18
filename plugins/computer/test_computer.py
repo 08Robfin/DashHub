@@ -1,0 +1,259 @@
+import asyncio
+import importlib.util
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[1] / "server"))
+os.environ["DASHHUB_DATA"] = tempfile.mkdtemp()
+from dashhub import i18n, mqtt  # noqa: E402
+from dashhub.activity_native import IdleSample  # noqa: E402
+
+spec = importlib.util.spec_from_file_location("dashhub_ext_computer", HERE / "plugin.py", submodule_search_locations=[str(HERE)])
+computer = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = computer
+spec.loader.exec_module(computer)
+sensors, controls, bridge = computer.sensors, computer.controls, computer.bridge
+i18n.set_language("en")
+
+
+class Host:
+    def __init__(self):
+        self.state, self.data, self.ran = {"system": {"cpu": 12, "cpu_temp": 51.5}}, Path(tempfile.mkdtemp()), []
+        self.deck = {"pages": [], "sequences": [{"id": "s1", "name": "Movie night"}, {"id": "s2", "name": "Other"}]}
+
+    def set_state(self, key, value):
+        self.state[key] = value
+
+    def kick(self, *_):
+        pass
+
+    def notify(self, *_, **__):
+        pass
+
+    async def run(self, actions):
+        self.ran.append(actions)
+        return {"client": [], "errors": []}
+
+
+class Probe:
+    def __init__(self):
+        self.sample = IdleSample(10, False)
+
+    async def read(self, threshold=None):
+        return self.sample
+
+    def close(self):
+        pass
+
+
+async def until(check, seconds=5):
+    for _ in range(int(seconds * 50)):
+        if check():
+            return
+        await asyncio.sleep(0.02)
+    raise AssertionError("timed out")
+
+
+def parsing():
+    assert sensors.parse_commands("# comment\nDisk Free = df -h /\n\nbad line\nload=uptime\nload = again\n=x\nname=") == {
+        "disk_free": "df -h /", "load": "uptime"}
+    assert len(sensors.parse_commands("\n".join(f"s{i}=echo" for i in range(50)))) == sensors.MAX_COMMANDS
+    assert sensors.value_of("42\n") == 42 and sensors.value_of("3.5") == 3.5 and sensors.value_of("1,5") == 1.5
+    assert sensors.value_of(" hello ") == "hello" and sensors.value_of("nan") == "nan" and sensors.value_of("x" * 500) == "x" * 200
+
+    assert sensors.exe_label("C:#Program Files#Zoom#bin#Zoom.exe") == "Zoom"
+    assert sensors.package_label("Microsoft.WindowsCamera_8wekyb3d8bbwe") == "WindowsCamera"
+
+    sources = [{"index": 1, "name": "alsa_input.usb", "monitor_of_sink": None},
+               {"index": 2, "name": "alsa_output.pci.monitor", "monitor_of_sink": "alsa_output.pci"}]
+    outputs = [{"source": 1, "corked": False, "properties": {"application.name": "Discord", "application.process.id": "77"}},
+               {"source": 2, "corked": False, "properties": {"application.name": "Visualizer"}},
+               {"source": 1, "corked": True, "properties": {"application.name": "Paused"}},
+               {"source": 1, "corked": False, "properties": {"application.name": "Self", "application.process.id": str(os.getpid())}},
+               {"source": 1, "properties": {"application.process.binary": "obs"}}]
+    assert sensors.recording_apps(outputs, sources) == ["Discord", "obs"]
+
+    proc = Path(tempfile.mkdtemp())
+    for pid, target, comm in (("100", "/dev/video0", "zoom"), ("200", "/dev/null", "bash"), ("300", "/dev/video2", "cheese")):
+        (proc / pid / "fd").mkdir(parents=True)
+        (proc / pid / "comm").write_text(comm + "\n")
+        os.symlink(target, proc / pid / "fd" / "3")
+    (proc / "self").mkdir()
+    assert sensors.camera_pids(proc) == ["cheese", "zoom"]
+
+    rfkill = json.dumps({"rfkilldevices": [{"type": "wlan", "soft": "blocked", "hard": "unblocked"},
+                                           {"type": "bluetooth", "soft": "unblocked", "hard": "unblocked"}]})
+    assert controls.rfkill_blocked(rfkill, "wlan") is True and controls.rfkill_blocked(rfkill, "bluetooth") is False
+    assert controls.rfkill_blocked('{"rfkilldevices": []}', "wlan") is None
+    assert controls.wanted_state("toggle", True) is False and controls.wanted_state("on", True) is True
+    assert controls.wanted_state("off", False) is False
+    ports = "Hardware Port: Thunderbolt Bridge\nDevice: bridge0\n\nHardware Port: Wi-Fi\nDevice: en0\nEthernet Address: x\n"
+    assert controls.mac_wifi_device(ports) == "en0" and controls.mac_wifi_device("") is None
+    inputs = [{"index": 5, "properties": {"application.name": "Firefox"}, "volume": {"front-left": {"value_percent": "40%"}, "front-right": {"value_percent": "60%"}}},
+              {"index": 9, "properties": {"application.name": "Firefox"}, "volume": {"mono": {"value_percent": "80%"}}},
+              {"index": 7, "properties": {"application.process.binary": "spotify"}, "volume": {}},
+              {"index": 8, "properties": {}}]
+    assert controls.sink_inputs(inputs) == {"firefox": {"name": "Firefox", "volume": 50, "indexes": [5, 9]},
+                                            "spotify": {"name": "spotify", "volume": 0, "indexes": [7]}}
+
+
+def discovery():
+    assert bridge.node_id(" Alexis's PC ") == "alexis_s_pc" and bridge.node_id("") == "pc"
+    state = {"system": {"cpu": 12, "drive": {"c": {"percent": 3}}}, "computer": {"locked": True}}
+    assert bridge.read(state, "system.cpu") == 12 and bridge.read(state, "system.drive.c.percent") == 3
+    assert bridge.read(state, "system.gpu") is None and bridge.read(state, "nothing.x") is None
+    assert bridge.payload("binary_sensor", True) == "ON" and bridge.payload("binary_sensor", False) == "OFF"
+    assert bridge.payload("sensor", 51.5) == "51.5" and bridge.payload("sensor", 3) == "3" and bridge.payload("sensor", None) is None
+
+    disc = bridge.Discovery("homeassistant/", "Desk PC", lambda key: key.upper())
+    topic, config, state_topic = disc.sensor("cpu_temp", "sensor", "°C", "temperature")
+    assert topic == "homeassistant/sensor/desk_pc/cpu_temp/config" and state_topic == "dashhub/desk_pc/cpu_temp/state"
+    config = json.loads(config)
+    assert config["name"] == "CPU_TEMP" and config["unique_id"] == "dashhub_desk_pc_cpu_temp"
+    assert config["availability_topic"] == "dashhub/desk_pc/status" and config["device_class"] == "temperature"
+    assert config["state_class"] == "measurement" and config["device"]["identifiers"] == ["dashhub_desk_pc"]
+    topic, config, command = disc.button("lock", "mdi:lock")
+    assert topic == "homeassistant/button/desk_pc/lock/config" and command == "dashhub/desk_pc/run/lock"
+    assert json.loads(config)["payload_press"] == "PRESS"
+    assert disc.pressed("dashhub/desk_pc/run/lock") == "lock" and disc.pressed("dashhub/other/run/lock") is None
+    assert disc.pressed("dashhub/desk_pc/run/a/b") is None
+
+    found = bridge.entities(disc, ["cpu", "mic", "nope"], ["lock", "format_disk"], ["load"], [("s1", "Movie night")])
+    assert [e[0].split("/")[1:4] for e in found] == [["sensor", "desk_pc", "cpu"], ["binary_sensor", "desk_pc", "mic"],
+                                                    ["sensor", "desk_pc", "command_load"], ["button", "desk_pc", "lock"],
+                                                    ["button", "desk_pc", "sequence_s1"]]
+    assert found[2][3] == ("sensor", "computer.commands.load") and found[3][3] == [{"do": "windows.lock"}]
+    assert found[4][3] == [{"do": "flow.call", "sequence": "s1"}] and json.loads(found[4][1])["name"] == "Movie night"
+
+
+def packets():
+    plain = mqtt.connect_packet("id")
+    willed = mqtt.connect_packet("id", "u", "p", will=("dashhub/pc/status", "offline", True))
+    assert plain[9] == 0x02 and willed[9] == 0x80 | 0x40 | 0x20 | 0x04 | 0x02
+    assert b"dashhub/pc/status" in willed and willed.index(b"offline") < willed.index(b"u\x00\x01p")
+    assert mqtt.publish_packet("t", "x")[0] == 0x30 and mqtt.publish_packet("t", "x", retain=True)[0] == 0x31
+
+
+class Broker:
+    """Enough of a broker to watch what the plugin sends and to press its buttons."""
+
+    def __init__(self):
+        self.published, self.connects, self.writer = [], [], None
+
+    async def serve(self):
+        self.server = await asyncio.start_server(self.client, "127.0.0.1", 0)
+        return self.server.sockets[0].getsockname()[1]
+
+    async def client(self, reader, writer):
+        self.writer = writer
+        try:
+            while True:
+                kind, flags, body = await mqtt.read_packet(reader)
+                if kind == mqtt.CONNECT:
+                    self.connects.append(body)
+                    writer.write(mqtt.packet(mqtt.CONNACK, b"\x00\x00"))
+                elif kind == mqtt.SUBSCRIBE:
+                    writer.write(mqtt.packet(mqtt.SUBACK, body[:2] + b"\x00"))
+                elif kind == mqtt.PUBLISH:
+                    topic, payload, _ = mqtt.parse_publish(flags, body)
+                    self.published.append((topic, payload.decode(), bool(flags & 1)))
+                elif kind == mqtt.PINGREQ:
+                    writer.write(mqtt.packet(mqtt.PINGRESP))
+                await writer.drain()
+        except (asyncio.IncompleteReadError, ConnectionError, mqtt.MqttError):
+            pass
+
+    def press(self, topic, retain=False):
+        self.writer.write(mqtt.publish_packet(topic, "PRESS", retain))
+
+    def last(self, topic):
+        values = [p for t, p, _ in self.published if t == topic]
+        return values[-1] if values else None
+
+
+async def plugin_flow():
+    host = Host()
+    plugin = computer.Computer(host, HERE)
+    plugin.config = {"away_after": 60, "commands": "answer = echo 42\nword = echo hello"}
+    await plugin.start()
+    plugin.probe = Probe()
+    state = await plugin.poll()
+    assert state["locked"] is False and state["idle"] == 10 and state["away"] is False and state["woke_at"] is None
+    await until(lambda: host.state.get("computer", {}).get("commands") == {"answer": 42, "word": "hello"})
+    assert plugin.hide_commands("computer", host.state["computer"])["commands"] == {}
+
+    plugin.probe.sample = IdleSample(75, False, interrupted=True)
+    state = await plugin.poll()
+    assert state["away"] is True and state["woke_at"]
+    woke = state["woke_at"]
+    plugin.probe.sample = IdleSample(1, True, interrupted=True)
+    state = await plugin.poll()
+    assert state["away"] is True and state["locked"] is True and state["woke_at"] == woke
+    plugin.power_changed("sleep")
+    assert host.state["computer"]["slept_at"]
+    assert not plugin.wanted() and plugin.watching() == ()
+
+    broker = Broker()
+    port = await broker.serve()
+    plugin.config.update(ha=True, ha_host="127.0.0.1", ha_port=port, ha_name="Desk PC", ha_sensors=["cpu", "cpu_temp", "away", "gpu"],
+                         ha_buttons=["lock"], ha_sequences=["s1"])
+    await plugin.configure()
+    assert plugin.wanted() and set(plugin.watching()) == {"system", "cpu", "cpu_temp", "computer", "away", "gpu"}
+    await until(lambda: broker.last("dashhub/desk_pc/status") == "online")
+    assert b"dashhub/desk_pc/status" in broker.connects[0]
+    configs = {t: json.loads(p) for t, p, retained in broker.published if t.endswith("/config") and retained}
+    assert set(configs) == {"homeassistant/sensor/desk_pc/cpu/config", "homeassistant/sensor/desk_pc/cpu_temp/config",
+                            "homeassistant/binary_sensor/desk_pc/away/config", "homeassistant/sensor/desk_pc/gpu/config",
+                            "homeassistant/sensor/desk_pc/command_answer/config", "homeassistant/sensor/desk_pc/command_word/config",
+                            "homeassistant/button/desk_pc/lock/config", "homeassistant/button/desk_pc/sequence_s1/config"}
+    assert configs["homeassistant/sensor/desk_pc/cpu/config"]["name"] == "CPU"
+    assert configs["homeassistant/sensor/desk_pc/command_answer/config"]["name"] == "answer"
+    await until(lambda: broker.last("dashhub/desk_pc/cpu/state") == "12")
+    assert broker.last("dashhub/desk_pc/cpu_temp/state") == "51.5" and broker.last("dashhub/desk_pc/away/state") == "ON"
+    assert broker.last("dashhub/desk_pc/command_answer/state") == "42" and broker.last("dashhub/desk_pc/gpu/state") is None
+
+    count = len(broker.published)
+    await plugin.poll()
+    await asyncio.sleep(0.1)
+    assert not [p for p in broker.published[count:] if p[0] == "dashhub/desk_pc/cpu/state"], "an unchanged value is sent once"
+    host.state["system"]["cpu"] = 30
+    await plugin.poll()
+    await until(lambda: broker.last("dashhub/desk_pc/cpu/state") == "30")
+
+    broker.press("dashhub/desk_pc/run/lock", retain=True)
+    broker.press("dashhub/desk_pc/run/sequence_s1")
+    broker.press("dashhub/desk_pc/run/format_disk")
+    await until(lambda: host.ran)
+    await asyncio.sleep(0.1)
+    assert host.ran == [[{"do": "flow.call", "sequence": "s1"}]], "a retained or unknown press runs nothing"
+    broker.press("dashhub/desk_pc/run/lock")
+    await until(lambda: len(host.ran) == 2)
+    assert host.ran[1] == [{"do": "windows.lock"}]
+
+    count = len(broker.published)
+    plugin.config.update(ha_sensors=["cpu"], ha_buttons=[], ha_sequences=[], commands="")
+    await plugin.configure()
+    assert ("dashhub/desk_pc/status", "offline", True) in broker.published[count:]
+    await until(lambda: broker.published[-1][:2] == ("dashhub/desk_pc/cpu/state", "30"))
+    removed = {t for t, p, retained in broker.published[count:] if p == "" and retained}
+    assert removed == {"homeassistant/sensor/desk_pc/cpu_temp/config", "homeassistant/binary_sensor/desk_pc/away/config",
+                       "homeassistant/sensor/desk_pc/gpu/config", "homeassistant/sensor/desk_pc/command_answer/config",
+                       "homeassistant/sensor/desk_pc/command_word/config", "homeassistant/button/desk_pc/lock/config",
+                       "homeassistant/button/desk_pc/sequence_s1/config"}
+
+    plugin.config.update(ha=False)
+    await plugin.configure()
+    assert plugin.client is None and not plugin.wanted()
+    await plugin.stop()
+    broker.server.close()
+
+
+parsing()
+discovery()
+packets()
+asyncio.run(plugin_flow())
+print("computer: ok")
