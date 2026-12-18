@@ -75,7 +75,9 @@ async def main():
     await runner.setup()
     folder = tempfile.mkdtemp()
     sock = os.path.join(folder, "tailscaled.sock")
-    await web.UnixSite(runner, sock).start()
+    unix = sys.platform != "win32"
+    if unix:
+        await web.UnixSite(runner, sock).start()
     site = web.TCPSite(runner, "127.0.0.1", 0)
     await site.start()
     tailscale.API = f"http://127.0.0.1:{site._server.sockets[0].getsockname()[1]}/api/v2"
@@ -84,25 +86,26 @@ async def main():
     plugin = tailscale.Tailscale(host, HERE)
     plugin.config = {"socket": os.path.join(folder, "missing.sock")}
     await plugin.start()
-    await plugin.poll()
-    assert "isn't running on this machine" in plugin.status() and host.state["tailscale"]["devices"] == []
+    if unix:
+        await plugin.poll()
+        assert "isn't running on this machine" in plugin.status() and host.state["tailscale"]["devices"] == []
 
-    plugin.config = {"mode": "local", "socket": sock}
-    await plugin.configure()
-    await plugin.poll()
-    s = host.state["tailscale"]
-    assert plugin.status() is None and fake.hosts == ["local-tailscaled.sock"], fake.hosts
-    assert s["tailnet"] == "me@example.com" and s["total"] == 3 and s["online"] == 2
-    me, phone, nas = s["devices"]
-    assert me == {"name": "desk", "os": "linux", "ip": "100.64.0.1", "online": True, "self": True, "last_seen": None, "exit_node": False}
-    assert phone["name"] == "phone" and phone["online"] and phone["exit_node"] and phone["last_seen"] is None
-    assert nas["name"] == "nas" and not nas["online"] and abs(time.time() - 7200 - nas["last_seen"]) < 5
-    view = plugin.redact("tailscale", s)
-    assert all(d["ip"] == "" for d in view["devices"]) and s["devices"][0]["ip"] == "100.64.0.1"
+        plugin.config = {"mode": "local", "socket": sock}
+        await plugin.configure()
+        await plugin.poll()
+        s = host.state["tailscale"]
+        assert plugin.status() is None and fake.hosts == ["local-tailscaled.sock"], fake.hosts
+        assert s["tailnet"] == "me@example.com" and s["total"] == 3 and s["online"] == 2
+        me, phone, nas = s["devices"]
+        assert me == {"name": "desk", "os": "linux", "ip": "100.64.0.1", "online": True, "self": True, "last_seen": None, "exit_node": False}
+        assert phone["name"] == "phone" and phone["online"] and phone["exit_node"] and phone["last_seen"] is None
+        assert nas["name"] == "nas" and not nas["online"] and abs(time.time() - 7200 - nas["last_seen"]) < 5
+        view = plugin.redact("tailscale", s)
+        assert all(d["ip"] == "" for d in view["devices"]) and s["devices"][0]["ip"] == "100.64.0.1"
 
-    fake.backend = "NeedsLogin"
-    await plugin.poll()
-    assert "stopped or signed out" in plugin.status() and host.state["tailscale"]["connected"] is False
+        fake.backend = "NeedsLogin"
+        await plugin.poll()
+        assert "stopped or signed out" in plugin.status() and host.state["tailscale"]["connected"] is False
 
     plugin.config = {"mode": "api"}
     await plugin.configure()

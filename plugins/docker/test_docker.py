@@ -99,19 +99,21 @@ async def main():
     await runner.setup()
     folder = tempfile.mkdtemp()
     sock = os.path.join(folder, "docker.sock")
-    await web.UnixSite(runner, sock).start()
+    unix = sys.platform != "win32"
+    if unix:
+        await web.UnixSite(runner, sock).start()
     tcp = web.TCPSite(runner, "127.0.0.1", 0)
     await tcp.start()
     port = tcp._server.sockets[0].getsockname()[1]
 
     host = Host()
     plugin = docker.Docker(host, HERE)
-    plugin.config = {"host": f"unix://{os.path.join(folder, 'missing.sock')}"}
+    plugin.config = {"host": f"unix://{os.path.join(folder, 'missing.sock')}" if unix else "tcp://127.0.0.1:1"}
     await plugin.start()
     await plugin.poll()
     assert host.state["docker"]["connected"] is False and "isn't answering" in plugin.status()
 
-    plugin.config = {"host": f"unix://{sock}"}
+    plugin.config = {"host": f"unix://{sock}" if unix else f"tcp://127.0.0.1:{port}"}
     await plugin.configure()
     await plugin.poll()
     s = host.state["docker"]

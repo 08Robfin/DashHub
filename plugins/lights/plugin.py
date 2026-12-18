@@ -1,11 +1,13 @@
 import asyncio
 import colorsys
 import contextlib
+import ctypes
 import json
 import math
 import re
 import socket
 import struct
+import sys
 import time
 
 import aiohttp
@@ -57,6 +59,12 @@ def rgb(color):
     return None
 
 
+def keep_reading_after_unreachable(sock):
+    # Windows ends a UDP socket's reads when a target answers with an ICMP unreachable, so one wrong address would silence every light
+    if sys.platform == "win32":
+        ctypes.windll.ws2_32.WSAIoctl(sock.fileno(), 0x9800000C, ctypes.byref(ctypes.c_ulong(0)), 4, None, 0, ctypes.byref(ctypes.c_ulong()), None, None)
+
+
 def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", str(text).lower()).strip("-") or "light"
 
@@ -88,6 +96,7 @@ async def exchange(packets, port=0, wait=True, expect=0):
         if port and hasattr(socket, "SO_REUSEPORT"):
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        keep_reading_after_unreachable(sock)
         sock.bind(("", port))
     except OSError:
         sock.close()
@@ -100,7 +109,11 @@ async def exchange(packets, port=0, wait=True, expect=0):
             with contextlib.suppress(asyncio.TimeoutError):
                 await asyncio.wait_for(collector.done.wait(), WAIT)
     finally:
-        transport.close()
+        if wait:
+            transport.close()
+        else:
+            # closing at once makes Windows drop every packet after the first
+            asyncio.get_running_loop().call_later(0.5, transport.close)
     return collector.answers
 
 
