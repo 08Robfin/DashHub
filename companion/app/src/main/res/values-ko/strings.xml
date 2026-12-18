@@ -186,4 +186,23 @@
     <string name="apps_search">앱 검색</string>
     <string name="apps_settings">Companion 설정</string>
     <string name="apps_none">검색과 일치하는 앱이 없어요.</string>
+    <string name="apps_pinned">고정됨</string>
+    <string name="apps_all">모든 앱</string>
+    <string name="apps_pin">맨 위에 고정</string>
+    <string name="apps_unpin">고정 해제</string>
+    <string name="apps_add_to_folder">폴더에 추가</string>
+    <string name="apps_new_folder">새 폴더</string>
+    <string name="apps_remove_from_folder">폴더에서 빼기</string>
+    <string name="apps_rearrange">재배열</string>
+    <string name="apps_done">완료</string>
+    <string name="apps_edit_hint">길게 누른 채 끌어서 옮기세요. 앱을 탭하면 더 많은 옵션이 표시돼요.</string>
+    <string name="apps_rename_folder">폴더 이름 바꾸기</string>
+    <string name="apps_ungroup_folder">폴더 해제</string>
+    <string name="apps_folder_name">폴더 이름</string>
+    <string name="apps_folder_create">만들기</string>
+    <string name="apps_folder_save">저장</string>
+    <string name="apps_close_folder">폴더 닫기</string>
+    <string name="apps_move_earlier">앞으로 이동</string>
+    <string name="apps_move_later">뒤로 이동</string>
+    <plurals name="apps_folder_description"><item quantity="other">%1$s 폴더, 앱 %2$d개</item></plurals>
 </resources>

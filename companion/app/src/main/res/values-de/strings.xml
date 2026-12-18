@@ -186,4 +186,23 @@
     <string name="apps_search">Apps durchsuchen</string>
     <string name="apps_settings">Companion-Einstellungen</string>
     <string name="apps_none">Keine App passt zu deiner Suche.</string>
+    <string name="apps_pinned">Angeheftet</string>
+    <string name="apps_all">Alle Apps</string>
+    <string name="apps_pin">Oben anheften</string>
+    <string name="apps_unpin">Nicht mehr anheften</string>
+    <string name="apps_add_to_folder">Zu Ordner hinzufügen</string>
+    <string name="apps_new_folder">Neuer Ordner</string>
+    <string name="apps_remove_from_folder">Aus Ordner entfernen</string>
+    <string name="apps_rearrange">Neu anordnen</string>
+    <string name="apps_done">Fertig</string>
+    <string name="apps_edit_hint">Halten und ziehen zum Verschieben. Tippe auf eine App für weitere Optionen.</string>
+    <string name="apps_rename_folder">Ordner umbenennen</string>
+    <string name="apps_ungroup_folder">Ordner auflösen</string>
+    <string name="apps_folder_name">Ordnername</string>
+    <string name="apps_folder_create">Erstellen</string>
+    <string name="apps_folder_save">Speichern</string>
+    <string name="apps_close_folder">Ordner schließen</string>
+    <string name="apps_move_earlier">Nach vorne verschieben</string>
+    <string name="apps_move_later">Nach hinten verschieben</string>
+    <plurals name="apps_folder_description"><item quantity="one">Ordner %1$s, %2$d App</item><item quantity="other">Ordner %1$s, %2$d Apps</item></plurals>
 </resources>

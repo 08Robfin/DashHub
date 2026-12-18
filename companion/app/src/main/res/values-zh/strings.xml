@@ -186,4 +186,23 @@
     <string name="apps_search">搜索应用</string>
     <string name="apps_settings">Companion 设置</string>
     <string name="apps_none">没有匹配的应用。</string>
+    <string name="apps_pinned">已固定</string>
+    <string name="apps_all">所有应用</string>
+    <string name="apps_pin">固定到顶部</string>
+    <string name="apps_unpin">取消固定</string>
+    <string name="apps_add_to_folder">添加到文件夹</string>
+    <string name="apps_new_folder">新建文件夹</string>
+    <string name="apps_remove_from_folder">从文件夹中移除</string>
+    <string name="apps_rearrange">重新排列</string>
+    <string name="apps_done">完成</string>
+    <string name="apps_edit_hint">长按并拖动即可移动。点按应用可查看更多选项。</string>
+    <string name="apps_rename_folder">重命名文件夹</string>
+    <string name="apps_ungroup_folder">解散文件夹</string>
+    <string name="apps_folder_name">文件夹名称</string>
+    <string name="apps_folder_create">创建</string>
+    <string name="apps_folder_save">保存</string>
+    <string name="apps_close_folder">关闭文件夹</string>
+    <string name="apps_move_earlier">前移</string>
+    <string name="apps_move_later">后移</string>
+    <plurals name="apps_folder_description"><item quantity="other">%1$s 文件夹，%2$d 个应用</item></plurals>
 </resources>

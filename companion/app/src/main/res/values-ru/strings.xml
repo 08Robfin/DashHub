@@ -186,4 +186,23 @@
     <string name="apps_search">Поиск приложений</string>
     <string name="apps_settings">Настройки Companion</string>
     <string name="apps_none">Нет приложений, подходящих под запрос.</string>
+    <string name="apps_pinned">Закреплённые</string>
+    <string name="apps_all">Все приложения</string>
+    <string name="apps_pin">Закрепить вверху</string>
+    <string name="apps_unpin">Открепить</string>
+    <string name="apps_add_to_folder">Добавить в папку</string>
+    <string name="apps_new_folder">Новая папка</string>
+    <string name="apps_remove_from_folder">Убрать из папки</string>
+    <string name="apps_rearrange">Упорядочить</string>
+    <string name="apps_done">Готово</string>
+    <string name="apps_edit_hint">Удерживайте и перетаскивайте, чтобы переместить. Нажмите на приложение, чтобы увидеть другие действия.</string>
+    <string name="apps_rename_folder">Переименовать папку</string>
+    <string name="apps_ungroup_folder">Расформировать папку</string>
+    <string name="apps_folder_name">Название папки</string>
+    <string name="apps_folder_create">Создать</string>
+    <string name="apps_folder_save">Сохранить</string>
+    <string name="apps_close_folder">Закрыть папку</string>
+    <string name="apps_move_earlier">Переместить раньше</string>
+    <string name="apps_move_later">Переместить дальше</string>
+    <plurals name="apps_folder_description"><item quantity="one">Папка %1$s, %2$d приложение</item><item quantity="few">Папка %1$s, %2$d приложения</item><item quantity="many">Папка %1$s, %2$d приложений</item><item quantity="other">Папка %1$s, %2$d приложения</item></plurals>
 </resources>

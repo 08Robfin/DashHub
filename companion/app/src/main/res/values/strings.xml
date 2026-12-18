@@ -186,4 +186,23 @@
     <string name="apps_search">Search apps</string>
     <string name="apps_settings">Companion settings</string>
     <string name="apps_none">No apps match your search.</string>
+    <string name="apps_pinned">Pinned</string>
+    <string name="apps_all">All apps</string>
+    <string name="apps_pin">Pin to top</string>
+    <string name="apps_unpin">Unpin</string>
+    <string name="apps_add_to_folder">Add to folder</string>
+    <string name="apps_new_folder">New folder</string>
+    <string name="apps_remove_from_folder">Remove from folder</string>
+    <string name="apps_rearrange">Rearrange</string>
+    <string name="apps_done">Done</string>
+    <string name="apps_edit_hint">Hold and drag to move. Tap an app for more options.</string>
+    <string name="apps_rename_folder">Rename folder</string>
+    <string name="apps_ungroup_folder">Ungroup folder</string>
+    <string name="apps_folder_name">Folder name</string>
+    <string name="apps_folder_create">Create</string>
+    <string name="apps_folder_save">Save</string>
+    <string name="apps_close_folder">Close folder</string>
+    <string name="apps_move_earlier">Move earlier</string>
+    <string name="apps_move_later">Move later</string>
+    <plurals name="apps_folder_description"><item quantity="one">%1$s folder, %2$d app</item><item quantity="other">%1$s folder, %2$d apps</item></plurals>
 </resources>

@@ -186,4 +186,23 @@
     <string name="apps_search">アプリを検索</string>
     <string name="apps_settings">Companion の設定</string>
     <string name="apps_none">検索に一致するアプリはありません。</string>
+    <string name="apps_pinned">固定済み</string>
+    <string name="apps_all">すべてのアプリ</string>
+    <string name="apps_pin">上部に固定</string>
+    <string name="apps_unpin">固定を解除</string>
+    <string name="apps_add_to_folder">フォルダに追加</string>
+    <string name="apps_new_folder">新しいフォルダ</string>
+    <string name="apps_remove_from_folder">フォルダから削除</string>
+    <string name="apps_rearrange">並べ替え</string>
+    <string name="apps_done">完了</string>
+    <string name="apps_edit_hint">長押ししてドラッグすると移動できます。アプリをタップするとその他のオプションが表示されます。</string>
+    <string name="apps_rename_folder">フォルダ名を変更</string>
+    <string name="apps_ungroup_folder">フォルダを解除</string>
+    <string name="apps_folder_name">フォルダ名</string>
+    <string name="apps_folder_create">作成</string>
+    <string name="apps_folder_save">保存</string>
+    <string name="apps_close_folder">フォルダを閉じる</string>
+    <string name="apps_move_earlier">前に移動</string>
+    <string name="apps_move_later">後ろに移動</string>
+    <plurals name="apps_folder_description"><item quantity="other">フォルダ %1$s、%2$d 個のアプリ</item></plurals>
 </resources>

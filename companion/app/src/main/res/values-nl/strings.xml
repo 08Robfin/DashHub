@@ -186,4 +186,23 @@
     <string name="apps_search">Apps zoeken</string>
     <string name="apps_settings">Companion-instellingen</string>
     <string name="apps_none">Geen apps gevonden voor deze zoekopdracht.</string>
+    <string name="apps_pinned">Vastgezet</string>
+    <string name="apps_all">Alle apps</string>
+    <string name="apps_pin">Bovenaan vastzetten</string>
+    <string name="apps_unpin">Losmaken</string>
+    <string name="apps_add_to_folder">Aan map toevoegen</string>
+    <string name="apps_new_folder">Nieuwe map</string>
+    <string name="apps_remove_from_folder">Uit map verwijderen</string>
+    <string name="apps_rearrange">Herschikken</string>
+    <string name="apps_done">Klaar</string>
+    <string name="apps_edit_hint">Houd vast en sleep om te verplaatsen. Tik op een app voor meer opties.</string>
+    <string name="apps_rename_folder">Map hernoemen</string>
+    <string name="apps_ungroup_folder">Map opheffen</string>
+    <string name="apps_folder_name">Mapnaam</string>
+    <string name="apps_folder_create">Maken</string>
+    <string name="apps_folder_save">Opslaan</string>
+    <string name="apps_close_folder">Map sluiten</string>
+    <string name="apps_move_earlier">Naar voren</string>
+    <string name="apps_move_later">Naar achteren</string>
+    <plurals name="apps_folder_description"><item quantity="one">Map %1$s, %2$d app</item><item quantity="other">Map %1$s, %2$d apps</item></plurals>
 </resources>

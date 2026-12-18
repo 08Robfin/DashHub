@@ -186,4 +186,23 @@
     <string name="apps_search">Uygulama ara</string>
     <string name="apps_settings">Companion ayarları</string>
     <string name="apps_none">Aramanla eşleşen uygulama yok.</string>
+    <string name="apps_pinned">Sabitlenenler</string>
+    <string name="apps_all">Tüm uygulamalar</string>
+    <string name="apps_pin">En üste sabitle</string>
+    <string name="apps_unpin">Sabitlemeyi kaldır</string>
+    <string name="apps_add_to_folder">Klasöre ekle</string>
+    <string name="apps_new_folder">Yeni klasör</string>
+    <string name="apps_remove_from_folder">Klasörden çıkar</string>
+    <string name="apps_rearrange">Yeniden düzenle</string>
+    <string name="apps_done">Bitti</string>
+    <string name="apps_edit_hint">Taşımak için basılı tutup sürükle. Daha fazla seçenek için bir uygulamaya dokun.</string>
+    <string name="apps_rename_folder">Klasörü yeniden adlandır</string>
+    <string name="apps_ungroup_folder">Klasörü dağıt</string>
+    <string name="apps_folder_name">Klasör adı</string>
+    <string name="apps_folder_create">Oluştur</string>
+    <string name="apps_folder_save">Kaydet</string>
+    <string name="apps_close_folder">Klasörü kapat</string>
+    <string name="apps_move_earlier">Öne taşı</string>
+    <string name="apps_move_later">Arkaya taşı</string>
+    <plurals name="apps_folder_description"><item quantity="one">%1$s klasörü, %2$d uygulama</item><item quantity="other">%1$s klasörü, %2$d uygulama</item></plurals>
 </resources>
