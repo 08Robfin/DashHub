@@ -80,5 +80,8 @@
 	"access.can_means": "{can}: {means}",
 	"access.ip_can_now_control_server": "{ip} agora pode controlar este servidor.",
 	"access.pilot_hint": "As páginas desta tela agem sobre este computador: o volume, a música, os apps. Uma página definida para um computador fica com o dela.",
-	"access.pilot_title": "Computador que ela controla"
+	"access.pilot_title": "Computador que ela controla",
+	"access.saver": "Protetor de tela",
+	"access.saver_hint": "Substitui o protetor de tela escolhido em Aparência, só nesta tela. Os horários da noite continuam valendo.",
+	"access.saver_same": "Como em Aparência"
 }

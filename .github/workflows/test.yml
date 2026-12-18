@@ -82,6 +82,7 @@ jobs:
                   node --test web/tests/dynamicLyrics.test.mjs
                   node --test web/tests/search.test.mjs
                   node --test web/tests/covers.test.mjs
+                  node --test web/tests/idle.test.mjs
                   python web/test_ui.py
                   python web/test_dynamic_lyrics.py
 

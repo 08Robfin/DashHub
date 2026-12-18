@@ -11,6 +11,7 @@ from aiohttp import web
 from ..android import SCREEN_PREFIX
 from .. import i18n, whatsnew
 from ..cast import SHOW, CastKeeper, cast_url
+from ..deck import SAVERS
 from ..market import app_version
 from ..updates import ACTIONS
 from ..paths import KEYBOARDS, LOG, hub_url, locate, port_free, raw_settings, save_settings, up_addresses
@@ -33,7 +34,8 @@ SIDES = ("left", "right", "top", "bottom")
 def _rail(screen):
     size = screen.get("size")
     return {**({"side": screen["side"]} if screen.get("side") in SIDES else {}),
-            **({"size": size} if type(size) is int and 40 <= size <= 120 else {})}
+            **({"size": size} if type(size) is int and 40 <= size <= 120 else {}),
+            **({"saver": screen["saver"]} if screen.get("saver") in SAVERS else {})}
 
 
 def _clients(value, errors):

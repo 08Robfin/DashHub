@@ -1869,6 +1869,112 @@ button {
 	pointer-events: auto;
 }
 
+.saver {
+	position: fixed;
+	inset: 0;
+	z-index: 50;
+	overflow: hidden;
+	background: #000;
+	color: #5a5451;
+	pointer-events: none;
+	animation: saver-in 1200ms ease both;
+}
+
+.saver.wakes {
+	pointer-events: auto;
+}
+
+.saver.preview {
+	position: absolute;
+	animation: none;
+}
+
+@keyframes saver-in {
+	from {
+		opacity: 0;
+	}
+}
+
+.saver .link.sleep {
+	position: absolute;
+	z-index: auto;
+	background: transparent;
+}
+
+.saver-page {
+	background: var(--ground);
+	color: var(--text);
+}
+
+.saver-over {
+	position: absolute;
+	inset: auto 0 0;
+	display: flex;
+	align-items: flex-end;
+	gap: calc(24px * var(--ts, 1));
+	padding: calc(24px * var(--ts, 1)) calc(28px * var(--ts, 1));
+	transition: transform 2s var(--ease);
+}
+
+.saver-photos .saver-over,
+.saver-page .saver-over {
+	background: linear-gradient(transparent, rgb(0 0 0 / 0.6));
+	color: #f4eeeb;
+	text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+}
+
+.saver-time {
+	font-size: calc(64px * var(--ts, 1));
+	font-weight: 300;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+}
+
+.saver-cards {
+	display: grid;
+	justify-items: end;
+	gap: calc(12px * var(--ts, 1));
+	margin-left: auto;
+}
+
+.saver-card {
+	display: flex;
+	align-items: center;
+	gap: calc(12px * var(--ts, 1));
+	max-width: min(420px, 60vw);
+	font-size: calc(17px * var(--ts, 1));
+	text-align: start;
+}
+
+.saver-card img {
+	flex: none;
+	width: calc(44px * var(--ts, 1));
+	height: calc(44px * var(--ts, 1));
+	border-radius: 8px;
+	object-fit: cover;
+}
+
+.saver-card span {
+	display: grid;
+	min-width: 0;
+}
+
+.saver-card b,
+.saver-card small {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.saver-card b {
+	font-weight: 500;
+}
+
+.saver-card small {
+	font-size: 0.85em;
+	opacity: 0.75;
+}
+
 .link {
 	position: fixed;
 	inset: 0;

@@ -51,7 +51,9 @@ import {
 	type Widget,
 } from "../core/store";
 import { Approval } from "../widgets/Approval";
-import { LinkLayer } from "./Link";
+import { LinkLayer, useClock } from "./Link";
+import { SaverFace } from "./Saver";
+import { saverAt } from "./idle";
 import { stack, STACK_COLS } from "./stack";
 
 const companionQuery = new URLSearchParams(location.search);
@@ -315,6 +317,23 @@ function useIdle(seconds: number, enabled: boolean, wakeOnly: boolean) {
 		};
 	}, [seconds, enabled, wakeOnly]);
 	return dim;
+}
+
+function Standby({ d, on }: { d: DeckConfig; on: boolean }) {
+	const now = useClock(on, 30000);
+	const mode = saverAt(d.idle, now, d.screen?.saver);
+	const woke = useRef(false);
+	useEffect(() => {
+		if (on) woke.current = true;
+		else if (woke.current && d.idle.wake === "home") openProfile();
+	}, [on]);
+	const dims = on && mode === "dim";
+	return (
+		<>
+			<div class={`dim${dims && d.idle.wake_only ? " on" : ""}`} style={{ opacity: dims ? 1 - (d.idle.level ?? 0.2) : 0 }} />
+			{on && mode !== "dim" && <SaverFace idle={d.idle} mode={mode} wakes={d.idle.wake_only} />}
+		</>
+	);
 }
 
 function Banner() {
@@ -762,7 +781,7 @@ export function Deck() {
 			<div class={`toast${toast.value ? " show" : ""}`} role="status">
 				{toast.value}
 			</div>
-			<div class={`dim${dim && d.idle.wake_only ? " on" : ""}`} style={{ opacity: dim ? 1 - (d.idle.level ?? 0.2) : 0 }} />
+			<Standby d={d} on={dim} />
 			<LinkLayer />
 		</div>
 	);

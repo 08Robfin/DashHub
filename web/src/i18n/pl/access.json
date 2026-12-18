@@ -80,5 +80,8 @@
 	"access.can_means": "{can}: {means}",
 	"access.ip_can_now_control_server": "{ip} może teraz sterować tym serwerem.",
 	"access.pilot_hint": "Strony tego ekranu działają na tym komputerze: jego głośność, muzyka, aplikacje. Strona ustawiona na konkretny komputer zachowuje swój.",
-	"access.pilot_title": "Komputer, którym steruje"
+	"access.pilot_title": "Komputer, którym steruje",
+	"access.saver": "Wygaszacz ekranu",
+	"access.saver_hint": "Zastępuje wygaszacz wybrany w sekcji Wygląd, tylko na tym ekranie. Godziny nocne nadal obowiązują.",
+	"access.saver_same": "Jak w sekcji Wygląd"
 }

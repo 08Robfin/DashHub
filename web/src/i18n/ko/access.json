@@ -80,5 +80,8 @@
 	"access.can_means": "{can}: {means}",
 	"access.ip_can_now_control_server": "이제 {ip}이(가) 이 서버를 제어할 수 있어요.",
 	"access.pilot_hint": "이 화면의 페이지는 이 컴퓨터에서 작동해요. 볼륨, 음악, 앱이 모두 이 컴퓨터 것이에요. 컴퓨터를 따로 정한 페이지는 그 컴퓨터를 유지해요.",
-	"access.pilot_title": "제어하는 컴퓨터"
+	"access.pilot_title": "제어하는 컴퓨터",
+	"access.saver": "화면 보호기",
+	"access.saver_hint": "모양에서 고른 화면 보호기 대신 이 화면에서만 사용합니다. 밤 시간 설정은 그대로 적용됩니다.",
+	"access.saver_same": "모양 설정과 같게"
 }
