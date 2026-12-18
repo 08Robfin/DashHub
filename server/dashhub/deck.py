@@ -8,6 +8,10 @@ from .paths import DATA, read_json, write_json
 
 FILE = DATA / "deck.json"
 DEFAULT_IDLE = {"seconds": 90, "level": 0.6, "wake_only": False}
+SAVERS = ("dim", "clock", "photos", "page", "black")
+OVERLAYS = ("time", "music", "notification")
+HOUR = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
+COLOR = re.compile(r"#[0-9a-fA-F]{3,8}")
 CHECKS = {"minimal": {"automations": 3, "system": 5, "focus": 2}, "light": {"automations": 1, "system": 2, "focus": 1},
           "balanced": {"automations": 0.5, "system": 1, "focus": 0.25}, "fast": {"automations": 0.25, "system": 0.5, "focus": 0.1}}
 CUSTOM_RANGE = {"automations": (0.1, 60), "system": (0.25, 60), "focus": (0.05, 60)}
@@ -89,9 +93,7 @@ def clean(cfg):
     elif "dim" in theme:
         dim = theme["dim"]
         theme["dim"] = float(min(max(dim, 0), 0.8)) if isinstance(dim, (int, float)) and not isinstance(dim, bool) and dim == dim else 0.3
-    idle = cfg.setdefault("idle", {})
-    for key, value in DEFAULT_IDLE.items():
-        idle.setdefault(key, value)
+    _idle(cfg)
     if cfg.get("checks") not in (*CHECKS, "custom"):
         cfg.pop("checks", None)
     if cfg.get("transition") not in ("fast", "none"):
@@ -223,6 +225,53 @@ def _apis(cfg):
             every = 0
         src["every"] = max(every, 1) if every else 0
         cfg["apis"].append(src)
+
+
+def _number(value, low, high, default):
+    ok = isinstance(value, (int, float)) and not isinstance(value, bool) and value == value
+    return min(max(value, low), high) if ok else default
+
+
+def _idle(cfg):
+    """What the screen becomes when nobody touches it. A deck from before screensavers only dims: every new key stays absent."""
+    idle = cfg["idle"] = cfg["idle"] if isinstance(cfg.get("idle"), dict) else {}
+    for key, value in DEFAULT_IDLE.items():
+        idle.setdefault(key, value)
+    pages = {p.get("id") for p in cfg["pages"] if isinstance(p, dict)}
+    if idle.get("mode") not in SAVERS[1:]:
+        idle.pop("mode", None)
+    if isinstance(idle.get("overlays"), list):
+        idle["overlays"] = [k for k in OVERLAYS if k in idle["overlays"]]
+    else:
+        idle.pop("overlays", None)
+    for key in ("bg", "bg2"):
+        if not (isinstance(idle.get(key), str) and COLOR.fullmatch(idle[key])):
+            idle.pop(key, None)
+    if isinstance(idle.get("image"), str) and photos.NAME.fullmatch(idle["image"]):
+        idle["dim"] = float(_number(idle.get("dim"), 0, 0.8, 0.35))
+    else:
+        idle.pop("image", None)
+        idle.pop("dim", None)
+    shown = idle.get("photos")
+    idle["photos"] = [n for n in shown if isinstance(n, str) and photos.NAME.fullmatch(n)][:200] if isinstance(shown, list) else []
+    if not idle["photos"]:
+        idle.pop("photos")
+    if (every := _number(idle.get("every"), 3, 3600, None)) is None:
+        idle.pop("every", None)
+    else:
+        idle["every"] = round(every)
+    if idle.get("shuffle") is not True:
+        idle.pop("shuffle", None)
+    if idle.get("page") not in pages:
+        idle.pop("page", None)
+    if idle.get("wake") != "home":
+        idle.pop("wake", None)
+    night = idle.get("night")
+    if (isinstance(night, dict) and night.get("mode") in SAVERS and all(isinstance(night.get(k), str) and HOUR.fullmatch(night[k]) for k in ("from", "to"))
+            and night["from"] != night["to"]):
+        idle["night"] = {k: night[k] for k in ("mode", "from", "to")}
+    else:
+        idle.pop("night", None)
 
 
 def _whole(value, low, high, default):

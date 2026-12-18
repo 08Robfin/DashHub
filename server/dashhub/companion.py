@@ -6,6 +6,7 @@ import secrets
 import time
 
 from .cast import SHOW
+from .deck import SAVERS
 from .paths import read_json, write_json
 
 TICKET_TTL = 120
@@ -16,7 +17,7 @@ ACTIONS = ("open_companion_settings", "open_android_settings")
 MAX_DEVICES = 24
 TOKEN = re.compile(r"[A-Za-z0-9_-]{32,64}", re.ASCII)
 SCREEN_DEFAULTS = {"can": "view", "commands": True, "show": ""}
-SCREEN_KEYS = (*SCREEN_DEFAULTS, "side", "size")
+SCREEN_KEYS = (*SCREEN_DEFAULTS, "side", "size", "saver")
 
 
 def digest(value):
@@ -66,7 +67,8 @@ def clean_screen(body):
                  type(value) is bool if key == "commands" else
                  value == "" or (isinstance(value, str) and SHOW.fullmatch(value)) if key == "show" else
                  value in SIDES if key == "side" else
-                 integer(value, 40, 120) if key == "size" else False)
+                 integer(value, 40, 120) if key == "size" else
+                 value in ("", *SAVERS) if key == "saver" else False)
         if not valid:
             raise ValueError(key)
         out[key] = value
