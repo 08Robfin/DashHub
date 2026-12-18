@@ -373,5 +373,15 @@
 	"hub.before_it_runs": "実行の前に",
 	"hub.confirm_none": "すぐに実行",
 	"hub.confirm_tap": "確認を求める",
-	"hub.confirm_pin": "PIN コードを求める"
+	"hub.confirm_pin": "PIN コードを求める",
+	"hub.stack": "ウィジェットスタック",
+	"hub.stack_keywords": "スタック スワイプ 切り替え カルーセル 複数 ウィジェット 同じ場所 優先",
+	"hub.stack_mode": "表示方法",
+	"hub.stack_swipe": "スワイプ: 指でスライドして切り替え",
+	"hub.stack_rotate": "自動切り替え: 自動で順に切り替わる",
+	"hub.stack_first": "最初に該当するもの: 条件を満たす最初のウィジェット",
+	"hub.stack_every": "切り替え間隔",
+	"hub.stack_empty": "空のスタック",
+	"hub.stack_empty_hint": "設定からウィジェットを追加してください。",
+	"hub.stack_widget_n": "ウィジェット {n}/{total}"
 }

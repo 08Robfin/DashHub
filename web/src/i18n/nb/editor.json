@@ -552,5 +552,21 @@
 	"editor.video_adding": "Legger til video… {percent} %",
 	"editor.video_adding_n": "Legger til {n} av {total}… {percent} %",
 	"editor.videos_add": "Legg til videoer",
-	"editor.videos_hint": "Velg flere samtidig eller slipp dem her. Store eller uvanlige filer konverteres én gang, og det kan ta noen minutter."
+	"editor.videos_hint": "Velg flere samtidig eller slipp dem her. Store eller uvanlige filer konverteres én gang, og det kan ta noen minutter.",
+	"editor.stack_widgets": "Widgeter i denne stabelen",
+	"editor.stack_none_yet": "Ingen widget ennå. Legg til en ny, eller en fra denne siden.",
+	"editor.stack_add": "Legg til en widget",
+	"editor.stack_from_page": "Fra denne siden",
+	"editor.stack_new_widget": "Ny widget",
+	"editor.stack_when": "Når {path}",
+	"editor.stack_always": "Alltid",
+	"editor.stack_up": "Flytt {name} opp",
+	"editor.stack_down": "Flytt {name} ned",
+	"editor.stack_remove": "Fjern {name}",
+	"editor.stack_order": "De vises i denne rekkefølgen. En widget der betingelsen ikke er oppfylt, hoppes over.",
+	"editor.stack_order_first": "Den første widgeten der betingelsen er oppfylt, vises. Legg de viktigste først og en uten betingelse sist.",
+	"editor.stack_back": "Tilbake til stabelen",
+	"editor.stack_make": "Lag en stabel",
+	"editor.stack_make_hint": "Lag en stabel for å legge andre widgeter på samme plass",
+	"editor.stack_child_condition": "I en stabel hoppes en widget over når betingelsen ikke er oppfylt."
 }

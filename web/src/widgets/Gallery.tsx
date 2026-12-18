@@ -16,7 +16,7 @@ const ready = (name?: string) => {
 };
 
 // Timers only run while the tile is on screen: another page, a hidden tab or a screen gone to sleep costs nothing.
-function useShown(el: { current: HTMLElement | null }) {
+export function useShown(el: { current: HTMLElement | null }) {
 	const [shown, setShown] = useState(true);
 	useEffect(() => {
 		const node = el.current;

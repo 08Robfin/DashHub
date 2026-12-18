@@ -373,5 +373,15 @@
 	"hub.before_it_runs": "Sebelum dijalankan",
 	"hub.confirm_none": "Langsung jalankan",
 	"hub.confirm_tap": "Minta konfirmasi",
-	"hub.confirm_pin": "Minta kode PIN"
+	"hub.confirm_pin": "Minta kode PIN",
+	"hub.stack": "Tumpukan widget",
+	"hub.stack_keywords": "tumpukan geser putar karusel beberapa widget satu tempat prioritas",
+	"hub.stack_mode": "Menampilkan",
+	"hub.stack_swipe": "Geser: geser jari untuk berganti",
+	"hub.stack_rotate": "Bergilir: berganti sendiri",
+	"hub.stack_first": "Yang pertama berlaku: widget pertama yang syaratnya terpenuhi",
+	"hub.stack_every": "Ganti setiap",
+	"hub.stack_empty": "Tumpukan kosong",
+	"hub.stack_empty_hint": "Tambahkan widget di pengaturannya.",
+	"hub.stack_widget_n": "Widget {n} dari {total}"
 }

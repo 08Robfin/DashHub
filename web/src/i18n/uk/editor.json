@@ -552,5 +552,21 @@
 	"editor.video_adding": "Додавання відео… {percent}%",
 	"editor.video_adding_n": "Додавання {n} з {total}… {percent}%",
 	"editor.videos_add": "Додати відео",
-	"editor.videos_hint": "Виберіть кілька одразу або перетягніть їх сюди. Великі чи незвичні файли конвертуються один раз, це може тривати кілька хвилин."
+	"editor.videos_hint": "Виберіть кілька одразу або перетягніть їх сюди. Великі чи незвичні файли конвертуються один раз, це може тривати кілька хвилин.",
+	"editor.stack_widgets": "Віджети в цьому стосі",
+	"editor.stack_none_yet": "Поки немає віджетів. Додайте новий або віджет із цієї сторінки.",
+	"editor.stack_add": "Додати віджет",
+	"editor.stack_from_page": "З цієї сторінки",
+	"editor.stack_new_widget": "Новий віджет",
+	"editor.stack_when": "Коли {path}",
+	"editor.stack_always": "Завжди",
+	"editor.stack_up": "Підняти {name}",
+	"editor.stack_down": "Опустити {name}",
+	"editor.stack_remove": "Прибрати {name}",
+	"editor.stack_order": "Вони показуються в цьому порядку. Віджет із невиконаною умовою пропускається.",
+	"editor.stack_order_first": "Показується перший віджет, чия умова виконана. Поставте важливі вище, а віджет без умови останнім.",
+	"editor.stack_back": "Назад до стосу",
+	"editor.stack_make": "Створити стос",
+	"editor.stack_make_hint": "Створити стос, щоб покласти інші віджети на те саме місце",
+	"editor.stack_child_condition": "У стосі віджет із невиконаною умовою пропускається."
 }

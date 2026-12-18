@@ -3,6 +3,7 @@ import "./styles/deck.css";
 import "./widgets/core";
 import "./widgets/Gallery";
 import "./widgets/Video";
+import "./widgets/Stack";
 import "./widgets/charts";
 import { Deck } from "./deck/Deck";
 import { effect } from "@preact/signals";

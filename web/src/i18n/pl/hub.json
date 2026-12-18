@@ -373,5 +373,15 @@
 	"hub.before_it_runs": "Przed uruchomieniem",
 	"hub.confirm_none": "Uruchom od razu",
 	"hub.confirm_tap": "Proś o potwierdzenie",
-	"hub.confirm_pin": "Proś o kod PIN"
+	"hub.confirm_pin": "Proś o kod PIN",
+	"hub.stack": "Stos widżetów",
+	"hub.stack_keywords": "stos przesuń rotacja karuzela kilka widżetów jedno miejsce priorytet",
+	"hub.stack_mode": "Pokazuje",
+	"hub.stack_swipe": "Przesuwanie: przesuń palcem, aby zmienić",
+	"hub.stack_rotate": "Rotacja: zmieniają się same",
+	"hub.stack_first": "Pierwszy pasujący: pierwszy widżet, którego warunek jest spełniony",
+	"hub.stack_every": "Zmieniaj co",
+	"hub.stack_empty": "Pusty stos",
+	"hub.stack_empty_hint": "Dodaj widżety w jego ustawieniach.",
+	"hub.stack_widget_n": "Widżet {n} z {total}"
 }

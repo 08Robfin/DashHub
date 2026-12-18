@@ -373,5 +373,15 @@
 	"hub.before_it_runs": "실행하기 전에",
 	"hub.confirm_none": "바로 실행",
 	"hub.confirm_tap": "확인 요청",
-	"hub.confirm_pin": "PIN 코드 요청"
+	"hub.confirm_pin": "PIN 코드 요청",
+	"hub.stack": "위젯 스택",
+	"hub.stack_keywords": "스택 스와이프 순환 캐러셀 여러 위젯 한 자리 우선순위",
+	"hub.stack_mode": "표시 방식",
+	"hub.stack_swipe": "스와이프: 손가락으로 밀어서 전환",
+	"hub.stack_rotate": "자동 순환: 저절로 바뀜",
+	"hub.stack_first": "처음 맞는 것: 조건을 만족하는 첫 위젯",
+	"hub.stack_every": "전환 간격",
+	"hub.stack_empty": "빈 스택",
+	"hub.stack_empty_hint": "설정에서 위젯을 추가하세요.",
+	"hub.stack_widget_n": "위젯 {n}/{total}"
 }

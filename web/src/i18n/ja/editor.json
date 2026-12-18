@@ -552,5 +552,21 @@
 	"editor.video_adding": "動画を追加中… {percent}%",
 	"editor.video_adding_n": "{total} 本中 {n} 本目を追加中… {percent}%",
 	"editor.videos_add": "動画を追加",
-	"editor.videos_hint": "まとめて選ぶか、ここにドロップしてください。大きいファイルや一般的でない形式は一度だけ変換され、数分かかることがあります。"
+	"editor.videos_hint": "まとめて選ぶか、ここにドロップしてください。大きいファイルや一般的でない形式は一度だけ変換され、数分かかることがあります。",
+	"editor.stack_widgets": "このスタックのウィジェット",
+	"editor.stack_none_yet": "まだウィジェットがありません。新しく追加するか、このページから追加してください。",
+	"editor.stack_add": "ウィジェットを追加",
+	"editor.stack_from_page": "このページから",
+	"editor.stack_new_widget": "新しいウィジェット",
+	"editor.stack_when": "{path} のとき",
+	"editor.stack_always": "常に",
+	"editor.stack_up": "{name} を上へ",
+	"editor.stack_down": "{name} を下へ",
+	"editor.stack_remove": "{name} を削除",
+	"editor.stack_order": "この順に表示されます。条件を満たさないウィジェットは飛ばされます。",
+	"editor.stack_order_first": "条件を満たす最初のウィジェットが表示されます。重要なものを上に、条件のないものを最後に置いてください。",
+	"editor.stack_back": "スタックに戻る",
+	"editor.stack_make": "スタックにする",
+	"editor.stack_make_hint": "スタックにして、同じ場所に別のウィジェットを重ねる",
+	"editor.stack_child_condition": "スタックでは、条件を満たさないウィジェットは飛ばされます。"
 }

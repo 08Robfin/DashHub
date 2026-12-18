@@ -373,5 +373,15 @@
 	"hub.before_it_runs": "Voor het uitvoeren",
 	"hub.confirm_none": "Meteen uitvoeren",
 	"hub.confirm_tap": "Om bevestiging vragen",
-	"hub.confirm_pin": "Om de pincode vragen"
+	"hub.confirm_pin": "Om de pincode vragen",
+	"hub.stack": "Widgetstapel",
+	"hub.stack_keywords": "stapel vegen wisselen carrousel meerdere widgets één plek voorrang",
+	"hub.stack_mode": "Toont",
+	"hub.stack_swipe": "Vegen: veeg met een vinger om te wisselen",
+	"hub.stack_rotate": "Wisselen: ze wisselen vanzelf",
+	"hub.stack_first": "Eerste die geldt: de eerste widget waarvan de voorwaarde klopt",
+	"hub.stack_every": "Wissel elke",
+	"hub.stack_empty": "Lege stapel",
+	"hub.stack_empty_hint": "Voeg widgets toe in de instellingen.",
+	"hub.stack_widget_n": "Widget {n} van {total}"
 }

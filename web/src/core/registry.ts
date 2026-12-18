@@ -402,6 +402,27 @@ export const CORE_WIDGETS: WidgetMeta[] = [
 		],
 	},
 	{
+		type: "stack",
+		label: "hub.stack",
+		icon: "layers",
+		w: 4,
+		h: 4,
+		keywords: ["hub.stack_keywords"],
+		fields: [
+			variant(
+				"mode",
+				"hub.stack_mode",
+				[
+					["swipe", "hub.stack_swipe"],
+					["rotate", "hub.stack_rotate"],
+					["first", "hub.stack_first"],
+				],
+				"swipe"
+			),
+			{ key: "every", label: "hub.stack_every", kind: "range", default: 8, min: 2, max: 120, step: 1, plus: "s", when: "mode=rotate" } as Field,
+		],
+	},
+	{
 		type: "video",
 		label: "hub.video",
 		icon: "video",

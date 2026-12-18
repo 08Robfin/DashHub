@@ -552,5 +552,21 @@
 	"editor.video_adding": "正在添加视频… {percent}%",
 	"editor.video_adding_n": "正在添加第 {n} 个，共 {total} 个… {percent}%",
 	"editor.videos_add": "添加视频",
-	"editor.videos_hint": "可以一次选择多个，或拖放到这里。较大或不常见的文件会转换一次，可能需要几分钟。"
+	"editor.videos_hint": "可以一次选择多个，或拖放到这里。较大或不常见的文件会转换一次，可能需要几分钟。",
+	"editor.stack_widgets": "此堆叠中的小组件",
+	"editor.stack_none_yet": "还没有小组件。添加一个新的，或从此页面添加。",
+	"editor.stack_add": "添加小组件",
+	"editor.stack_from_page": "来自此页面",
+	"editor.stack_new_widget": "新小组件",
+	"editor.stack_when": "当 {path} 时",
+	"editor.stack_always": "始终",
+	"editor.stack_up": "上移 {name}",
+	"editor.stack_down": "下移 {name}",
+	"editor.stack_remove": "移除 {name}",
+	"editor.stack_order": "按此顺序显示。条件不成立的小组件会被跳过。",
+	"editor.stack_order_first": "显示条件成立的第一个小组件。把最重要的放在前面，把没有条件的放在最后。",
+	"editor.stack_back": "返回堆叠",
+	"editor.stack_make": "创建堆叠",
+	"editor.stack_make_hint": "创建堆叠，在同一位置放入其他小组件",
+	"editor.stack_child_condition": "在堆叠中，条件不成立的小组件会被跳过。"
 }

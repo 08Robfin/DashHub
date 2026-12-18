@@ -373,5 +373,15 @@
 	"hub.before_it_runs": "运行前",
 	"hub.confirm_none": "立即运行",
 	"hub.confirm_tap": "要求确认",
-	"hub.confirm_pin": "要求输入 PIN 码"
+	"hub.confirm_pin": "要求输入 PIN 码",
+	"hub.stack": "小组件堆叠",
+	"hub.stack_keywords": "堆叠 滑动 轮播 多个 小组件 同一位置 优先级",
+	"hub.stack_mode": "显示方式",
+	"hub.stack_swipe": "滑动：用手指滑动切换",
+	"hub.stack_rotate": "轮播：自动切换",
+	"hub.stack_first": "第一个符合条件的：条件成立的第一个小组件",
+	"hub.stack_every": "切换间隔",
+	"hub.stack_empty": "空堆叠",
+	"hub.stack_empty_hint": "在它的设置中添加小组件。",
+	"hub.stack_widget_n": "第 {n} 个，共 {total} 个"
 }

@@ -373,5 +373,15 @@
 	"hub.before_it_runs": "Før den kjører",
 	"hub.confirm_none": "Kjør med en gang",
 	"hub.confirm_tap": "Be om bekreftelse",
-	"hub.confirm_pin": "Be om PIN-koden"
+	"hub.confirm_pin": "Be om PIN-koden",
+	"hub.stack": "Widgetstabel",
+	"hub.stack_keywords": "stabel sveip rotasjon karusell flere widgeter samme plass prioritet",
+	"hub.stack_mode": "Viser",
+	"hub.stack_swipe": "Sveip: skyv med en finger for å bytte",
+	"hub.stack_rotate": "Roter: de bytter av seg selv",
+	"hub.stack_first": "Første som passer: den første widgeten der betingelsen er oppfylt",
+	"hub.stack_every": "Bytt hver",
+	"hub.stack_empty": "Tom stabel",
+	"hub.stack_empty_hint": "Legg til widgeter i innstillingene.",
+	"hub.stack_widget_n": "Widget {n} av {total}"
 }

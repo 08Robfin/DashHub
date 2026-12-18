@@ -552,5 +552,21 @@
 	"editor.video_adding": "Dodawanie filmu… {percent}%",
 	"editor.video_adding_n": "Dodawanie {n} z {total}… {percent}%",
 	"editor.videos_add": "Dodaj filmy",
-	"editor.videos_hint": "Wybierz kilka naraz albo upuść je tutaj. Duże lub nietypowe pliki są konwertowane raz, co może potrwać kilka minut."
+	"editor.videos_hint": "Wybierz kilka naraz albo upuść je tutaj. Duże lub nietypowe pliki są konwertowane raz, co może potrwać kilka minut.",
+	"editor.stack_widgets": "Widżety w tym stosie",
+	"editor.stack_none_yet": "Brak widżetów. Dodaj nowy albo jeden z tej strony.",
+	"editor.stack_add": "Dodaj widżet",
+	"editor.stack_from_page": "Z tej strony",
+	"editor.stack_new_widget": "Nowy widżet",
+	"editor.stack_when": "Gdy {path}",
+	"editor.stack_always": "Zawsze",
+	"editor.stack_up": "Przesuń {name} w górę",
+	"editor.stack_down": "Przesuń {name} w dół",
+	"editor.stack_remove": "Usuń {name}",
+	"editor.stack_order": "Pokazują się w tej kolejności. Widżet, którego warunek nie jest spełniony, jest pomijany.",
+	"editor.stack_order_first": "Pokazuje się pierwszy widżet, którego warunek jest spełniony. Najważniejsze ustaw na górze, a widżet bez warunku na końcu.",
+	"editor.stack_back": "Wróć do stosu",
+	"editor.stack_make": "Utwórz stos",
+	"editor.stack_make_hint": "Utwórz stos, aby umieścić inne widżety w tym samym miejscu",
+	"editor.stack_child_condition": "W stosie widżet, którego warunek nie jest spełniony, jest pomijany."
 }

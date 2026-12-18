@@ -373,5 +373,15 @@
 	"hub.before_it_runs": "Avant de lancer",
 	"hub.confirm_none": "Lancer tout de suite",
 	"hub.confirm_tap": "Demander de confirmer",
-	"hub.confirm_pin": "Demander le code PIN"
+	"hub.confirm_pin": "Demander le code PIN",
+	"hub.stack": "Pile de widgets",
+	"hub.stack_keywords": "pile empiler glisser rotation carrousel plusieurs widgets même place priorité",
+	"hub.stack_mode": "Affichage",
+	"hub.stack_swipe": "Glisser : fais glisser un doigt pour changer",
+	"hub.stack_rotate": "Rotation : ils changent tout seuls",
+	"hub.stack_first": "Le premier qui s'applique : le premier widget dont la condition est remplie",
+	"hub.stack_every": "Changer toutes les",
+	"hub.stack_empty": "Pile vide",
+	"hub.stack_empty_hint": "Ajoute-lui des widgets dans ses réglages.",
+	"hub.stack_widget_n": "Widget {n} sur {total}"
 }

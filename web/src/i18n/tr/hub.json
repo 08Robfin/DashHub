@@ -373,5 +373,15 @@
 	"hub.before_it_runs": "Çalışmadan önce",
 	"hub.confirm_none": "Hemen çalıştır",
 	"hub.confirm_tap": "Onay iste",
-	"hub.confirm_pin": "PIN kodu iste"
+	"hub.confirm_pin": "PIN kodu iste",
+	"hub.stack": "Widget yığını",
+	"hub.stack_keywords": "yığın kaydır döndür karusel birkaç widget tek yer öncelik",
+	"hub.stack_mode": "Gösterim",
+	"hub.stack_swipe": "Kaydır: değiştirmek için parmağını kaydır",
+	"hub.stack_rotate": "Döndür: kendiliğinden değişir",
+	"hub.stack_first": "İlk uyan: koşulu sağlanan ilk widget",
+	"hub.stack_every": "Değiştirme aralığı",
+	"hub.stack_empty": "Boş yığın",
+	"hub.stack_empty_hint": "Ayarlarından widget ekle.",
+	"hub.stack_widget_n": "Widget {n} / {total}"
 }

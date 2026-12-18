@@ -373,5 +373,15 @@
 	"hub.before_it_runs": "Before it runs",
 	"hub.confirm_none": "Run right away",
 	"hub.confirm_tap": "Ask to confirm",
-	"hub.confirm_pin": "Ask for the PIN code"
+	"hub.confirm_pin": "Ask for the PIN code",
+	"hub.stack": "Widget stack",
+	"hub.stack_keywords": "stack swipe rotate carousel several widgets one place priority",
+	"hub.stack_mode": "Shows",
+	"hub.stack_swipe": "Swipe: slide a finger to change",
+	"hub.stack_rotate": "Rotate: they change on their own",
+	"hub.stack_first": "First that applies: the first widget whose condition holds",
+	"hub.stack_every": "Change every",
+	"hub.stack_empty": "Empty stack",
+	"hub.stack_empty_hint": "Add widgets to it in its settings.",
+	"hub.stack_widget_n": "Widget {n} of {total}"
 }

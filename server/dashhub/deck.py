@@ -5,7 +5,7 @@ import os
 import re
 import uuid
 
-from . import devices, i18n, photos
+from . import devices, i18n, photos, tiles
 from .paths import DATA, read_json, write_json
 
 FILE = DATA / "deck.json"
@@ -152,12 +152,9 @@ def clean(cfg):
         page.setdefault("cols", 8)
         page.setdefault("rows", 5)
         for widget in page.setdefault("widgets", []):
-            widget.setdefault("id", new_id())
-            if not devices.TARGET.fullmatch(str(widget.get("machine") or "")):
-                widget.pop("machine", None)
-            # After 0.3.6 Custom HTML moved from the Webhooks extension to the core, and its web page mode to the Web page widget.
-            if widget.get("type") == "push.html":
-                widget["type"] = "web" if widget.pop("mode", None) == "url" else "html"
+            _widget(widget)
+            if widget.get("type") == tiles.STACK:
+                _stack(widget)
     _streamdeck(cfg)
     _profiles(cfg)
     if "defaultProfile" in cfg and cfg["defaultProfile"] not in [p["id"] for p in cfg["profiles"]]:
@@ -342,6 +339,35 @@ def _streamdeck(cfg):
             page["widgets"].append({"id": new_id(), "mode": "follow", **knobs.get(cell, {}), "type": "dial", "x": cell * 2, "y": rows * 2 + 1, "w": 2, "h": 1})
 
 
+def _widget(widget):
+    widget.setdefault("id", new_id())
+    if not devices.TARGET.fullmatch(str(widget.get("machine") or "")):
+        widget.pop("machine", None)
+    # After 0.3.6 Custom HTML moved from the Webhooks extension to the core, and its web page mode to the Web page widget.
+    if widget.get("type") == "push.html":
+        widget["type"] = "web" if widget.pop("mode", None) == "url" else "html"
+
+
+STACK_MODES = ("swipe", "rotate", "first")
+
+
+def _stack(stack):
+    """A stack's widgets take the stack's place on the page, so they keep no place of their own. A stack holds no stack."""
+    kids = stack.get("children")
+    stack["children"] = [c for c in kids if isinstance(c, dict) and c.get("type") not in (tiles.STACK, "dial")] if isinstance(kids, list) else []
+    for child in stack["children"]:
+        _widget(child)
+        for key in ("x", "y", "w", "h"):
+            child.pop(key, None)
+    if stack.get("mode") not in STACK_MODES:
+        stack["mode"] = STACK_MODES[0]
+    every = stack.get("every")
+    if isinstance(every, (int, float)) and not isinstance(every, bool) and every == every:
+        stack["every"] = min(max(round(every), 2), 3600)
+    else:
+        stack.pop("every", None)
+
+
 def profile_trigger(profile):
     trigger = profile.get("trigger")
     return trigger if trigger in ("foreground", "fullscreen", "launch", "manual", "hours", "state") else "foreground"
@@ -444,18 +470,13 @@ def sequence_cycle(cfg):
 
 
 def find(cfg, wid):
-    for page in cfg["pages"]:
-        for widget in page["widgets"]:
-            if widget["id"] == wid:
-                return widget
-    return None
+    return next((widget for widget in tiles.every(cfg) if widget.get("id") == wid), None)
 
 
 def all_actions(cfg):
-    for page in cfg["pages"]:
-        for widget in page["widgets"]:
-            for key in ("actions", "holdActions", "doubleActions", "leftActions", "rightActions"):
-                yield from walk(widget.get(key))
+    for widget in tiles.every(cfg):
+        for key in ("actions", "holdActions", "doubleActions", "leftActions", "rightActions"):
+            yield from walk(widget.get(key))
     for auto in cfg.get("automations", []):
         yield from walk(auto.get("actions"))
     for seq in cfg.get("sequences", []):

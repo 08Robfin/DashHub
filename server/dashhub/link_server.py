@@ -22,7 +22,7 @@ from urllib.parse import quote, urlsplit
 
 from aiohttp import WSMsgType, web
 
-from . import deck, devices, i18n, market, permissions, photos, pki, relay, videos
+from . import deck, devices, i18n, market, permissions, photos, pki, relay, tiles, videos
 from .admin_auth import CODE_ALPHABET, Limits
 from .api import Plugin
 from .paths import USER_PLUGINS, read_json, write_json
@@ -847,7 +847,7 @@ class LinkHub:
                 or ".." in path_qs or "\\" in path_qs or len(path_qs) > 2000):
             return {"status": 404}
         machines = [self.machine_for(pid, w.get("machine") or page.get("machine")) for page in self.host.deck.get("pages") or []
-                    for w in page.get("widgets") or [] if str(w.get("type") or "").startswith(pid + ".")]
+                    for w in tiles.of(page) if str(w.get("type") or "").startswith(pid + ".")]
         machines.append(self.machine_for(pid, ""))
         cids = [m[3:] for m in dict.fromkeys(machines) if m and m.startswith("pc:") and self.online(m[3:])]
         if not cids:

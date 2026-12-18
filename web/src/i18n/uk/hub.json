@@ -373,5 +373,15 @@
 	"hub.before_it_runs": "Перед запуском",
 	"hub.confirm_none": "Запускати одразу",
 	"hub.confirm_tap": "Питати підтвердження",
-	"hub.confirm_pin": "Питати PIN-код"
+	"hub.confirm_pin": "Питати PIN-код",
+	"hub.stack": "Стос віджетів",
+	"hub.stack_keywords": "стос гортати зміна карусель кілька віджетів одне місце пріоритет",
+	"hub.stack_mode": "Показ",
+	"hub.stack_swipe": "Гортання: проведіть пальцем, щоб змінити",
+	"hub.stack_rotate": "Зміна: змінюються самі",
+	"hub.stack_first": "Перший відповідний: перший віджет, чия умова виконана",
+	"hub.stack_every": "Змінювати кожні",
+	"hub.stack_empty": "Порожній стос",
+	"hub.stack_empty_hint": "Додайте віджети в його налаштуваннях.",
+	"hub.stack_widget_n": "Віджет {n} з {total}"
 }

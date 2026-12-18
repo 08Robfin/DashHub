@@ -373,5 +373,15 @@
 	"hub.before_it_runs": "Antes de ejecutar",
 	"hub.confirm_none": "Ejecutar al instante",
 	"hub.confirm_tap": "Pedir confirmación",
-	"hub.confirm_pin": "Pedir el código PIN"
+	"hub.confirm_pin": "Pedir el código PIN",
+	"hub.stack": "Pila de widgets",
+	"hub.stack_keywords": "pila deslizar rotar carrusel varios widgets mismo lugar prioridad",
+	"hub.stack_mode": "Muestra",
+	"hub.stack_swipe": "Deslizar: desliza un dedo para cambiar",
+	"hub.stack_rotate": "Rotar: cambian solos",
+	"hub.stack_first": "El primero que aplica: el primer widget cuya condición se cumple",
+	"hub.stack_every": "Cambiar cada",
+	"hub.stack_empty": "Pila vacía",
+	"hub.stack_empty_hint": "Añádele widgets en sus ajustes.",
+	"hub.stack_widget_n": "Widget {n} de {total}"
 }

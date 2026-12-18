@@ -10,7 +10,7 @@ import time
 import aiohttp
 from aiohttp import web
 
-from dashhub import keyart, power
+from dashhub import keyart, power, tiles
 from dashhub.api import Plugin, action, field, preset
 from dashhub.deck import all_actions
 from dashhub.xdg import clean_env
@@ -225,10 +225,9 @@ class Network(Plugin):
 
     def _wanted(self):
         cfg, found, lines = self.host.deck or {"pages": []}, [], []
-        for page in cfg.get("pages", []):
-            for w in page.get("widgets", []):
-                if str(w.get("type", "")).startswith("network."):
-                    found += [w.get("target"), *(w.get("targets") or [])]
+        for w in tiles.every(cfg):
+            if str(w.get("type", "")).startswith("network."):
+                found += [w.get("target"), *(w.get("targets") or [])]
         for a in all_actions(cfg):
             if a.get("do") == "network.wake" and a.get("device") and a.get("mac"):
                 lines.append(deck_line(a["device"], a["mac"], a.get("host")))

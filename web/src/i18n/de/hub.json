@@ -373,5 +373,15 @@
 	"hub.before_it_runs": "Vor dem Ausführen",
 	"hub.confirm_none": "Sofort ausführen",
 	"hub.confirm_tap": "Bestätigung verlangen",
-	"hub.confirm_pin": "PIN-Code verlangen"
+	"hub.confirm_pin": "PIN-Code verlangen",
+	"hub.stack": "Widget-Stapel",
+	"hub.stack_keywords": "stapel wischen wechseln karussell mehrere widgets ein platz priorität",
+	"hub.stack_mode": "Anzeige",
+	"hub.stack_swipe": "Wischen: zum Wechseln mit dem Finger ziehen",
+	"hub.stack_rotate": "Wechseln: sie wechseln von selbst",
+	"hub.stack_first": "Erstes passendes: das erste Widget, dessen Bedingung erfüllt ist",
+	"hub.stack_every": "Wechseln alle",
+	"hub.stack_empty": "Leerer Stapel",
+	"hub.stack_empty_hint": "Füge in seinen Einstellungen Widgets hinzu.",
+	"hub.stack_widget_n": "Widget {n} von {total}"
 }
