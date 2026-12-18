@@ -595,5 +595,8 @@
   "core.video_too_large": "Video zu groß (max. 2 GB).",
   "core.video_cant_save": "Das Video konnte nicht gespeichert werden. Prüfe, ob genug Speicherplatz frei ist.",
   "core.turn_on_a_profile": "Profil einschalten",
-  "core.turn_off_a_profile": "Profil ausschalten"
+  "core.turn_off_a_profile": "Profil ausschalten",
+  "core.buttons": "Schaltflächen",
+  "core.pc_notify_buttons_help": "Bis zu 3. Ein Klick führt die Aktionen dieser Schaltfläche aus und legt ihren Text in flow.answer ab, für eine Automation mit „Ein Wert ändert sich“.",
+  "core.answer_within_seconds": "Auf Antwort warten (Sekunden)"
 }

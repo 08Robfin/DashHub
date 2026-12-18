@@ -595,5 +595,8 @@
   "core.video_too_large": "Video too large (2 GB max).",
   "core.video_cant_save": "The video couldn't be saved. Check that there is enough free disk space.",
   "core.turn_on_a_profile": "Turn on a profile",
-  "core.turn_off_a_profile": "Turn off a profile"
+  "core.turn_off_a_profile": "Turn off a profile",
+  "core.buttons": "Buttons",
+  "core.pc_notify_buttons_help": "Up to 3. A click runs that button's actions and puts its text in flow.answer, for an automation on “A value changes”.",
+  "core.answer_within_seconds": "Wait for an answer (seconds)"
 }

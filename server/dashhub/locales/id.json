@@ -595,5 +595,8 @@
   "core.video_too_large": "Video terlalu besar (maks. 2 GB).",
   "core.video_cant_save": "Video tidak bisa disimpan. Pastikan ruang disk masih cukup.",
   "core.turn_on_a_profile": "Aktifkan profil",
-  "core.turn_off_a_profile": "Nonaktifkan profil"
+  "core.turn_off_a_profile": "Nonaktifkan profil",
+  "core.buttons": "Tombol",
+  "core.pc_notify_buttons_help": "Maksimal 3. Klik menjalankan aksi tombol itu dan menaruh teksnya di flow.answer, untuk otomatisasi dengan “Nilai berubah”.",
+  "core.answer_within_seconds": "Tunggu jawaban (detik)"
 }

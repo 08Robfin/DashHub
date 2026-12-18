@@ -595,5 +595,8 @@
   "core.video_too_large": "Video troppo grande (max 2 GB).",
   "core.video_cant_save": "Impossibile salvare il video. Controlla che ci sia abbastanza spazio libero su disco.",
   "core.turn_on_a_profile": "Attiva un profilo",
-  "core.turn_off_a_profile": "Disattiva un profilo"
+  "core.turn_off_a_profile": "Disattiva un profilo",
+  "core.buttons": "Pulsanti",
+  "core.pc_notify_buttons_help": "Fino a 3. Un clic esegue le azioni di quel pulsante e ne mette il testo in flow.answer, per un'automazione con «Un valore cambia».",
+  "core.answer_within_seconds": "Attendi una risposta (secondi)"
 }

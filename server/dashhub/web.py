@@ -530,6 +530,17 @@ async def overlay_page(req):
     return web.Response(text=overlay.page(req.query.get("id", "")), content_type="text/html", headers=NO_CACHE)
 
 
+@routes.post("/overlay/answer")
+async def overlay_answer(req):
+    if req.remote not in LOCAL:
+        raise web.HTTPForbidden()
+    index = req.query.get("button", "")
+    if not index.isdigit() or not overlay.answered(req.query.get("id", ""), int(index)):
+        raise web.HTTPNotFound()
+    overlay.close()
+    return web.json_response({"ok": True})
+
+
 @routes.post("/api/client-error")
 async def client_error(req):
     seen, now = req.app["client_errors"], time.monotonic()

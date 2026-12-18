@@ -595,5 +595,8 @@
   "core.video_too_large": "Vidéo trop lourde (2 Go max).",
   "core.video_cant_save": "Impossible d'enregistrer la vidéo. Vérifie qu'il reste assez d'espace disque.",
   "core.turn_on_a_profile": "Activer un profil",
-  "core.turn_off_a_profile": "Désactiver un profil"
+  "core.turn_off_a_profile": "Désactiver un profil",
+  "core.buttons": "Boutons",
+  "core.pc_notify_buttons_help": "Jusqu'à 3. Un clic lance les actions de ce bouton et met son texte dans flow.answer, pour une automatisation sur « Une valeur change ».",
+  "core.answer_within_seconds": "Attendre une réponse (secondes)"
 }

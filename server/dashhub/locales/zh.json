@@ -595,5 +595,8 @@
   "core.video_too_large": "视频太大（最大 2 GB）。",
   "core.video_cant_save": "无法保存视频。请检查磁盘空间是否充足。",
   "core.turn_on_a_profile": "开启配置文件",
-  "core.turn_off_a_profile": "关闭配置文件"
+  "core.turn_off_a_profile": "关闭配置文件",
+  "core.buttons": "按钮",
+  "core.pc_notify_buttons_help": "最多 3 个。点击后运行该按钮的动作，并把其文字写入 flow.answer，可用于“某个值发生变化”的自动化。",
+  "core.answer_within_seconds": "等待回答（秒）"
 }

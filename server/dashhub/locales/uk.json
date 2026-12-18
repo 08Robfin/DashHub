@@ -595,5 +595,8 @@
   "core.video_too_large": "Відео завелике (не більше 2 ГБ).",
   "core.video_cant_save": "Не вдалося зберегти відео. Перевірте, чи вистачає місця на диску.",
   "core.turn_on_a_profile": "Увімкнути профіль",
-  "core.turn_off_a_profile": "Вимкнути профіль"
+  "core.turn_off_a_profile": "Вимкнути профіль",
+  "core.buttons": "Кнопки",
+  "core.pc_notify_buttons_help": "До 3. Клік запускає дії цієї кнопки й записує її текст у flow.answer для автоматизації «Змінюється значення».",
+  "core.answer_within_seconds": "Чекати відповіді (секунди)"
 }

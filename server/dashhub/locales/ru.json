@@ -595,5 +595,8 @@
   "core.video_too_large": "Видео слишком большое (не больше 2 ГБ).",
   "core.video_cant_save": "Не удалось сохранить видео. Проверьте, хватает ли места на диске.",
   "core.turn_on_a_profile": "Включить профиль",
-  "core.turn_off_a_profile": "Выключить профиль"
+  "core.turn_off_a_profile": "Выключить профиль",
+  "core.buttons": "Кнопки",
+  "core.pc_notify_buttons_help": "До 3. Щелчок запускает действия этой кнопки и записывает её текст в flow.answer для автоматизации «Изменилось значение».",
+  "core.answer_within_seconds": "Ждать ответа (секунды)"
 }

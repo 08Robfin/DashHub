@@ -595,5 +595,8 @@
   "core.video_too_large": "Video çok büyük (en fazla 2 GB).",
   "core.video_cant_save": "Video kaydedilemedi. Diskte yeterli boş alan olup olmadığına bak.",
   "core.turn_on_a_profile": "Profili aç",
-  "core.turn_off_a_profile": "Profili kapat"
+  "core.turn_off_a_profile": "Profili kapat",
+  "core.buttons": "Düğmeler",
+  "core.pc_notify_buttons_help": "En fazla 3. Bir tıklama o düğmenin eylemlerini çalıştırır ve metnini flow.answer içine koyar, “Bir değer değiştiğinde” otomasyonu için.",
+  "core.answer_within_seconds": "Yanıt bekle (saniye)"
 }
