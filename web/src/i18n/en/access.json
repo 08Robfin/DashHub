@@ -80,5 +80,8 @@
 	"access.can_means": "{can}: {means}",
 	"access.ip_can_now_control_server": "{ip} can now control this server.",
 	"access.pilot_title": "Computer it controls",
-	"access.pilot_hint": "This screen's pages act on this computer: its volume, its music, its apps. A page set to one computer keeps its own."
+	"access.pilot_hint": "This screen's pages act on this computer: its volume, its music, its apps. A page set to one computer keeps its own.",
+	"access.saver": "Screensaver",
+	"access.saver_hint": "Replaces the screensaver set in Appearance, on this screen only. The night hours still apply.",
+	"access.saver_same": "As set in Appearance"
 }

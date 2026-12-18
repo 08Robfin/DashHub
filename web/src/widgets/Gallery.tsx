@@ -41,7 +41,7 @@ function Photo({ name, alt = "" }: { name: string; alt?: string }) {
 	return <img class="gl-img" src={photoUrl(name)} alt={alt} decoding="async" draggable={false} onError={(e) => (e.currentTarget.style.visibility = "hidden")} />;
 }
 
-function Slideshow({ list, every, effect }: { list: string[]; every: number; effect: string }) {
+export function Slideshow({ list, every, effect }: { list: string[]; every: number; effect: string }) {
 	const root = useRef<HTMLDivElement>(null);
 	const shown = useShown(root);
 	const [now, setAt] = useState(0);
@@ -250,6 +250,15 @@ function useFolder(w: WidgetProps["w"], shown: boolean) {
 	return found;
 }
 
+export function shuffled<T>(list: T[]) {
+	const out = [...list];
+	for (let i = out.length - 1; i > 0; i--) {
+		const j = Math.floor(Math.random() * (i + 1));
+		[out[i], out[j]] = [out[j], out[i]];
+	}
+	return out;
+}
+
 function Gallery({ w }: WidgetProps) {
 	const root = useRef<HTMLDivElement>(null);
 	const shown = useShown(root);
@@ -257,15 +266,7 @@ function Gallery({ w }: WidgetProps) {
 	const found = useFolder(w, shown);
 	const photos: string[] = (fromFolder ? found : Array.isArray(w.photos) ? w.photos : [])?.filter((p: unknown) => photoUrl(p)) ?? [];
 	const key = photos.join("|");
-	const list = useMemo(() => {
-		const out = [...photos];
-		if (w.shuffle)
-			for (let i = out.length - 1; i > 0; i--) {
-				const j = Math.floor(Math.random() * (i + 1));
-				[out[i], out[j]] = [out[j], out[i]];
-			}
-		return out;
-	}, [key, w.shuffle]);
+	const list = useMemo(() => (w.shuffle ? shuffled(photos) : photos), [key, w.shuffle]);
 	const design = w.design || "slideshow";
 	const every = Math.max(3, Number(w.every) || 10);
 	return (

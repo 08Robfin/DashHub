@@ -80,5 +80,8 @@
 	"access.can_means": "{can}: {means}",
 	"access.ip_can_now_control_server": "{ip} kan deze server nu bedienen.",
 	"access.pilot_hint": "De pagina's van dit scherm werken op deze computer: het volume, de muziek, de apps. Een pagina die op een vaste computer staat, houdt die computer.",
-	"access.pilot_title": "Computer die het bedient"
+	"access.pilot_title": "Computer die het bedient",
+	"access.saver": "Schermbeveiliging",
+	"access.saver_hint": "Vervangt de schermbeveiliging uit Uiterlijk, alleen op dit scherm. De nachttijden blijven gelden.",
+	"access.saver_same": "Zoals in Uiterlijk"
 }

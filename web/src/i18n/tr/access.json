@@ -80,5 +80,8 @@
 	"access.can_means": "{can}: {means}",
 	"access.ip_can_now_control_server": "{ip} artık bu sunucuyu kontrol edebilir.",
 	"access.pilot_hint": "Bu ekranın sayfaları bu bilgisayar üzerinde çalışır: sesi, müziği, uygulamaları. Belirli bir bilgisayara ayarlanmış bir sayfa kendi bilgisayarını korur.",
-	"access.pilot_title": "Kontrol ettiği bilgisayar"
+	"access.pilot_title": "Kontrol ettiği bilgisayar",
+	"access.saver": "Ekran koruyucu",
+	"access.saver_hint": "Görünüm'de seçilen ekran koruyucunun yerini yalnızca bu ekranda alır. Gece saatleri yine geçerlidir.",
+	"access.saver_same": "Görünüm'deki gibi"
 }

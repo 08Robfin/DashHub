@@ -44,7 +44,7 @@ export type ApiSource = {
 };
 export type Deck = {
 	theme: Theme;
-	idle: { seconds: number; level: number; wake_only?: boolean; sleep?: string[] };
+	idle: Idle;
 	checks?: "minimal" | "light" | "balanced" | "fast" | "custom";
 	checks_custom?: { automations?: number; system?: number; focus?: number };
 	transition?: "fast" | "none";
@@ -55,9 +55,28 @@ export type Deck = {
 	apis?: ApiSource[];
 	automations?: any[];
 	sounds?: Record<string, string>;
-	screen?: Rail & { show?: string };
+	screen?: Rail & { show?: string; saver?: Saver };
 	machine?: MachineInfo;
 	streamdeck?: { model: string; cols: number; rows: number; dials?: number; brightness: number };
+};
+export type Saver = "dim" | "clock" | "photos" | "page" | "black";
+export type Idle = {
+	seconds: number;
+	level: number;
+	wake_only?: boolean;
+	sleep?: string[];
+	mode?: Saver;
+	overlays?: string[];
+	bg?: string;
+	bg2?: string;
+	image?: string;
+	dim?: number;
+	photos?: string[];
+	every?: number;
+	shuffle?: boolean;
+	page?: string;
+	wake?: "home";
+	night?: { mode: Saver; from: string; to: string };
 };
 export type MachineInfo = { me: string; auto: string; bound: string[] };
 export type Side = "left" | "right" | "top" | "bottom";

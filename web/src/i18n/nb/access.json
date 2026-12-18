@@ -80,5 +80,8 @@
 	"access.can_means": "{can}: {means}",
 	"access.ip_can_now_control_server": "{ip} kan nå styre denne serveren.",
 	"access.pilot_hint": "Sidene på denne skjermen virker på denne datamaskinen: volumet, musikken, appene. En side som er satt til én datamaskin, beholder sin egen.",
-	"access.pilot_title": "Datamaskin den styrer"
+	"access.pilot_title": "Datamaskin den styrer",
+	"access.saver": "Skjermsparer",
+	"access.saver_hint": "Erstatter skjermspareren valgt under Utseende, bare på denne skjermen. Nattetidene gjelder fortsatt.",
+	"access.saver_same": "Som under Utseende"
 }

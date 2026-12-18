@@ -80,5 +80,8 @@
 	"access.can_means": "{can}: {means}",
 	"access.ip_can_now_control_server": "{ip} ya puede controlar este servidor.",
 	"access.pilot_hint": "Las páginas de esta pantalla actúan sobre este ordenador: su volumen, su música, sus apps. Una página ajustada a un ordenador concreto mantiene el suyo.",
-	"access.pilot_title": "Ordenador controlado"
+	"access.pilot_title": "Ordenador controlado",
+	"access.saver": "Salvapantallas",
+	"access.saver_hint": "Sustituye el salvapantallas elegido en Apariencia, solo en esta pantalla. Las horas de noche siguen aplicándose.",
+	"access.saver_same": "Como en Apariencia"
 }

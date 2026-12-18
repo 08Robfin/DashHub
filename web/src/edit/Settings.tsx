@@ -3,8 +3,11 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { OldEngine } from "../core/engine";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
-import { accentOf, actionMeta, api, appearance, deck, editingServer, hosting, linkInfo, plugins, state, systemAccent } from "../core/store";
+import { PHOTO_DIM } from "../core/registry";
+import { accentOf, actionMeta, api, appearance, deck, editingServer, hosting, linkInfo, plugins, state, systemAccent, type Idle, type Saver } from "../core/store";
+import { OVERLAYS, SAVERS } from "../deck/idle";
 import { SLEEP_SHOWS, SleepFace, sleepShows } from "../deck/Link";
+import { SaverFace, saverLabel } from "../deck/Saver";
 import { useAccess } from "./Access";
 import { ApiLimits } from "./Apis";
 import { CheckSpeed, Devices, General } from "./Connection";
@@ -53,8 +56,11 @@ const INDEX: [tab: Tab, id: string, label: string][] = [
 	["appearance", "editor-accent", "settings.editor_accent"],
 	["appearance", "photo", "settings.background_photo"],
 	["appearance", "transition", "editor.page_transition"],
+	["appearance", "saver", "settings.saver"],
 	["appearance", "dim", "settings.dim_after"],
 	["appearance", "brightness", "editor.brightness_when_dimmed"],
+	["appearance", "saver-night", "settings.saver_night"],
+	["appearance", "saver-wake", "settings.saver_wake"],
 	["appearance", "wake", "editor.first_tap_only_wakes"],
 	["appearance", "sleep", "editor.sleep_screen_shows"],
 	["sounds", "sound-where", "editor.where_sounds_play"],
@@ -185,10 +191,17 @@ export function EditorAccent({ screens, value = editorAccent.value, onChange }: 
 	return <AccentPicker value={value} auto={auto} onChange={onChange ?? setEditorAccent} />;
 }
 
+const SAVER_ICONS: Record<Saver, string> = { dim: "moon", clock: "clock", photos: "image", page: "grid", black: "eye-off" };
+const setIdle = (change: (idle: Idle) => void) => mutate((x) => change(x.idle));
+
 function Appearance() {
 	const d = deck.value!;
 	const shows = sleepShows();
 	const weather = state.value.weather;
+	const mode = d.idle.mode ?? "dim";
+	const night = d.idle.night?.mode;
+	const overlays = d.idle.overlays ?? [];
+	const uses = (m: Saver) => mode === m || night === m;
 	return (
 		<>
 			<Group title={t("settings.look")}>
@@ -240,7 +253,20 @@ function Appearance() {
 				</Setting>
 			</Group>
 			<Group title={t("settings.standby")}>
-				<Setting id="dim" for="idle-s" label={t("settings.dim_after")} hint={t("settings.dim_after_hint")}>
+				<Setting id="saver" label={t("settings.saver")} hint={t("settings.saver_hint")}>
+					<Select
+						label={t("settings.saver")}
+						value={mode}
+						options={SAVERS.map((v) => ({ value: v, label: saverLabel(v), icon: SAVER_ICONS[v] }))}
+						onChange={(v) =>
+							setIdle((x) => {
+								if (v === "dim") delete x.mode;
+								else x.mode = v as Saver;
+							})
+						}
+					/>
+				</Setting>
+				<Setting id="dim" for="idle-s" label={t(mode === "dim" ? "settings.dim_after" : "settings.saver_after")} hint={t("settings.dim_after_hint")}>
 					<div class="row">
 						<input
 							id="idle-s"
@@ -252,20 +278,188 @@ function Appearance() {
 						<span class="api-unit">{t("editor.api_unit_s")}</span>
 					</div>
 				</Setting>
-				<Setting id="brightness" label={t("editor.brightness_when_dimmed_n", { n: Math.round(d.idle.level * 100) })}>
-					<Track
-						label={t("editor.brightness_when_dimmed")}
-						value={d.idle.level}
-						min={0}
-						max={0.8}
-						step={0.05}
-						onChange={(v) => mutate((x) => (x.idle.level = Math.round(v * 20) / 20))}
+				{(mode === "dim" || night === "dim") && (
+					<Setting id="brightness" label={t("editor.brightness_when_dimmed_n", { n: Math.round(d.idle.level * 100) })}>
+						<Track
+							label={t("editor.brightness_when_dimmed")}
+							value={d.idle.level}
+							min={0}
+							max={0.8}
+							step={0.05}
+							onChange={(v) => mutate((x) => (x.idle.level = Math.round(v * 20) / 20))}
+						/>
+					</Setting>
+				)}
+				{uses("clock") && (
+					<>
+						<Setting id="saver-bg" label={t("settings.saver_background")} hint={t("settings.saver_background_hint")}>
+							<Fields
+								fields={[
+									{ key: "bg", label: t("editor.background_color"), kind: "bgcolor" },
+									{ key: "bg2", label: t("settings.saver_gradient"), kind: "bgcolor", when: "bg" },
+								]}
+								values={{ bg: d.idle.bg ?? "", bg2: d.idle.bg2 ?? "" }}
+								onChange={(patch) => setIdle((x) => Object.entries(patch).forEach(([k, v]) => (v ? ((x as any)[k] = v) : delete (x as any)[k])))}
+							/>
+						</Setting>
+						<Setting id="saver-photo" for="saver-photo-pick" label={t("settings.saver_photo")} hint={t("settings.saver_photo_hint")}>
+							<PhotoField
+								id="saver-photo-pick"
+								value={d.idle.image ?? ""}
+								set={(name) =>
+									setIdle((x) => {
+										if (name) x.image = name;
+										else delete x.image;
+									})
+								}
+							/>
+						</Setting>
+						{d.idle.image && (
+							<Setting id="saver-photo-dim" label={t("settings.photo_dim_n", { n: Math.round((d.idle.dim ?? PHOTO_DIM) * 100) })}>
+								<Track
+									label={t("editor.photo_dim")}
+									value={d.idle.dim ?? PHOTO_DIM}
+									min={0}
+									max={0.8}
+									step={0.05}
+									onChange={(v) => setIdle((x) => (x.dim = Math.round(v * 20) / 20))}
+								/>
+							</Setting>
+						)}
+					</>
+				)}
+				{uses("photos") && (
+					<>
+						<Setting
+							id="saver-photos"
+							stack
+							label={t("settings.saver_photos_pick")}
+							hint={t(d.idle.photos?.length ? "settings.saver_photos_hint" : "settings.saver_photos_empty")}>
+							<Fields
+								fields={[{ key: "photos", label: t("settings.saver_photos_pick"), kind: "images" }]}
+								values={{ photos: d.idle.photos ?? [] }}
+								onChange={(patch) =>
+									setIdle((x) => {
+										if (patch.photos?.length) x.photos = patch.photos;
+										else delete x.photos;
+									})
+								}
+							/>
+						</Setting>
+						<Setting id="saver-every" for="saver-every-s" label={t("settings.saver_every")}>
+							<div class="row">
+								<input
+									id="saver-every-s"
+									type="number"
+									min={3}
+									value={d.idle.every ?? 10}
+									onInput={(e) => setIdle((x) => (x.every = Math.max(3, Number(e.currentTarget.value) || 10)))}
+								/>
+								<span class="api-unit">{t("editor.api_unit_s")}</span>
+							</div>
+						</Setting>
+						<Setting id="saver-shuffle" label={t("settings.saver_shuffle")}>
+							<Switch
+								checked={Boolean(d.idle.shuffle)}
+								label={t("settings.saver_shuffle")}
+								onChange={(on) =>
+									setIdle((x) => {
+										if (on) x.shuffle = true;
+										else delete x.shuffle;
+									})
+								}
+							/>
+						</Setting>
+					</>
+				)}
+				{uses("page") && (
+					<Setting id="saver-page" label={t("settings.saver_page_pick")} hint={t("settings.saver_page_hint")}>
+						<Select
+							label={t("settings.saver_page_pick")}
+							value={d.idle.page ?? ""}
+							placeholder={t("editor.choose_a_page")}
+							options={d.pages.filter((p) => !p.target).map((p) => ({ value: p.id, label: p.name, icon: p.icon }))}
+							onChange={(v) => setIdle((x) => (x.page = v))}
+						/>
+					</Setting>
+				)}
+				{(mode !== "dim" || (night && night !== "dim")) && (
+					<Setting id="saver-overlays" label={t("settings.saver_overlays")} hint={t("settings.saver_overlays_hint")}>
+						<span class="chips">
+							{OVERLAYS.map((key) => {
+								const on = overlays.includes(key);
+								return (
+									<button
+										type="button"
+										key={key}
+										class={`chip${on ? " on" : ""}`}
+										aria-pressed={on}
+										onClick={() => setIdle((x) => (x.overlays = OVERLAYS.filter((k) => (k === key ? !on : overlays.includes(k)))))}>
+										{t(`settings.overlay_${key}`)}
+									</button>
+								);
+							})}
+						</span>
+					</Setting>
+				)}
+				{mode !== "dim" && mode !== "page" && (
+					<Setting id="saver-preview" label={t("settings.saver_preview")}>
+						<div class="sleep-preview" aria-hidden="true" inert>
+							<SaverFace idle={d.idle} mode={mode} preview />
+						</div>
+					</Setting>
+				)}
+				<Setting id="saver-night" label={t("settings.saver_night")} hint={t("settings.saver_night_hint")}>
+					<div class="row saver-night">
+						<Select
+							label={t("settings.saver_night")}
+							value={night ?? ""}
+							options={[{ value: "", label: t("settings.saver_night_same") }, ...SAVERS.map((v) => ({ value: v, label: saverLabel(v), icon: SAVER_ICONS[v] }))]}
+							onChange={(v) =>
+								setIdle((x) => {
+									if (v) x.night = { from: "23:00", to: "07:00", ...x.night, mode: v as Saver };
+									else delete x.night;
+								})
+							}
+						/>
+						{d.idle.night && (
+							<>
+								<label for="saver-from">{t("editor.theme_light_from")}</label>
+								<input
+									id="saver-from"
+									type="time"
+									value={d.idle.night.from}
+									onInput={(e) => setIdle((x) => (x.night!.from = e.currentTarget.value || x.night!.from))}
+								/>
+								<label for="saver-to">{t("editor.theme_light_to")}</label>
+								<input id="saver-to" type="time" value={d.idle.night.to} onInput={(e) => setIdle((x) => (x.night!.to = e.currentTarget.value || x.night!.to))} />
+							</>
+						)}
+					</div>
+				</Setting>
+				<Setting id="saver-wake" label={t("settings.saver_wake")}>
+					<Select
+						label={t("settings.saver_wake")}
+						value={d.idle.wake ?? ""}
+						options={[
+							{ value: "", label: t("settings.saver_wake_back") },
+							{ value: "home", label: t("settings.saver_wake_home") },
+						]}
+						onChange={(v) =>
+							setIdle((x) => {
+								if (v === "home") x.wake = "home";
+								else delete x.wake;
+							})
+						}
 					/>
 				</Setting>
 				<Setting id="wake" label={t("editor.first_tap_only_wakes")} hint={t("settings.wake_hint")}>
 					<Switch checked={Boolean(d.idle.wake_only)} label={t("editor.first_tap_only_wakes")} onChange={(on) => mutate((x) => (x.idle.wake_only = on))} />
 				</Setting>
-				<Setting id="sleep" label={t("editor.sleep_screen_shows")} hint={t(weather ? "editor.sleep_screen_hint" : "editor.sleep_screen_needs_weather")}>
+				<Setting
+					id="sleep"
+					label={t(uses("clock") ? "settings.saver_clock_shows" : "editor.sleep_screen_shows")}
+					hint={t(!weather ? "editor.sleep_screen_needs_weather" : uses("clock") ? "settings.saver_clock_shows_hint" : "editor.sleep_screen_hint")}>
 					<span class="chips">
 						{SLEEP_SHOWS.map((key) => {
 							const on = shows.includes(key);
@@ -281,9 +475,11 @@ function Appearance() {
 							);
 						})}
 					</span>
-					<div class="sleep-preview" aria-hidden="true" inert>
-						<SleepFace shows={shows} weather={weather && { ...weather, hours: weather.hours?.slice(1, 6) }} />
-					</div>
+					{!uses("clock") && (
+						<div class="sleep-preview" aria-hidden="true" inert>
+							<SleepFace shows={shows} weather={weather && { ...weather, hours: weather.hours?.slice(1, 6) }} />
+						</div>
+					)}
 				</Setting>
 			</Group>
 		</>

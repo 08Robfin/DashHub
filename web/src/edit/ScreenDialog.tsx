@@ -4,11 +4,13 @@ import { useEffect, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import type { Can } from "../core/server";
-import { api, deck, editingServer, hosting, linkInfo, say, type DeckSummary, type Rail, type Side } from "../core/store";
+import { api, deck, editingServer, hosting, linkInfo, say, type DeckSummary, type Rail, type Saver, type Side } from "../core/store";
+import { SAVERS } from "../deck/idle";
+import { saverLabel } from "../deck/Saver";
 import { loadSetup, pilotOf, setupOverview } from "./machines";
 import { Modal, Select, Switch } from "./ui";
 
-export type ScreenPrefs = Rail & { name?: string; show?: string; can?: Can; commands?: boolean; patient?: boolean };
+export type ScreenPrefs = Rail & { name?: string; show?: string; can?: Can; commands?: boolean; patient?: boolean; saver?: Saver | "" };
 export type ScreenKind = "cast" | "browser" | "companion";
 
 export const CAN_LABEL: Record<Can, string> = { view: "access.shows_only", control: "access.shows_and_controls" };
@@ -132,6 +134,7 @@ export function ScreenDialog({ kind, device, title, value, suggest, status, chil
 	const [commands, setCommands] = useState(value.commands !== false);
 	const [patient, setPatient] = useState(!!value.patient);
 	const [rail, setRail] = useState<Rail>({ side: value.side, size: value.size });
+	const [saver, setSaver] = useState(value.saver ?? "");
 	const [removing, setRemoving] = useState(false);
 	// A screen of the server controls a computer of its own choosing, once a PC is linked. A PC's screens control that PC.
 	const ov = hosting.value === "server" ? setupOverview.value : null;
@@ -153,11 +156,12 @@ export function ScreenDialog({ kind, device, title, value, suggest, status, chil
 		commands: s.commands !== false,
 		side: s.side,
 		size: s.size,
+		saver: s.saver ?? "",
 		name: s.name?.trim() ?? "",
 		...(kind !== "cast" && { can: s.can ?? "view" }),
 		...(kind === "cast" && { patient: !!s.patient }),
 	});
-	const next = tidy({ name, show: shown, can, commands, patient, ...rail });
+	const next = tidy({ name, show: shown, can, commands, patient, saver, ...rail });
 	const changed = JSON.stringify(next) !== JSON.stringify(tidy(value)) || pilot !== pilotWas;
 	const save = async () => {
 		if (pilot !== pilotWas) {
@@ -328,6 +332,18 @@ export function ScreenDialog({ kind, device, title, value, suggest, status, chil
 					<span class="hint">{t("access.rail_hint")}</span>
 				</span>
 				<RailPicker value={rail} onChange={setRail} />
+			</div>
+			<div class="cast-option">
+				<span class="cast-step-text">
+					<strong>{t("access.saver")}</strong>
+					<span class="hint">{t("access.saver_hint")}</span>
+				</span>
+				<Select
+					label={t("access.saver")}
+					value={saver}
+					options={[{ value: "", label: t("access.saver_same") }, ...SAVERS.map((v) => ({ value: v, label: saverLabel(v) }))]}
+					onChange={(v) => setSaver(v as Saver | "")}
+				/>
 			</div>
 			{children}
 		</Modal>
