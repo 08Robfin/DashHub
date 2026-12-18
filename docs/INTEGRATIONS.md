@@ -20,7 +20,7 @@ What the pages can show, and how to connect each app or device. Discord has [its
 - **Lights and home:** Home Assistant devices of any kind with their own controls, a view of the whole home with its rooms and what needs a look, cards for lights, blinds, sensors, scenes, a TV remote, the alarm and power use, thermostats, cameras, speakers, to-do lists and banners sent by your automations. Google Home gets the same cards, with Google speakers and Nest thermostats. Philips Hue and Elgato lights too.
 - **Calendar and reminders:** your agenda from Google Calendar, Outlook or iCloud, a "next up" key with a countdown, a month view, and local reminders that stay on screen until you tap them.
 - **Work:** GitHub pull requests, CI, notifications and contributions, with buttons to re-run CI and start workflows, Slack mentions and direct messages, Trello cards by due date, and unread counts for up to three mail accounts.
-- **Games and films:** the Steam library with one-tap launch and friends in game, and what plays on a Jellyfin server.
+- **Games and films:** the Steam library with one-tap launch and friends in game, and what plays on a Jellyfin or Plex server or on Kodi.
 - **3D printers:** progress, time left and temperatures from Klipper, OctoPrint and Bambu Lab printers, with a banner when a print ends.
 - **Websites:** whether your sites answer, how fast, and when their certificate expires.
 - **Your own values:** anything a script, Home Assistant or a CI job sends to DashHub, see [Webhooks](WEBHOOKS.md).
@@ -346,6 +346,26 @@ Shows what plays on a Jellyfin server, with play/pause/next for players that all
 4. Add the **Playing on Jellyfin**, **Continue watching** or **Latest additions** widget.
 
 DashHub only talks to your Jellyfin server, and the key stays on this PC. For a server outside your home, use an address that starts with `https`, so the key can't be read on the way. Screens never see the address or the key, and view-only screens don't see who watches or on which device.
+
+## Plex
+
+Shows what plays on your Plex Media Server, with its artwork, a progress bar and play/pause, next, previous and seek for the players that allow it.
+
+1. Find your Plex token: in Plex Web, open any movie or song, pick **Get Info**, then **View XML**. The address of the page that opens ends with `X-Plex-Token=`, followed by the token.
+2. In **Editor → Extensions → Plex**, turn it on, enter the server address (like `http://192.168.1.10:32400`) and the token, then save.
+3. Add the **Plex player** widget. Leave its player empty to follow whatever plays, or pick one.
+
+The buttons go through your server to the player, so they only work on players that turn on **Advertise as player** in their Plex settings and are on the same network as the server, like Plexamp or Plex for Android TV. Players that don't, such as Plex Web, still show what they play. The token stays on this PC and only goes to your server, and screens never see it.
+
+## Kodi
+
+Shows what plays on Kodi, with its artwork, and play/pause, next, previous and seek.
+
+1. In Kodi, open **Settings → Services → Control**, turn on **Allow remote control via HTTP** and set a username and password.
+2. In **Editor → Extensions → Kodi**, turn it on, enter the address with its port (like `http://192.168.1.20:8080`), the username and the password, then save.
+3. Add the **Kodi player** widget.
+
+DashHub needs Kodi 18 or later.
 
 ## Steam
 
