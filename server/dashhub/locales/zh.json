@@ -674,5 +674,8 @@
   "core.pin_unset": "请先在设置中设定 PIN 码，才能使用此按钮。",
   "core.pin_needed": "请在屏幕上输入 PIN 码以运行此操作。",
   "core.pin_locked": "错误次数过多，请 {seconds} 秒后再试。",
-  "core.pin_wrong": "PIN 码错误。"
+  "core.pin_wrong": "PIN 码错误。",
+  "core.buttons": "按钮",
+  "core.pc_notify_buttons_help": "最多 3 个。点击后运行该按钮的动作，并把其文字写入 flow.answer，可用于“某个值发生变化”的自动化。",
+  "core.answer_within_seconds": "等待回答（秒）"
 }

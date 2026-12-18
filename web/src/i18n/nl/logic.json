@@ -510,5 +510,8 @@
   "logic.var_any_asleep": "Een scherm slaapt",
   "logic.var_all_asleep": "Alle schermen slapen",
   "logic.pin_missing": "Kies eerst een pincode, tot dan werkt deze knop niet.",
-  "logic.pin_set": "Pincode kiezen"
+  "logic.pin_set": "Pincode kiezen",
+  "logic.button_text": "Knoptekst",
+  "logic.remove_this_button": "Deze knop verwijderen",
+  "logic.add_a_button": "Knop toevoegen"
 }

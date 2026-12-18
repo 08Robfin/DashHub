@@ -510,5 +510,8 @@
 	"logic.var_any_asleep": "Una pantalla está en reposo",
 	"logic.var_all_asleep": "Todas las pantallas están en reposo",
 	"logic.pin_missing": "Elige primero un código PIN, hasta entonces este botón no se ejecuta.",
-	"logic.pin_set": "Elegir el código PIN"
+	"logic.pin_set": "Elegir el código PIN",
+	"logic.button_text": "Texto del botón",
+	"logic.remove_this_button": "Quitar este botón",
+	"logic.add_a_button": "Añadir un botón"
 }

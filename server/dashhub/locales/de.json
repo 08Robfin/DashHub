@@ -674,5 +674,8 @@
   "core.pin_unset": "Lege in den Einstellungen einen PIN-Code fest, um diese Taste zu nutzen.",
   "core.pin_needed": "Gib den PIN-Code auf einem Bildschirm ein, um das auszuführen.",
   "core.pin_locked": "Zu viele falsche Codes. Versuche es in {seconds} s erneut.",
-  "core.pin_wrong": "Falscher PIN-Code."
+  "core.pin_wrong": "Falscher PIN-Code.",
+  "core.buttons": "Schaltflächen",
+  "core.pc_notify_buttons_help": "Bis zu 3. Ein Klick führt die Aktionen dieser Schaltfläche aus und legt ihren Text in flow.answer ab, für eine Automation mit „Ein Wert ändert sich“.",
+  "core.answer_within_seconds": "Auf Antwort warten (Sekunden)"
 }

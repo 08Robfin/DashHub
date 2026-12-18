@@ -510,5 +510,8 @@
   "logic.var_any_asleep": "スリープ中の画面がある",
   "logic.var_all_asleep": "すべての画面がスリープ中",
   "logic.pin_missing": "先に PIN コードを決めてください。それまでこのボタンは実行されません。",
-  "logic.pin_set": "PIN コードを決める"
+  "logic.pin_set": "PIN コードを決める",
+  "logic.button_text": "ボタンのテキスト",
+  "logic.remove_this_button": "このボタンを削除",
+  "logic.add_a_button": "ボタンを追加"
 }

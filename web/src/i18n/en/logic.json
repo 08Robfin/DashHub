@@ -510,5 +510,8 @@
 	"logic.var_any_asleep": "A screen is asleep",
 	"logic.var_all_asleep": "Every screen is asleep",
 	"logic.pin_missing": "Choose a PIN code first, until then this button won't run.",
-	"logic.pin_set": "Choose the PIN code"
+	"logic.pin_set": "Choose the PIN code",
+	"logic.button_text": "Button text",
+	"logic.remove_this_button": "Remove this button",
+	"logic.add_a_button": "Add a button"
 }

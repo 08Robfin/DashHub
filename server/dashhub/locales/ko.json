@@ -674,5 +674,8 @@
   "core.pin_unset": "이 버튼을 쓰려면 설정에서 PIN 코드를 정하세요.",
   "core.pin_needed": "실행하려면 화면에서 PIN 코드를 입력하세요.",
   "core.pin_locked": "잘못된 코드가 너무 많습니다. {seconds}초 후에 다시 시도하세요.",
-  "core.pin_wrong": "PIN 코드가 틀렸습니다."
+  "core.pin_wrong": "PIN 코드가 틀렸습니다.",
+  "core.buttons": "버튼",
+  "core.pc_notify_buttons_help": "최대 3개. 클릭하면 그 버튼의 동작이 실행되고 텍스트가 flow.answer에 들어갑니다. ‘값이 바뀌면’ 자동화에서 쓸 수 있습니다.",
+  "core.answer_within_seconds": "응답 대기 시간(초)"
 }

@@ -55,6 +55,9 @@ def right_for(do, params=None):
         return "commands"
     if do in NEVER or (plugin in NEVER_PLUGINS and do not in ALLOWED_FLOW):
         return None
+    # A notification's buttons would run their actions on this PC with no right checked.
+    if do == "flow.pc_notify" and any(isinstance(b, dict) and b.get("actions") for b in (params or {}).get("buttons") or []):
+        return None
     if do in SENSITIVE or plugin in ADVANCED_PLUGINS:
         return "advanced"
     return "control"

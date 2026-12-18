@@ -674,5 +674,8 @@
   "core.pin_unset": "Defina um código PIN nas Definições para usar este botão.",
   "core.pin_needed": "Introduza o código PIN num ecrã para executar isto.",
   "core.pin_locked": "Demasiados códigos errados. Tente de novo dentro de {seconds} s.",
-  "core.pin_wrong": "Código PIN errado."
+  "core.pin_wrong": "Código PIN errado.",
+  "core.buttons": "Botões",
+  "core.pc_notify_buttons_help": "Até 3. Um clique executa as ações desse botão e põe o texto em flow.answer, para uma automatização em «Um valor muda».",
+  "core.answer_within_seconds": "Esperar resposta (segundos)"
 }

@@ -510,5 +510,8 @@
   "logic.var_any_asleep": "Któryś ekran jest uśpiony",
   "logic.var_all_asleep": "Wszystkie ekrany są uśpione",
   "logic.pin_missing": "Najpierw wybierz kod PIN, do tego czasu ten przycisk nie zadziała.",
-  "logic.pin_set": "Wybierz kod PIN"
+  "logic.pin_set": "Wybierz kod PIN",
+  "logic.button_text": "Tekst przycisku",
+  "logic.remove_this_button": "Usuń ten przycisk",
+  "logic.add_a_button": "Dodaj przycisk"
 }

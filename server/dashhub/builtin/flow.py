@@ -1,4 +1,6 @@
 import asyncio
+import contextvars
+import time
 
 from .. import devices, i18n, overlay
 from ..api import Plugin, action, button, field
@@ -20,6 +22,10 @@ class Flow(Plugin):
         button("core.go_to_page", "layers", "flow.page", page=""),
         button("core.run_a_sequence", "play", "flow.call", sequence=""),
     ]
+
+    def __init__(self, host, folder):
+        super().__init__(host, folder)
+        self.jobs = set()
 
     @action("if", "core.if_else", icon="branch", fields=[
         field("branches", "core.if_else_if", kind="branches", choices=OP_LABELS,
@@ -87,10 +93,34 @@ class Flow(Plugin):
     @action("pc_notify", "core.show_a_notification_on_the_pc", icon="monitor", fields=[
         field("title", "core.title", default=""),
         field("body", "core.message", kind="textarea", help="core.use_a_value_in_braces"),
+        field("buttons", "core.buttons", kind="buttons", help="core.pc_notify_buttons_help"),
+        field("timeout", "core.answer_within_seconds", kind="number", default=60),
     ])
-    async def pc_notify(self, title="", body=""):
+    async def pc_notify(self, title="", body="", buttons=None, timeout=60):
         state = self.host.state
-        await overlay.notify(render(title, state) or "DashHub", render(body, state))
+        title, body = render(title, state) or "DashHub", render(body, state)
+        choices = [b for b in buttons or [] if isinstance(b, dict) and str(b.get("label") or "").strip()][:3]
+        if not choices:
+            return await overlay.notify(title, body)
+        labels = [render(str(b["label"]).strip(), state)[:40] for b in choices]
+        # The chosen button's actions run as if they followed this one in its list: same screen, same rights.
+        context = contextvars.copy_context()
+
+        def chosen(index):
+            self.host.set_state("flow", {**(self.host.state.get("flow") or {}), "answer": labels[index], "question": title, "at": time.time()})
+            job = asyncio.get_running_loop().create_task(self._answer(choices[index].get("actions") or []), context=context)
+            self.jobs.add(job)
+            job.add_done_callback(self.jobs.discard)
+
+        try:
+            seconds = min(max(float(timeout), 5), 600)
+        except (TypeError, ValueError):
+            seconds = 60
+        await overlay.notify(title, body, labels, chosen, seconds, self.host.settings["port"] if self.host.managed else None)
+
+    async def _answer(self, actions):
+        for error in (await self.host.run(actions))["errors"]:
+            print(f"Notification button: {error}", flush=True)
 
     @action("desktop_message", "core.show_a_message_on_the_desktop", icon="window", fields=[
         field("title", "core.title", default=""),

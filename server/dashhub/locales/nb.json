@@ -674,5 +674,8 @@
   "core.pin_unset": "Velg en PIN-kode i Innstillinger for å bruke denne knappen.",
   "core.pin_needed": "Skriv inn PIN-koden på en skjerm for å kjøre dette.",
   "core.pin_locked": "For mange feil koder. Prøv igjen om {seconds} s.",
-  "core.pin_wrong": "Feil PIN-kode."
+  "core.pin_wrong": "Feil PIN-kode.",
+  "core.buttons": "Knapper",
+  "core.pc_notify_buttons_help": "Opptil 3. Et klikk kjører knappens handlinger og legger teksten i flow.answer, for en automatisering på «En verdi endres».",
+  "core.answer_within_seconds": "Vent på svar (sekunder)"
 }

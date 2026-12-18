@@ -367,6 +367,9 @@ def walk(actions):
         for branch in a.get("branches") or []:
             if isinstance(branch, dict):
                 yield from walk(branch.get("then"))
+        for choice in a.get("buttons") or []:
+            if isinstance(choice, dict):
+                yield from walk(choice.get("actions"))
 
 
 def sequence_cycle(cfg):

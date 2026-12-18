@@ -674,5 +674,8 @@
   "core.pin_unset": "Bu düğmeyi kullanmak için Ayarlar'da bir PIN kodu belirleyin.",
   "core.pin_needed": "Bunu çalıştırmak için PIN kodunu bir ekranda girin.",
   "core.pin_locked": "Çok fazla yanlış kod. {seconds} sn sonra yeniden deneyin.",
-  "core.pin_wrong": "Yanlış PIN kodu."
+  "core.pin_wrong": "Yanlış PIN kodu.",
+  "core.buttons": "Düğmeler",
+  "core.pc_notify_buttons_help": "En fazla 3. Bir tıklama o düğmenin eylemlerini çalıştırır ve metnini flow.answer içine koyar, “Bir değer değiştiğinde” otomasyonu için.",
+  "core.answer_within_seconds": "Yanıt bekle (saniye)"
 }

@@ -510,5 +510,8 @@
 	"logic.var_any_asleep": "Ein Bildschirm ruht",
 	"logic.var_all_asleep": "Alle Bildschirme ruhen",
 	"logic.pin_missing": "Lege zuerst einen PIN-Code fest, bis dahin läuft diese Taste nicht.",
-	"logic.pin_set": "PIN-Code festlegen"
+	"logic.pin_set": "PIN-Code festlegen",
+	"logic.button_text": "Text der Schaltfläche",
+	"logic.remove_this_button": "Diese Schaltfläche entfernen",
+	"logic.add_a_button": "Schaltfläche hinzufügen"
 }

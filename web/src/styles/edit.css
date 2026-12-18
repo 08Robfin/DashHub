@@ -2997,6 +2997,12 @@ input.act-note {
 	min-height: 24px;
 }
 
+.if-head > input {
+	flex: 1;
+	min-width: 0;
+	margin-right: 6px;
+}
+
 .if-add {
 	display: flex;
 	flex-wrap: wrap;

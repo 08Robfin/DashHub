@@ -674,5 +674,8 @@
   "core.pin_unset": "このボタンを使うには、設定で PIN コードを決めてください。",
   "core.pin_needed": "実行するには画面で PIN コードを入力してください。",
   "core.pin_locked": "誤ったコードが多すぎます。{seconds} 秒後にもう一度お試しください。",
-  "core.pin_wrong": "PIN コードが違います。"
+  "core.pin_wrong": "PIN コードが違います。",
+  "core.buttons": "ボタン",
+  "core.pc_notify_buttons_help": "最大 3 つ。クリックするとそのボタンのアクションが実行され、テキストが flow.answer に入ります。「値が変わったとき」の自動化で使えます。",
+  "core.answer_within_seconds": "回答を待つ時間（秒）"
 }

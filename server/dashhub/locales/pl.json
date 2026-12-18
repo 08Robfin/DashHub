@@ -674,5 +674,8 @@
   "core.pin_unset": "Ustaw kod PIN w Ustawieniach, aby używać tego przycisku.",
   "core.pin_needed": "Wpisz kod PIN na ekranie, aby to uruchomić.",
   "core.pin_locked": "Zbyt wiele błędnych kodów. Spróbuj ponownie za {seconds} s.",
-  "core.pin_wrong": "Błędny kod PIN."
+  "core.pin_wrong": "Błędny kod PIN.",
+  "core.buttons": "Przyciski",
+  "core.pc_notify_buttons_help": "Do 3. Kliknięcie uruchamia akcje tego przycisku i zapisuje jego tekst w flow.answer, dla automatyzacji „Zmiana wartości”.",
+  "core.answer_within_seconds": "Czekaj na odpowiedź (sekundy)"
 }

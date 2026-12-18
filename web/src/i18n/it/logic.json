@@ -510,5 +510,8 @@
   "logic.var_any_asleep": "Uno schermo è in standby",
   "logic.var_all_asleep": "Tutti gli schermi sono in standby",
   "logic.pin_missing": "Scegli prima un codice PIN, fino ad allora questo pulsante non si esegue.",
-  "logic.pin_set": "Scegli il codice PIN"
+  "logic.pin_set": "Scegli il codice PIN",
+  "logic.button_text": "Testo del pulsante",
+  "logic.remove_this_button": "Rimuovi questo pulsante",
+  "logic.add_a_button": "Aggiungi un pulsante"
 }

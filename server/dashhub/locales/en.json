@@ -674,5 +674,8 @@
   "core.pin_unset": "Set a PIN code in Settings to use this button.",
   "core.pin_needed": "Enter the PIN code on a screen to run this.",
   "core.pin_locked": "Too many wrong codes. Try again in {seconds} s.",
-  "core.pin_wrong": "Wrong PIN code."
+  "core.pin_wrong": "Wrong PIN code.",
+  "core.buttons": "Buttons",
+  "core.pc_notify_buttons_help": "Up to 3. A click runs that button's actions and puts its text in flow.answer, for an automation on “A value changes”.",
+  "core.answer_within_seconds": "Wait for an answer (seconds)"
 }

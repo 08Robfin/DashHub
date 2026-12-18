@@ -47,6 +47,7 @@ function* walk(list?: Action[]): Generator<Action> {
 		yield a;
 		for (const key of ["then", "else", "actions"]) yield* walk(a[key]);
 		for (const branch of a.branches ?? []) yield* walk(branch?.then);
+		for (const button of a.buttons ?? []) yield* walk(button?.actions);
 	}
 }
 

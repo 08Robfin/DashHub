@@ -510,5 +510,8 @@
   "logic.var_any_asleep": "Якийсь екран спить",
   "logic.var_all_asleep": "Усі екрани сплять",
   "logic.pin_missing": "Спершу задайте PIN-код, до того кнопка не спрацює.",
-  "logic.pin_set": "Задати PIN-код"
+  "logic.pin_set": "Задати PIN-код",
+  "logic.button_text": "Текст кнопки",
+  "logic.remove_this_button": "Прибрати цю кнопку",
+  "logic.add_a_button": "Додати кнопку"
 }

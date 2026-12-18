@@ -674,5 +674,8 @@
   "core.pin_unset": "Atur kode PIN di Pengaturan untuk memakai tombol ini.",
   "core.pin_needed": "Masukkan kode PIN di layar untuk menjalankan ini.",
   "core.pin_locked": "Terlalu banyak kode salah. Coba lagi dalam {seconds} dtk.",
-  "core.pin_wrong": "Kode PIN salah."
+  "core.pin_wrong": "Kode PIN salah.",
+  "core.buttons": "Tombol",
+  "core.pc_notify_buttons_help": "Maksimal 3. Klik menjalankan aksi tombol itu dan menaruh teksnya di flow.answer, untuk otomatisasi dengan “Nilai berubah”.",
+  "core.answer_within_seconds": "Tunggu jawaban (detik)"
 }

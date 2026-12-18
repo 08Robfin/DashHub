@@ -674,5 +674,8 @@
   "core.pin_unset": "Imposta un codice PIN nelle Impostazioni per usare questo pulsante.",
   "core.pin_needed": "Inserisci il codice PIN su uno schermo per eseguirlo.",
   "core.pin_locked": "Troppi codici errati. Riprova tra {seconds} s.",
-  "core.pin_wrong": "Codice PIN errato."
+  "core.pin_wrong": "Codice PIN errato.",
+  "core.buttons": "Pulsanti",
+  "core.pc_notify_buttons_help": "Fino a 3. Un clic esegue le azioni di quel pulsante e ne mette il testo in flow.answer, per un'automazione con «Un valore cambia».",
+  "core.answer_within_seconds": "Attendi una risposta (secondi)"
 }
