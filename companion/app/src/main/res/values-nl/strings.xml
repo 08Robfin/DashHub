@@ -102,6 +102,8 @@
     <string name="auto_open_hint">Als je de app start, ga je direct naar je pagina\'s.</string>
     <string name="pin_dashboard">Dashboard vastzetten</string>
     <string name="pin_hint">Houdt het dashboard op de voorgrond tot je het losmaakt. Android laat zien hoe.</string>
+    <string name="phone_sensors">Licht, nabijheid en beweging</string>
+    <string name="phone_sensors_hint">Stuurt ze naar de pc zolang het dashboard open is, voor automatiseringen. Een hand boven de sensor wekt het gedimde scherm.</string>
     <string name="tablet_title">Vaste tablet</string>
     <string name="tablet_choose">DashHub als startscherm-app instellen</string>
     <string name="tablet_hint">De startknop brengt het dashboard terug. De instellingen blijven bereikbaar als de pc uit staat.</string>

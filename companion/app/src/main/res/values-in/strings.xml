@@ -102,6 +102,8 @@
     <string name="auto_open_hint">Saat aplikasi dibuka, Anda langsung masuk ke halaman Anda.</string>
     <string name="pin_dashboard">Sematkan dasbor</string>
     <string name="pin_hint">Menjaga dasbor tetap di depan sampai Anda melepas sematannya. Android menunjukkan caranya.</string>
+    <string name="phone_sensors">Cahaya, kedekatan, dan gerakan</string>
+    <string name="phone_sensors_hint">Mengirimnya ke PC selama dasbor terbuka, untuk otomatisasi. Tangan di atas sensor membangunkan layar yang redup.</string>
     <string name="tablet_title">Tablet khusus</string>
     <string name="tablet_choose">Jadikan DashHub aplikasi layar utama</string>
     <string name="tablet_hint">Tombol Beranda membuka dasbor lagi. Pengaturan tetap bisa dibuka saat PC mati.</string>

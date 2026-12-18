@@ -102,6 +102,8 @@
     <string name="auto_open_hint">При запуске приложения вы сразу попадаете на свои страницы.</string>
     <string name="pin_dashboard">Закрепить панель</string>
     <string name="pin_hint">Держит панель на переднем плане, пока вы её не открепите. Android покажет, как это сделать.</string>
+    <string name="phone_sensors">Освещённость, приближение и движение</string>
+    <string name="phone_sensors_hint">Передаёт их на ПК, пока открыта панель, для автоматизаций. Ладонь над датчиком включает затемнённый экран.</string>
     <string name="tablet_title">Отдельный планшет</string>
     <string name="tablet_choose">Сделать DashHub приложением главного экрана</string>
     <string name="tablet_hint">Кнопка главного экрана возвращает панель. Настройки остаются доступны, когда ПК выключен.</string>

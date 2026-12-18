@@ -102,6 +102,8 @@
     <string name="auto_open_hint">L’appli vous emmène directement sur vos pages.</string>
     <string name="pin_dashboard">Épingler le tableau de bord</string>
     <string name="pin_hint">Garde le tableau de bord au premier plan jusqu’à ce que vous le désépingliez. Android indique comment faire.</string>
+    <string name="phone_sensors">Luminosité, proximité et mouvement</string>
+    <string name="phone_sensors_hint">Les envoie au PC tant que le tableau de bord est ouvert, pour les automatisations. Une main devant le capteur réveille l’écran assombri.</string>
     <string name="tablet_title">Tablette dédiée</string>
     <string name="tablet_choose">Faire de DashHub l’appli d’accueil</string>
     <string name="tablet_hint">Le bouton Accueil ramène le tableau de bord. Les réglages restent accessibles quand le PC est éteint.</string>

@@ -102,6 +102,8 @@
     <string name="auto_open_hint">Після запуску застосунку ви одразу бачите свої сторінки.</string>
     <string name="pin_dashboard">Закріпити панель</string>
     <string name="pin_hint">Тримає панель на передньому плані, доки ви її не відкріпите. Android покаже, як це зробити.</string>
+    <string name="phone_sensors">Освітленість, наближення і рух</string>
+    <string name="phone_sensors_hint">Передає їх на ПК, поки відкрита панель, для автоматизацій. Долоня над датчиком вмикає затемнений екран.</string>
     <string name="tablet_title">Окремий планшет</string>
     <string name="tablet_choose">Зробити DashHub застосунком головного екрана</string>
     <string name="tablet_hint">Кнопка головного екрана повертає панель. Налаштування залишаються доступні, коли ПК вимкнено.</string>

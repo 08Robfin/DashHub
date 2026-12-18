@@ -585,6 +585,7 @@ class MainActivity : AppCompatActivity() {
             usage.addView(choices, full())
             switchRow(usage, R.string.auto_open, R.string.auto_open_hint, "autoOpen", prefs)
             switchRow(usage, R.string.pin_dashboard, R.string.pin_hint, "pinScreen", prefs)
+            switchRow(usage, R.string.phone_sensors, R.string.phone_sensors_hint, "sensors", prefs)
             if (isHomeApp()) actionRow(usage, R.string.tablet_disable, R.string.tablet_disable_hint) { disableDedicated() }
             else actionRow(usage, R.string.tablet_choose, R.string.tablet_hint) { enableDedicated() }
         }

@@ -102,6 +102,8 @@
     <string name="auto_open_hint">アプリを起動すると、すぐにページが表示されます。</string>
     <string name="pin_dashboard">ダッシュボードを固定</string>
     <string name="pin_hint">固定を解除するまでダッシュボードを前面に表示します。解除の方法は Android が案内します。</string>
+    <string name="phone_sensors">明るさ、近接、動き</string>
+    <string name="phone_sensors_hint">ダッシュボードを開いている間、自動化のためにこれらを PC に送ります。センサーに手をかざすと暗くなった画面が復帰します。</string>
     <string name="tablet_title">専用タブレット</string>
     <string name="tablet_choose">DashHub をホームアプリにする</string>
     <string name="tablet_hint">ホームボタンでダッシュボードに戻ります。PC の電源がオフでも設定を開けます。</string>

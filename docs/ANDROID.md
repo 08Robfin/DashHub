@@ -27,6 +27,14 @@ Change brightness, standby, the OLED option, screen-on behavior, media volume or
 
 OLED protection moves the whole screen by a few pixels every minute, on the dashboard and in standby, and keeps the standby clock moving. It is on by default. Battery protection reduces screen-on time on a low, unplugged battery; it doesn't alter your Android charging limit. Standby uses the companion window's brightness, not the global phone brightness.
 
+## Light, proximity and motion
+
+While the dashboard is open, a paired phone sends its ambient light, proximity and motion to the PC. They appear as `phones.<name>.light` (lux), `phones.<name>.near` and `phones.<name>.moving`, where `<name>` is the device name in lowercase with underscores (`phones.kitchen_tablet.near`). Use them in states, conditions and automations like any other value, for example a `change` trigger on `phones.kitchen_tablet.light` or a `when` trigger on `near`. A phone without one of these sensors leaves that value out.
+
+The phone sends a value only when it really changes, and stops reading the sensors as soon as the dashboard leaves the screen. The PC then drops its values, as it does when the phone stops checking in. A hand over the proximity sensor also wakes a dimmed standby screen. Turn this off in **Settings → This device → Light, proximity and motion**. The values go only to the paired PC.
+
+This needs the Android app. Browsers don't give web pages these sensors, so a phone or tablet that shows the dashboard in a browser has none of them.
+
 ## Dedicated tablet
 
 Enable **Dedicated tablet** in the companion and choose DashHub as your Home app in Android when asked. After unlocking, Home returns to DashHub, which can wait for the PC and reconnect. Use the companion settings to open Android's Home app settings and change back. This is separate from optional screen pinning and from a managed Android Enterprise kiosk. A dedicated tablet left on its charger turns its screen back on when the PC comes back, and skips Android's swipe screen. While the screen is off, a notification shows that it is waiting for the PC. This stops as soon as the tablet is unplugged. DashHub never bypasses a PIN, pattern or password, so leave the tablet without a screen lock if it should come back by itself.

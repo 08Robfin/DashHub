@@ -102,6 +102,8 @@
     <string name="auto_open_hint">启动应用后直接进入你的页面。</string>
     <string name="pin_dashboard">固定仪表板</string>
     <string name="pin_hint">在你取消固定前，仪表板会一直显示在最前面。Android 会说明操作方法。</string>
+    <string name="phone_sensors">光线、距离和动作</string>
+    <string name="phone_sensors_hint">仪表板打开时，将这些数据发送到电脑，用于自动化。用手遮住传感器即可唤醒变暗的屏幕。</string>
     <string name="tablet_title">专用平板</string>
     <string name="tablet_choose">将 DashHub 设为主屏幕应用</string>
     <string name="tablet_hint">按主屏幕按钮即可返回仪表板。电脑关机时仍可进入设置。</string>

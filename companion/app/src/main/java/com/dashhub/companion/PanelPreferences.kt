@@ -107,5 +107,6 @@ internal class PanelPreferences(context: Context) {
         put("sleepIdle", value.optBoolean("sleepIdle", false))
         put("batteryProtection", value.optBoolean("batteryProtection", true))
         put("batteryFloor", value.optInt("batteryFloor", 30).coerceIn(5, 95))
+        put("sensors", value.optBoolean("sensors", true))
     }
 }

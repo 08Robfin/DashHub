@@ -26,6 +26,7 @@ from .usage import EDITORS
 from .paths import DATA, ICONS, PLUGINS, WEB, free_port, load_settings, offered, raw_settings, save_settings, server_ports
 from .routes import TABLES
 from .routes.base import LOCAL, RESTART, EXT_TYPES, NO_CACHE, CLOCK_SYNC_INTERVAL, access, follow_names, guard, lens, screen_of, _host, _widget, _sse, _announce
+from .routes.companion import publish_phones
 from .routes.extensions import _extension_updates
 from .routes.preferences import _keepers, follow_addresses
 
@@ -644,6 +645,7 @@ async def _watch_address(app):
     while True:
         await asyncio.sleep(10)
         app["companion"].sweep(app["android"].screen)
+        publish_phones(app)
         screens.prune(app["host"], app["screens_seen"])
         await follow_addresses(app)
 

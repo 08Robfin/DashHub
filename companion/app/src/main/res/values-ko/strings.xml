@@ -102,6 +102,8 @@
     <string name="auto_open_hint">앱을 실행하면 바로 내 페이지로 이동해요.</string>
     <string name="pin_dashboard">대시보드 고정</string>
     <string name="pin_hint">고정을 해제할 때까지 대시보드가 앞에 표시돼요. 방법은 Android에서 안내해요.</string>
+    <string name="phone_sensors">조도, 근접, 움직임</string>
+    <string name="phone_sensors_hint">대시보드가 열려 있는 동안 자동화를 위해 PC로 보내요. 센서 위에 손을 대면 어두워진 화면이 다시 밝아져요.</string>
     <string name="tablet_title">전용 태블릿</string>
     <string name="tablet_choose">DashHub를 홈 앱으로 설정</string>
     <string name="tablet_hint">홈 버튼을 누르면 대시보드로 돌아와요. PC가 꺼져 있어도 설정에 들어갈 수 있어요.</string>
