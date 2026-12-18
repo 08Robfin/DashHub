@@ -1,9 +1,10 @@
-"""The PC's presence and what it is doing, for automations and for Home Assistant, as part of the System extension.
+"""The PC's presence and what it is doing, for automations and for Home Assistant, as part of the Computer extension.
 
-It adds to `system.*` whether the session is locked, how long nobody has touched the PC, when it last went to sleep and
-woke up, whether a microphone or a camera is in use, and the output of the owner's command sensors. Automations react to
-those with the `change` and `when` triggers. It adds actions to turn the screens back on, switch Wi-Fi and Bluetooth,
-and set the volume of one app. It can also show the PC in Home Assistant through an MQTT broker.
+It adds to `windows.*`, the Computer extension's state on every system, whether the session is locked, how long nobody
+has touched the PC, when it last went to sleep and woke up, whether a microphone or a camera is in use, and the output of
+the owner's command sensors. Automations react to those with the `change` and `when` triggers. It adds actions to turn
+the screens back on, switch Wi-Fi and Bluetooth, and set the volume of one app. It can also show the PC in Home
+Assistant through an MQTT broker.
 """
 import asyncio
 import socket
@@ -31,7 +32,7 @@ PROBLEMS = {
 }
 SENSOR_CHOICES = [[key, LABELS[key]] for key in bridge.SENSORS]
 BUTTON_CHOICES = [[key, LABELS[key]] for key in bridge.BUTTONS]
-APP = field("app", "core.pc_app", kind="remote", url="/p/system/apps", custom=True, help="core.pc_app_help")
+APP = field("app", "core.pc_app", kind="remote", url="/p/windows/apps", custom=True, help="core.pc_app_help")
 SETTINGS = [
     field("away_after", "core.pc_away_after", kind="number", default=300, min=15, max=3600, help="core.pc_away_after_help"),
     field("commands", "core.pc_commands", kind="textarea", default="", help="core.pc_commands_help"),
@@ -62,7 +63,8 @@ def _int(value, low, high, default):
 
 
 class PcIntegration:
-    """Mixed into System: `pc_start`, `pc_poll` and `pc_stop` run from its own start, poll and stop."""
+    """Mixed into the Computer extension of each system: `pc_start`, `pc_poll`, `pc_stop` and `pc_routes` run from its own
+    start, poll, stop and routes."""
 
     async def pc_start(self):
         self.probe = IdleProbe()
@@ -105,7 +107,7 @@ class PcIntegration:
         return [part for key in self.config.get("ha_sensors") or () if key in bridge.SENSORS
                 for part in bridge.SENSORS[key][0].split(".")]
 
-    def routes(self):
+    def pc_routes(self):
         return [("GET", "apps", self._apps)]
 
     async def _apps(self, req):
@@ -126,7 +128,7 @@ class PcIntegration:
         self._publish_data()
 
     async def pc_poll(self, out):
-        """Adds the PC's presence, devices, commands and app volumes to `out`, the rest of System's state."""
+        """Adds the PC's presence, devices, commands and app volumes to `out`, the rest of the extension's state."""
         away_after = _int(self.config.get("away_after"), 15, 3600, 300)
         sample = await self.probe.read(threshold=away_after)
         d = self.data
@@ -142,7 +144,8 @@ class PcIntegration:
             mic, cam = await asyncio.gather(sensors.microphone(), sensors.camera())
             d["mic"], d["mic_apps"] = (None, []) if mic is None else (bool(mic), [a for a in mic if a])
             d["camera"], d["camera_apps"] = (None, []) if cam is None else (bool(cam), cam)
-        if usage is not None and usage.reads(self.id, "apps"):
+        # Strict: profiles have an "apps" key too, and reading every app's volume is only for the slider.
+        if usage is not None and usage.reads(self.id, "app_level", strict=True):
             d["apps"] = {key: entry["volume"] / 100 for key, entry in (await controls.apps()).items()}
         if self.commands and now >= self.next_commands and not (self.commands_task and not self.commands_task.done()):
             self.next_commands = now + _int(self.config.get("command_every"), 10, 300, 30)
@@ -170,7 +173,7 @@ class PcIntegration:
             text = str(e)
             if text.startswith("core.pc_"):
                 raise RuntimeError(self.t(text)) from None
-            print(f"system: {text}", flush=True)
+            print(f"computer: {text}", flush=True)
             raise RuntimeError(i18n.t("core.didnt_work_on_this_pc")) from None
 
     @action("wake_screen", "core.pc_wake_screen", icon="monitor", short="core.pc_wake_screen_short",
@@ -193,7 +196,7 @@ class PcIntegration:
         await self._do(controls.set_app_volume(app, level))
         self.data["apps"][app] = max(0, min(100, round(float(level)))) / 100
 
-    @control("app_level", "core.pc_app_volume", icon="volume", value="system.apps.{app}", fields=[APP])
+    @control("app_level", "core.pc_app_volume", icon="volume", value="windows.apps.{app}", fields=[APP])
     async def app_level(self, value, app=""):
         await self.app_volume(app, float(value) * 100)
 

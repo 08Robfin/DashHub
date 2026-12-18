@@ -14,6 +14,7 @@ from AppKit import NSWorkspace, NSBitmapImageRep, NSPNGFileType
 from .. import i18n, xdg
 from . import coreaudio, input as minput
 from ..api import Plugin, action, button, control, field, slider
+from ..pc.integration import SETTINGS as PC_SETTINGS, PcIntegration
 from ..appwatch import AppWatch
 from ..capture import Capture
 
@@ -261,12 +262,13 @@ def _close(name):
                 raise RuntimeError("The application refused to quit")
 
 
-class MacOS(Capture, Plugin):
+class MacOS(PcIntegration, Capture, Plugin):
     id = "windows"
     name = "core.computer"
     icon = "monitor"
     description = "core.apps_volume_power_system_shortcuts_and"
     interval = 2
+    settings = PC_SETTINGS
     presets = [slider("core.pc_volume","volume","windows.volume", keywords=["son", "volume", "audio", "sound"]),
                button("core.shut_down", "power", "windows.power", what="shutdown"),
                button("core.restart", "power", "windows.power", what="restart"),
@@ -280,6 +282,7 @@ class MacOS(Capture, Plugin):
 
     async def start(self):
         self.apps = AppWatch(process_of, running_processes)
+        await self.pc_start()
 
     async def poll(self):
         out = {"running": await self.apps.state(self.host.deck)}
@@ -287,10 +290,13 @@ class MacOS(Capture, Plugin):
             out.update(await asyncio.to_thread(audio_snapshot))
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
             pass
-        return out
+        return await self.pc_poll(out)
+
+    async def stop(self):
+        await self.pc_stop()
 
     def routes(self):
-        return [("GET", "audio_devices", self._audio_devices)]
+        return [("GET", "audio_devices", self._audio_devices), *self.pc_routes()]
 
     async def _audio_devices(self, req):
         return web.json_response(await self.audio_devices(req.query.get("kind")))

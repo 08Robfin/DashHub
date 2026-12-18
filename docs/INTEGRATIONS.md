@@ -183,12 +183,12 @@ Locks, alarms, doors and gates work like the rest: what goes on your screens is 
 
 ## What the PC is doing
 
-The built-in **Hardware** extension also tells automations what the PC is doing, next to its CPU and memory readings under `system.*`:
+The built-in **Computer** extension also tells automations what the PC is doing, under `windows.*` (its name on every system). Its settings are in **Editor → Extensions → Computer**.
 
-- `system.locked`, `system.idle` (seconds without keyboard or mouse) and `system.away`, true once the PC is locked or idle for longer than **Away after**.
-- `system.slept_at` and `system.woke_at`, the time of the last sleep and wake. A `change` trigger on `system.woke_at` runs something each time the PC wakes up.
-- `system.mic` and `system.camera`, with the apps using them in `system.mic_apps` and `system.camera_apps`. Windows and Linux name the apps. A Mac only tells whether its microphone is in use, and not its camera.
-- `system.commands.<name>`, the output of your **Command sensors**, one per line like `updates = checkupdates | wc -l`. They run on this PC at the interval you pick, and only you can change the list.
+- `windows.locked`, `windows.idle` (seconds without keyboard or mouse) and `windows.away`, true once the PC is locked or idle for longer than **Away after**.
+- `windows.slept_at` and `windows.woke_at`, the time of the last sleep and wake. A `change` trigger on `windows.woke_at` runs something each time the PC wakes up.
+- `windows.mic` and `windows.camera`, with the apps using them in `windows.mic_apps` and `windows.camera_apps`. Windows and Linux name the apps. A Mac only tells whether its microphone is in use, and not its camera.
+- `windows.commands.<name>`, the output of your **Command sensors**, one per line like `updates = checkupdates | wc -l`. They run on this PC at the interval you pick, and only you can change the list.
 
 It also adds actions: turn the screens back on, switch Wi-Fi or Bluetooth (on a Mac, Bluetooth needs `blueutil`), and set the volume of one app, also as a slider (Windows and Linux).
 

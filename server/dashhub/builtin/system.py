@@ -11,7 +11,6 @@ import psutil
 
 from .. import deck, focus
 from ..api import Plugin, field, preset
-from ..pc.integration import SETTINGS as PC_SETTINGS, PcIntegration
 
 METRICS = [["cpu", "core.cpu"], ["ram", "core.memory"], ["gpu", "core.gpu"], ["vram", "core.video_memory"],
            ["disk", "core.system_disk"], ["net", "core.network"], ["swap", "core.page_file"],
@@ -269,7 +268,7 @@ class LinuxGpus:
         return [card for _, card in sorted(cards, key=lambda c: -c[0])]
 
 
-class System(PcIntegration, Plugin):
+class System(Plugin):
     id = "system"
     name = "core.hardware"
     icon = "cpu"
@@ -295,7 +294,6 @@ class System(PcIntegration, Plugin):
     widgets = [dict(type="system.stats", label="core.pc_load_bars", icon="cpu", w=4, h=2, keywords=["cpu", "gpu", "ram", "vram", "load"], fields=[
         field("metrics", "core.metrics_shown", kind="multi", choices=METRICS, default=["cpu", "ram", "disk"] if sys.platform == "darwin" else ["cpu", "ram", "vram"]),
     ])]
-    settings = PC_SETTINGS
 
     @property
     def interval(self):
@@ -338,7 +336,6 @@ class System(PcIntegration, Plugin):
         self.focus_wake = wake
         self.watcher = asyncio.create_task(focus.watch(woken, details=lambda: any(self.focus_listeners.values())))
         self.follower = asyncio.create_task(self._follow(wake))
-        await self.pc_start()
 
     def _since(self, seconds):
         hours, minutes = int(seconds // 3600), int(seconds % 3600 // 60)
@@ -439,12 +436,11 @@ class System(PcIntegration, Plugin):
         watched = {focus.app_name(app) for p in profiles if deck.profile_trigger(p) == "launch" for app in p["apps"]} - {""}
         running = await asyncio.to_thread(focus.running_names) if watched else set()
         out["profile_launches"] = self.launches.update(watched, running)
-        return await self.pc_poll({**out, **self.front})
+        return {**out, **self.front}
 
     async def stop(self):
         for task in (self.follower, self.watcher):
             task.cancel()
-        await self.pc_stop()
 
     def subscribe_focus(self, listener, *, details=False):
         self.focus_listeners[listener] = details
