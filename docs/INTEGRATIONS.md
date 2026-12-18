@@ -23,7 +23,7 @@ What the pages can show, and how to connect each app or device. Discord has [its
 - **Games and films:** the Steam library with one-tap launch and friends in game, and what plays on a Jellyfin server.
 - **3D printers:** progress, time left and temperatures from Klipper, OctoPrint and Bambu Lab printers, with a banner when a print ends.
 - **Websites:** whether your sites answer, how fast, and when their certificate expires.
-- **Home lab:** Docker containers with their CPU and memory, and buttons to restart, stop or start them.
+- **Home lab:** Docker containers with their CPU and memory, and buttons to restart, stop or start them, and the monitors of an Uptime Kuma status page.
 - **Your own values:** anything a script, Home Assistant or a CI job sends to DashHub, see [Webhooks](WEBHOOKS.md).
 
 ## Connect an extension
@@ -416,6 +416,16 @@ The container runs as user 1000, which is why it needs the docker group. `:ro` k
 ```
 
 With the root `docker-compose.yaml` (host networking), **Docker host** is then `tcp://127.0.0.1:2375`. This proxy only lets DashHub read the containers. For the Restart, Stop and Start buttons, also set `POST: 1`, `ALLOW_RESTARTS: 1`, `ALLOW_STOP: 1` and `ALLOW_START: 1`. DashHub then shows "Docker refused it" for anything the proxy blocks.
+
+## Uptime Kuma
+
+Shows the monitors of one Uptime Kuma status page: which are up, how fast they answer, their last checks and their uptime over 24 hours.
+
+1. In Uptime Kuma, open **Status Pages**, create a page and add the monitors you want to see.
+2. Turn on **Uptime Kuma** in **Editor → Extensions**, enter the address you open Uptime Kuma at (like `http://192.168.1.10:3001`) and the end of the status page's address (`home` for `http://192.168.1.10:3001/status/home`).
+3. Add the **Uptime Kuma monitors** widget, or **Uptime Kuma alert**, which only appears while a monitor is down.
+
+DashHub reads the status page once a minute, the same public page anyone with its address can open, so it needs no password.
 
 ## Webhooks
 
