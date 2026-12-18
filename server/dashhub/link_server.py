@@ -41,6 +41,7 @@ READINGS_DELAY = 0.3
 OVERVIEW_EVERY = 3.0
 # Settings a PC can edit for the server as they are. Others read this PC's own pages, apps or state, so they stay on the server.
 SHARED_KINDS = {"text", "textarea", "number", "bool", "select", "variant", "range", "secret", "entries", "icon", "multi"}
+FETCHED_KINDS = ("remote", "devices")
 LOCAL_LINK = re.compile(r"https?://(localhost|127\.0\.0\.1)\b")
 PLUGIN_KEYS = ("id", "name", "icon", "description", "builtin", "enabled", "status", "status_level", "status_field", "version",
                "setup_help", "adds", "credits", "settings", "config", "secrets_set", "system", "missing", "relayed", "machines",
@@ -1314,7 +1315,7 @@ class LinkHub:
                 entry = {**{k: entry[k] for k in PLUGIN_KEYS if k in entry}, **({"enabled": False, "relayed": False} if entry.get("blocked") else {})}
                 own = f"/p/{entry['id']}/"
                 entry["settings"] = [{**f, "server_only": True} if f.get("kind", "text") not in SHARED_KINDS
-                                     and not (f.get("kind") == "remote" and str(f.get("url") or "").startswith(own)) else f
+                                     and not (f.get("kind") in FETCHED_KINDS and str(f.get("url") or "").startswith(own)) else f
                                      for f in entry.get("settings") or []]
                 entry["opens_here"] = bool(LOCAL_LINK.search(entry.get("status") or ""))
                 if not admin:
@@ -1333,7 +1334,7 @@ class LinkHub:
             url = str(data.get("url") or "")
             path = urlsplit(url).path
             plugin = self.host.plugins.get(path.split("/")[2]) if path.count("/") == 3 else None
-            if plugin is None or not any(f.get("kind") == "remote" and urlsplit(str(f.get("url") or "")).path == path for f in plugin.settings):
+            if plugin is None or not any(f.get("kind") in FETCHED_KINDS and urlsplit(str(f.get("url") or "")).path == path for f in plugin.settings):
                 return {"status": 404}
             return await self._fetch(grants, url, "admin")
         pid = str(data.get("pid") or "")

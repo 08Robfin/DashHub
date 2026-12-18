@@ -15,6 +15,7 @@ import h2.exceptions
 from aiohttp import web
 
 from dashhub import i18n, keyart
+from dashhub.interfaces import interface_of, networks, refresh_allowed
 from dashhub.api import Plugin, action, button, control, field, player, slider
 
 AUTH = "https://accounts.google.com/o/oauth2/v2/auth"
@@ -68,6 +69,7 @@ KIND_WORDS = {
     "garage": ("garage", "gate", "portail"),
     "scene": ("scene", "scène", "routine"),
 }
+REFRESH_WAIT = 4
 CAST_COMMANDS = ["toggle", "play", "pause", "next", "previous", "stop", "mute", "volume_up", "volume_down"]
 
 KIND_LABELS = {"light": "googlehome.k_light", "plug": "googlehome.k_plug", "fan": "googlehome.k_fan", "blind": "googlehome.k_blind", "thermostat": "googlehome.k_thermostat", "tv": "googlehome.k_tv", "speaker": "googlehome.k_speaker", "vacuum": "googlehome.k_vacuum", "lock": "googlehome.k_lock", "garage": "googlehome.k_garage", "scene": "googlehome.k_scene", "cast": "googlehome.k_cast"}
@@ -329,6 +331,7 @@ class GoogleHome(Plugin):
     setup_help = "googlehome.setup_help"
     icon = "home"
     settings = [
+        field("detected", "googlehome.detected", kind="devices", url="/p/googlehome/detected"),
         field("speakers", "googlehome.find_speakers", kind="bool", default=True, help="googlehome.find_speakers_help"),
         field("client_id", "googlehome.client_id", help="googlehome.client_id_help"),
         field("client_secret", "googlehome.client_secret", kind="secret"),
@@ -404,6 +407,8 @@ class GoogleHome(Plugin):
         self.home = parse_home(self.config.get("home"))
         self.pending, self.lock, self.alock = set(), asyncio.Lock(), asyncio.Lock()
         self.casts, self.online, self.zc, self.browser = {}, {}, None, None
+        self.scanning = False
+        self.dlock = asyncio.Lock()
         self.timer = None
         self.problem = None
         self.nest, self.nest_at, self.nest_problem = {}, 0.0, None
@@ -411,18 +416,21 @@ class GoogleHome(Plugin):
         self.jobs = set()
         self._publish()
         if self.config.get("speakers", True):
-            await asyncio.to_thread(self._discover)
+            async with self.dlock:
+                await asyncio.to_thread(self._discover)
 
     async def stop(self):
         for job in self.jobs:
             job.cancel()
-        await asyncio.to_thread(self._undiscover)
+        async with self.dlock:
+            await asyncio.to_thread(self._undiscover)
 
     async def configure(self):
         self.home = parse_home(self.config.get("home"))
-        await asyncio.to_thread(self._undiscover)
-        if self.config.get("speakers", True):
-            await asyncio.to_thread(self._discover)
+        async with self.dlock:
+            await asyncio.to_thread(self._undiscover)
+            if self.config.get("speakers", True):
+                await asyncio.to_thread(self._discover)
         self.nest_at = 0.0
         self.refresh()
 
@@ -644,10 +652,25 @@ class GoogleHome(Plugin):
 
     def _discover(self):
         import zeroconf
+        try:
+            ips = list(dict.fromkeys(n["ip"] for n in networks()))
+        except Exception:
+            ips = []
+        try:
+            self.zc = zeroconf.Zeroconf(interfaces=ips) if ips else zeroconf.Zeroconf()
+        except Exception:
+            self.zc = zeroconf.Zeroconf()
+        self._browse()
+
+    def _browse(self):
         from pychromecast.discovery import CastBrowser, SimpleCastListener
-        self.zc = zeroconf.Zeroconf()
         self.browser = CastBrowser(SimpleCastListener(self._cast_found, self._cast_lost, self._cast_found), self.zc)
         self.browser.start_discovery()
+
+    def _rebrowse(self):
+        if self.browser:
+            self.browser.stop_discovery()
+        self._browse()
 
     def _undiscover(self):
         if self.browser:
@@ -920,7 +943,33 @@ class GoogleHome(Plugin):
     def routes(self):
         return [("GET", "login", self._login), ("GET", "callback", self._callback), ("GET", "logout", self._logout),
                 ("GET", "casts", self._casts_route), ("GET", "thermostats", self._thermostats_route), ("GET", "things", self._things_route),
-                ("GET", "rooms", self._rooms_route)]
+                ("GET", "rooms", self._rooms_route), ("GET", "detected", self._detected)]
+
+    async def _detected(self, req):
+        if req.query.get("refresh") and not self.scanning and refresh_allowed(self, req):
+            self.scanning = True
+            try:
+                if self.config.get("speakers", True):
+                    async with self.dlock:
+                        await asyncio.to_thread(self._rebrowse if self.zc else self._discover)
+                    await asyncio.sleep(REFRESH_WAIT)
+            finally:
+                self.scanning = False
+        try:
+            nets = await asyncio.to_thread(networks)
+        except Exception:
+            nets = []
+        rows = {str(k): (i.friendly_name, i.model_name or i.cast_type or "", i.host, i.cast_type) for k, i in dict(getattr(self.browser, "devices", {}) or {}).items()}
+        for key, cc in self.casts.items():
+            host = getattr(getattr(cc, "cast_info", None), "host", "")
+            rows.setdefault(key, (cc.name or key, cc.model_name or cc.cast_type or "", host or "", cc.cast_type))
+        devices = []
+        for key, (name, detail, host, kind) in rows.items():
+            net = interface_of(host, nets) if host else None
+            devices.append({"id": key, "label": name or key, "detail": detail, "icon": {"audio": "speaker", "group": "group"}.get(kind, "tv"),
+                            "address": host or "", "via": net["name"] if net else "", "online": self.online.get(key, True)})
+        return web.json_response({"devices": sorted(devices, key=lambda d: (not d["online"], d["label"].lower())),
+                                  "scanned": [{"name": n["name"], "ip": n["ip"], "kind": n["kind"]} for n in nets], "scanning": self.scanning})
 
     def _rooms(self):
         rooms = {key: r["name"] for key, r in self.home["rooms"].items()}

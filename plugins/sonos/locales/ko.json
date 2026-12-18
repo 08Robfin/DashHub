@@ -1,5 +1,6 @@
 {
   "sonos.name": "Sonos",
+  "sonos.detected": "감지된 스피커",
   "sonos.description": "로컬 네트워크의 Sonos 스피커에서 재생 중인 것을 아트워크, 방별 볼륨, 그룹과 함께 보여 줍니다.",
   "sonos.setup_help": "같은 네트워크의 스피커는 자동으로 찾습니다. 로그인할 필요가 없습니다.",
   "sonos.addresses": "스피커 주소",

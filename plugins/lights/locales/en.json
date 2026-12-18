@@ -2,6 +2,9 @@
   "lights.name": "Lights",
   "lights.description": "Govee, WiZ, LIFX and Nanoleaf lights on your network, and the RGB lighting of your PC through OpenRGB.",
   "lights.setup_help": "Lights on the same network are found by themselves. For Govee, turn on LAN Control in the Govee Home app. For Nanoleaf, hold its power button for 5 to 7 seconds when the status line asks. For OpenRGB, start its SDK server.",
+  "lights.detected": "Lights found",
+  "lights.detected_help": "The lights DashHub found on every network of this PC, VPN included. Refresh to search again.",
+  "lights.typed": "Address added by hand",
   "lights.brands": "Brands",
   "lights.brands_help": "DashHub only looks for the brands you pick, on your local network. Nothing leaves it.",
   "lights.addresses": "Light addresses",
@@ -27,5 +30,8 @@
   "lights.pick_a_light": "Pick a light.",
   "lights.pick_a_color": "Pick a color, or enter a code such as #ff8800.",
   "lights.no_colors": "This light only shows white. Set its white temperature instead.",
-  "lights.no_white_temperature": "This light can't change its white temperature. Pick a color instead."
+  "lights.no_white_temperature": "This light can't change its white temperature. Pick a color instead.",
+  "lights.list": "Light list",
+  "lights.lights_shown": "Lights shown",
+  "lights.widget_title": "Title"
 }

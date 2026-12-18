@@ -87,7 +87,7 @@ class Docker(Plugin):
     on_demand = True
     interval = 10
     settings = [
-        field("host", "docker.host", default="", help="docker.host_help"),
+        field("host", "docker.host", default="", quick=True, help="docker.host_help"),
     ]
     widgets = [
         dict(type="docker.containers", may=["docker.power"], label="docker.containers", icon="layers", w=6, h=4, fields=[

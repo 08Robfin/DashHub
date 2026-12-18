@@ -19,6 +19,8 @@ spec = importlib.util.spec_from_file_location("sonos_plugin", HERE / "plugin.py"
 sonos = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sonos)
 sonos.WAIT = 0.2
+NET = {"name": "test0", "ip": "127.0.0.1", "broadcast": None, "network": "127.0.0.0/8", "kind": "lan"}
+sonos.networks = lambda: [NET]
 
 A, B, C, SUB = "RINCON_A0001400", "RINCON_B0001400", "RINCON_C0001400", "RINCON_D0001400"
 JPEG = b"\xff\xd8sonos-art"
@@ -226,10 +228,30 @@ async def main():
     a.state = "STOPPED"
     await fails(plugin.command("next", room=A), "didn't take")
 
+    before = len(ssdp.got)
+    both = await sonos.discover([NET, {**NET, "name": "test1", "ip": "127.0.0.2"}])
+    assert len(ssdp.got) == before + 2 and [a for a, _ in both] == [f"127.0.0.1:{world.ports[B]}"] and both[0][1] == "test0", both
+    assert await sonos.discover([{**NET, "ip": "203.0.113.77"}]) == []
+
+    plugin.config = {"addresses": ["10.0.0.9"]}
+    before = len(ssdp.got)
+    answer = json.loads((await plugin._detected(SimpleNamespace(query={}))).body)
+    assert len(ssdp.got) == before and answer["scanned"] == [{"name": "test0", "ip": "127.0.0.1", "kind": "lan"}] and not answer["scanning"]
+    by_label = {d["label"]: d for d in answer["devices"]}
+    assert set(by_label) == {"Bedroom", "Kitchen", "Living room", "10.0.0.9"}, by_label
+    assert by_label["Kitchen"]["online"] and by_label["Kitchen"]["via"] == "test0" and by_label["Kitchen"]["address"] == "127.0.0.1"
+    assert not by_label["10.0.0.9"]["online"] and by_label["10.0.0.9"]["via"] == "" and answer["devices"][-1]["label"] == "10.0.0.9"
+    await plugin._detected(SimpleNamespace(query={"refresh": "1"}, get={"role": "control"}.get))
+    assert len(ssdp.got) == before
+    answer = json.loads((await plugin._detected(SimpleNamespace(query={"refresh": "1"}, get={"role": "admin"}.get))).body)
+    assert len(ssdp.got) == before + 1 and plugin.found == {f"127.0.0.1:{world.ports[B]}": "test0"} and len(answer["devices"]) == 4
+    plugin.config = {}
+    sent = len(ssdp.got)
+
     for runner in runners:
         await runner.cleanup()
     await plugin.poll()
-    assert "aren't answering" in plugin.status() and host.state["sonos_rooms"] == {} and len(ssdp.got) == 2
+    assert "aren't answering" in plugin.status() and host.state["sonos_rooms"] == {} and len(ssdp.got) == sent + 1
     ssdp.transport.close()
     plugin = sonos.Sonos(host, HERE)
     await plugin.start()

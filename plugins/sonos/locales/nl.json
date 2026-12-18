@@ -1,5 +1,6 @@
 {
   "sonos.name": "Sonos",
+  "sonos.detected": "Gedetecteerde speakers",
   "sonos.description": "Wat er speelt op je Sonos-speakers, met artwork, het volume van elke ruimte en groepen, op je lokale netwerk.",
   "sonos.setup_help": "Speakers op hetzelfde netwerk worden vanzelf gevonden. Inloggen is niet nodig.",
   "sonos.addresses": "Adressen van speakers",

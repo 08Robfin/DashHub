@@ -1,7 +1,10 @@
 {
-  "lights.name": "Освітлення",
+  "lights.name": "Lights",
   "lights.description": "Лампи Govee, WiZ, LIFX і Nanoleaf у вашій мережі та RGB-підсвічування ПК через OpenRGB.",
   "lights.setup_help": "Лампи в тій самій мережі знаходяться самі. Для Govee увімкніть керування через LAN у застосунку Govee Home. Для Nanoleaf утримуйте кнопку живлення 5–7 секунд, коли про це попросить рядок стану. Для OpenRGB запустіть його SDK-сервер.",
+  "lights.detected": "Знайдені лампи",
+  "lights.detected_help": "Лампи, які DashHub знайшов у всіх мережах цього ПК, зокрема через VPN. Оновіть, щоб шукати знову.",
+  "lights.typed": "Адреса, додана вручну",
   "lights.brands": "Бренди",
   "lights.brands_help": "DashHub шукає лише вибрані бренди і лише у вашій локальній мережі. Назовні нічого не йде.",
   "lights.addresses": "Адреси ламп",
@@ -27,5 +30,8 @@
   "lights.pick_a_light": "Виберіть лампу.",
   "lights.pick_a_color": "Виберіть колір або введіть код, наприклад #ff8800.",
   "lights.no_colors": "Ця лампа світить лише білим. Налаштуйте колірну температуру.",
-  "lights.no_white_temperature": "Ця лампа не змінює колірну температуру. Виберіть колір."
+  "lights.no_white_temperature": "Ця лампа не змінює колірну температуру. Виберіть колір.",
+  "lights.list": "Список світла",
+  "lights.lights_shown": "Світло для показу",
+  "lights.widget_title": "Заголовок"
 }

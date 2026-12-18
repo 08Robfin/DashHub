@@ -1,5 +1,6 @@
 {
   "sonos.name": "Sonos",
+  "sonos.detected": "Speaker terdeteksi",
   "sonos.description": "Yang diputar di speaker Sonos-mu, dengan gambar, volume tiap ruangan, dan pengelompokan, di jaringan lokalmu.",
   "sonos.setup_help": "Speaker di jaringan yang sama ditemukan otomatis. Tidak perlu masuk akun.",
   "sonos.addresses": "Alamat speaker",

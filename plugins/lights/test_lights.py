@@ -7,6 +7,7 @@ import struct
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import aiohttp
 from aiohttp import web
@@ -19,6 +20,9 @@ lights = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lights)
 lights.MDNS = False
 lights.WAIT = 0.25
+NETS = [{"name": "Wi-Fi", "ip": "127.0.0.1", "broadcast": "127.0.0.2", "network": "127.0.0.0/30", "kind": "lan"},
+        {"name": "Tailscale", "ip": "127.0.0.5", "broadcast": "127.0.0.3", "network": "127.0.0.5/32", "kind": "tailscale"}]
+lights.networks = lambda: NETS
 TOKEN = "s3cr3t-nanoleaf-token"
 
 
@@ -30,13 +34,14 @@ def free_port():
 
 class Udp(asyncio.DatagramProtocol):
     def __init__(self, answer):
-        self.answer, self.got = answer, []
+        self.answer, self.got, self.sources = answer, [], []
 
     def connection_made(self, transport):
         self.transport = transport
 
     def datagram_received(self, data, addr):
         self.got.append(data)
+        self.sources.append(addr[0])
         for reply, to in self.answer(data, addr):
             self.transport.sendto(reply, to)
 
@@ -189,15 +194,16 @@ async def main():
     lights.LIFX_PORT, lights.LIFX_SCAN = lifx_port, [("127.0.0.4", lifx_port)]
 
     strip, lamp = Govee("127.0.0.2", "1F:80:C5:32:32:36:72:4E", "H6159"), Govee("127.0.0.3", "AA:BB:CC:DD:EE:FF:00:11", "H6008")
+    scans = []
     for g in (strip, lamp):
-        await udp(g.ip, scan, g.answer)
+        scans.append(await udp(g.ip, scan, g.answer))
         await udp(g.ip, lights.GOVEE_PORT, g.answer)
     color = Wiz("a8bb50c0ffee", "ESP01_SHRGB1C_31", {"state": True, "dimming": 70, "r": 255, "g": 0, "b": 0})
     dim = Wiz("a8bb50000042", "ESP06_SHDW9_01", {"state": False, "dimming": 10})
     await udp("127.0.0.2", lights.WIZ_PORT, color.answer)
     await udp("127.0.0.3", lights.WIZ_PORT, dim.answer)
     bulb = Lifx()
-    await udp("127.0.0.4", lifx_port, bulb.answer)
+    await udp("127.0.0.2", lifx_port, bulb.answer)
 
     leaf = Nanoleaf()
     app = web.Application()
@@ -242,6 +248,26 @@ async def main():
     assert plugin.status() == plugin.t("lights.isnt_answering", name="127.0.0.9"), plugin.status()
     route = json.loads((await plugin.lights_route(None)).body)
     assert [i["group"] for i in route] == ["Govee", "Govee", "WiZ", "WiZ", "LIFX", "Nanoleaf", "OpenRGB", "OpenRGB"], route
+    assert [s.sources for s in scans] == [["127.0.0.1"], ["127.0.0.5"]], [s.sources for s in scans]
+
+    detected = json.loads((await plugin.detected_route(SimpleNamespace(query={}))).body)
+    assert detected["scanned"] == [{"name": "Wi-Fi", "ip": "127.0.0.1", "kind": "lan"}, {"name": "Tailscale", "ip": "127.0.0.5", "kind": "tailscale"}]
+    assert not detected["scanning"]
+    seen = {d["id"]: d for d in detected["devices"]}
+    assert seen["govee-1f-80-c5-32-32-36-72-4e"] == {"id": "govee-1f-80-c5-32-32-36-72-4e", "label": "Govee H6159 724E", "detail": "Govee H6159",
+                                                      "icon": "lightbulb", "address": "127.0.0.2", "via": "Wi-Fi", "online": True}, seen
+    assert seen["govee-aa-bb-cc-dd-ee-ff-00-11"]["via"] == "Tailscale" and seen["wiz-a8bb50000042"]["via"] == "Tailscale"
+    assert seen["wiz-a8bb50c0ffee"]["via"] == "Wi-Fi" and seen["wiz-a8bb50c0ffee"]["detail"] == "WiZ ESP01_SHRGB1C_31"
+    assert seen["nanoleaf-s19124c8036"]["via"] == "Wi-Fi" and seen["openrgb-corsair-k70"]["online"]
+    assert seen["127.0.0.9"] == {"id": "127.0.0.9", "label": "127.0.0.9", "detail": plugin.t("lights.typed"), "icon": "lightbulb",
+                                 "address": "127.0.0.9", "via": None, "online": False}, seen["127.0.0.9"]
+    assert len(seen) == 9, list(seen)
+    await plugin.detected_route(SimpleNamespace(query={"refresh": "1"}, get={"role": "control"}.get))
+    assert [s.sources for s in scans] == [["127.0.0.1"], ["127.0.0.5"]], [s.sources for s in scans]
+    refreshed = json.loads((await plugin.detected_route(SimpleNamespace(query={"refresh": "1"}, get={"role": "admin"}.get))).body)
+    assert refreshed == detected, refreshed
+    assert [s.sources for s in scans] == [["127.0.0.1"] * 2, ["127.0.0.5"] * 2], [s.sources for s in scans]
+    assert host.state["lights"]["connected"]
 
     g1, w1, w2, lx, nl, k1, k2 = ("govee-1f-80-c5-32-32-36-72-4e", "wiz-a8bb50c0ffee", "wiz-a8bb50000042", "lifx-d073d5112233",
                                   "nanoleaf-s19124c8036", "openrgb-corsair-k70", "openrgb-corsair-k70-2")
@@ -294,6 +320,10 @@ async def main():
     state = await plugin.poll()
     assert set(state["names"]) == {w1, w2}, state["names"]
 
+    lights.networks = lambda: []
+    assert set((await lights.Wiz().poll(plugin, set(), {})).keys()) == {w1, w2}
+    lights.networks = lambda: NETS
+
     plugin.config["brands"] = lights.BRANDS
     await runner.cleanup()
     server.close()
@@ -308,6 +338,8 @@ async def main():
     await fails(plugin.light(nl), "isn't answering")
     state = await plugin.poll()
     assert state["on"][nl] is None and "Shapes 4A2B" in plugin.status()
+    detected = json.loads((await plugin.detected_route(SimpleNamespace(query={}))).body)
+    assert [d["id"] for d in detected["devices"] if not d["online"]] == [nl] and len(detected["devices"]) == 6, detected
     await plugin.stop()
     await host.http.close()
 

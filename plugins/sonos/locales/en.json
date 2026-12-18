@@ -1,5 +1,6 @@
 {
   "sonos.name": "Sonos",
+  "sonos.detected": "Detected speakers",
   "sonos.description": "What plays on your Sonos speakers, with artwork, the volume of each room and grouping, on your local network.",
   "sonos.setup_help": "Speakers on the same network are found by themselves. Nothing to sign in to.",
   "sonos.addresses": "Speaker addresses",

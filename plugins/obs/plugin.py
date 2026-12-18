@@ -90,9 +90,9 @@ class Obs(Plugin):
     interval = 1
     always = True
     settings = [
-        field("host", "obs.address", default="127.0.0.1", help="obs.address_help"),
-        field("port", "obs.port", kind="number", default=4455),
-        field("password", "obs.password", kind="secret", help="obs.password_help"),
+        field("host", "obs.address", default="127.0.0.1", required=True, help="obs.address_help"),
+        field("port", "obs.port", kind="number", default=4455, setup=True),
+        field("password", "obs.password", kind="secret", setup=True, help="obs.password_help"),
         field("drop_alert", "obs.warn_above_dropped_frames", kind="number", default=2, help="obs.warn_above_dropped_frames_help"),
         field("banners", "obs.show_warnings_as_banners", kind="bool", default=True, help="obs.show_warnings_as_banners_help"),
         field("meters", "obs.level_meters", kind="bool", default=False, help="obs.level_meters_help"),

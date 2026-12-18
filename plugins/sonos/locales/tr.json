@@ -1,5 +1,6 @@
 {
   "sonos.name": "Sonos",
+  "sonos.detected": "Algılanan hoparlörler",
   "sonos.description": "Sonos hoparlörlerinde çalanlar, kapak görselleri, her odanın ses düzeyi ve gruplarla, yerel ağında.",
   "sonos.setup_help": "Aynı ağdaki hoparlörler kendiliğinden bulunur. Oturum açmak gerekmez.",
   "sonos.addresses": "Hoparlör adresleri",

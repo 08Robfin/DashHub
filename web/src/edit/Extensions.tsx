@@ -219,7 +219,7 @@ function Detail({ p, server, onStore }: { p: PluginInfo; server?: ServerSide; on
 			.then(server?.reload)
 			.catch((e) => say(e.message));
 	const brightness = local && p.id === "windows" ? computerBrightness.value : undefined;
-	const here = (p.settings ?? []).filter((f) => local || !f.server_only).map((f) => (local || f.kind !== "remote" ? f : { ...f, url: SERVER_BASE + f.url }));
+	const here = (p.settings ?? []).filter((f) => local || !f.server_only).map((f) => (local || (f.kind !== "remote" && f.kind !== "devices") ? f : { ...f, url: SERVER_BASE + f.url }));
 	const elsewhere = local ? [] : (p.settings ?? []).filter((f) => f.server_only);
 	const { widgets, presets, actions, controls } = p.adds;
 	const provides = [
@@ -718,12 +718,14 @@ export function QuickSettings({ p, only, bare }: { p: PluginInfo; only?: string[
 	const fields = (p.settings ?? [])
 		.filter((f) => (only ? only.includes(f.key) : f.quick))
 		.map((f) => (only && f.key === p.status_field && p.status_level && p.status_level !== "ok" && p.status ? { ...f, error: p.status } : f))
-		.map((f) => (bare ? { ...f, help: undefined } : f));
+		.map((f) => (bare ? { ...f, help: undefined } : f))
+		.map((f) => (p.missing?.includes(f.key) ? { ...f, advanced: false } : f));
 	const { draft, change, error } = useAutosave(p);
 	if (!fields.length) return null;
 	return (
 		<>
 			<Fields fields={fields} values={draft} onChange={change} />
+			{fields.some((f) => p.secrets_set?.includes(f.key)) && <span class="hint">{t("editor.a_secret_is_already_saved_its")}</span>}
 			{error && (
 				<p class="hint warn" role="alert">
 					{error}

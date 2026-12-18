@@ -1,5 +1,6 @@
 {
   "sonos.name": "Sonos",
+  "sonos.detected": "Colunas detetadas",
   "sonos.description": "O que toca nas suas caixas Sonos, com capas, o volume de cada ambiente e os agrupamentos, na sua rede local.",
   "sonos.setup_help": "As caixas na mesma rede são encontradas sozinhas. Não precisa entrar em nenhuma conta.",
   "sonos.addresses": "Endereços das caixas",

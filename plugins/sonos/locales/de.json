@@ -1,5 +1,6 @@
 {
   "sonos.name": "Sonos",
+  "sonos.detected": "Erkannte Lautsprecher",
   "sonos.description": "Was auf deinen Sonos-Lautsprechern läuft, mit Bildern, der Lautstärke jedes Raums und Gruppen, in deinem lokalen Netzwerk.",
   "sonos.setup_help": "Lautsprecher im selben Netzwerk werden von selbst gefunden. Keine Anmeldung nötig.",
   "sonos.addresses": "Adressen der Lautsprecher",

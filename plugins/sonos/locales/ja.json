@@ -1,5 +1,6 @@
 {
   "sonos.name": "Sonos",
+  "sonos.detected": "検出されたスピーカー",
   "sonos.description": "ローカルネットワーク上の Sonos スピーカーで再生中のものを、アートワーク、部屋ごとの音量、グループ化とともに表示します。",
   "sonos.setup_help": "同じネットワーク上のスピーカーは自動で見つかります。サインインは不要です。",
   "sonos.addresses": "スピーカーのアドレス",

@@ -1,6 +1,9 @@
 import asyncio
 import contextlib
+import ctypes
 import re
+import socket
+import sys
 import time
 import xml.etree.ElementTree as ET
 from urllib.parse import urlsplit
@@ -10,6 +13,7 @@ import aiohttp
 from aiohttp import web
 
 from dashhub.api import Plugin, action, button, control, field, player, slider
+from dashhub.interfaces import interface_of, networks, refresh_allowed
 
 PORT = 1400
 SSDP = ("239.255.255.250", 1900)
@@ -23,6 +27,8 @@ ART_TYPES = ("image/jpeg", "image/png", "image/webp", "image/gif")
 PATHS = {"AVTransport": "/MediaRenderer/AVTransport/Control", "RenderingControl": "/MediaRenderer/RenderingControl/Control",
          "ZoneGroupTopology": "/ZoneGroupTopology/Control"}
 COMMAND_CHOICES = [["play_pause", "sonos.play_or_pause"], ["next", "sonos.next"], ["previous", "sonos.previous"], ["stop", "sonos.stop"]]
+DETECTED = field("detected", "sonos.detected", kind="devices", url="/p/sonos/detected")
+REFRESH_CAP = 6
 ROOM = field("room", "sonos.room", kind="remote", url="/p/sonos/rooms")
 
 
@@ -41,20 +47,67 @@ class Collector(asyncio.DatagramProtocol):
         pass
 
 
-async def discover():
-    transport, collector = await asyncio.get_running_loop().create_datagram_endpoint(Collector, local_addr=("0.0.0.0", 0))
+def keep_reading_after_unreachable(sock):
+    # Windows ends a UDP socket's reads when a target answers with an ICMP unreachable
+    if sys.platform == "win32":
+        ctypes.windll.ws2_32.WSAIoctl(sock.fileno(), 0x9800000C, ctypes.byref(ctypes.c_ulong(0)), 4, None, 0, ctypes.byref(ctypes.c_ulong()), None, None)
+
+
+def search_socket(ip):
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
-        transport.sendto(SEARCH, SSDP)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        keep_reading_after_unreachable(sock)
+        if ip:
+            sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(ip))
+        sock.bind((ip or "0.0.0.0", 0))
+    except OSError:
+        sock.close()
+        raise
+    return sock
+
+
+def scan_targets():
+    try:
+        return networks() or [None]
+    except Exception:
+        return [None]
+
+
+async def discover(nets=None):
+    nets = await asyncio.to_thread(scan_targets) if nets is None else nets
+    loop = asyncio.get_running_loop()
+    sent = []
+    try:
+        for net in nets:
+            try:
+                sock = search_socket(net and net["ip"])
+            except OSError:
+                continue
+            try:
+                transport, collector = await loop.create_datagram_endpoint(Collector, sock=sock)
+            except OSError:
+                sock.close()
+                continue
+            sent.append((transport, collector, net))
+            targets = [SSDP] + ([(net["broadcast"], SSDP[1])] if net and net.get("broadcast") else [])
+            for target in targets:
+                try:
+                    transport.sendto(SEARCH, target)
+                except OSError:
+                    pass
         await asyncio.sleep(WAIT)
     finally:
-        transport.close()
-    found = []
-    for data in collector.answers:
-        if m := re.search(rb"^location:\s*(\S+)", data, re.I | re.M):
-            netloc = urlsplit(m[1].decode("ascii", "replace")).netloc
-            if netloc and netloc not in found:
-                found.append(netloc)
-    return found
+        for transport, _, _ in sent:
+            transport.close()
+    found = {}
+    for _, collector, net in sent:
+        for data in collector.answers:
+            if m := re.search(rb"^location:\s*(\S+)", data, re.I | re.M):
+                netloc = urlsplit(m[1].decode("ascii", "replace")).netloc
+                if netloc and netloc not in found:
+                    found[netloc] = net["name"] if net else ""
+    return list(found.items())
 
 
 def local(tag):
@@ -114,7 +167,7 @@ class Sonos(Plugin):
     setup_help = "sonos.setup_help"
     on_demand = True
     interval = 3
-    settings = [field("addresses", "sonos.addresses", kind="list", help="sonos.addresses_help")]
+    settings = [DETECTED, field("addresses", "sonos.addresses", kind="list", help="sonos.addresses_help")]
     widgets = [
         player("sonos.player", "sonos.player", icon="speaker", fields=[ROOM], may=["sonos.command", "sonos.seek"]),
         dict(type="sonos.rooms", label="sonos.rooms", icon="speaker", w=4, h=4,
@@ -132,6 +185,8 @@ class Sonos(Plugin):
         self.rooms = {}
         self.groups = {}
         self.cache = {}
+        self.found, self.models, self.scanning = {}, {}, False
+        self.lock = asyncio.Lock()
         self._publish()
 
     def status(self):
@@ -168,13 +223,15 @@ class Sonos(Plugin):
                 except (SonosError, KeyError, ET.ParseError):
                     continue
             if round_ == 0:
-                try:
-                    known = await discover()
-                except OSError:
-                    known = []
+                self.found = dict(await discover())
+                known = list(self.found)
         raise SonosError("none" if not known else "off")
 
     async def poll(self):
+        async with self.lock:
+            await self._poll()
+
+    async def _poll(self):
         try:
             rooms = await self._topology()
             self.problem = "ready"
@@ -225,7 +282,46 @@ class Sonos(Plugin):
         self.publish({k: {x: v for x, v in g.items() if x != "image"} for k, g in self.groups.items()}, part="groups")
 
     def routes(self):
-        return [("GET", "rooms", self._rooms_route), ("GET", "art", self._art)]
+        return [("GET", "rooms", self._rooms_route), ("GET", "art", self._art), ("GET", "detected", self._detected)]
+
+    async def _model(self, address):
+        if address not in self.models:
+            try:
+                async with self.http.get(f"http://{address}/xml/device_description.xml", timeout=TIMEOUT, allow_redirects=False) as r:
+                    root = ET.fromstring(await r.text()) if r.status == 200 else None
+                self.models[address] = (find(root, "modelName") if root is not None else "") or ""
+            except BAD:
+                return ""
+        return self.models[address]
+
+    async def _detected(self, req):
+        if req.query.get("refresh") and not self.scanning and refresh_allowed(self, req):
+            self.scanning = True
+            try:
+                async with asyncio.timeout(REFRESH_CAP):
+                    self.found = dict(await discover())
+                    await self.poll()
+            except (TimeoutError, OSError):
+                pass
+            finally:
+                self.scanning = False
+        nets = [n for n in await asyncio.to_thread(scan_targets) if n]
+        typed = [str(a).strip() for a in self.config.get("addresses") or [] if str(a).strip()]
+        rows = {r["address"]: r["name"] for r in self.rooms.values()}
+        online = set(rows)
+        for address in list(self.found) + [a if ":" in a else f"{a}:{PORT}" for a in typed]:
+            rows.setdefault(address, address.rpartition(":")[0])
+        models = await asyncio.gather(*(self._model(a) for a in rows if a in online))
+        models = dict(zip((a for a in rows if a in online), models))
+
+        def via(address):
+            net = interface_of(address.rpartition(":")[0], nets)
+            return self.found.get(address) or (net["name"] if net else "")
+
+        devices = [{"id": a, "label": name, "detail": models.get(a, ""), "icon": "speaker", "address": a.rpartition(":")[0],
+                    "via": via(a), "online": a in online} for a, name in rows.items()]
+        return web.json_response({"devices": sorted(devices, key=lambda d: (not d["online"], d["label"].lower())),
+                                  "scanned": [{"name": n["name"], "ip": n["ip"], "kind": n["kind"]} for n in nets], "scanning": self.scanning})
 
     async def _rooms_route(self, _):
         if not self.rooms:

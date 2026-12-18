@@ -1,5 +1,6 @@
 {
   "sonos.name": "Sonos",
+  "sonos.detected": "Altavoces detectados",
   "sonos.description": "Lo que suena en tus altavoces Sonos, con carátulas, el volumen de cada habitación y los grupos, en tu red local.",
   "sonos.setup_help": "Los altavoces de la misma red se encuentran solos. No hace falta iniciar sesión.",
   "sonos.addresses": "Direcciones de los altavoces",

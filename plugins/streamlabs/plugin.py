@@ -70,8 +70,8 @@ class Streamlabs(Plugin):
     interval = 1
     always = True
     settings = [
-        field("host", "streamlabs.address", default="127.0.0.1", help="streamlabs.address_help"),
-        field("port", "streamlabs.port", kind="number", default=59650),
+        field("host", "streamlabs.address", default="127.0.0.1", setup=True, help="streamlabs.address_help"),
+        field("port", "streamlabs.port", kind="number", default=59650, setup=True),
         field("token", "streamlabs.token", kind="secret", help="streamlabs.token_help", required=True),
         field("socket_token", "streamlabs.socket_token", kind="secret", help="streamlabs.socket_token_help"),
         field("banners", "streamlabs.show_as_a_banner", kind="multi", default=KINDS, help="streamlabs.show_as_a_banner_help", choices=[

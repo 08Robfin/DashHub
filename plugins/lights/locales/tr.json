@@ -1,7 +1,10 @@
 {
-  "lights.name": "Işıklar",
+  "lights.name": "Lights",
   "lights.description": "Ağındaki Govee, WiZ, LIFX ve Nanoleaf ışıkları ve OpenRGB ile bilgisayarının RGB aydınlatması.",
   "lights.setup_help": "Aynı ağdaki ışıklar kendiliğinden bulunur. Govee için Govee Home uygulamasında LAN Kontrolü'nü aç. Nanoleaf için durum satırı istediğinde güç düğmesini 5 ila 7 saniye basılı tut. OpenRGB için SDK sunucusunu başlat.",
+  "lights.detected": "Bulunan ışıklar",
+  "lights.detected_help": "DashHub'ın bu bilgisayarın tüm ağlarında, VPN dahil, bulduğu ışıklar. Yeniden aramak için yenile.",
+  "lights.typed": "Elle eklenen adres",
   "lights.brands": "Markalar",
   "lights.brands_help": "DashHub yalnızca seçtiğin markaları yerel ağında arar. Hiçbir şey dışarı çıkmaz.",
   "lights.addresses": "Işık adresleri",
@@ -27,5 +30,8 @@
   "lights.pick_a_light": "Bir ışık seç.",
   "lights.pick_a_color": "Bir renk seç ya da #ff8800 gibi bir kod gir.",
   "lights.no_colors": "Bu ışık yalnızca beyaz gösterir. Bunun yerine beyaz sıcaklığını ayarla.",
-  "lights.no_white_temperature": "Bu ışık beyaz sıcaklığını değiştiremez. Bunun yerine bir renk seç."
+  "lights.no_white_temperature": "Bu ışık beyaz sıcaklığını değiştiremez. Bunun yerine bir renk seç.",
+  "lights.list": "Işık listesi",
+  "lights.lights_shown": "Gösterilen ışıklar",
+  "lights.widget_title": "Başlık"
 }

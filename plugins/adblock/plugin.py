@@ -53,10 +53,10 @@ class Adblock(Plugin):
     setup_help = "adblock.password_help"
     interval = 30
     settings = [
-        field("kind", "adblock.kind", kind="select", default="pihole", choices=[["pihole", "adblock.pihole"], ["adguard", "adblock.adguard"]]),
+        field("kind", "adblock.kind", kind="select", default="pihole", setup=True, choices=[["pihole", "adblock.pihole"], ["adguard", "adblock.adguard"]]),
         field("url", "adblock.address", required=True, help="adblock.address_help"),
-        field("user", "adblock.user", when="kind=adguard", help="adblock.user_help"),
-        field("password", "adblock.password", kind="secret", help="adblock.password_help"),
+        field("user", "adblock.user", when="kind=adguard", setup=True, help="adblock.user_help"),
+        field("password", "adblock.password", kind="secret", setup=True, help="adblock.password_help"),
     ]
     widgets = [
         dict(type="adblock.stats", may=["adblock.pause"], label="adblock.ad_blocking", icon="shield", w=4, h=4, fields=[

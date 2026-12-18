@@ -1,7 +1,10 @@
 {
-  "lights.name": "灯光",
+  "lights.name": "Lights",
   "lights.description": "网络中的 Govee、WiZ、LIFX 和 Nanoleaf 灯，以及通过 OpenRGB 控制的电脑 RGB 灯效。",
   "lights.setup_help": "同一网络中的灯会自动找到。Govee 需在 Govee Home 应用中打开局域网控制。Nanoleaf 在状态行提示时按住电源键 5 到 7 秒。OpenRGB 需启动其 SDK 服务器。",
+  "lights.detected": "已找到的灯",
+  "lights.detected_help": "DashHub 在这台电脑所有网络（包括 VPN）中找到的灯。刷新可重新搜索。",
+  "lights.typed": "手动添加的地址",
   "lights.brands": "品牌",
   "lights.brands_help": "DashHub 只在你的局域网中查找所选品牌，不会向外发送任何内容。",
   "lights.addresses": "灯的地址",
@@ -27,5 +30,8 @@
   "lights.pick_a_light": "请选择一盏灯。",
   "lights.pick_a_color": "选择一种颜色，或输入 #ff8800 这样的代码。",
   "lights.no_colors": "这盏灯只能显示白光，请改为设置色温。",
-  "lights.no_white_temperature": "这盏灯无法改变色温，请改为选择颜色。"
+  "lights.no_white_temperature": "这盏灯无法改变色温，请改为选择颜色。",
+  "lights.list": "灯光列表",
+  "lights.lights_shown": "显示的灯光",
+  "lights.widget_title": "标题"
 }

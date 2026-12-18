@@ -58,7 +58,7 @@ class Markets(Plugin):
     settings = [
         field("currency", "markets.currency", kind="select", default="usd", choices=[[c, c.upper()] for c in CURRENCIES], quick=True,
               help="markets.currency_help"),
-        field("stock_key", "markets.stock_key", kind="secret", help="markets.stock_key_help"),
+        field("stock_key", "markets.stock_key", kind="secret", quick=True, help="markets.stock_key_help"),
     ]
     widgets = [dict(type="markets.watch", may=[], label="markets.watch", icon="coin", w=4, h=2, fields=[
         field("assets", "markets.assets", kind="remote", multi=True, url="/p/markets/search?q={query}", default=[BITCOIN],

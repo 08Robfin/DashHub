@@ -1,5 +1,6 @@
 {
   "sonos.name": "Sonos",
+  "sonos.detected": "检测到的音箱",
   "sonos.description": "在局域网中显示 Sonos 音箱正在播放的内容，附带封面、每个房间的音量和分组。",
   "sonos.setup_help": "同一网络中的音箱会自动找到，无需登录。",
   "sonos.addresses": "音箱地址",

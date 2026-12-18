@@ -1,5 +1,6 @@
 {
   "sonos.name": "Sonos",
+  "sonos.detected": "Oppdagede høyttalere",
   "sonos.description": "Det som spilles på Sonos-høyttalerne dine, med bilder, volumet i hvert rom og grupper, på det lokale nettverket.",
   "sonos.setup_help": "Høyttalere på samme nettverk blir funnet av seg selv. Ingen pålogging.",
   "sonos.addresses": "Adresser til høyttalere",

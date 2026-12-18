@@ -147,7 +147,7 @@ settings = [
 ```
 
 - `default` is the value until the user changes it.
-- `quick=True` also shows the field in the settings of the plugin's widgets, so the user can change it without opening **Extensions**.
+- The settings of a plugin's widget also show the plugin settings that widget relies on: the `required` ones, or the keys in its `needs`. `quick=True` adds any other field there, so the user can change it without opening **Extensions**. It is the same value in both places.
 - A `secret` field is never sent back to the browser. Leaving it empty in the editor keeps the stored value.
 
 After a save, DashHub calls `configure()` and then polls again.

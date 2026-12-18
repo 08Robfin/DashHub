@@ -326,6 +326,69 @@ async def main():
     rooms = json.loads((await routes["rooms"](LOCAL)).text)
     assert {"value": "salon", "label": "Salon", "icon": "sofa"} in rooms
 
+    LAN = {"name": "Ethernet", "ip": "192.168.1.5", "broadcast": "192.168.1.255", "network": "192.168.1.0/24", "kind": "lan"}
+    TS = {"name": "Tailscale", "ip": "100.64.0.2", "broadcast": None, "network": "100.64.0.0/10", "kind": "tailscale"}
+    gh.networks = lambda: [LAN, TS, {**LAN, "name": "Ethernet 2"}]
+    gh.REFRESH_WAIT = 0.05
+    answer = json.loads((await routes["detected"](SimpleNamespace(query={}))).text)
+    assert answer["scanned"] == [{"name": n["name"], "ip": n["ip"], "kind": n["kind"]} for n in gh.networks()] and not answer["scanning"]
+    seen = {d["label"]: d for d in answer["devices"]}
+    assert seen["Living room TV"]["via"] == "Ethernet" and seen["Living room TV"]["address"] == "192.168.1.20" and seen["Living room TV"]["icon"] == "tv"
+    assert seen["Kitchen speaker"]["via"] == "" and seen["Kitchen speaker"]["detail"] == "Nest Mini" and seen["Kitchen speaker"]["online"]
+
+    import zeroconf
+    import pychromecast.discovery as discovery
+    made = []
+
+    class FakeZc:
+        def __init__(self, interfaces=None):
+            made.append(interfaces)
+            if interfaces and "boom" in interfaces:
+                raise OSError("interface")
+
+        def close(self):
+            pass
+
+    class FakeBrowser:
+        devices = {"uuid-hub": SimpleNamespace(friendly_name="Nest Hub", model_name="Nest Hub", host="100.64.0.9", cast_type="cast")}
+
+        def __init__(self, listener, zc):
+            pass
+
+        def start_discovery(self):
+            pass
+
+        def stop_discovery(self):
+            pass
+
+    real = zeroconf.Zeroconf, discovery.CastBrowser
+    zeroconf.Zeroconf, discovery.CastBrowser = FakeZc, FakeBrowser
+    plugin.config = {**plugin.config, "speakers": True}
+    def admin():
+        plugin._refreshed = -1e9
+        return SimpleNamespace(query={"refresh": "1"}, get={"role": "admin"}.get)
+
+    await routes["detected"](SimpleNamespace(query={"refresh": "1"}, get={"role": "control"}.get))
+    assert made == [], made
+    answer = json.loads((await routes["detected"](admin())).text)
+    assert made == [["192.168.1.5", "100.64.0.2"]], made
+    kept = plugin.zc
+    await routes["detected"](admin())
+    assert plugin.zc is kept and plugin.casts and made == [["192.168.1.5", "100.64.0.2"]], made
+    plugin._undiscover()
+    assert ("Nest Hub", "Nest Hub", "Tailscale", True) in [(d["label"], d["detail"], d["via"], d["online"]) for d in answer["devices"]], answer
+    gh.networks = lambda: [{**LAN, "ip": "boom"}]
+    await routes["detected"](admin())
+    assert made[-2:] == [["boom"], None], made
+    plugin._undiscover()
+    def broken():
+        raise RuntimeError("psutil")
+    gh.networks = broken
+    answer = json.loads((await routes["detected"](admin())).text)
+    assert made[-1] is None and answer["scanned"] == [] and answer["devices"][0]["via"] == ""
+    zeroconf.Zeroconf, discovery.CastBrowser = real
+    plugin.config = {**plugin.config, "speakers": False}
+
     await plugin._logout(LOCAL)
     assert plugin.oauth is None and await plugin.storage.get("oauth") is None
     plugin.oauth = {"access": "x", "refresh": "dead", "expires": 0, "scope": ""}

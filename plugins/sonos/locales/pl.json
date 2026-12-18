@@ -1,5 +1,6 @@
 {
   "sonos.name": "Sonos",
+  "sonos.detected": "Wykryte głośniki",
   "sonos.description": "Co gra na twoich głośnikach Sonos, z okładkami, głośnością każdego pomieszczenia i grupami, w sieci lokalnej.",
   "sonos.setup_help": "Głośniki w tej samej sieci są wykrywane same. Nie trzeba się logować.",
   "sonos.addresses": "Adresy głośników",

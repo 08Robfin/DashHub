@@ -1,5 +1,6 @@
 {
   "sonos.name": "Sonos",
+  "sonos.detected": "Enceintes détectées",
   "sonos.description": "Ce qui passe sur tes enceintes Sonos, avec les visuels, le volume de chaque pièce et les regroupements, sur ton réseau local.",
   "sonos.setup_help": "Les enceintes du même réseau sont trouvées toutes seules. Aucun compte à connecter.",
   "sonos.addresses": "Adresses des enceintes",

@@ -1,7 +1,10 @@
 {
-  "lights.name": "Lampu",
+  "lights.name": "Lights",
   "lights.description": "Lampu Govee, WiZ, LIFX, dan Nanoleaf di jaringanmu, serta lampu RGB PC-mu lewat OpenRGB.",
   "lights.setup_help": "Lampu di jaringan yang sama ditemukan otomatis. Untuk Govee, nyalakan LAN Control di aplikasi Govee Home. Untuk Nanoleaf, tahan tombol dayanya 5 sampai 7 detik saat baris status memintanya. Untuk OpenRGB, jalankan server SDK-nya.",
+  "lights.detected": "Lampu yang ditemukan",
+  "lights.detected_help": "Lampu yang ditemukan DashHub di semua jaringan PC ini, termasuk VPN. Muat ulang untuk mencari lagi.",
+  "lights.typed": "Alamat yang ditambahkan manual",
   "lights.brands": "Merek",
   "lights.brands_help": "DashHub hanya mencari merek yang kamu pilih, di jaringan lokalmu. Tidak ada yang keluar darinya.",
   "lights.addresses": "Alamat lampu",
@@ -27,5 +30,8 @@
   "lights.pick_a_light": "Pilih lampu.",
   "lights.pick_a_color": "Pilih warna, atau masukkan kode seperti #ff8800.",
   "lights.no_colors": "Lampu ini hanya menampilkan putih. Atur suhu putihnya saja.",
-  "lights.no_white_temperature": "Lampu ini tidak bisa mengubah suhu putihnya. Pilih warna saja."
+  "lights.no_white_temperature": "Lampu ini tidak bisa mengubah suhu putihnya. Pilih warna saja.",
+  "lights.list": "Daftar lampu",
+  "lights.lights_shown": "Lampu yang ditampilkan",
+  "lights.widget_title": "Judul"
 }

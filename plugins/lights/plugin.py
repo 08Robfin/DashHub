@@ -17,6 +17,11 @@ from zeroconf.asyncio import AsyncServiceBrowser, AsyncServiceInfo, AsyncZerocon
 
 from dashhub.api import Plugin, action, button, control, field, slider
 
+try:
+    from dashhub import interfaces
+except ImportError:
+    interfaces = None
+
 WAIT = 1.0
 SCAN_EVERY = 30
 TIMEOUT = aiohttp.ClientTimeout(total=3)
@@ -25,7 +30,8 @@ BRANDS = ["govee", "wiz", "lifx", "nanoleaf", "openrgb"]
 MODES = [["toggle", "lights.toggle"], ["on", "lights.turn_on"], ["off", "lights.turn_off"]]
 LIGHT = field("light", "lights.light", kind="remote", url="/p/lights/lights")
 
-GOVEE_SCAN = [("239.255.255.250", 4001)]
+GOVEE_GROUP = "239.255.255.250"
+GOVEE_SCAN = [(GOVEE_GROUP, 4001)]
 GOVEE_LISTEN = 4002
 GOVEE_PORT = 4003
 WIZ_SCAN = [("255.255.255.255", 38899)]
@@ -37,6 +43,9 @@ NANOLEAF_PORT = 16021
 NANOLEAF_SERVICE = "_nanoleafapi._tcp.local."
 MDNS = True
 OPENRGB_PORT = 6742
+NAMES = {"govee": "Govee", "wiz": "WiZ", "lifx": "LIFX", "nanoleaf": "Nanoleaf", "openrgb": "OpenRGB"}
+VIA = {}
+VIA_KEEP = SCAN_EVERY * 10
 
 
 def rgb(color):
@@ -65,6 +74,21 @@ def keep_reading_after_unreachable(sock):
         ctypes.windll.ws2_32.WSAIoctl(sock.fileno(), 0x9800000C, ctypes.byref(ctypes.c_ulong(0)), 4, None, 0, ctypes.byref(ctypes.c_ulong()), None, None)
 
 
+def networks():
+    try:
+        return interfaces.networks()
+    except Exception as e:
+        print(f"lights: network interfaces unavailable: {e!r}", flush=True)
+        return []
+
+
+def reached_through(host, nets):
+    if host in VIA:
+        return VIA[host][0]
+    with contextlib.suppress(Exception):
+        return (interfaces.interface_of(host, nets) or {}).get("name")
+
+
 def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", str(text).lower()).strip("-") or "light"
 
@@ -87,7 +111,7 @@ class Collector(asyncio.DatagramProtocol):
         pass
 
 
-async def exchange(packets, port=0, wait=True, expect=0):
+async def exchange(packets, port=0, wait=True, expect=0, bind=""):
     if not packets:
         return []
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -96,12 +120,18 @@ async def exchange(packets, port=0, wait=True, expect=0):
         if port and hasattr(socket, "SO_REUSEPORT"):
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        if bind:
+            sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(bind))
         keep_reading_after_unreachable(sock)
-        sock.bind(("", port))
+        sock.bind((bind, port))
     except OSError:
         sock.close()
         raise
-    transport, collector = await asyncio.get_running_loop().create_datagram_endpoint(lambda: Collector(expect), sock=sock)
+    try:
+        transport, collector = await asyncio.get_running_loop().create_datagram_endpoint(lambda: Collector(expect), sock=sock)
+    except OSError:
+        sock.close()
+        raise
     try:
         for data, target in packets:
             transport.sendto(data, target)
@@ -115,6 +145,22 @@ async def exchange(packets, port=0, wait=True, expect=0):
             # closing at once makes Windows drop every packet after the first
             asyncio.get_running_loop().call_later(0.5, transport.close)
     return collector.answers
+
+
+async def scan(packet, port, listen=0, group=None, fallback=()):
+    nets = await asyncio.to_thread(networks)
+    if not nets:
+        return await exchange([(packet, t) for t in fallback], listen)
+    targets = [[(packet, (group, port))] * bool(group) + [(packet, (n["broadcast"], port))] * bool(n["broadcast"]) for n in nets]
+    results = await asyncio.gather(*(exchange(t, listen, bind=n["ip"]) for n, t in zip(nets, targets)), return_exceptions=True)
+    out = []
+    for n, answers in zip(nets, results):
+        for data, ip in answers if isinstance(answers, list) else []:
+            VIA[ip] = (n["name"], time.monotonic())
+            out.append((data, ip))
+    for ip in [ip for ip, (_, seen) in VIA.items() if time.monotonic() - seen > VIA_KEEP]:
+        del VIA[ip]
+    return out
 
 
 def decode(data):
@@ -131,8 +177,11 @@ class Govee:
     async def poll(self, plugin, addresses, known):
         targets = {a: info for a, info in known.items()}
         if time.monotonic() - self.scanned > SCAN_EVERY:
-            scan = json.dumps({"msg": {"cmd": "scan", "data": {"account_topic": "reserve"}}}).encode()
-            for data, ip in await exchange([(scan, t) for t in GOVEE_SCAN + [host_port(a, GOVEE_SCAN[0][1]) for a in addresses]], GOVEE_LISTEN):
+            ask = json.dumps({"msg": {"cmd": "scan", "data": {"account_topic": "reserve"}}}).encode()
+            port = GOVEE_SCAN[0][1]
+            found = await scan(ask, port, GOVEE_LISTEN, GOVEE_GROUP, GOVEE_SCAN)
+            found += await exchange([(ask, host_port(a, port)) for a in addresses], GOVEE_LISTEN, expect=len(addresses))
+            for data, ip in found:
                 found = (decode(data).get("msg") or {}).get("data") or {}
                 if found.get("device"):
                     targets[ip] = {"id": str(found["device"]), "sku": str(found.get("sku") or "")}
@@ -145,7 +194,7 @@ class Govee:
             if ip in targets and "onOff" in s:
                 device = targets[ip]
                 name = " ".join(x for x in ("Govee", device["sku"], device["id"].replace(":", "")[-4:]) if x)
-                out[f"govee-{slug(device['id'])}"] = {"name": name, "address": ip, "color": True, "white": True, "extra": device,
+                out[f"govee-{slug(device['id'])}"] = {"name": name, "address": ip, "model": device["sku"], "color": True, "white": True, "extra": device,
                                                       "state": {"on": bool(s["onOff"]), "level": max(0, min(100, s.get("brightness") or 0)) / 100}}
         return out
 
@@ -170,11 +219,12 @@ class Wiz:
     async def poll(self, plugin, addresses, known):
         ask = json.dumps({"method": "getPilot", "params": {}}).encode()
         targets = list(dict.fromkeys([(ip, WIZ_PORT) for ip in known] + [host_port(a, WIZ_PORT) for a in addresses]))
-        scan = time.monotonic() - self.scanned > SCAN_EVERY
-        if scan:
-            targets += WIZ_SCAN
+        broadcast = time.monotonic() - self.scanned > SCAN_EVERY
+        if broadcast:
             self.scanned = time.monotonic()
-        answers = await exchange([(ask, t) for t in targets], expect=0 if scan else len(targets))
+        heard, direct = await asyncio.gather(scan(ask, WIZ_PORT, fallback=WIZ_SCAN) if broadcast else asyncio.sleep(0, []),
+                                             exchange([(ask, t) for t in targets], expect=len(targets)))
+        answers = heard + direct
         pilots = {ip: r for data, ip in answers if (r := decode(data).get("result")) and r.get("mac")}
         new = [ip for ip, r in pilots.items() if r["mac"] not in self.models]
         if new:
@@ -186,7 +236,7 @@ class Wiz:
         for ip, r in pilots.items():
             model = self.models.get(r["mac"], "")
             color = "RGB" in model or not model
-            out[f"wiz-{slug(r['mac'])}"] = {"name": f"WiZ {str(r['mac'])[-4:].upper()}", "address": ip, "color": color,
+            out[f"wiz-{slug(r['mac'])}"] = {"name": f"WiZ {str(r['mac'])[-4:].upper()}", "address": ip, "model": model, "color": color,
                                             "white": color or "TW" in model, "state": {"on": bool(r.get("state")),
                                                                                          "level": max(0, min(100, r.get("dimming") or 0)) / 100}}
         return out
@@ -217,11 +267,13 @@ class Lifx:
 
     async def poll(self, plugin, addresses, known):
         targets = list(dict.fromkeys([(ip, LIFX_PORT) for ip in known] + [host_port(a, LIFX_PORT) for a in addresses]))
-        scan = time.monotonic() - self.scanned > SCAN_EVERY
-        if scan:
-            targets += LIFX_SCAN
+        ask = lifx(self.GET_COLOR, tagged=True)
+        broadcast = time.monotonic() - self.scanned > SCAN_EVERY
+        if broadcast:
             self.scanned = time.monotonic()
-        answers = await exchange([(lifx(self.GET_COLOR, tagged=True), t) for t in targets], expect=0 if scan else len(targets))
+        heard, direct = await asyncio.gather(scan(ask, LIFX_PORT, fallback=LIFX_SCAN) if broadcast else asyncio.sleep(0, []),
+                                             exchange([(ask, t) for t in targets], expect=len(targets)))
+        answers = heard + direct
         out = {}
         for data, ip in answers:
             if len(data) < 88 or struct.unpack_from("<H", data, 32)[0] != self.STATE:
@@ -430,11 +482,16 @@ class Lights(Plugin):
     interval = 3
     on_demand = True
     settings = [
+        field("detected", "lights.detected", kind="devices", url="/p/lights/detected", help="lights.detected_help"),
         field("brands", "lights.brands", kind="multi", default=BRANDS, choices=[
             ["govee", "Govee"], ["wiz", "WiZ"], ["lifx", "LIFX"], ["nanoleaf", "Nanoleaf"], ["openrgb", "OpenRGB"]], help="lights.brands_help"),
         field("addresses", "lights.addresses", kind="list", help="lights.addresses_help"),
         field("openrgb", "lights.openrgb_address", default="127.0.0.1", help="lights.openrgb_address_help"),
     ]
+    widgets = [dict(type="lights.list", label="lights.list", icon="lightbulb", w=4, h=4, may=["lights.light", "lights.set_brightness", "lights.color", "lights.white"], fields=[
+        field("title", "lights.widget_title", default=""),
+        field("lights", "lights.lights_shown", kind="remote", url="/p/lights/lights", multi=True),
+    ])]
     presets = [
         button("lights.light_action", "lightbulb", "lights.light", mode="toggle"),
         slider("lights.brightness", "lightbulb", "lights.brightness"),
@@ -446,6 +503,8 @@ class Lights(Plugin):
         self.found = {}
         self.drivers = {"govee": Govee(), "wiz": Wiz(), "lifx": Lifx(), "nanoleaf": Nanoleaf(self), "openrgb": OpenRGB()}
         self.zc = None
+        self.lock = asyncio.Lock()
+        self.scanning = False
         self.publish(self._state())
         self._browse()
 
@@ -466,12 +525,17 @@ class Lights(Plugin):
     def _browse(self):
         if not MDNS or self.zc or "nanoleaf" not in self._brands():
             return
-        try:
-            self.zc = AsyncZeroconf()
-            self.browser = AsyncServiceBrowser(self.zc.zeroconf, NANOLEAF_SERVICE, handlers=[self._seen])
-        except OSError as e:
-            print(f"lights: mDNS unavailable: {e!r}", flush=True)
-            self.zc = None
+        nets = networks()
+        for ips in ([n["ip"] for n in nets], [n["ip"] for n in nets if n["kind"] == "lan"], None):
+            if ips == []:
+                continue
+            try:
+                self.zc = AsyncZeroconf(**({"interfaces": ips} if ips else {}))
+                self.browser = AsyncServiceBrowser(self.zc.zeroconf, NANOLEAF_SERVICE, handlers=[self._seen])
+                return
+            except Exception as e:
+                print(f"lights: mDNS unavailable on {ips or 'the default interface'}: {e!r}", flush=True)
+                self.zc = None
 
     def _seen(self, zeroconf, service_type, name, state_change):
         if state_change is ServiceStateChange.Removed:
@@ -495,16 +559,48 @@ class Lights(Plugin):
         return None if self.lights else self.t("lights.no_light_found")
 
     def routes(self):
-        return [("GET", "lights", self.lights_route)]
+        return [("GET", "lights", self.lights_route), ("GET", "detected", self.detected_route)]
 
     async def lights_route(self, _):
-        names = {"govee": "Govee", "wiz": "WiZ", "lifx": "LIFX", "nanoleaf": "Nanoleaf", "openrgb": "OpenRGB"}
-        items = [{"value": k, "label": v["name"], "group": names[v["brand"]], "icon": "lightbulb"} for k, v in self.lights.items()]
+        items = [{"value": k, "label": v["name"], "group": NAMES[v["brand"]], "icon": "lightbulb"} for k, v in self.lights.items()]
         return web.json_response(sorted(items, key=lambda i: (BRANDS.index(self.lights[i["value"]]["brand"]), i["label"])))
 
+    async def detected_route(self, request):
+        if request.query.get("refresh") and not self.scanning and interfaces and interfaces.refresh_allowed(self, request):
+            self.scanning = True
+            try:
+                for brand in ("govee", "wiz", "lifx"):
+                    self.drivers[brand].scanned = 0.0
+                self.found = dict.fromkeys(self.found)
+                with contextlib.suppress(asyncio.TimeoutError):
+                    self.publish(await asyncio.wait_for(self.poll(), 6))
+            finally:
+                self.scanning = False
+        nets = await asyncio.to_thread(networks)
+        devices = []
+        for k, v in sorted(self.lights.items(), key=lambda i: (BRANDS.index(i[1]["brand"]), i[1]["name"])):
+            host = host_port(v["address"], 0)[0]
+            devices.append({"id": k, "label": v["name"], "detail": " ".join(x for x in (NAMES[v["brand"]], v.get("model")) if x),
+                            "icon": "lightbulb", "address": v["address"], "via": reached_through(host, nets),
+                            "online": bool(v.get("state"))})
+        shown = {d["address"] for d in devices} | {host_port(d["address"], 0)[0] for d in devices}
+        for a in self._typed():
+            if a not in shown and host_port(a, 0)[0] not in shown:
+                devices.append({"id": a, "label": a, "detail": self.t("lights.typed"), "icon": "lightbulb", "address": a,
+                                "via": reached_through(host_port(a, 0)[0], nets), "online": False})
+        return web.json_response({"devices": devices, "scanned": [{"name": n["name"], "ip": n["ip"], "kind": n["kind"]} for n in nets],
+                                  "scanning": self.scanning})
+
+    def _typed(self):
+        return {str(a).strip() for a in self.config.get("addresses") or [] if str(a).strip()}
+
     async def poll(self):
+        async with self.lock:
+            return await self._poll()
+
+    async def _poll(self):
         brands = self._brands()
-        typed = {str(a).strip() for a in self.config.get("addresses") or [] if str(a).strip()}
+        typed = self._typed()
         if self.zc:
             await self._resolve()
         known = {b: {v["address"]: v.get("extra") for v in self.lights.values() if v["brand"] == b} for b in brands}
@@ -523,13 +619,15 @@ class Lights(Plugin):
         return self._state()
 
     def _state(self):
-        on, level, names = {}, {}, {}
+        on, level, names, brands, colors, whites = {}, {}, {}, {}, {}, {}
         for k, light in self.lights.items():
             s = light.get("state")
             names[k] = light["name"]
+            brands[k] = NAMES[light["brand"]]
+            colors[k], whites[k] = bool(light.get("color")), bool(light.get("white"))
             on[k] = s["on"] if s else None
             level[k] = s["level"] if s else None
-        return {"connected": any(light.get("state") for light in self.lights.values()), "on": on, "brightness": level, "names": names}
+        return {"connected": any(light.get("state") for light in self.lights.values()), "on": on, "brightness": level, "names": names, "brands": brands, "colors": colors, "whites": whites}
 
     def _light(self, light):
         if light not in self.lights:

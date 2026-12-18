@@ -646,7 +646,26 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 		const others = aimTile(w.id, v || undefined);
 		if (others) say(t(others === 1 ? "editor.machine_aligned_one" : "editor.machine_aligned", { n: others, name: shared!.name }));
 	};
-	const needsSetup = owner && (!owner.enabled || missingFields(owner, w.type).length > 0);
+	// The PC's extension settings mean nothing for a tile of the server's pages, so they stay in the server's Extensions dialog.
+	const own = owner && !editingServer ? owner : undefined;
+	const gaps = own?.enabled ? missingFields(own, w.type) : [];
+	const needs = own?.widgets.find((x) => x.type === w.type)?.needs;
+	const needed = own?.enabled ? (own.settings ?? []).filter((f) => gaps.includes(f) || (needs ? needs.includes(f.key) : f.required)) : [];
+	const extKeys = (own?.settings ?? []).filter((f) => f.quick || needed.includes(f) || (needed.length > 0 && f.setup)).map((f) => f.key);
+	const urgent = useRef(false);
+	if (gaps.length) urgent.current = true;
+	const extSection = own && extKeys.length > 0 && (
+		<Section title={t("editor.name_settings", { name: own.name })} closed={!urgent.current && !own.settings!.some((f) => f.quick)}>
+			{gaps.length > 0 && (
+				<p class="hint warn" role="status">
+					{own.setup_help || t("editor.ext_settings_needed")}
+				</p>
+			)}
+			<QuickSettings p={own} only={extKeys} />
+			<span class="hint">{t("editor.these_settings_apply_to_the_whole")}</span>
+		</Section>
+	);
+	const needsSetup = owner && (!owner.enabled || (!extKeys.length && missingFields(owner, w.type).length > 0));
 	const actionId = w.actions?.[0]?.do;
 	const groups: [string, Field[]][] = [
 		[t("editor.content"), fields.filter((f) => !APPEARANCE.has(f.key) && !BEHAVIOUR.has(f.key))],
@@ -710,6 +729,7 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 					{setup && <WidgetSetup key={owner.id} plugin={owner} type={w.type} close={() => setSetup(false)} done={() => {}} />}
 				</Section>
 			)}
+			{urgent.current && extSection}
 			{isStack && <StackChildren page={page} stack={w} />}
 			{groups.map(([title, list], i) =>
 				w.type === "button" && i === 1 ? (
@@ -748,12 +768,7 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 					)
 				)
 			)}
-			{owner?.settings?.some((f) => f.quick) && (
-				<Section title={t("editor.name_settings", { name: owner.name })}>
-					<QuickSettings p={owner} />
-					<span class="hint">{t("editor.these_settings_apply_to_the_whole")}</span>
-				</Section>
-			)}
+			{!urgent.current && extSection}
 			{machines.length > 0 && (
 				<Section title={t("editor.machine")} closed={!w.machine && !shared}>
 					<Select label={t("editor.machine")} value={w.machine ?? ""} options={[follow, ...machines]} onChange={aim} />

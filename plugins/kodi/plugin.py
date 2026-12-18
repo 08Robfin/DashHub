@@ -72,9 +72,9 @@ class Kodi(Plugin):
     on_demand = True
     interval = 3
     settings = [
-        field("url", "kodi.address", setup=True, default="http://localhost:8080", help="kodi.address_help"),
-        field("username", "kodi.username", default="kodi"),
-        field("password", "kodi.password", kind="secret", help="kodi.password_help"),
+        field("url", "kodi.address", required=True, default="http://localhost:8080", help="kodi.address_help"),
+        field("username", "kodi.username", default="kodi", setup=True),
+        field("password", "kodi.password", kind="secret", setup=True, help="kodi.password_help"),
     ]
     widgets = [player("kodi.player", "kodi.player", icon="tv", may=["kodi.command", "kodi.seek"])]
     presets = [button("kodi.play_or_pause_kodi", "play", "kodi.command", icon_on="pause", command="play_pause")]

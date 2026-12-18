@@ -8,6 +8,7 @@ import { actionMeta, api, controlMeta, deck, editingServer, paint, photoUrl, pla
 import { keyLabels, LABEL_SPOTS, MAX_LABELS, storeLabels, type KeyLabel } from "../widgets/labels";
 import { editorPlugins } from "./catalog";
 import { CodeField } from "./Code";
+import { DevicesField } from "./DevicesField";
 import { ActionList, States } from "./Logic";
 import { VideosField, VideoStatus } from "./VideoFields";
 import { fuzzy } from "./search";
@@ -437,6 +438,14 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
 	if (f.kind === "labels") return <LabelsField field={f} values={values} onChange={onChange} />;
 	if (f.kind === "control") return <ControlField value={value ?? ""} values={values} onChange={onChange} />;
 	if (f.kind === "videostatus") return <VideoStatus />;
+	if (f.kind === "devices") {
+		return (
+			<>
+				<DevicesField field={f} />
+				{f.help && <span class="hint">{linked(f.help)}</span>}
+			</>
+		);
+	}
 
 	let control;
 	switch (f.kind) {
