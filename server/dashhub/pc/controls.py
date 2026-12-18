@@ -85,11 +85,11 @@ async def _windows_radio(kind, turn):
     from winsdk.windows.devices.radios import Radio, RadioAccessStatus, RadioKind, RadioState
 
     if await Radio.request_access_async() != RadioAccessStatus.ALLOWED:
-        raise RuntimeError("computer.radio_denied")
+        raise RuntimeError("core.pc_radio_denied")
     want = RadioKind.WI_FI if kind == "wifi" else RadioKind.BLUETOOTH
     radios = [r for r in await Radio.get_radios_async() if r.kind == want]
     if not radios:
-        raise RuntimeError("computer.no_radio")
+        raise RuntimeError("core.pc_no_radio")
     on = wanted_state(turn, any(r.state == RadioState.ON for r in radios))
     for r in radios:
         await r.set_state_async(RadioState.ON if on else RadioState.OFF)
@@ -104,13 +104,13 @@ def mac_wifi_device(text):
 async def _mac_radio(kind, turn):
     if kind == "bluetooth":
         if not _have("blueutil"):
-            raise RuntimeError("computer.needs_blueutil")
+            raise RuntimeError("core.pc_needs_blueutil")
         on = (await _run("blueutil", "--power")).strip() == "1"
         await _run("blueutil", "--power", "1" if wanted_state(turn, on) else "0")
         return
     device = mac_wifi_device(await _run("/usr/sbin/networksetup", "-listallhardwareports"))
     if not device:
-        raise RuntimeError("computer.no_radio")
+        raise RuntimeError("core.pc_no_radio")
     on = (await _run("/usr/sbin/networksetup", "-getairportpower", device)).strip().endswith("On")
     await _run("/usr/sbin/networksetup", "-setairportpower", device, "on" if wanted_state(turn, on) else "off")
 
@@ -128,7 +128,7 @@ async def _linux_radio(kind, turn):
         name = "wlan" if kind == "wifi" else "bluetooth"
         blocked = rfkill_blocked(await _run("rfkill", "-J"), name)
         if blocked is None:
-            raise RuntimeError("computer.no_radio")
+            raise RuntimeError("core.pc_no_radio")
         await _run("rfkill", "unblock" if wanted_state(turn, not blocked) else "block", name)
 
     await _first(network_manager, rfkill)
@@ -136,7 +136,7 @@ async def _linux_radio(kind, turn):
 
 async def radio(kind, turn):
     if kind not in ("wifi", "bluetooth") or turn not in ("on", "off", "toggle"):
-        raise ValueError("computer.no_radio")
+        raise ValueError("core.pc_no_radio")
     if sys.platform == "win32":
         return await _windows_radio(kind, turn)
     if sys.platform == "darwin":
@@ -224,6 +224,6 @@ async def set_app_volume(app, level):
             await _run("pactl", "set-sink-input-volume", str(index), f"{level}%")
         found = bool(entry)
     else:
-        raise RuntimeError("computer.not_on_mac")
+        raise RuntimeError("core.pc_not_on_mac")
     if not found:
-        raise RuntimeError("computer.app_not_playing")
+        raise RuntimeError("core.pc_app_not_playing")

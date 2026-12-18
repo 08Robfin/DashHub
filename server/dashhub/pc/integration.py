@@ -1,38 +1,57 @@
-"""The PC's presence and what it is doing, for automations and for Home Assistant.
+"""The PC's presence and what it is doing, for automations and for Home Assistant, as part of the System extension.
 
-It publishes, under `computer.*`, whether the session is locked, how long nobody has touched the PC, when it last went
-to sleep and woke up, whether a microphone or a camera is in use, and the output of the owner's command sensors.
-Automations react to those with the `change` and `when` triggers. It adds actions to turn the screens back on, switch
-Wi-Fi and Bluetooth, and set the volume of one app. It can also show the PC in Home Assistant through an MQTT broker.
+It adds to `system.*` whether the session is locked, how long nobody has touched the PC, when it last went to sleep and
+woke up, whether a microphone or a camera is in use, and the output of the owner's command sensors. Automations react to
+those with the `change` and `when` triggers. It adds actions to turn the screens back on, switch Wi-Fi and Bluetooth,
+and set the volume of one app. It can also show the PC in Home Assistant through an MQTT broker.
 """
 import asyncio
 import socket
 import ssl
 import time
 
-from dashhub import i18n
-from dashhub.activity_native import IdleProbe
-from dashhub.api import Plugin, action, control, field
-from dashhub.mqtt import MqttClient
-
+from .. import i18n
+from ..activity_native import IdleProbe
+from ..api import action, control, field
+from ..mqtt import MqttClient
 from . import bridge, controls, sensors
 
 DEVICE_EVERY = 6
 LABELS = {
-    "cpu": "computer.ha_cpu", "ram": "computer.ha_ram", "gpu": "computer.ha_gpu", "cpu_temp": "computer.ha_cpu_temp",
-    "gpu_temp": "computer.ha_gpu_temp", "disk": "computer.ha_disk", "net_down": "computer.ha_net_down", "net_up": "computer.ha_net_up",
-    "locked": "computer.ha_locked", "away": "computer.ha_away", "idle": "computer.ha_idle", "mic": "computer.ha_mic",
-    "camera": "computer.ha_camera", "lock": "computer.ha_lock", "sleep": "computer.ha_sleep", "screen_off": "computer.ha_screen_off",
-    "wake_screen": "computer.ha_wake_screen",
+    "cpu": "core.pc_ha_cpu", "ram": "core.pc_ha_ram", "gpu": "core.pc_ha_gpu", "cpu_temp": "core.pc_ha_cpu_temp",
+    "gpu_temp": "core.pc_ha_gpu_temp", "disk": "core.pc_ha_disk", "net_down": "core.pc_ha_net_down", "net_up": "core.pc_ha_net_up",
+    "locked": "core.pc_ha_locked", "away": "core.pc_ha_away", "idle": "core.pc_ha_idle", "mic": "core.pc_ha_mic",
+    "camera": "core.pc_ha_camera", "lock": "core.pc_ha_lock", "sleep": "core.pc_ha_sleep", "screen_off": "core.pc_ha_screen_off",
+    "wake_screen": "core.pc_ha_wake_screen",
 }
 PROBLEMS = {
-    "auth": "computer.mqtt_auth", "refused": "computer.mqtt_refused", "timeout": "computer.mqtt_timeout", "tls": "computer.mqtt_tls",
-    "dns": "computer.mqtt_dns", "unreachable": "computer.mqtt_unreachable", "protocol": "computer.mqtt_protocol",
-    "subscribe": "computer.mqtt_subscribe", "closed": "computer.mqtt_closed",
+    "auth": "core.pc_mqtt_auth", "refused": "core.pc_mqtt_refused", "timeout": "core.pc_mqtt_timeout", "tls": "core.pc_mqtt_tls",
+    "dns": "core.pc_mqtt_dns", "unreachable": "core.pc_mqtt_unreachable", "protocol": "core.pc_mqtt_protocol",
+    "subscribe": "core.pc_mqtt_subscribe", "closed": "core.pc_mqtt_closed",
 }
 SENSOR_CHOICES = [[key, LABELS[key]] for key in bridge.SENSORS]
 BUTTON_CHOICES = [[key, LABELS[key]] for key in bridge.BUTTONS]
-APP = field("app", "computer.app", kind="remote", url="/p/computer/apps", custom=True, help="computer.app_help")
+APP = field("app", "core.pc_app", kind="remote", url="/p/system/apps", custom=True, help="core.pc_app_help")
+SETTINGS = [
+    field("away_after", "core.pc_away_after", kind="number", default=300, min=15, max=3600, help="core.pc_away_after_help"),
+    field("commands", "core.pc_commands", kind="textarea", default="", help="core.pc_commands_help"),
+    field("command_every", "core.pc_command_every", kind="select", default="30",
+          choices=[["10", "core.pc_every_10s"], ["30", "core.pc_every_30s"], ["60", "core.pc_every_minute"], ["300", "core.pc_every_5min"]]),
+    field("ha", "core.pc_ha_on", kind="bool", default=False, help="core.pc_ha_on_help"),
+    field("ha_host", "core.pc_ha_host", default="", when="ha", help="core.pc_ha_host_help"),
+    field("ha_port", "core.pc_ha_port", kind="number", default=1883, min=1, max=65535, when="ha"),
+    field("ha_tls", "core.pc_ha_tls", kind="bool", default=False, when="ha"),
+    field("ha_user", "core.pc_ha_user", default="", when="ha"),
+    field("ha_password", "core.pc_ha_password", kind="secret", default="", when="ha"),
+    field("ha_name", "core.pc_ha_name", default="", when="ha", help="core.pc_ha_name_help"),
+    field("ha_sensors", "core.pc_ha_sensors", kind="multi", choices=SENSOR_CHOICES, when="ha",
+          default=["cpu", "ram", "locked", "away", "mic", "camera"]),
+    field("ha_buttons", "core.pc_ha_buttons", kind="multi", choices=BUTTON_CHOICES, when="ha",
+          default=["lock", "screen_off", "wake_screen"], help="core.pc_ha_buttons_help"),
+    field("ha_sequences", "core.pc_ha_sequences", kind="remote", url="/api/admin/sequences", multi=True, default=[],
+          when="ha", help="core.pc_ha_sequences_help"),
+    field("ha_prefix", "core.pc_ha_prefix", default="homeassistant", when="ha", advanced=True),
+]
 
 
 def _int(value, low, high, default):
@@ -42,50 +61,24 @@ def _int(value, low, high, default):
         return default
 
 
-class Computer(Plugin):
-    id = "computer"
-    name = "computer.name"
-    description = "computer.description"
-    icon = "monitor"
-    interval = 2
-    on_demand = True
-    reads = ("system",)
+class PcIntegration:
+    """Mixed into System: `pc_start`, `pc_poll` and `pc_stop` run from its own start, poll and stop."""
 
-    settings = [
-        field("away_after", "computer.away_after", kind="number", default=300, min=15, max=3600, help="computer.away_after_help"),
-        field("commands", "computer.commands", kind="textarea", default="", help="computer.commands_help"),
-        field("command_every", "computer.command_every", kind="select", default="30",
-              choices=[["10", "computer.every_10s"], ["30", "computer.every_30s"], ["60", "computer.every_minute"], ["300", "computer.every_5min"]]),
-        field("ha", "computer.ha_on", kind="bool", default=False, help="computer.ha_on_help"),
-        field("ha_host", "computer.ha_host", default="", when="ha", help="computer.ha_host_help"),
-        field("ha_port", "computer.ha_port", kind="number", default=1883, min=1, max=65535, when="ha"),
-        field("ha_tls", "computer.ha_tls", kind="bool", default=False, when="ha"),
-        field("ha_user", "computer.ha_user", default="", when="ha"),
-        field("ha_password", "computer.ha_password", kind="secret", default="", when="ha"),
-        field("ha_name", "computer.ha_name", default="", when="ha", help="computer.ha_name_help"),
-        field("ha_sensors", "computer.ha_sensors", kind="multi", choices=SENSOR_CHOICES, when="ha",
-              default=["cpu", "ram", "locked", "away", "mic", "camera"]),
-        field("ha_buttons", "computer.ha_buttons", kind="multi", choices=BUTTON_CHOICES, when="ha",
-              default=["lock", "screen_off", "wake_screen"], help="computer.ha_buttons_help"),
-        field("ha_sequences", "computer.ha_sequences", kind="remote", url="/api/admin/sequences", multi=True, default=[],
-              when="ha", help="computer.ha_sequences_help"),
-        field("ha_prefix", "computer.ha_prefix", default="homeassistant", when="ha", advanced=True),
-    ]
-
-
-    async def start(self):
+    async def pc_start(self):
         self.probe = IdleProbe()
         self.data = {"locked": None, "idle": None, "away": False, "slept_at": None, "woke_at": None,
                      "mic": None, "mic_apps": [], "camera": None, "camera_apps": [], "commands": {}, "apps": {}, "ha": None}
+        self.latest = {}
         self.next_device = 0
         self.next_commands = 0
         self.commands_task = None
         self.client = self.client_task = None
         self.entities, self.sent = [], {}
         self.error = None
+        self.commands = {}
         await self.configure()
 
-    async def stop(self):
+    async def pc_stop(self):
         await self._disconnect()
         if self.commands_task:
             self.commands_task.cancel()
@@ -112,9 +105,6 @@ class Computer(Plugin):
         return [part for key in self.config.get("ha_sensors") or () if key in bridge.SENSORS
                 for part in bridge.SENSORS[key][0].split(".")]
 
-    def status(self):
-        return self.error
-
     def routes(self):
         return [("GET", "apps", self._apps)]
 
@@ -126,12 +116,17 @@ class Computer(Plugin):
 
     # State
 
+    def _publish_data(self):
+        self.latest = {**(self.host.state.get(self.id) or self.latest), **self.data}
+        self.publish(dict(self.latest))
+
     def power_changed(self, event):
         now = round(time.time() * 1000)
         self.data["slept_at" if event == "sleep" else "woke_at"] = now
-        self.publish(dict(self.data))
+        self._publish_data()
 
-    async def poll(self):
+    async def pc_poll(self, out):
+        """Adds the PC's presence, devices, commands and app volumes to `out`, the rest of System's state."""
         away_after = _int(self.config.get("away_after"), 15, 3600, 300)
         sample = await self.probe.read(threshold=away_after)
         d = self.data
@@ -152,14 +147,15 @@ class Computer(Plugin):
         if self.commands and now >= self.next_commands and not (self.commands_task and not self.commands_task.done()):
             self.next_commands = now + _int(self.config.get("command_every"), 10, 300, 30)
             self.commands_task = asyncio.create_task(self._run_commands())
+        self.latest = {**out, **d}
         self._send_states()
-        return dict(d)
+        return dict(self.latest)
 
     async def _run_commands(self):
         names = list(self.commands)
         values = await asyncio.gather(*(sensors.run_command(self.commands[n], 10) for n in names), return_exceptions=True)
         self.data["commands"] = {n: (None if isinstance(v, BaseException) else v) for n, v in zip(names, values)}
-        self.publish(dict(self.data))
+        self._publish_data()
         self._send_states()
 
     def hide_commands(self, key, value):
@@ -172,32 +168,32 @@ class Computer(Plugin):
             return await work
         except (RuntimeError, ValueError) as e:
             text = str(e)
-            if text.startswith("computer."):
+            if text.startswith("core.pc_"):
                 raise RuntimeError(self.t(text)) from None
-            print(f"computer: {text}", flush=True)
+            print(f"system: {text}", flush=True)
             raise RuntimeError(i18n.t("core.didnt_work_on_this_pc")) from None
 
-    @action("wake_screen", "computer.wake_screen", icon="monitor", short="computer.wake_screen_short",
+    @action("wake_screen", "core.pc_wake_screen", icon="monitor", short="core.pc_wake_screen_short",
             keywords=["screen", "display", "wake", "écran"])
     async def wake_screen(self):
         await self._do(controls.wake_screen())
 
-    @action("radio", "computer.radio", icon="wifi", short="computer.radio_short", keywords=["wifi", "bluetooth", "radio"], fields=[
-        field("kind", "computer.radio_kind", kind="select", default="wifi", choices=[["wifi", "computer.wifi"], ["bluetooth", "computer.bluetooth"]]),
-        field("turn", "computer.turn", kind="select", default="toggle",
-              choices=[["toggle", "computer.toggle"], ["on", "computer.on"], ["off", "computer.off"]]),
+    @action("radio", "core.pc_radio", icon="wifi", short="core.pc_radio_short", keywords=["wifi", "bluetooth", "radio"], fields=[
+        field("kind", "core.pc_radio_kind", kind="select", default="wifi", choices=[["wifi", "core.pc_wifi"], ["bluetooth", "core.pc_bluetooth"]]),
+        field("turn", "core.pc_turn", kind="select", default="toggle",
+              choices=[["toggle", "core.pc_toggle"], ["on", "core.pc_on"], ["off", "core.pc_off"]]),
     ])
     async def radio(self, kind="wifi", turn="toggle"):
         await self._do(controls.radio(kind, turn))
 
-    @action("app_volume", "computer.app_volume", icon="volume", short="computer.app_volume_short",
+    @action("app_volume", "core.pc_app_volume", icon="volume", short="core.pc_app_volume_short",
             keywords=["volume", "app", "mixer", "son"], fields=[
-        APP, field("level", "computer.level", kind="number", default=50, min=0, max=100)])
+        APP, field("level", "core.pc_level", kind="number", default=50, min=0, max=100)])
     async def app_volume(self, app="", level=50):
         await self._do(controls.set_app_volume(app, level))
         self.data["apps"][app] = max(0, min(100, round(float(level)))) / 100
 
-    @control("app_level", "computer.app_volume", icon="volume", value="computer.apps.{app}", fields=[APP])
+    @control("app_level", "core.pc_app_volume", icon="volume", value="system.apps.{app}", fields=[APP])
     async def app_level(self, value, app=""):
         await self.app_volume(app, float(value) * 100)
 
@@ -239,7 +235,7 @@ class Computer(Plugin):
 
     def _link(self, connected, error):
         self.data["ha"] = "connected" if connected else error
-        self.error = None if connected or not error else self.t("computer.ha_problem", problem=self.t(PROBLEMS.get(error, "computer.mqtt_other")))
+        self.error = None if connected or not error else self.t("core.pc_ha_problem", problem=self.t(PROBLEMS.get(error, "core.pc_mqtt_other")))
         self.refresh()
 
     async def _announce(self):
@@ -260,9 +256,10 @@ class Computer(Plugin):
             asyncio.create_task(self._states())
 
     async def _states(self):
+        state = {**self.host.state, self.id: {**(self.host.state.get(self.id) or {}), **self.latest, **self.data}}
         for _, _, topic, what in self.entities:
             if isinstance(what, tuple):
-                text = bridge.payload(what[0], bridge.read({**self.host.state, self.id: self.data}, what[1]))
+                text = bridge.payload(what[0], bridge.read(state, what[1]))
                 if text is not None and self.sent.get(topic) != text:
                     self.sent[topic] = text
                     try:

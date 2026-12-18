@@ -23,11 +23,13 @@ ALLOWED_FLOW = {"flow.pc_notify", "flow.desktop_message"}
 ADVANCED_PLUGINS = {"keyboard", "mouse", "clipboard", *SENSITIVE_PLUGINS}
 POWER = {"shutdown": "shutdown", "signout": "shutdown", "restart": "restart", "sleep": "sleep", "hibernate": "sleep"}
 # What acts on the machine it runs on: on a page meant for another machine, these actions and controls go there.
-MACHINE_PLUGINS = {"computer", "windows", "keyboard", "mouse", "brightness", "system", "link", "media", "notifications", "clipboard",
+MACHINE_PLUGINS = {"windows", "keyboard", "mouse", "brightness", "system", "link", "media", "notifications", "clipboard",
                    "battery", "discord", "voicemeeter", "sonar", "soundboard", "steam"}
 # The readings a PC shares with the right "status": nothing that names a window, a file or a person.
 SHARED_STATE = {"system": None, "media": ("has", "playing", "title", "artist", "album", "app"),
                 "windows": ("muted", "mic_muted", "volume", "mic_volume")}
+# What System reads about the owner's apps and command sensors stays on the PC even with that right.
+PRIVATE_STATE = {"system": ("commands", "mic_apps", "camera_apps", "apps")}
 
 
 def clean(rights):
@@ -84,7 +86,7 @@ def shared_state(state):
         value = state.get(key)
         if not isinstance(value, dict):
             continue
-        out[key] = dict(value) if fields is None else {k: value[k] for k in fields if k in value}
+        out[key] = {k: v for k, v in value.items() if k not in PRIVATE_STATE.get(key, ())} if fields is None else {k: value[k] for k in fields if k in value}
     return out
 
 

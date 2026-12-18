@@ -14,17 +14,17 @@ SENSORS = {
     "disk": ("system.disk", "sensor", "%", None, "mdi:harddisk"),
     "net_down": ("system.net_down", "sensor", "Mbit/s", "data_rate", "mdi:download"),
     "net_up": ("system.net_up", "sensor", "Mbit/s", "data_rate", "mdi:upload"),
-    "locked": ("computer.locked", "binary_sensor", None, None, "mdi:lock"),
-    "away": ("computer.away", "binary_sensor", None, None, "mdi:account-off"),
-    "idle": ("computer.idle", "sensor", "s", "duration", "mdi:timer-sand"),
-    "mic": ("computer.mic", "binary_sensor", None, None, "mdi:microphone"),
-    "camera": ("computer.camera", "binary_sensor", None, None, "mdi:webcam"),
+    "locked": ("system.locked", "binary_sensor", None, None, "mdi:lock"),
+    "away": ("system.away", "binary_sensor", None, None, "mdi:account-off"),
+    "idle": ("system.idle", "sensor", "s", "duration", "mdi:timer-sand"),
+    "mic": ("system.mic", "binary_sensor", None, None, "mdi:microphone"),
+    "camera": ("system.camera", "binary_sensor", None, None, "mdi:webcam"),
 }
 BUTTONS = {
     "lock": ({"do": "windows.lock"}, "mdi:lock"),
     "sleep": ({"do": "windows.sleep"}, "mdi:power-sleep"),
     "screen_off": ({"do": "windows.screen_off"}, "mdi:monitor-off"),
-    "wake_screen": ({"do": "computer.wake_screen"}, "mdi:monitor"),
+    "wake_screen": ({"do": "system.wake_screen"}, "mdi:monitor"),
 }
 SAFE = re.compile(r"[^A-Za-z0-9_-]+")
 
@@ -109,7 +109,7 @@ def entities(disc, sensors, buttons, commands, sequences):
             path, component, unit, device_class, icon = SENSORS[key]
             out.append((*disc.sensor(key, component, unit, device_class, icon), (component, path)))
     for name in commands:
-        out.append((*disc.sensor(f"command_{name}", "sensor", icon="mdi:console"), ("sensor", f"computer.commands.{name}")))
+        out.append((*disc.sensor(f"command_{name}", "sensor", icon="mdi:console"), ("sensor", f"system.commands.{name}")))
     for key in buttons:
         if key in BUTTONS:
             actions, icon = BUTTONS[key]

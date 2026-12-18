@@ -47,7 +47,7 @@ def test_permissions():
     assert permissions.right_for("link.command", {"name": "x"}) == "commands"
     assert permissions.right_for("keyboard.type") == "advanced" and permissions.right_for("windows.media") == "control"
     assert not permissions.allowed(rec, "link.power", {"what": "shutdown"}) and permissions.allowed(rec, "link.power", {"what": "sleep"})
-    shared = permissions.shared_state({"system": {"cpu": 3}, "media": {"title": "Song", "path": "C:/secret.mp3"}, "windows": {"muted": True, "title": "x"}})
+    shared = permissions.shared_state({"system": {"cpu": 3, "commands": {"vpn": "up"}, "mic_apps": ["Zoom"]}, "media": {"title": "Song", "path": "C:/secret.mp3"}, "windows": {"muted": True, "title": "x"}})
     assert shared == {"system": {"cpu": 3}, "media": {"title": "Song"}, "windows": {"muted": True}}
 
 

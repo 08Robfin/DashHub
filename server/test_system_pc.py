@@ -1,5 +1,4 @@
 import asyncio
-import importlib.util
 import json
 import os
 import sys
@@ -7,17 +6,32 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1] / "server"))
+sys.path.insert(0, str(HERE))
 os.environ["DASHHUB_DATA"] = tempfile.mkdtemp()
 from dashhub import i18n, mqtt  # noqa: E402
 from dashhub.activity_native import IdleSample  # noqa: E402
+from dashhub.api import Plugin  # noqa: E402
+from dashhub.pc import bridge, controls, sensors  # noqa: E402
+from dashhub.pc.integration import PcIntegration  # noqa: E402
 
-spec = importlib.util.spec_from_file_location("dashhub_ext_computer", HERE / "plugin.py", submodule_search_locations=[str(HERE)])
-computer = importlib.util.module_from_spec(spec)
-sys.modules[spec.name] = computer
-spec.loader.exec_module(computer)
-sensors, controls, bridge = computer.sensors, computer.controls, computer.bridge
 i18n.set_language("en")
+
+
+class Pc(PcIntegration, Plugin):
+    """System's PC part alone: the readings System adds itself are `base`."""
+    id = "system"
+
+    async def start(self):
+        self.base = {"cpu": 12, "cpu_temp": 51.5}
+        await self.pc_start()
+
+    async def poll(self):
+        state = await self.pc_poll(dict(self.base))
+        self.host.set_state(self.id, state)
+        return state
+
+    async def stop(self):
+        await self.pc_stop()
 
 
 class Host:
@@ -103,7 +117,7 @@ def parsing():
 
 def discovery():
     assert bridge.node_id(" Alexis's PC ") == "alexis_s_pc" and bridge.node_id("") == "pc"
-    state = {"system": {"cpu": 12, "drive": {"c": {"percent": 3}}}, "computer": {"locked": True}}
+    state = {"system": {"cpu": 12, "drive": {"c": {"percent": 3}}}, "other": {"locked": True}}
     assert bridge.read(state, "system.cpu") == 12 and bridge.read(state, "system.drive.c.percent") == 3
     assert bridge.read(state, "system.gpu") is None and bridge.read(state, "nothing.x") is None
     assert bridge.payload("binary_sensor", True) == "ON" and bridge.payload("binary_sensor", False) == "OFF"
@@ -126,7 +140,7 @@ def discovery():
     assert [e[0].split("/")[1:4] for e in found] == [["sensor", "desk_pc", "cpu"], ["binary_sensor", "desk_pc", "mic"],
                                                     ["sensor", "desk_pc", "command_load"], ["button", "desk_pc", "lock"],
                                                     ["button", "desk_pc", "sequence_s1"]]
-    assert found[2][3] == ("sensor", "computer.commands.load") and found[3][3] == [{"do": "windows.lock"}]
+    assert found[2][3] == ("sensor", "system.commands.load") and found[3][3] == [{"do": "windows.lock"}]
     assert found[4][3] == [{"do": "flow.call", "sequence": "s1"}] and json.loads(found[4][1])["name"] == "Movie night"
 
 
@@ -177,14 +191,14 @@ class Broker:
 
 async def plugin_flow():
     host = Host()
-    plugin = computer.Computer(host, HERE)
+    plugin = Pc(host, None)
     plugin.config = {"away_after": 60, "commands": "answer = echo 42\nword = echo hello"}
     await plugin.start()
     plugin.probe = Probe()
     state = await plugin.poll()
     assert state["locked"] is False and state["idle"] == 10 and state["away"] is False and state["woke_at"] is None
-    await until(lambda: host.state.get("computer", {}).get("commands") == {"answer": 42, "word": "hello"})
-    assert plugin.hide_commands("computer", host.state["computer"])["commands"] == {}
+    await until(lambda: host.state.get("system", {}).get("commands") == {"answer": 42, "word": "hello"})
+    assert plugin.hide_commands("system", host.state["system"])["commands"] == {}
 
     plugin.probe.sample = IdleSample(75, False, interrupted=True)
     state = await plugin.poll()
@@ -194,7 +208,7 @@ async def plugin_flow():
     state = await plugin.poll()
     assert state["away"] is True and state["locked"] is True and state["woke_at"] == woke
     plugin.power_changed("sleep")
-    assert host.state["computer"]["slept_at"]
+    assert host.state["system"]["slept_at"] and host.state["system"]["cpu"] == 12
     assert not plugin.wanted() and plugin.watching() == ()
 
     broker = Broker()
@@ -202,7 +216,7 @@ async def plugin_flow():
     plugin.config.update(ha=True, ha_host="127.0.0.1", ha_port=port, ha_name="Desk PC", ha_sensors=["cpu", "cpu_temp", "away", "gpu"],
                          ha_buttons=["lock"], ha_sequences=["s1"])
     await plugin.configure()
-    assert plugin.wanted() and set(plugin.watching()) == {"system", "cpu", "cpu_temp", "computer", "away", "gpu"}
+    assert plugin.wanted() and set(plugin.watching()) == {"system", "cpu", "cpu_temp", "away", "gpu"}
     await until(lambda: broker.last("dashhub/desk_pc/status") == "online")
     assert b"dashhub/desk_pc/status" in broker.connects[0]
     configs = {t: json.loads(p) for t, p, retained in broker.published if t.endswith("/config") and retained}
@@ -220,7 +234,7 @@ async def plugin_flow():
     await plugin.poll()
     await asyncio.sleep(0.1)
     assert not [p for p in broker.published[count:] if p[0] == "dashhub/desk_pc/cpu/state"], "an unchanged value is sent once"
-    host.state["system"]["cpu"] = 30
+    plugin.base["cpu"] = 30
     await plugin.poll()
     await until(lambda: broker.last("dashhub/desk_pc/cpu/state") == "30")
 
@@ -256,4 +270,4 @@ parsing()
 discovery()
 packets()
 asyncio.run(plugin_flow())
-print("computer: ok")
+print("system pc: ok")

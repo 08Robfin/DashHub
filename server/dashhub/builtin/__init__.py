@@ -27,7 +27,7 @@ elif sys.platform == "darwin":
     BUILTIN[1:1] = [MacOS, Keyboard, Mouse]
 
 # A DashHub server runs without a desktop session: what needs one stays on the PCs linked to it.
-SESSION_ONLY = {"computer", "media", "notifications", "clipboard", "battery", "discord", "voicemeeter", "sonar", "soundboard", "agents",
+SESSION_ONLY = {"media", "notifications", "clipboard", "battery", "discord", "voicemeeter", "sonar", "soundboard", "agents",
                 "activity", "steam", "mcp"}
 if SERVER:
     BUILTIN = [Flow, Sound, System, Timers, Feeds]
