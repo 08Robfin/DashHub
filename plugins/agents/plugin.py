@@ -29,6 +29,7 @@ ORDER = ["approval", "waiting", "error", "working", "done", "idle", "ended"]
 KEEP = 12 * 3600
 DISMISS_KEEP = 7 * 86400
 CODEX_SWEEP = 300
+CODEX_APP_EVERY = 300
 CODEX_RECENT_DAYS = 3
 EMIT_GAP = 0.15
 SESSION_ICONS = {"approval": "lock", "waiting": "chat", "error": "alert", "working": "pulse", "done": "check"}
@@ -1707,7 +1708,8 @@ class Agents(Plugin):
         if self.config.get("codex", True):
             home = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
             self._codex(home, *await asyncio.to_thread(self._codex_scan, home))
-            if not accounts_on and time.time() - self.codex_read_at > 1800 and codex_app.executable():
+            # The app-server signs in by itself: the only reading left when the direct one is off or failing.
+            if (not accounts_on or "codex" in self.usage_backoff) and time.time() - self.codex_read_at > CODEX_APP_EVERY and codex_app.executable():
                 self.codex_read_at = time.time()
                 self.codex_task = asyncio.create_task(self._codex_refresh())
         await asyncio.to_thread(self._claude_names)
@@ -1758,7 +1760,8 @@ class Agents(Plugin):
             await asyncio.gather(*running, return_exceptions=True)
         if self.config.get("account_usage", True):
             await asyncio.gather(self._accounts(force=True), self._quotas(force=True))
-        elif self.config.get("codex", True) and codex_app.executable():
+        if self.config.get("codex", True) and (not self.config.get("account_usage", True) or "codex" in self.usage_backoff) \
+                and codex_app.executable():
             await self._codex_refresh()
         self._emit()
 
