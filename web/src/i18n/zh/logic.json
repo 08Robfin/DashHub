@@ -508,5 +508,8 @@
   "logic.var_profile_name": "配置文件名称",
   "logic.var_asleep": "休眠中",
   "logic.var_any_asleep": "有屏幕在休眠",
-  "logic.var_all_asleep": "所有屏幕都在休眠"
+  "logic.var_all_asleep": "所有屏幕都在休眠",
+  "logic.button_text": "按钮文字",
+  "logic.remove_this_button": "移除此按钮",
+  "logic.add_a_button": "添加按钮"
 }

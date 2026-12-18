@@ -508,5 +508,8 @@
   "logic.var_profile_name": "Назва профілю",
   "logic.var_asleep": "У режимі сну",
   "logic.var_any_asleep": "Якийсь екран спить",
-  "logic.var_all_asleep": "Усі екрани сплять"
+  "logic.var_all_asleep": "Усі екрани сплять",
+  "logic.button_text": "Текст кнопки",
+  "logic.remove_this_button": "Прибрати цю кнопку",
+  "logic.add_a_button": "Додати кнопку"
 }

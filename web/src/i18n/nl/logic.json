@@ -508,5 +508,8 @@
   "logic.var_profile_name": "Profielnaam",
   "logic.var_asleep": "In slaapstand",
   "logic.var_any_asleep": "Een scherm slaapt",
-  "logic.var_all_asleep": "Alle schermen slapen"
+  "logic.var_all_asleep": "Alle schermen slapen",
+  "logic.button_text": "Knoptekst",
+  "logic.remove_this_button": "Deze knop verwijderen",
+  "logic.add_a_button": "Knop toevoegen"
 }

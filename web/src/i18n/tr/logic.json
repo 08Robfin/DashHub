@@ -508,5 +508,8 @@
   "logic.var_profile_name": "Profil adı",
   "logic.var_asleep": "Uykuda",
   "logic.var_any_asleep": "Bir ekran uykuda",
-  "logic.var_all_asleep": "Tüm ekranlar uykuda"
+  "logic.var_all_asleep": "Tüm ekranlar uykuda",
+  "logic.button_text": "Düğme metni",
+  "logic.remove_this_button": "Bu düğmeyi kaldır",
+  "logic.add_a_button": "Düğme ekle"
 }

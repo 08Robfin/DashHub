@@ -508,5 +508,8 @@
 	"logic.var_profile_name": "Profilname",
 	"logic.var_asleep": "Im Ruhezustand",
 	"logic.var_any_asleep": "Ein Bildschirm ruht",
-	"logic.var_all_asleep": "Alle Bildschirme ruhen"
+	"logic.var_all_asleep": "Alle Bildschirme ruhen",
+	"logic.button_text": "Text der Schaltfläche",
+	"logic.remove_this_button": "Diese Schaltfläche entfernen",
+	"logic.add_a_button": "Schaltfläche hinzufügen"
 }

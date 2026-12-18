@@ -87,6 +87,7 @@ export function summarize(a: Action): string {
 		.map((f) => {
 			const v = a[f.key];
 			if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) return "";
+			if (f.kind === "buttons") return (v as { label?: string }[]).map((b) => b?.label).filter(Boolean).join(" / ");
 			if (f.kind === "bool") return v ? f.label : "";
 			if (f.kind === "select" || f.kind === "variant") return f.choices?.find(([k]) => String(k) === String(v))?.[1] ?? show(v);
 			if (f.kind === "keys") return String(v).split("+").join(" + ");

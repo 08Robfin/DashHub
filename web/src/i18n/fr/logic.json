@@ -508,5 +508,8 @@
 	"logic.var_profile_name": "Nom du profil",
 	"logic.var_asleep": "En veille",
 	"logic.var_any_asleep": "Un écran est en veille",
-	"logic.var_all_asleep": "Tous les écrans sont en veille"
+	"logic.var_all_asleep": "Tous les écrans sont en veille",
+	"logic.button_text": "Texte du bouton",
+	"logic.remove_this_button": "Retirer ce bouton",
+	"logic.add_a_button": "Ajouter un bouton"
 }

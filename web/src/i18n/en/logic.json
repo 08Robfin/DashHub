@@ -508,5 +508,8 @@
 	"logic.var_profile_name": "Profile name",
 	"logic.var_asleep": "Asleep",
 	"logic.var_any_asleep": "A screen is asleep",
-	"logic.var_all_asleep": "Every screen is asleep"
+	"logic.var_all_asleep": "Every screen is asleep",
+	"logic.button_text": "Button text",
+	"logic.remove_this_button": "Remove this button",
+	"logic.add_a_button": "Add a button"
 }

@@ -508,5 +508,8 @@
   "logic.var_profile_name": "Nome del profilo",
   "logic.var_asleep": "In standby",
   "logic.var_any_asleep": "Uno schermo è in standby",
-  "logic.var_all_asleep": "Tutti gli schermi sono in standby"
+  "logic.var_all_asleep": "Tutti gli schermi sono in standby",
+  "logic.button_text": "Testo del pulsante",
+  "logic.remove_this_button": "Rimuovi questo pulsante",
+  "logic.add_a_button": "Aggiungi un pulsante"
 }

@@ -18,6 +18,7 @@ function* everyAction(): Generator<Action> {
 			yield* walk(a.else);
 			yield* walk(a.actions);
 			for (const b of a.branches ?? []) yield* walk(b.then);
+			for (const b of a.buttons ?? []) yield* walk(b?.actions);
 		}
 	};
 	const d = deck.value!;

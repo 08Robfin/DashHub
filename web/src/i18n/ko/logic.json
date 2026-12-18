@@ -508,5 +508,8 @@
   "logic.var_profile_name": "프로필 이름",
   "logic.var_asleep": "절전 중",
   "logic.var_any_asleep": "절전 중인 화면이 있음",
-  "logic.var_all_asleep": "모든 화면이 절전 중"
+  "logic.var_all_asleep": "모든 화면이 절전 중",
+  "logic.button_text": "버튼 텍스트",
+  "logic.remove_this_button": "이 버튼 삭제",
+  "logic.add_a_button": "버튼 추가"
 }

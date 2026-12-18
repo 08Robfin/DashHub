@@ -508,5 +508,8 @@
   "logic.var_profile_name": "Nome do perfil",
   "logic.var_asleep": "Em repouso",
   "logic.var_any_asleep": "Uma tela está em repouso",
-  "logic.var_all_asleep": "Todas as telas estão em repouso"
+  "logic.var_all_asleep": "Todas as telas estão em repouso",
+  "logic.button_text": "Texto do botão",
+  "logic.remove_this_button": "Remover este botão",
+  "logic.add_a_button": "Adicionar um botão"
 }

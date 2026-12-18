@@ -508,5 +508,8 @@
   "logic.var_profile_name": "Profilnavn",
   "logic.var_asleep": "I hvilemodus",
   "logic.var_any_asleep": "En skjerm er i hvilemodus",
-  "logic.var_all_asleep": "Alle skjermer er i hvilemodus"
+  "logic.var_all_asleep": "Alle skjermer er i hvilemodus",
+  "logic.button_text": "Knappetekst",
+  "logic.remove_this_button": "Fjern denne knappen",
+  "logic.add_a_button": "Legg til en knapp"
 }
