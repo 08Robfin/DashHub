@@ -186,4 +186,23 @@
     <string name="apps_search">Szukaj aplikacji</string>
     <string name="apps_settings">Ustawienia aplikacji Companion</string>
     <string name="apps_none">Żadna aplikacja nie pasuje do wyszukiwania.</string>
+    <string name="apps_pinned">Przypięte</string>
+    <string name="apps_all">Wszystkie aplikacje</string>
+    <string name="apps_pin">Przypnij na górze</string>
+    <string name="apps_unpin">Odepnij</string>
+    <string name="apps_add_to_folder">Dodaj do folderu</string>
+    <string name="apps_new_folder">Nowy folder</string>
+    <string name="apps_remove_from_folder">Usuń z folderu</string>
+    <string name="apps_rearrange">Zmień układ</string>
+    <string name="apps_done">Gotowe</string>
+    <string name="apps_edit_hint">Przytrzymaj i przeciągnij, aby przenieść. Dotknij aplikacji, aby zobaczyć więcej opcji.</string>
+    <string name="apps_rename_folder">Zmień nazwę folderu</string>
+    <string name="apps_ungroup_folder">Rozgrupuj folder</string>
+    <string name="apps_folder_name">Nazwa folderu</string>
+    <string name="apps_folder_create">Utwórz</string>
+    <string name="apps_folder_save">Zapisz</string>
+    <string name="apps_close_folder">Zamknij folder</string>
+    <string name="apps_move_earlier">Przenieś wcześniej</string>
+    <string name="apps_move_later">Przenieś dalej</string>
+    <plurals name="apps_folder_description"><item quantity="one">Folder %1$s, %2$d aplikacja</item><item quantity="few">Folder %1$s, %2$d aplikacje</item><item quantity="many">Folder %1$s, %2$d aplikacji</item><item quantity="other">Folder %1$s, %2$d aplikacji</item></plurals>
 </resources>

@@ -186,4 +186,23 @@
     <string name="apps_search">Cari aplikasi</string>
     <string name="apps_settings">Pengaturan Companion</string>
     <string name="apps_none">Tidak ada aplikasi yang cocok dengan pencarian Anda.</string>
+    <string name="apps_pinned">Disematkan</string>
+    <string name="apps_all">Semua aplikasi</string>
+    <string name="apps_pin">Sematkan di atas</string>
+    <string name="apps_unpin">Lepas sematan</string>
+    <string name="apps_add_to_folder">Tambahkan ke folder</string>
+    <string name="apps_new_folder">Folder baru</string>
+    <string name="apps_remove_from_folder">Keluarkan dari folder</string>
+    <string name="apps_rearrange">Atur ulang</string>
+    <string name="apps_done">Selesai</string>
+    <string name="apps_edit_hint">Tahan dan seret untuk memindahkan. Ketuk aplikasi untuk opsi lainnya.</string>
+    <string name="apps_rename_folder">Ganti nama folder</string>
+    <string name="apps_ungroup_folder">Bubarkan folder</string>
+    <string name="apps_folder_name">Nama folder</string>
+    <string name="apps_folder_create">Buat</string>
+    <string name="apps_folder_save">Simpan</string>
+    <string name="apps_close_folder">Tutup folder</string>
+    <string name="apps_move_earlier">Pindahkan ke depan</string>
+    <string name="apps_move_later">Pindahkan ke belakang</string>
+    <plurals name="apps_folder_description"><item quantity="other">Folder %1$s, %2$d aplikasi</item></plurals>
 </resources>

@@ -186,4 +186,23 @@
     <string name="apps_search">Cerca app</string>
     <string name="apps_settings">Impostazioni di Companion</string>
     <string name="apps_none">Nessuna app corrisponde alla ricerca.</string>
+    <string name="apps_pinned">Fissate</string>
+    <string name="apps_all">Tutte le app</string>
+    <string name="apps_pin">Fissa in alto</string>
+    <string name="apps_unpin">Non fissare più</string>
+    <string name="apps_add_to_folder">Aggiungi a una cartella</string>
+    <string name="apps_new_folder">Nuova cartella</string>
+    <string name="apps_remove_from_folder">Rimuovi dalla cartella</string>
+    <string name="apps_rearrange">Riorganizza</string>
+    <string name="apps_done">Fine</string>
+    <string name="apps_edit_hint">Tieni premuto e trascina per spostare. Tocca un\'app per altre opzioni.</string>
+    <string name="apps_rename_folder">Rinomina cartella</string>
+    <string name="apps_ungroup_folder">Separa cartella</string>
+    <string name="apps_folder_name">Nome cartella</string>
+    <string name="apps_folder_create">Crea</string>
+    <string name="apps_folder_save">Salva</string>
+    <string name="apps_close_folder">Chiudi cartella</string>
+    <string name="apps_move_earlier">Sposta prima</string>
+    <string name="apps_move_later">Sposta dopo</string>
+    <plurals name="apps_folder_description"><item quantity="one">Cartella %1$s, %2$d app</item><item quantity="many">Cartella %1$s, %2$d app</item><item quantity="other">Cartella %1$s, %2$d app</item></plurals>
 </resources>

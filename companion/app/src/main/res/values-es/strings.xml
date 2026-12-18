@@ -186,4 +186,23 @@
     <string name="apps_search">Buscar aplicaciones</string>
     <string name="apps_settings">Ajustes de Companion</string>
     <string name="apps_none">Ninguna aplicación coincide con la búsqueda.</string>
+    <string name="apps_pinned">Fijadas</string>
+    <string name="apps_all">Todas las aplicaciones</string>
+    <string name="apps_pin">Fijar arriba</string>
+    <string name="apps_unpin">Dejar de fijar</string>
+    <string name="apps_add_to_folder">Añadir a una carpeta</string>
+    <string name="apps_new_folder">Carpeta nueva</string>
+    <string name="apps_remove_from_folder">Quitar de la carpeta</string>
+    <string name="apps_rearrange">Reorganizar</string>
+    <string name="apps_done">Listo</string>
+    <string name="apps_edit_hint">Mantén pulsado y arrastra para mover. Toca una aplicación para ver más opciones.</string>
+    <string name="apps_rename_folder">Cambiar nombre de la carpeta</string>
+    <string name="apps_ungroup_folder">Desagrupar carpeta</string>
+    <string name="apps_folder_name">Nombre de la carpeta</string>
+    <string name="apps_folder_create">Crear</string>
+    <string name="apps_folder_save">Guardar</string>
+    <string name="apps_close_folder">Cerrar carpeta</string>
+    <string name="apps_move_earlier">Mover antes</string>
+    <string name="apps_move_later">Mover después</string>
+    <plurals name="apps_folder_description"><item quantity="one">Carpeta %1$s, %2$d aplicación</item><item quantity="many">Carpeta %1$s, %2$d aplicaciones</item><item quantity="other">Carpeta %1$s, %2$d aplicaciones</item></plurals>
 </resources>

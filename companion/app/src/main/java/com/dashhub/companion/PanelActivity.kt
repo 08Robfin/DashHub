@@ -5,8 +5,10 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.content.BroadcastReceiver
 import android.content.Intent
+import android.content.MutableContextWrapper
 import android.content.IntentFilter
 import android.graphics.Color
+import android.net.Uri
 import android.graphics.Typeface
 import android.net.http.SslError
 import android.net.ConnectivityManager
@@ -45,6 +47,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.widget.TextViewCompat
 import com.google.android.material.button.MaterialButton
+import java.lang.ref.WeakReference
 import java.net.URI
 import java.text.DateFormat
 import java.util.Date
@@ -105,6 +108,8 @@ class PanelActivity : ComponentActivity() {
     private var highChargeNoticeShown = false
     private lateinit var heatNotice: TextView
     private var timersPaused = false
+    private var handedOver = false
+    private lateinit var keepKey: String
     private val updates by lazy { CompanionUpdates.get(this) }
     private var shownUpdate = 0L
 
@@ -173,7 +178,12 @@ class PanelActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
         root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         setContentView(root)
-        panel = createPanel()
+        // The screen being replaced may not be destroyed yet: take its page now rather than load another one.
+        KeptPanels.current?.get()?.takeIf { it !== this && !it.isDestroyed }?.handOverPanel()?.let(KeptPanels::keep)
+        KeptPanels.current = WeakReference(this)
+        keepKey = if (usbSession) "usb " + Uri.parse(startUrl).let { "${it.scheme}://${it.encodedAuthority}" } else "lan $startUrl"
+        val kept = KeptPanels.take(keepKey)
+        panel = kept?.view?.also(::adoptPanel) ?: createPanel()
         root.addView(panel, FrameLayout.LayoutParams(-1, -1))
         connection = connectionNotice()
         root.addView(connection, FrameLayout.LayoutParams(-1, -1))
@@ -213,12 +223,42 @@ class PanelActivity : ComponentActivity() {
         applyImmersive()
         applyLockScreen()
         setBrightness(false)
+        if (kept != null) {
+            // The page is still live: show it at once and let the first probe confirm the PC in the background.
+            address = kept.address
+            resumeUrl = companionDashboardUrl(address, isHomeApp())
+            waitingAccess = kept.waitingAccess
+            loaded = true
+            connected = true
+            shouldReload = resumeUrl != kept.resumeUrl
+            connection.visibility = View.GONE
+            reportPanel("dashboard kept")
+        }
         // Over Wi-Fi the first probe opens the page, once the PC knows this address.
-        if (usbSession) panel.loadUrl(startUrl) else shouldReload = true
+        else if (usbSession) panel.loadUrl(startUrl) else shouldReload = true
     }
 
+    private fun createPanel(): WebView = preparePanel(WebView(MutableContextWrapper(this)))
+
+    private fun adoptPanel(view: WebView) {
+        (view.context as? MutableContextWrapper)?.baseContext = this
+        preparePanel(view)
+    }
+
+    // Gives the loaded page to the next dashboard screen. This screen no longer touches it afterwards.
+    private fun handOverPanel(): KeptPanel? {
+        if (!ownsPanel() || !loaded || !connected || usbExpired) return null
+        stopWork()
+        resumePanelWork()
+        root.removeView(panel)
+        handedOver = true
+        return KeptPanel(keepKey, panel, address, resumeUrl, waitingAccess)
+    }
+
+    private fun ownsPanel() = ::panel.isInitialized && !handedOver
+
     @Suppress("SetJavaScriptEnabled")
-    private fun createPanel(): WebView = WebView(this).apply {
+    private fun preparePanel(view: WebView): WebView = view.apply {
         setBackgroundColor(Color.BLACK)
         settings.apply {
             javaScriptEnabled = true
@@ -410,14 +450,14 @@ class PanelActivity : ComponentActivity() {
     // Only the foreground Companion owns a running WebView. Restore process-wide timers
     // before leaving this activity, so another panel cannot inherit a paused engine.
     private fun pausePanelWork() {
-        if (!::panel.isInitialized || timersPaused || !loaded) return
+        if (!ownsPanel() || timersPaused || !loaded) return
         panel.onPause()
         panel.pauseTimers()
         timersPaused = true
     }
 
     private fun resumePanelWork() {
-        if (!::panel.isInitialized || !timersPaused) return
+        if (!ownsPanel() || !timersPaused) return
         panel.resumeTimers()
         panel.onResume()
         timersPaused = false
@@ -774,7 +814,7 @@ class PanelActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (!::panel.isInitialized || active) return
+        if (!ownsPanel() || active) return
         active = true
         stopService(Intent(this, PcWatchService::class.java))
         applyLockScreen()
@@ -850,7 +890,7 @@ class PanelActivity : ComponentActivity() {
             unregisterReceiver(power)
             powerRegistered = false
         }
-        panel.onPause()
+        if (ownsPanel()) panel.onPause()
         // A dedicated screen that goes dark on power is turned back on when the PC returns.
         if (!usbSession && storage.usageMode() == UsageMode.DEDICATED && health.read().plugged == true &&
             getSystemService(PowerManager::class.java)?.isInteractive == false)
@@ -873,7 +913,7 @@ class PanelActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus || !::panel.isInitialized) return
+        if (!hasFocus || !ownsPanel()) return
         applyImmersive()
         probeNow()
     }
@@ -886,12 +926,61 @@ class PanelActivity : ComponentActivity() {
         chargeController.running = false
         chargeWorker.execute { chargeController.stop() }
         chargeWorker.shutdown()
-        if (::panel.isInitialized) {
-            root.removeView(panel)
-            panel.destroy()
+        if (ownsPanel()) {
+            val kept = handOverPanel()
+            if (kept != null) KeptPanels.keep(kept)
+            else {
+                root.removeView(panel)
+                panel.destroy()
+            }
         }
         super.onDestroy()
     }
 }
 
 internal const val COMPANION_LOG = "DashHubCompanion"
+
+internal class KeptPanel(val key: String, val view: WebView, val address: URI, val resumeUrl: String, val waitingAccess: Boolean)
+
+internal object KeptPanels {
+    private const val KEEP_MS = 30 * 60_000L
+    private val handler = Handler(Looper.getMainLooper())
+    private val keeper = PanelKeeper<KeptPanel>(KEEP_MS) { kept ->
+        kept.view.resumeTimers()
+        kept.view.destroy()
+        Log.i(COMPANION_LOG, "kept dashboard released")
+    }
+    private val expiry = Runnable { keeper.expire(SystemClock.elapsedRealtime()) }
+    var current: WeakReference<PanelActivity>? = null
+
+    fun keep(kept: KeptPanel) {
+        val view = kept.view
+        (view.context as? MutableContextWrapper)?.baseContext = view.context.applicationContext
+        // Until a screen takes it back, the page may not navigate, and a crashed renderer just drops it.
+        view.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
+            @Deprecated("Deprecated in Java")
+            override fun shouldOverrideUrlLoading(view: WebView, url: String) = true
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                handler.post { keeper.clear() }
+                return true
+            }
+        }
+        view.webChromeClient = WebChromeClient()
+        view.onPause()
+        view.pauseTimers()
+        keeper.keep(kept.key, kept, SystemClock.elapsedRealtime())
+        handler.removeCallbacks(expiry)
+        handler.postDelayed(expiry, KEEP_MS)
+    }
+
+    fun release() {
+        handler.removeCallbacks(expiry)
+        keeper.clear()
+    }
+
+    fun take(key: String): KeptPanel? {
+        handler.removeCallbacks(expiry)
+        return keeper.take(key, SystemClock.elapsedRealtime())?.also { it.view.resumeTimers() }
+    }
+}

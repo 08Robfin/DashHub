@@ -184,6 +184,11 @@ class MainActivity : AppCompatActivity() {
         render()
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_MODERATE) KeptPanels.release()
+    }
+
     override fun onDestroy() {
         usbPrompt?.dismiss()
         worker.shutdownNow()

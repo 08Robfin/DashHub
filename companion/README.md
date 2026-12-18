@@ -25,11 +25,11 @@ For USB or wireless debugging, open **Settings → Companion Apps** on the PC. I
 ## Device and display settings
 
 - Keep the display on while plugged in (a full battery or a charge limit still counts), while in the app, or follow Android’s timeout.
-- Once paired, launching the app opens the dashboard. Coming back to the app, or the network coming back, checks the PC at once.
+- Once paired, launching the app opens the dashboard. Coming back to the app, or the network coming back, checks the PC at once. The loaded dashboard stays in memory for up to 30 minutes, so returning from another app or from settings shows it without loading it again.
 - Battery protection restores the Android timeout when unplugged or below a level you choose (30% by default, from 5% to 95%). It cannot prevent charging past a percentage.
 - Standby reduces the window’s brightness and displays black or a clock. OLED protection (on by default) shifts the panel and clock without changing Android’s global brightness. Tap to restore. The screen is still on, not locked.
 - Immersive mode hides the system bars. Android screen pinning can keep the panel in front, with an Android-controlled exit.
-- **Dedicated tablet** is an optional Home app role approved through Android. Press Home to go back to DashHub, or exit from **Device settings** and choose your old Home app. If the PC is unreachable, use the device settings button on the fallback screen. This is not a managed kiosk, and it does not unlock the phone or force boot launches.
+- **Dedicated tablet** is an optional Home app role approved through Android. Press Home to go back to DashHub, or exit from **Device settings** and choose your old Home app. If the PC is unreachable, use the device settings button on the fallback screen. This is not a managed kiosk, and it does not unlock the phone or force boot launches. In the app list, hold an app to pin it to the top, put it in a folder or rearrange the list.
 
 When a paired dashboard is open, it reports battery, charge, network, Internet validation, ringer and media volume. Settings changed on the PC reach the phone within a second or two while the app is open. Switching to or from silent needs Do Not Disturb access (called Modes on recent Android). Without it, the app opens that settings page instead. The PC sees the resulting state. The Home app role cannot be set by the PC.
 

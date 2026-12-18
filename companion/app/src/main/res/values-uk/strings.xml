@@ -186,4 +186,23 @@
     <string name="apps_search">Пошук застосунків</string>
     <string name="apps_settings">Налаштування Companion</string>
     <string name="apps_none">Немає застосунків за цим запитом.</string>
+    <string name="apps_pinned">Закріплені</string>
+    <string name="apps_all">Усі застосунки</string>
+    <string name="apps_pin">Закріпити вгорі</string>
+    <string name="apps_unpin">Відкріпити</string>
+    <string name="apps_add_to_folder">Додати до папки</string>
+    <string name="apps_new_folder">Нова папка</string>
+    <string name="apps_remove_from_folder">Прибрати з папки</string>
+    <string name="apps_rearrange">Упорядкувати</string>
+    <string name="apps_done">Готово</string>
+    <string name="apps_edit_hint">Утримуйте й перетягуйте, щоб перемістити. Торкніться застосунку, щоб побачити інші дії.</string>
+    <string name="apps_rename_folder">Перейменувати папку</string>
+    <string name="apps_ungroup_folder">Розгрупувати папку</string>
+    <string name="apps_folder_name">Назва папки</string>
+    <string name="apps_folder_create">Створити</string>
+    <string name="apps_folder_save">Зберегти</string>
+    <string name="apps_close_folder">Закрити папку</string>
+    <string name="apps_move_earlier">Перемістити раніше</string>
+    <string name="apps_move_later">Перемістити далі</string>
+    <plurals name="apps_folder_description"><item quantity="one">Папка %1$s, %2$d застосунок</item><item quantity="few">Папка %1$s, %2$d застосунки</item><item quantity="many">Папка %1$s, %2$d застосунків</item><item quantity="other">Папка %1$s, %2$d застосунку</item></plurals>
 </resources>
