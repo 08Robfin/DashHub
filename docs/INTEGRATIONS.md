@@ -15,7 +15,7 @@ What the pages can show, and how to connect each app or device. Discord has [its
 - **Weather:** current conditions and an hourly forecast.
 - **Streaming and recording:** OBS Studio and Streamlabs Desktop scenes, sources, an audio mixer, stream and recording timers, dropped frames, bitrate, replay buffer and studio mode. OBS adds a live monitor of the program, filters, transitions, chapter markers and screenshots. A change made in OBS or Streamlabs shows up on the screen too.
 - **Stream alerts:** a follow, a sub, bits, a raid or a tip shows as a banner on every screen, and a widget keeps the list. They come from Twitch or from your Streamlabs account, and you pick which kinds get a banner.
-- **Twitch and YouTube:** viewers, followers or subscribers, the Twitch chat on screen, stream markers, clips, polls, raids, ads, chat messages and chat modes.
+- **Twitch, Kick and YouTube:** viewers, followers or subscribers, the Twitch and Kick chat on screen, stream markers, clips, polls, raids, ads, chat messages and chat modes.
 - **Spotify:** like the current song, start a playlist, shuffle, repeat, volume, move playback to another device, and a player that follows your account even when the music plays on a phone or a speaker.
 - **Lights and home:** Home Assistant devices of any kind with their own controls, a view of the whole home with its rooms and what needs a look, cards for lights, blinds, sensors, scenes, a TV remote, the alarm and power use, thermostats, cameras, speakers, to-do lists and banners sent by your automations. Google Home gets the same cards, with Google speakers and Nest thermostats. Philips Hue, Elgato, Govee, WiZ, LIFX and Nanoleaf lights too, and the RGB lighting of your PC through OpenRGB.
 - **Lights and home:** Home Assistant devices of any kind with their own controls, a view of the whole home with its rooms and what needs a look, cards for lights, blinds, sensors, scenes, a TV remote, the alarm and power use, thermostats, cameras, speakers, to-do lists and banners sent by your automations. Google Home gets the same cards, with Google speakers and Nest thermostats. Sonos speakers get a player, the volume of each room and grouping. Philips Hue and Elgato lights too.
@@ -71,7 +71,7 @@ OBS adds: pausing a recording, the virtual camera, the preview scene, filters, t
 - Streamlabs only has toggles for recording, streaming and the replay buffer. DashHub checks the current state first, so **Start** never stops a recording. Streamlabs can't pause a recording.
 - In OBS, the replay buffer and the virtual camera have to be set up in OBS first. Until then their keys say so.
 
-## Twitch and YouTube
+## Twitch, Kick and YouTube
 
 **Twitch.** Twitch only lets apps you register yourself use your channel, so you make a small one for DashHub. It's free and takes about two minutes.
 
@@ -85,6 +85,14 @@ OBS adds: pausing a recording, the virtual camera, the preview scene, filters, t
 You get the viewer count, followers, title and game, how long you've been live and the time before the next ad. The actions: a stream marker, a clip, an ad, pushing the next ad back 5 minutes, a chat message, an announcement, the chat modes (slow, emote only, followers only, subscribers only), shield mode, the stream title and category, a shoutout, a raid and a poll.
 
 Twitch also sends your channel's events as they happen: follows, subscriptions, gifted subs, bits, raids, channel point redemptions, hype trains, polls and predictions, plus the start and end of the stream. Each one goes to the **Twitch events** widget, and the kinds you tick in the settings also show as a banner on every screen. The **Twitch chat** widget shows the chat as it comes in. If you signed in with an earlier version, DashHub shows a new code once, because events and chat need you to approve more.
+
+**Kick.** Kick, like Twitch, only lets apps you register yourself use your channel.
+
+1. On kick.com, open **Settings → Developer** and create an app named DashHub.
+2. Paste its **Client ID** and **Client Secret** in DashHub, under **Editor → Extensions → Kick**, and save. The Kick card then shows a redirect address such as `http://localhost:<port>/p/kick/callback`.
+3. Add that address to the app's **Redirect URLs** in Kick, with the **channel:read** and **events:subscribe** scopes, then open the sign-in address the card shows.
+
+You get the live state, the viewer count, the title, the category, how long you've been live and the number of subscribers. Kick sends follows, subs, gifted subs, Kicks, the start and end of the stream and the chat only to a public web address, never to a PC directly. To get them, turn on **Enable Webhooks** in your Kick app and enter an address that reaches `/p/kick/webhook` on this PC, for example a Cloudflare tunnel to `http://localhost:<port>` with an ingress rule limited to that path and its **HTTP Host Header** set to `localhost:<port>`, since DashHub refuses requests addressed to another name. Don't expose the rest of DashHub this way. DashHub checks Kick's signature on every event and ignores the others. The **Kick events** and **Kick chat** widgets then work like the Twitch ones. The chat is read-only.
 
 **YouTube.** Google only lets DashHub read your channel through a project you create in your own Google account. It's free and takes about five minutes.
 
