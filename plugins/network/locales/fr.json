@@ -45,5 +45,15 @@
   "network.download_speed": "Débit reçu",
   "network.download": "Reçu",
   "network.upload_speed": "Débit envoyé",
-  "network.upload": "Envoyé"
+  "network.upload": "Envoyé",
+  "network.speed_every": "Tester la vitesse automatiquement",
+  "network.speed_every_help": "Lance un test de vitesse tout seul à ce rythme, jamais plus d'une fois par heure. Chaque test échange des données factices avec le test de vitesse de Cloudflare (speed.cloudflare.com), jusqu'à environ 100 Mo sur une connexion rapide. Ces données quittent le PC et comptent dans un forfait limité, c'est pourquoi c'est désactivé par défaut.",
+  "network.never": "Jamais",
+  "network.every_hour": "Toutes les heures",
+  "network.every_6_hours": "Toutes les 6 heures",
+  "network.every_day": "Tous les jours",
+  "network.speed_history": "Historique des tests de vitesse",
+  "network.speed_test_failed": "Le test de vitesse n'a pas abouti. Vérifie la connexion et réessaie.",
+  "network.test_the_connection_speed": "Tester la vitesse de la connexion",
+  "network.speed_test": "Test de vitesse"
 }

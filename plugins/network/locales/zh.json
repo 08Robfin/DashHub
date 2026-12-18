@@ -45,5 +45,15 @@
   "network.download_speed": "下载速度",
   "network.download": "下载",
   "network.upload_speed": "上传速度",
-  "network.upload": "上传"
+  "network.upload": "上传",
+  "network.speed_every": "自动测速",
+  "network.speed_every_help": "按此频率自动测速，最多每小时一次。每次测速都会与 Cloudflare 测速服务（speed.cloudflare.com）交换测试数据，在高速网络上最多约 100 MB。这些数据会离开电脑并计入有流量限制的套餐，因此默认关闭。",
+  "network.never": "从不",
+  "network.every_hour": "每小时",
+  "network.every_6_hours": "每 6 小时",
+  "network.every_day": "每天",
+  "network.speed_history": "测速记录",
+  "network.speed_test_failed": "测速未完成。请检查网络连接后重试。",
+  "network.test_the_connection_speed": "测试网络速度",
+  "network.speed_test": "测速"
 }

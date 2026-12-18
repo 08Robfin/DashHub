@@ -45,5 +45,15 @@
   "network.download_speed": "Скорость загрузки",
   "network.download": "Загрузка",
   "network.upload_speed": "Скорость отдачи",
-  "network.upload": "Отдача"
+  "network.upload": "Отдача",
+  "network.speed_every": "Проверять скорость автоматически",
+  "network.speed_every_help": "Сам запускает тест скорости с этой частотой, не чаще раза в час. Каждый тест обменивается тестовыми данными с тестом скорости Cloudflare (speed.cloudflare.com), до 100 МБ на быстром подключении. Эти данные покидают компьютер и учитываются в лимитированном тарифе, поэтому по умолчанию функция выключена.",
+  "network.never": "Никогда",
+  "network.every_hour": "Каждый час",
+  "network.every_6_hours": "Каждые 6 часов",
+  "network.every_day": "Каждый день",
+  "network.speed_history": "История тестов скорости",
+  "network.speed_test_failed": "Тест скорости не завершился. Проверьте подключение и попробуйте снова.",
+  "network.test_the_connection_speed": "Проверить скорость подключения",
+  "network.speed_test": "Тест скорости"
 }

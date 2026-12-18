@@ -45,5 +45,15 @@
   "network.download_speed": "İndirme hızı",
   "network.download": "İndirme",
   "network.upload_speed": "Yükleme hızı",
-  "network.upload": "Yükleme"
+  "network.upload": "Yükleme",
+  "network.speed_every": "Hızı otomatik test et",
+  "network.speed_every_help": "Bu sıklıkta kendi kendine hız testi yapar, en fazla saatte bir kez. Her test, Cloudflare hız testiyle (speed.cloudflare.com) sahte veri alışverişi yapar, hızlı bir bağlantıda 100 MB'a kadar. Bu veri bilgisayardan çıkar ve kotalı bir tarifeden düşer, bu yüzden varsayılan olarak kapalıdır.",
+  "network.never": "Asla",
+  "network.every_hour": "Her saat",
+  "network.every_6_hours": "6 saatte bir",
+  "network.every_day": "Her gün",
+  "network.speed_history": "Hız testi geçmişi",
+  "network.speed_test_failed": "Hız testi tamamlanmadı. Bağlantıyı kontrol edip yeniden dene.",
+  "network.test_the_connection_speed": "Bağlantı hızını test et",
+  "network.speed_test": "Hız testi"
 }

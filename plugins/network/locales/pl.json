@@ -45,5 +45,15 @@
   "network.download_speed": "Prędkość pobierania",
   "network.download": "Pobieranie",
   "network.upload_speed": "Prędkość wysyłania",
-  "network.upload": "Wysyłanie"
+  "network.upload": "Wysyłanie",
+  "network.speed_every": "Testuj prędkość automatycznie",
+  "network.speed_every_help": "Sam uruchamia test prędkości w tym rytmie, nie częściej niż raz na godzinę. Każdy test wymienia dane testowe z testem prędkości Cloudflare (speed.cloudflare.com), do około 100 MB przy szybkim łączu. Te dane opuszczają komputer i liczą się do limitu pakietu, dlatego domyślnie jest to wyłączone.",
+  "network.never": "Nigdy",
+  "network.every_hour": "Co godzinę",
+  "network.every_6_hours": "Co 6 godzin",
+  "network.every_day": "Codziennie",
+  "network.speed_history": "Historia testów prędkości",
+  "network.speed_test_failed": "Test prędkości się nie zakończył. Sprawdź połączenie i spróbuj ponownie.",
+  "network.test_the_connection_speed": "Sprawdź prędkość połączenia",
+  "network.speed_test": "Test prędkości"
 }
