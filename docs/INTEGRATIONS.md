@@ -22,6 +22,7 @@ What the pages can show, and how to connect each app or device. Discord has [its
 - **Work:** GitHub pull requests, CI, notifications and contributions, with buttons to re-run CI and start workflows, Slack mentions and direct messages, Trello cards by due date, and unread counts for up to three mail accounts.
 - **Games and films:** the Steam library with one-tap launch and friends in game, and what plays on a Jellyfin server.
 - **3D printers:** progress, time left and temperatures from Klipper, OctoPrint and Bambu Lab printers, with a banner when a print ends.
+- **Presentations:** next and previous slide, a black screen and a talk timer for PowerPoint, Google Slides and PDFs, with the slide number and the speaker notes of a PowerPoint slide show on Windows.
 - **Websites:** whether your sites answer, how fast, and when their certificate expires.
 - **Your own values:** anything a script, Home Assistant or a CI job sends to DashHub, see [Webhooks](WEBHOOKS.md).
 
