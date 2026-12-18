@@ -269,6 +269,7 @@
   "core.sound_whoosh": "Zas",
   "core.timers": "Temporizadores",
   "core.timers_description": "Mantiene los temporizadores y pomodoros en marcha en el PC, para que sigan al recargar o en otra pantalla.",
+  "core.n_days_short": "{n} d",
   "core.timer_not_found": "Este temporizador ya no está en tus páginas.",
   "core.api_requests": "Solicitudes API",
   "core.api_requests_description": "Llama a APIs web desde el PC y guarda sus respuestas en variables que tus widgets pueden mostrar.",

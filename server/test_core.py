@@ -830,6 +830,20 @@ async def timer_trigger():
     await asyncio.sleep(0)
     assert fake.ran == ["ring"], fake.ran
 
+    fake.ran, soon = [], clock.time() * 1000 + 60000
+    party = {"id": "party", "enabled": True, "trigger": {"kind": "timer", "timer": "d1"}, "actions": [{"do": "party"}]}
+    fake.deck = {"automations": [], "pages": [{"widgets": [{"id": "d1", "type": "timer", "mode": "date", "until": soon},
+                                                           {"id": "d0", "type": "timer", "mode": "date", "until": past}]}]}
+    autos._check(party, None, False, 0)
+    autos._check(party, None, False, 1)
+    await asyncio.sleep(0)
+    assert fake.ran == [], "a date still ahead must not fire"
+    fake.deck["pages"][0]["widgets"][0]["until"] = past + 2
+    autos._check(party, None, False, 2)
+    autos._check(party, None, False, 3)
+    await asyncio.sleep(0)
+    assert fake.ran == ["party"], fake.ran
+
 
 asyncio.run(timer_trigger())
 

@@ -269,6 +269,7 @@
   "core.sound_whoosh": "Whoosh",
   "core.timers": "Timere",
   "core.timers_description": "Holder tidtakere og pomodoros i gang på PC-en, slik at en omlasting eller en annen skjerm fanger dem opp.",
+  "core.n_days_short": "{n} d",
   "core.timer_not_found": "Denne tidtakeren er ikke lenger på sidene dine.",
   "core.api_requests": "API-forespørsler",
   "core.api_requests_description": "Kaller nett-APIer fra PC-en og oppbevarer svarene deres i variabler widgetene dine kan vise.",

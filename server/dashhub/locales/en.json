@@ -269,6 +269,7 @@
   "core.sound_whoosh": "Whoosh",
   "core.timers": "Timers",
   "core.timers_description": "Keeps timers and pomodoros running on the PC, so a reload or another screen picks them up.",
+  "core.n_days_short": "{n} d",
   "core.timer_not_found": "This timer is no longer on your pages.",
   "core.api_requests": "API requests",
   "core.api_requests_description": "Calls web APIs from the PC and keeps their answers in variables your widgets can show.",

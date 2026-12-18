@@ -250,8 +250,10 @@ class Automations:
                 self.launch(auto)
         elif kind == "timer":
             wanted, at = trigger.get("timer"), time.time() * 1000
-            done = {(wid, run["ends"]) for wid, run in (self.host.state.get("timer") or {}).items()
-                    if run.get("ends") and run.get("since") is not None and run["ends"] <= at and (not wanted or wid == wanted)}
+            runs = {wid: run["ends"] for wid, run in (self.host.state.get("timer") or {}).items() if run.get("ends") and run.get("since") is not None}
+            runs.update((w["id"], w["until"]) for page in self.host.deck.get("pages", []) for w in page.get("widgets", [])
+                        if w.get("type") == "timer" and w.get("mode") == "date" and isinstance(w.get("until"), (int, float)))
+            done = {(wid, ends) for wid, ends in runs.items() if ends <= at and (not wanted or wid == wanted)}
             before = self.rang.get(aid)
             self.rang[aid] = done
             # The first look only remembers: a timer that ended while DashHub was off does not fire late.

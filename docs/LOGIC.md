@@ -177,7 +177,7 @@ Triggers (`trigger.kind`):
 - `interval`: every `every` minutes (1 to 1440), counted from when DashHub starts or the automation is turned on.
 - `when`: when its conditions (`conds`, `join`) become true. They have to have been false before: staying true doesn't run it again. With `hold` (seconds), they must stay true that long first.
 - `change`: each time the value at `path` changes, for example `media.title` or `system.focus`. The first value seen after startup doesn't count.
-- `timer`: when a countdown timer reaches zero. `timer` is the widget id, empty for any timer. The PC keeps each timer's end time, so it fires even when no screen shows it. A timer that ended while DashHub was off does not fire later.
+- `timer`: when a countdown timer reaches zero, or a timer set to **Until a date** reaches its date. `timer` is the widget id, empty for any timer. The PC keeps each timer's end time, so it fires even when no screen shows it. A timer that ended while DashHub was off does not fire later.
 - `keys`: when a shortcut is pressed, in any app. `keys` is one key, alone or with modifiers (`ctrl+f1`, `ctrl+shift+m`, `f8`), written like the Keyboard action writes them. `count` (1 to 9) asks for that many presses in a row, each within 0.4 s of the one before.
 - `click`: when a mouse button is clicked, in any app. `button` is `left`, `right`, `middle`, `back` or `forward` (the two side buttons of a five-button mouse), or `button6` to `button16` on Linux and macOS. `count` works as for `keys`, and `keys` can hold modifiers to keep down (`ctrl+alt`).
 - `start`: when DashHub starts, once the plugins are ready.

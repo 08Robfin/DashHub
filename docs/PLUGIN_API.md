@@ -312,6 +312,7 @@ Describes one form field, for settings, actions, controls and widgets. The edito
 | `textarea` | Multi-line text | `str` |
 | `code` | Monospace text with keyboard indenting, and a button that opens it in a large editor with an HTML formatter and, for a widget field, a live preview of the widget. New after 0.3.6. | `str` |
 | `number` | Number | `int`, `float` or `None` |
+| `datetime` | Date and time, in the editor's time zone. New after 0.4.2. | milliseconds since 1970, or `None` |
 | `bool` | Switch | `bool` |
 | `select` | Dropdown of `choices` | the chosen value |
 | `multi` | Toggle chips of `choices` | `list` of values |

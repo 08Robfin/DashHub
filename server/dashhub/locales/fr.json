@@ -269,6 +269,7 @@
   "core.sound_whoosh": "Souffle",
   "core.timers": "Minuteurs",
   "core.timers_description": "Garde les minuteurs et les pomodoros sur le PC, pour qu'un rechargement ou un autre écran les reprenne.",
+  "core.n_days_short": "{n} j",
   "core.timer_not_found": "Ce minuteur n'est plus sur tes pages.",
   "core.api_requests": "Requêtes API",
   "core.api_requests_description": "Appelle des API web depuis le PC et garde leurs réponses dans des variables que tes widgets peuvent afficher.",

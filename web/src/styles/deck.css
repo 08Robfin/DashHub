@@ -2019,7 +2019,23 @@ button {
 	white-space: nowrap;
 }
 
+.timer-rest {
+	position: relative;
+	color: var(--text-2);
+	font-size: calc(clamp(12px, 12cqh, 18px) * var(--ts, 1));
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.timer.on .timer-rest {
+	color: inherit;
+}
+
 @container (max-width: 74px) or (max-height: 60px) {
+	.timer-rest {
+		display: none;
+	}
+
 	.timer .value-head > span {
 		display: none;
 	}

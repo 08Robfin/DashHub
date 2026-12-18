@@ -317,6 +317,16 @@ async def main():
     assert keyart.draw(keyart.signature(host, {"id": "pl", "type": "media.player", "w": 4, "h": 2, "look": "styled"}), 2, 1, 72).size == (144, 72)
 
 
+nye = {"id": "nye", "type": "timer", "mode": "date", "label": "NYE", "until": (time.time() + 3 * 86400 + 600) * 1000}
+idle = type("Idle", (), {"state": {}})()
+faces = keyart._timer(idle, nye, 2, 1)["faces"]
+assert faces[0]["icon"] == "calendar" and faces[1]["text"] == i18n.t("core.n_days_short", n=3) and "bar" not in faces[1], faces
+assert keyart.timer_actions(idle, nye, "tap") == [], "a key counting down to a date has nothing to start"
+nye["until"] = (time.time() + 95) * 1000
+assert keyart._timer(idle, nye, 1, 1)["faces"][0]["text"] in ("01:34", "01:35")
+nye["until"] = 1000
+assert keyart._timer(idle, nye, 1, 1)["on"] and keyart._timer(idle, {**nye, "until": None}, 1, 1)["on"] is False
+
 fresh = starters.restore({"pages": [{"id": "old"}, {"id": "keys", "target": "streamdeck"}], "streamdeck": {"cols": 5}},
                          {"pages": [{"id": "new"}], "profiles": []})
 assert [p["id"] for p in fresh["pages"]] == ["new", "keys"] and fresh["streamdeck"] == {"cols": 5}
