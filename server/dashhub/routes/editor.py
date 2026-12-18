@@ -12,7 +12,6 @@ from urllib.parse import urlencode
 from aiohttp import web
 
 from .. import deck, devices, i18n, photos, profiles
-from ..api import Plugin
 from ..builtin.sound import SOUNDS, wav
 from ..paths import ICONS, raw_settings
 from ..apps import app_icon, browse_program, process_for, process_list, running_apps
@@ -135,21 +134,9 @@ async def screens(req):
 @routes.get("/api/admin/speakers")
 async def speakers(req):
     app = req.app
-    host = _host(req)
     addresses = {cast["ip"] for cast in app["settings"]["casts"]} | app["viewers"].keys()
     names = known_names(app, addresses)
-    out = [{"value": "screens", "label": i18n.t("core.every_screen"), "icon": "monitor"}]
-    out += [{"value": f"screen:{ip}", "label": address_label(ip, names), "group": i18n.t("core.one_screen"), "icon": "tv"}
-            for ip in sorted(addresses - LOCAL)]
-    for plugin in host.plugins.values():
-        if not host.enabled(plugin) or type(plugin).speakers is Plugin.speakers:
-            continue
-        group = i18n.t(plugin.name, plugin.folder / "locales" if plugin.folder else None)
-        try:
-            out += [{"icon": "speaker", **s, "value": f"{plugin.id}:{s['value']}", "group": group} for s in plugin.speakers()]
-        except Exception as e:
-            print(f"{plugin.id}.speakers() failed: {e!r}", flush=True)
-    return web.json_response(out)
+    return web.json_response(_host(req).speaker_choices(addresses, lambda ip: address_label(ip, names)))
 
 
 @routes.get("/sounds/{name}.wav")

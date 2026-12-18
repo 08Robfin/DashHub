@@ -2,7 +2,7 @@
   "radio.name": "Radio",
   "radio.description": "Listen to internet radio on the PC or on a Google speaker. Search thousands of stations and keep your favorites at hand.",
   "radio.output": "Play on",
-  "radio.output_help": "Where the radio plays: this PC, or a speaker from another extension such as Google Home. What you search and the stations you play go to radio-browser.info, a free directory of internet radios, and the sound comes from the station itself.",
+  "radio.output_help": "Where the radio plays: this PC, a screen of your hub (a Nest Hub that shows DashHub, an old tablet), or a speaker from another extension such as Google Home. What you search and the stations you play go to radio-browser.info, a free directory of internet radios, and the sound comes from the station itself.",
   "radio.the_extensions_output": "The output set in the extension",
   "radio.this_pc": "This PC",
   "radio.stations": "Radio stations",

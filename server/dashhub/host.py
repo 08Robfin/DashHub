@@ -484,6 +484,26 @@ class Host:
         safe = item.pop("safe", None)
         return {**item, "body": safe} if safe is not None and not commands else item
 
+    def screen_addresses(self):
+        casts = {c["ip"] for c in self.settings["casts"] if isinstance(c, dict) and c.get("ip")}
+        return casts | {q.ip for q in self.clients if getattr(q, "ip", None)}
+
+    def speaker_choices(self, addresses, label=None):
+        names = {c["ip"]: c["name"] for c in (*self.settings["clients"], *self.settings["casts"]) if isinstance(c, dict) and c.get("ip") and c.get("name")}
+        label = label or (lambda ip: f"{ip} ({names[ip]})" if ip in names else ip)
+        out = [{"value": "screens", "label": i18n.t("core.every_screen"), "icon": "monitor"}]
+        out += [{"value": f"screen:{ip}", "label": label(ip), "group": i18n.t("core.one_screen"), "icon": "tv"}
+                for ip in sorted(set(addresses) - {"127.0.0.1", "::1"})]
+        for plugin in self.plugins.values():
+            if not self.enabled(plugin) or type(plugin).speakers is Plugin.speakers:
+                continue
+            group = i18n.t(plugin.name, plugin.folder / "locales" if plugin.folder else None)
+            try:
+                out += [{"icon": "speaker", **s, "value": f"{plugin.id}:{s['value']}", "group": group} for s in plugin.speakers()]
+            except Exception as e:
+                print(f"{plugin.id}.speakers() failed: {e!r}", flush=True)
+        return out
+
     def publish(self, event, data, ips=None):
         for queue in self.clients:
             if ips is None or getattr(queue, "ip", None) in ips:

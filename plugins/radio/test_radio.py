@@ -99,9 +99,21 @@ class Host:
         self.state, self.data, self.http, self.banners, self.kicked = {}, Path(tempfile.mkdtemp()), Http(), [], 0
         self.speakers = Speakers()
         self.plugins = {"googlehome": self.speakers}
+        self.published = []
 
     def enabled(self, plugin):
         return True
+
+    def screen_addresses(self):
+        return {"192.168.1.130"}
+
+    def speaker_choices(self, addresses):
+        return [{"value": "screens", "label": "Every screen"},
+                *({"value": f"screen:{ip}", "label": ip, "group": "Screens"} for ip in sorted(addresses)),
+                *({**s, "value": f"googlehome:{s['value']}", "group": "Google Home"} for s in self.speakers.speakers())]
+
+    def publish(self, event, data, ips=None):
+        self.published.append((event, data, ips))
 
     def set_state(self, key, value):
         self.state[key] = json.loads(json.dumps(value))
@@ -266,8 +278,8 @@ async def main():
     radio.play = fake_play
 
     outputs = json.loads((await plugin._outputs(Req(same="1"))).text)
-    assert [o["value"] for o in outputs] == ["", "pc", "googlehome:kitchen"] and outputs[2]["group"] == "Google Home"
-    assert [o["value"] for o in json.loads((await plugin._outputs(Req())).text)] == ["pc", "googlehome:kitchen"]
+    assert [o["value"] for o in outputs] == ["", "pc", "screens", "screen:192.168.1.130", "googlehome:kitchen"] and outputs[4]["group"] == "Google Home"
+    assert [o["value"] for o in json.loads((await plugin._outputs(Req())).text)][0] == "pc"
 
     for path in list(http.routes):
         if path.startswith(base):
@@ -285,6 +297,19 @@ async def main():
     http.routes[radio.DISCOVERY] = Response(aiohttp.ClientConnectionError("offline"))
     plugin.servers = []
     assert await plugin._discover() == ["all.api.radio-browser.info"]
+
+    host.published.clear()
+    await plugin.play("fip", output="screen:192.168.1.130")
+    assert host.published == [("sound", {"url": "https://fip.example/fip.aac", "channel": "radio"}, ["192.168.1.130"])], host.published
+    assert state()["output"] == "screen:192.168.1.130"
+    host.published.clear()
+    await plugin.stop_radio()
+    assert host.published == [("sound", {"channel": "radio", "stop": True}, ["192.168.1.130"])] and not state()["playing"]
+    host.published.clear()
+    await plugin.play("fip", output="screens")
+    assert host.published == [("sound", {"url": "https://fip.example/fip.aac", "channel": "radio"}, None)], host.published
+    await plugin.play("fip")
+    assert host.published[-1] == ("sound", {"channel": "radio", "stop": True}, None) and not state()["playing"]
 
     plugin.favorites = [radio.station({"stationuuid": str(n)}) for n in range(radio.MAX_FAVORITES)]
     plugin.seen["new"] = radio.station({"stationuuid": "new"})

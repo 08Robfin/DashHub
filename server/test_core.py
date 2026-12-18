@@ -690,6 +690,13 @@ async def sounds():
             played.append((speaker, url))
 
     real._add(Speakers, None)
+    was = real.settings.get("casts"), real.settings.get("clients")
+    real.settings.update(casts=[{"ip": "192.168.1.40", "name": "Nest Hub"}], clients=[])
+    assert real.screen_addresses() == {"192.168.1.20", "192.168.1.30", "192.168.1.40"}
+    assert [(c["value"], c["label"]) for c in real.speaker_choices(real.screen_addresses())] == [
+        ("screens", "Every screen"), ("screen:192.168.1.20", "192.168.1.20"), ("screen:192.168.1.30", "192.168.1.30"),
+        ("screen:192.168.1.40", "192.168.1.40 (Nest Hub)"), ("speakers:mini", "Kitchen")]
+    real.settings.update(casts=was[0] or [], clients=was[1] or [])
     play = real.plugins["sound"].play
     await play("screens", "ding")
     assert hub.get_nowait() == other.get_nowait() == ("sound", {"url": "/sounds/ding.wav"})

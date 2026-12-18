@@ -602,7 +602,19 @@ export function connect(sounds = false) {
 	document.addEventListener("visibilitychange", recheck);
 	window.addEventListener("online", recheck);
 	const source = new EventSource(`/api/events${location.search}`);
-	if (sounds) source.addEventListener("sound", (e) => void new Audio(JSON.parse((e as MessageEvent).data).url).play().catch(() => {}));
+	if (sounds) {
+		const channels = new Map<string, HTMLAudioElement>();
+		source.addEventListener("sound", (e) => {
+			const { url, channel, stop, volume } = JSON.parse((e as MessageEvent).data) as { url?: string; channel?: string; stop?: boolean; volume?: number };
+			channels.get(channel ?? "")?.pause();
+			channels.delete(channel ?? "");
+			if (stop || !url) return;
+			const audio = new Audio(url);
+			if (typeof volume === "number") audio.volume = Math.min(Math.max(volume, 0), 1);
+			if (channel) channels.set(channel, audio);
+			void audio.play().catch(() => {});
+		});
+	}
 	source.addEventListener("time", (e) => (clockOffset = Number((e as MessageEvent).data) - performance.now() / 1000));
 	source.onopen = () => {
 		online.value = true;

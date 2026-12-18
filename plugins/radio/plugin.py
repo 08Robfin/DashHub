@@ -81,7 +81,7 @@ class Radio(Plugin):
     icon = "broadcast"
     interval = 30
     on_demand = True
-    settings = [field("output", "radio.output", kind="remote", url="/p/radio/outputs", default="pc", help="radio.output_help")]
+    settings = [field("output", "radio.output", kind="remote", url="/p/radio/outputs", default="pc", quick=True, help="radio.output_help")]
     widgets = [dict(type="radio.stations", may=["radio.play", "radio.stop", "radio.favorite"], label="radio.stations",
                     icon="broadcast", w=4, h=4)]
 
@@ -169,14 +169,7 @@ class Radio(Plugin):
     async def _outputs(self, req):
         out = [{"value": "", "label": self.t("radio.the_extensions_output")}] if req.query.get("same") else []
         out.append({"value": "pc", "label": self.t("radio.this_pc"), "icon": "monitor"})
-        for plugin in self.host.plugins.values():
-            if plugin is self or not self.host.enabled(plugin) or type(plugin).speakers is Plugin.speakers:
-                continue
-            try:
-                out += [{"icon": "speaker", **s, "value": f"{plugin.id}:{s['value']}", "group": plugin.t(plugin.name)} for s in plugin.speakers()]
-            except Exception as e:
-                print(f"radio: {plugin.id}.speakers() failed: {e!r}", flush=True)
-        return web.json_response(out)
+        return web.json_response(out + self.host.speaker_choices(self.host.screen_addresses()))
 
     async def _now_playing(self, url):
         try:
@@ -191,9 +184,14 @@ class Radio(Plugin):
             return None
 
     async def _halt(self):
+        playing = self.current
         handle, where, self.handle, self.current, self.url, self.title = self.handle, self.where, None, None, None, None
+        if not playing:
+            return
         if handle:
             handle[0]()
+        elif where and (where == "screens" or where.startswith("screen:")):
+            self.host.publish("sound", {"channel": "radio", "stop": True}, ips=[where[7:]] if where != "screens" else None)
         elif where and where != "pc":
             owner, _, target = where.partition(":")
             plugin = self.host.plugins.get(owner)
@@ -235,7 +233,8 @@ class Radio(Plugin):
         where = str(output or self.config.get("output") or "pc")
         owner, _, target = where.partition(":")
         plugin = self.host.plugins.get(owner)
-        if where != "pc" and (not plugin or not target or not self.host.enabled(plugin)):
+        on_screens = owner in ("screens", "screen")
+        if where != "pc" and not on_screens and (not plugin or not target or not self.host.enabled(plugin)):
             raise ValueError(self.t("radio.speaker_unavailable"))
         await self._halt()
         if where == "pc":
@@ -245,6 +244,8 @@ class Radio(Plugin):
                 self._publish()
                 raise ValueError(self.t("radio.no_player")) from None
             asyncio.ensure_future(self._watch(self.handle))
+        elif on_screens:
+            self.host.publish("sound", {"url": url, "channel": "radio"}, ips=[target] if target else None)
         else:
             await plugin.play_sound(target, url)
         self.current, self.where, self.url = found, where, url
