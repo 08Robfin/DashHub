@@ -31,7 +31,6 @@ const IMG = [
 	"https://avatars.githubusercontent.com",
 	"https://i.ytimg.com",
 	"https://*.githubusercontent.com",
-	"https://api.producthunt.com",
 ];
 
 export function securityHeaders(headers: Headers, nonce: string) {
