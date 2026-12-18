@@ -16,7 +16,9 @@ start() {
 }
 wait_healthy() {
   for _ in $(seq 1 60); do
-    curl -fs --noproxy '*' "http://127.0.0.1:$PORT/healthz" >/dev/null 2>&1 && return 0
+    # /healthz answers as soon as the screens' port opens, the editor's HTTPS port a moment later on a slow runner.
+    curl -fs --noproxy '*' "http://127.0.0.1:$PORT/healthz" >/dev/null 2>&1 \
+      && curl -fsk --noproxy '*' -o /dev/null "https://127.0.0.1:$TLS/login" 2>/dev/null && return 0
     sleep 1
   done
   fail "the server never answered /healthz"
