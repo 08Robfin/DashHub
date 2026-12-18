@@ -102,6 +102,8 @@
     <string name="auto_open_hint">Aprendo l’app vai direttamente alle tue pagine.</string>
     <string name="pin_dashboard">Blocca la dashboard in primo piano</string>
     <string name="pin_hint">Tiene la dashboard in primo piano finché non la sblocchi. Android ti mostra come.</string>
+    <string name="phone_sensors">Luce, prossimità e movimento</string>
+    <string name="phone_sensors_hint">Li invia al PC mentre la dashboard è aperta, per le automazioni. Una mano sopra il sensore riattiva lo schermo attenuato.</string>
     <string name="tablet_title">Tablet dedicato</string>
     <string name="tablet_choose">Imposta DashHub come app Home</string>
     <string name="tablet_hint">Il tasto Home riporta alla dashboard. Le impostazioni restano raggiungibili quando il PC è spento.</string>

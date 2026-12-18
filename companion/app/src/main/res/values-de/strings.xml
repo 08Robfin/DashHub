@@ -102,6 +102,8 @@
     <string name="auto_open_hint">Beim Start der App landest du direkt bei deinen Seiten.</string>
     <string name="pin_dashboard">Dashboard anpinnen</string>
     <string name="pin_hint">Hält das Dashboard im Vordergrund, bis du es wieder löst. Android zeigt, wie.</string>
+    <string name="phone_sensors">Umgebungslicht, Nähe und Bewegung</string>
+    <string name="phone_sensors_hint">Sendet diese Werte an den PC, solange das Dashboard offen ist, für Automationen. Eine Hand über dem Sensor weckt den abgedunkelten Bildschirm.</string>
     <string name="tablet_title">Festes Tablet</string>
     <string name="tablet_choose">DashHub als Start-App festlegen</string>
     <string name="tablet_hint">Die Home-Taste holt das Dashboard zurück. Die Einstellungen bleiben erreichbar, wenn der PC aus ist.</string>

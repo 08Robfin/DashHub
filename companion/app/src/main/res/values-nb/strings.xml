@@ -102,6 +102,8 @@
     <string name="auto_open_hint">Når du starter appen, kommer du rett til sidene dine.</string>
     <string name="pin_dashboard">Fest dashbordet</string>
     <string name="pin_hint">Holder dashbordet i forgrunnen til du løsner det. Android viser hvordan.</string>
+    <string name="phone_sensors">Lys, nærhet og bevegelse</string>
+    <string name="phone_sensors_hint">Sender dem til PC-en mens dashbordet er åpent, til automatiseringer. En hånd over sensoren vekker den dempede skjermen.</string>
     <string name="tablet_title">Dedikert nettbrett</string>
     <string name="tablet_choose">Gjør DashHub til startsideappen</string>
     <string name="tablet_hint">Hjem-knappen henter frem dashbordet. Innstillingene er tilgjengelige selv når PC-en er av.</string>

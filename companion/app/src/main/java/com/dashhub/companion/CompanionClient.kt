@@ -25,6 +25,10 @@ internal object CompanionClient {
         receipts.execute { runCatching { sync(session, state, settings, ack, action) } }
     }
 
+    fun sendSensors(session: CompanionSession, values: JSONObject) {
+        receipts.execute { runCatching { post(session.origin, "/api/companion/sensors", session.token, values) } }
+    }
+
     /** The status of the PC's ping, 0 when it cannot be reached. */
     fun ping(address: URI, cookie: String? = null): Int = runCatching {
         val conn = URL(address.resolve("/api/ping").toString()).openConnection() as HttpURLConnection
