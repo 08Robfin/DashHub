@@ -45,5 +45,15 @@
   "network.download_speed": "다운로드 속도",
   "network.download": "다운로드",
   "network.upload_speed": "업로드 속도",
-  "network.upload": "업로드"
+  "network.upload": "업로드",
+  "network.speed_every": "속도 자동 측정",
+  "network.speed_every_help": "이 주기로 알아서 속도 측정을 하며, 한 시간에 한 번보다 자주 하지 않습니다. 측정할 때마다 Cloudflare 속도 측정 서비스(speed.cloudflare.com)와 더미 데이터를 주고받으며, 빠른 연결에서는 최대 약 100MB를 씁니다. 이 데이터는 PC 밖으로 나가고 데이터 한도가 있는 요금제에 포함되므로 기본값은 꺼짐입니다.",
+  "network.never": "안 함",
+  "network.every_hour": "매시간",
+  "network.every_6_hours": "6시간마다",
+  "network.every_day": "매일",
+  "network.speed_history": "속도 측정 기록",
+  "network.speed_test_failed": "속도 측정을 끝내지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+  "network.test_the_connection_speed": "연결 속도 측정",
+  "network.speed_test": "속도 측정"
 }

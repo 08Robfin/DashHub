@@ -4,6 +4,7 @@ import os
 import socket
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import aiohttp
@@ -117,10 +118,90 @@ def devices():
         raise AssertionError(entry)
 
 
+async def speed_test():
+    assert net.mbps(1_250_000, 1) == 10 and net.mbps(0, 0) == 0
+    seen = {"down": [], "up": [], "fail": False}
+
+    async def down(req):
+        size = int(req.query["bytes"])
+        seen["down"].append(size)
+        if seen["fail"]:
+            return web.Response(status=429)
+        if size >= 300_000:
+            await asyncio.sleep(0.25)
+        return web.Response(body=b"0" * size)
+
+    async def up(req):
+        seen["up"].append(len(await req.read()))
+        return web.Response(text="ok")
+
+    app = web.Application(client_max_size=10_000_000)
+    app.router.add_get("/__down", down)
+    app.router.add_post("/__up", up)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "127.0.0.1", 0)
+    await site.start()
+    net.SPEED = f"http://127.0.0.1:{site._server.sockets[0].getsockname()[1]}"
+    net.DOWN_SIZES, net.UP_SIZES, net.LONG_ENOUGH, net.SPEED_KEEP = (1000, 300_000, 900_000), (1000, 2000, 3000), 0.2, 3
+
+    host = Host()
+    plugin = net.Network(host, HERE)
+    plugin.config = {"targets": [], "speed_every": "0"}
+    host.plugin = plugin
+    plugin._monitor = lambda: asyncio.sleep(0)
+    await plugin.start()
+    speed = lambda: host.state["network_speed"]  # noqa: E731
+    assert speed()["running"] is False and speed()["history"] == [] and speed()["down"] is None
+    assert not plugin._speed_due(time.time() + 10 ** 6)
+    plugin.config["speed_every"] = "1"
+    assert plugin._speed_due(time.time())
+    plugin.tried = time.time() - 1800
+    assert not plugin._speed_due(time.time()) and plugin._speed_due(time.time() + 1800)
+    plugin.config["speed_every"] = "24"
+    assert not plugin._speed_due(time.time() + 7200)
+
+    await plugin.speedtest()
+    assert speed()["running"]
+    await plugin.speedtest()
+    await plugin.speed_task
+    s = speed()
+    assert not s["running"] and s["error"] is None and s["down"] > 0 and s["up"] > 0 and s["ping"] >= 0
+    assert seen["down"][:5] == [0] * 5 and seen["down"][5:] == [1000, 300_000], seen["down"]
+    assert seen["up"] == [1000, 2000, 3000] and len(s["history"]) == 1
+    assert set(s["history"][0]) == {"time", "down", "up", "ping"} and s["history"][0]["time"] == s["time"]
+    assert not plugin._speed_due(time.time() + 3600)
+
+    for _ in range(3):
+        plugin._start_speed(False)
+        await plugin.speed_task
+    assert len(speed()["history"]) == 3 and host.banners == []
+    stored = await plugin.storage.get("speed")
+    assert "running" not in stored and stored["history"] == speed()["history"]
+
+    seen["fail"] = True
+    await plugin.speedtest()
+    await plugin.speed_task
+    assert not speed()["running"] and speed()["error"] and speed()["history"] == stored["history"]
+    assert host.banners == [speed()["error"]]
+
+    again = net.Network(host, HERE)
+    again.config = {"targets": []}
+    host.plugin = again
+    again._monitor = lambda: asyncio.sleep(0)
+    await again.start()
+    assert speed()["history"] == stored["history"] and not speed()["running"] and speed()["down"] == stored["down"]
+    await plugin.stop()
+    await again.stop()
+    await host.http.close()
+    await runner.cleanup()
+
+
 async def main():
     parsing()
     window_and_debounce()
     devices()
+    await speed_test()
 
     assert await net.ping("127.0.0.1") is not None
     assert await net.ping("192.0.2.1") is None

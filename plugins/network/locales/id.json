@@ -45,5 +45,15 @@
   "network.download_speed": "Kecepatan unduh",
   "network.download": "Unduh",
   "network.upload_speed": "Kecepatan unggah",
-  "network.upload": "Unggah"
+  "network.upload": "Unggah",
+  "network.speed_every": "Uji kecepatan secara otomatis",
+  "network.speed_every_help": "Menjalankan uji kecepatan sendiri dengan jeda ini, tidak pernah lebih dari sekali per jam. Setiap uji bertukar data tiruan dengan uji kecepatan Cloudflare (speed.cloudflare.com), hingga sekitar 100 MB pada koneksi cepat. Data itu keluar dari PC dan dihitung dalam paket berkuota, karena itu fitur ini mati secara bawaan.",
+  "network.never": "Tidak pernah",
+  "network.every_hour": "Setiap jam",
+  "network.every_6_hours": "Setiap 6 jam",
+  "network.every_day": "Setiap hari",
+  "network.speed_history": "Riwayat uji kecepatan",
+  "network.speed_test_failed": "Uji kecepatan tidak selesai. Periksa koneksi lalu coba lagi.",
+  "network.test_the_connection_speed": "Uji kecepatan koneksi",
+  "network.speed_test": "Uji kecepatan"
 }

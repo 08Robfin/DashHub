@@ -45,5 +45,15 @@
   "network.download_speed": "Nedlastingshastighet",
   "network.download": "Last ned",
   "network.upload_speed": "Opplastingshastighet",
-  "network.upload": "Last opp"
+  "network.upload": "Last opp",
+  "network.speed_every": "Test hastigheten automatisk",
+  "network.speed_every_help": "Kjører en hastighetstest selv i dette tempoet, aldri mer enn én gang i timen. Hver test utveksler testdata med Cloudflares hastighetstest (speed.cloudflare.com), opptil rundt 100 MB på en rask tilkobling. Disse dataene forlater PC-en og teller med i et begrenset abonnement, derfor er det av som standard.",
+  "network.never": "Aldri",
+  "network.every_hour": "Hver time",
+  "network.every_6_hours": "Hver 6. time",
+  "network.every_day": "Hver dag",
+  "network.speed_history": "Historikk for hastighetstester",
+  "network.speed_test_failed": "Hastighetstesten ble ikke fullført. Sjekk tilkoblingen og prøv igjen.",
+  "network.test_the_connection_speed": "Test tilkoblingshastigheten",
+  "network.speed_test": "Hastighetstest"
 }
