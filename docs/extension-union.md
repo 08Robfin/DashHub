@@ -108,16 +108,14 @@ On the server, in the hub, merged into `Host.manifest()` (host.py:281). No new e
 
 | network | reason | local | reason |
 | --- | --- | --- | --- |
-| calendar | feeds | activity | apps |
-| elgato, hue, printers | LAN | agents | processes |
-| github, slack, trello, twitch, youtube, jellyfin, plex, kodi, weather | API | battery, streamdeck | hardware |
+| calendar, rss | feeds | activity | apps |
 | elgato, hue, sonos, printers | LAN | agents | processes |
-| github, slack, trello, twitch, youtube, jellyfin, weather | API | battery, streamdeck | hardware |
+| github, slack, trello, twitch, youtube, jellyfin, plex, kodi, markets, weather | API | battery, streamdeck | hardware |
 | homeassistant | API | clipboard, media, notifications | session |
 | mail | IMAP | discord, obs, sonar, streamerbot, streamlabs, voicemeeter | app |
-| network, websites | pings | mcp, spotify, googlehome | loopback (sign-in returns to 127.0.0.1) |
+| network, websites, gameservers | pings | mcp, spotify, googlehome | loopback (sign-in returns to 127.0.0.1) |
 | push | webhooks | soundboard | audio |
-| habits, reminders | data | steam | files |
+| habits, reminders, notes | data | steam | files |
 | docker | Docker socket or API | | |
 | uptimekuma, adblock, proxmox | LAN | | |
 | tailscale | local API or API | | |
