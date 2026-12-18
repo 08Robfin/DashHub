@@ -508,5 +508,7 @@
   "logic.var_profile_name": "Profil adı",
   "logic.var_asleep": "Uykuda",
   "logic.var_any_asleep": "Bir ekran uykuda",
-  "logic.var_all_asleep": "Tüm ekranlar uykuda"
+  "logic.var_all_asleep": "Tüm ekranlar uykuda",
+  "logic.pin_missing": "Önce bir PIN kodu seçin, o zamana kadar bu düğme çalışmaz.",
+  "logic.pin_set": "PIN kodunu seçin"
 }

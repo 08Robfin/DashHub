@@ -363,5 +363,15 @@
 	"hub.video_preparing": "Video hazırlanıyor",
 	"hub.video_preparing_hint": "DashHub, bu ekran oynatabilsin diye videoyu dönüştürüyor. Bu birkaç dakika sürebilir.",
 	"hub.video_broken": "Bu video oynatılamıyor",
-	"hub.video_broken_hint": "Başka bir dosya dene ya da bu bilgisayarda oynayıp oynamadığına bak."
+	"hub.video_broken_hint": "Başka bir dosya dene ya da bu bilgisayarda oynayıp oynamadığına bak.",
+	"hub.confirm_run": "“{what}” çalıştırılsın mı?",
+	"hub.confirm_cancel": "İptal",
+	"hub.confirm_go": "Çalıştır",
+	"hub.pin_hint": "PIN kodunu girin",
+	"hub.pin_title": "{what} için PIN kodu",
+	"hub.pin_typed": "{n} rakam girildi",
+	"hub.before_it_runs": "Çalışmadan önce",
+	"hub.confirm_none": "Hemen çalıştır",
+	"hub.confirm_tap": "Onay iste",
+	"hub.confirm_pin": "PIN kodu iste"
 }

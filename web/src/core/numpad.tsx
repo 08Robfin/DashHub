@@ -4,30 +4,43 @@ import { lang, t } from "./i18n";
 import { Icon } from "./icons";
 
 type Options = { value?: number | null; label?: string; unit?: string; min?: number; max?: number; decimals?: number };
-type Ask = Required<Pick<Options, "label" | "unit" | "decimals">> & Pick<Options, "min" | "max"> & { value: string; resolve: (n: number | null) => void };
+type Mode = "number" | "pin" | "confirm";
+type Ask = Required<Pick<Options, "label" | "unit" | "decimals">> &
+	Pick<Options, "min" | "max"> & { value: string; mode: Mode; resolve: (v: number | string | boolean | null) => void };
 const asking = signal<Ask | null>(null);
 const MAX_DIGITS = 9;
+const PIN_DIGITS = [4, 8];
 
-export function numpad(options: Options = {}): Promise<number | null> {
+function open(ask: Omit<Ask, "resolve">) {
 	asking.value?.resolve(null);
-	const decimals = Math.max(0, Math.min(6, Math.floor(options.decimals ?? 0)));
-	return new Promise((resolve) => {
-		asking.value = {
-			value: options.value == null || !Number.isFinite(options.value) ? "" : String(+options.value.toFixed(decimals)),
-			label: options.label ?? "",
-			unit: options.unit ?? "",
-			min: options.min,
-			max: options.max,
-			decimals,
-			resolve,
-		};
-	});
+	return new Promise<number | string | boolean | null>((resolve) => (asking.value = { ...ask, resolve }));
 }
 
-function finish(n: number | null) {
+export function numpad(options: Options = {}): Promise<number | null> {
+	const decimals = Math.max(0, Math.min(6, Math.floor(options.decimals ?? 0)));
+	return open({
+		value: options.value == null || !Number.isFinite(options.value) ? "" : String(+options.value.toFixed(decimals)),
+		label: options.label ?? "",
+		unit: options.unit ?? "",
+		min: options.min,
+		max: options.max,
+		decimals,
+		mode: "number",
+	}) as Promise<number | null>;
+}
+
+export function askPin(label: string): Promise<string | null> {
+	return open({ value: "", label, unit: "", decimals: 0, mode: "pin" }) as Promise<string | null>;
+}
+
+export async function askConfirm(label: string): Promise<boolean> {
+	return (await open({ value: "", label, unit: "", decimals: 0, mode: "confirm" })) === true;
+}
+
+function finish(v: number | string | boolean | null) {
 	const ask = asking.value;
 	asking.value = null;
-	ask?.resolve(n);
+	ask?.resolve(v);
 }
 
 export function NumpadLayer() {
@@ -44,9 +57,12 @@ export function NumpadLayer() {
 		setFresh(true);
 	}, [ask]);
 
+	const pin = ask?.mode === "pin";
 	const negative = ask?.min != null && ask.min < 0;
 	const parsed = text === "" || text === "-" || text === "." ? null : Number(text);
-	const fits = parsed != null && Number.isFinite(parsed) && (ask?.min == null || parsed >= ask.min) && (ask?.max == null || parsed <= ask.max);
+	const fits = pin
+		? text.length >= PIN_DIGITS[0]
+		: parsed != null && Number.isFinite(parsed) && (ask?.min == null || parsed >= ask.min) && (ask?.max == null || parsed <= ask.max);
 
 	// The first key replaces the shown value, like a calculator, so a new target needs no erasing.
 	const put = (key: string) => {
@@ -56,6 +72,7 @@ export function NumpadLayer() {
 		if (key === "-") return setText(base.startsWith("-") ? base.slice(1) : `-${base}`);
 		if (key === ".") return ask.decimals && !base.includes(".") && setText(`${base || "0"}.`);
 		const [, after = ""] = base.split(".");
+		if (pin) return base.length < PIN_DIGITS[1] && setText(base + key);
 		if (base.replace(/\D/g, "").length >= MAX_DIGITS || (base.includes(".") && after.length >= ask.decimals)) return;
 		setText(base === "0" ? key : base === "-0" ? `-${key}` : base + key);
 	};
@@ -65,6 +82,8 @@ export function NumpadLayer() {
 	};
 	const done = () => {
 		const { text: now } = live.current;
+		if (ask?.mode === "confirm") return finish(true);
+		if (pin) return now.length >= PIN_DIGITS[0] && finish(now);
 		const n = Number(now);
 		if (now && Number.isFinite(n) && (ask?.min == null || n >= ask.min) && (ask?.max == null || n <= ask.max)) finish(n);
 	};
@@ -75,8 +94,9 @@ export function NumpadLayer() {
 		// Capture phase, so Escape closes this layer and not the sheet under it.
 		const onKey = (e: KeyboardEvent) => {
 			if (e.ctrlKey || e.metaKey || e.altKey) return;
-			if (e.key === "Escape") finish(null);
+			if (e.key === "Escape") finish(ask.mode === "confirm" ? false : null);
 			else if (e.key === "Enter") done();
+			else if (ask.mode === "confirm") return;
 			else if (e.key === "Backspace") erase();
 			else if (/^\d$/.test(e.key)) put(e.key);
 			else if (e.key === "." || e.key === ",") put(".");
@@ -93,6 +113,25 @@ export function NumpadLayer() {
 	}, [ask, negative]);
 
 	if (!ask) return null;
+	if (ask.mode === "confirm")
+		return (
+			<div class="kb np" role="alertdialog" aria-modal="true" aria-labelledby="np-ask" data-noswipe onPointerDown={(e) => e.stopPropagation()}>
+				<div class="np-panel np-ask">
+					<p id="np-ask" class="np-label">
+						{t("hub.confirm_run", { what: ask.label })}
+					</p>
+					<div class="np-ask-row">
+						<button type="button" class="kb-close np-cancel" onClick={() => finish(false)}>
+							{t("hub.confirm_cancel")}
+						</button>
+						<button type="button" class="kb-done" autoFocus onClick={done}>
+							<Icon name="check" size={22} />
+							{t("hub.confirm_go")}
+						</button>
+					</div>
+				</div>
+			</div>
+		);
 	const holdErase = (e: PointerEvent) => {
 		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 		erase();
@@ -105,8 +144,9 @@ export function NumpadLayer() {
 		again(450);
 	};
 	const fmt = (n: number) => n.toLocaleString(lang.value);
-	const range =
-		ask.min != null && ask.max != null
+	const range = pin
+		? t("hub.pin_hint")
+		: ask.min != null && ask.max != null
 			? t("hub.numpad_range", { min: fmt(ask.min), max: fmt(ask.max) })
 			: ask.min != null
 				? t("hub.numpad_min", { min: fmt(ask.min) })
@@ -121,7 +161,7 @@ export function NumpadLayer() {
 	);
 
 	return (
-		<div class="kb np" role="dialog" aria-modal="true" aria-label={ask.label || t("hub.numpad")} data-noswipe onPointerDown={(e) => e.stopPropagation()}>
+		<div class="kb np" role="dialog" aria-modal="true" aria-label={pin ? t("hub.pin_title", { what: ask.label }) : ask.label || t("hub.numpad")} data-noswipe onPointerDown={(e) => e.stopPropagation()}>
 			<div class="np-panel">
 				<div class="np-side">
 					<div class="np-top">
@@ -130,11 +170,11 @@ export function NumpadLayer() {
 							<Icon name="x" size={22} />
 						</button>
 					</div>
-					<output class={`np-value${fresh && text ? " fresh" : ""}`} aria-live="polite">
-						<span class="np-digits">{text || "0"}</span>
+					<output class={`np-value${fresh && text ? " fresh" : ""}${pin ? " np-pin" : ""}`} aria-live="polite" aria-label={pin ? t("hub.pin_typed", { n: text.length }) : undefined}>
+						<span class="np-digits">{pin ? "•".repeat(text.length) || "\u00a0" : text || "0"}</span>
 						{ask.unit && <span class="np-unit">{ask.unit}</span>}
 					</output>
-					<span class={`np-range${parsed != null && !fits ? " bad" : ""}`}>{range}</span>
+					<span class={`np-range${!pin && parsed != null && !fits ? " bad" : ""}`}>{range}</span>
 					<button type="button" class="kb-done np-done" disabled={!fits} onClick={done}>
 						<Icon name="check" size={24} />
 						{t("hub.keyboard_done")}

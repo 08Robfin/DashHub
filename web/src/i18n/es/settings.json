@@ -92,5 +92,15 @@
 	"settings.background_photo": "Foto de fondo",
 	"settings.background_photo_hint": "Se muestra detrás de los mosaicos en cada pantalla.",
 	"settings.photo_dim_n": "Atenuar la foto: {n} %",
-	"settings.kw_photo": "fondo de pantalla imagen foto wallpaper"
+	"settings.kw_photo": "fondo de pantalla imagen foto wallpaper",
+	"settings.pin_code": "Código PIN",
+	"settings.pin_hint": "Un botón que pide el código PIN solo se ejecuta cuando se escribe el código en la pantalla. El código se guarda cifrado en este PC.",
+	"settings.pin_choose": "Elegir un código PIN",
+	"settings.pin_change": "Cambiar el código PIN",
+	"settings.pin_digits": "De 4 a 8 cifras. Tras 5 intentos fallidos, los botones esperan un minuto.",
+	"settings.pin_save": "Guardar",
+	"settings.pin_remove": "Quitar",
+	"settings.pin_saved": "Código PIN guardado",
+	"settings.pin_removed": "Código PIN quitado. Los botones que lo piden ya no se ejecutan.",
+	"settings.kw_pin": "bloqueo código contraseña proteger confirmar seguro"
 }

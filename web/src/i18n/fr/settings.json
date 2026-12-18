@@ -92,5 +92,15 @@
 	"settings.background_photo": "Photo de fond",
 	"settings.background_photo_hint": "S'affiche derrière les tuiles sur chaque écran.",
 	"settings.photo_dim_n": "Atténuer la photo : {n} %",
-	"settings.kw_photo": "fond d'écran image photo arrière-plan wallpaper"
+	"settings.kw_photo": "fond d'écran image photo arrière-plan wallpaper",
+	"settings.pin_code": "Code PIN",
+	"settings.pin_hint": "Un bouton réglé pour demander le code PIN ne se lance qu'une fois le code saisi sur l'écran. Le code reste chiffré sur ce PC.",
+	"settings.pin_choose": "Choisir un code PIN",
+	"settings.pin_change": "Changer le code PIN",
+	"settings.pin_digits": "4 à 8 chiffres. Après 5 erreurs, les boutons attendent une minute.",
+	"settings.pin_save": "Enregistrer",
+	"settings.pin_remove": "Supprimer",
+	"settings.pin_saved": "Code PIN enregistré",
+	"settings.pin_removed": "Code PIN supprimé. Les boutons qui le demandent ne se lancent plus.",
+	"settings.kw_pin": "verrou code mot de passe protéger confirmer sécurité"
 }

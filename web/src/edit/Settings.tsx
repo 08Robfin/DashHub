@@ -46,6 +46,7 @@ const INDEX: [tab: Tab, id: string, label: string][] = [
 	["general", "language", "setup.language"],
 	["general", "keyboard", "setup.screen_keyboard"],
 	["general", "autostart", "setup.start_dashhub_when_you_sign_in"],
+	["general", "pin", "settings.pin_code"],
 	["general", "setup-again", "setup.run_setup_again"],
 	["general", "restore", "editor.restore_default_layout"],
 	["appearance", "theme", "editor.theme"],

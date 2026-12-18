@@ -363,5 +363,15 @@
 	"hub.video_preparing": "Menyiapkan video",
 	"hub.video_preparing_hint": "DashHub sedang mengonversinya agar layar ini bisa memutarnya. Ini bisa memakan beberapa menit.",
 	"hub.video_broken": "Video ini tidak bisa diputar",
-	"hub.video_broken_hint": "Coba file lain, atau pastikan file itu bisa diputar di komputer ini."
+	"hub.video_broken_hint": "Coba file lain, atau pastikan file itu bisa diputar di komputer ini.",
+	"hub.confirm_run": "Jalankan “{what}”?",
+	"hub.confirm_cancel": "Batal",
+	"hub.confirm_go": "Jalankan",
+	"hub.pin_hint": "Masukkan kode PIN",
+	"hub.pin_title": "Kode PIN untuk {what}",
+	"hub.pin_typed": "{n} angka diketik",
+	"hub.before_it_runs": "Sebelum dijalankan",
+	"hub.confirm_none": "Langsung jalankan",
+	"hub.confirm_tap": "Minta konfirmasi",
+	"hub.confirm_pin": "Minta kode PIN"
 }

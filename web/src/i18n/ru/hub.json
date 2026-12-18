@@ -363,5 +363,15 @@
 	"hub.video_preparing": "Видео готовится",
 	"hub.video_preparing_hint": "DashHub конвертирует его, чтобы этот экран мог его воспроизвести. Это может занять несколько минут.",
 	"hub.video_broken": "Не удаётся воспроизвести видео",
-	"hub.video_broken_hint": "Попробуйте другой файл или проверьте, открывается ли он на этом компьютере."
+	"hub.video_broken_hint": "Попробуйте другой файл или проверьте, открывается ли он на этом компьютере.",
+	"hub.confirm_run": "Запустить «{what}»?",
+	"hub.confirm_cancel": "Отмена",
+	"hub.confirm_go": "Запустить",
+	"hub.pin_hint": "Введите PIN-код",
+	"hub.pin_title": "PIN-код для {what}",
+	"hub.pin_typed": "Введено цифр: {n}",
+	"hub.before_it_runs": "Перед запуском",
+	"hub.confirm_none": "Запускать сразу",
+	"hub.confirm_tap": "Спрашивать подтверждение",
+	"hub.confirm_pin": "Спрашивать PIN-код"
 }

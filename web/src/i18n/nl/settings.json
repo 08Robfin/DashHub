@@ -92,5 +92,15 @@
 	"settings.background_photo": "Achtergrondfoto",
 	"settings.background_photo_hint": "Staat op elk scherm achter de tegels.",
 	"settings.photo_dim_n": "Foto dimmen: {n}%",
-	"settings.kw_photo": "achtergrond afbeelding foto wallpaper bureaublad"
+	"settings.kw_photo": "achtergrond afbeelding foto wallpaper bureaublad",
+	"settings.pin_code": "Pincode",
+	"settings.pin_hint": "Een knop die om de pincode vraagt, werkt pas als de code op het scherm is ingevoerd. De code blijft gehasht op deze pc.",
+	"settings.pin_choose": "Kies een pincode",
+	"settings.pin_change": "Pincode wijzigen",
+	"settings.pin_digits": "4 tot 8 cijfers. Na 5 foute pogingen wachten de knoppen een minuut.",
+	"settings.pin_save": "Opslaan",
+	"settings.pin_remove": "Verwijderen",
+	"settings.pin_saved": "Pincode opgeslagen",
+	"settings.pin_removed": "Pincode verwijderd. Knoppen die erom vragen, werken niet meer.",
+	"settings.kw_pin": "slot code wachtwoord beveiligen bevestigen veilig"
 }

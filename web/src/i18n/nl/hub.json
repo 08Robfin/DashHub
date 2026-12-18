@@ -363,5 +363,15 @@
 	"hub.video_preparing": "Video wordt voorbereid",
 	"hub.video_preparing_hint": "DashHub zet hem om zodat dit scherm hem kan afspelen. Dat kan een paar minuten duren.",
 	"hub.video_broken": "Deze video kan niet worden afgespeeld",
-	"hub.video_broken_hint": "Probeer een ander bestand, of kijk of het op deze computer afspeelt."
+	"hub.video_broken_hint": "Probeer een ander bestand, of kijk of het op deze computer afspeelt.",
+	"hub.confirm_run": "‘{what}’ uitvoeren?",
+	"hub.confirm_cancel": "Annuleren",
+	"hub.confirm_go": "Uitvoeren",
+	"hub.pin_hint": "Voer de pincode in",
+	"hub.pin_title": "Pincode voor {what}",
+	"hub.pin_typed": "{n} cijfers getypt",
+	"hub.before_it_runs": "Voor het uitvoeren",
+	"hub.confirm_none": "Meteen uitvoeren",
+	"hub.confirm_tap": "Om bevestiging vragen",
+	"hub.confirm_pin": "Om de pincode vragen"
 }

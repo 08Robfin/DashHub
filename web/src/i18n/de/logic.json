@@ -508,5 +508,7 @@
 	"logic.var_profile_name": "Profilname",
 	"logic.var_asleep": "Im Ruhezustand",
 	"logic.var_any_asleep": "Ein Bildschirm ruht",
-	"logic.var_all_asleep": "Alle Bildschirme ruhen"
+	"logic.var_all_asleep": "Alle Bildschirme ruhen",
+	"logic.pin_missing": "Lege zuerst einen PIN-Code fest, bis dahin läuft diese Taste nicht.",
+	"logic.pin_set": "PIN-Code festlegen"
 }

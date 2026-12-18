@@ -92,5 +92,15 @@
 	"settings.background_photo": "背景照片",
 	"settings.background_photo_hint": "显示在每个屏幕的磁贴后面。",
 	"settings.photo_dim_n": "调暗照片：{n}%",
-	"settings.kw_photo": "壁纸 图片 照片 背景 wallpaper"
+	"settings.kw_photo": "壁纸 图片 照片 背景 wallpaper",
+	"settings.pin_code": "PIN 码",
+	"settings.pin_hint": "设置为要求 PIN 码的按钮，只有在屏幕上输入正确的码后才会运行。PIN 码以哈希形式保存在这台电脑上。",
+	"settings.pin_choose": "设定 PIN 码",
+	"settings.pin_change": "更改 PIN 码",
+	"settings.pin_digits": "4 到 8 位数字。输错 5 次后，按钮会等待一分钟。",
+	"settings.pin_save": "保存",
+	"settings.pin_remove": "移除",
+	"settings.pin_saved": "PIN 码已保存",
+	"settings.pin_removed": "PIN 码已移除。要求 PIN 码的按钮将不会运行。",
+	"settings.kw_pin": "锁定 密码 代码 保护 确认 安全"
 }

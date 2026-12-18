@@ -508,5 +508,7 @@
   "logic.var_profile_name": "Nome do perfil",
   "logic.var_asleep": "Em repouso",
   "logic.var_any_asleep": "Uma tela está em repouso",
-  "logic.var_all_asleep": "Todas as telas estão em repouso"
+  "logic.var_all_asleep": "Todas as telas estão em repouso",
+  "logic.pin_missing": "Escolha primeiro um código PIN, até lá este botão não é executado.",
+  "logic.pin_set": "Escolher o código PIN"
 }

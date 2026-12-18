@@ -7,6 +7,7 @@ import { api, deck, deckRev, editingServer, hosting, pageIndex, say, type Deck a
 import { AccessList, connections, usePhoneAddress, WebAddress } from "./Access";
 import { CastScreens } from "./Cast";
 import { mutate, saving, selected } from "./model";
+import { PinCode } from "./Pin";
 import { Group, Select, Setting, Switch } from "./ui";
 
 type Checks = { automations: number; system: number; focus: number };
@@ -268,6 +269,7 @@ export function General() {
 					</Setting>
 				)}
 			</Group>
+			<PinCode />
 			<Reset />
 		</>
 	);

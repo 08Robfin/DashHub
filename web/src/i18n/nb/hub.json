@@ -363,5 +363,15 @@
 	"hub.video_preparing": "Gjør klar videoen",
 	"hub.video_preparing_hint": "DashHub konverterer den så denne skjermen kan spille den. Det kan ta noen minutter.",
 	"hub.video_broken": "Denne videoen kan ikke spilles",
-	"hub.video_broken_hint": "Prøv en annen fil, eller sjekk at den spilles på denne datamaskinen."
+	"hub.video_broken_hint": "Prøv en annen fil, eller sjekk at den spilles på denne datamaskinen.",
+	"hub.confirm_run": "Kjøre «{what}»?",
+	"hub.confirm_cancel": "Avbryt",
+	"hub.confirm_go": "Kjør",
+	"hub.pin_hint": "Skriv inn PIN-koden",
+	"hub.pin_title": "PIN-kode for {what}",
+	"hub.pin_typed": "{n} sifre skrevet",
+	"hub.before_it_runs": "Før den kjører",
+	"hub.confirm_none": "Kjør med en gang",
+	"hub.confirm_tap": "Be om bekreftelse",
+	"hub.confirm_pin": "Be om PIN-koden"
 }

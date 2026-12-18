@@ -363,5 +363,15 @@
 	"hub.video_preparing": "動画を準備中",
 	"hub.video_preparing_hint": "この画面で再生できるよう DashHub が変換しています。数分かかることがあります。",
 	"hub.video_broken": "この動画は再生できません",
-	"hub.video_broken_hint": "別のファイルを試すか、このコンピューターで再生できるか確認してください。"
+	"hub.video_broken_hint": "別のファイルを試すか、このコンピューターで再生できるか確認してください。",
+	"hub.confirm_run": "「{what}」を実行しますか？",
+	"hub.confirm_cancel": "キャンセル",
+	"hub.confirm_go": "実行",
+	"hub.pin_hint": "PIN コードを入力",
+	"hub.pin_title": "{what} の PIN コード",
+	"hub.pin_typed": "{n} 桁入力済み",
+	"hub.before_it_runs": "実行の前に",
+	"hub.confirm_none": "すぐに実行",
+	"hub.confirm_tap": "確認を求める",
+	"hub.confirm_pin": "PIN コードを求める"
 }

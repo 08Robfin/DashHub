@@ -92,5 +92,15 @@
 	"settings.background_photo": "Hintergrundfoto",
 	"settings.background_photo_hint": "Erscheint auf jedem Bildschirm hinter den Kacheln.",
 	"settings.photo_dim_n": "Foto abschwächen: {n} %",
-	"settings.kw_photo": "hintergrund bild foto wallpaper hintergrundbild"
+	"settings.kw_photo": "hintergrund bild foto wallpaper hintergrundbild",
+	"settings.pin_code": "PIN-Code",
+	"settings.pin_hint": "Eine Taste, die den PIN-Code verlangt, läuft erst, wenn der Code auf dem Bildschirm eingegeben wurde. Der Code bleibt gehasht auf diesem PC.",
+	"settings.pin_choose": "PIN-Code festlegen",
+	"settings.pin_change": "PIN-Code ändern",
+	"settings.pin_digits": "4 bis 8 Ziffern. Nach 5 Fehlversuchen warten die Tasten eine Minute.",
+	"settings.pin_save": "Speichern",
+	"settings.pin_remove": "Entfernen",
+	"settings.pin_saved": "PIN-Code gespeichert",
+	"settings.pin_removed": "PIN-Code entfernt. Tasten, die ihn verlangen, laufen nicht mehr.",
+	"settings.kw_pin": "sperre code passwort schützen bestätigen sicher"
 }

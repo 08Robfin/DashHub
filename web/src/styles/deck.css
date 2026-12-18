@@ -3551,6 +3551,38 @@ button {
 	background: color-mix(in oklab, var(--raise) 70%, var(--ground));
 }
 
+.np-pin .np-digits {
+	letter-spacing: 0.12em;
+}
+
+.np-ask {
+	grid-template-columns: minmax(0, 1fr);
+	width: min(440px, 100%);
+}
+
+.np-ask .np-label {
+	padding: 4px 4px 0;
+	color: var(--text);
+	font-size: 19px;
+	text-wrap: balance;
+}
+
+.np-ask-row {
+	display: flex;
+	gap: 8px;
+}
+
+.np-ask-row > button {
+	flex: 1;
+	min-height: 60px;
+	font-size: 17px;
+}
+
+.np-cancel {
+	padding: 0 18px;
+	font-weight: 600;
+}
+
 @media (max-width: 560px) {
 	.np-panel {
 		grid-template-columns: minmax(0, 1fr);

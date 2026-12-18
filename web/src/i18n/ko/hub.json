@@ -363,5 +363,15 @@
 	"hub.video_preparing": "동영상 준비 중",
 	"hub.video_preparing_hint": "이 화면에서 재생할 수 있도록 DashHub가 변환하고 있습니다. 몇 분 걸릴 수 있습니다.",
 	"hub.video_broken": "이 동영상을 재생할 수 없습니다",
-	"hub.video_broken_hint": "다른 파일을 사용하거나 이 컴퓨터에서 재생되는지 확인하세요."
+	"hub.video_broken_hint": "다른 파일을 사용하거나 이 컴퓨터에서 재생되는지 확인하세요.",
+	"hub.confirm_run": "‘{what}’을(를) 실행할까요?",
+	"hub.confirm_cancel": "취소",
+	"hub.confirm_go": "실행",
+	"hub.pin_hint": "PIN 코드를 입력하세요",
+	"hub.pin_title": "{what}의 PIN 코드",
+	"hub.pin_typed": "{n}자리 입력됨",
+	"hub.before_it_runs": "실행하기 전에",
+	"hub.confirm_none": "바로 실행",
+	"hub.confirm_tap": "확인 요청",
+	"hub.confirm_pin": "PIN 코드 요청"
 }

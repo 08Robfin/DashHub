@@ -508,5 +508,7 @@
   "logic.var_profile_name": "Nome del profilo",
   "logic.var_asleep": "In standby",
   "logic.var_any_asleep": "Uno schermo è in standby",
-  "logic.var_all_asleep": "Tutti gli schermi sono in standby"
+  "logic.var_all_asleep": "Tutti gli schermi sono in standby",
+  "logic.pin_missing": "Scegli prima un codice PIN, fino ad allora questo pulsante non si esegue.",
+  "logic.pin_set": "Scegli il codice PIN"
 }

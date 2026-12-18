@@ -92,5 +92,15 @@
 	"settings.background_photo": "Background photo",
 	"settings.background_photo_hint": "Shows behind the tiles on every screen.",
 	"settings.photo_dim_n": "Tone down the photo: {n}%",
-	"settings.kw_photo": "wallpaper picture image background photo"
+	"settings.kw_photo": "wallpaper picture image background photo",
+	"settings.pin_code": "PIN code",
+	"settings.pin_hint": "A button set to ask for the PIN code runs only once the code is typed on the screen. The code stays on this PC, hashed.",
+	"settings.pin_choose": "Choose a PIN code",
+	"settings.pin_change": "Change the PIN code",
+	"settings.pin_digits": "4 to 8 digits. After 5 wrong tries, buttons wait one minute.",
+	"settings.pin_save": "Save",
+	"settings.pin_remove": "Remove",
+	"settings.pin_saved": "PIN code saved",
+	"settings.pin_removed": "PIN code removed. Buttons that ask for it won't run.",
+	"settings.kw_pin": "lock code password protect confirm secure"
 }

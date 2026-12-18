@@ -508,5 +508,7 @@
   "logic.var_profile_name": "Назва профілю",
   "logic.var_asleep": "У режимі сну",
   "logic.var_any_asleep": "Якийсь екран спить",
-  "logic.var_all_asleep": "Усі екрани сплять"
+  "logic.var_all_asleep": "Усі екрани сплять",
+  "logic.pin_missing": "Спершу задайте PIN-код, до того кнопка не спрацює.",
+  "logic.pin_set": "Задати PIN-код"
 }

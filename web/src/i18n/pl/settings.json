@@ -92,5 +92,15 @@
 	"settings.background_photo": "Zdjęcie w tle",
 	"settings.background_photo_hint": "Wyświetla się za kafelkami na każdym ekranie.",
 	"settings.photo_dim_n": "Przyciemnij zdjęcie: {n}%",
-	"settings.kw_photo": "tapeta obraz zdjęcie tło wallpaper"
+	"settings.kw_photo": "tapeta obraz zdjęcie tło wallpaper",
+	"settings.pin_code": "Kod PIN",
+	"settings.pin_hint": "Przycisk, który prosi o kod PIN, działa dopiero po wpisaniu kodu na ekranie. Kod zostaje na tym komputerze w postaci skrótu.",
+	"settings.pin_choose": "Wybierz kod PIN",
+	"settings.pin_change": "Zmień kod PIN",
+	"settings.pin_digits": "Od 4 do 8 cyfr. Po 5 błędnych próbach przyciski czekają minutę.",
+	"settings.pin_save": "Zapisz",
+	"settings.pin_remove": "Usuń",
+	"settings.pin_saved": "Zapisano kod PIN",
+	"settings.pin_removed": "Usunięto kod PIN. Przyciski, które o niego proszą, nie zadziałają.",
+	"settings.kw_pin": "blokada kod hasło ochrona potwierdź bezpieczeństwo"
 }
