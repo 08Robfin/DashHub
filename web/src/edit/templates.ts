@@ -270,6 +270,8 @@ export const TEMPLATES: Template[] = [
 	})),
 	automation("keylight", "home", "webcam", () => ({ trigger: watch([cond("discord.channel", "true")]), actions: [{ do: "elgato.light", light: "", mode: "on" }] })),
 	automation("keylightoff", "home", "webcam", () => ({ trigger: watch([cond("discord.channel", "false")], 10), actions: [{ do: "elgato.light", light: "", mode: "off" }] })),
+	automation("callhue", "work", "webcam", () => ({ trigger: watch([cond("meetings.in_call", "true")]), actions: [{ do: "hue.color", light: "", color: "#ff3b30" }] })),
+	automation("callstrip", "work", "webcam", () => ({ trigger: watch([cond("meetings.in_call", "true")]), actions: [{ do: "elgato.color", light: "", color: "#ff3b30" }] })),
 	automation("moviehue", "home", "lightbulb", () => ({ trigger: watch([cond("jellyfin.playing", "true")]), actions: [{ do: "hue.set_brightness", light: "", percent: 15 }] })),
 	sequence("dinner", "home", "megaphone", () => [{ do: "googlehome.broadcast", message: t("automate.tpl_dinner_say") }]),
 	automation("printdone", "home", "check", () => ({
