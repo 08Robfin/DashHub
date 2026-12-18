@@ -1,8 +1,8 @@
-"""A small MQTT 3.1.1 client on asyncio streams, enough to read a Bambu Lab printer's reports.
+"""A small MQTT 3.1.1 client on asyncio streams, enough to read a Bambu Lab printer's reports or to feed Home Assistant.
 
-It connects, subscribes, receives and sends QoS 0 messages, keeps the connection alive with PINGREQ and reconnects
-with a growing wait after a failure. It does not do QoS 1 or 2 publishing, retained messages, wills or persistent
-sessions: a printer's report topic needs none of them.
+It connects, subscribes, receives and sends QoS 0 messages, retained or not, can leave a will, keeps the connection
+alive with PINGREQ and reconnects with a growing wait after a failure. It does not do QoS 1 or 2 publishing or
+persistent sessions.
 """
 
 import asyncio
@@ -42,9 +42,13 @@ def packet(kind, body=b"", flags=0):
     return bytes([kind << 4 | flags]) + _length(len(body)) + body
 
 
-def connect_packet(client_id, username=None, password=None, keepalive=30, clean=True):
+def connect_packet(client_id, username=None, password=None, keepalive=30, clean=True, will=None):
     flags = (0x80 if username is not None else 0) | (0x40 if password is not None else 0) | (0x02 if clean else 0)
+    if will:
+        flags |= 0x04 | (0x20 if will[2] else 0)
     body = _string("MQTT") + bytes([4, flags]) + struct.pack("!H", keepalive) + _string(client_id)
+    if will:
+        body += _string(will[0]) + _string(will[1])
     if username is not None:
         body += _string(username)
     if password is not None:
@@ -56,8 +60,8 @@ def subscribe_packet(packet_id, topics):
     return packet(SUBSCRIBE, struct.pack("!H", packet_id) + b"".join(_string(t) + bytes([0]) for t in topics), flags=0x2)
 
 
-def publish_packet(topic, payload):
-    return packet(PUBLISH, _string(topic) + (payload.encode() if isinstance(payload, str) else bytes(payload)))
+def publish_packet(topic, payload, retain=False):
+    return packet(PUBLISH, _string(topic) + (payload.encode() if isinstance(payload, str) else bytes(payload)), flags=0x1 if retain else 0)
 
 
 async def read_packet(reader):
@@ -112,6 +116,8 @@ def kind_of(error):
 class MqttClient:
     """Holds one connection to a broker, reconnecting until it is cancelled.
 
+    `will` is `(topic, payload, retain)`, what the broker publishes when the connection drops. With `skip_retained`,
+    a message the broker kept from before the subscription is not passed on: a command must not run again at each connection.
     `on_message(topic, payload)` gets every message received, `on_connect()` runs after each successful subscription
     (the place to ask for a full state), and `on_state(connected, kind)` after each change of the connection.
     Run `run()` as a task; cancel it to close the connection.
@@ -119,13 +125,14 @@ class MqttClient:
 
     def __init__(self, host, port, *, client_id, username=None, password=None, ssl=None, keepalive=30, topics=(),
                  on_message=None, on_connect=None, on_state=None, first_wait=5.0, max_wait=60.0, stable_after=60.0,
-                 timeout=10.0, server_hostname=None):
+                 timeout=10.0, server_hostname=None, will=None, skip_retained=False):
         self.host, self.port, self.client_id = host, port, client_id
         self.username, self.password, self.ssl = username, password, ssl
         self.keepalive, self.topics = keepalive, list(topics)
         self.on_message, self.on_connect, self.on_state = on_message, on_connect, on_state
         self.first_wait, self.max_wait, self.stable_after, self.timeout = first_wait, max_wait, stable_after, timeout
         self.server_hostname = server_hostname
+        self.will, self.skip_retained = will, skip_retained
         self.connected = False
         self.error = None
         self.attempts = 0
@@ -143,10 +150,10 @@ class MqttClient:
         self._ids = self._ids % 0xFFFF + 1
         return self._ids
 
-    async def publish(self, topic, payload):
+    async def publish(self, topic, payload, retain=False):
         if not self._writer or not self.connected:
             raise MqttError("closed", "not connected")
-        self._writer.write(publish_packet(topic, payload))
+        self._writer.write(publish_packet(topic, payload, retain))
         await self._writer.drain()
 
     async def run(self):
@@ -177,7 +184,7 @@ class MqttClient:
         self._writer = writer
         pinger = None
         try:
-            writer.write(connect_packet(self.client_id, self.username, self.password, self.keepalive))
+            writer.write(connect_packet(self.client_id, self.username, self.password, self.keepalive, will=self.will))
             await writer.drain()
             kind, _, body = await asyncio.wait_for(read_packet(reader), self.timeout)
             if kind != CONNACK or len(body) < 2:
@@ -203,11 +210,11 @@ class MqttClient:
                     topic, payload, packet_id = parse_publish(flags, body)
                     if packet_id is not None and (flags >> 1) & 0x3 == 1:
                         writer.write(packet(PUBACK, struct.pack("!H", packet_id)))
-                    if self.on_message:
+                    if self.on_message and not (self.skip_retained and flags & 0x1):
                         try:
                             self.on_message(topic, payload)
                         except Exception as e:  # noqa: BLE001 - a bad message must not drop the connection
-                            print(f"printers: a message could not be read ({type(e).__name__})", flush=True)
+                            print(f"mqtt: a message could not be read ({type(e).__name__})", flush=True)
                 elif kind == SUBACK and not subscribed:
                     if any(code >= 0x80 for code in body[2:]):
                         raise MqttError("subscribe", "subscription refused")

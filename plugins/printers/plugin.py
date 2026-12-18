@@ -19,7 +19,7 @@ import aiohttp
 from dashhub import keyart
 from dashhub.api import Plugin, field, preset
 
-from .mqtt import MqttClient
+from dashhub.mqtt import MqttClient
 
 SLOTS = (1, 2, 3)
 LABELS = {1: "printers.printer_1", 2: "printers.printer_2", 3: "printers.printer_3"}
