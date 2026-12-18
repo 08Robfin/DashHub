@@ -25,6 +25,7 @@ What the pages can show, and how to connect each app or device. Discord has [its
 - **Game state:** your health, armor, money or gold, level and kills live from Counter-Strike 2, Dota 2 and League of Legends.
 - **Games and films:** the Steam library with one-tap launch and friends in game, and what plays on a Jellyfin or Plex server or on Kodi.
 - **3D printers:** progress, time left and temperatures from Klipper, OctoPrint and Bambu Lab printers, with a banner when a print ends.
+- **Presentations:** next and previous slide, a black screen and a talk timer for PowerPoint, Google Slides and PDFs, with the slide number and the speaker notes of a PowerPoint slide show on Windows.
 - **Websites:** whether your sites answer, how fast, and when their certificate expires.
 - **Game servers:** who plays on a Minecraft or Steam server, its map, its message of the day and its ping.
 - **Home lab:** Docker containers and Proxmox VE virtual machines with their CPU and memory, and buttons to restart, stop or start them, the monitors of an Uptime Kuma status page, what Pi-hole or AdGuard Home blocks, with a button to pause it, and which Tailscale devices are online.
