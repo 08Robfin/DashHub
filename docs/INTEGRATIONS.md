@@ -25,6 +25,7 @@ What the pages can show, and how to connect each app or device. Discord has [its
 - **3D printers:** progress, time left and temperatures from Klipper, OctoPrint and Bambu Lab printers, with a banner when a print ends.
 - **Websites:** whether your sites answer, how fast, and when their certificate expires.
 - **Game servers:** who plays on a Minecraft or Steam server, its map, its message of the day and its ping.
+- **Home lab:** Docker containers and Proxmox VE virtual machines with their CPU and memory, and buttons to restart, stop or start them, the monitors of an Uptime Kuma status page, what Pi-hole or AdGuard Home blocks, with a button to pause it, and which Tailscale devices are online.
 - **Your own values:** anything a script, Home Assistant or a CI job sends to DashHub, see [Webhooks](WEBHOOKS.md).
 
 ## Connect an extension
@@ -415,6 +416,93 @@ Shows up to three printers: state, progress, time left and finish time, layer, f
 DashHub only talks to your printers on your home network, and nothing goes to the internet. Keys and access codes stay on this PC, and screens only get the printer's name and job. Bambu Lab printers can't prove who they are, so DashHub only connects to one at an address on your home network.
 
 A banner shows when a print finishes or fails (switch **Tell me when a print ends** off to stop it). For buttons and automations: `printers.printing`, `printers.any_printing`, `printers.list.0.state`, `printers.list.0.progress`…
+
+## Docker
+
+Lists your Docker containers with their state, health, CPU and memory, and restarts, stops or starts them.
+
+1. Turn on **Docker** in **Editor → Extensions**.
+2. Leave **Docker host** empty for Docker on the machine that runs DashHub: Docker Desktop on Windows and macOS, or Docker Engine on Linux. On Linux, DashHub's user must be allowed to open `/var/run/docker.sock`, usually by joining the `docker` group. That group is as powerful as root, so prefer a socket proxy (below) on a shared machine.
+3. Add the **Docker containers** widget. Tap it to see every container, with **Restart**, **Stop** and **Start**. Restart and Stop ask for a second tap.
+
+For Docker on another machine, enter its address, like `tcp://192.168.1.10:2375`. Docker on a TCP port has no password: anyone who can reach that port controls the machine, so only use it on your home network, ideally through a socket proxy. TLS client certificates aren't supported.
+
+Restarting, stopping and starting are marked as sensitive: on a page you import, these buttons stay off until you approve them.
+
+### DashHub Server in Docker
+
+The server's container sees the host's Docker only if you give it the socket. Add to the `dashhub` service in your compose file:
+
+```yaml
+    volumes:
+      - dashhub-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    group_add:
+      - "999"   # the docker group's id on the host: getent group docker | cut -d: -f3
+```
+
+The container runs as user 1000, which is why it needs the docker group. `:ro` keeps the socket file from being replaced, but it does **not** make Docker read-only: whoever opens the socket can still restart, stop or create containers. To really limit what DashHub can do, put a socket proxy between them, such as [tecnativa/docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy), and set **Docker host** to the proxy's address:
+
+```yaml
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - 127.0.0.1:2375:2375
+```
+
+With the root `docker-compose.yaml` (host networking), **Docker host** is then `tcp://127.0.0.1:2375`. This proxy only lets DashHub read the containers. For the Restart, Stop and Start buttons, also set `POST: 1`, `ALLOW_RESTARTS: 1`, `ALLOW_STOP: 1` and `ALLOW_START: 1`. DashHub then shows "Docker refused it" for anything the proxy blocks.
+
+## Uptime Kuma
+
+Shows the monitors of one Uptime Kuma status page: which are up, how fast they answer, their last checks and their uptime over 24 hours.
+
+1. In Uptime Kuma, open **Status Pages**, create a page and add the monitors you want to see.
+2. Turn on **Uptime Kuma** in **Editor → Extensions**, enter the address you open Uptime Kuma at (like `http://192.168.1.10:3001`) and the end of the status page's address (`home` for `http://192.168.1.10:3001/status/home`).
+3. Add the **Uptime Kuma monitors** widget, or **Uptime Kuma alert**, which only appears while a monitor is down.
+
+DashHub reads the status page once a minute, the same public page anyone with its address can open, so it needs no password.
+
+## Pi-hole and AdGuard Home
+
+Shows how many DNS queries your ad blocker handled and blocked, and pauses blocking for a few minutes when a site breaks.
+
+1. Turn on **Pi-hole and AdGuard Home** in **Editor → Extensions** and pick your **Ad blocker**.
+2. Enter the address you open its web page at, like `http://192.168.1.2` or `http://pi.hole`.
+3. Enter the password:
+   - **Pi-hole** (version 6 or later): in Pi-hole, open **Settings → Web interface / API**, make an **app password** and paste it. Your own password then stays yours, and you can revoke the app password alone. Leave it empty if your Pi-hole has no password.
+   - **AdGuard Home:** the user name and password you sign in with.
+4. Add the **Ad blocking** widget. Its button pauses blocking for 5 minutes (change it in the widget's settings), and resumes it if it's already paused. The **Pause ad blocking** action does the same from any button or automation.
+
+The counts cover the period your blocker shows on its own dashboard, usually the last 24 hours. The password stays on this PC and only goes to your blocker. For a blocker outside your home, use an address that starts with `https`, so the password can't be read on the way. Pi-hole 5 and older aren't supported, since their API is gone in version 6.
+
+## Proxmox VE
+
+Lists the virtual machines and containers of a Proxmox VE server or cluster, with their state, CPU and memory, and starts, shuts down or reboots them.
+
+1. In Proxmox, open **Datacenter → Permissions → API Tokens** and add a token for your user, named `dashhub`. Copy the secret: Proxmox shows it only once.
+2. A token with **Privilege Separation** ticked (the default) can do nothing until you give it a role. Under **Datacenter → Permissions**, add an **API Token Permission**: the `PVEAuditor` role on `/` to see your guests. For the buttons, also add `PVEVMUser` on `/vms`, which allows starting and stopping them.
+3. In **Editor → Extensions → Proxmox VE**, turn it on and enter the address (like `https://192.168.1.20:8006`), the **Token ID** (like `root@pam!dashhub`) and the secret.
+4. Proxmox comes with a certificate that only it vouches for. If the address is your own server on your home network, tick **Accept a self-signed certificate**. Leave it off for a server outside your home, or give Proxmox a real certificate.
+5. Add the **Proxmox guests** widget. Tap it to see every guest with **Start**, or **Reboot** and **Shut down**, which ask for a second tap. **Start or stop a Proxmox guest** is also an action for buttons, with **Stop now** for a guest that won't shut down.
+
+The token stays on this PC and only goes to your server. Starting and stopping are marked as sensitive: on a page you import, these buttons stay off until you approve them. Templates are left out.
+
+## Tailscale
+
+Lists the devices of your tailnet, which are online, and when the others were last seen.
+
+1. Turn on **Tailscale** in **Editor → Extensions**.
+2. Pick where DashHub reads the devices:
+   - **Tailscale on this machine** needs nothing else. DashHub asks the Tailscale client running on the same machine, through its local socket, and nothing leaves the machine. It works with Tailscale on Linux and Windows, and on a Mac with the open source `tailscaled` (Homebrew). The Mac app from the App Store or from Tailscale's site doesn't open this socket to other apps: use the API there.
+   - **Tailscale API** works anywhere. In the Tailscale admin console, open **Settings → Keys**, generate an **API access token** and paste it. DashHub then asks `api.tailscale.com` once a minute. The token expires after 90 days at most, so set a reminder to replace it.
+3. Add the **Tailscale devices** widget.
+
+View-only screens see the devices but not their Tailscale addresses. For a DashHub Server in Docker, mount the host's socket and point **Tailscale socket** (under the advanced settings) at it, for example `- /var/run/tailscale/tailscaled.sock:/var/run/tailscale/tailscaled.sock`.
 
 ## Webhooks
 

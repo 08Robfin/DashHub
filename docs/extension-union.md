@@ -116,6 +116,9 @@ On the server, in the hub, merged into `Host.manifest()` (host.py:281). No new e
 | network, websites | pings | mcp, spotify, googlehome | loopback (sign-in returns to 127.0.0.1) |
 | push | webhooks | soundboard | audio |
 | habits, reminders | data | steam | files |
+| docker | Docker socket or API | | |
+| uptimekuma, adblock, proxmox | LAN | | |
+| tailscale | local API or API | | |
 
 **3.2 "Used" on the server**
 `host.usage.used` (usage.py:34-62) already is the answer: every plugin id found as a word in the deck JSON, which holds pages, tiles, actions, sequences, automations, profiles, APIs and sounds, plus `IMPLICIT`, `wanted()` and the `reads` closure. Webhooks run deck sequences (routes/push.py:157-170), so they are covered. `push` itself overrides `wanted()` to return True. Add `usage.places(pid)` returning `{tiles, automations, sequences, profiles}` with the same word scan, for the count shown.
