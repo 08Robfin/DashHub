@@ -201,6 +201,10 @@ function Footer() {
 							<Icon name="phone" size={18} />
 							Android app
 						</Link>
+						<a className="button small sponsor" href="https://github.com/sponsors/alexistb2904">
+							<Icon name="heart" size={18} />
+							Sponsor
+						</a>
 					</div>
 					<a
 						href="https://www.producthunt.com/products/dashhub?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-dashhub"

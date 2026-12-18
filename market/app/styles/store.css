@@ -1289,6 +1289,16 @@ html {
 	box-shadow: 0 12px 30px -12px #5865f2;
 }
 
+.button.sponsor {
+	background: #bf3989;
+	color: #fff;
+}
+
+.button.sponsor:hover {
+	background: #d1479a;
+	box-shadow: 0 12px 30px -12px #bf3989;
+}
+
 .login-body .hint {
 	font-size: 14px;
 }

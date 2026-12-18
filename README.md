@@ -183,3 +183,13 @@ Bug reports, ideas, translations and pull requests are welcome. [CONTRIBUTING.md
 ## Image credits
 
 The pictures here and in [docs/](docs/README.md) show real works under free licences. The songs are by Josh Woodward ("The Raven and the Swan", "Bloom" and "Golden Sunrise"), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), from [joshwoodward.com](https://www.joshwoodward.com/). The game on the monitor is *Chickenhare and the Treasure of Spiking Beard*, from [screenshots by Sbounzone](https://commons.wikimedia.org/wiki/File:Screenshot_of_Chickenhare_and_the_Treasure_of_Spiking_Beard_in_a_world.jpg) under CC0. The avatars and the camera picture are CC0 or public domain photos from Flickr and rawpixel. People, channels, messages and projects on screen are made up.
+
+## Sponsor
+
+DashHub is free, open source and built in my spare time. If it earned a spot on your desk, a sponsorship pays for the hosting of the extension store, and keeps the project moving.
+
+<p align="center">
+  <a href="https://github.com/sponsors/alexistb2904"><img src="https://img.shields.io/badge/Sponsor-alexistb2904-BF3989?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor alexistb2904 on GitHub"></a>
+</p>
+
+Not ready to give money? A star on the repository, a bug report or a word to a friend helps just as much.
