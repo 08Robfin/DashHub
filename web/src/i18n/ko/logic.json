@@ -508,5 +508,7 @@
   "logic.var_profile_name": "프로필 이름",
   "logic.var_asleep": "절전 중",
   "logic.var_any_asleep": "절전 중인 화면이 있음",
-  "logic.var_all_asleep": "모든 화면이 절전 중"
+  "logic.var_all_asleep": "모든 화면이 절전 중",
+  "logic.pin_missing": "먼저 PIN 코드를 정하세요. 그 전까지 이 버튼은 실행되지 않습니다.",
+  "logic.pin_set": "PIN 코드 정하기"
 }

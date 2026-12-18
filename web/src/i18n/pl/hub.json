@@ -363,5 +363,15 @@
 	"hub.video_preparing": "Przygotowywanie filmu",
 	"hub.video_preparing_hint": "DashHub go konwertuje, żeby ten ekran mógł go odtworzyć. Może to potrwać kilka minut.",
 	"hub.video_broken": "Nie można odtworzyć tego filmu",
-	"hub.video_broken_hint": "Spróbuj innego pliku albo sprawdź, czy odtwarza się na tym komputerze."
+	"hub.video_broken_hint": "Spróbuj innego pliku albo sprawdź, czy odtwarza się na tym komputerze.",
+	"hub.confirm_run": "Uruchomić „{what}”?",
+	"hub.confirm_cancel": "Anuluj",
+	"hub.confirm_go": "Uruchom",
+	"hub.pin_hint": "Wpisz kod PIN",
+	"hub.pin_title": "Kod PIN dla {what}",
+	"hub.pin_typed": "Wpisano cyfr: {n}",
+	"hub.before_it_runs": "Przed uruchomieniem",
+	"hub.confirm_none": "Uruchom od razu",
+	"hub.confirm_tap": "Proś o potwierdzenie",
+	"hub.confirm_pin": "Proś o kod PIN"
 }

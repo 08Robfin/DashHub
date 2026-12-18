@@ -363,5 +363,15 @@
 	"hub.video_preparing": "正在准备视频",
 	"hub.video_preparing_hint": "DashHub 正在转换视频，以便此屏幕播放。这可能需要几分钟。",
 	"hub.video_broken": "无法播放此视频",
-	"hub.video_broken_hint": "请换一个文件，或确认它能在这台电脑上播放。"
+	"hub.video_broken_hint": "请换一个文件，或确认它能在这台电脑上播放。",
+	"hub.confirm_run": "要运行“{what}”吗？",
+	"hub.confirm_cancel": "取消",
+	"hub.confirm_go": "运行",
+	"hub.pin_hint": "输入 PIN 码",
+	"hub.pin_title": "{what} 的 PIN 码",
+	"hub.pin_typed": "已输入 {n} 位",
+	"hub.before_it_runs": "运行前",
+	"hub.confirm_none": "立即运行",
+	"hub.confirm_tap": "要求确认",
+	"hub.confirm_pin": "要求输入 PIN 码"
 }

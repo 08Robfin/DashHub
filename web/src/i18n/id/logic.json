@@ -508,5 +508,7 @@
 	"logic.var_profile_name": "Nama profil",
 	"logic.var_asleep": "Tidur",
 	"logic.var_any_asleep": "Ada layar yang tidur",
-	"logic.var_all_asleep": "Semua layar tidur"
+	"logic.var_all_asleep": "Semua layar tidur",
+	"logic.pin_missing": "Pilih kode PIN dulu, sampai saat itu tombol ini tidak berjalan.",
+	"logic.pin_set": "Pilih kode PIN"
 }

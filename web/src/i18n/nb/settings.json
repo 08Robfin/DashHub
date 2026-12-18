@@ -92,5 +92,15 @@
 	"settings.background_photo": "Bakgrunnsbilde",
 	"settings.background_photo_hint": "Vises bak flisene på hver skjerm.",
 	"settings.photo_dim_n": "Demp bildet: {n} %",
-	"settings.kw_photo": "bakgrunn bilde foto wallpaper skrivebord"
+	"settings.kw_photo": "bakgrunn bilde foto wallpaper skrivebord",
+	"settings.pin_code": "PIN-kode",
+	"settings.pin_hint": "En knapp som ber om PIN-koden, kjører først når koden er skrevet inn på skjermen. Koden lagres hashet på denne PC-en.",
+	"settings.pin_choose": "Velg en PIN-kode",
+	"settings.pin_change": "Endre PIN-koden",
+	"settings.pin_digits": "4 til 8 sifre. Etter 5 feil forsøk venter knappene ett minutt.",
+	"settings.pin_save": "Lagre",
+	"settings.pin_remove": "Fjern",
+	"settings.pin_saved": "PIN-koden er lagret",
+	"settings.pin_removed": "PIN-koden er fjernet. Knapper som ber om den, kjører ikke.",
+	"settings.kw_pin": "lås kode passord beskytt bekreft sikker"
 }

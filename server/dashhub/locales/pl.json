@@ -669,5 +669,10 @@
   "core.pc_no_radio": "ten komputer nie ma takiego radia",
   "core.pc_needs_blueutil": "na Macu potrzebny jest blueutil (brew install blueutil)",
   "core.pc_not_on_mac": "macOS nie pozwala jednej aplikacji ustawiać głośności innej",
-  "core.pc_app_not_playing": "ta aplikacja nie gra teraz dźwięku"
+  "core.pc_app_not_playing": "ta aplikacja nie gra teraz dźwięku",
+  "core.pin_digits": "Kod PIN ma od 4 do 8 cyfr.",
+  "core.pin_unset": "Ustaw kod PIN w Ustawieniach, aby używać tego przycisku.",
+  "core.pin_needed": "Wpisz kod PIN na ekranie, aby to uruchomić.",
+  "core.pin_locked": "Zbyt wiele błędnych kodów. Spróbuj ponownie za {seconds} s.",
+  "core.pin_wrong": "Błędny kod PIN."
 }

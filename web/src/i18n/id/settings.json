@@ -92,5 +92,15 @@
 	"settings.background_photo": "Foto latar",
 	"settings.background_photo_hint": "Tampil di belakang ubin di setiap layar.",
 	"settings.photo_dim_n": "Redupkan foto: {n}%",
-	"settings.kw_photo": "wallpaper gambar foto latar belakang"
+	"settings.kw_photo": "wallpaper gambar foto latar belakang",
+	"settings.pin_code": "Kode PIN",
+	"settings.pin_hint": "Tombol yang meminta kode PIN hanya berjalan setelah kode diketik di layar. Kode disimpan di PC ini dalam bentuk hash.",
+	"settings.pin_choose": "Pilih kode PIN",
+	"settings.pin_change": "Ubah kode PIN",
+	"settings.pin_digits": "4 sampai 8 angka. Setelah 5 kali salah, tombol menunggu satu menit.",
+	"settings.pin_save": "Simpan",
+	"settings.pin_remove": "Hapus",
+	"settings.pin_saved": "Kode PIN disimpan",
+	"settings.pin_removed": "Kode PIN dihapus. Tombol yang memintanya tidak akan berjalan.",
+	"settings.kw_pin": "kunci kode sandi lindungi konfirmasi aman"
 }

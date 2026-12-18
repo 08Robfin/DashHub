@@ -669,5 +669,10 @@
   "core.pc_no_radio": "на этом ПК нет такого радиомодуля",
   "core.pc_needs_blueutil": "на Mac нужен blueutil (brew install blueutil)",
   "core.pc_not_on_mac": "macOS не даёт одному приложению менять громкость другого",
-  "core.pc_app_not_playing": "это приложение сейчас не играет звук"
+  "core.pc_app_not_playing": "это приложение сейчас не играет звук",
+  "core.pin_digits": "PIN-код состоит из 4–8 цифр.",
+  "core.pin_unset": "Задайте PIN-код в настройках, чтобы пользоваться этой кнопкой.",
+  "core.pin_needed": "Введите PIN-код на экране, чтобы запустить это.",
+  "core.pin_locked": "Слишком много неверных кодов. Повторите через {seconds} с.",
+  "core.pin_wrong": "Неверный PIN-код."
 }

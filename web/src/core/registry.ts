@@ -231,6 +231,18 @@ export const CORE_WIDGETS: WidgetMeta[] = [
 				help: "hub.how_long_to_keep_your_finger",
 			} as Field,
 			{ key: "doubleActions", label: "hub.on_double_tap", kind: "actions" },
+			...(["confirm", "holdConfirm", "doubleConfirm"] as const).map((key) =>
+				choice(
+					key,
+					"hub.before_it_runs",
+					[
+						["none", "hub.confirm_none"],
+						["tap", "hub.confirm_tap"],
+						["pin", "hub.confirm_pin"],
+					],
+					"none"
+				)
+			),
 			{ key: "rules", label: "hub.states", kind: "rules" },
 			bool("cycle", "hub.next_state_on_each_tap", false),
 		],

@@ -669,5 +669,10 @@
   "core.pc_no_radio": "この PC にはその無線がありません",
   "core.pc_needs_blueutil": "Mac では blueutil が必要です (brew install blueutil)",
   "core.pc_not_on_mac": "macOS ではアプリが他のアプリの音量を設定できません",
-  "core.pc_app_not_playing": "そのアプリはいま音を出していません"
+  "core.pc_app_not_playing": "そのアプリはいま音を出していません",
+  "core.pin_digits": "PIN コードは 4〜8 桁の数字です。",
+  "core.pin_unset": "このボタンを使うには、設定で PIN コードを決めてください。",
+  "core.pin_needed": "実行するには画面で PIN コードを入力してください。",
+  "core.pin_locked": "誤ったコードが多すぎます。{seconds} 秒後にもう一度お試しください。",
+  "core.pin_wrong": "PIN コードが違います。"
 }

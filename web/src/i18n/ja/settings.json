@@ -92,5 +92,15 @@
 	"settings.background_photo": "背景の写真",
 	"settings.background_photo_hint": "すべての画面でタイルの後ろに表示されます。",
 	"settings.photo_dim_n": "写真を暗くする: {n}%",
-	"settings.kw_photo": "壁紙 画像 写真 背景 wallpaper"
+	"settings.kw_photo": "壁紙 画像 写真 背景 wallpaper",
+	"settings.pin_code": "PIN コード",
+	"settings.pin_hint": "PIN コードを求めるボタンは、画面でコードを入力したときだけ実行されます。コードはハッシュ化してこの PC に保存されます。",
+	"settings.pin_choose": "PIN コードを決める",
+	"settings.pin_change": "PIN コードを変更",
+	"settings.pin_digits": "4〜8 桁の数字。5 回間違えるとボタンは 1 分間待ちます。",
+	"settings.pin_save": "保存",
+	"settings.pin_remove": "削除",
+	"settings.pin_saved": "PIN コードを保存しました",
+	"settings.pin_removed": "PIN コードを削除しました。PIN を求めるボタンは実行されません。",
+	"settings.kw_pin": "ロック コード パスワード 保護 確認 セキュリティ"
 }

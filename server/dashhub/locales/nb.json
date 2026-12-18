@@ -669,5 +669,10 @@
   "core.pc_no_radio": "denne PC-en har ikke en slik radio",
   "core.pc_needs_blueutil": "på Mac trengs blueutil (brew install blueutil)",
   "core.pc_not_on_mac": "macOS lar ikke én app stille inn volumet til en annen",
-  "core.pc_app_not_playing": "den appen spiller ikke lyd nå"
+  "core.pc_app_not_playing": "den appen spiller ikke lyd nå",
+  "core.pin_digits": "PIN-koden har 4 til 8 sifre.",
+  "core.pin_unset": "Velg en PIN-kode i Innstillinger for å bruke denne knappen.",
+  "core.pin_needed": "Skriv inn PIN-koden på en skjerm for å kjøre dette.",
+  "core.pin_locked": "For mange feil koder. Prøv igjen om {seconds} s.",
+  "core.pin_wrong": "Feil PIN-kode."
 }

@@ -669,5 +669,10 @@
   "core.pc_no_radio": "이 PC에는 그런 무선 장치가 없습니다",
   "core.pc_needs_blueutil": "Mac에서는 blueutil이 필요합니다 (brew install blueutil)",
   "core.pc_not_on_mac": "macOS에서는 앱이 다른 앱의 볼륨을 설정할 수 없습니다",
-  "core.pc_app_not_playing": "그 앱은 지금 소리를 내지 않습니다"
+  "core.pc_app_not_playing": "그 앱은 지금 소리를 내지 않습니다",
+  "core.pin_digits": "PIN 코드는 숫자 4~8자리입니다.",
+  "core.pin_unset": "이 버튼을 쓰려면 설정에서 PIN 코드를 정하세요.",
+  "core.pin_needed": "실행하려면 화면에서 PIN 코드를 입력하세요.",
+  "core.pin_locked": "잘못된 코드가 너무 많습니다. {seconds}초 후에 다시 시도하세요.",
+  "core.pin_wrong": "PIN 코드가 틀렸습니다."
 }

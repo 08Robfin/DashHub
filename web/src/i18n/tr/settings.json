@@ -92,5 +92,15 @@
 	"settings.background_photo": "Arka plan fotoğrafı",
 	"settings.background_photo_hint": "Her ekranda kutucukların arkasında görünür.",
 	"settings.photo_dim_n": "Fotoğrafı soluklaştır: %{n}",
-	"settings.kw_photo": "duvar kağıdı resim görsel fotoğraf arka plan wallpaper"
+	"settings.kw_photo": "duvar kağıdı resim görsel fotoğraf arka plan wallpaper",
+	"settings.pin_code": "PIN kodu",
+	"settings.pin_hint": "PIN kodu isteyen bir düğme, kod ekranda girildikten sonra çalışır. Kod bu bilgisayarda karma olarak saklanır.",
+	"settings.pin_choose": "PIN kodu seçin",
+	"settings.pin_change": "PIN kodunu değiştirin",
+	"settings.pin_digits": "4 ila 8 rakam. 5 yanlış denemeden sonra düğmeler bir dakika bekler.",
+	"settings.pin_save": "Kaydet",
+	"settings.pin_remove": "Kaldır",
+	"settings.pin_saved": "PIN kodu kaydedildi",
+	"settings.pin_removed": "PIN kodu kaldırıldı. Onu isteyen düğmeler çalışmaz.",
+	"settings.kw_pin": "kilit kod parola koru onayla güvenli"
 }

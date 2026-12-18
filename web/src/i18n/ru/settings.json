@@ -92,5 +92,15 @@
 	"settings.background_photo": "Фоновое фото",
 	"settings.background_photo_hint": "Видно за плитками на каждом экране.",
 	"settings.photo_dim_n": "Приглушить фото: {n}%",
-	"settings.kw_photo": "обои картинка изображение фото фон wallpaper"
+	"settings.kw_photo": "обои картинка изображение фото фон wallpaper",
+	"settings.pin_code": "PIN-код",
+	"settings.pin_hint": "Кнопка, которая спрашивает PIN-код, срабатывает только после ввода кода на экране. Код хранится на этом ПК в виде хеша.",
+	"settings.pin_choose": "Задать PIN-код",
+	"settings.pin_change": "Изменить PIN-код",
+	"settings.pin_digits": "От 4 до 8 цифр. После 5 ошибок кнопки ждут минуту.",
+	"settings.pin_save": "Сохранить",
+	"settings.pin_remove": "Удалить",
+	"settings.pin_saved": "PIN-код сохранён",
+	"settings.pin_removed": "PIN-код удалён. Кнопки, которые его спрашивают, не сработают.",
+	"settings.kw_pin": "блокировка код пароль защита подтверждение безопасность"
 }

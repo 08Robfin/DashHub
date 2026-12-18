@@ -508,5 +508,7 @@
   "logic.var_profile_name": "Profilnavn",
   "logic.var_asleep": "I hvilemodus",
   "logic.var_any_asleep": "En skjerm er i hvilemodus",
-  "logic.var_all_asleep": "Alle skjermer er i hvilemodus"
+  "logic.var_all_asleep": "Alle skjermer er i hvilemodus",
+  "logic.pin_missing": "Velg en PIN-kode først, til da kjører ikke denne knappen.",
+  "logic.pin_set": "Velg PIN-koden"
 }

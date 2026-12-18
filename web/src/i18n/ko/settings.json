@@ -92,5 +92,15 @@
 	"settings.background_photo": "배경 사진",
 	"settings.background_photo_hint": "모든 화면에서 타일 뒤에 표시됩니다.",
 	"settings.photo_dim_n": "사진 어둡게: {n}%",
-	"settings.kw_photo": "배경화면 이미지 사진 배경 wallpaper"
+	"settings.kw_photo": "배경화면 이미지 사진 배경 wallpaper",
+	"settings.pin_code": "PIN 코드",
+	"settings.pin_hint": "PIN 코드를 요청하는 버튼은 화면에서 코드를 입력해야만 실행됩니다. 코드는 해시되어 이 PC에만 저장됩니다.",
+	"settings.pin_choose": "PIN 코드 정하기",
+	"settings.pin_change": "PIN 코드 바꾸기",
+	"settings.pin_digits": "숫자 4~8자리. 5번 틀리면 버튼이 1분 동안 기다립니다.",
+	"settings.pin_save": "저장",
+	"settings.pin_remove": "삭제",
+	"settings.pin_saved": "PIN 코드를 저장했습니다",
+	"settings.pin_removed": "PIN 코드를 삭제했습니다. PIN을 요청하는 버튼은 실행되지 않습니다.",
+	"settings.kw_pin": "잠금 코드 비밀번호 보호 확인 보안"
 }

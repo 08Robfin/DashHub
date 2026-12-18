@@ -508,5 +508,7 @@
 	"logic.var_profile_name": "Profile name",
 	"logic.var_asleep": "Asleep",
 	"logic.var_any_asleep": "A screen is asleep",
-	"logic.var_all_asleep": "Every screen is asleep"
+	"logic.var_all_asleep": "Every screen is asleep",
+	"logic.pin_missing": "Choose a PIN code first, until then this button won't run.",
+	"logic.pin_set": "Choose the PIN code"
 }

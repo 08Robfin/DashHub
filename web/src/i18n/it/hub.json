@@ -363,5 +363,15 @@
 	"hub.video_preparing": "Preparazione del video",
 	"hub.video_preparing_hint": "DashHub lo sta convertendo perché questo schermo possa riprodurlo. Può richiedere qualche minuto.",
 	"hub.video_broken": "Impossibile riprodurre questo video",
-	"hub.video_broken_hint": "Prova un altro file o verifica che si apra su questo computer."
+	"hub.video_broken_hint": "Prova un altro file o verifica che si apra su questo computer.",
+	"hub.confirm_run": "Eseguire «{what}»?",
+	"hub.confirm_cancel": "Annulla",
+	"hub.confirm_go": "Esegui",
+	"hub.pin_hint": "Inserisci il codice PIN",
+	"hub.pin_title": "Codice PIN per {what}",
+	"hub.pin_typed": "{n} cifre inserite",
+	"hub.before_it_runs": "Prima di eseguire",
+	"hub.confirm_none": "Esegui subito",
+	"hub.confirm_tap": "Chiedi conferma",
+	"hub.confirm_pin": "Chiedi il codice PIN"
 }

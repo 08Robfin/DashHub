@@ -669,5 +669,10 @@
   "core.pc_no_radio": "bu bilgisayarda böyle bir radyo yok",
   "core.pc_needs_blueutil": "Mac'te blueutil gerekir (brew install blueutil)",
   "core.pc_not_on_mac": "macOS bir uygulamanın başka bir uygulamanın sesini ayarlamasına izin vermiyor",
-  "core.pc_app_not_playing": "o uygulama şu an ses çalmıyor"
+  "core.pc_app_not_playing": "o uygulama şu an ses çalmıyor",
+  "core.pin_digits": "PIN kodu 4 ila 8 rakamdan oluşur.",
+  "core.pin_unset": "Bu düğmeyi kullanmak için Ayarlar'da bir PIN kodu belirleyin.",
+  "core.pin_needed": "Bunu çalıştırmak için PIN kodunu bir ekranda girin.",
+  "core.pin_locked": "Çok fazla yanlış kod. {seconds} sn sonra yeniden deneyin.",
+  "core.pin_wrong": "Yanlış PIN kodu."
 }

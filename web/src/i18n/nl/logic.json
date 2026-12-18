@@ -508,5 +508,7 @@
   "logic.var_profile_name": "Profielnaam",
   "logic.var_asleep": "In slaapstand",
   "logic.var_any_asleep": "Een scherm slaapt",
-  "logic.var_all_asleep": "Alle schermen slapen"
+  "logic.var_all_asleep": "Alle schermen slapen",
+  "logic.pin_missing": "Kies eerst een pincode, tot dan werkt deze knop niet.",
+  "logic.pin_set": "Pincode kiezen"
 }

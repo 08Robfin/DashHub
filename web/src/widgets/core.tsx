@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/ho
 import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { lookup, pathOf, render, resolve, test, testAll, withDefaults } from "../core/logic";
-import { numpad } from "../core/numpad";
+import { askConfirm, numpad } from "../core/numpad";
 import { registerWidget, type WidgetProps } from "../core/registry";
 import { actionMeta, aimedId, ambient, api, now as clockNow, controlMeta, editing, guess, ink, legible, playSound, say, send, state, textInk, type Rule } from "../core/store";
 import { inWords, wallTime, zoneOk, ZONES } from "./clocks";
@@ -173,24 +173,25 @@ function Button({ w, data }: WidgetProps) {
 	const texts = keyLabels(w, rule).map((l) => ({ ...l, text: render(l.text, s) }));
 	const shown = w.showLabel === false ? [] : texts.filter((l) => l.text);
 	const size = ({ s: 22, m: 30, l: 44 } as Record<string, number>)[w.iconSize ?? "m"] ?? 30;
+	const what =
+		texts
+			.map((l) => l.text)
+			.filter(Boolean)
+			.join(", ") || w.type;
+	const run = async (gesture: string, confirm: unknown) => (confirm !== "tap" || (await askConfirm(what))) && send(`/api/press/${w.id}?gesture=${gesture}`, undefined, what);
 	return (
 		<Key
 			active={active}
 			background={background}
 			style={tint}
-			label={
-				texts
-					.map((l) => l.text)
-					.filter(Boolean)
-					.join(", ") || w.type
-			}
+			label={what}
 			holdMs={(Number(w.holdTime) || HOLD_MS / 1000) * 1000}
 			onPress={() => {
-				const done = send(`/api/press/${w.id}?gesture=tap`);
-				if (meta?.active && !w.cycle) guess(pathOf(meta.active, args), meta.select || !on, done);
+				const done = run("tap", w.confirm);
+				if (meta?.active && !w.cycle && (w.confirm ?? "none") === "none") guess(pathOf(meta.active, args), meta.select || !on, done);
 			}}
-			onHold={w.holdActions?.length ? () => send(`/api/press/${w.id}?gesture=hold`) : undefined}
-			onDouble={w.doubleActions?.length ? () => send(`/api/press/${w.id}?gesture=double`) : undefined}>
+			onHold={w.holdActions?.length ? () => void run("hold", w.holdConfirm) : undefined}
+			onDouble={w.doubleActions?.length ? () => void run("double", w.doubleConfirm) : undefined}>
 			{icon &&
 				(w.iconSize === "fill" && icon.startsWith("img:") ? (
 					<img class="key-fill" style={w.iconFit === "contain" ? { objectFit: "contain" } : undefined} src={`/icons/${encodeURIComponent(icon.slice(4))}`} alt="" />
@@ -845,7 +846,7 @@ function CustomHtml({ w }: WidgetProps) {
 		const onMessage = (e: MessageEvent) => {
 			if (e.source !== frame.current?.contentWindow || e.data?.dashhub !== "press" || editing.value || !pressable) return;
 			const only = Number.isInteger(e.data.only) && e.data.only > 0 ? `?only=${e.data.only}` : "";
-			void send(`/api/press/${encodeURIComponent(w.id)}${only}`);
+			void send(`/api/press/${encodeURIComponent(w.id)}${only}`, undefined, w.label || t("hub.custom_html"));
 		};
 		addEventListener("message", onMessage);
 		return () => removeEventListener("message", onMessage);

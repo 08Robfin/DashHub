@@ -2,6 +2,7 @@ import { computed, effect, signal } from "@preact/signals";
 import type { ComponentType } from "preact";
 import { setLanguage, t } from "./i18n";
 import { keyboardLayout, type Layout } from "./keyboard";
+import { askPin } from "./numpad";
 import type { Cond, State } from "./logic";
 import { activeProfile, landingPage, pagesOf, restoreChoice, START, switchProfile, type Choice, type Profile } from "./profiles";
 import { flat, flatten, RELATIVE, shift } from "./oklch";
@@ -306,9 +307,15 @@ export function hush() {
 	toast.value = null;
 }
 
-export async function send(url: string, body?: unknown): Promise<boolean> {
+export async function send(url: string, body?: unknown, what = ""): Promise<boolean> {
 	try {
-		const out = await api("POST", url, body ?? {});
+		let out = await api("POST", url, body ?? {});
+		while (out.pin === "ask" || out.pin === "wrong") {
+			if (out.pin === "wrong") say(out.errors[0]);
+			const pin = await askPin(what);
+			if (pin === null) return false;
+			out = await api("POST", url, { ...(body as object), pin });
+		}
 		obey(out.client);
 		if (out.errors?.length) say(out.errors[0]);
 		return !out.errors?.length;

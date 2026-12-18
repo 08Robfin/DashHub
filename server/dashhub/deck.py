@@ -1,5 +1,7 @@
 import hashlib
+import hmac
 import json
+import os
 import re
 import uuid
 
@@ -46,6 +48,39 @@ def save(cfg):
 
 
 SOUND_EVENTS = ("notify", "attention", "done", "error")
+
+# The deck's PIN code lives beside the deck, hashed, so a saved deck, an export or a screen never carries it.
+PIN_FILE = DATA / "pin.json"
+PIN = re.compile(r"\d{4,8}")
+
+
+def _pin_hash(code, salt):
+    return hashlib.pbkdf2_hmac("sha256", code.encode(), salt, 200_000).hex()
+
+
+def set_pin(code):
+    if not code:
+        PIN_FILE.unlink(missing_ok=True)
+        return
+    if not PIN.fullmatch(code):
+        raise ValueError(i18n.t("core.pin_digits"))
+    salt = os.urandom(16)
+    write_json(PIN_FILE, {"salt": salt.hex(), "hash": _pin_hash(code, salt)})
+
+
+def has_pin():
+    return isinstance(read_json(PIN_FILE, None), dict)
+
+
+def pin_matches(code):
+    stored = read_json(PIN_FILE, None)
+    if not isinstance(stored, dict) or not isinstance(code, str) or not PIN.fullmatch(code):
+        return False
+    try:
+        salt = bytes.fromhex(stored["salt"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return hmac.compare_digest(_pin_hash(code, salt), str(stored.get("hash")))
 
 
 BACKUP = FILE.with_name("deck.backup.json")

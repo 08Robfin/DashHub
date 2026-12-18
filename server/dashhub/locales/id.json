@@ -669,5 +669,10 @@
   "core.pc_no_radio": "PC ini tidak punya radio itu",
   "core.pc_needs_blueutil": "di Mac perlu blueutil (brew install blueutil)",
   "core.pc_not_on_mac": "macOS tidak mengizinkan satu aplikasi mengatur volume aplikasi lain",
-  "core.pc_app_not_playing": "aplikasi itu sedang tidak memutar suara"
+  "core.pc_app_not_playing": "aplikasi itu sedang tidak memutar suara",
+  "core.pin_digits": "Kode PIN terdiri dari 4 sampai 8 angka.",
+  "core.pin_unset": "Atur kode PIN di Pengaturan untuk memakai tombol ini.",
+  "core.pin_needed": "Masukkan kode PIN di layar untuk menjalankan ini.",
+  "core.pin_locked": "Terlalu banyak kode salah. Coba lagi dalam {seconds} dtk.",
+  "core.pin_wrong": "Kode PIN salah."
 }

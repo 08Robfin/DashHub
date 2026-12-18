@@ -669,5 +669,10 @@
   "core.pc_no_radio": "dieser PC hat kein solches Funkgerät",
   "core.pc_needs_blueutil": "auf dem Mac braucht das blueutil (brew install blueutil)",
   "core.pc_not_on_mac": "macOS lässt eine App nicht die Lautstärke einer anderen einstellen",
-  "core.pc_app_not_playing": "diese App spielt gerade keinen Ton ab"
+  "core.pc_app_not_playing": "diese App spielt gerade keinen Ton ab",
+  "core.pin_digits": "Der PIN-Code hat 4 bis 8 Ziffern.",
+  "core.pin_unset": "Lege in den Einstellungen einen PIN-Code fest, um diese Taste zu nutzen.",
+  "core.pin_needed": "Gib den PIN-Code auf einem Bildschirm ein, um das auszuführen.",
+  "core.pin_locked": "Zu viele falsche Codes. Versuche es in {seconds} s erneut.",
+  "core.pin_wrong": "Falscher PIN-Code."
 }
