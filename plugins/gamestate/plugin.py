@@ -208,8 +208,15 @@ class GameState(Plugin):
         self._seen(game, (cs2 if game == "cs2" else dota2)(data))
         return web.Response(text="ok")
 
+    last = 0.0
+
+    def _stamp(self):
+        # Windows clocks tick every 15 ms, so two reports that close would tie and the older game could win
+        self.last = max(time.time(), self.last + 1e-6)
+        return self.last
+
     def _seen(self, game, values):
-        self.games[game] = {**self.games.get(game, {}), **values, "at": time.time()}
+        self.games[game] = {**self.games.get(game, {}), **values, "at": self._stamp()}
         self.publish(self._state())
 
     async def poll(self):
@@ -217,7 +224,7 @@ class GameState(Plugin):
             try:
                 async with self.http.get(LOL_URL, ssl=False, timeout=aiohttp.ClientTimeout(total=2)) as r:
                     data = await r.json(content_type=None) if r.status == 200 else None
-                self.games["lol"] = {**lol(data), "at": time.time()} if data else {**self.games.get("lol", {}), "live": False}
+                self.games["lol"] = {**lol(data), "at": self._stamp()} if data else {**self.games.get("lol", {}), "live": False}
             except (aiohttp.ClientError, TimeoutError, OSError, ValueError, KeyError, TypeError, AttributeError):
                 self.games.pop("lol", None)
         return self._state()
