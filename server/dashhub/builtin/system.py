@@ -294,7 +294,8 @@ class System(PcIntegration, Plugin):
         presets = [p for p in presets if p["widget"].get("path") != "system.cpu_temp"]
     widgets = [dict(type="system.stats", label="core.pc_load_bars", icon="cpu", w=4, h=2, keywords=["cpu", "gpu", "ram", "vram", "load"], fields=[
         field("metrics", "core.metrics_shown", kind="multi", choices=METRICS, default=["cpu", "ram", "disk"] if sys.platform == "darwin" else ["cpu", "ram", "vram"]),
-    ])]
+    ]), dict(type="system.mixer", label="core.pc_app_mixer", icon="sliders", w=6, h=6, may=["system.app_volume", "system.app_mute"],
+             keywords=["mixer", "volume", "app", "mixeur", "son"], fields=[])]
     settings = PC_SETTINGS
 
     @property

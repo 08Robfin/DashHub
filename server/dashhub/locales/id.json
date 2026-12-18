@@ -664,6 +664,8 @@
   "core.pc_off": "Matikan",
   "core.pc_app_volume": "Atur volume aplikasi",
   "core.pc_app_volume_short": "Volume aplikasi",
+  "core.pc_app_mute": "Bisukan atau aktifkan suara aplikasi",
+  "core.pc_app_mixer": "Mixer aplikasi",
   "core.pc_level": "Volume (%)",
   "core.pc_radio_denied": "Windows tidak mengizinkan DashHub mengubah radio. Izinkan di Pengaturan, Privasi, Radio",
   "core.pc_no_radio": "PC ini tidak punya radio itu",

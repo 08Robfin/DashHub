@@ -664,6 +664,8 @@
   "core.pc_off": "Uit",
   "core.pc_app_volume": "Volume van een app instellen",
   "core.pc_app_volume_short": "Appvolume",
+  "core.pc_app_mute": "Een app dempen of het geluid weer aanzetten",
+  "core.pc_app_mixer": "App-mixer",
   "core.pc_level": "Volume (%)",
   "core.pc_radio_denied": "Windows laat DashHub geen radio's schakelen. Sta het toe in Instellingen, Privacy, Radio's",
   "core.pc_no_radio": "deze pc heeft zo'n radio niet",

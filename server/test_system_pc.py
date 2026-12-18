@@ -107,12 +107,14 @@ def parsing():
     assert controls.wanted_state("off", False) is False
     ports = "Hardware Port: Thunderbolt Bridge\nDevice: bridge0\n\nHardware Port: Wi-Fi\nDevice: en0\nEthernet Address: x\n"
     assert controls.mac_wifi_device(ports) == "en0" and controls.mac_wifi_device("") is None
-    inputs = [{"index": 5, "properties": {"application.name": "Firefox"}, "volume": {"front-left": {"value_percent": "40%"}, "front-right": {"value_percent": "60%"}}},
-              {"index": 9, "properties": {"application.name": "Firefox"}, "volume": {"mono": {"value_percent": "80%"}}},
-              {"index": 7, "properties": {"application.process.binary": "spotify"}, "volume": {}},
+    inputs = [{"index": 5, "mute": True, "corked": True, "properties": {"application.name": "Firefox", "application.process.binary": "firefox"},
+               "volume": {"front-left": {"value_percent": "40%"}, "front-right": {"value_percent": "60%"}}},
+              {"index": 9, "mute": False, "corked": False, "properties": {"application.name": "Firefox"}, "volume": {"mono": {"value_percent": "80%"}}},
+              {"index": 7, "mute": True, "corked": True, "properties": {"application.process.binary": "spotify"}, "volume": {}},
               {"index": 8, "properties": {}}]
-    assert controls.sink_inputs(inputs) == {"firefox": {"name": "Firefox", "volume": 50, "indexes": [5, 9]},
-                                            "spotify": {"name": "spotify", "volume": 0, "indexes": [7]}}
+    assert controls.sink_inputs(inputs) == {
+        "firefox": {"name": "Firefox", "volume": 50, "indexes": [5, 9], "muted": False, "playing": True, "exe": "firefox"},
+        "spotify": {"name": "spotify", "volume": 0, "indexes": [7], "muted": True, "playing": False, "exe": "spotify"}}
 
 
 def discovery():
@@ -266,8 +268,67 @@ async def plugin_flow():
     broker.server.close()
 
 
+async def mixer():
+    found = {"spotify": {"name": "Spotify", "volume": 80, "muted": False, "playing": True, "exe": ""},
+             "discord": {"name": "Discord", "volume": 40, "muted": True, "playing": True, "exe": ""},
+             "steam": {"name": "steam", "volume": 100, "muted": False, "playing": False, "exe": ""}}
+    sent, real = [], (controls.apps, controls.set_app_mute, controls.set_app_volume, controls.sys.platform)
+
+    async def apps():
+        return found
+
+    async def set_mute(app, mute):
+        if app not in found:
+            raise RuntimeError("core.pc_app_not_playing")
+        sent.append(("mute", app, mute))
+        found[app]["muted"] = mute
+
+    async def set_volume(app, level):
+        sent.append(("volume", app, level))
+        found[app]["volume"] = level
+
+    controls.apps, controls.set_app_mute, controls.set_app_volume = apps, set_mute, set_volume
+    host = Host()
+    host.usage = type("Usage", (), {"reads": lambda self, pid, *keys, strict=False: "mixer" in keys, "changed": lambda self: None})()
+    plugin = Pc(host, None)
+    try:
+        await plugin.start()
+        plugin.probe = Probe()
+        state = await plugin.poll()
+        assert state["mixer"] == [{"app": "discord", "name": "Discord", "volume": 0.4, "muted": True},
+                                  {"app": "spotify", "name": "Spotify", "volume": 0.8, "muted": False}]
+        assert state["apps"] == {"spotify": 0.8, "discord": 0.4, "steam": 1.0}
+        assert state["app_muted"] == {"spotify": False, "discord": True, "steam": False}
+        await plugin.app_mute("spotify")
+        await plugin.app_mute("discord")
+        await plugin.app_volume("spotify", 25)
+        assert sent == [("mute", "spotify", True), ("mute", "discord", False), ("volume", "spotify", 25)]
+        found["steam"]["playing"] = True
+        state = await plugin.poll()
+        assert [(c["app"], c["volume"], c["muted"]) for c in state["mixer"]] == [("discord", 0.4, False), ("spotify", 0.25, True), ("steam", 1.0, False)]
+        try:
+            await plugin.app_mute("nothing")
+            raise AssertionError("no error")
+        except RuntimeError as e:
+            assert "isn't playing sound" in str(e), e
+        meta = plugin.declared("control")["app_level"][0]
+        assert meta["muted"] == "system.app_muted.{app}" and meta["tap"] == "system.app_mute"
+        controls.sys.platform = "darwin"
+        assert (await plugin.poll())["mixer"] is None
+        await plugin.stop()
+    finally:
+        controls.apps, controls.set_app_mute, controls.set_app_volume, controls.sys.platform = real
+
+    from dashhub.builtin.system import System
+    from dashhub.permissions import PRIVATE_STATE
+
+    assert {"mixer", "app_muted", "apps"} <= set(PRIVATE_STATE["system"])
+    assert next(w for w in System.widgets if w["type"] == "system.mixer")["may"] == ["system.app_volume", "system.app_mute"]
+
+
 parsing()
 discovery()
 packets()
 asyncio.run(plugin_flow())
+asyncio.run(mixer())
 print("system pc: ok")

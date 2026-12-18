@@ -664,6 +664,8 @@
   "core.pc_off": "Aus",
   "core.pc_app_volume": "Lautstärke einer App einstellen",
   "core.pc_app_volume_short": "App-Lautstärke",
+  "core.pc_app_mute": "Eine App stumm schalten oder Ton wieder einschalten",
+  "core.pc_app_mixer": "App-Mixer",
   "core.pc_level": "Lautstärke (%)",
   "core.pc_radio_denied": "Windows erlaubt DashHub nicht, Funkgeräte zu schalten. Erlaube es unter Einstellungen, Datenschutz, Funkgeräte",
   "core.pc_no_radio": "dieser PC hat kein solches Funkgerät",

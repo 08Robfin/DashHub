@@ -2,6 +2,7 @@ import { render } from "preact";
 import "./styles/deck.css";
 import "./widgets/core";
 import "./widgets/Gallery";
+import "./widgets/Mixer";
 import "./widgets/Video";
 import "./widgets/charts";
 import { Deck } from "./deck/Deck";

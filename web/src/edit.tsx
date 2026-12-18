@@ -8,6 +8,7 @@ import "./styles/edit.css";
 import "./widgets/charts";
 import "./widgets/core";
 import "./widgets/Gallery";
+import "./widgets/Mixer";
 import "./widgets/Video";
 
 // Set before the first paint, so the editor does not fade in from the default red.

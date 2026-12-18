@@ -190,7 +190,7 @@ The built-in **Hardware** extension also tells automations what the PC is doing,
 - `system.mic` and `system.camera`, with the apps using them in `system.mic_apps` and `system.camera_apps`. Windows and Linux name the apps. A Mac only tells whether its microphone is in use, and not its camera.
 - `system.commands.<name>`, the output of your **Command sensors**, one per line like `updates = checkupdates | wc -l`. They run on this PC at the interval you pick, and only you can change the list.
 
-It also adds actions: turn the screens back on, switch Wi-Fi or Bluetooth (on a Mac, Bluetooth needs `blueutil`), and set the volume of one app, also as a slider (Windows and Linux).
+It also adds actions: turn the screens back on, switch Wi-Fi or Bluetooth (on a Mac, Bluetooth needs `blueutil`), and set or mute the volume of one app, also as a slider (Windows and Linux). The **App mixer** widget shows a slider and a mute button for each app playing sound, with its icon.
 
 In its settings, **Show this PC in Home Assistant** publishes the sensors you pick to an MQTT broker, often the Mosquitto add-on, with Home Assistant's discovery, so the PC shows up as a device with its sensors and buttons. The buttons can lock the PC, put it to sleep, turn the screens off or on, or run the sequences you pick. Anyone who can publish on the broker can press them, so only pick what you would run from your phone. Taking a sensor or a button off the list removes it from Home Assistant, and the device reads as unavailable while DashHub is closed.
 

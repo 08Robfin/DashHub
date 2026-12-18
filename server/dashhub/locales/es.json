@@ -664,6 +664,8 @@
   "core.pc_off": "Desactivar",
   "core.pc_app_volume": "Ajustar el volumen de una app",
   "core.pc_app_volume_short": "Volumen de app",
+  "core.pc_app_mute": "Silenciar o activar el sonido de una app",
+  "core.pc_app_mixer": "Mezclador de apps",
   "core.pc_level": "Volumen (%)",
   "core.pc_radio_denied": "Windows no deja a DashHub cambiar las radios. Permítelo en Configuración, Privacidad, Radios",
   "core.pc_no_radio": "este PC no tiene esa radio",

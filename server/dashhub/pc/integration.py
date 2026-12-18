@@ -6,8 +6,10 @@ those with the `change` and `when` triggers. It adds actions to turn the screens
 and set the volume of one app. It can also show the PC in Home Assistant through an MQTT broker.
 """
 import asyncio
+import os
 import socket
 import ssl
+import sys
 import time
 
 from .. import i18n
@@ -67,7 +69,8 @@ class PcIntegration:
     async def pc_start(self):
         self.probe = IdleProbe()
         self.data = {"locked": None, "idle": None, "away": False, "slept_at": None, "woke_at": None,
-                     "mic": None, "mic_apps": [], "camera": None, "camera_apps": [], "commands": {}, "apps": {}, "ha": None}
+                     "mic": None, "mic_apps": [], "camera": None, "camera_apps": [], "commands": {}, "apps": {}, "app_muted": {},
+                     "mixer": [], "ha": None}
         self.latest = {}
         self.next_device = 0
         self.next_commands = 0
@@ -106,13 +109,25 @@ class PcIntegration:
                 for part in bridge.SENSORS[key][0].split(".")]
 
     def routes(self):
-        return [("GET", "apps", self._apps)]
+        return [("GET", "apps", self._apps), ("GET", "app_icon", self._app_icon)]
 
     async def _apps(self, req):
         from aiohttp import web
 
         found = await controls.apps()
         return web.json_response([{"value": key, "label": entry["name"]} for key, entry in sorted(found.items())])
+
+    async def _app_icon(self, req):
+        from aiohttp import web
+
+        from ..apps import app_icon
+
+        entry = (await controls.apps()).get(req.query.get("app", ""))
+        data = entry and await asyncio.to_thread(app_icon, entry["exe"], os.path.basename(entry["exe"]) or entry["name"])
+        if not data:
+            raise web.HTTPNotFound()
+        kind = "image/svg+xml" if b"<svg" in data[:2048] else "image/jpeg" if data[:3] == b"\xff\xd8\xff" else "image/png"
+        return web.Response(body=data, content_type=kind, headers={"Cache-Control": "max-age=86400", "Content-Security-Policy": "sandbox"})
 
     # State
 
@@ -142,8 +157,8 @@ class PcIntegration:
             mic, cam = await asyncio.gather(sensors.microphone(), sensors.camera())
             d["mic"], d["mic_apps"] = (None, []) if mic is None else (bool(mic), [a for a in mic if a])
             d["camera"], d["camera_apps"] = (None, []) if cam is None else (bool(cam), cam)
-        if usage is not None and usage.reads(self.id, "apps"):
-            d["apps"] = {key: entry["volume"] / 100 for key, entry in (await controls.apps()).items()}
+        if usage is not None and usage.reads(self.id, "apps", "app_muted", "mixer"):
+            self._mix(await controls.apps())
         if self.commands and now >= self.next_commands and not (self.commands_task and not self.commands_task.done()):
             self.next_commands = now + _int(self.config.get("command_every"), 10, 300, 30)
             self.commands_task = asyncio.create_task(self._run_commands())
@@ -157,6 +172,14 @@ class PcIntegration:
         self.data["commands"] = {n: (None if isinstance(v, BaseException) else v) for n, v in zip(names, values)}
         self._publish_data()
         self._send_states()
+
+    def _mix(self, found):
+        d = self.data
+        d["apps"] = {key: entry["volume"] / 100 for key, entry in found.items()}
+        d["app_muted"] = {key: entry["muted"] for key, entry in found.items()}
+        d["mixer"] = None if sys.platform == "darwin" else [
+            {"app": key, "name": entry["name"], "volume": entry["volume"] / 100, "muted": entry["muted"]}
+            for key, entry in sorted(found.items(), key=lambda item: item[1]["name"].lower()) if entry["playing"]]
 
     def hide_commands(self, key, value):
         return {**value, "commands": {}} if key == self.id and isinstance(value, dict) else value
@@ -193,7 +216,16 @@ class PcIntegration:
         await self._do(controls.set_app_volume(app, level))
         self.data["apps"][app] = max(0, min(100, round(float(level)))) / 100
 
-    @control("app_level", "core.pc_app_volume", icon="volume", value="system.apps.{app}", fields=[APP])
+    @action("app_mute", "core.pc_app_mute", icon="volume-off", active="system.app_muted.{app}", keywords=["mute", "app", "mixer", "son"],
+            fields=[APP])
+    async def app_mute(self, app=""):
+        muted = not self.data["app_muted"].get(app, False)
+        await self._do(controls.set_app_mute(app, muted))
+        self.data["app_muted"][app] = muted
+        self.refresh()
+
+    @control("app_level", "core.pc_app_volume", icon="volume", value="system.apps.{app}", muted="system.app_muted.{app}",
+             tap="system.app_mute", fields=[APP])
     async def app_level(self, value, app=""):
         await self.app_volume(app, float(value) * 100)
 

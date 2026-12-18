@@ -664,6 +664,8 @@
   "core.pc_off": "Av",
   "core.pc_app_volume": "Still inn volumet til en app",
   "core.pc_app_volume_short": "Appvolum",
+  "core.pc_app_mute": "Demp eller slå på lyden til en app",
+  "core.pc_app_mixer": "Appmikser",
   "core.pc_level": "Volum (%)",
   "core.pc_radio_denied": "Windows lar ikke DashHub slå radioer av og på. Tillat det i Innstillinger, Personvern, Radioer",
   "core.pc_no_radio": "denne PC-en har ikke en slik radio",

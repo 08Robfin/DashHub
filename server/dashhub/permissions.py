@@ -29,7 +29,7 @@ MACHINE_PLUGINS = {"windows", "keyboard", "mouse", "brightness", "system", "link
 SHARED_STATE = {"system": None, "media": ("has", "playing", "title", "artist", "album", "app"),
                 "windows": ("muted", "mic_muted", "volume", "mic_volume")}
 # What System reads about the owner's apps and command sensors stays on the PC even with that right.
-PRIVATE_STATE = {"system": ("commands", "mic_apps", "camera_apps", "apps")}
+PRIVATE_STATE = {"system": ("commands", "mic_apps", "camera_apps", "apps", "app_muted", "mixer")}
 
 
 def clean(rights):
