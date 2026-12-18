@@ -109,7 +109,7 @@ On the server, in the hub, merged into `Host.manifest()` (host.py:281). No new e
 | network | reason | local | reason |
 | --- | --- | --- | --- |
 | calendar | feeds | activity | apps |
-| elgato, hue, printers | LAN | agents | processes |
+| elgato, hue, sonos, printers | LAN | agents | processes |
 | github, slack, trello, twitch, youtube, jellyfin, weather | API | battery, streamdeck | hardware |
 | homeassistant | API | clipboard, media, notifications | session |
 | mail | IMAP | discord, obs, sonar, streamerbot, streamlabs, voicemeeter | app |
