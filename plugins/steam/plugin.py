@@ -6,6 +6,8 @@ steam://rungameid/<appid> to the system, as a click on a Steam link would.
 """
 
 import asyncio
+import html
+import json
 import os
 import re
 import sys
@@ -14,6 +16,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import aiohttp
+import psutil
 from aiohttp import web
 
 from dashhub import keyart, xdg
@@ -21,9 +24,14 @@ from dashhub.api import Plugin, action, button, field, preset
 
 API = "https://api.steampowered.com"
 CDN = "https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/library_600x900.jpg"
+STORE = "https://store.steampowered.com/api/appdetails"
+STORE_LANGUAGE = {
+    "fr": "french", "de": "german", "es": "spanish", "it": "italian", "pt": "brazilian", "nl": "dutch", "pl": "polish", "ru": "russian",
+    "uk": "ukrainian", "tr": "turkish", "ja": "japanese", "zh": "schinese", "ko": "koreana", "id": "indonesian", "nb": "norwegian",
+}
 AVATAR_HOSTS = (".steamstatic.com", ".akamaihd.net", ".steamcommunity.com")
 BAD = (aiohttp.ClientError, asyncio.TimeoutError, OSError, ValueError, TypeError, AttributeError, LookupError)
-MAX_MANIFEST, MAX_LOCALCONFIG, MAX_COVER = 1 << 20, 32 << 20, 4 << 20
+MAX_MANIFEST, MAX_LOCALCONFIG, MAX_COVER, MAX_STORE = 1 << 20, 32 << 20, 4 << 20, 1 << 20
 COVER_NAMES = ("library_600x900.jpg", "library_600x900_2x.jpg", "library_capsule.jpg")
 WIDE_NAMES = ("header.jpg",)
 # Steam tools, runtimes and redistributables: installed like games, but nothing to play
@@ -192,14 +200,65 @@ def read_manifest(text):
     if name.lower().startswith(TOOL_PREFIXES):
         return None
     state, progress = state_of(integer(app.get("stateflags")), integer(app.get("bytestodownload")), integer(app.get("bytesdownloaded")))
+    folder = str(app.get("installdir") or "")
     return {"id": appid, "name": name, "last": integer(app.get("lastplayed")),
-            "size": round(integer(app.get("sizeondisk")) / 1e9, 1), "state": state, "progress": progress}
+            "size": round(integer(app.get("sizeondisk")) / 1e9, 1), "state": state, "progress": progress,
+            "dir": folder if folder not in ("", ".", "..") and not re.search(r"[/\\:]", folder) else None}
 
 
 def last_played(text):
+    """Per game, when it was last played and its minutes of play, from an account's localconfig.vdf."""
     tree, _ = parse_vdf(text)
     apps = dig(tree, "UserLocalConfigStore", "Software", "Valve", "Steam", "apps") or {}
-    return {k: t for k, v in apps.items() if is_appid(k) and isinstance(v, dict) and (t := integer(v.get("lastplayed"))) > 0}
+    return {k: (integer(v.get("lastplayed")), integer(v.get("playtime"))) for k, v in apps.items()
+            if is_appid(k) and isinstance(v, dict) and (integer(v.get("lastplayed")) > 0 or integer(v.get("playtime")) > 0)}
+
+
+def library_cache(text):
+    """Steam's own cache of a game's library page: achievements, and a description that works offline."""
+    try:
+        found = {k: v.get("data") for k, v in json.loads(text) if isinstance(v, dict)}
+    except (ValueError, TypeError):
+        return None
+    out = {}
+    desc, links, data = (found.get(k) if isinstance(found.get(k), dict) else {} for k in ("descriptions", "associations", "achievements"))
+    if desc.get("strSnippet"):
+        out["text"] = str(desc["strSnippet"])[:600]
+    devs = [str(d.get("strName")) for d in links.get("rgDevelopers") or [] if isinstance(d, dict) and d.get("strName")]
+    if devs:
+        out["developer"] = ", ".join(devs)[:120]
+    if integer(data.get("nTotal")) > 0:
+        def one(a, done):
+            image = str(a.get("strImage") or "")
+            return {"name": str(a.get("strName") or "")[:80], "text": str(a.get("strDescription") or "")[:160],
+                    "image": image if avatar_ok(image) else None, "done": done}
+        got = sorted((a for a in data.get("vecHighlight") or [] if isinstance(a, dict)), key=lambda a: -integer(a.get("rtUnlocked")))
+        # a hidden achievement not unlocked yet keeps its secret
+        todo = [a for a in data.get("vecUnachieved") or [] if isinstance(a, dict) and not a.get("bHidden")]
+        out["achievements"] = {"done": integer(data.get("nAchieved")), "total": integer(data.get("nTotal")),
+                               "list": ([one(a, True) for a in got] + [one(a, False) for a in todo])[:12]}
+    return out
+
+
+def same_path(arg, base):
+    if os.sep == "/":
+        # Proton runs a game as Z:\home\...\Game.exe
+        arg = re.sub(r"^[A-Za-z]:", "", arg.replace("\\", "/"))
+    return os.path.normcase(arg).startswith(base)
+
+
+def stop_game(folder):
+    """Ends what runs from the game's folder: its executable, or under Proton the wine process that runs it."""
+    base = os.path.normcase(str(folder)).rstrip("/\\") + os.sep
+    found = 0
+    for proc in psutil.process_iter(["exe", "cmdline"]):
+        if proc.pid != os.getpid() and any(same_path(a, base) for a in [proc.info["exe"] or "", *(proc.info["cmdline"] or [])]):
+            try:
+                proc.terminate()
+                found += 1
+            except psutil.Error:
+                pass
+    return found
 
 
 def running_from_registry_vdf(text):
@@ -242,6 +301,7 @@ def find_cover(root, appid, names=COVER_NAMES):
 class Library:
     def __init__(self):
         self.files = {}
+        self.dirs = {}
 
     def _read(self, path, limit, parse):
         try:
@@ -276,8 +336,9 @@ class Library:
             configs = []
         for config in configs:
             # every account that signed in here: the newest play wins
-            for appid, at in (self._read(config, MAX_LOCALCONFIG, last_played) or {}).items():
-                played[appid] = max(played.get(appid, 0), at)
+            for appid, (at, minutes) in (self._read(config, MAX_LOCALCONFIG, last_played) or {}).items():
+                was = played.get(appid, (0, 0))
+                played[appid] = (max(was[0], at), max(was[1], minutes))
         games, seen = {}, set()
         for folder in folders:
             apps = Path(folder) / "steamapps"
@@ -290,14 +351,26 @@ class Library:
                 game = self._read(file, MAX_MANIFEST, read_manifest)
                 if not game:
                     continue
-                game = {**game, "last": max(game["last"], played.get(game["id"], 0))}
+                at, minutes = played.get(game["id"], (0, 0))
+                installdir = game["dir"]
+                game = {**{k: v for k, v in game.items() if k != "dir"}, "last": max(game["last"], at), "minutes": minutes}
                 other = games.get(game["id"])
                 # a game in two libraries (a copy left behind): keep the one ready to play
                 if not other or (other["state"] != "ready" and game["state"] == "ready"):
                     games[game["id"]] = game
+                    self.dirs[game["id"]] = Path(folder).resolve() / "steamapps" / "common" / installdir if installdir else None
         for key in [k for k in self.files if k.endswith(".acf") and k not in seen]:
             del self.files[key]
         return sorted(games.values(), key=lambda g: (-g["last"], g["name"].casefold()))
+
+    def cache(self, root, appid):
+        try:
+            files = [d / "config" / "librarycache" / f"{appid}.json" for d in (Path(root) / "userdata").iterdir() if d.is_dir()]
+        except OSError:
+            return None
+        files = [f for f in files if f.is_file()]
+        # the account that used this PC last
+        return self._read(max(files, key=_mtime), MAX_LOCALCONFIG, library_cache) if files else None
 
     def running(self, root):
         if sys.platform == "win32":
@@ -328,6 +401,23 @@ def avatar_ok(url):
     """Only Steam's own image hosts, over https: the URL comes from Steam's answer, not from the screen."""
     parts = urlsplit(url)
     return parts.scheme == "https" and (parts.hostname or "").endswith(AVATAR_HOSTS)
+
+
+def store_page(found, appid):
+    """What the game sheet shows of the store's answer: plain text and the addresses of Steam's own images."""
+    data = (found.get(appid) or {}).get("data") if isinstance(found.get(appid), dict) else None
+    if not isinstance(data, dict):
+        return None
+    text = lambda v: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]*>", " ", str(v or "")))).strip()
+    urls = [s["path_thumbnail"] for s in data.get("screenshots") or [] if isinstance(s, dict) and avatar_ok(str(s.get("path_thumbnail")))][:10]
+    score = (data.get("metacritic") or {}).get("score") if isinstance(data.get("metacritic"), dict) else None
+    return {
+        "text": text(data.get("short_description"))[:600],
+        "genres": [text(g.get("description")) for g in data.get("genres") or [] if isinstance(g, dict)][:5],
+        "released": text((data.get("release_date") or {}).get("date")) if isinstance(data.get("release_date"), dict) else "",
+        "developer": text(", ".join(str(d) for d in data.get("developers") or [])[:120]),
+        "score": integer(score) or None, "shots": urls,
+    }
 
 
 def open_url(url):
@@ -369,11 +459,11 @@ class Steam(Plugin):
         field("key", "steam.api_key", kind="secret", help="steam.api_key_help"),
         field("account", "steam.account", setup=True, help="steam.account_help"),
         field("notify", "steam.banner_when_a_friend_starts_a_game", kind="bool", default=False, help="steam.banner_help"),
-        field("cdn", "steam.covers_from_steam", kind="bool", default=False, help="steam.covers_from_steam_help"),
+        field("cdn", "steam.covers_from_steam", kind="bool", default=True, help="steam.covers_from_steam_help"),
         field("folder", "steam.steam_folder", help="steam.steam_folder_help", advanced=True),
     ]
     widgets = [
-        dict(type="steam.library", may=["steam.launch"], needs=[], label="steam.library", icon="steam", w=8, h=4, fields=[
+        dict(type="steam.library", may=["steam.launch", "steam.stop"], needs=[], label="steam.library", icon="steam", w=8, h=4, fields=[
             field("tap", "steam.on_tap", kind="select", default="sheet", choices=[
                 ["sheet", "steam.show_the_game"], ["launch", "steam.start_the_game"], ["none", "steam.nothing"]], help="steam.on_tap_help"),
             field("count", "steam.games_shown", kind="range", default=12, min=1, max=60, step=1),
@@ -411,6 +501,7 @@ class Steam(Plugin):
         self.friends_at = self.list_at = self.retry_at = 0.0
         self.avatars = {}
         self.images = {}
+        self.store = {}
         self.seen_games = None
         self._publish()
 
@@ -421,6 +512,7 @@ class Steam(Plugin):
         self.seen_games = None
         self.api_problem = None
         self.images.clear()
+        self.store.clear()
 
     def wanted(self):
         return bool(self.config.get("notify") and self.config.get("key"))
@@ -565,7 +657,8 @@ class Steam(Plugin):
         self.publish(self.recent, part="recent")
 
     def routes(self):
-        return [("GET", "games", self._games_route), ("GET", "cover", self._cover), ("GET", "avatar", self._avatar)]
+        return [("GET", "games", self._games_route), ("GET", "cover", self._cover), ("GET", "avatar", self._avatar),
+                ("GET", "details", self._details)]
 
     async def _games_route(self, req):
         return web.json_response([{"value": g["id"], "label": g["name"], "icon": "gamepad"} for g in sorted(self.games, key=lambda g: g["name"].casefold())])
@@ -589,6 +682,36 @@ class Steam(Plugin):
             if path:
                 return web.Response(body=await asyncio.to_thread(path.read_bytes), content_type="image/jpeg", headers=headers)
         raise web.HTTPNotFound()
+
+    async def _page(self, req):
+        """The store page of an installed game, only when the user allowed asking Steam: it sees which game is asked for."""
+        appid = str(req.query.get("id") or "")
+        if not is_appid(appid) or not any(g["id"] == appid for g in self.games + self.recent):
+            raise web.HTTPNotFound()
+        if not self.config.get("cdn"):
+            return None
+        key = (appid, STORE_LANGUAGE.get(str(req.query.get("lang") or ""), "english"))
+        if key not in self.store:
+            try:
+                async with self.http.get(STORE, params={"appids": appid, "l": key[1]}, allow_redirects=False) as r:
+                    data = await r.content.read(MAX_STORE + 1) if r.status == 200 else b""
+                page = store_page(json.loads(data), appid) if 0 < len(data) <= MAX_STORE else None
+            except BAD:
+                page = None
+            if page is None:
+                return None
+            if len(self.store) >= 100:
+                self.store.pop(next(iter(self.store)))
+            self.store[key] = page
+        return self.store[key]
+
+    async def _details(self, req):
+        store = await self._page(req)
+        local = await asyncio.to_thread(self.library.cache, self.root, req.query["id"]) if self.root else None
+        page = {**(local or {}), **{k: v for k, v in (store or {}).items() if v}}
+        if not self.config.get("cdn") and "achievements" in page:
+            page["achievements"] = {**page["achievements"], "list": [{**a, "image": None} for a in page["achievements"]["list"]]}
+        return web.json_response(page)
 
     async def _avatar(self, req):
         url = self.avatars.get(str(req.query.get("id") or ""))
@@ -623,6 +746,28 @@ class Steam(Plugin):
         field("game", "steam.game", kind="remote", url="/p/steam/games", custom=True, help="steam.game_help"),
     ])
     async def launch(self, game=""):
+        match = await self._installed(game)
+        # the URL is built from the manifest's own number, never from the request's text
+        url = f"steam://rungameid/{int(match['id'])}"
+        try:
+            await asyncio.to_thread(open_url, url)
+        except (OSError, RuntimeError):
+            raise RuntimeError(self.t("steam.steam_did_not_start")) from None
+        self.refresh()
+        # Steam marks the game as running a few seconds after it starts
+        asyncio.get_running_loop().call_later(10, self.refresh)
+
+    @action("stop", "steam.stop_a_steam_game", icon="stop", short="steam.steam_game", fields=[
+        field("game", "steam.game", kind="remote", url="/p/steam/games", custom=True, help="steam.game_help"),
+    ])
+    async def end_game(self, game=""):
+        match = await self._installed(game)
+        folder = self.library.dirs.get(match["id"])
+        if not folder or not await asyncio.to_thread(stop_game, folder):
+            raise RuntimeError(self.t("steam.game_not_running"))
+        asyncio.get_running_loop().call_later(3, self.refresh)
+
+    async def _installed(self, game):
         appid = str(game or "").strip()
         if self.root is None or not self.games:
             await self.poll()
@@ -632,13 +777,7 @@ class Steam(Plugin):
             next((g for g in self.games if appid and g["name"].casefold() == appid.casefold()), None)
         if not match:
             raise RuntimeError(self.t("steam.game_not_installed"))
-        # the URL is built from the manifest's own number, never from the request's text
-        url = f"steam://rungameid/{int(match['id'])}"
-        try:
-            await asyncio.to_thread(open_url, url)
-        except (OSError, RuntimeError):
-            raise RuntimeError(self.t("steam.steam_did_not_start")) from None
-        self.refresh()
+        return match
 
     def _deck_url(self, route, sid):
         return f"http://127.0.0.1:{self.host.settings['port']}/p/steam/{route}?id={sid}"

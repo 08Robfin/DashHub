@@ -121,50 +121,116 @@
 
 .steam-game {
   flex-direction: row;
-  gap: 24px;
+  gap: 28px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.steam-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.steam-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 20px;
+  width: clamp(180px, 24vw, 360px);
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .steam-game-cover {
   flex: none;
+  width: min(100%, 38vh);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
+}
+
+.steam-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steam-stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-2);
+}
+
+.steam-stat > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.steam-stat small {
+  font-size: calc(12px * var(--ts, 1));
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.steam-stat b {
+  color: var(--text);
+  font-size: calc(16px * var(--ts, 1));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.steam-progress {
+  display: block;
+  height: 5px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--raise);
+}
+
+.steam-progress i {
+  display: block;
   height: 100%;
-  max-height: 520px;
+  background: var(--accent);
 }
 
 .steam-game-text {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
 }
 
-.steam-facts {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  color: var(--text-2);
-  font-size: calc(15px * var(--ts, 1));
-  font-variant-numeric: tabular-nums;
-  list-style: none;
-}
-
-.steam-play,
-.steam-now {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 64px;
-  margin: auto 0 0;
-  border-radius: var(--r);
-  font-size: calc(18px * var(--ts, 1));
+.steam-game-text .sheet-title {
+  font-size: calc(30px * var(--ts, 1));
+  font-weight: 600;
 }
 
 .steam-play {
+  display: flex;
+  flex: none;
+  align-items: center;
+  align-self: flex-start;
+  justify-content: center;
+  gap: 10px;
+  min-width: 240px;
+  min-height: 60px;
+  padding: 0 32px;
+  border-radius: var(--r);
   background: var(--accent);
   color: var(--on-accent);
+  font-size: calc(18px * var(--ts, 1));
   transition: transform 120ms var(--ease);
 }
 
@@ -172,13 +238,192 @@
   transform: scale(0.98);
 }
 
-.steam-now {
-  background: var(--tile);
-  color: var(--text-2);
+.steam-stop {
+  background: var(--raise);
+  color: var(--text);
 }
 
-.steam-now svg {
+.steam-stop svg {
   color: var(--accent-hi);
+}
+
+.steam-about {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.steam-about > p {
+  max-width: 80ch;
+  margin: 0;
+  color: var(--text-2);
+  font-size: calc(15px * var(--ts, 1));
+  line-height: 1.5;
+}
+
+.steam-about > .steam-meta {
+  margin-top: -8px;
+  font-size: calc(14px * var(--ts, 1));
+}
+
+.steam-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steam-tags li {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--tile);
+  color: var(--text-2);
+  font-size: calc(13px * var(--ts, 1));
+}
+
+.steam-tags .steam-score {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.steam-shots {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+
+.steam-shots img {
+  flex: none;
+  height: clamp(140px, 30vh, 300px);
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  background: var(--raise);
+  object-fit: cover;
+  scroll-snap-align: start;
+}
+
+.steam-ach h3 {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: calc(17px * var(--ts, 1));
+  font-weight: 600;
+}
+
+.steam-ach h3 span {
+  color: var(--text-2);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.steam-ach ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steam-ach li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--tile);
+}
+
+.steam-ach li > img,
+.steam-ach li > svg {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  color: var(--accent-hi);
+}
+
+.steam-ach li > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.steam-ach b {
+  overflow: hidden;
+  font-size: calc(14px * var(--ts, 1));
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.steam-ach small {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts, 1));
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.steam-ach .locked {
+  opacity: 0.5;
+}
+
+.steam-ach .locked > img {
+  filter: grayscale(1);
+}
+
+@media (max-width: 760px) {
+  .steam-game {
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+  }
+
+  .steam-side {
+    flex-direction: row;
+    width: auto;
+    padding-right: 56px;
+    overflow: visible;
+  }
+
+  .steam-game-cover {
+    width: clamp(90px, 28vw, 140px);
+  }
+
+  .steam-stats {
+    gap: 10px;
+  }
+
+  .steam-game-text {
+    flex: none;
+  }
+
+  .steam-game-text .sheet-title {
+    padding-right: 0;
+    font-size: calc(22px * var(--ts, 1));
+    white-space: normal;
+  }
+
+  .steam-play {
+    align-self: stretch;
+  }
+
+  .steam-about {
+    flex: none;
+    overflow: visible;
+  }
 }
 
 .steam-friends {

@@ -1,4 +1,4 @@
-const { html, state, registerWidget, run, Icon, Empty, openSheet, closeSheet, t, locale, editing, useCoverGrid } = window.DashHub;
+const { html, hooks, state, registerWidget, run, Icon, Empty, openSheet, closeSheet, t, locale, editing, useCoverGrid } = window.DashHub;
 
 const steam = () => state.value.steam;
 const cover = (id) => `/p/steam/cover?id=${encodeURIComponent(id)}`;
@@ -14,27 +14,104 @@ function Cover({ game, cls }) {
 
 const launch = (w, game) => !editing.value && run(w, "steam.launch", { game: game.id });
 
+function useDetails(id) {
+  const [page, setPage] = hooks.useState({});
+  hooks.useEffect(() => {
+    const abort = new AbortController();
+    fetch(`/p/steam/details?${new URLSearchParams({ id, lang: locale().split("-")[0] })}`, { signal: abort.signal })
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((p) => setPage(p ?? {}), () => {});
+    return () => abort.abort();
+  }, [id]);
+  return page;
+}
+
+// The cover drawn at 8×12 and stretched gives a soft blur: a CSS blur on a layer this large breaks in WebKitGTK.
+function Backdrop({ id }) {
+  const canvas = hooks.useRef(null);
+  hooks.useEffect(() => {
+    const img = new Image();
+    img.onload = () => canvas.current?.getContext("2d").drawImage(img, 0, 0, 8, 12);
+    img.src = cover(id);
+  }, [id]);
+  return html`<canvas class="steam-backdrop" width="8" height="12" ref=${canvas} aria-hidden="true" />`;
+}
+
+const playtime = (m) => m < 60
+  ? t("steam.n_minutes", { n: m })
+  : t("steam.n_hours", { n: (m / 60).toLocaleString(locale(), { maximumFractionDigits: m < 600 ? 1 : 0 }) });
+
+function Stat({ icon, label, value, children }) {
+  return html`
+    <li class="steam-stat">
+      <${Icon} name=${icon} size=${22} />
+      <span><small>${label}</small><b>${value}</b>${children}</span>
+    </li>`;
+}
+
+function Achievements({ a }) {
+  return html`
+    <section class="steam-ach">
+      <h3>${t("steam.achievements")} <span>${a.done}/${a.total}</span></h3>
+      <ul>
+        ${a.list.map((x, i) => html`
+          <li key=${i} class=${x.done ? "" : "locked"}>
+            ${x.image ? html`<img src=${x.image} alt="" loading="lazy" referrerpolicy="no-referrer" onError=${(e) => e.currentTarget.remove()} />` : html`<${Icon} name="trophy" size=${26} />`}
+            <span><b>${x.name}</b><small>${x.text}</small></span>
+          </li>`)}
+      </ul>
+    </section>`;
+}
+
 function GameSheet({ w, id, close }) {
   const s = steam() ?? {};
+  const page = useDetails(id);
   const game = (state.value.steam_library ?? []).find((g) => g.id === id);
   if (!game) return html`<div class="sheet-body"><h2 class="sheet-title">${t("steam.no_longer_installed")}</h2></div>`;
   const running = s.running_id === game.id;
-  const facts = [
-    game.last ? t("steam.last_played_on", { date: day(game.last) }) : t("steam.never_played"),
-    game.size ? t("steam.n_gb", { n: game.size.toLocaleString(locale()) }) : null,
-    game.state !== "ready" ? t(`steam.game_${game.state}`) + (game.progress != null ? ` · ${Math.round(game.progress * 100)}%` : "") : null,
-  ].filter(Boolean);
+  const ach = page.achievements;
+  const meta = [page.released && t("steam.released_on", { date: page.released }), page.developer && t("steam.by_developer", { name: page.developer })].filter(Boolean);
   return html`
     <div class="sheet-body steam-game">
-      <${Cover} game=${game} cls="steam-game-cover" />
+      <${Backdrop} id=${game.id} />
+      <div class="steam-side">
+        <${Cover} game=${game} cls="steam-game-cover" />
+        <ul class="steam-stats">
+          <${Stat} icon="history" label=${t("steam.last_played")}
+            value=${running ? t("steam.playing_now") : game.last ? day(game.last) : t("steam.never_played")} />
+          ${game.minutes > 0 && html`<${Stat} icon="clock" label=${t("steam.play_time")} value=${playtime(game.minutes)} />`}
+          ${ach && html`
+            <${Stat} icon="trophy" label=${t("steam.achievements")} value=${`${ach.done}/${ach.total}`}>
+              <i class="steam-progress"><i style=${{ width: `${(ach.done / ach.total) * 100}%` }} /></i>
+            <//>`}
+          ${game.size > 0 && html`<${Stat} icon="download" label=${t("steam.size")} value=${t("steam.n_gb", { n: game.size.toLocaleString(locale()) })} />`}
+          ${game.state !== "ready" && html`<${Stat} icon="download" label=${t(`steam.game_${game.state}`)} value=${game.progress != null ? `${Math.round(game.progress * 100)}%` : "…"} />`}
+        </ul>
+      </div>
       <div class="steam-game-text">
         <h2 class="sheet-title">${game.name}</h2>
-        <ul class="steam-facts">${facts.map((f) => html`<li key=${f}>${f}</li>`)}</ul>
         ${running
-          ? html`<p class="steam-now"><${Icon} name="gamepad" size=${22} />${t("steam.playing_now")}</p>`
+          ? html`<button class="steam-play steam-stop" onClick=${() => !editing.value && run(w, "steam.stop", { game: game.id })}>
+              <${Icon} name="stop" size=${26} />${t("steam.stop")}
+            </button>`
           : html`<button class="steam-play" onClick=${() => { launch(w, game); (close ?? closeSheet)(); }}>
               <${Icon} name="play" size=${26} />${t("steam.play")}
             </button>`}
+        <div class="steam-about">
+          ${(page.score || page.genres?.length > 0) && html`
+            <ul class="steam-tags">
+              ${page.score && html`<li class="steam-score">Metacritic ${page.score}</li>`}
+              ${(page.genres ?? []).map((g) => html`<li key=${g}>${g}</li>`)}
+            </ul>`}
+          ${meta.length > 0 && html`<p class="steam-meta">${meta.join(" · ")}</p>`}
+          ${page.text && html`<p>${page.text}</p>`}
+          ${page.shots?.length > 0 && html`
+            <div class="steam-shots" role="group" aria-label=${t("steam.screenshots")}>
+              ${page.shots.map((src) => html`
+                <img key=${src} src=${src} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError=${(e) => e.currentTarget.remove()} />`)}
+            </div>`}
+          ${ach?.list.length > 0 && html`<${Achievements} a=${ach} />`}
+        </div>
       </div>
     </div>`;
 }

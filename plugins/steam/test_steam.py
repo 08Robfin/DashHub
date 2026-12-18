@@ -3,7 +3,9 @@ import contextlib
 import importlib.util
 import json
 import os
+import subprocess
 import sys
+import time
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -97,6 +99,16 @@ LOCALCONFIG = '''"UserLocalConfigStore"
 }'''
 
 
+LIBRARY_CACHE = json.dumps([
+    ["descriptions", {"version": 1, "data": {"strSnippet": "Offline text."}}],
+    ["associations", {"version": 2, "data": {"rgDevelopers": [{"strName": "Valve"}]}}],
+    ["achievements", {"version": 2, "data": {"nTotal": 51, "nAchieved": 2,
+        "vecHighlight": [{"strName": "Old", "strDescription": "a", "strImage": "https://shared.steamstatic.com/a.jpg", "rtUnlocked": 1},
+                         {"strName": "New", "strDescription": "b", "strImage": "http://evil.example/b.jpg", "rtUnlocked": 9}],
+        "vecUnachieved": [{"strName": "Secret", "bHidden": True}, {"strName": "Todo", "strDescription": "c"}]}}],
+    ])
+
+
 def write(path, text, data=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(text) if data else path.write_text(text, "utf-8")
@@ -115,7 +127,9 @@ def vdf_tests():
     assert steam.library_folders("C:\\Steam", OLD_LIBRARYFOLDERS) == ["C:\\Steam", "D:\\SteamLibrary", "E:\\Games\\Steam"]
 
     game = steam.read_manifest(manifest(620, "Portal 2", played=1600000000, size=12_345_678_901))
-    assert game == {"id": "620", "name": "Portal 2", "last": 1600000000, "size": 12.3, "state": "ready", "progress": None}, game
+    assert game == {"id": "620", "name": "Portal 2", "last": 1600000000, "size": 12.3, "state": "ready", "progress": None, "dir": None}, game
+    assert steam.read_manifest(manifest(5, "A", extra='"installdir" "Portal 2"'))["dir"] == "Portal 2"
+    assert steam.read_manifest(manifest(5, "A", extra='"installdir" "../../x"'))["dir"] is None
     assert steam.read_manifest(manifest(228980, "Steamworks Common Redistributables")) is None
     assert steam.read_manifest(manifest(1493710, "Proton Experimental")) is None
     assert steam.read_manifest(manifest(9, "Cut")[:60]) is None and steam.read_manifest("junk") is None
@@ -123,7 +137,10 @@ def vdf_tests():
     updating = steam.read_manifest(manifest(11, "Big", flags=4 | 2 | (1 << 20), extra='"BytesToDownload" "200" "BytesDownloaded" "50"'))
     assert updating["state"] == "updating" and updating["progress"] == 0.25
     assert steam.state_of(6) == ("update", None) and steam.state_of(4 | (1 << 9), 10, 10) == ("paused", 1.0) and steam.state_of(0)[0] == "update"
-    assert steam.last_played(LOCALCONFIG) == {"620": 1765000000, "1145360": 1700000000}
+    cached = steam.library_cache(LIBRARY_CACHE)
+    assert [a["image"] for a in cached["achievements"]["list"]] == [None, "https://shared.steamstatic.com/a.jpg", None], cached
+    assert steam.library_cache("junk") is None and steam.library_cache("[]") == {}
+    assert steam.last_played(LOCALCONFIG) == {"620": (1765000000, 600), "1145360": (1700000000, 0)}
     assert steam.running_from_registry_vdf('"Registry" { "HKCU" { "Software" { "Valve" { "Steam" { "RunningAppID" "620" } } } } }') == "620"
 
     assert steam.account_of(ME) == ("id", ME)
@@ -156,6 +173,7 @@ def make_tree(home):
     write(second / "steamapps" / "appmanifest_1145360.acf", manifest(1145360, "Hades", played=1650000000, size=9_000_000_000))
     write(second / "steamapps" / "appmanifest_70.acf", manifest(70, "Half-Life", flags=6))
     write(root / "userdata" / "12345" / "config" / "localconfig.vdf", LOCALCONFIG)
+    write(root / "userdata" / "12345" / "config" / "librarycache" / "620.json", LIBRARY_CACHE)
     cache = root / "appcache" / "librarycache"
     write(cache / "620" / "library_600x900.jpg", JPEG, data=True)
     write(cache / "1145360" / "0f3a" / "library_600x900.jpg", JPEG + b"nested", data=True)
@@ -216,6 +234,14 @@ class FakeSteam:
         return web.Response(body=b"cdn" + req.match_info["appid"].encode(), content_type="image/jpeg")
 
 
+    async def store(self, req):
+        self.calls.append(("store", req.query["appids"], req.query["l"]))
+        data = {"short_description": "A <b>puzzle</b> &amp; more.", "genres": [{"description": "Action"}], "developers": ["Valve"],
+                "release_date": {"date": "18 Apr 2011"}, "metacritic": {"score": 95},
+                "screenshots": [{"path_thumbnail": f"{self.avatar_base}/avatar/9.jpg"}, {"path_thumbnail": "https://evil.example/x.jpg"}]}
+        return web.json_response({req.query["appids"]: {"success": True, "data": data}})
+
+
 class Host:
     def __init__(self):
         self.state, self.data, self.banners, self.http = {}, Path(os.environ["DASHHUB_DATA"]), [], None
@@ -264,7 +290,8 @@ async def main():
     library = steam.Library()
     games = library.scan(root)
     assert [g["id"] for g in games] == ["620", "1145360", "70"], games
-    assert games[0]["last"] == 1765000000 and games[0]["size"] == 12.0 and games[2]["state"] == "ready"
+    assert games[0]["last"] == 1765000000 and games[0]["minutes"] == 600 and games[0]["size"] == 12.0 and games[2]["state"] == "ready"
+    assert "dir" not in games[0] and library.dirs["620"] is None
     reads = dict(library.files)
     assert library.scan(root) == games and library.files == reads
 
@@ -273,6 +300,7 @@ async def main():
     app.router.add_get("/{method:.+/v[12]/}", fake.handle)
     app.router.add_get("/avatar/{n}.jpg", fake.avatar)
     app.router.add_get("/cdn/{appid}/library_600x900.jpg", fake.cdn)
+    app.router.add_get("/store", fake.store)
     runner = web.AppRunner(app)
     await runner.setup()
     site = web.TCPSite(runner, "127.0.0.1", 0)
@@ -281,6 +309,7 @@ async def main():
     fake.avatar_base = url
     steam.API = url
     steam.CDN = url + "/cdn/{appid}/library_600x900.jpg"
+    steam.STORE = url + "/store"
     steam.avatar_ok = lambda u: u.startswith(url + "/avatar/")
     opened = []
     steam.open_url = opened.append
@@ -307,6 +336,22 @@ async def main():
         except RuntimeError as e:
             assert "isn't installed" in str(e)
     assert len(opened) == 2
+    try:
+        await plugin.end_game("620")
+        raise AssertionError("stopped a game with no folder")
+    except RuntimeError as e:
+        assert "isn't running" in str(e)
+    folder = home / "steamapps" / "common" / "Game"
+    folder.mkdir(parents=True)
+    exe = str(folder / "Game.exe") if sys.platform == "win32" else "Z:" + str(folder / "Game.exe").replace("/", "\\")
+    game = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", exe])
+    try:
+        time.sleep(0.5)
+        assert steam.stop_game(folder) == 1
+        game.wait(timeout=10)
+        assert steam.stop_game(folder) == 0
+    finally:
+        game.kill()
     options = json.loads(await body(plugin._games_route))
     assert [o["label"] for o in options] == ["Hades", "Half-Life", "Portal 2"]
 
@@ -317,6 +362,23 @@ async def main():
     assert await body(plugin._cover, id="70") == b"wide" and not any(c[0] == "cdn" for c in fake.calls)
     plugin.config["cdn"] = True
     assert await body(plugin._cover, id="70") == b"cdn70" and ("cdn", "70") in fake.calls
+
+    page = json.loads(await body(plugin._details, id="620", lang="fr"))
+    trophies = {"done": 2, "total": 51, "list": [{"name": "New", "text": "b", "image": None, "done": True},
+                {"name": "Old", "text": "a", "image": None, "done": True}, {"name": "Todo", "text": "c", "image": None, "done": False}]}
+    assert page == {"text": "A puzzle & more.", "genres": ["Action"], "released": "18 Apr 2011", "developer": "Valve", "score": 95,
+                    "shots": [f"{url}/avatar/9.jpg"], "achievements": trophies}, page
+    assert ("store", "620", "french") in fake.calls
+    await missing(plugin._details, id="4000")
+    stores = len([c for c in fake.calls if c[0] == "store"])
+    await body(plugin._details, id="620", lang="fr")
+    assert len([c for c in fake.calls if c[0] == "store"]) == stores
+    plugin.config["cdn"] = False
+    plugin.store.clear()
+    offline = json.loads(await body(plugin._details, id="620"))
+    assert offline["text"] == "Offline text." and offline["developer"] == "Valve" and len([c for c in fake.calls if c[0] == "store"]) == stores
+    assert [a["image"] for a in offline["achievements"]["list"]] == [None, None, None]
+    plugin.config["cdn"] = True
 
     write(root / "registry.vdf", '"Registry" { "HKCU" { "Software" { "Valve" { "Steam" { "RunningAppID" "620" } } } } }')
     os.environ["HOME"] = str(home / "elsewhere")
