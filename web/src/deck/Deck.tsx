@@ -132,8 +132,10 @@ export function arrange(widgets: Widget[], shown: (w: Widget) => boolean): Map<s
 	return boxes;
 }
 
-export function isShown(w: Widget) {
+export function isShown(w: Widget): boolean {
 	if (!editing.value && w.requires && !enabledPlugins.value.has(w.requires)) return false;
+	// A stack with nothing to show gives its place to its neighbours, like a hidden widget.
+	if (w.type === "stack" && !editing.value && !(Array.isArray(w.children) && w.children.some(isShown))) return false;
 	const rule = w.showWhen;
 	return !rule?.path || test(state.value, rule.path, rule.op ?? "true", rule.value);
 }

@@ -152,7 +152,64 @@ export const redo = () => step(future, past);
 export const currentPage = () => deck.value?.pages[Math.min(pageIndex.value, (deck.value?.pages.length ?? 1) - 1)];
 
 export function findWidget(d: Deck, id: string | null): Widget | undefined {
-	for (const p of d.pages) for (const w of p.widgets) if (w.id === id) return w;
+	for (const p of d.pages) for (const w of tilesOf(p)) if (w.id === id) return w;
+}
+
+/** A page's widgets, the ones its stacks hold included. */
+export const tilesOf = (page: Page): Widget[] => page.widgets.flatMap((w) => [w, ...(w.children ?? [])]);
+
+/** The stack that holds a widget, for a widget inside one. */
+export function stackOf(d: Deck, id: string | null): Widget | undefined {
+	for (const p of d.pages) for (const w of p.widgets) if ((w.children as Widget[] | undefined)?.some((c) => c.id === id)) return w;
+}
+
+// A copy gets ids of its own, the widgets of a copied stack included: a press finds a widget by its id.
+const renewed = <T extends Record<string, any>>(w: T): T & { id: string } => ({
+	...w,
+	id: uid(),
+	...(Array.isArray(w.children) && { children: w.children.map((c: Widget) => ({ ...c, id: uid() })) }),
+});
+
+// A widget in a stack takes the stack's place, so it keeps none of its own.
+const bare = (w: Record<string, any>) => Object.fromEntries(Object.entries(w).filter(([k]) => !["x", "y", "w", "h"].includes(k))) as Widget;
+
+export function makeStack(id: string) {
+	const page = currentPage();
+	const w = page?.widgets.find((x) => x.id === id);
+	if (!page || page.target || !w || w.type === "stack" || isDial(w)) return;
+	const stack = { id: uid(), type: "stack", mode: "swipe", x: w.x, y: w.y, w: w.w, h: w.h, children: [bare(w)] } as Widget;
+	mutate((d) => {
+		const widgets = d.pages[pageIndex.value].widgets;
+		widgets.splice(
+			widgets.findIndex((x) => x.id === id),
+			1,
+			stack
+		);
+	}, true);
+	selected.value = stack.id;
+}
+
+/** Puts a widget of the page, or a new one of a type ("new:<type>"), at the end of a stack. */
+export function addToStack(stackId: string, what: string) {
+	const made = what.startsWith("new:") ? newWidget(what.slice(4)) : null;
+	if (what.startsWith("new:") && !made) return;
+	mutate((d) => {
+		const widgets = d.pages[pageIndex.value].widgets;
+		const stack = widgets.find((x) => x.id === stackId);
+		const at = widgets.findIndex((x) => x.id === what);
+		if (!stack || (!made && at < 0)) return;
+		const child = made ? { ...bare(made), id: uid() } : bare(widgets.splice(at, 1)[0]);
+		stack.children = [...(stack.children ?? []), child];
+	}, true);
+}
+
+export function moveInStack(stackId: string, id: string, by: number) {
+	mutate((d) => {
+		const kids: Widget[] | undefined = findWidget(d, stackId)?.children;
+		const from = kids?.findIndex((c) => c.id === id) ?? -1;
+		if (!kids || from < 0 || from + by < 0 || from + by >= kids.length) return;
+		kids.splice(from + by, 0, kids.splice(from, 1)[0]);
+	}, true);
 }
 
 export function patchWidget(id: string, patch: Record<string, unknown>) {
@@ -225,7 +282,7 @@ function drop(given: Record<string, any> & { type: string; w: number; h: number 
 	if (at) {
 		const box = fitAround(page, seat(page, { x: at.x, y: at.y, w: base.w, h: base.h }), undefined, at.mid);
 		if (!box) return say(t("editor.that_spot_is_taken_or_goes"));
-		const widget = { ...structuredClone(base), id: uid(), ...box } as Widget;
+		const widget = { ...renewed(structuredClone(base)), ...box } as Widget;
 		mutate((d) => d.pages[pageIndex.value].widgets.push(widget));
 		selected.value = widget.id;
 		return;
@@ -239,7 +296,7 @@ function drop(given: Record<string, any> & { type: string; w: number; h: number 
 				drop(given);
 			},
 		});
-	const widget = { ...structuredClone(base), id: uid(), ...freeSpot(page, size[0], size[1])!, w: size[0], h: size[1] } as Widget;
+	const widget = { ...renewed(structuredClone(base)), ...freeSpot(page, size[0], size[1])!, w: size[0], h: size[1] } as Widget;
 	mutate((d) => d.pages[pageIndex.value].widgets.push(widget));
 	selected.value = widget.id;
 }
@@ -263,8 +320,16 @@ export function removeWidget(id: string) {
 			(d) => d.pages.forEach((p) => (p.widgets = p.widgets.map((w) => (w.id === id ? ({ id, type: "dial", mode: "follow", x: w.x, y: w.y, w: 2, h: 1 } as Widget) : w)))),
 			true
 		);
-	mutate((d) => d.pages.forEach((p) => (p.widgets = p.widgets.filter((w) => w.id !== id))), true);
-	selected.value = null;
+	const stack = deck.value && stackOf(deck.value, id);
+	mutate(
+		(d) =>
+			d.pages.forEach((p) => {
+				p.widgets = p.widgets.filter((w) => w.id !== id);
+				for (const w of p.widgets) if (w.children) w.children = w.children.filter((c: Widget) => c.id !== id);
+			}),
+		true
+	);
+	selected.value = stack?.id ?? null;
 	say(t("editor.widget_deleted"), {
 		label: t("editor.undo"),
 		run: () => {
@@ -279,7 +344,7 @@ export function duplicateWidget(id: string) {
 	if (!page || !source || isDial(source)) return;
 	const spot = freeSpot(page, source.w, source.h);
 	if (!spot) return say(t("editor.not_enough_room_for_a_copy"));
-	const copy = { ...structuredClone(source), id: uid(), ...spot };
+	const copy = { ...renewed(structuredClone(source)), ...spot };
 	mutate((d) => d.pages[pageIndex.value].widgets.push(copy));
 	selected.value = copy.id;
 }
@@ -291,7 +356,8 @@ export const menu = signal<{ x: number; y: number; id?: string; page?: number; o
 export function copyWidget(id: string) {
 	const source = deck.value && findWidget(deck.value, id);
 	if (!source || isDial(source)) return;
-	copied.value = structuredClone(source);
+	const stack = stackOf(deck.value!, id);
+	copied.value = structuredClone(stack ? { ...source, w: stack.w, h: stack.h } : source);
 	say(t("editor.widget_copied"));
 }
 
@@ -334,7 +400,7 @@ export function addPage(template?: Page, profile?: string) {
 		const name = template ? freeName(d, kind, (n) => (n === 1 ? template.name : `${template.name} (${n})`), 1) : freeName(d, kind, (n) => t("editor.page_n", { n }), count + 1);
 		d.pages.push(
 			template
-				? { ...template, id, name, widgets: template.widgets.map((w) => ({ ...w, id: uid() })) }
+				? { ...template, id, name, widgets: template.widgets.map(renewed) }
 				: keys
 					? { id, name, icon: "grid", cols: keys.cols, rows: gridRows(keys), widgets: [], target: "streamdeck" }
 					: { id, name, icon: "grid", cols: 8, rows: 5, widgets: [] }
@@ -353,7 +419,7 @@ export function duplicatePage(index: number) {
 	mutate((d) => {
 		const name = freeName(d, source.target, (n) => `${source.name} (${n})`, 2);
 		const id = uid();
-		d.pages.splice(index + 1, 0, { ...copy, id, name, widgets: copy.widgets.map((w) => ({ ...w, id: uid() })) });
+		d.pages.splice(index + 1, 0, { ...copy, id, name, widgets: copy.widgets.map(renewed) });
 		for (const p of d.profiles ?? []) if (p.pages.includes(source.id)) p.pages.push(id);
 	});
 	pageIndex.value = index + 1;
@@ -422,12 +488,18 @@ function stamped<T extends Record<string, any> & { type: string }>(page: Page, w
 
 export function aimTile(id: string, machine: string | undefined) {
 	const page = currentPage();
-	const w = page?.widgets.find((o) => o.id === id);
+	const w = page && tilesOf(page).find((o) => o.id === id);
 	if (!page || !w) return 0;
 	const pid = extensionOf(w);
-	const ids = new Set(relayedMachines(pid) ? page.widgets.filter((o) => extensionOf(o) === pid).map((o) => o.id) : [id]);
+	const ids = new Set(
+		relayedMachines(pid)
+			? tilesOf(page)
+					.filter((o) => extensionOf(o) === pid)
+					.map((o) => o.id)
+			: [id]
+	);
 	mutate((d) =>
-		d.pages[pageIndex.value].widgets.forEach((o) => {
+		tilesOf(d.pages[pageIndex.value]).forEach((o) => {
 			if (ids.has(o.id)) o.machine = machine;
 		})
 	);

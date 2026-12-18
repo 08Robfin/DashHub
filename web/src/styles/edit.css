@@ -1865,6 +1865,25 @@ kbd {
 	color: var(--on-accent);
 }
 
+.stack-list {
+	display: grid;
+	gap: 2px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.stack-row {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+
+.stack-row .pickrow {
+	flex: 1;
+	min-width: 0;
+}
+
 .icongrid {
 	display: grid;
 	align-content: start;

@@ -552,5 +552,21 @@
 	"editor.video_adding": "Añadiendo vídeo… {percent} %",
 	"editor.video_adding_n": "Añadiendo {n} de {total}… {percent} %",
 	"editor.videos_add": "Añadir vídeos",
-	"editor.videos_hint": "Elige varios a la vez o suéltalos aquí. Los archivos grandes o poco habituales se convierten una vez, lo que puede tardar unos minutos."
+	"editor.videos_hint": "Elige varios a la vez o suéltalos aquí. Los archivos grandes o poco habituales se convierten una vez, lo que puede tardar unos minutos.",
+	"editor.stack_widgets": "Widgets de esta pila",
+	"editor.stack_none_yet": "Aún no hay widgets. Añade uno nuevo o uno de esta página.",
+	"editor.stack_add": "Añadir un widget",
+	"editor.stack_from_page": "De esta página",
+	"editor.stack_new_widget": "Widget nuevo",
+	"editor.stack_when": "Cuando {path}",
+	"editor.stack_always": "Siempre",
+	"editor.stack_up": "Subir {name}",
+	"editor.stack_down": "Bajar {name}",
+	"editor.stack_remove": "Quitar {name}",
+	"editor.stack_order": "Se muestran en este orden. Un widget cuya condición no se cumple se salta.",
+	"editor.stack_order_first": "Se muestra el primer widget cuya condición se cumple. Pon primero los más importantes y al final uno sin condición.",
+	"editor.stack_back": "Volver a la pila",
+	"editor.stack_make": "Crear una pila",
+	"editor.stack_make_hint": "Crear una pila para poner otros widgets en el mismo lugar",
+	"editor.stack_child_condition": "En una pila, un widget cuya condición no se cumple se salta."
 }

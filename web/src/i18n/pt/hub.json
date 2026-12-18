@@ -363,5 +363,15 @@
 	"hub.video_preparing": "Preparando o vídeo",
 	"hub.video_preparing_hint": "O DashHub está convertendo o vídeo para que esta tela possa reproduzi-lo. Isso pode levar alguns minutos.",
 	"hub.video_broken": "Não é possível reproduzir este vídeo",
-	"hub.video_broken_hint": "Tente outro arquivo ou verifique se ele toca neste computador."
+	"hub.video_broken_hint": "Tente outro arquivo ou verifique se ele toca neste computador.",
+	"hub.stack": "Pilha de widgets",
+	"hub.stack_keywords": "pilha deslizar rotação carrossel vários widgets mesmo lugar prioridade",
+	"hub.stack_mode": "Mostra",
+	"hub.stack_swipe": "Deslizar: deslize um dedo para trocar",
+	"hub.stack_rotate": "Rotação: eles trocam sozinhos",
+	"hub.stack_first": "O primeiro que vale: o primeiro widget cuja condição é atendida",
+	"hub.stack_every": "Trocar a cada",
+	"hub.stack_empty": "Pilha vazia",
+	"hub.stack_empty_hint": "Adicione widgets nas configurações dela.",
+	"hub.stack_widget_n": "Widget {n} de {total}"
 }

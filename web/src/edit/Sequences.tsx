@@ -5,7 +5,7 @@ import { deck, say, type Action, type Sequence } from "../core/store";
 import { Empty, Step } from "./Automations";
 import { ActionList, root } from "./Logic";
 import { Palette } from "./Palette";
-import { addPreset, currentPage, mutate, uid } from "./model";
+import { addPreset, currentPage, mutate, tilesOf, uid } from "./model";
 
 const list = (): Sequence[] => deck.value?.sequences ?? [];
 const save = (next: Sequence[]) => mutate((d) => (d.sequences = next));
@@ -21,7 +21,7 @@ function* everyAction(): Generator<Action> {
 		}
 	};
 	const d = deck.value!;
-	for (const p of d.pages) for (const w of p.widgets) for (const key of ["actions", "holdActions", "doubleActions", "leftActions", "rightActions"]) yield* walk(w[key]);
+	for (const p of d.pages) for (const w of tilesOf(p)) for (const key of ["actions", "holdActions", "doubleActions", "leftActions", "rightActions"]) yield* walk(w[key]);
 	for (const a of d.automations ?? []) yield* walk(a.actions);
 	for (const s of d.sequences ?? []) yield* walk(s.actions);
 }

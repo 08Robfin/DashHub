@@ -363,5 +363,15 @@
 	"hub.video_preparing": "Video wird vorbereitet",
 	"hub.video_preparing_hint": "DashHub wandelt es um, damit dieser Bildschirm es abspielen kann. Das kann ein paar Minuten dauern.",
 	"hub.video_broken": "Dieses Video lässt sich nicht abspielen",
-	"hub.video_broken_hint": "Probiere eine andere Datei oder prüfe, ob sie auf diesem Computer läuft."
+	"hub.video_broken_hint": "Probiere eine andere Datei oder prüfe, ob sie auf diesem Computer läuft.",
+	"hub.stack": "Widget-Stapel",
+	"hub.stack_keywords": "stapel wischen wechseln karussell mehrere widgets ein platz priorität",
+	"hub.stack_mode": "Anzeige",
+	"hub.stack_swipe": "Wischen: zum Wechseln mit dem Finger ziehen",
+	"hub.stack_rotate": "Wechseln: sie wechseln von selbst",
+	"hub.stack_first": "Erstes passendes: das erste Widget, dessen Bedingung erfüllt ist",
+	"hub.stack_every": "Wechseln alle",
+	"hub.stack_empty": "Leerer Stapel",
+	"hub.stack_empty_hint": "Füge in seinen Einstellungen Widgets hinzu.",
+	"hub.stack_widget_n": "Widget {n} von {total}"
 }

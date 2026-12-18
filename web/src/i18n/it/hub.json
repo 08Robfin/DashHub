@@ -363,5 +363,15 @@
 	"hub.video_preparing": "Preparazione del video",
 	"hub.video_preparing_hint": "DashHub lo sta convertendo perché questo schermo possa riprodurlo. Può richiedere qualche minuto.",
 	"hub.video_broken": "Impossibile riprodurre questo video",
-	"hub.video_broken_hint": "Prova un altro file o verifica che si apra su questo computer."
+	"hub.video_broken_hint": "Prova un altro file o verifica che si apra su questo computer.",
+	"hub.stack": "Pila di widget",
+	"hub.stack_keywords": "pila scorri rotazione carosello più widget stesso posto priorità",
+	"hub.stack_mode": "Mostra",
+	"hub.stack_swipe": "Scorri: fai scorrere un dito per cambiare",
+	"hub.stack_rotate": "Rotazione: cambiano da soli",
+	"hub.stack_first": "Il primo valido: il primo widget la cui condizione è vera",
+	"hub.stack_every": "Cambia ogni",
+	"hub.stack_empty": "Pila vuota",
+	"hub.stack_empty_hint": "Aggiungi dei widget nelle sue impostazioni.",
+	"hub.stack_widget_n": "Widget {n} di {total}"
 }

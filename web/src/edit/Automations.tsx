@@ -9,7 +9,7 @@ import { zone } from "./drag";
 import { ago, DayChips, KeysField, TimeSelect, VariableSelect, varLabel } from "./Fields";
 import { ActionList, CondList, condsText, root, type Cond } from "./Logic";
 import { loadServerActions, machineLabel, machineOf, myPc, onServer, pcName, pcOf, serverZone } from "./machines";
-import { dialog, mutate, saving, uid } from "./model";
+import { dialog, mutate, saving, tilesOf, uid } from "./model";
 import { Palette, type PaletteItem } from "./Palette";
 import { ProfilesBody } from "./Profiles";
 import { Sequences } from "./Sequences";
@@ -154,7 +154,9 @@ const runError = (error: string) => (VISION_RUN_TEXT[error] ? t(VISION_RUN_TEXT[
 const dayName = (d: number, style: "long" | "narrow") => new Date(2026, 0, 4 + d).toLocaleDateString(locale(), { weekday: style });
 const timerWidgets = () =>
 	(deck.value?.pages ?? []).flatMap((p) =>
-		p.widgets.filter((w) => w.type === "timer" && w.mode !== "up").map((w) => ({ value: w.id, label: `${w.label || t("hub.timer")} · ${p.name}` }))
+		tilesOf(p)
+			.filter((w) => w.type === "timer" && w.mode !== "up")
+			.map((w) => ({ value: w.id, label: `${w.label || t("hub.timer")} · ${p.name}` }))
 	);
 const list = (): Automation[] => (deck.value?.automations as Automation[]) ?? [];
 const save = (next: Automation[]) => mutate((d) => (d.automations = next));

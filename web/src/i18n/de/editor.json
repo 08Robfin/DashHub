@@ -552,5 +552,21 @@
 	"editor.video_adding": "Video wird hinzugefügt… {percent} %",
 	"editor.video_adding_n": "{n} von {total} wird hinzugefügt… {percent} %",
 	"editor.videos_add": "Videos hinzufügen",
-	"editor.videos_hint": "Wähle mehrere auf einmal oder ziehe sie hierher. Große oder ungewöhnliche Dateien werden einmal umgewandelt, das kann ein paar Minuten dauern."
+	"editor.videos_hint": "Wähle mehrere auf einmal oder ziehe sie hierher. Große oder ungewöhnliche Dateien werden einmal umgewandelt, das kann ein paar Minuten dauern.",
+	"editor.stack_widgets": "Widgets in diesem Stapel",
+	"editor.stack_none_yet": "Noch kein Widget. Füge ein neues hinzu oder eines von dieser Seite.",
+	"editor.stack_add": "Widget hinzufügen",
+	"editor.stack_from_page": "Von dieser Seite",
+	"editor.stack_new_widget": "Neues Widget",
+	"editor.stack_when": "Wenn {path}",
+	"editor.stack_always": "Immer",
+	"editor.stack_up": "{name} nach oben",
+	"editor.stack_down": "{name} nach unten",
+	"editor.stack_remove": "{name} entfernen",
+	"editor.stack_order": "Sie erscheinen in dieser Reihenfolge. Ein Widget, dessen Bedingung nicht erfüllt ist, wird übersprungen.",
+	"editor.stack_order_first": "Das erste Widget, dessen Bedingung erfüllt ist, erscheint. Setze die wichtigsten nach oben und eines ohne Bedingung ans Ende.",
+	"editor.stack_back": "Zurück zum Stapel",
+	"editor.stack_make": "Stapel erstellen",
+	"editor.stack_make_hint": "Einen Stapel erstellen, um weitere Widgets an denselben Platz zu legen",
+	"editor.stack_child_condition": "In einem Stapel wird ein Widget übersprungen, dessen Bedingung nicht erfüllt ist."
 }

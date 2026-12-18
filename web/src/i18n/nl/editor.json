@@ -552,5 +552,21 @@
 	"editor.video_adding": "Video toevoegen… {percent}%",
 	"editor.video_adding_n": "{n} van {total} toevoegen… {percent}%",
 	"editor.videos_add": "Video's toevoegen",
-	"editor.videos_hint": "Kies er meerdere tegelijk of zet ze hier neer. Grote of ongewone bestanden worden één keer omgezet, dat kan een paar minuten duren."
+	"editor.videos_hint": "Kies er meerdere tegelijk of zet ze hier neer. Grote of ongewone bestanden worden één keer omgezet, dat kan een paar minuten duren.",
+	"editor.stack_widgets": "Widgets in deze stapel",
+	"editor.stack_none_yet": "Nog geen widget. Voeg een nieuwe toe, of een van deze pagina.",
+	"editor.stack_add": "Widget toevoegen",
+	"editor.stack_from_page": "Van deze pagina",
+	"editor.stack_new_widget": "Nieuwe widget",
+	"editor.stack_when": "Als {path}",
+	"editor.stack_always": "Altijd",
+	"editor.stack_up": "{name} omhoog",
+	"editor.stack_down": "{name} omlaag",
+	"editor.stack_remove": "{name} verwijderen",
+	"editor.stack_order": "Ze verschijnen in deze volgorde. Een widget waarvan de voorwaarde niet klopt, wordt overgeslagen.",
+	"editor.stack_order_first": "De eerste widget waarvan de voorwaarde klopt, verschijnt. Zet de belangrijkste bovenaan en een zonder voorwaarde onderaan.",
+	"editor.stack_back": "Terug naar de stapel",
+	"editor.stack_make": "Stapel maken",
+	"editor.stack_make_hint": "Een stapel maken om andere widgets op dezelfde plek te zetten",
+	"editor.stack_child_condition": "In een stapel wordt een widget overgeslagen als de voorwaarde niet klopt."
 }

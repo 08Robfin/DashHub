@@ -363,5 +363,15 @@
 	"hub.video_preparing": "동영상 준비 중",
 	"hub.video_preparing_hint": "이 화면에서 재생할 수 있도록 DashHub가 변환하고 있습니다. 몇 분 걸릴 수 있습니다.",
 	"hub.video_broken": "이 동영상을 재생할 수 없습니다",
-	"hub.video_broken_hint": "다른 파일을 사용하거나 이 컴퓨터에서 재생되는지 확인하세요."
+	"hub.video_broken_hint": "다른 파일을 사용하거나 이 컴퓨터에서 재생되는지 확인하세요.",
+	"hub.stack": "위젯 스택",
+	"hub.stack_keywords": "스택 스와이프 순환 캐러셀 여러 위젯 한 자리 우선순위",
+	"hub.stack_mode": "표시 방식",
+	"hub.stack_swipe": "스와이프: 손가락으로 밀어서 전환",
+	"hub.stack_rotate": "자동 순환: 저절로 바뀜",
+	"hub.stack_first": "처음 맞는 것: 조건을 만족하는 첫 위젯",
+	"hub.stack_every": "전환 간격",
+	"hub.stack_empty": "빈 스택",
+	"hub.stack_empty_hint": "설정에서 위젯을 추가하세요.",
+	"hub.stack_widget_n": "위젯 {n}/{total}"
 }

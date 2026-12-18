@@ -552,5 +552,21 @@
 	"editor.video_adding": "Menambahkan video… {percent}%",
 	"editor.video_adding_n": "Menambahkan {n} dari {total}… {percent}%",
 	"editor.videos_add": "Tambah video",
-	"editor.videos_hint": "Pilih beberapa sekaligus atau letakkan di sini. File besar atau tidak umum dikonversi sekali, ini bisa memakan beberapa menit."
+	"editor.videos_hint": "Pilih beberapa sekaligus atau letakkan di sini. File besar atau tidak umum dikonversi sekali, ini bisa memakan beberapa menit.",
+	"editor.stack_widgets": "Widget di tumpukan ini",
+	"editor.stack_none_yet": "Belum ada widget. Tambahkan yang baru, atau dari halaman ini.",
+	"editor.stack_add": "Tambah widget",
+	"editor.stack_from_page": "Dari halaman ini",
+	"editor.stack_new_widget": "Widget baru",
+	"editor.stack_when": "Saat {path}",
+	"editor.stack_always": "Selalu",
+	"editor.stack_up": "Naikkan {name}",
+	"editor.stack_down": "Turunkan {name}",
+	"editor.stack_remove": "Hapus {name}",
+	"editor.stack_order": "Ditampilkan dengan urutan ini. Widget yang syaratnya tidak terpenuhi dilewati.",
+	"editor.stack_order_first": "Widget pertama yang syaratnya terpenuhi yang tampil. Taruh yang terpenting di atas dan satu tanpa syarat di akhir.",
+	"editor.stack_back": "Kembali ke tumpukan",
+	"editor.stack_make": "Buat tumpukan",
+	"editor.stack_make_hint": "Buat tumpukan untuk menaruh widget lain di tempat yang sama",
+	"editor.stack_child_condition": "Dalam tumpukan, widget yang syaratnya tidak terpenuhi dilewati."
 }

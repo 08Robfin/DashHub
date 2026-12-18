@@ -552,5 +552,21 @@
 	"editor.video_adding": "Ajout de la vidéo… {percent} %",
 	"editor.video_adding_n": "Ajout {n} sur {total}… {percent} %",
 	"editor.videos_add": "Ajouter des vidéos",
-	"editor.videos_hint": "Choisissez-en plusieurs d'un coup ou déposez-les ici. Les fichiers lourds ou peu courants sont convertis une fois, ce qui peut prendre quelques minutes."
+	"editor.videos_hint": "Choisissez-en plusieurs d'un coup ou déposez-les ici. Les fichiers lourds ou peu courants sont convertis une fois, ce qui peut prendre quelques minutes.",
+	"editor.stack_widgets": "Widgets de la pile",
+	"editor.stack_none_yet": "Aucun widget pour l'instant. Ajoutes-en un nouveau, ou un de cette page.",
+	"editor.stack_add": "Ajouter un widget",
+	"editor.stack_from_page": "De cette page",
+	"editor.stack_new_widget": "Nouveau widget",
+	"editor.stack_when": "Quand {path}",
+	"editor.stack_always": "Toujours",
+	"editor.stack_up": "Monter {name}",
+	"editor.stack_down": "Descendre {name}",
+	"editor.stack_remove": "Retirer {name}",
+	"editor.stack_order": "Ils s'affichent dans cet ordre. Un widget dont la condition n'est pas remplie est sauté.",
+	"editor.stack_order_first": "Le premier widget dont la condition est remplie s'affiche. Mets les plus importants en premier et un widget sans condition en dernier.",
+	"editor.stack_back": "Revenir à la pile",
+	"editor.stack_make": "Créer une pile",
+	"editor.stack_make_hint": "Créer une pile pour mettre d'autres widgets à la même place",
+	"editor.stack_child_condition": "Dans une pile, un widget dont la condition n'est pas remplie est sauté."
 }

@@ -363,5 +363,15 @@
 	"hub.video_preparing": "Przygotowywanie filmu",
 	"hub.video_preparing_hint": "DashHub go konwertuje, żeby ten ekran mógł go odtworzyć. Może to potrwać kilka minut.",
 	"hub.video_broken": "Nie można odtworzyć tego filmu",
-	"hub.video_broken_hint": "Spróbuj innego pliku albo sprawdź, czy odtwarza się na tym komputerze."
+	"hub.video_broken_hint": "Spróbuj innego pliku albo sprawdź, czy odtwarza się na tym komputerze.",
+	"hub.stack": "Stos widżetów",
+	"hub.stack_keywords": "stos przesuń rotacja karuzela kilka widżetów jedno miejsce priorytet",
+	"hub.stack_mode": "Pokazuje",
+	"hub.stack_swipe": "Przesuwanie: przesuń palcem, aby zmienić",
+	"hub.stack_rotate": "Rotacja: zmieniają się same",
+	"hub.stack_first": "Pierwszy pasujący: pierwszy widżet, którego warunek jest spełniony",
+	"hub.stack_every": "Zmieniaj co",
+	"hub.stack_empty": "Pusty stos",
+	"hub.stack_empty_hint": "Dodaj widżety w jego ustawieniach.",
+	"hub.stack_widget_n": "Widżet {n} z {total}"
 }

@@ -552,5 +552,21 @@
 	"editor.video_adding": "동영상 추가 중… {percent}%",
 	"editor.video_adding_n": "{total}개 중 {n}번째 추가 중… {percent}%",
 	"editor.videos_add": "동영상 추가",
-	"editor.videos_hint": "여러 개를 한 번에 고르거나 여기에 끌어다 놓으세요. 크거나 흔하지 않은 파일은 한 번 변환되며 몇 분 걸릴 수 있습니다."
+	"editor.videos_hint": "여러 개를 한 번에 고르거나 여기에 끌어다 놓으세요. 크거나 흔하지 않은 파일은 한 번 변환되며 몇 분 걸릴 수 있습니다.",
+	"editor.stack_widgets": "이 스택의 위젯",
+	"editor.stack_none_yet": "아직 위젯이 없습니다. 새 위젯이나 이 페이지의 위젯을 추가하세요.",
+	"editor.stack_add": "위젯 추가",
+	"editor.stack_from_page": "이 페이지에서",
+	"editor.stack_new_widget": "새 위젯",
+	"editor.stack_when": "{path}일 때",
+	"editor.stack_always": "항상",
+	"editor.stack_up": "{name} 위로",
+	"editor.stack_down": "{name} 아래로",
+	"editor.stack_remove": "{name} 제거",
+	"editor.stack_order": "이 순서대로 표시됩니다. 조건을 만족하지 않는 위젯은 건너뜁니다.",
+	"editor.stack_order_first": "조건을 만족하는 첫 위젯이 표시됩니다. 중요한 위젯을 위에, 조건 없는 위젯을 마지막에 두세요.",
+	"editor.stack_back": "스택으로 돌아가기",
+	"editor.stack_make": "스택 만들기",
+	"editor.stack_make_hint": "스택을 만들어 같은 자리에 다른 위젯을 넣기",
+	"editor.stack_child_condition": "스택에서는 조건을 만족하지 않는 위젯을 건너뜁니다."
 }

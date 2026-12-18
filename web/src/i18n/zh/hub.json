@@ -363,5 +363,15 @@
 	"hub.video_preparing": "正在准备视频",
 	"hub.video_preparing_hint": "DashHub 正在转换视频，以便此屏幕播放。这可能需要几分钟。",
 	"hub.video_broken": "无法播放此视频",
-	"hub.video_broken_hint": "请换一个文件，或确认它能在这台电脑上播放。"
+	"hub.video_broken_hint": "请换一个文件，或确认它能在这台电脑上播放。",
+	"hub.stack": "小组件堆叠",
+	"hub.stack_keywords": "堆叠 滑动 轮播 多个 小组件 同一位置 优先级",
+	"hub.stack_mode": "显示方式",
+	"hub.stack_swipe": "滑动：用手指滑动切换",
+	"hub.stack_rotate": "轮播：自动切换",
+	"hub.stack_first": "第一个符合条件的：条件成立的第一个小组件",
+	"hub.stack_every": "切换间隔",
+	"hub.stack_empty": "空堆叠",
+	"hub.stack_empty_hint": "在它的设置中添加小组件。",
+	"hub.stack_widget_n": "第 {n} 个，共 {total} 个"
 }
