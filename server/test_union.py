@@ -277,7 +277,7 @@ def test_ext_get(folder):
 def test_scopes():
     import importlib.util
     from dashhub.builtin import SESSION_ONLY
-    net = set("calendar elgato hue printers github slack trello twitch youtube jellyfin weather homeassistant mail network websites push habits reminders docker uptimekuma adblock".split())
+    net = set("calendar elgato hue printers github slack trello twitch youtube jellyfin weather homeassistant mail network websites push habits reminders docker uptimekuma adblock proxmox".split())
     root = HERE.parent / "plugins"
     for folder in sorted(root.iterdir()):
         file = folder / "plugin.py"

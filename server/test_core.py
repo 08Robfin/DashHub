@@ -243,7 +243,7 @@ assert target["profiles"][-1]["review"], "an imported profile with switched-off 
 home = copy.deepcopy(out)
 home["pages"][0]["widgets"] = [{"type": "googlehome.assistant", "x": 0, "y": 0, "w": 4, "h": 4, "review": False}, {"type": "clock", "x": 4, "y": 0, "w": 2, "h": 2}]
 assert "googlehome.assistant" in [r["action"] for r in profiles.preview(home, host)["review"]]
-assert profiles._sensitive("docker.power"), "restarting or stopping a container waits for approval in an imported page"
+assert profiles._sensitive("docker.power") and profiles._sensitive("proxmox.power"), "power buttons of a home lab wait for approval in an imported page"
 target = deck.clean(copy.deepcopy(OLD))
 profiles.apply(target, home, host)
 assistant, clock = target["pages"][-1]["widgets"]
