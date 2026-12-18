@@ -595,5 +595,10 @@
   "core.video_too_large": "Video te groot (max. 2 GB).",
   "core.video_cant_save": "De video kon niet worden opgeslagen. Controleer of er genoeg schijfruimte vrij is.",
   "core.turn_on_a_profile": "Profiel inschakelen",
-  "core.turn_off_a_profile": "Profiel uitschakelen"
+  "core.turn_off_a_profile": "Profiel uitschakelen",
+  "core.pin_digits": "De pincode heeft 4 tot 8 cijfers.",
+  "core.pin_unset": "Stel in Instellingen een pincode in om deze knop te gebruiken.",
+  "core.pin_needed": "Voer de pincode in op een scherm om dit uit te voeren.",
+  "core.pin_locked": "Te veel verkeerde codes. Probeer het over {seconds} s opnieuw.",
+  "core.pin_wrong": "Verkeerde pincode."
 }

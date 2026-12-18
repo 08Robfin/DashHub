@@ -18,7 +18,7 @@ from .android import AndroidBridge
 from .automations import Automations
 from .cast import shown
 from .companion import Companions
-from .host import Host, plain
+from .host import PIN_ANSWERS, Host, plain
 from .market import app_version
 from .streamdeck import StreamDecks
 from .updates import ServerUpdates, Updates
@@ -352,7 +352,9 @@ async def _asked(req, op, body=False, **more):
     else:
         errors = [str(e)[:300] for e in answer.get("errors") or []]
     if op != "control":
-        return web.json_response({"client": [c for c in (answer or {}).get("client") or [] if isinstance(c, dict)], "errors": errors})
+        pin = (answer or {}).get("pin")
+        return web.json_response({"client": [c for c in (answer or {}).get("client") or [] if isinstance(c, dict)], "errors": errors,
+                                  **({"pin": pin} if pin in PIN_ANSWERS else {})})
     if errors:
         raise web.HTTPBadRequest(text=errors[0])
     return web.json_response({"ok": True})
@@ -405,11 +407,15 @@ async def gallery(req):
 async def press(req):
     gesture = req.query.get("gesture") or ("hold" if req.query.get("hold") else "tap")
     only = req.query.get("only", "")
-    if away := await _asked(req, "press", gesture=gesture, only=int(only) if only.isdigit() else 0):
+    pin = None
+    with contextlib.suppress(ValueError):
+        body = await req.json()
+        pin = body.get("pin") if isinstance(body, dict) else None
+    if away := await _asked(req, "press", gesture=gesture, only=int(only) if only.isdigit() else 0, pin=pin):
         return away
     host, widget = _host(req), _widget(req)
     _acting(req, widget)
-    return web.json_response(await host.press(widget, gesture, int(only) if only.isdigit() else 0))
+    return web.json_response(await host.press(widget, gesture, int(only) if only.isdigit() else 0, pin))
 
 
 @routes.post("/api/control/{wid}")

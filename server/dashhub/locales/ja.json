@@ -595,5 +595,10 @@
   "core.video_too_large": "動画が大きすぎます (最大 2 GB)。",
   "core.video_cant_save": "動画を保存できませんでした。ディスクの空き容量を確認してください。",
   "core.turn_on_a_profile": "プロファイルをオンにする",
-  "core.turn_off_a_profile": "プロファイルをオフにする"
+  "core.turn_off_a_profile": "プロファイルをオフにする",
+  "core.pin_digits": "PIN コードは 4〜8 桁の数字です。",
+  "core.pin_unset": "このボタンを使うには、設定で PIN コードを決めてください。",
+  "core.pin_needed": "実行するには画面で PIN コードを入力してください。",
+  "core.pin_locked": "誤ったコードが多すぎます。{seconds} 秒後にもう一度お試しください。",
+  "core.pin_wrong": "PIN コードが違います。"
 }

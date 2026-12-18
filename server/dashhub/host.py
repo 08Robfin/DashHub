@@ -16,6 +16,7 @@ from .api import Plugin
 from .audio import AudioFeatures
 from .vision import VisionService
 from .logic import OPS
+from .profiles import ASK_FIRST
 from .relay import asset_folder
 from .usage import HOLD, Usage
 from .paths import DATA, PLUGINS, USER_PLUGINS, raw_settings, read_json, save_disabled, write_json
@@ -23,6 +24,9 @@ from .paths import DATA, PLUGINS, USER_PLUGINS, raw_settings, read_json, save_di
 _depth = ContextVar("depth", default=0)
 _budget = ContextVar("budget", default=None)
 MAX_ACTIONS = 500
+PIN_TRIES, PIN_LOCK = 5, 60
+PIN_ANSWERS = ("unset", "ask", "locked", "wrong")
+CONFIRMS = {"actions": "confirm", "holdActions": "holdConfirm", "doubleActions": "doubleConfirm"}
 VARS = DATA / "vars.json"
 STATES = DATA / "states.json"
 
@@ -59,6 +63,8 @@ class Host:
         self.usage = Usage(self)
         self.mirror = None  # on a PC linked to a server: the server's pages on this PC's screens
         self.hub = None  # on a DashHub server: its linked PCs
+        self.pin_fails = 0
+        self.pin_locked = 0
 
     def _audio_track(self):
         media = self.state.get("media") or {}
@@ -323,6 +329,8 @@ class Host:
                 icon = meta.get("icon") or plugin.icon
                 widget = {"type": "button", "w": 2, "h": 2, "label": meta["short"], "icon": icon,
                           "actions": [{"do": f"{plugin.id}.{key}", **defaults}]}
+                if f"{plugin.id}.{key}" in ASK_FIRST:
+                    widget["confirm"] = "tap"
                 if meta.get("iconOn"):
                     widget["iconOn"] = meta["iconOn"]
                 out.append({"label": meta["short"], "icon": icon, "kind": "button", "keywords": meta.get("keywords") or [], "widget": widget})
@@ -701,14 +709,34 @@ class Host:
             self.kick()
         return out
 
-    async def press(self, widget, gesture="tap", only=0):
+    async def press(self, widget, gesture="tap", only=0, pin=None):
+        key = {"hold": "holdActions", "double": "doubleActions"}.get(gesture, "actions")
+        key = key if not only and widget.get(key) else "actions"
+        if widget.get(CONFIRMS[key]) == "pin" and (refused := await self.pin_refusal(pin)):
+            return {"client": [], "errors": [refused[1]], "pin": refused[0]}
         if only:
             # A Custom HTML page asks for one action of its own list by its number, never for anything outside it.
             return await self.run((widget.get("actions") or [])[only - 1:only] if widget.get("type") == "html" else [])
         if gesture == "tap" and widget.get("cycle"):
             self.advance(widget)
-        chosen = widget.get({"hold": "holdActions", "double": "doubleActions"}.get(gesture, "actions"))
-        return await self.run(chosen or widget.get("actions"))
+        return await self.run(widget.get(key))
+
+    async def pin_refusal(self, pin):
+        if not deck.has_pin():
+            return "unset", i18n.t("core.pin_unset")
+        wait = self.pin_locked - time.monotonic()
+        if wait > 0:
+            return "locked", i18n.t("core.pin_locked", seconds=int(wait) + 1)
+        if pin is None or pin == "":
+            return "ask", i18n.t("core.pin_needed")
+        if await asyncio.to_thread(deck.pin_matches, pin):
+            self.pin_fails = 0
+            return None
+        self.pin_fails += 1
+        if self.pin_fails >= PIN_TRIES:
+            self.pin_fails, self.pin_locked = 0, time.monotonic() + PIN_LOCK
+            return "locked", i18n.t("core.pin_locked", seconds=PIN_LOCK)
+        return "wrong", i18n.t("core.pin_wrong")
 
     async def set_control(self, widget, value):
         name = widget.get("control")

@@ -595,5 +595,10 @@
   "core.video_too_large": "Video çok büyük (en fazla 2 GB).",
   "core.video_cant_save": "Video kaydedilemedi. Diskte yeterli boş alan olup olmadığına bak.",
   "core.turn_on_a_profile": "Profili aç",
-  "core.turn_off_a_profile": "Profili kapat"
+  "core.turn_off_a_profile": "Profili kapat",
+  "core.pin_digits": "PIN kodu 4 ila 8 rakamdan oluşur.",
+  "core.pin_unset": "Bu düğmeyi kullanmak için Ayarlar'da bir PIN kodu belirleyin.",
+  "core.pin_needed": "Bunu çalıştırmak için PIN kodunu bir ekranda girin.",
+  "core.pin_locked": "Çok fazla yanlış kod. {seconds} sn sonra yeniden deneyin.",
+  "core.pin_wrong": "Yanlış PIN kodu."
 }

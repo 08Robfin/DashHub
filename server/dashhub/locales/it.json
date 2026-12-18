@@ -595,5 +595,10 @@
   "core.video_too_large": "Video troppo grande (max 2 GB).",
   "core.video_cant_save": "Impossibile salvare il video. Controlla che ci sia abbastanza spazio libero su disco.",
   "core.turn_on_a_profile": "Attiva un profilo",
-  "core.turn_off_a_profile": "Disattiva un profilo"
+  "core.turn_off_a_profile": "Disattiva un profilo",
+  "core.pin_digits": "Il codice PIN ha da 4 a 8 cifre.",
+  "core.pin_unset": "Imposta un codice PIN nelle Impostazioni per usare questo pulsante.",
+  "core.pin_needed": "Inserisci il codice PIN su uno schermo per eseguirlo.",
+  "core.pin_locked": "Troppi codici errati. Riprova tra {seconds} s.",
+  "core.pin_wrong": "Codice PIN errato."
 }

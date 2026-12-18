@@ -595,5 +595,10 @@
   "core.video_too_large": "Video zu groß (max. 2 GB).",
   "core.video_cant_save": "Das Video konnte nicht gespeichert werden. Prüfe, ob genug Speicherplatz frei ist.",
   "core.turn_on_a_profile": "Profil einschalten",
-  "core.turn_off_a_profile": "Profil ausschalten"
+  "core.turn_off_a_profile": "Profil ausschalten",
+  "core.pin_digits": "Der PIN-Code hat 4 bis 8 Ziffern.",
+  "core.pin_unset": "Lege in den Einstellungen einen PIN-Code fest, um diese Taste zu nutzen.",
+  "core.pin_needed": "Gib den PIN-Code auf einem Bildschirm ein, um das auszuführen.",
+  "core.pin_locked": "Zu viele falsche Codes. Versuche es in {seconds} s erneut.",
+  "core.pin_wrong": "Falscher PIN-Code."
 }

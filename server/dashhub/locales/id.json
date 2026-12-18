@@ -595,5 +595,10 @@
   "core.video_too_large": "Video terlalu besar (maks. 2 GB).",
   "core.video_cant_save": "Video tidak bisa disimpan. Pastikan ruang disk masih cukup.",
   "core.turn_on_a_profile": "Aktifkan profil",
-  "core.turn_off_a_profile": "Nonaktifkan profil"
+  "core.turn_off_a_profile": "Nonaktifkan profil",
+  "core.pin_digits": "Kode PIN terdiri dari 4 sampai 8 angka.",
+  "core.pin_unset": "Atur kode PIN di Pengaturan untuk memakai tombol ini.",
+  "core.pin_needed": "Masukkan kode PIN di layar untuk menjalankan ini.",
+  "core.pin_locked": "Terlalu banyak kode salah. Coba lagi dalam {seconds} dtk.",
+  "core.pin_wrong": "Kode PIN salah."
 }

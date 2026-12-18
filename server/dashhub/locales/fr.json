@@ -595,5 +595,10 @@
   "core.video_too_large": "Vidéo trop lourde (2 Go max).",
   "core.video_cant_save": "Impossible d'enregistrer la vidéo. Vérifie qu'il reste assez d'espace disque.",
   "core.turn_on_a_profile": "Activer un profil",
-  "core.turn_off_a_profile": "Désactiver un profil"
+  "core.turn_off_a_profile": "Désactiver un profil",
+  "core.pin_digits": "Le code PIN compte 4 à 8 chiffres.",
+  "core.pin_unset": "Choisissez un code PIN dans les réglages pour utiliser ce bouton.",
+  "core.pin_needed": "Saisissez le code PIN sur un écran pour lancer ceci.",
+  "core.pin_locked": "Trop de codes erronés. Réessayez dans {seconds} s.",
+  "core.pin_wrong": "Code PIN incorrect."
 }

@@ -82,6 +82,27 @@ async def put_deck(req):
     return web.json_response({"ok": True, "rev": rev})
 
 
+@routes.get("/api/admin/pin")
+async def pin_state(req):
+    return web.json_response({"set": deck.has_pin()})
+
+
+@routes.put("/api/admin/pin")
+async def set_pin(req):
+    try:
+        body = await req.json()
+    except ValueError:
+        raise web.HTTPBadRequest() from None
+    code = body.get("pin") if isinstance(body, dict) else None
+    if not isinstance(code, str):
+        raise web.HTTPBadRequest()
+    try:
+        await asyncio.to_thread(deck.set_pin, code)
+    except ValueError as e:
+        raise web.HTTPBadRequest(text=str(e)) from None
+    return web.json_response({"set": deck.has_pin()})
+
+
 @routes.get("/api/admin/sequences")
 async def sequences(req):
     cfg = _server_deck(req) or _host(req).deck

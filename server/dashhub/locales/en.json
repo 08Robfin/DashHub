@@ -595,5 +595,10 @@
   "core.video_too_large": "Video too large (2 GB max).",
   "core.video_cant_save": "The video couldn't be saved. Check that there is enough free disk space.",
   "core.turn_on_a_profile": "Turn on a profile",
-  "core.turn_off_a_profile": "Turn off a profile"
+  "core.turn_off_a_profile": "Turn off a profile",
+  "core.pin_digits": "The PIN code takes 4 to 8 digits.",
+  "core.pin_unset": "Set a PIN code in Settings to use this button.",
+  "core.pin_needed": "Enter the PIN code on a screen to run this.",
+  "core.pin_locked": "Too many wrong codes. Try again in {seconds} s.",
+  "core.pin_wrong": "Wrong PIN code."
 }
