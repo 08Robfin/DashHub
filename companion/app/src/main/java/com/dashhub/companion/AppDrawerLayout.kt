@@ -5,7 +5,6 @@ import org.json.JSONObject
 
 internal data class DrawerFolder(val id: String, val name: String, val apps: List<String>)
 
-/** What the user changed in the app drawer. Apps are keyed by their flattened launcher component. */
 internal data class DrawerLayout(
     val pinned: List<String> = emptyList(),
     val order: List<String> = emptyList(),
@@ -48,11 +47,6 @@ internal data class DrawerLayout(
 
 internal const val FOLDER_PREFIX = "folder:"
 
-/**
- * The drawer as it is shown: pinned apps first, then apps and folders in the user's order.
- * An app sits in one place only: pinned, in one folder, or loose in the list.
- * [installed] is every launchable app in alphabetical order; apps that are gone are hidden but kept in the layout.
- */
 internal class AppDrawerModel(private val installed: List<String>, val layout: DrawerLayout) {
     private val present = installed.toSet()
     val pinned: List<String> = layout.pinned.filter { it in present }.distinct()
@@ -91,7 +85,6 @@ internal class AppDrawerModel(private val installed: List<String>, val layout: D
         return rebuild(folders = replace(id) { stored -> stored.copy(apps = move(folder.apps, from, to) + stored.apps.filter { it !in folder.apps }) })
     }
 
-    /** Starts a folder where [app] was, holding just that app. */
     fun createFolder(app: String, id: String, name: String): DrawerLayout {
         val clean = DrawerLayout.cleanName(name) ?: return layout
         val key = DrawerLayout.folderKey(id)
@@ -113,7 +106,6 @@ internal class AppDrawerModel(private val installed: List<String>, val layout: D
         )
     }
 
-    /** The app goes back to the list right after its folder, or in its place when the folder empties. */
     fun removeFromFolder(app: String): DrawerLayout {
         val folder = folderOf(app) ?: return layout
         val key = DrawerLayout.folderKey(folder.id)
@@ -130,7 +122,6 @@ internal class AppDrawerModel(private val installed: List<String>, val layout: D
         return rebuild(folders = replace(id) { it.copy(name = clean) })
     }
 
-    /** Puts the folder's apps back in the list where the folder was. */
     fun ungroup(id: String): DrawerLayout {
         val folder = folders[id]
         val key = DrawerLayout.folderKey(id)
@@ -156,7 +147,18 @@ internal class AppDrawerModel(private val installed: List<String>, val layout: D
         val draft = DrawerLayout(pinned.distinct() + hiddenPins, emptyList(), folders.filter { it.apps.isNotEmpty() })
         if (items == null) return draft
         val natural = AppDrawerModel(installed, draft).items
-        return draft.copy(order = if (items.distinct() == natural) emptyList() else items.distinct())
+        val shown = items.distinct()
+        val hidden = layout.order.filter { key ->
+            key !in shown && if (key.startsWith(FOLDER_PREFIX)) draft.folders.any { DrawerLayout.folderKey(it.id) == key }
+            else key !in present && key !in draft.pinned && draft.folders.none { key in it.apps }
+        }
+        if (hidden.isEmpty()) return draft.copy(order = if (shown == natural) emptyList() else shown)
+        val merged = shown.toMutableList()
+        hidden.forEach { key ->
+            val before = layout.order.subList(0, layout.order.indexOf(key)).lastOrNull { it in merged }
+            merged.add(if (before == null) 0 else merged.indexOf(before) + 1, key)
+        }
+        return draft.copy(order = merged)
     }
 
     companion object {

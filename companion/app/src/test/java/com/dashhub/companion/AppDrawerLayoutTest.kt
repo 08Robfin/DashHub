@@ -114,4 +114,12 @@ class AppDrawerLayoutTest {
         assertEquals(listOf(1, 2, 3), AppDrawerModel.move(listOf(1, 2, 3), 0, 5))
         assertEquals(listOf(2, 3, 1), AppDrawerModel.move(listOf(1, 2, 3), 0, 2))
     }
+
+    @Test
+    fun anAppThatIsHiddenForNowKeepsItsPlaceInTheOrder() {
+        val moved = model().moveItem(3, 1)
+        val without = AppDrawerModel(installed - "d/Music", moved)
+        val changed = without.pin("c/Maps")
+        assertEquals(listOf("a/Camera", "d/Music", "b/Chrome", "e/Photos"), model(changed).items)
+    }
 }

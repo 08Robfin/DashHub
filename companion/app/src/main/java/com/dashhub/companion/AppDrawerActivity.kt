@@ -59,7 +59,6 @@ class AppDrawerActivity : AppCompatActivity() {
         val key: String = component.flattenToString()
     }
 
-    /** Where a cell lives. Cells only move inside their own section. */
     private enum class Section { PINNED, ITEMS, FOLDER, SEARCH }
 
     private sealed class Row(val id: String) {
