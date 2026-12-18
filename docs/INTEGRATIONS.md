@@ -23,6 +23,7 @@ What the pages can show, and how to connect each app or device. Discord has [its
 - **Games and films:** the Steam library with one-tap launch and friends in game, and what plays on a Jellyfin server.
 - **3D printers:** progress, time left and temperatures from Klipper, OctoPrint and Bambu Lab printers, with a banner when a print ends.
 - **Websites:** whether your sites answer, how fast, and when their certificate expires.
+- **Home lab:** Docker containers with their CPU and memory, and buttons to restart, stop or start them.
 - **Your own values:** anything a script, Home Assistant or a CI job sends to DashHub, see [Webhooks](WEBHOOKS.md).
 
 ## Connect an extension
@@ -375,6 +376,46 @@ Shows up to three printers: state, progress, time left and finish time, layer, f
 DashHub only talks to your printers on your home network, and nothing goes to the internet. Keys and access codes stay on this PC, and screens only get the printer's name and job. Bambu Lab printers can't prove who they are, so DashHub only connects to one at an address on your home network.
 
 A banner shows when a print finishes or fails (switch **Tell me when a print ends** off to stop it). For buttons and automations: `printers.printing`, `printers.any_printing`, `printers.list.0.state`, `printers.list.0.progress`…
+
+## Docker
+
+Lists your Docker containers with their state, health, CPU and memory, and restarts, stops or starts them.
+
+1. Turn on **Docker** in **Editor → Extensions**.
+2. Leave **Docker host** empty for Docker on the machine that runs DashHub: Docker Desktop on Windows and macOS, or Docker Engine on Linux. On Linux, DashHub's user must be allowed to open `/var/run/docker.sock`, usually by joining the `docker` group. That group is as powerful as root, so prefer a socket proxy (below) on a shared machine.
+3. Add the **Docker containers** widget. Tap it to see every container, with **Restart**, **Stop** and **Start**. Restart and Stop ask for a second tap.
+
+For Docker on another machine, enter its address, like `tcp://192.168.1.10:2375`. Docker on a TCP port has no password: anyone who can reach that port controls the machine, so only use it on your home network, ideally through a socket proxy. TLS client certificates aren't supported.
+
+Restarting, stopping and starting are marked as sensitive: on a page you import, these buttons stay off until you approve them.
+
+### DashHub Server in Docker
+
+The server's container sees the host's Docker only if you give it the socket. Add to the `dashhub` service in your compose file:
+
+```yaml
+    volumes:
+      - dashhub-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    group_add:
+      - "999"   # the docker group's id on the host: getent group docker | cut -d: -f3
+```
+
+The container runs as user 1000, which is why it needs the docker group. `:ro` keeps the socket file from being replaced, but it does **not** make Docker read-only: whoever opens the socket can still restart, stop or create containers. To really limit what DashHub can do, put a socket proxy between them, such as [tecnativa/docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy), and set **Docker host** to the proxy's address:
+
+```yaml
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - 127.0.0.1:2375:2375
+```
+
+With the root `docker-compose.yaml` (host networking), **Docker host** is then `tcp://127.0.0.1:2375`. This proxy only lets DashHub read the containers. For the Restart, Stop and Start buttons, also set `POST: 1`, `ALLOW_RESTARTS: 1`, `ALLOW_STOP: 1` and `ALLOW_START: 1`. DashHub then shows "Docker refused it" for anything the proxy blocks.
 
 ## Webhooks
 

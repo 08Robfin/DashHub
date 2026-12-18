@@ -13,7 +13,8 @@ MAX_PAGES = 30
 MAX_WIDGETS = 400
 SENSITIVE = {"windows.command", "windows.open", "windows.app", "windows.power", "windows.lock", "windows.sleep", "windows.close_window",
              "windows.recycle", "keyboard.text", "keyboard.hotkey", "network.wake", "youtube.chat",
-             "twitch.chat", "twitch.announce", "twitch.raid", "twitch.ad", "twitch.shoutout", "twitch.title", "twitch.category"}
+             "twitch.chat", "twitch.announce", "twitch.raid", "twitch.ad", "twitch.shoutout", "twitch.title", "twitch.category",
+             "docker.power"}
 SENSITIVE_PLUGINS = {"homeassistant", "googlehome"}
 GESTURES = ("actions", "holdActions", "doubleActions", "leftActions", "rightActions")
 API_REF = re.compile(r"\bapi\.(\w+)")
