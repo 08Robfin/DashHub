@@ -186,7 +186,7 @@ function Wind({ w: widget }) {
       </div>
       <div class="ww-side">
         <span class="ww-dir">${t(`weather.from_${CARDINALS[Math.round(((w.wind_dir ?? 0) % 360) / 45) % 8]}`)}</span>
-        <span class="ww-gust">${t("weather.gusts_n", { n: fmt(w.gusts), unit: w.units?.wind })}</span>
+        ${w.gusts != null && html`<span class="ww-gust">${t("weather.gusts_n", { n: fmt(w.gusts), unit: w.units?.wind })}</span>`}
       </div>
     </div>`);
 }

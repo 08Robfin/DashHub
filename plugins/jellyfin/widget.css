@@ -213,6 +213,35 @@
   }
 }
 
+@container (min-height: 240px) and (max-aspect-ratio: 6 / 5) {
+  .jellyfin-now {
+    flex-direction: column;
+  }
+
+  .jellyfin-now-poster {
+    flex: 1 1 0;
+    align-self: center;
+    height: auto;
+    min-height: 0;
+  }
+
+  .jellyfin-now-main {
+    flex: none;
+  }
+}
+
+@container (max-height: 150px) and (max-width: 360px) {
+  .jellyfin-now .jellyfin-btn:not(.main) {
+    display: none;
+  }
+}
+
+@container (max-height: 150px) and (max-width: 240px) {
+  .jellyfin-now:has(.jellyfin-controls) .jellyfin-now-text {
+    display: none;
+  }
+}
+
 @container (max-width: 150px) {
   .jellyfin-now {
     padding: 8px;

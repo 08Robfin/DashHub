@@ -702,7 +702,7 @@ button.sp-title:active {
     max-width: 45%;
   }
 
-  .sp-tile > .sp-cards {
+  .sp-tile > :is(.sp-cards, .sp-rows, .sp-queue) {
     align-self: stretch;
   }
 
@@ -1384,6 +1384,10 @@ button.sp-title:active {
     width: 44px;
     padding: 0;
     font-size: 0;
+  }
+
+  .sp-tile:has(> :is(.sp-rows, .sp-queue)) .sp-mark {
+    display: none;
   }
 }
 

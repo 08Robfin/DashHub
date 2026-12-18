@@ -391,6 +391,10 @@ button {
 	transition: transform var(--slide, 320ms) var(--ease);
 }
 
+.track.moving {
+	will-change: transform;
+}
+
 .page {
 	flex: 0 0 100%;
 	min-width: 0;
@@ -1345,8 +1349,15 @@ button {
 	display: flex;
 	align-items: center;
 	gap: 10px;
+	min-width: 0;
 	min-height: 0;
 	color: var(--text-2);
+}
+
+@container (max-width: 200px) {
+	.world-row > svg {
+		display: none;
+	}
 }
 
 .world-row + .world-row {
@@ -1372,7 +1383,7 @@ button {
 
 .world-city small {
 	color: var(--text-2);
-	font-size: 0.75em;
+	font-size: max(11px, 0.75em);
 	font-weight: 400;
 }
 
@@ -2555,15 +2566,20 @@ button {
 }
 
 .stat {
-	justify-content: safe center;
 	gap: 4px;
+}
+
+.stat > .value-head {
+	margin-top: auto;
 }
 
 .stat-line {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: baseline;
-	gap: 10px;
+	gap: 4px 10px;
 	min-width: 0;
+	margin-bottom: auto;
 }
 
 .stat-value {
@@ -2799,8 +2815,19 @@ button {
 	position: relative;
 	flex: none;
 	height: 100%;
+	max-width: 55%;
 	aspect-ratio: 1;
 	container-type: inline-size;
+}
+
+@container (max-width: 130px) {
+	.goal-dial {
+		max-width: 100%;
+	}
+
+	.goal-text {
+		display: none;
+	}
 }
 
 .goal-dial svg {
@@ -2873,6 +2900,7 @@ button {
 	inset: 0;
 	display: flex;
 	align-items: center;
+	align-items: safe center;
 	padding: 12px 18px;
 	overflow: hidden;
 	line-height: 1.3;

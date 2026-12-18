@@ -184,7 +184,7 @@ function watch(id) {
   fetch(`/p/homeassistant/watch?entity=${encodeURIComponent(id)}`).catch(() => asked.delete(id));
 }
 
-let memo = [];
+let memo = [null, null, {}];
 function rooms() {
   const raw = state.value.homeassistant_rooms;
   const all = state.value.homeassistant_entities;

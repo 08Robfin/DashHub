@@ -26,6 +26,15 @@
   white-space: nowrap;
 }
 
+.pr-app {
+  display: block;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts, 1));
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
 .pr-timer,
 .pr-reset {
   display: inline-flex;
@@ -114,6 +123,10 @@
 }
 
 @container (max-height: 150px) {
+  .pr-app {
+    display: none;
+  }
+
   .pr {
     padding: 8px;
   }

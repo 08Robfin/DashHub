@@ -1,5 +1,7 @@
 const { html, hooks, state, editing, registerWidget, Icon, run, t } = window.DashHub;
 
+const APPS = { powerpoint: "presentation.powerpoint", google: "presentation.google_slides", pdf: "presentation.pdf" };
+
 function clock(seconds) {
   const s = Math.max(0, Math.ceil(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -26,7 +28,10 @@ function Remote({ w }) {
   return html`
     <div class="pr">
       <div class="pr-head">
-        <span class="pr-slide">${p.slide ? t("presentation.slide_n_of_total", { n: p.slide, total: p.slides }) : t("presentation.slide_show")}</span>
+        <span class="pr-slide">
+          ${p.slide ? t("presentation.slide_n_of_total", { n: p.slide, total: p.slides }) : t("presentation.slide_show")}
+          ${APPS[p.app] && html`<span class="pr-app">${t(APPS[p.app])}</span>`}
+        </span>
         <button class=${`pr-timer${timer.over ? " over" : timer.ends ? " running" : ""}`}
           aria-label=${t(timer.ends ? "presentation.pause_the_timer" : "presentation.start_the_timer")}
           onClick=${() => go("presentation.timer", { minutes: w.minutes ?? 20 })}>

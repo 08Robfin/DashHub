@@ -1,0 +1,44 @@
+html,
+body {
+	height: auto;
+}
+
+html {
+	scrollbar-width: none;
+}
+
+.dbg-top {
+	padding: 8px 12px;
+	font-size: 13px;
+	color: var(--text-2);
+}
+
+.dbg-head {
+	margin: 0;
+	padding: 18px 12px 0;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.dbg-head span {
+	margin-left: 10px;
+	font-weight: 400;
+	color: var(--text-2);
+}
+
+.dbg-frame {
+	position: relative;
+	width: calc(var(--dbg-w) - 60px);
+	height: var(--dbg-h);
+	margin-left: 60px;
+	outline: 1px dashed var(--line);
+	outline-offset: -1px;
+}
+
+@media (max-width: 499px) and (orientation: portrait) {
+	.dbg-frame {
+		width: var(--dbg-w);
+		height: auto;
+		margin-left: 0;
+	}
+}

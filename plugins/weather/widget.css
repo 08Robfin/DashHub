@@ -259,7 +259,7 @@ div.wv {
 .wv small {
   margin-left: 0.15em;
   color: var(--text-2);
-  font-size: 0.55em;
+  font-size: max(11px, 0.55em);
   font-weight: 400;
 }
 
@@ -631,7 +631,7 @@ div.wv {
 
 .ww-speed small {
   margin: 2px 0 0;
-  font-size: calc(clamp(9px, 6cqmin, 13px) * var(--ts, 1));
+  font-size: calc(clamp(11px, 6cqmin, 13px) * var(--ts, 1));
 }
 
 .ww-side {
@@ -675,6 +675,13 @@ div.wv {
     flex: none;
     align-items: center;
     max-width: 100%;
+  }
+
+  .ww-dir,
+  .ww-gust {
+    max-width: 100%;
+    text-align: center;
+    white-space: normal;
   }
 }
 

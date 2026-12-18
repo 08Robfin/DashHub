@@ -136,8 +136,6 @@ export function arrange(widgets: Widget[], shown: (w: Widget) => boolean): Map<s
 
 export function isShown(w: Widget): boolean {
 	if (!editing.value && w.requires && !enabledPlugins.value.has(w.requires)) return false;
-	// A stack with nothing to show gives its place to its neighbours, like a hidden widget.
-	if (w.type === "stack" && !editing.value && !(Array.isArray(w.children) && w.children.some(isShown))) return false;
 	const rule = w.showWhen;
 	return !rule?.path || test(state.value, rule.path, rule.op ?? "true", rule.value);
 }
@@ -743,7 +741,7 @@ export function Deck() {
 				onPointerUp={(e) => {
 					const s = swipe.current;
 					swipe.current = null;
-					if (s?.warm && !s.on) settle();
+					if ((s?.warm || near) && !s?.on) settle();
 					if (!s?.on) return;
 					const dx = e.clientX - s.x;
 					shift(0, true);
@@ -757,7 +755,7 @@ export function Deck() {
 					shift(0, true);
 					settle();
 				}}>
-				<div class="track" ref={track} style={{ transform: `translateX(${-index * 100}%)` }}>
+				<div class={`track${near ? " moving" : ""}`} ref={track} style={{ transform: `translateX(${-index * 100}%)` }}>
 					{pages.map((p, i) => {
 						const live = i === index || (near !== null && i >= near[0] && i <= near[1]);
 						return (
