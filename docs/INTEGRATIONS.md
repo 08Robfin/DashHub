@@ -339,6 +339,12 @@ Shows whether your websites answer, how fast, and warns you when one goes down.
 
 DashHub opens each site from your PC, like a browser would, and checks its security certificate twice a day so it can warn you before it expires. A site counts as down after two failed checks in a row. Only the site's name shows on the screens.
 
+## RSS feeds
+
+The latest headlines from RSS and Atom feeds, newest first.
+
+Under **Extensions → RSS feeds**, add one feed per row, with a name if you want one and the feed's link. Add the **Headlines** widget, for every feed or one of them, and tap a headline to open the article in the PC's browser. The PC downloads each feed every 15 minutes (you can change this), and asks the site whether anything changed so an unchanged feed isn't downloaded again. A feed that fails waits twice as long before each new try, up to 6 hours. `rss.count` counts the headlines and `rss.errors` the feeds that can't be read.
+
 ## Mail
 
 Shows how many unread emails wait in up to three accounts. Counts only: DashHub never opens a message and never marks anything as read.
