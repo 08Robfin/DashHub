@@ -665,6 +665,8 @@
   "core.pc_off": "Wyłącz",
   "core.pc_app_volume": "Ustaw głośność aplikacji",
   "core.pc_app_volume_short": "Głośność aplikacji",
+  "core.pc_app_mute": "Wycisz lub włącz dźwięk aplikacji",
+  "core.pc_app_mixer": "Mikser aplikacji",
   "core.pc_level": "Głośność (%)",
   "core.pc_radio_denied": "Windows nie pozwala DashHub przełączać radia. Zezwól w Ustawieniach, Prywatność, Radia",
   "core.pc_no_radio": "ten komputer nie ma takiego radia",

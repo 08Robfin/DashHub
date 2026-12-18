@@ -665,6 +665,8 @@
   "core.pc_off": "オフ",
   "core.pc_app_volume": "アプリの音量を設定",
   "core.pc_app_volume_short": "アプリ音量",
+  "core.pc_app_mute": "アプリをミュートまたはミュート解除",
+  "core.pc_app_mixer": "アプリミキサー",
   "core.pc_level": "音量 (%)",
   "core.pc_radio_denied": "Windows が DashHub による無線の切り替えを許可していません。設定のプライバシー、無線で許可してください",
   "core.pc_no_radio": "この PC にはその無線がありません",

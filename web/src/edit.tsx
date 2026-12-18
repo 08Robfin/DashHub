@@ -8,6 +8,7 @@ import "./styles/edit.css";
 import "./widgets/charts";
 import "./widgets/core";
 import "./widgets/Gallery";
+import "./widgets/Mixer";
 import "./widgets/Video";
 import "./widgets/Stack";
 

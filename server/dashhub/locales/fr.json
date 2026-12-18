@@ -665,6 +665,8 @@
   "core.pc_off": "Couper",
   "core.pc_app_volume": "Régler le volume d'une appli",
   "core.pc_app_volume_short": "Volume d'une appli",
+  "core.pc_app_mute": "Couper ou rétablir le son d'une appli",
+  "core.pc_app_mixer": "Mixeur des applis",
   "core.pc_level": "Volume (%)",
   "core.pc_radio_denied": "Windows ne laisse pas DashHub changer les radios. Autorise-le dans Paramètres, Confidentialité, Radios",
   "core.pc_no_radio": "ce PC n'a pas cette radio",

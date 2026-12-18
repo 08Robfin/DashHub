@@ -665,6 +665,8 @@
   "core.pc_off": "关闭",
   "core.pc_app_volume": "设置应用音量",
   "core.pc_app_volume_short": "应用音量",
+  "core.pc_app_mute": "将应用静音或取消静音",
+  "core.pc_app_mixer": "应用混音器",
   "core.pc_level": "音量 (%)",
   "core.pc_radio_denied": "Windows 不允许 DashHub 切换无线设备。请在设置、隐私、无线设备中允许",
   "core.pc_no_radio": "这台电脑没有这种无线设备",

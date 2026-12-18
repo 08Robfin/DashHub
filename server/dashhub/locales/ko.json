@@ -665,6 +665,8 @@
   "core.pc_off": "끄기",
   "core.pc_app_volume": "앱 볼륨 설정",
   "core.pc_app_volume_short": "앱 볼륨",
+  "core.pc_app_mute": "앱 음소거 또는 음소거 해제",
+  "core.pc_app_mixer": "앱 믹서",
   "core.pc_level": "볼륨 (%)",
   "core.pc_radio_denied": "Windows가 DashHub의 무선 전환을 허용하지 않습니다. 설정, 개인 정보, 무선에서 허용하세요",
   "core.pc_no_radio": "이 PC에는 그런 무선 장치가 없습니다",
