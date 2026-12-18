@@ -10,7 +10,7 @@ from ..paths import page_url, save_settings
 
 routes = web.RouteTableDef()
 NO_STORE = {"Cache-Control": "no-store"}
-NATIVE = {"/api/companion/pair", "/api/companion/sync"}
+NATIVE = {"/api/companion/pair", "/api/companion/sync", "/api/companion/sensors"}
 
 
 def reply(body, status=200):
@@ -56,13 +56,24 @@ async def pair(req):
     return reply(result)
 
 
-@routes.post("/api/companion/sync")
-async def sync(req):
+def _device(req):
     service = req.app["companion"]
     auth = req.headers.get("Authorization", "")
     uid = service.authenticate(auth.removeprefix("Bearer ") if auth.startswith("Bearer ") else "", _link(req))
     if uid is None:
         service.rejected("not_paired", _link(req))
+    return uid
+
+
+def publish_phones(app):
+    if app.get("host"):
+        app["host"].set_state("phones", app["companion"].phones(app["android"].screen))
+
+
+@routes.post("/api/companion/sync")
+async def sync(req):
+    service, uid = req.app["companion"], _device(req)
+    if uid is None:
         return reply({"error": "not_paired"}, 401)
     body = await json_body(req)
     result = service.sync(uid, body, _link(req), req.remote)
@@ -73,6 +84,19 @@ async def sync(req):
             # The settings this request carried may be stale by now: a newer sync could have sent fresher ones.
             result = service.sync(uid, {k: v for k, v in body.items() if k != "settings"}, _link(req), req.remote)
     return reply(result)
+
+
+@routes.post("/api/companion/sensors")
+async def sensors(req):
+    uid = _device(req)
+    if uid is None:
+        return reply({"error": "not_paired"}, 401)
+    try:
+        req.app["companion"].sense(uid, await json_body(req))
+    except ValueError:
+        return reply({"error": "sensors"}, 400)
+    publish_phones(req.app)
+    return reply({"ok": True})
 
 
 def _url(req, ticket):
