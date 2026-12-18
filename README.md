@@ -94,6 +94,7 @@ The full list is in [Apps and devices](docs/INTEGRATIONS.md).
 <img src="docs/media/showcase-all.webp" alt="Your whole desk on one screen. A wall of DashHub extension pages: Discord, AI agents, OBS, Spotify, Home Assistant, Twitch, the Sonar mixer, the media player, Philips Hue, the weather, YouTube and Streamlabs" width="100%">
 
 Spotify, Twitch, YouTube, OBS, Streamlabs, Streamer.bot, Home Assistant, Google Home, Philips Hue, Elgato lights, Govee, WiZ, LIFX, Nanoleaf, OpenRGB, Steam, Jellyfin, Voicemeeter, SteelSeries Sonar, GitHub, Slack, Trello, your calendar, your mail and your 3D printer each have an extension that ships with DashHub. The [store](https://dashhub.alexistb.com/extensions) lists them next to the ones other people write, and the app installs those in one click. Writing your own takes a Python file of about thirty lines: start with [Writing a plugin](docs/PLUGINS.md).
+Spotify, Twitch, YouTube, OBS, Streamlabs, Streamer.bot, Home Assistant, Google Home, Philips Hue, Elgato lights, Steam, Jellyfin, Plex, Kodi, Voicemeeter, SteelSeries Sonar, GitHub, Slack, Trello, your calendar, your mail and your 3D printer each have an extension that ships with DashHub. The [store](https://dashhub.alexistb.com/extensions) lists them next to the ones other people write, and the app installs those in one click. Writing your own takes a Python file of about thirty lines: start with [Writing a plugin](docs/PLUGINS.md).
 
 ### Build every page yourself
 
