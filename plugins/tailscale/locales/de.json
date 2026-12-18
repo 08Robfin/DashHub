@@ -2,7 +2,7 @@
   "tailscale.name": "Tailscale",
   "tailscale.description": "Zeigt die Geräte deines Tailnets und welche online sind.",
   "tailscale.source": "Geräte lesen von",
-  "tailscale.source_help": "Dieser Rechner fragt die hier laufende Tailscale-App, ohne Einrichtung. Das klappt mit Tailscale unter Linux und Windows und auf dem Mac mit dem quelloffenen tailscaled. Mit der Mac-App aus dem App Store oder von der Tailscale-Website nutze die Tailscale-API.",
+  "tailscale.source_help": "Dieser Rechner fragt die hier laufende Tailscale-App, ohne Einrichtung. Das klappt unter Windows, Mac und Linux. Nutze die Tailscale-API, um deine Geräte ohne Tailscale auf diesem Rechner zu lesen.",
   "tailscale.this_machine": "Tailscale auf diesem Rechner",
   "tailscale.tailscale_api": "Tailscale-API",
   "tailscale.api_key": "API-Schlüssel",
@@ -17,7 +17,7 @@
   "tailscale.online": "Online",
   "tailscale.enter_a_key": "Gib einen Tailscale-API-Schlüssel ein oder lies die Geräte von Tailscale auf diesem Rechner.",
   "tailscale.key_refused": "Tailscale hat den API-Schlüssel abgelehnt. Vielleicht ist er abgelaufen: Erzeuge einen neuen.",
-  "tailscale.stopped": "Tailscale ist auf diesem Rechner gestoppt oder abgemeldet. Verbinde es in der Tailscale-App neu.",
+  "tailscale.stopped": "Tailscale ist auf diesem Rechner ausgeschaltet. Schalte es in der Tailscale-App ein.",
   "tailscale.cant_open_the_socket": "DashHub darf Tailscale auf diesem Rechner nicht abfragen. Nutze stattdessen die Tailscale-API.",
   "tailscale.not_tailscale": "Etwas anderes als Tailscale hat geantwortet. Prüfe den Tailscale-Socket.",
   "tailscale.check_the_tailnet": "Tailscale kennt für diesen Schlüssel kein Tailnet mit diesem Namen. Lass - stehen für das Tailnet des Schlüssels.",
@@ -33,5 +33,8 @@
   "tailscale.turn_it_on": "Schalte es im Editor unter „Erweiterungen“ ein.",
   "tailscale.not_connected": "Tailscale ist nicht verbunden",
   "tailscale.see_extensions": "Sieh dir die Einstellungen im Editor unter „Erweiterungen“ an.",
-  "tailscale.summary": "{online} von {total} Geräten online"
+  "tailscale.summary": "{online} von {total} Geräten online",
+  "tailscale.signed_out": "Tailscale ist auf diesem Rechner abgemeldet. Melde dich in der Tailscale-App wieder an.",
+  "tailscale.not_installed": "Tailscale ist auf diesem Rechner nicht installiert. Installiere es von tailscale.com oder nutze die Tailscale-API.",
+  "tailscale.detected": "Gefundene Geräte"
 }

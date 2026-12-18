@@ -2,7 +2,7 @@
   "tailscale.name": "Tailscale",
   "tailscale.description": "Показывает устройства вашего tailnet и какие из них в сети.",
   "tailscale.source": "Получать устройства из",
-  "tailscale.source_help": "Этот компьютер спрашивает запущенное здесь приложение Tailscale, ничего настраивать не нужно. Работает с Tailscale в Linux и Windows, а на Mac с открытым tailscaled. С приложением для Mac из App Store или с сайта Tailscale используйте API Tailscale.",
+  "tailscale.source_help": "Этот компьютер спрашивает запущенное здесь приложение Tailscale, ничего настраивать не нужно. Работает в Windows, Mac и Linux. Чтобы читать устройства без Tailscale на этом компьютере, используйте API Tailscale.",
   "tailscale.this_machine": "Tailscale на этом компьютере",
   "tailscale.tailscale_api": "API Tailscale",
   "tailscale.api_key": "Ключ API",
@@ -17,7 +17,7 @@
   "tailscale.online": "В сети",
   "tailscale.enter_a_key": "Введите ключ API Tailscale или получайте устройства из Tailscale на этом компьютере.",
   "tailscale.key_refused": "Tailscale отклонил ключ API. Возможно, он истёк: создайте новый.",
-  "tailscale.stopped": "Tailscale на этом компьютере остановлен или вышел из аккаунта. Подключите его снова в приложении Tailscale.",
+  "tailscale.stopped": "Tailscale на этом компьютере выключен. Включите его в приложении Tailscale.",
   "tailscale.cant_open_the_socket": "DashHub не может обращаться к Tailscale на этом компьютере. Используйте API Tailscale.",
   "tailscale.not_tailscale": "Ответил не Tailscale. Проверьте сокет Tailscale.",
   "tailscale.check_the_tailnet": "У Tailscale нет tailnet с таким именем для этого ключа. Оставьте -, чтобы использовать tailnet ключа.",
@@ -33,5 +33,8 @@
   "tailscale.turn_it_on": "Включите его в редакторе, в разделе «Расширения».",
   "tailscale.not_connected": "Tailscale не подключён",
   "tailscale.see_extensions": "Посмотрите его настройки в редакторе, в разделе «Расширения».",
-  "tailscale.summary": "В сети {online} из {total} устройств"
+  "tailscale.summary": "В сети {online} из {total} устройств",
+  "tailscale.signed_out": "Tailscale на этом компьютере вышел из аккаунта. Войдите снова в приложении Tailscale.",
+  "tailscale.not_installed": "Tailscale не установлен на этом компьютере. Установите его с tailscale.com или используйте API Tailscale.",
+  "tailscale.detected": "Найденные устройства"
 }

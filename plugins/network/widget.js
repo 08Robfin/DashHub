@@ -1,4 +1,4 @@
-const { html, state, registerWidget, Empty, t } = window.DashHub;
+const { html, state, registerWidget, run, Empty, Icon, t, locale, editing } = window.DashHub;
 
 const STATUS = { up: "network.status_up", down: "network.status_down", unknown: "network.status_unknown" };
 
@@ -59,6 +59,43 @@ const Latency = ({ w }) => html`<${Stat} w=${w} bad=${(x) => x.status === "down"
 const Loss = ({ w }) => html`<${Stat} w=${w} bad=${(x) => (x.loss ?? x.failed) > 0}
   text=${(x) => (x.kind === "icmp" ? `${Math.round(x.loss ?? 0)}%` : t("network.failed", { count: x.failed }))} />`;
 
+const PHASE = { ping: "network.testing_ping", download: "network.testing_download", upload: "network.testing_upload" };
+const rate = (v) => (v == null ? "-" : v.toLocaleString(locale(), { maximumFractionDigits: v >= 100 ? 0 : 1 }));
+
+function Speed({ w }) {
+  const s = state.value.network_speed ?? {};
+  const start = () => !editing.value && run(w, "network.speedtest", {});
+  if (s.running) {
+    const percent = s.percent ?? 0;
+    return html`
+      <div class="net-speed is-running">
+        <span class="net-speed-phase" aria-live="polite">${t(PHASE[s.phase] ?? PHASE.ping)}</span>
+        <span class="net-big">${s.phase === "ping" ? "-" : rate(s.live)}<small> Mb/s</small></span>
+        <span class="net-speed-bar" role="progressbar" aria-label=${t(PHASE[s.phase] ?? PHASE.ping)}
+          aria-valuemin="0" aria-valuemax="100" aria-valuenow=${percent}>
+          <span style=${{ width: `${percent}%` }} />
+        </span>
+      </div>`;
+  }
+  return html`
+    <div class="net-speed">
+      <div class="net-speed-main">
+        <span class="net-speed-label">${t("network.download")}</span>
+        <span class="net-big">${rate(s.down)}<small> Mb/s</small></span>
+      </div>
+      <div class="net-speed-side">
+        <span><span class="net-speed-label">${t("network.upload")}</span> ${rate(s.up)} Mb/s</span>
+        <span><span class="net-speed-label">${t("network.ping")}</span> ${s.ping == null ? "-" : t("network.ms", { ms: Math.round(s.ping) })}</span>
+      </div>
+      ${s.error ? html`<span class="net-speed-error">${s.error}</span>` : s.time ? html`<span class="net-speed-label">${s.time}</span>` : null}
+      <button class="net-speed-button" onClick=${start}>
+        <${Icon} name="speed" size=${18} />
+        <span>${t("network.speed_test")}</span>
+      </button>
+    </div>`;
+}
+
 registerWidget("network.monitor", Monitor);
 registerWidget("network.latency", Latency);
 registerWidget("network.loss", Loss);
+registerWidget("network.speed", Speed);

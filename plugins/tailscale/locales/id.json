@@ -2,7 +2,7 @@
   "tailscale.name": "Tailscale",
   "tailscale.description": "Menampilkan perangkat di tailnet-mu dan mana yang sedang online.",
   "tailscale.source": "Baca perangkat dari",
-  "tailscale.source_help": "Mesin ini bertanya ke aplikasi Tailscale yang berjalan di sini, tanpa perlu diatur. Bisa dipakai dengan Tailscale di Linux dan Windows, dan di Mac dengan tailscaled sumber terbuka. Dengan aplikasi Mac dari App Store atau situs Tailscale, pakai API Tailscale.",
+  "tailscale.source_help": "Mesin ini bertanya ke aplikasi Tailscale yang berjalan di sini, tanpa pengaturan apa pun. Berfungsi di Windows, Mac, dan Linux. Pakai API Tailscale untuk membaca perangkatmu tanpa Tailscale di mesin ini.",
   "tailscale.this_machine": "Tailscale di mesin ini",
   "tailscale.tailscale_api": "API Tailscale",
   "tailscale.api_key": "Kunci API",
@@ -17,7 +17,7 @@
   "tailscale.online": "Online",
   "tailscale.enter_a_key": "Masukkan kunci API Tailscale, atau baca perangkat dari Tailscale di mesin ini.",
   "tailscale.key_refused": "Tailscale menolak kunci API. Mungkin sudah kedaluwarsa: buat yang baru.",
-  "tailscale.stopped": "Tailscale di mesin ini berhenti atau keluar dari akun. Hubungkan lagi di aplikasi Tailscale.",
+  "tailscale.stopped": "Tailscale mati di mesin ini. Nyalakan di aplikasi Tailscale.",
   "tailscale.cant_open_the_socket": "DashHub tidak diizinkan bertanya ke Tailscale di mesin ini. Pakai API Tailscale saja.",
   "tailscale.not_tailscale": "Yang menjawab bukan Tailscale. Periksa soket Tailscale.",
   "tailscale.check_the_tailnet": "Tailscale tidak punya tailnet dengan nama itu untuk kunci ini. Biarkan - untuk tailnet milik kunci.",
@@ -33,5 +33,8 @@
   "tailscale.turn_it_on": "Aktifkan di editor, di bagian Ekstensi.",
   "tailscale.not_connected": "Tailscale tidak terhubung",
   "tailscale.see_extensions": "Lihat pengaturannya di editor, di bagian Ekstensi.",
-  "tailscale.summary": "{online} dari {total} perangkat online"
+  "tailscale.summary": "{online} dari {total} perangkat online",
+  "tailscale.signed_out": "Tailscale di mesin ini sudah keluar dari akun. Masuk lagi di aplikasi Tailscale.",
+  "tailscale.not_installed": "Tailscale belum terpasang di mesin ini. Pasang dari tailscale.com, atau pakai API Tailscale.",
+  "tailscale.detected": "Perangkat yang ditemukan"
 }

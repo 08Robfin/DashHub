@@ -2,7 +2,7 @@
   "tailscale.name": "Tailscale",
   "tailscale.description": "tailnet 内のデバイスと、オンラインのデバイスを表示します。",
   "tailscale.source": "デバイスの取得元",
-  "tailscale.source_help": "このマシンで動いている Tailscale アプリに問い合わせます。設定は不要です。Linux と Windows の Tailscale、Mac ではオープンソースの tailscaled で使えます。App Store や Tailscale のサイトから入手した Mac アプリでは Tailscale API を使ってください。",
+  "tailscale.source_help": "このマシンで動いている Tailscale アプリに問い合わせます。設定は不要です。Windows、Mac、Linux で使えます。このマシンに Tailscale がない場合は Tailscale API を使ってください。",
   "tailscale.this_machine": "このマシンの Tailscale",
   "tailscale.tailscale_api": "Tailscale API",
   "tailscale.api_key": "API キー",
@@ -17,7 +17,7 @@
   "tailscale.online": "オンライン",
   "tailscale.enter_a_key": "Tailscale の API キーを入力するか、このマシンの Tailscale からデバイスを読み取ってください。",
   "tailscale.key_refused": "Tailscale が API キーを拒否しました。期限切れかもしれません。新しいキーを生成してください。",
-  "tailscale.stopped": "このマシンの Tailscale は停止中か、サインアウトしています。Tailscale アプリで接続し直してください。",
+  "tailscale.stopped": "このマシンの Tailscale はオフです。Tailscale アプリでオンにしてください。",
   "tailscale.cant_open_the_socket": "DashHub にはこのマシンの Tailscale に問い合わせる権限がありません。代わりに Tailscale API を使ってください。",
   "tailscale.not_tailscale": "Tailscale 以外のものが応答しました。Tailscale のソケットを確認してください。",
   "tailscale.check_the_tailnet": "このキーではその名前の tailnet が見つかりません。キーの tailnet を使うなら - のままにします。",
@@ -33,5 +33,8 @@
   "tailscale.turn_it_on": "エディターの [拡張機能] でオンにしてください。",
   "tailscale.not_connected": "Tailscale に接続されていません",
   "tailscale.see_extensions": "エディターの [拡張機能] で設定を確認してください。",
-  "tailscale.summary": "{total} 台中 {online} 台がオンライン"
+  "tailscale.summary": "{total} 台中 {online} 台がオンライン",
+  "tailscale.signed_out": "このマシンの Tailscale はサインアウトしています。Tailscale アプリでサインインし直してください。",
+  "tailscale.not_installed": "このマシンには Tailscale がインストールされていません。tailscale.com からインストールするか、Tailscale API を使ってください。",
+  "tailscale.detected": "見つかったデバイス"
 }

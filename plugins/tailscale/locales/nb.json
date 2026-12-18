@@ -2,7 +2,7 @@
   "tailscale.name": "Tailscale",
   "tailscale.description": "Viser enhetene i tailnettet ditt og hvilke som er pålogget.",
   "tailscale.source": "Les enhetene fra",
-  "tailscale.source_help": "Denne maskinen spør Tailscale-appen som kjører her, uten noe å sette opp. Det virker med Tailscale på Linux og Windows, og på Mac med åpen kildekode-tailscaled. Med Mac-appen fra App Store eller Tailscales nettsted bruker du Tailscale-API-et.",
+  "tailscale.source_help": "Denne maskinen spør Tailscale-appen som kjører her, uten oppsett. Det virker på Windows, Mac og Linux. Bruk Tailscale-API-et for å lese enhetene dine uten Tailscale på denne maskinen.",
   "tailscale.this_machine": "Tailscale på denne maskinen",
   "tailscale.tailscale_api": "Tailscale-API",
   "tailscale.api_key": "API-nøkkel",
@@ -17,7 +17,7 @@
   "tailscale.online": "Pålogget",
   "tailscale.enter_a_key": "Skriv en API-nøkkel for Tailscale, eller les enhetene fra Tailscale på denne maskinen.",
   "tailscale.key_refused": "Tailscale avviste API-nøkkelen. Den kan ha utløpt: lag en ny.",
-  "tailscale.stopped": "Tailscale er stoppet eller logget ut på denne maskinen. Koble til igjen i Tailscale-appen.",
+  "tailscale.stopped": "Tailscale er slått av på denne maskinen. Slå det på i Tailscale-appen.",
   "tailscale.cant_open_the_socket": "DashHub har ikke lov til å spørre Tailscale på denne maskinen. Bruk Tailscale-API-et i stedet.",
   "tailscale.not_tailscale": "Noe annet enn Tailscale svarte. Sjekk Tailscale-socketen.",
   "tailscale.check_the_tailnet": "Tailscale har ikke noe tailnet med det navnet for denne nøkkelen. La stå - for nøkkelens tailnet.",
@@ -33,5 +33,8 @@
   "tailscale.turn_it_on": "Slå den på i editoren, under Utvidelser.",
   "tailscale.not_connected": "Tailscale er ikke tilkoblet",
   "tailscale.see_extensions": "Se innstillingene i editoren, under Utvidelser.",
-  "tailscale.summary": "{online} av {total} enheter pålogget"
+  "tailscale.summary": "{online} av {total} enheter pålogget",
+  "tailscale.signed_out": "Tailscale er logget ut på denne maskinen. Logg inn igjen i Tailscale-appen.",
+  "tailscale.not_installed": "Tailscale er ikke installert på denne maskinen. Installer det fra tailscale.com, eller bruk Tailscale-API-et.",
+  "tailscale.detected": "Enheter funnet"
 }

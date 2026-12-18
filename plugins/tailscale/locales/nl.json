@@ -2,7 +2,7 @@
   "tailscale.name": "Tailscale",
   "tailscale.description": "Toont de apparaten van je tailnet en welke online zijn.",
   "tailscale.source": "Apparaten lezen uit",
-  "tailscale.source_help": "Deze computer vraagt het het Tailscale-programma dat hier draait, zonder iets in te stellen. Dat werkt met Tailscale op Linux en Windows, en op een Mac met de opensource-tailscaled. Gebruik met de Mac-app uit de App Store of van de Tailscale-site de Tailscale-API.",
+  "tailscale.source_help": "Deze computer vraagt het de Tailscale-app die hier draait, zonder iets in te stellen. Werkt op Windows, Mac en Linux. Gebruik de Tailscale-API om je apparaten te lezen zonder Tailscale op deze computer.",
   "tailscale.this_machine": "Tailscale op deze computer",
   "tailscale.tailscale_api": "Tailscale-API",
   "tailscale.api_key": "API-sleutel",
@@ -17,7 +17,7 @@
   "tailscale.online": "Online",
   "tailscale.enter_a_key": "Vul een Tailscale-API-sleutel in, of lees de apparaten uit Tailscale op deze computer.",
   "tailscale.key_refused": "Tailscale weigerde de API-sleutel. Misschien is die verlopen: maak een nieuwe.",
-  "tailscale.stopped": "Tailscale is gestopt of afgemeld op deze computer. Verbind het opnieuw in de Tailscale-app.",
+  "tailscale.stopped": "Tailscale staat uit op deze computer. Zet het aan in de Tailscale-app.",
   "tailscale.cant_open_the_socket": "DashHub mag Tailscale op deze computer niet bevragen. Gebruik in plaats daarvan de Tailscale-API.",
   "tailscale.not_tailscale": "Iets anders dan Tailscale antwoordde. Controleer de Tailscale-socket.",
   "tailscale.check_the_tailnet": "Tailscale heeft voor deze sleutel geen tailnet met die naam. Laat - staan voor het tailnet van de sleutel.",
@@ -33,5 +33,8 @@
   "tailscale.turn_it_on": "Zet het aan in de editor, onder Extensies.",
   "tailscale.not_connected": "Tailscale is niet verbonden",
   "tailscale.see_extensions": "Bekijk de instellingen in de editor, onder Extensies.",
-  "tailscale.summary": "{online} van {total} apparaten online"
+  "tailscale.summary": "{online} van {total} apparaten online",
+  "tailscale.signed_out": "Tailscale is afgemeld op deze computer. Meld je opnieuw aan in de Tailscale-app.",
+  "tailscale.not_installed": "Tailscale is niet geïnstalleerd op deze computer. Installeer het via tailscale.com, of gebruik de Tailscale-API.",
+  "tailscale.detected": "Gevonden apparaten"
 }

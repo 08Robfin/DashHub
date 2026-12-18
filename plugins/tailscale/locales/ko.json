@@ -2,7 +2,7 @@
   "tailscale.name": "Tailscale",
   "tailscale.description": "tailnet의 기기와 온라인 상태인 기기를 보여 줍니다.",
   "tailscale.source": "기기 정보 가져올 곳",
-  "tailscale.source_help": "이 컴퓨터에서 실행 중인 Tailscale 앱에 물어봅니다. 설정할 것이 없습니다. Linux와 Windows의 Tailscale, Mac에서는 오픈 소스 tailscaled에서 작동합니다. App Store나 Tailscale 사이트에서 받은 Mac 앱이라면 Tailscale API를 쓰세요.",
+  "tailscale.source_help": "이 컴퓨터에서 실행 중인 Tailscale 앱에 묻습니다. 따로 설정할 것은 없습니다. Windows, Mac, Linux에서 작동합니다. 이 컴퓨터에 Tailscale이 없다면 Tailscale API를 사용하세요.",
   "tailscale.this_machine": "이 컴퓨터의 Tailscale",
   "tailscale.tailscale_api": "Tailscale API",
   "tailscale.api_key": "API 키",
@@ -17,7 +17,7 @@
   "tailscale.online": "온라인",
   "tailscale.enter_a_key": "Tailscale API 키를 입력하거나, 이 컴퓨터의 Tailscale에서 기기를 읽으세요.",
   "tailscale.key_refused": "Tailscale가 API 키를 거부했습니다. 만료되었을 수 있으니 새로 생성하세요.",
-  "tailscale.stopped": "이 컴퓨터의 Tailscale이 중지되었거나 로그아웃되었습니다. Tailscale 앱에서 다시 연결하세요.",
+  "tailscale.stopped": "이 컴퓨터의 Tailscale이 꺼져 있습니다. Tailscale 앱에서 켜세요.",
   "tailscale.cant_open_the_socket": "DashHub에 이 컴퓨터의 Tailscale에 물어볼 권한이 없습니다. 대신 Tailscale API를 쓰세요.",
   "tailscale.not_tailscale": "Tailscale이 아닌 다른 것이 응답했습니다. Tailscale 소켓을 확인하세요.",
   "tailscale.check_the_tailnet": "이 키로는 그 이름의 tailnet을 찾을 수 없습니다. 키의 tailnet을 쓰려면 -로 두세요.",
@@ -33,5 +33,8 @@
   "tailscale.turn_it_on": "편집기의 확장 프로그램에서 켜세요.",
   "tailscale.not_connected": "Tailscale가 연결되지 않았습니다",
   "tailscale.see_extensions": "편집기의 확장 프로그램에서 설정을 확인하세요.",
-  "tailscale.summary": "기기 {total}대 중 {online}대 온라인"
+  "tailscale.summary": "기기 {total}대 중 {online}대 온라인",
+  "tailscale.signed_out": "이 컴퓨터의 Tailscale이 로그아웃되었습니다. Tailscale 앱에서 다시 로그인하세요.",
+  "tailscale.not_installed": "이 컴퓨터에 Tailscale이 설치되어 있지 않습니다. tailscale.com에서 설치하거나 Tailscale API를 사용하세요.",
+  "tailscale.detected": "찾은 기기"
 }

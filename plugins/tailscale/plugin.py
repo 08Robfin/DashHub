@@ -1,6 +1,10 @@
 import asyncio
 import errno
+import json
+import os
 import re
+import shutil
+import subprocess
 import sys
 import time
 from datetime import datetime
@@ -8,14 +12,20 @@ from urllib.parse import quote
 
 import aiohttp
 
+from aiohttp import web
+
 from dashhub.api import Plugin, field, preset
 
 if sys.platform == "win32":
     LOCAL = r"\\.\pipe\ProtectedPrefix\Administrators\Tailscale\tailscaled"
+    CLI = [os.path.join(os.environ.get(v) or "", "Tailscale", "tailscale.exe") for v in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA")]
 elif sys.platform == "darwin":
     LOCAL = "/var/run/tailscaled.socket"
+    CLI = ["/Applications/Tailscale.app/Contents/MacOS/Tailscale", "/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale"]
 else:
     LOCAL = "/var/run/tailscale/tailscaled.sock"
+    CLI = ["/usr/bin/tailscale", "/usr/local/bin/tailscale", "/usr/sbin/tailscale"]
+CLI_TIMEOUT = 8
 API = "https://api.tailscale.com/api/v2"
 API_EVERY = 60
 ONLINE_WITHIN = 300  # seconds since a device last reached Tailscale, when the API doesn't say whether it is connected
@@ -47,9 +57,35 @@ def first_ip(addresses):
     return next((a for a in ips if "." in a), ips[0] if ips else "")[:45]
 
 
+def cli_path():
+    return shutil.which("tailscale") or next((p for p in CLI if os.path.isabs(p) and os.path.isfile(p)), None)
+
+
+async def run_cli(exe):
+    """The exit code and output of `tailscale status --json`, or None when it could not run in time."""
+    flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+    try:
+        proc = await asyncio.create_subprocess_exec(exe, "status", "--json", stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                                    stderr=subprocess.DEVNULL, creationflags=flags)
+    except OSError:
+        return None
+    try:
+        out, _ = await asyncio.wait_for(proc.communicate(), CLI_TIMEOUT)
+    except asyncio.TimeoutError:
+        proc.kill()
+        await proc.wait()
+        return None
+    except asyncio.CancelledError:
+        proc.kill()
+        raise
+    return proc.returncode, out
+
+
 def from_local(status):
     if not isinstance(status, dict) or "BackendState" not in status:
         raise TailscaleError("not_tailscale")
+    if status["BackendState"] in ("NeedsLogin", "NeedsMachineAuth"):
+        raise TailscaleError("signed_out")
     if status["BackendState"] != "Running":
         raise TailscaleError("stopped")
     peers = [(True, status.get("Self"))] + [(False, p) for p in (status.get("Peer") or {}).values()]
@@ -90,6 +126,7 @@ class Tailscale(Plugin):
     settings = [
         field("mode", "tailscale.source", kind="select", default="local", help="tailscale.source_help", choices=[
             ["local", "tailscale.this_machine"], ["api", "tailscale.tailscale_api"]]),
+        field("detected", "tailscale.detected", kind="devices", url="/p/tailscale/detected"),
         field("key", "tailscale.api_key", kind="secret", when="mode=api", help="tailscale.api_key_help"),
         field("tailnet", "tailscale.tailnet", default="-", when="mode=api", advanced=True, help="tailscale.tailnet_help"),
         field("socket", "tailscale.socket", default="", when="mode=local", advanced=True, help="tailscale.socket_help"),
@@ -105,8 +142,9 @@ class Tailscale(Plugin):
 
     async def start(self):
         self.problem = None
-        self.devices, self.tailnet = [], ""
+        self.devices, self.tailnet, self.source = [], "", ""
         self.session = None
+        self.scanning = False
         self.asked = 0.0
         self._publish()
 
@@ -126,6 +164,7 @@ class Tailscale(Plugin):
         if self.problem is None:
             return None
         return self.t({"setup": "tailscale.enter_a_key", "auth": "tailscale.key_refused", "stopped": "tailscale.stopped",
+                       "signed_out": "tailscale.signed_out", "missing": "tailscale.not_installed",
                        "denied": "tailscale.cant_open_the_socket", "not_tailscale": "tailscale.not_tailscale", "tailnet": "tailscale.check_the_tailnet",
                        "api_off": "tailscale.api_isnt_answering"}.get(self.problem, "tailscale.isnt_running"))
 
@@ -133,6 +172,44 @@ class Tailscale(Plugin):
         if key == "tailscale" and isinstance(value, dict):
             return {**value, "devices": [{**d, "ip": ""} for d in value.get("devices", [])]}
         return value
+
+    def routes(self):
+        return [("GET", "detected", self.detected_route)]
+
+    async def detected_route(self, req):
+        if req.get("role") != "admin":  # tailnet addresses are for the owner's editor only
+            raise web.HTTPForbidden()
+        if req.query.get("refresh") == "1":
+            self.asked = 0.0
+            await self.poll()
+        me = next((d for d in self.devices if d["self"]), None)
+        return web.json_response({
+            "devices": [{"id": d["ip"] or d["name"], "label": d["name"], "detail": d["os"], "icon": "devices", "address": d["ip"],
+                         "via": "Tailscale", "online": d["online"]} for d in self.devices],
+            "scanned": [{"name": self.source, "ip": me["ip"] if me else "", "kind": "tailscale"}] if self.source else [],
+            "scanning": self.scanning})
+
+    async def _this_machine(self):
+        try:
+            found = await self._local()
+            self.source = "tailscaled"
+            return found
+        except TailscaleError as e:
+            if e.kind not in ("denied", "off") or str(self.config.get("socket") or "").strip():
+                raise
+            # tailscaled's Windows pipe answers 401 (cannot impersonate) to aiohttp, its own CLI gets through
+            exe = cli_path()
+            if exe is None:
+                raise TailscaleError("missing" if e.kind == "off" else e.kind) from None
+            ran = await run_cli(exe)
+            try:
+                status = json.loads(ran[1].decode(errors="replace")) if ran else None
+            except ValueError:
+                status = None
+            if not isinstance(status, dict):
+                raise TailscaleError("off") from None
+            self.source = "tailscale status"
+            return from_local(status)
 
     async def _local(self):
         path = str(self.config.get("socket") or "").strip() or LOCAL
@@ -189,12 +266,17 @@ class Tailscale(Plugin):
         if api and self.asked and time.monotonic() - self.asked < API_EVERY:
             return
         self.asked = time.monotonic()
+        self.scanning = True
         try:
-            devices, self.tailnet = await (self._api() if api else self._local())
+            if api:
+                self.source = "Tailscale API"
+            devices, self.tailnet = await (self._api() if api else self._this_machine())
             self.devices = sorted(devices, key=lambda d: (not d["self"], not d["online"], d["name"].lower()))
             self.problem = None
         except TailscaleError as e:
-            self.problem, self.devices, self.tailnet = e.kind, [], ""
+            self.problem, self.devices, self.tailnet, self.source = e.kind, [], "", ""
+        finally:
+            self.scanning = False
         self._publish()
 
     def _publish(self):

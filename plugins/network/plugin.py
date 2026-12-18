@@ -15,6 +15,7 @@ from dashhub.api import Plugin, action, field, preset
 from dashhub.deck import all_actions
 from dashhub.xdg import clean_env
 
+IDLE = {"running": False, "phase": None, "live": None, "percent": None}
 FLAGS = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
 PING_TIMEOUT = 1
 HTTP_TIMEOUT = aiohttp.ClientTimeout(total=5)
@@ -27,10 +28,20 @@ TIME = re.compile(r"[=<]\s*(\d+(?:[.,]\d+)?)\s?[^\W\d_]{1,4}(?=\s|$)")
 SPEED = "https://speed.cloudflare.com"
 SPEED_HEADERS = {"User-Agent": "DashHub speed test"}
 SPEED_TIMEOUT = aiohttp.ClientTimeout(total=30)
-# Each size runs only while the one before took under LONG_ENOUGH seconds, so a slow line moves little data.
-DOWN_SIZES = (1_000_000, 10_000_000, 50_000_000)
-UP_SIZES = (1_000_000, 10_000_000, 25_000_000)
-LONG_ENOUGH = 2
+PING_SAMPLES = 10
+STREAMS = 4
+DOWN_SECONDS = 10
+UP_SECONDS = 8
+WARMUP = 2  # seconds of each phase left out of the result while TCP ramps up
+SAMPLE_EVERY = 0.5
+# Each stream asks for a bigger transfer while the last one took under GROW_UNDER seconds, so a slow line moves little data.
+START_SIZE = 100_000
+DOWN_MAX = 50_000_000
+UP_MAX = 25_000_000
+DOWN_BYTES = 250_000_000
+UP_BYTES = 100_000_000
+GROW_UNDER = 1
+CHUNK = 65536
 SPEED_KEEP = 48
 SPEED_EVERY = [["0", "network.never"], ["1", "network.every_hour"], ["6", "network.every_6_hours"], ["24", "network.every_day"]]
 
@@ -122,6 +133,24 @@ def mbps(size, seconds):
     return round(size * 8 / max(seconds, 1e-6) / 1e6, 1)
 
 
+def sustained(samples, warmup):
+    """Mb/s from (seconds, bytes) samples once the warmup is over, or over the whole phase when it ended too soon for that."""
+    stable = [x for x in samples if x[0] >= warmup]
+    if len(stable) < 2 or stable[-1][1] == stable[0][1]:
+        stable = samples
+    return mbps(stable[-1][1] - stable[0][1], stable[-1][0] - stable[0][0])
+
+
+def recent(samples, seconds=1):
+    now = samples[-1]
+    then = next((x for x in reversed(samples) if now[0] - x[0] >= seconds), samples[0])
+    return mbps(now[1] - then[1], now[0] - then[0])
+
+
+def jitter(times):
+    return round(sum(abs(a - b) for a, b in zip(times, times[1:])) / max(1, len(times) - 1), 1)
+
+
 def deck_line(name, mac, host):
     line = f"{'-'.join(name.split())} {mac.strip()}"
     return f"{line} 255.255.255.255 9 {host.strip()}" if host and host.strip() else line
@@ -169,6 +198,7 @@ class Network(Plugin):
             field("targets", "network.addresses", kind="list", source="network.names", help="network.addresses_help")]),
         dict(type="network.latency", may=[], label="network.latency", icon="pulse", w=2, h=2, fields=[ADDRESS]),
         dict(type="network.loss", may=[], label="network.packet_loss", icon="wifi", w=2, h=2, fields=[ADDRESS]),
+        dict(type="network.speed", may=["network.speedtest"], label="network.speed_test", icon="speed", w=4, h=3, fields=[]),
     ]
 
     stream_deck_support = {"network.monitor": "simple", "network.latency": "simple", "network.loss": "simple"}
@@ -176,7 +206,7 @@ class Network(Plugin):
     async def start(self):
         self.targets, self.devices, self.wol, self.waits, self.lines = {}, {}, {}, {}, []
         stored = await self.storage.get("speed", {})
-        self.speed = {"down": None, "up": None, "ping": None, "at": None, "time": None, "error": None, "history": [], **stored, "running": False}
+        self.speed = {"down": None, "up": None, "ping": None, "jitter": None, "at": None, "time": None, "error": None, "history": [], **stored, **IDLE}
         self.tried, self.speed_task = self.speed["at"] or 0, None
         self._publish_speed()
         await self.configure()
@@ -380,56 +410,96 @@ class Network(Plugin):
         if self.speed["running"]:
             return
         self.tried = time.time()
-        self.speed = {**self.speed, "running": True}
+        self.speed = {**self.speed, "running": True, "phase": "ping", "live": None, "percent": 0}
         self._publish_speed()
         self.speed_task = asyncio.create_task(self._speed_test(manual))
 
     async def _speed_test(self, manual):
+        total = 1 + DOWN_SECONDS + UP_SECONDS
         try:
-            ping = await self._latency()
-            down = await self._rate(DOWN_SIZES, False)
-            up = await self._rate(UP_SIZES, True)
+            ping, spread = await self._latency(100 / total)
+            down = await self._rate("download", False, DOWN_SECONDS, 100 / total, 100 * DOWN_SECONDS / total)
+            up = await self._rate("upload", True, UP_SECONDS, 100 * (1 + DOWN_SECONDS) / total, 100 * UP_SECONDS / total)
         except (aiohttp.ClientError, asyncio.TimeoutError, OSError):
-            self.speed = {**self.speed, "running": False, "error": self.t("network.speed_test_failed")}
+            self.speed = {**self.speed, **IDLE, "error": self.t("network.speed_test_failed")}
             if manual:
                 self.notify(self.speed["error"])
         else:
             at = time.time()
             point = {"time": time.strftime("%Y-%m-%d %H:%M", time.localtime(at)), "down": down, "up": up, "ping": ping}
-            self.speed = {**point, "at": at, "error": None, "history": (self.speed["history"] + [point])[-SPEED_KEEP:], "running": False}
-            await self.storage.set("speed", {k: v for k, v in self.speed.items() if k != "running"})
+            self.speed = {**point, "jitter": spread, "at": at, "error": None, "history": (self.speed["history"] + [point])[-SPEED_KEEP:], **IDLE}
+            await self.storage.set("speed", {k: v for k, v in self.speed.items() if k not in IDLE})
         self._publish_speed()
 
-    async def _latency(self):
+    def _progress(self, phase, live, percent):
+        self.speed = {**self.speed, "phase": phase, "live": live, "percent": min(99, round(percent))}
+        self._publish_speed()
+
+    async def _latency(self, span):
         times = []
-        for _ in range(5):
+        for i in range(PING_SAMPLES + 1):
             began = time.perf_counter()
             async with self.http.get(f"{SPEED}/__down", params={"bytes": "0"}, headers=SPEED_HEADERS, timeout=HTTP_TIMEOUT) as r:
                 r.raise_for_status()
                 await r.read()
-            times.append((time.perf_counter() - began) * 1000)
-        return round(sorted(times)[len(times) // 2], 1)
+            if i:  # the first request also opens the connection, so it is left out
+                times.append((time.perf_counter() - began) * 1000)
+                self._progress("ping", None, span * i / PING_SAMPLES)
+        return round(sorted(times)[len(times) // 2], 1), jitter(times)
 
-    async def _transfer(self, size, upload):
-        began = time.perf_counter()
+    async def _transfer(self, size, upload, moved, deadline):
         if upload:
-            async with self.http.post(f"{SPEED}/__up", data=bytes(size), headers=SPEED_HEADERS, timeout=SPEED_TIMEOUT) as r:
+            async def body():
+                block = bytes(CHUNK)
+                for left in range(size, 0, -CHUNK):
+                    moved[0] += min(CHUNK, left)
+                    yield block[:left]
+
+            headers = {**SPEED_HEADERS, "Content-Length": str(size), "Content-Type": "application/octet-stream"}
+            async with self.http.post(f"{SPEED}/__up", data=body(), headers=headers, timeout=SPEED_TIMEOUT) as r:
                 r.raise_for_status()
                 await r.read()
-            return size, time.perf_counter() - began
-        got = 0
+            return
         async with self.http.get(f"{SPEED}/__down", params={"bytes": str(size)}, headers=SPEED_HEADERS, timeout=SPEED_TIMEOUT) as r:
             r.raise_for_status()
-            async for chunk in r.content.iter_chunked(65536):
-                got += len(chunk)
-        return got, time.perf_counter() - began
+            async for chunk in r.content.iter_chunked(CHUNK):
+                moved[0] += len(chunk)
+                if time.monotonic() >= deadline:
+                    return
 
-    async def _rate(self, sizes, upload):
-        for size in sizes:
-            moved, seconds = await self._transfer(size, upload)
-            if seconds >= LONG_ENOUGH:
-                break
-        return mbps(moved, seconds)
+    async def _rate(self, phase, upload, seconds, start, span):
+        """Sustained Mb/s over `seconds` with STREAMS parallel connections, publishing the live rate as it goes."""
+        moved, errors, cap = [0], [], UP_MAX if upload else DOWN_MAX
+        budget = UP_BYTES if upload else DOWN_BYTES
+        began = time.monotonic()
+        deadline = began + seconds
+
+        async def stream():
+            size = START_SIZE
+            while time.monotonic() < deadline and moved[0] < budget:
+                asked = time.monotonic()
+                try:
+                    await self._transfer(size, upload, moved, deadline)
+                except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as e:
+                    errors.append(e)
+                    return
+                if time.monotonic() - asked < GROW_UNDER:
+                    size = min(size * 4, cap)
+
+        streams = [asyncio.create_task(stream()) for _ in range(STREAMS)]
+        samples = [(0.0, 0)]
+        try:
+            while time.monotonic() < deadline and moved[0] < budget and not all(t.done() for t in streams):
+                await asyncio.wait(streams, timeout=SAMPLE_EVERY)
+                samples.append((time.monotonic() - began, moved[0]))
+                self._progress(phase, recent(samples), start + span * min(1, samples[-1][0] / seconds))
+        finally:
+            for t in streams:
+                t.cancel()
+            await asyncio.gather(*streams, return_exceptions=True)
+        if not moved[0]:
+            raise errors[0] if errors else aiohttp.ClientError("nothing moved")
+        return sustained(samples, WARMUP)
 
     @action("speedtest", "network.test_the_connection_speed", icon="speed", short="network.speed_test", active="network_speed.running")
     async def speedtest(self):

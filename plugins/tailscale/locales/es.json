@@ -2,7 +2,7 @@
   "tailscale.name": "Tailscale",
   "tailscale.description": "Muestra los dispositivos de tu tailnet y cuáles están en línea.",
   "tailscale.source": "Leer los dispositivos desde",
-  "tailscale.source_help": "Este equipo pregunta a la app de Tailscale que se ejecuta aquí, sin nada que configurar. Funciona con Tailscale en Linux y Windows, y en Mac con el tailscaled de código abierto. Con la app de Mac de la App Store o de la web de Tailscale, usa la API de Tailscale.",
+  "tailscale.source_help": "Este equipo consulta la app de Tailscale que se ejecuta aquí, sin nada que configurar. Funciona en Windows, Mac y Linux. Usa la API de Tailscale para leer tus dispositivos sin Tailscale en este equipo.",
   "tailscale.this_machine": "Tailscale en este equipo",
   "tailscale.tailscale_api": "API de Tailscale",
   "tailscale.api_key": "Clave de API",
@@ -17,7 +17,7 @@
   "tailscale.online": "En línea",
   "tailscale.enter_a_key": "Escribe una clave de API de Tailscale, o lee los dispositivos desde Tailscale en este equipo.",
   "tailscale.key_refused": "Tailscale rechazó la clave de API. Puede que haya caducado: genera una nueva.",
-  "tailscale.stopped": "Tailscale está detenido o sin sesión en este equipo. Vuelve a conectarlo en la app de Tailscale.",
+  "tailscale.stopped": "Tailscale está apagado en este equipo. Actívalo en la app de Tailscale.",
   "tailscale.cant_open_the_socket": "DashHub no tiene permiso para consultar Tailscale en este equipo. Usa la API de Tailscale.",
   "tailscale.not_tailscale": "Respondió algo que no es Tailscale. Revisa el socket de Tailscale.",
   "tailscale.check_the_tailnet": "Tailscale no tiene ninguna tailnet con ese nombre para esta clave. Deja - para la tailnet de la clave.",
@@ -33,5 +33,8 @@
   "tailscale.turn_it_on": "Actívalo en el editor, en Extensiones.",
   "tailscale.not_connected": "Tailscale no está conectado",
   "tailscale.see_extensions": "Revisa sus ajustes en el editor, en Extensiones.",
-  "tailscale.summary": "{online} de {total} dispositivos en línea"
+  "tailscale.summary": "{online} de {total} dispositivos en línea",
+  "tailscale.signed_out": "Tailscale no tiene la sesión iniciada en este equipo. Vuelve a iniciar sesión en la app de Tailscale.",
+  "tailscale.not_installed": "Tailscale no está instalado en este equipo. Instálalo desde tailscale.com o usa la API de Tailscale.",
+  "tailscale.detected": "Dispositivos encontrados"
 }

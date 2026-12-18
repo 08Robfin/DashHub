@@ -2,7 +2,7 @@
   "tailscale.name": "Tailscale",
   "tailscale.description": "Pokazuje urządzenia w Twoim tailnecie i które są online.",
   "tailscale.source": "Odczytuj urządzenia z",
-  "tailscale.source_help": "Ten komputer pyta działającą tu aplikację Tailscale, bez żadnej konfiguracji. Działa z Tailscale na Linuksie i Windows oraz na Macu z otwartoźródłowym tailscaled. Z aplikacją na Maca z App Store lub ze strony Tailscale użyj API Tailscale.",
+  "tailscale.source_help": "Ten komputer pyta działającą tu aplikację Tailscale, bez żadnej konfiguracji. Działa w systemach Windows, Mac i Linux. Użyj API Tailscale, aby odczytać urządzenia bez Tailscale na tym komputerze.",
   "tailscale.this_machine": "Tailscale na tym komputerze",
   "tailscale.tailscale_api": "API Tailscale",
   "tailscale.api_key": "Klucz API",
@@ -17,7 +17,7 @@
   "tailscale.online": "Online",
   "tailscale.enter_a_key": "Wpisz klucz API Tailscale albo odczytuj urządzenia z Tailscale na tym komputerze.",
   "tailscale.key_refused": "Tailscale odrzucił klucz API. Mógł wygasnąć: wygeneruj nowy.",
-  "tailscale.stopped": "Tailscale jest zatrzymany lub wylogowany na tym komputerze. Połącz go ponownie w aplikacji Tailscale.",
+  "tailscale.stopped": "Tailscale jest wyłączony na tym komputerze. Włącz go w aplikacji Tailscale.",
   "tailscale.cant_open_the_socket": "DashHub nie może pytać Tailscale na tym komputerze. Użyj zamiast tego API Tailscale.",
   "tailscale.not_tailscale": "Odpowiedziało coś innego niż Tailscale. Sprawdź gniazdo Tailscale.",
   "tailscale.check_the_tailnet": "Tailscale nie ma tailnetu o tej nazwie dla tego klucza. Zostaw -, aby użyć tailnetu klucza.",
@@ -33,5 +33,8 @@
   "tailscale.turn_it_on": "Włącz go w edytorze, w sekcji Rozszerzenia.",
   "tailscale.not_connected": "Tailscale nie jest połączony",
   "tailscale.see_extensions": "Zobacz jego ustawienia w edytorze, w sekcji Rozszerzenia.",
-  "tailscale.summary": "Online: {online} z {total} urządzeń"
+  "tailscale.summary": "Online: {online} z {total} urządzeń",
+  "tailscale.signed_out": "Tailscale jest wylogowany na tym komputerze. Zaloguj się ponownie w aplikacji Tailscale.",
+  "tailscale.not_installed": "Tailscale nie jest zainstalowany na tym komputerze. Zainstaluj go z tailscale.com albo użyj API Tailscale.",
+  "tailscale.detected": "Znalezione urządzenia"
 }

@@ -2,7 +2,7 @@
   "tailscale.name": "Tailscale",
   "tailscale.description": "Mostra os dispositivos da sua tailnet e quais estão online.",
   "tailscale.source": "Ler os dispositivos de",
-  "tailscale.source_help": "Esta máquina consulta o app Tailscale que roda aqui, sem nada para configurar. Funciona com o Tailscale no Linux e no Windows, e no Mac com o tailscaled de código aberto. Com o app de Mac da App Store ou do site da Tailscale, use a API do Tailscale.",
+  "tailscale.source_help": "Esta máquina consulta o app Tailscale que roda aqui, sem nada para configurar. Funciona no Windows, Mac e Linux. Use a API do Tailscale para ler seus dispositivos sem Tailscale nesta máquina.",
   "tailscale.this_machine": "Tailscale nesta máquina",
   "tailscale.tailscale_api": "API do Tailscale",
   "tailscale.api_key": "Chave de API",
@@ -17,7 +17,7 @@
   "tailscale.online": "Online",
   "tailscale.enter_a_key": "Digite uma chave de API do Tailscale, ou leia os dispositivos do Tailscale nesta máquina.",
   "tailscale.key_refused": "O Tailscale recusou a chave de API. Ela pode ter expirado: gere uma nova.",
-  "tailscale.stopped": "O Tailscale está parado ou desconectado nesta máquina. Conecte-o de novo no app Tailscale.",
+  "tailscale.stopped": "O Tailscale está desligado nesta máquina. Ligue-o no app Tailscale.",
   "tailscale.cant_open_the_socket": "O DashHub não tem permissão para consultar o Tailscale nesta máquina. Use a API do Tailscale.",
   "tailscale.not_tailscale": "Algo que não é o Tailscale respondeu. Confira o socket do Tailscale.",
   "tailscale.check_the_tailnet": "O Tailscale não tem nenhuma tailnet com esse nome para esta chave. Deixe - para a tailnet da chave.",
@@ -33,5 +33,8 @@
   "tailscale.turn_it_on": "Ative no editor, em Extensões.",
   "tailscale.not_connected": "O Tailscale não está conectado",
   "tailscale.see_extensions": "Veja as configurações dele no editor, em Extensões.",
-  "tailscale.summary": "{online} de {total} dispositivos online"
+  "tailscale.summary": "{online} de {total} dispositivos online",
+  "tailscale.signed_out": "O Tailscale saiu da conta nesta máquina. Entre de novo no app Tailscale.",
+  "tailscale.not_installed": "O Tailscale não está instalado nesta máquina. Instale-o em tailscale.com, ou use a API do Tailscale.",
+  "tailscale.detected": "Dispositivos encontrados"
 }
