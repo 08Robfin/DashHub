@@ -583,6 +583,45 @@ function Timer({ w }: WidgetProps) {
 	);
 }
 
+function Until({ w }: WidgetProps) {
+	const [now, setNow] = useState(ms);
+	const until = Number(w.until) || 0;
+	const left = Math.max(0, (until - now) / 1000);
+	const days = Math.floor(left / 86400);
+	useEffect(() => {
+		if (!left) return;
+		const id = setInterval(() => setNow(ms()), days ? 20000 : 250);
+		return () => clearInterval(id);
+	}, [left > 0, days > 0]);
+	const name = w.label || t("hub.countdown");
+	const over = until > 0 && !left;
+	const time = over ? t("hub.done") : days ? t("hub.n_days_short", { n: days }) : span(left);
+	const rest = days ? t("hub.n_h_m", { h: Math.floor((left % 86400) / 3600), m: Math.floor((left % 3600) / 60) }) : "";
+	const ref = useFit(true, time, 1);
+	if (!until) return <Empty icon="calendar" title={name} hint={t("hub.pick_a_date_in_the_settings")} />;
+	return (
+		<div class={`key timer${over ? " on" : ""}`} role="timer" aria-label={`${name} · ${[time, rest].filter(Boolean).join(" ")}`}>
+			<span class="value-head">
+				<Icon name={over ? "check" : "calendar"} size={16} />
+				<span>{name}</span>
+			</span>
+			<span class="timer-time" ref={ref}>
+				{over || days
+					? time
+					: time.split(":").map((part, i) => (
+							<span key={i}>
+								{i > 0 && <span class="timer-colon">:</span>}
+								{part}
+							</span>
+						))}
+			</span>
+			{rest && <span class="timer-rest">{rest}</span>}
+		</div>
+	);
+}
+
+const TimerWidget = (props: WidgetProps) => (props.w.mode === "date" ? <Until {...props} /> : <Timer {...props} />);
+
 type Phase = { kind: "work" | "break" | "long"; seconds: number; round: number };
 
 export function pomodoroPlan(work: number, rest: number, long: number, rounds: number): Phase[] {
@@ -975,7 +1014,7 @@ registerWidget("button", Button);
 registerWidget("slider", Slider);
 registerWidget("clock", Clock);
 registerWidget("worldclock", WorldClock);
-registerWidget("timer", Timer);
+registerWidget("timer", TimerWidget);
 registerWidget("pomodoro", Pomodoro);
 registerWidget("value", Value);
 registerWidget("gauge", Gauge);

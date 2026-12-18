@@ -269,6 +269,7 @@
   "core.sound_whoosh": "Świst",
   "core.timers": "Minutniki",
   "core.timers_description": "Utrzymuje minutniki i pomodoro na komputerze, by po przeładowaniu lub na innym ekranie działały dalej.",
+  "core.n_days_short": "{n} d",
   "core.timer_not_found": "Tego minutnika nie ma już na twoich stronach.",
   "core.api_requests": "Żądania API",
   "core.api_requests_description": "Wywołuje internetowe API z komputera i zapisuje odpowiedzi w zmiennych, które mogą pokazywać widżety.",

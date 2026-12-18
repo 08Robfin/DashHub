@@ -478,13 +478,15 @@ export const CORE_WIDGETS: WidgetMeta[] = [
 				[
 					["down", "hub.countdown"],
 					["up", "hub.stopwatch"],
+					["date", "hub.until_a_date"],
 				],
 				"down"
 			),
-			{ key: "minutes", label: "hub.duration_in_minutes", kind: "number", default: 5, help: "hub.timer_hold_help" },
-			{ key: "startSound", label: "hub.sound_at_the_start", kind: "sound", default: "" },
-			{ key: "sound", label: "hub.sound_at_the_end", kind: "sound", default: "" },
-			{ key: "soundWhere", label: "hub.sound_plays_on", kind: "remote", url: "/api/admin/speakers", default: "screens" },
+			{ key: "minutes", label: "hub.duration_in_minutes", kind: "number", default: 5, help: "hub.timer_hold_help", when: "mode=down|up" },
+			{ key: "until", label: "hub.date_and_time", kind: "datetime", help: "hub.until_help", when: "mode=date" },
+			{ key: "startSound", label: "hub.sound_at_the_start", kind: "sound", default: "", when: "mode=down|up" },
+			{ key: "sound", label: "hub.sound_at_the_end", kind: "sound", default: "", when: "mode=down|up" },
+			{ key: "soundWhere", label: "hub.sound_plays_on", kind: "remote", url: "/api/admin/speakers", default: "screens", when: "mode=down|up" },
 		],
 	},
 	{

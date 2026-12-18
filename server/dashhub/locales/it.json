@@ -269,6 +269,7 @@
   "core.sound_whoosh": "Fruscio",
   "core.timers": "Timer",
   "core.timers_description": "Mantiene timer e pomodori attivi sul PC, così una ricarica o un altro schermo li riprende.",
+  "core.n_days_short": "{n} g",
   "core.timer_not_found": "Questo timer non è più nelle tue pagine.",
   "core.api_requests": "Richieste API",
   "core.api_requests_description": "Chiama API web dal PC e conserva le risposte in variabili che i tuoi widget possono mostrare.",

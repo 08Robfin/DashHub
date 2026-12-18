@@ -269,6 +269,7 @@
   "core.sound_whoosh": "Sopro",
   "core.timers": "Timers",
   "core.timers_description": "Mantém timers e pomodoros rodando no PC, para que uma recarga ou outra tela os retome.",
+  "core.n_days_short": "{n} d",
   "core.timer_not_found": "Este timer não está mais nas suas páginas.",
   "core.api_requests": "Requisições de API",
   "core.api_requests_description": "Chama APIs web a partir do PC e guarda as respostas em variáveis que seus widgets podem exibir.",

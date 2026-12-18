@@ -269,6 +269,7 @@
   "core.sound_whoosh": "ヒュッ",
   "core.timers": "タイマー",
   "core.timers_description": "タイマーとポモドーロを PC 側で動かし続けるので、再読み込みしても別の画面でも続きから表示されます。",
+  "core.n_days_short": "{n} 日",
   "core.timer_not_found": "このタイマーはもうページにありません。",
   "core.api_requests": "API リクエスト",
   "core.api_requests_description": "PC から Web API を呼び出し、その応答をウィジェットで表示できる変数に保存します。",

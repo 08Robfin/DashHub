@@ -269,6 +269,7 @@
   "core.sound_whoosh": "Wusch",
   "core.timers": "Timer",
   "core.timers_description": "Lässt Timer und Pomodoros auf dem PC weiterlaufen, damit sie nach dem Neuladen oder auf einem anderen Bildschirm weitergehen.",
+  "core.n_days_short": "{n} T.",
   "core.timer_not_found": "Dieser Timer ist nicht mehr auf deinen Seiten.",
   "core.api_requests": "API-Anfragen",
   "core.api_requests_description": "Ruft Web-APIs vom PC aus auf und speichert ihre Antworten in Variablen, die deine Widgets anzeigen können.",

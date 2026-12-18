@@ -269,6 +269,7 @@
   "core.sound_whoosh": "Vınn",
   "core.timers": "Zamanlayıcılar",
   "core.timers_description": "Zamanlayıcıları ve pomodoroları PC'de çalışır tutar; böylece sayfa yenilendiğinde veya başka bir ekranda kaldıkları yerden devam ederler.",
+  "core.n_days_short": "{n} g",
   "core.timer_not_found": "Bu zamanlayıcı artık sayfalarında değil.",
   "core.api_requests": "API istekleri",
   "core.api_requests_description": "PC'den web API'lerini çağırır ve yanıtlarını widget'larının gösterebileceği değişkenlerde tutar.",

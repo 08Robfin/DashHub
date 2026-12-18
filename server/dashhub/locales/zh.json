@@ -269,6 +269,7 @@
   "core.sound_whoosh": "嗖",
   "core.timers": "计时器",
   "core.timers_description": "在电脑上保持计时器和番茄钟运行，刷新页面或换一块屏幕也能接着计时。",
+  "core.n_days_short": "{n} 天",
   "core.timer_not_found": "此计时器已不在你的页面上。",
   "core.api_requests": "API 请求",
   "core.api_requests_description": "从电脑调用 Web API，并将返回结果保存到变量中，供小组件显示。",

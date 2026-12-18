@@ -269,6 +269,7 @@
   "core.sound_whoosh": "Woesj",
   "core.timers": "Timers",
   "core.timers_description": "Houdt timers en pomodoro's draaiend op de pc, zodat ze na herladen of op een ander scherm doorlopen.",
+  "core.n_days_short": "{n} d",
   "core.timer_not_found": "Deze timer staat niet meer op je pagina's.",
   "core.api_requests": "API-verzoeken",
   "core.api_requests_description": "Roept web-API's aan vanaf de pc en bewaart de antwoorden in variabelen die je widgets kunnen tonen.",

@@ -269,6 +269,7 @@
   "core.sound_whoosh": "휙",
   "core.timers": "타이머",
   "core.timers_description": "타이머와 뽀모도로를 PC에서 계속 실행해서 새로 고침하거나 다른 화면에서도 이어져요.",
+  "core.n_days_short": "{n}일",
   "core.timer_not_found": "이 타이머는 더 이상 페이지에 없어요.",
   "core.api_requests": "API 요청",
   "core.api_requests_description": "PC에서 웹 API를 호출하고 그 응답을 위젯이 표시할 수 있는 변수에 저장해요.",

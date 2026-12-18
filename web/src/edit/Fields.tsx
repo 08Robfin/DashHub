@@ -449,6 +449,16 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
 		case "number":
 			control = <input id={id} type="number" value={value ?? ""} onInput={(e) => set(e.currentTarget.value === "" ? null : Number(e.currentTarget.value))} />;
 			break;
+		case "datetime":
+			control = (
+				<input
+					id={id}
+					type="datetime-local"
+					value={typeof value === "number" ? new Date(value - new Date(value).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""}
+					onInput={(e) => set(e.currentTarget.value ? new Date(e.currentTarget.value).getTime() : null)}
+				/>
+			);
+			break;
 		case "secret":
 			control = (
 				<input

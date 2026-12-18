@@ -269,6 +269,7 @@
   "core.sound_whoosh": "Wus",
   "core.timers": "Timer",
   "core.timers_description": "Menjalankan timer dan pomodoro di PC, sehingga tetap berlanjut setelah dimuat ulang atau di layar lain.",
+  "core.n_days_short": "{n} h",
   "core.timer_not_found": "Timer ini sudah tidak ada di halaman Anda.",
   "core.api_requests": "Permintaan API",
   "core.api_requests_description": "Memanggil API web dari PC dan menyimpan responsnya di variabel yang dapat ditampilkan widget Anda.",
