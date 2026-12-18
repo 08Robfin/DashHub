@@ -17,7 +17,7 @@ What the pages can show, and how to connect each app or device. Discord has [its
 - **Stream alerts:** a follow, a sub, bits, a raid or a tip shows as a banner on every screen, and a widget keeps the list. They come from Twitch or from your Streamlabs account, and you pick which kinds get a banner.
 - **Twitch and YouTube:** viewers, followers or subscribers, the Twitch chat on screen, stream markers, clips, polls, raids, ads, chat messages and chat modes.
 - **Spotify:** like the current song, start a playlist, shuffle, repeat, volume, move playback to another device, and a player that follows your account even when the music plays on a phone or a speaker.
-- **Lights and home:** Home Assistant devices of any kind with their own controls, a view of the whole home with its rooms and what needs a look, cards for lights, blinds, sensors, scenes, a TV remote, the alarm and power use, thermostats, cameras, speakers, to-do lists and banners sent by your automations. Google Home gets the same cards, with Google speakers and Nest thermostats. Philips Hue and Elgato lights too.
+- **Lights and home:** Home Assistant devices of any kind with their own controls, a view of the whole home with its rooms and what needs a look, cards for lights, blinds, sensors, scenes, a TV remote, the alarm and power use, thermostats, cameras, speakers, to-do lists and banners sent by your automations. Google Home gets the same cards, with Google speakers and Nest thermostats. Sonos speakers get a player, the volume of each room and grouping. Philips Hue and Elgato lights too.
 - **Calendar and reminders:** your agenda from Google Calendar, Outlook or iCloud, a "next up" key with a countdown, a month view, and local reminders that stay on screen until you tap them.
 - **Work:** GitHub pull requests, CI, notifications and contributions, with buttons to re-run CI and start workflows, Slack mentions and direct messages, Trello cards by due date, and unread counts for up to three mail accounts.
 - **Games and films:** the Steam library with one-tap launch and friends in game, and what plays on a Jellyfin server.
@@ -217,6 +217,12 @@ Google doesn't tell DashHub the state of these devices, so the tiles show the la
 **Elgato** Key Light, Key Light Air, Ring Light and Light Strip are found by themselves. If yours doesn't show up, enter its IP address in the settings (the Elgato Control Center app shows it). You get on and off, brightness, white temperature, and color on the Light Strip.
 
 Neither needs anything plugged into the PC.
+
+## Sonos
+
+Turn the **Sonos** extension on and your speakers are found on your local network, with no account. Add the **Sonos player** widget for what plays in a room, with its artwork, controls and lyrics, and the **Sonos rooms** widget for the volume and mute of each room. On a room, the group button picks which other rooms play along.
+
+If no speaker shows up, enter the IP address of one of them in the settings (the Sonos app shows it under **Settings → System → About my system**). Artwork comes from the speaker, or from the music service when the speaker points there.
 
 ## Network and Wake-on-LAN
 
