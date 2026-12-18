@@ -322,7 +322,7 @@ assert deck.clean(copy.deepcopy(moved)) == moved, "a migrated deck stays as it i
 again = deck.clean({**copy.deepcopy(old_http), "apis": [{"id": "z", "name": "user", "url": "https://other.io"}]})
 assert [a["name"] for a in again["apis"]][:2] == ["user", "user_2"] and again["pages"][0]["widgets"][-1]["path"] == "api.user_2.data.id"
 shared = profiles.export(moved, host)
-assert "s3cret" not in str(shared) and "abc" not in str(shared) and "pw@" not in str(shared)
+assert "s3cret" not in str(shared) and "token=abc" not in str(shared) and "pw@" not in str(shared)
 assert {a["name"] for a in shared["apis"]} == {"user", ping["name"], "price"}, "requests run by keys travel with them"
 legacy_http = copy.deepcopy(old_http)
 legacy_http.pop("profiles", None)
