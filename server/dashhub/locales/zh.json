@@ -593,5 +593,7 @@
   "core.video_needs_ffmpeg": "视频需要 ffmpeg。请在这台电脑上安装，然后重启 DashHub。",
   "core.video_unsupported": "DashHub 无法读取此视频。请使用 MP4、MOV、WebM、MKV 或 AVI 文件。",
   "core.video_too_large": "视频太大（最大 2 GB）。",
-  "core.video_cant_save": "无法保存视频。请检查磁盘空间是否充足。"
+  "core.video_cant_save": "无法保存视频。请检查磁盘空间是否充足。",
+  "core.turn_on_a_profile": "开启配置文件",
+  "core.turn_off_a_profile": "关闭配置文件"
 }

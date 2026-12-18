@@ -500,5 +500,13 @@
   "logic.var_sonar_streaming": "Strømmemiks",
   "logic.var_sonar_monitoring": "Overvåkingsmiks",
   "logic.var_master": "Hoved",
-  "logic.var_monitoring": "Overvåking"
+  "logic.var_monitoring": "Overvåking",
+  "logic.var_group_screens": "Skjermer",
+  "logic.var_group_screen": "Denne skjermen",
+  "logic.var_page": "Side",
+  "logic.var_page_name": "Sidenavn",
+  "logic.var_profile_name": "Profilnavn",
+  "logic.var_asleep": "I hvilemodus",
+  "logic.var_any_asleep": "En skjerm er i hvilemodus",
+  "logic.var_all_asleep": "Alle skjermer er i hvilemodus"
 }

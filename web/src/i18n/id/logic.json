@@ -500,5 +500,13 @@
 	"logic.var_sonar_streaming": "Mix stream",
 	"logic.var_sonar_monitoring": "Mix pemantauan",
 	"logic.var_master": "Master",
-	"logic.var_monitoring": "Pemantauan"
+	"logic.var_monitoring": "Pemantauan",
+	"logic.var_group_screens": "Layar",
+	"logic.var_group_screen": "Layar ini",
+	"logic.var_page": "Halaman",
+	"logic.var_page_name": "Nama halaman",
+	"logic.var_profile_name": "Nama profil",
+	"logic.var_asleep": "Tidur",
+	"logic.var_any_asleep": "Ada layar yang tidur",
+	"logic.var_all_asleep": "Semua layar tidur"
 }

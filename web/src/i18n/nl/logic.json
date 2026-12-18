@@ -500,5 +500,13 @@
   "logic.var_sonar_streaming": "Streammix",
   "logic.var_sonar_monitoring": "Monitormix",
   "logic.var_master": "Master",
-  "logic.var_monitoring": "Monitoring"
+  "logic.var_monitoring": "Monitoring",
+  "logic.var_group_screens": "Schermen",
+  "logic.var_group_screen": "Dit scherm",
+  "logic.var_page": "Pagina",
+  "logic.var_page_name": "Paginanaam",
+  "logic.var_profile_name": "Profielnaam",
+  "logic.var_asleep": "In slaapstand",
+  "logic.var_any_asleep": "Een scherm slaapt",
+  "logic.var_all_asleep": "Alle schermen slapen"
 }

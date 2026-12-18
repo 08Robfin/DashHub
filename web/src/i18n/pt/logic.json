@@ -500,5 +500,13 @@
   "logic.var_sonar_streaming": "Mix do stream",
   "logic.var_sonar_monitoring": "Mix de monitoramento",
   "logic.var_master": "Master",
-  "logic.var_monitoring": "Monitoramento"
+  "logic.var_monitoring": "Monitoramento",
+  "logic.var_group_screens": "Telas",
+  "logic.var_group_screen": "Esta tela",
+  "logic.var_page": "Página",
+  "logic.var_page_name": "Nome da página",
+  "logic.var_profile_name": "Nome do perfil",
+  "logic.var_asleep": "Em repouso",
+  "logic.var_any_asleep": "Uma tela está em repouso",
+  "logic.var_all_asleep": "Todas as telas estão em repouso"
 }

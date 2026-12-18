@@ -414,7 +414,8 @@ def guard(settings):
             raise web.HTTPForbidden()
         if role != "admin" and (req.path in PC_ONLY or req.path.startswith("/api/admin/")):
             raise web.HTTPForbidden()
-        if role == "view" and req.method not in READ_ONLY:
+        # A view-only screen still says what it shows: its report changes nothing on the PC but its own entry.
+        if role == "view" and req.method not in READ_ONLY and req.path != "/api/screen":
             raise web.HTTPForbidden()
         req["role"] = role
         req["see"], req["commands"] = lens(settings, req.remote)

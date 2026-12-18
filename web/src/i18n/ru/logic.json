@@ -500,5 +500,13 @@
   "logic.var_sonar_streaming": "Микс стрима",
   "logic.var_sonar_monitoring": "Микс мониторинга",
   "logic.var_master": "Главный",
-  "logic.var_monitoring": "Мониторинг"
+  "logic.var_monitoring": "Мониторинг",
+  "logic.var_group_screens": "Экраны",
+  "logic.var_group_screen": "Этот экран",
+  "logic.var_page": "Страница",
+  "logic.var_page_name": "Название страницы",
+  "logic.var_profile_name": "Название профиля",
+  "logic.var_asleep": "В режиме сна",
+  "logic.var_any_asleep": "Какой-то экран спит",
+  "logic.var_all_asleep": "Все экраны спят"
 }

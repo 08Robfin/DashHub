@@ -500,5 +500,13 @@
   "logic.var_sonar_streaming": "Yayın karışımı",
   "logic.var_sonar_monitoring": "İzleme karışımı",
   "logic.var_master": "Ana",
-  "logic.var_monitoring": "İzleme"
+  "logic.var_monitoring": "İzleme",
+  "logic.var_group_screens": "Ekranlar",
+  "logic.var_group_screen": "Bu ekran",
+  "logic.var_page": "Sayfa",
+  "logic.var_page_name": "Sayfa adı",
+  "logic.var_profile_name": "Profil adı",
+  "logic.var_asleep": "Uykuda",
+  "logic.var_any_asleep": "Bir ekran uykuda",
+  "logic.var_all_asleep": "Tüm ekranlar uykuda"
 }

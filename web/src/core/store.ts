@@ -3,7 +3,7 @@ import type { ComponentType } from "preact";
 import { setLanguage, t } from "./i18n";
 import { keyboardLayout, type Layout } from "./keyboard";
 import type { Cond, State } from "./logic";
-import { activeProfile, landingPage, pagesOf, restoreChoice, START, type Choice, type Profile } from "./profiles";
+import { activeProfile, landingPage, pagesOf, restoreChoice, START, switchProfile, type Choice, type Profile } from "./profiles";
 import { flat, flatten, RELATIVE, shift } from "./oklch";
 import { lightAt, type Theme } from "./theme";
 
@@ -166,6 +166,9 @@ export const toast = signal<string | null>(null);
 export type ToastAction = { label: string; run: () => void };
 export const toastActions = signal<ToastAction[]>([]);
 export const pageIndex = signal(0);
+export const link = signal<"up" | "down" | "sleep">("up");
+export const dimmed = signal(false);
+const asleep = computed(() => dimmed.value || link.value === "sleep");
 
 const CHOICE_KEY = "dashhub.profile";
 function savedChoice(): Choice {
@@ -306,7 +309,7 @@ export function hush() {
 export async function send(url: string, body?: unknown): Promise<boolean> {
 	try {
 		const out = await api("POST", url, body ?? {});
-		for (const a of out.client ?? []) if (a.do === "flow.page") goToPage(a.page);
+		obey(out.client);
 		if (out.errors?.length) say(out.errors[0]);
 		return !out.errors?.length;
 	} catch (e) {
@@ -427,11 +430,23 @@ function show() {
 		done.add(pid);
 		next = overlay(next, machineFor(pid, w, page), pid);
 	}
+	const profile = effectiveProfile.peek();
+	// This screen's own page, profile and sleep, for the conditions it tests itself. The PC knows every screen's under "screens".
+	next = {
+		...next,
+		screen: {
+			page: page?.id ?? "",
+			page_name: page?.name ?? "",
+			profile: profile ?? "",
+			profile_name: deck.peek()?.profiles?.find((p) => p.id === profile)?.name ?? "",
+			asleep: asleep.peek(),
+		},
+	};
 	for (const g of guesses.values()) next = setIn(next, g.path, g.value);
 	state.value = next;
 }
 effect(() => {
-	void [deck.value, pageIndex.value, shownPages.value, profileBy.value, plugins.value];
+	void [deck.value, pageIndex.value, shownPages.value, profileBy.value, plugins.value, effectiveProfile.value, asleep.value];
 	show();
 });
 
@@ -447,6 +462,18 @@ export function guess(path: string[], value: unknown, done?: Promise<unknown>) {
 	};
 	setTimeout(drop, GUESS_MS);
 	void done?.then((ok) => ok === false && drop());
+}
+
+function obey(items: Action[] | undefined) {
+	for (const a of items ?? []) {
+		if (a?.do === "flow.page") goToPage(a.page);
+		else if (a?.do === "flow.profile" && !screenShow("profile").length && deck.value?.profiles?.some((p) => p.id === a.profile)) {
+			const next = switchProfile(profileChoice.value, a.profile, a.on === true, effectiveProfile.value);
+			if (next === profileChoice.value) continue;
+			profileChoice.value = next;
+			openProfile();
+		}
+	}
 }
 
 export function goToPage(target: string | number) {
@@ -503,7 +530,6 @@ export async function loadPlugins() {
 let clockOffset = (Date.now() - performance.now()) / 1000;
 export const now = () => performance.now() / 1000 + clockOffset;
 
-export const link = signal<"up" | "down" | "sleep">("up");
 export const cycle = signal(0);
 export const PING_EVERY = 30;
 const SLEEP_PING_EVERY = 30;
@@ -589,7 +615,7 @@ export function connect(sounds = false) {
 	source.addEventListener("notify", (e) => (banner.value = JSON.parse((e as MessageEvent).data)));
 	source.addEventListener("client", (e) => {
 		if (editing.value) return;
-		for (const a of JSON.parse((e as MessageEvent).data) ?? []) if (a?.do === "flow.page") goToPage(a.page);
+		obey(JSON.parse((e as MessageEvent).data));
 	});
 	source.addEventListener("power", (e) => {
 		if (JSON.parse((e as MessageEvent).data).state === "sleep" && !editing.value) goToSleep();
@@ -599,6 +625,31 @@ export function connect(sounds = false) {
 		clearTimeout(reload);
 		reload = window.setTimeout(() => void loadPlugins(), 250);
 	});
+	if (!editing.value) tellScreen();
+}
+
+// The PC drops a screen it has not heard from in 10 minutes, so an unchanged screen still says it every 4.
+function tellScreen() {
+	let timer = 0,
+		body = "",
+		sent = "";
+	const tell = () => {
+		sent = body;
+		void fetch("/api/screen", { method: "POST", headers: { "Content-Type": "application/json" }, body }).then(
+			(r) => void (r.ok || (sent = "")),
+			() => void (sent = "")
+		);
+	};
+	effect(() => {
+		if (!online.value) return void (sent = "");
+		const pages = shownPages.value,
+			page = pages[Math.min(pageIndex.value, pages.length - 1)];
+		if (!page) return;
+		body = JSON.stringify({ page: page.id, profile: effectiveProfile.value, asleep: asleep.value });
+		clearTimeout(timer);
+		timer = window.setTimeout(() => body !== sent && tell(), 300);
+	});
+	setInterval(() => body && online.value && tell(), 240_000);
 }
 
 const LIGHT_TINTS: Record<string, string> = {

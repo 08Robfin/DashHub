@@ -13,7 +13,7 @@ from urllib.parse import urlencode, urlsplit
 
 from aiohttp import web
 
-from . import deck, devices, i18n, overlay, photos, power
+from . import deck, devices, i18n, overlay, photos, power, screens
 from .android import AndroidBridge
 from .automations import Automations
 from .cast import shown
@@ -367,6 +367,22 @@ def _acting(req, widget=None):
         devices.aim.set(devices.pinned.get() or host.auto_of(device, req.headers.get("X-DashHub-By")))
 
 
+@routes.post("/api/screen")
+async def screen_report(req):
+    host, device = _host(req), devices.for_ip(req.app, req.remote)
+    cid = _source(req)
+    cfg = ((host.hub.shown.get(cid) or {}).get("deck") if cid else host.deck_for(device)) or {}
+    try:
+        entry = screens.clean(await req.json(), cfg)
+    except ValueError:
+        raise web.HTTPBadRequest() from None
+    from .routes.device_names import known_names
+
+    name = known_names(req.app, [req.remote]).get(req.remote) if device else "this_pc"
+    screens.report(host, req.app["screens_seen"], device or "pc", name or device, entry)
+    return web.json_response({"ok": True})
+
+
 @routes.get("/api/gallery/{wid}")
 async def gallery(req):
     """The photos of a gallery that shows a folder, from the machine whose pages hold it."""
@@ -610,6 +626,7 @@ async def _watch_address(app):
     while True:
         await asyncio.sleep(10)
         app["companion"].sweep(app["android"].screen)
+        screens.prune(app["host"], app["screens_seen"])
         await follow_addresses(app)
 
 
@@ -668,6 +685,7 @@ def make_app(settings, managed=False):
     app["client_errors"] = deque(maxlen=20)
     app["viewers"] = {}
     app["shown"] = {}
+    app["screens_seen"] = {}
     app["managed"] = managed
     app["host"] = Host(settings)
     app["companion"] = Companions(app["host"].data / "companions.json")

@@ -500,5 +500,13 @@
   "logic.var_sonar_streaming": "直播混音",
   "logic.var_sonar_monitoring": "监听混音",
   "logic.var_master": "主控",
-  "logic.var_monitoring": "监听"
+  "logic.var_monitoring": "监听",
+  "logic.var_group_screens": "屏幕",
+  "logic.var_group_screen": "此屏幕",
+  "logic.var_page": "页面",
+  "logic.var_page_name": "页面名称",
+  "logic.var_profile_name": "配置文件名称",
+  "logic.var_asleep": "休眠中",
+  "logic.var_any_asleep": "有屏幕在休眠",
+  "logic.var_all_asleep": "所有屏幕都在休眠"
 }

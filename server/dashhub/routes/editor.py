@@ -88,6 +88,12 @@ async def sequences(req):
     return web.json_response([{"value": s["id"], "label": s["name"], "icon": "play"} for s in cfg.get("sequences", [])])
 
 
+@routes.get("/api/admin/profiles")
+async def profile_choices(req):
+    cfg = _server_deck(req) or _host(req).deck
+    return web.json_response([{"value": p["id"], "label": p.get("name") or p["id"], "icon": p.get("icon") or "layers"} for p in cfg.get("profiles") or []])
+
+
 @routes.get("/api/admin/server-actions")
 async def server_actions(req):
     mirror = _host(req).mirror

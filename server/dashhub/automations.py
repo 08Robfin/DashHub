@@ -171,6 +171,9 @@ class Automations:
         except Exception:
             out["errors"].append(traceback.format_exc(limit=2).strip().splitlines()[-1])
             print(f"Automation \"{name}\" failed:\n{traceback.format_exc()}", flush=True)
+        # Nobody waits on an automation's answer: what it asks of the screens (a page, a profile) goes to all of them.
+        if out.get("client"):
+            self.host.publish("client", out["client"])
         for error in out["errors"]:
             print(f"Automation \"{name}\": {error}", flush=True)
         self.history.append({"id": aid, "name": name, "at": started, "ms": round((time.time() - started) * 1000),

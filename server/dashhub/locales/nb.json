@@ -593,5 +593,7 @@
   "core.video_needs_ffmpeg": "Video krever ffmpeg. Installer det på denne datamaskinen, og start DashHub på nytt.",
   "core.video_unsupported": "DashHub kan ikke lese denne videoen. Bruk en MP4-, MOV-, WebM-, MKV- eller AVI-fil.",
   "core.video_too_large": "Videoen er for stor (maks 2 GB).",
-  "core.video_cant_save": "Videoen kunne ikke lagres. Sjekk at det er nok ledig diskplass."
+  "core.video_cant_save": "Videoen kunne ikke lagres. Sjekk at det er nok ledig diskplass.",
+  "core.turn_on_a_profile": "Slå på en profil",
+  "core.turn_off_a_profile": "Slå av en profil"
 }

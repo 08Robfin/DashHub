@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { testAll } from "../src/core/logic.ts";
-import { activeProfile, eligible, follow, followAll, hidesNav, lingering, landingPage, pagesOf, pick, restoreChoice, START } from "../src/core/profiles.ts";
+import { activeProfile, eligible, follow, followAll, hidesNav, lingering, landingPage, pagesOf, pick, restoreChoice, START, switchProfile } from "../src/core/profiles.ts";
 
 const profiles = [
   { id: "stream", name: "Stream", icon: "video", pages: ["p2"], apps: ["obs64.exe"] },
@@ -112,3 +112,12 @@ assert.equal(at(true, 1000), true);
 assert.equal(at(false, 5900), true, "a state that flickers off keeps its profile for the hold");
 assert.equal(at(false, 6000), false);
 assert.equal(at(true, 7000, { ...music, hold: 0 }) && at(false, 7001, { ...music, hold: 0 }), false, "a hold of 0 leaves at once");
+const turned = switchProfile(START, "code", true, null);
+assert.equal(activeProfile(profiles, turned, "stream"), "code", "an automation turns a profile on");
+assert.equal(switchProfile(turned, "stream", false, "code"), turned, "turning off a profile not shown changes nothing");
+assert.equal(activeProfile(profiles, switchProfile(turned, "code", false, "code"), "stream"), "stream", "turned off, the default profile comes back");
+assert.equal(switchProfile(turned, "code", false, "code").follow, true);
+const pinnedOn = { ...turned, locked: true };
+assert.equal(switchProfile(pinnedOn, "stream", true, "code"), pinnedOn, "a locked screen ignores automations");
+const auto = apply("obs64");
+assert.equal(activeProfile(all, switchProfile(auto, "stream", false, "stream")), null, "an automatic profile turned off gives way");

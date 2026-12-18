@@ -119,6 +119,12 @@ export function pick(now: Choice, id: string | null, front?: Foreground): Choice
 	return { ...now, active: id, automatic: undefined, dismissed: front?.app ? context(front) : undefined, manual: true, by: undefined };
 }
 
+export function switchProfile(now: Choice, id: string, on: boolean, shown: string | null): Choice {
+	if (now.locked) return now;
+	if (on) return pick(now, id);
+	return shown === id ? { ...now, active: null, manual: false, automatic: undefined, dismissed: undefined, by: undefined } : now;
+}
+
 export function activeProfile(profiles: Profile[], choice: Choice, fallback?: string) {
 	if (choice.automatic && profiles.some((p) => p.id === choice.automatic)) return choice.automatic;
 	if (choice.active === null && choice.manual) return null;

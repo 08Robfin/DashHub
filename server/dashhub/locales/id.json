@@ -593,5 +593,7 @@
   "core.video_needs_ffmpeg": "Video memerlukan ffmpeg. Pasang di komputer ini, lalu mulai ulang DashHub.",
   "core.video_unsupported": "DashHub tidak bisa membaca video ini. Gunakan file MP4, MOV, WebM, MKV, atau AVI.",
   "core.video_too_large": "Video terlalu besar (maks. 2 GB).",
-  "core.video_cant_save": "Video tidak bisa disimpan. Pastikan ruang disk masih cukup."
+  "core.video_cant_save": "Video tidak bisa disimpan. Pastikan ruang disk masih cukup.",
+  "core.turn_on_a_profile": "Aktifkan profil",
+  "core.turn_off_a_profile": "Nonaktifkan profil"
 }

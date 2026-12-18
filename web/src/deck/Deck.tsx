@@ -18,6 +18,7 @@ import {
 	banner,
 	closeSheet,
 	deck,
+	dimmed,
 	editing,
 	effectiveProfile,
 	enabledPlugins,
@@ -555,6 +556,7 @@ export function Deck() {
 	const swipe = useRef<{ x: number; y: number; on: boolean; warm?: boolean; t?: number } | null>(null);
 	useTheme(d);
 	const dim = useIdle(d?.idle.seconds ?? 0, !editing.value, Boolean(d?.idle.wake_only));
+	useEffect(() => void (dimmed.value = dim), [dim]);
 	useFollow();
 	useUpdatesBanner();
 	const [intro, setIntro] = useState(true);

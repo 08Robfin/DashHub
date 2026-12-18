@@ -593,5 +593,7 @@
   "core.video_needs_ffmpeg": "Video için ffmpeg gerekiyor. Bu bilgisayara kur, ardından DashHub'ı yeniden başlat.",
   "core.video_unsupported": "DashHub bu videoyu okuyamıyor. MP4, MOV, WebM, MKV veya AVI dosyası kullan.",
   "core.video_too_large": "Video çok büyük (en fazla 2 GB).",
-  "core.video_cant_save": "Video kaydedilemedi. Diskte yeterli boş alan olup olmadığına bak."
+  "core.video_cant_save": "Video kaydedilemedi. Diskte yeterli boş alan olup olmadığına bak.",
+  "core.turn_on_a_profile": "Profili aç",
+  "core.turn_off_a_profile": "Profili kapat"
 }

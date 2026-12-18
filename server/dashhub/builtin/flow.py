@@ -109,6 +109,26 @@ class Flow(Plugin):
     def page(self, page=None):
         return {"client": [{"do": "flow.page", "page": page}]}
 
+    @action("next_page", "core.next_page", icon="chevron-right")
+    def next_page(self):
+        return self.page("next")
+
+    @action("prev_page", "core.previous_page", icon="chevron-left")
+    def prev_page(self):
+        return self.page("prev")
+
+    @action("profile_on", "core.turn_on_a_profile", icon="layers", fields=[
+        field("profile", "core.profile", kind="remote", url="/api/admin/profiles"),
+    ])
+    def profile_on(self, profile=""):
+        return {"client": [{"do": "flow.profile", "profile": profile, "on": True}]}
+
+    @action("profile_off", "core.turn_off_a_profile", icon="layers", fields=[
+        field("profile", "core.profile", kind="remote", url="/api/admin/profiles"),
+    ])
+    def profile_off(self, profile=""):
+        return {"client": [{"do": "flow.profile", "profile": profile, "on": False}]}
+
     @action("call", "core.run_a_sequence", icon="play", fields=[
         field("sequence", "core.sequence", kind="remote", url="/api/admin/sequences"),
     ])

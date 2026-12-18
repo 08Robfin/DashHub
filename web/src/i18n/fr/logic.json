@@ -500,5 +500,13 @@
 	"logic.var_sonar_streaming": "Mix stream",
 	"logic.var_sonar_monitoring": "Mix écoute",
 	"logic.var_master": "Général",
-	"logic.var_monitoring": "Écoute"
+	"logic.var_monitoring": "Écoute",
+	"logic.var_group_screens": "Écrans",
+	"logic.var_group_screen": "Cet écran",
+	"logic.var_page": "Page",
+	"logic.var_page_name": "Nom de la page",
+	"logic.var_profile_name": "Nom du profil",
+	"logic.var_asleep": "En veille",
+	"logic.var_any_asleep": "Un écran est en veille",
+	"logic.var_all_asleep": "Tous les écrans sont en veille"
 }
