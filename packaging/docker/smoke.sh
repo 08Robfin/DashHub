@@ -25,6 +25,8 @@ web() { curl -s --noproxy '*' -o /dev/null -w "%{http_code}" "$@"; }
 
 start
 wait_healthy
+# The banner comes just after the port opens, a moment later on a slow arm64 runner.
+for _ in $(seq 1 30); do docker logs "$NAME" 2>&1 | grep -q "DashHub server is running" && break; sleep 1; done
 docker logs "$NAME" 2>&1 | grep -q "DashHub server is running" || fail "no start banner"
 code=$(docker exec "$NAME" cat /data/server/setup-code.txt) || fail "no setup code file"
 [ "$(docker exec "$NAME" id -u)" != "0" ] || fail "the server runs as root"
