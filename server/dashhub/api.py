@@ -4,7 +4,7 @@ import itertools
 import re
 import time
 
-from . import i18n
+from . import i18n, tiles
 from .storage import Storage
 
 _ids = itertools.count(1)
@@ -125,11 +125,10 @@ class Plugin:
 
     def deck_widgets(self, *types):
         wanted = {t if "." in t else f"{self.id}.{t}" for t in types}
-        for page in (getattr(self.host, "deck", None) or {}).get("pages", []):
-            for widget in page.get("widgets", []):
-                kind = widget.get("type")
-                if isinstance(kind, str) and kind.startswith(self.id + ".") and (not wanted or kind in wanted):
-                    yield widget
+        for widget in tiles.every(getattr(self.host, "deck", None)):
+            kind = widget.get("type")
+            if isinstance(kind, str) and kind.startswith(self.id + ".") and (not wanted or kind in wanted):
+                yield widget
 
     def missing_settings(self):
         named = {k for w in self.widgets for k in w.get("needs", ())}

@@ -3,6 +3,7 @@ import json
 import re
 import time
 
+from . import tiles
 from .paths import PLUGINS
 
 WORD = re.compile(r"[A-Za-z_]\w*")
@@ -37,7 +38,7 @@ class Usage:
         mirror = getattr(self.host, "mirror", None)
         theirs = mirror.server_deck if mirror and mirror.server_deck and any(mirror.client.config["permissions"].get(r) for r in ("status", "extensions")) else {"pages": []}
         self.words = frozenset(WORD.findall(json.dumps([cfg, theirs], ensure_ascii=False)))
-        self.types = frozenset(w["type"] for c in (cfg, theirs) for page in c["pages"] for w in page.get("widgets") or [] if isinstance(w.get("type"), str))
+        self.types = frozenset(w["type"] for c in (cfg, theirs) for w in tiles.every(c) if isinstance(w.get("type"), str))
         enabled = [p for p in plugins.values() if self.host.enabled(p)]
         prefixes = {w.partition("_")[0] for w in self.words} | self.words
         used = {p.id for p in plugins.values() if p.id in prefixes}

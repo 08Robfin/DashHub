@@ -11,7 +11,7 @@ from contextvars import ContextVar
 
 import aiohttp
 
-from . import appearance, deck, devices, i18n, market, permissions, photos, videos
+from . import appearance, deck, devices, i18n, market, permissions, photos, tiles, videos
 from .api import Plugin
 from .audio import AudioFeatures
 from .vision import VisionService
@@ -576,7 +576,7 @@ class Host:
         return "server" if self.hub else self.mirror.me if self.mirror else None
 
     def pinned_of(self, widget, device):
-        page = next((p for p in self.deck_for(device).get("pages") or [] if any(w.get("id") == widget.get("id") for w in p.get("widgets") or [])), {})
+        page = next((p for p in self.deck_for(device).get("pages") or [] if any(w.get("id") == widget.get("id") for w in tiles.of(p))), {})
         target = str(widget.get("machine") or page.get("machine") or "")
         return target if devices.MACHINE.fullmatch(target) else ""
 

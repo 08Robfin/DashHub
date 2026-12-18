@@ -14,7 +14,7 @@ from datetime import datetime
 
 from aiohttp import web
 
-from dashhub import keyart
+from dashhub import keyart, tiles
 from dashhub.api import Plugin, action, field
 from dashhub.paths import read_json, write_json
 from collections import OrderedDict
@@ -728,10 +728,7 @@ class Agents(Plugin):
         return out
 
     def _wants_cost(self):
-        deck = getattr(self.host, "deck", None)
-        pages = deck.get("pages") if isinstance(deck, dict) else None
-        return any(isinstance(w, dict) and w.get("type") == "agents.usage" and w.get("cost")
-                   for page in pages or () if isinstance(page, dict) for w in page.get("widgets") or ())
+        return any(w.get("type") == "agents.usage" and w.get("cost") for w in tiles.every(getattr(self.host, "deck", None)))
 
     def redact(self, key, value):
         # View-only screens see that a request waits and until when, never the command, the paths, the plan or the answers.
