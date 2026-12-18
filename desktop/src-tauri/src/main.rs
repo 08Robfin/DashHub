@@ -513,17 +513,25 @@ fn read(app: &AppHandle, stdout: ChildStdout) {
         if event == "overlay" {
             overlay(app, &msg);
         }
+        if event == "overlay_close" {
+            close_overlays(app);
+        }
+    }
+}
+fn close_overlays(app: &AppHandle) {
+    for (label, window) in app.webview_windows() {
+        if label.starts_with("overlay-") {
+            let _ = window.close();
+        }
     }
 }
 fn overlay(app: &AppHandle, msg: &Value) {
     let Some(url) = msg["url"].as_str().and_then(|u| Url::parse(u).ok()).filter(local) else {
         return;
     };
-    for (label, window) in app.webview_windows() {
-        if label.starts_with("overlay-") {
-            let _ = window.close();
-        }
-    }
+    close_overlays(app);
+    // A message with buttons takes clicks and stays until it is answered or its time is up.
+    let buttons = msg["buttons"].as_bool().unwrap_or(false);
     let (width, height, margin) = (380.0, 96.0, 24.0);
     let spot = msg["position"].as_str().unwrap_or_default().to_string();
     let area = app.primary_monitor().ok().flatten().map(|monitor| {
@@ -552,6 +560,7 @@ fn overlay(app: &AppHandle, msg: &Value) {
         .always_on_top(true)
         .skip_taskbar(true)
         .focused(false)
+        .accept_first_mouse(buttons)
         .shadow(true)
         .background_color(Color(20, 16, 17, 255))
         .on_navigation(local)
@@ -572,8 +581,10 @@ fn overlay(app: &AppHandle, msg: &Value) {
     let Ok(window) = builder.build() else {
         return;
     };
-    let _ = window.set_ignore_cursor_events(true);
-    let shown = Duration::from_secs_f64(msg["seconds"].as_f64().unwrap_or(5.0).clamp(1.0, 60.0));
+    if !buttons {
+        let _ = window.set_ignore_cursor_events(true);
+    }
+    let shown = Duration::from_secs_f64(msg["seconds"].as_f64().unwrap_or(5.0).clamp(1.0, if buttons { 600.0 } else { 60.0 }));
     thread::spawn(move || {
         thread::sleep(shown);
         let _ = window.close();
