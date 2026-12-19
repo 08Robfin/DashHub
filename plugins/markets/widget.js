@@ -32,7 +32,7 @@ function Spark({ a, h, cls }) {
 function Change({ a }) {
   if (a.change == null) return null;
   const up = a.change >= 0;
-  return html`<span class=${`stat-delta mk-delta ${up ? "mk-up" : "mk-down"}`} title=${t("markets.over_24_hours")}>
+  return html`<span class=${`stat-delta mkt-delta ${up ? "mkt-up" : "mkt-down"}`} title=${t("markets.over_24_hours")}>
     <${Icon} name=${up ? "arrow-up" : "arrow-down"} size=${14} />${percent(a.change)}</span>`;
 }
 
@@ -43,12 +43,12 @@ function Missing({ pick, s }) {
 
 function One({ pick, a, s }) {
   return html`
-    <div class="stat mk-one">
+    <div class="stat mkt-one">
       <span class="value-head"><${Icon} name=${pick.value.startsWith("stock:") ? "chart" : "coin"} size=${18} />
         <span>${a ? `${a.name} · ${a.symbol}` : pick.label}</span></span>
       ${a ? html`<span class="stat-line"><span class="stat-value" data-fit>${money(a.price, a.currency)}</span><${Change} a=${a} /></span>
           <${Spark} a=${a} h=${24} cls="stat-spark" />`
-        : html`<span class="mk-wait">${Missing({ pick, s })}</span>`}
+        : html`<span class="mkt-wait">${Missing({ pick, s })}</span>`}
     </div>`;
 }
 
@@ -61,16 +61,16 @@ function Watch({ w }) {
   const find = (p) => all.find((a) => a.value === p.value);
   if (picks.length === 1) return html`<${One} pick=${picks[0]} a=${find(picks[0])} s=${s} />`;
   return html`
-    <ul class="mk-list" data-noswipe>
+    <ul class="mkt-list" data-noswipe>
       ${picks.map((p) => {
         const a = find(p);
         return html`
-          <li key=${p.value} class="mk-row">
-            <span class="mk-name"><b data-fit="0.8">${a?.symbol ?? p.label}</b><span>${a?.name ?? ""}</span></span>
-            ${a ? html`<${Spark} a=${a} h=${20} cls="mk-spark" />
-                <span class="mk-price" data-fit>${money(a.price, a.currency)}</span>
+          <li key=${p.value} class="mkt-row">
+            <span class="mkt-name"><b data-fit="0.8">${a?.symbol ?? p.label}</b><span>${a?.name ?? ""}</span></span>
+            ${a ? html`<${Spark} a=${a} h=${20} cls="mkt-spark" />
+                <span class="mkt-price" data-fit>${money(a.price, a.currency)}</span>
                 <${Change} a=${a} />`
-              : html`<span class="mk-wait">${Missing({ pick: p, s })}</span>`}
+              : html`<span class="mkt-wait">${Missing({ pick: p, s })}</span>`}
           </li>`;
       })}
     </ul>`;
