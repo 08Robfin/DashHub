@@ -47,7 +47,7 @@ type KeyProps = {
 	holdMs?: number;
 	onPress: () => void;
 	onHold?: () => void;
-	singleEnter?: boolean;
+	onOpenSlider?: () => void;
 	onDouble?: () => void;
 	children: ComponentChildren;
 };
@@ -87,9 +87,12 @@ export function Key(props: KeyProps) {
 			style={{ ...ink(props.background, true), ...props.style }}
 			aria-label={props.label}
 			aria-pressed={props.active}
-			onKeyDown={props.singleEnter ? (e) => {
-				if (e.key === "Enter" && e.repeat) e.preventDefault();
-			} : undefined}
+			aria-keyshortcuts={props.onOpenSlider ? "Shift+Enter" : undefined}
+			onKeyDown={(e) => {
+				if (!props.onOpenSlider || editing.value || e.key !== "Enter" || e.altKey || e.ctrlKey || e.metaKey) return;
+				if (e.shiftKey || e.repeat) e.preventDefault();
+				if (e.shiftKey && !e.repeat) props.onOpenSlider();
+			}}
 			onPointerDown={(e) => {
 				if (editing.value) return;
 				const el = e.currentTarget;
@@ -203,7 +206,7 @@ function Button({ w, data }: WidgetProps) {
 				if (meta?.active && !w.cycle && (w.confirm ?? "none") === "none") guess(pathOf(meta.active, args), meta.select || !on, done);
 			}}
 			onHold={onHold}
-			singleEnter={!!slider}
+			onOpenSlider={slider ? () => setShowSlider(true) : undefined}
 			onDouble={w.doubleActions?.length ? () => void run("double", w.doubleConfirm) : undefined}>
 			{icon &&
 				(w.iconSize === "fill" && icon.startsWith("img:") ? (
@@ -224,17 +227,6 @@ function Button({ w, data }: WidgetProps) {
 	return (
 		<>
 			{button}
-			{slider && !editing.value && (
-				<button
-					type="button"
-					class="hold-slider-open"
-					data-noswipe
-					aria-label={sliderMeta.label}
-					aria-haspopup="dialog"
-					onClick={() => setShowSlider(true)}>
-					<Icon name="sliders" size={18} />
-				</button>
-			)}
 			{showSlider && slider && (
 				<HoldSlider
 					w={{ ...w.holdSlider, id: w.id, machine: w.machine, direction: "h", label: sliderMeta.label, icon: sliderMeta.icon || "sliders" }}

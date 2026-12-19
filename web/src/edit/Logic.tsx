@@ -190,25 +190,25 @@ export function ActionList({ actions, onChange, nested, inSequence, onSlider, cu
 						</>
 					)}>
 					{replacement ? (
-						<p>{t("logic.replacing_the_slider_resets_its_settings")}</p>
+						<p>{t("logic.replacing_the_slider_resets_its_settings", {
+							current: controlMeta.value.get(currentSlider ?? "")?.label ?? currentSlider,
+							next: controlMeta.value.get(replacement)?.label ?? replacement,
+						})}</p>
 					) : (
-						<>
-							{currentSlider && <p class="hint">{t("logic.replacing_the_slider_resets_its_settings")}</p>}
-							<Palette
-								autofocus
-								onSlider={onSlider && ((id) => {
-									if (currentSlider && currentSlider !== id) setPicking(id);
-									else {
-										onSlider(id);
-										setPicking(false);
-									}
-								})}
-								onPick={(pick) => {
-									add(pick.id);
+						<Palette
+							autofocus
+							onSlider={onSlider && ((id) => {
+								if (currentSlider && currentSlider !== id) setPicking(id);
+								else {
+									onSlider(id);
 									setPicking(false);
-								}}
-							/>
-						</>
+								}
+							})}
+							onPick={(pick) => {
+								add(pick.id);
+								setPicking(false);
+							}}
+						/>
 					)}
 				</Modal>
 			)}

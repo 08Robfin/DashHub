@@ -674,19 +674,6 @@ button {
 	translate: -50% -50%;
 }
 
-.hold-slider-open {
-	position: absolute;
-	top: 4px;
-	right: 4px;
-	z-index: 1;
-	display: grid;
-	place-items: center;
-	width: 32px;
-	height: 32px;
-	border-radius: 8px;
-	background: var(--raise);
-}
-
 .hold-slider {
 	position: fixed;
 	inset: 0;
