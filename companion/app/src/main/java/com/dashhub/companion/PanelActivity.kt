@@ -118,17 +118,17 @@ class PanelActivity : ComponentActivity() {
     private var handedOver = false
     private lateinit var keepKey: String
     private val updates by lazy { CompanionUpdates.get(this) }
-    private var shownUpdate = 0L
+    private var updateDialog: androidx.appcompat.app.AlertDialog? = null
 
     private val updateTick = object : Runnable {
         override fun run() {
             if (!active) return
             updates.check {
-                val release = updates.result?.getOrNull()
-                if (active && dimReason.isEmpty() && release != null && release.versionCode != shownUpdate) {
-                    shownUpdate = release.versionCode
-                    android.widget.Toast.makeText(this@PanelActivity,
-                        getString(R.string.update_panel_notice, release.versionName), android.widget.Toast.LENGTH_LONG).show()
+                if (active && dimReason.isEmpty()) updateDialog = offerUpdate(updates) {
+                    updates.installRequested = true
+                    unpin()
+                    startActivity(Intent(this@PanelActivity, MainActivity::class.java).setAction(UPDATE_ACTION))
+                    finish()
                 }
             }
             handler.postDelayed(this, 60 * 60_000L)
@@ -385,6 +385,12 @@ class PanelActivity : ComponentActivity() {
         }
         addView(retryButton)
         addView(MaterialButton(context, null, M.attr.materialButtonTonalStyle).apply {
+            setText(R.string.open_apps)
+            setIconResource(R.drawable.ic_apps)
+            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+            setOnClickListener { openApps() }
+        }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4) })
+        addView(MaterialButton(context, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
             setText(R.string.device_settings)
             setOnClickListener { openSettings() }
         }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4) })
@@ -419,10 +425,7 @@ class PanelActivity : ComponentActivity() {
         if (next.rawQuery != null) return false
         when (next.rawPath) {
             "/_companion/settings" -> openSettings()
-            "/_companion/apps" -> {
-                unpin()
-                startActivity(Intent(this, AppDrawerActivity::class.java))
-            }
+            "/_companion/apps" -> openApps()
             else -> return false
         }
         return true
@@ -432,6 +435,12 @@ class PanelActivity : ComponentActivity() {
         val manager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         if (manager.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_PINNED) runCatching { stopLockTask() }
         pinPrompted = false
+    }
+
+    // The drawer needs no session: from here it stays reachable while the PC is off.
+    private fun openApps() {
+        unpin()
+        startActivity(Intent(this, AppDrawerActivity::class.java))
     }
 
     private fun openSettings() {
@@ -544,6 +553,10 @@ class PanelActivity : ComponentActivity() {
     }
 
     private fun dim(reason: String) {
+        updateDialog?.takeIf { it.isShowing }?.let {
+            it.dismiss()
+            updates.offered = 0
+        }
         dimReason = if (thermalStage >= 3) "thermal" else reason
         heatNotice.visibility = if (dimReason == "thermal") View.VISIBLE else View.GONE
         refreshClock()

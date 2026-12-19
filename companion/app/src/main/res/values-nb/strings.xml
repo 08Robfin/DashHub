@@ -118,7 +118,6 @@
     <string name="scan_again_hint">For en ny PC, eller etter at enheten er fjernet på PC-en.</string>
     <string name="forget_pairing">Glem denne PC-en</string>
     <string name="forget_help">Enheten slutter å sende status til den PC-en. Fjern enheten i DashHub på PC-en for å avslutte tilgangen der også.</string>
-    <string name="app_section">App</string>
     <string name="language">Språk</string>
     <string name="language_device">Enhetsspråk</string>
     <string name="language_hint">Appen følger enhetsspråket med mindre du velger et språk her.</string>
@@ -186,7 +185,6 @@
     <string name="update_install">Last ned og installer</string>
     <string name="update_downloading">Laster ned og kontrollerer oppdateringen …</string>
     <string name="update_install_failed">Kunne ikke klargjøre oppdateringen. Prøv igjen.</string>
-    <string name="update_panel_notice">Companion %1$s er tilgjengelig i appinnstillingene.</string>
     <string name="apps_search">Søk i apper</string>
     <string name="apps_settings">Companion-innstillinger</string>
     <string name="apps_none">Ingen apper samsvarer med søket.</string>
@@ -209,4 +207,22 @@
     <string name="apps_move_earlier">Flytt ett steg frem</string>
     <string name="apps_move_later">Flytt ett steg tilbake</string>
     <plurals name="apps_folder_description"><item quantity="one">Mappe %1$s, %2$d app</item><item quantity="other">Mappe %1$s, %2$d apper</item></plurals>
+    <string name="settings_title">Innstillinger</string>
+    <string name="screen_summary">Lysstyrke, størrelse, fullskjerm</string>
+    <string name="standby_summary">Dimming, klokke, skjerm av</string>
+    <string name="battery_summary">Beskyttelse, kjøling, ladegrense</string>
+    <string name="device_summary">Bruk, oppstart, tillatelser</string>
+    <string name="connection_summary">Paring, adresse, kabel</string>
+    <string name="about">Om</string>
+    <string name="about_summary">Språk, oppdateringer, forslag</string>
+    <string name="apps_title">Apper</string>
+    <string name="apps_hint">Åpner de andre appene dine, også når PC-en er av.</string>
+    <string name="open_apps">Åpne apper</string>
+    <string name="standby_idle">Når den er inaktiv</string>
+    <string name="standby_offline">Når PC-en ikke er tilgjengelig</string>
+    <string name="charge_limit_title">Ladegrense</string>
+    <string name="advanced">Avansert</string>
+    <string name="update_title">Oppdatering tilgjengelig</string>
+    <string name="update_body">Versjon %1$s er klar til å installeres. Paringen og innstillingene dine blir som de er.</string>
+    <string name="update_later">Senere</string>
 </resources>

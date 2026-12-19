@@ -118,7 +118,6 @@
     <string name="scan_again_hint">Für einen neuen PC oder nachdem dieses Gerät am PC entfernt wurde.</string>
     <string name="forget_pairing">Diesen PC vergessen</string>
     <string name="forget_help">Dieses Gerät sendet seinen Status nicht mehr an diesen PC. Entferne das Gerät in DashHub auf dem PC, um auch dort den Zugriff zu beenden.</string>
-    <string name="app_section">App</string>
     <string name="language">Sprache</string>
     <string name="language_device">Gerätesprache</string>
     <string name="language_hint">Die App folgt der Gerätesprache, außer du wählst hier eine aus.</string>
@@ -186,7 +185,6 @@
     <string name="update_install">Herunterladen und installieren</string>
     <string name="update_downloading">Update wird heruntergeladen und geprüft…</string>
     <string name="update_install_failed">Das Update konnte nicht vorbereitet werden. Versuche es erneut.</string>
-    <string name="update_panel_notice">Companion %1$s ist in den App-Einstellungen verfügbar.</string>
     <string name="apps_search">Apps durchsuchen</string>
     <string name="apps_settings">Companion-Einstellungen</string>
     <string name="apps_none">Keine App passt zu deiner Suche.</string>
@@ -209,4 +207,22 @@
     <string name="apps_move_earlier">Nach vorne verschieben</string>
     <string name="apps_move_later">Nach hinten verschieben</string>
     <plurals name="apps_folder_description"><item quantity="one">Ordner %1$s, %2$d App</item><item quantity="other">Ordner %1$s, %2$d Apps</item></plurals>
+    <string name="settings_title">Einstellungen</string>
+    <string name="screen_summary">Helligkeit, Größe, Vollbild</string>
+    <string name="standby_summary">Dimmen, Uhr, Bildschirm aus</string>
+    <string name="battery_summary">Schutz, Kühlung, Ladegrenze</string>
+    <string name="device_summary">Nutzung, Start, Berechtigungen</string>
+    <string name="connection_summary">Kopplung, Adresse, Kabel</string>
+    <string name="about">Info</string>
+    <string name="about_summary">Sprache, Updates, Vorschläge</string>
+    <string name="apps_title">Apps</string>
+    <string name="apps_hint">Öffnet deine anderen Apps, auch wenn der PC aus ist.</string>
+    <string name="open_apps">Apps öffnen</string>
+    <string name="standby_idle">Im Leerlauf</string>
+    <string name="standby_offline">Wenn der PC nicht erreichbar ist</string>
+    <string name="charge_limit_title">Ladegrenze</string>
+    <string name="advanced">Erweitert</string>
+    <string name="update_title">Update verfügbar</string>
+    <string name="update_body">Version %1$s ist bereit zur Installation. Kopplung und Einstellungen bleiben erhalten.</string>
+    <string name="update_later">Später</string>
 </resources>

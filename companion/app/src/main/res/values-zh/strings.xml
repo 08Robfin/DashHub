@@ -118,7 +118,6 @@
     <string name="scan_again_hint">适用于新电脑，或在电脑上移除此设备之后。</string>
     <string name="forget_pairing">忘记这台电脑</string>
     <string name="forget_help">此设备将不再向那台电脑发送状态。要同时结束它在那台电脑上的访问权限，请在电脑上的 DashHub 中移除此设备。</string>
-    <string name="app_section">应用</string>
     <string name="language">语言</string>
     <string name="language_device">设备语言</string>
     <string name="language_hint">除非你在这里选择语言，否则应用会跟随设备语言。</string>
@@ -186,7 +185,6 @@
     <string name="update_install">下载并安装</string>
     <string name="update_downloading">正在下载并验证更新…</string>
     <string name="update_install_failed">无法准备此更新。请重试。</string>
-    <string name="update_panel_notice">Companion %1$s 已可在应用设置中更新。</string>
     <string name="apps_search">搜索应用</string>
     <string name="apps_settings">Companion 设置</string>
     <string name="apps_none">没有匹配的应用。</string>
@@ -209,4 +207,22 @@
     <string name="apps_move_earlier">前移</string>
     <string name="apps_move_later">后移</string>
     <plurals name="apps_folder_description"><item quantity="other">%1$s 文件夹，%2$d 个应用</item></plurals>
+    <string name="settings_title">设置</string>
+    <string name="screen_summary">亮度、大小、全屏</string>
+    <string name="standby_summary">调暗、时钟、关闭屏幕</string>
+    <string name="battery_summary">保护、降温、充电上限</string>
+    <string name="device_summary">使用方式、启动、权限</string>
+    <string name="connection_summary">配对、地址、数据线</string>
+    <string name="about">关于</string>
+    <string name="about_summary">语言、更新、建议</string>
+    <string name="apps_title">应用</string>
+    <string name="apps_hint">打开其他应用，即使电脑已关机。</string>
+    <string name="open_apps">打开应用</string>
+    <string name="standby_idle">闲置时</string>
+    <string name="standby_offline">电脑无法连接时</string>
+    <string name="charge_limit_title">充电上限</string>
+    <string name="advanced">高级</string>
+    <string name="update_title">有可用更新</string>
+    <string name="update_body">版本 %1$s 已可安装。配对和设置会保持不变。</string>
+    <string name="update_later">稍后</string>
 </resources>

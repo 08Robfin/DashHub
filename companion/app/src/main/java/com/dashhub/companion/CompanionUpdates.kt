@@ -1,5 +1,6 @@
 package com.dashhub.companion
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
@@ -11,6 +12,9 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
+import com.google.android.material.color.MaterialColors
+import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
@@ -53,6 +57,22 @@ internal fun companionRelease(manifest: JSONObject, installedCode: Long, repo: S
     return CompanionRelease(code, version, URL(url), sha256, size)
 }
 
+// Asks once per run for each version: Later leaves the update to the banner and to About until the app starts again.
+internal fun Activity.offerUpdate(updates: CompanionUpdates, install: () -> Unit): AlertDialog? {
+    val release = updates.result?.getOrNull() ?: return null
+    if (release.versionCode == updates.offered || isFinishing || isDestroyed) return null
+    updates.offered = release.versionCode
+    return MaterialAlertDialogBuilder(this)
+        .setIcon(getDrawable(R.drawable.ic_update)?.mutate()?.apply {
+            setTint(MaterialColors.getColor(this@offerUpdate, androidx.appcompat.R.attr.colorPrimary, 0))
+        })
+        .setTitle(R.string.update_title)
+        .setMessage(getString(R.string.update_body, release.versionName))
+        .setNegativeButton(R.string.update_later, null)
+        .setPositiveButton(R.string.update_install) { _, _ -> install() }
+        .show()
+}
+
 /** Network and APK inspection run on one worker. State and callbacks belong to the UI thread. */
 internal class CompanionUpdates private constructor(private val app: Context) {
     private val worker = Executors.newSingleThreadExecutor()
@@ -66,6 +86,11 @@ internal class CompanionUpdates private constructor(private val app: Context) {
     var result: Result<CompanionRelease?>? = null
         private set
     val checking get() = checked.isNotEmpty()
+    var offered = 0L
+    // Set only by the panel's own dialog, so another app sending UPDATE_ACTION cannot start a download.
+    var installRequested = false
+
+    fun takeInstallRequest() = installRequested.also { installRequested = false }
     var downloading = false
         private set
 

@@ -472,7 +472,7 @@ class AppDrawerActivity : AppCompatActivity() {
     }
 
     private fun settingsBar() = MaterialCardView(this).apply {
-        radius = dp(20).toFloat()
+        radius = dp(24).toFloat()
         cardElevation = 0f
         strokeWidth = 0
         setCardBackgroundColor(color(M.attr.colorSurfaceContainer))
@@ -486,9 +486,9 @@ class AppDrawerActivity : AppCompatActivity() {
         addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(56)
-            setPadding(dp(16), dp(8), dp(16), dp(8))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            addView(ImageView(context).apply { setImageResource(R.drawable.logo) }, LinearLayout.LayoutParams(dp(28), dp(28)))
+            addView(ImageView(context).apply { setImageResource(R.drawable.logo) }, LinearLayout.LayoutParams(dp(32), dp(32)))
             addView(TextView(context).apply {
                 TextViewCompat.setTextAppearance(this, M.style.TextAppearance_Material3_TitleMedium)
                 setTextColor(color(M.attr.colorOnSurface))
@@ -523,9 +523,9 @@ class AppDrawerActivity : AppCompatActivity() {
     }
 
     private fun header() = TextView(this).apply {
-        TextViewCompat.setTextAppearance(this, M.style.TextAppearance_Material3_TitleSmall)
-        setTextColor(color(M.attr.colorOnSurfaceVariant))
-        setPadding(dp(12), dp(16), dp(12), dp(4))
+        TextViewCompat.setTextAppearance(this, M.style.TextAppearance_Material3_LabelLarge)
+        setTextColor(color(A.attr.colorPrimary))
+        setPadding(dp(12), dp(20), dp(12), dp(8))
         ViewCompat.setAccessibilityHeading(this, true)
         layoutParams = RecyclerView.LayoutParams(-1, -2)
     }
@@ -566,7 +566,7 @@ class AppDrawerActivity : AppCompatActivity() {
         if (folder) {
             slot.background = GradientDrawable().apply {
                 cornerRadius = dp(16).toFloat()
-                setColor(color(M.attr.colorSurfaceContainerHighest))
+                setColor(color(M.attr.colorSurfaceContainerHigh))
             }
             for (index in 0 until 4) slot.addView(ImageView(context), FrameLayout.LayoutParams(dp(18), dp(18)).apply {
                 leftMargin = dp(if (index % 2 == 0) 5 else 25)

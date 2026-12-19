@@ -118,7 +118,6 @@
     <string name="scan_again_hint">Yeni bir PC için veya bu cihazı PC’den kaldırdıktan sonra.</string>
     <string name="forget_pairing">Bu PC’yi unut</string>
     <string name="forget_help">Bu cihaz durumunu o PC’ye göndermeyi bırakır. Oradaki erişimini de sonlandırmak için cihazı PC’deki DashHub’dan kaldır.</string>
-    <string name="app_section">Uygulama</string>
     <string name="language">Dil</string>
     <string name="language_device">Cihaz dili</string>
     <string name="language_hint">Burada bir dil seçmediğin sürece uygulama cihaz dilini kullanır.</string>
@@ -186,7 +185,6 @@
     <string name="update_install">İndir ve yükle</string>
     <string name="update_downloading">Güncelleme indiriliyor ve doğrulanıyor…</string>
     <string name="update_install_failed">Bu güncelleme hazırlanamadı. Tekrar dene.</string>
-    <string name="update_panel_notice">Companion %1$s uygulama ayarlarında kullanılabilir.</string>
     <string name="apps_search">Uygulama ara</string>
     <string name="apps_settings">Companion ayarları</string>
     <string name="apps_none">Aramanla eşleşen uygulama yok.</string>
@@ -209,4 +207,22 @@
     <string name="apps_move_earlier">Öne taşı</string>
     <string name="apps_move_later">Arkaya taşı</string>
     <plurals name="apps_folder_description"><item quantity="one">%1$s klasörü, %2$d uygulama</item><item quantity="other">%1$s klasörü, %2$d uygulama</item></plurals>
+    <string name="settings_title">Ayarlar</string>
+    <string name="screen_summary">Parlaklık, boyut, tam ekran</string>
+    <string name="standby_summary">Karartma, saat, ekran kapalı</string>
+    <string name="battery_summary">Koruma, soğutma, şarj sınırı</string>
+    <string name="device_summary">Kullanım, açılış, izinler</string>
+    <string name="connection_summary">Eşleme, adres, kablo</string>
+    <string name="about">Hakkında</string>
+    <string name="about_summary">Dil, güncellemeler, öneriler</string>
+    <string name="apps_title">Uygulamalar</string>
+    <string name="apps_hint">PC kapalıyken bile diğer uygulamalarınızı açar.</string>
+    <string name="open_apps">Uygulamaları aç</string>
+    <string name="standby_idle">Boştayken</string>
+    <string name="standby_offline">PC erişilemezken</string>
+    <string name="charge_limit_title">Şarj sınırı</string>
+    <string name="advanced">Gelişmiş</string>
+    <string name="update_title">Güncelleme var</string>
+    <string name="update_body">%1$s sürümü yüklenmeye hazır. Eşlemeniz ve ayarlarınız olduğu gibi kalır.</string>
+    <string name="update_later">Sonra</string>
 </resources>

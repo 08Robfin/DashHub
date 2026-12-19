@@ -118,7 +118,6 @@
     <string name="scan_again_hint">Dla nowego komputera lub po usunięciu tego urządzenia na komputerze.</string>
     <string name="forget_pairing">Zapomnij ten komputer</string>
     <string name="forget_help">To urządzenie przestanie wysyłać swój stan do tego komputera. Usuń urządzenie w DashHub na komputerze, aby odebrać mu dostęp także tam.</string>
-    <string name="app_section">Aplikacja</string>
     <string name="language">Język</string>
     <string name="language_device">Język urządzenia</string>
     <string name="language_hint">Aplikacja używa języka urządzenia, chyba że wybierzesz tu inny.</string>
@@ -186,7 +185,6 @@
     <string name="update_install">Pobierz i zainstaluj</string>
     <string name="update_downloading">Pobieranie i weryfikowanie aktualizacji…</string>
     <string name="update_install_failed">Nie udało się przygotować tej aktualizacji. Spróbuj ponownie.</string>
-    <string name="update_panel_notice">Companion %1$s jest dostępny w ustawieniach aplikacji.</string>
     <string name="apps_search">Szukaj aplikacji</string>
     <string name="apps_settings">Ustawienia aplikacji Companion</string>
     <string name="apps_none">Żadna aplikacja nie pasuje do wyszukiwania.</string>
@@ -209,4 +207,22 @@
     <string name="apps_move_earlier">Przenieś wcześniej</string>
     <string name="apps_move_later">Przenieś dalej</string>
     <plurals name="apps_folder_description"><item quantity="one">Folder %1$s, %2$d aplikacja</item><item quantity="few">Folder %1$s, %2$d aplikacje</item><item quantity="many">Folder %1$s, %2$d aplikacji</item><item quantity="other">Folder %1$s, %2$d aplikacji</item></plurals>
+    <string name="settings_title">Ustawienia</string>
+    <string name="screen_summary">Jasność, rozmiar, pełny ekran</string>
+    <string name="standby_summary">Przyciemnianie, zegar, wyłączanie ekranu</string>
+    <string name="battery_summary">Ochrona, chłodzenie, limit ładowania</string>
+    <string name="device_summary">Sposób użycia, uruchamianie, uprawnienia</string>
+    <string name="connection_summary">Parowanie, adres, kabel</string>
+    <string name="about">Informacje</string>
+    <string name="about_summary">Język, aktualizacje, sugestie</string>
+    <string name="apps_title">Aplikacje</string>
+    <string name="apps_hint">Otwiera inne aplikacje, nawet gdy komputer jest wyłączony.</string>
+    <string name="open_apps">Otwórz aplikacje</string>
+    <string name="standby_idle">Bezczynność</string>
+    <string name="standby_offline">Gdy komputer jest niedostępny</string>
+    <string name="charge_limit_title">Limit ładowania</string>
+    <string name="advanced">Zaawansowane</string>
+    <string name="update_title">Dostępna aktualizacja</string>
+    <string name="update_body">Wersja %1$s jest gotowa do instalacji. Parowanie i ustawienia pozostaną bez zmian.</string>
+    <string name="update_later">Później</string>
 </resources>
