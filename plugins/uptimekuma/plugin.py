@@ -66,7 +66,7 @@ class UptimeKuma(Plugin):
     scope = "network"
     name = "uptimekuma.name"
     description = "uptimekuma.description"
-    icon = "pulse"
+    icon = "uptimekuma"
     opt_in = True
     on_demand = True
     setup_help = "uptimekuma.slug_help"

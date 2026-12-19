@@ -32,7 +32,7 @@ class YouTube(Plugin):
     name = "youtube.name"
     description = "youtube.description"
     setup_help = "youtube.setup_help"
-    icon = "video"
+    icon = "youtube"
     interval = INTERVAL
     on_demand = True
     settings = [

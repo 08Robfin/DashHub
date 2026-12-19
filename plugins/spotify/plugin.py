@@ -503,7 +503,14 @@ class Spotify(Plugin):
 
     def _looked_at(self, now):
         autos = (getattr(self.host, "deck", None) or {}).get("automations") or []
-        return now - self.seen < LOOKED or '"spotify' in json.dumps(autos) or self._on_keys()
+        return now - self.seen < LOOKED or '"spotify' in json.dumps(autos) or self._on_keys() or self._on_screen()
+
+    def _on_screen(self):
+        # A plain slider or knob bound to Spotify has no widget of ours to say it is in view: an awake screen on its page counts.
+        screens = (getattr(self.host, "state", None) or {}).get("screens") or {}
+        shown = {s.get("page") for s in screens.values() if isinstance(s, dict) and not s.get("asleep") and not s.get("hidden")}
+        pages = (getattr(self.host, "deck", None) or {}).get("pages") or []
+        return any('"control": "spotify.' in json.dumps(p.get("widgets") or []) for p in pages if p.get("id") in shown)
 
     def _on_keys(self):
         # No screen tells when a Stream Deck page is in view: a plugged Stream Deck with a Spotify key counts as looking.

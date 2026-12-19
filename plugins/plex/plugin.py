@@ -81,7 +81,7 @@ class Plex(Plugin):
     scope = "network"
     name = "plex.name"
     description = "plex.description"
-    icon = "film"
+    icon = "plex"
     opt_in = True
     setup_help = "plex.token_help"
     on_demand = True

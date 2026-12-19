@@ -89,7 +89,7 @@ class Trello(Plugin):
     scope = "network"
     name = "trello.name"
     description = "trello.description"
-    icon = "list"
+    icon = "trello"
     opt_in = True
     on_demand = True
     setup_help = "trello.token_help"

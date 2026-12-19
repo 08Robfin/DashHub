@@ -23,7 +23,7 @@ def clean(body, cfg):
     page = page if page in pages else ""
     profile = profile if profile in profiles else ""
     return {"page": page, "page_name": pages.get(page, ""), "profile": profile, "profile_name": profiles.get(profile, ""),
-            "asleep": body["asleep"]}
+            "asleep": body["asleep"], "hidden": body.get("hidden") is True}
 
 
 def report(host, seen, device, name, entry, now=None):

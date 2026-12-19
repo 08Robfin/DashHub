@@ -42,6 +42,12 @@ SERVER_PORT = 8770
 DATA = _data_dir()
 PLUGINS = BUNDLE / "plugins"
 USER_PLUGINS = DATA / "extensions"
+# bundled extensions whose folder is not their id
+FOLDERS = dict.fromkeys(("games", "steam", "epic", "gog", "xbox", "heroic", "lutris"), "game_launcher")
+
+
+def bundled(pid):
+    return PLUGINS / FOLDERS.get(pid, pid)
 WEB = BUNDLE / "web" / "dist"
 ICONS = DATA / "icons"
 SETTINGS = DATA / "settings.json"

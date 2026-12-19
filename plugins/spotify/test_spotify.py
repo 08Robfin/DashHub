@@ -233,6 +233,13 @@ async def test_desktop_mode():
         assert s["volume"] == 0.6 and s["device"] == "PC" and s["liked"] is True and s["saved"] is False and s["following"] is True
         assert s["shuffle"] is True and s["repeat"] == "context" and s["context"]["name"] == "Liked Songs" and s["can"]["seek"]
 
+        with patch.dict(CLI_ANSWERS, {"now-playing": {}}):
+            plugin.due = 0
+            s = await plugin.poll()
+            assert s["track"] is None and s["playing"] is False and s["volume"] == 0.6, "no song loaded still gives the volume"
+        plugin.due = 0
+        await plugin.poll()
+
         calls.clear()
         await plugin.toggle()
         await plugin.next()
@@ -288,6 +295,14 @@ async def test_desktop_mode():
         plugin.host.streamdeck = SimpleNamespace(device=object())
         assert plugin._looked_at(time.monotonic()), "a plugged Stream Deck with a Spotify key keeps the state fresh"
         del plugin.host.streamdeck
+        plugin.host.deck = {"pages": [{"id": "p1", "widgets": [{"type": "slider", "control": "spotify.volume"}]}]}
+        plugin.host.state["screens"] = {"tablet": {"page": "p1", "asleep": True}, "any_asleep": True}
+        assert not plugin._looked_at(time.monotonic()), "a sleeping screen does not look at its Spotify slider"
+        plugin.host.state["screens"]["tablet"]["asleep"] = False
+        assert plugin._looked_at(time.monotonic()), "a plain Spotify volume slider in view keeps the state fresh"
+        plugin.host.state["screens"]["tablet"]["hidden"] = True
+        assert not plugin._looked_at(time.monotonic()), "a tab left in the background does not spend the quota"
+        plugin.host.state.pop("screens")
         plugin.host.deck = None
 
     with patch.object(spotify.desktop, "executable", return_value=None):

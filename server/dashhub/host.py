@@ -19,7 +19,7 @@ from .logic import OPS
 from .profiles import ASK_FIRST
 from .relay import asset_folder
 from .usage import HOLD, Usage
-from .paths import DATA, PLUGINS, USER_PLUGINS, raw_settings, read_json, save_disabled, write_json
+from .paths import DATA, PLUGINS, USER_PLUGINS, bundled, raw_settings, read_json, save_disabled, write_json
 
 _depth = ContextVar("depth", default=0)
 _budget = ContextVar("budget", default=None)
@@ -31,7 +31,29 @@ VARS = DATA / "vars.json"
 STATES = DATA / "states.json"
 
 # Bundled extensions DashHub no longer ships. An update can leave their folder behind.
-RETIRED = {"http"}
+RETIRED = {"http", "steam"}
+GAME_LAUNCHERS = ("epic", "gog", "xbox", "heroic", "lutris")
+
+
+def split_games(disabled, folder=None):
+    """Before 0.4.4 the Steam extension held the whole game library. What it kept out stays out: every launcher when it
+    was off, else those its `sources` setting left unticked. Its covers setting moves to the library. Runs once, a file
+    of its own is the mark: games.json may be what a marketplace extension with that id left."""
+    folder = folder or DATA / "plugins"
+    mark = folder / "games-split.json"
+    if mark.exists():
+        return False
+    old = _dict(read_json(folder / "steam.json", {}))
+    sources = old.get("sources") if isinstance(old.get("sources"), list) else None
+    off = {"games", *GAME_LAUNCHERS} if "steam" in disabled else {s for s in GAME_LAUNCHERS if sources is not None and s not in sources}
+    if sources is not None and "shortcut" not in sources:
+        write_json(folder / "steam.json", {**old, "shortcuts": False})
+    cdn = old.get("cdn", _dict(read_json(folder / "games.json", {})).get("cdn"))
+    write_json(folder / "games.json", {} if cdn is None else {"cdn": cdn})
+    write_json(mark, True)
+    disabled |= off
+    return bool(off)
+
 
 class Host:
     def __init__(self, settings):
@@ -74,6 +96,8 @@ class Host:
         from .builtin import BUILTIN, SESSION_ONLY
         from .paths import SERVER
 
+        if split_games(self.disabled):
+            save_disabled(self.disabled, self.opted)
         for cls in BUILTIN:
             self._add(cls, None)
         folders = [f for root in (PLUGINS, USER_PLUGINS) if root.exists() for f in sorted(root.iterdir()) if not (root == PLUGINS and f.name in RETIRED)]
@@ -82,6 +106,9 @@ class Host:
             if SERVER and folder.parent == PLUGINS and folder.name in SESSION_ONLY:
                 continue
             if folder.name.startswith(("_", ".")) or not file.exists() or any(p.folder and p.folder.name == folder.name for p in self.plugins.values()):
+                continue
+            if folder.parent == USER_PLUGINS and bundled(folder.name).exists():
+                print(f"Extension {folder.name} skipped: DashHub now ships its own. {folder} can be deleted.", flush=True)
                 continue
             try:
                 name = f"dashhub_ext_{folder.name}"
@@ -385,9 +412,9 @@ class Host:
         own = self.plugins.get(pid)
         return own.folder if own else asset_folder(pid, (offer.get("meta") or {}).get("version"))
 
-    def _relayed_entry(self, pid, offer, admin):
+    def _relayed_entry(self, pid, offer, admin, served=None):
         meta, folder = offer.get("meta") or {}, self.relay_folder(pid, offer)
-        loc = folder / "locales" if folder else None
+        loc = folder / "locales" if folder and _first(served, folder) else None
         widgets = [{"fields": [], **w} for w in meta.get("widgets") or []]
         presets = list(meta.get("presets") or [])
         entry = {"id": pid, "name": meta.get("name") or pid, "icon": meta.get("icon") or "puzzle", "description": meta.get("description") or "",
@@ -395,8 +422,8 @@ class Host:
                  "status": None, "status_level": None, "status_field": None, "version": meta.get("version"),
                  "actions": [], "controls": [], "widgets": widgets, "presets": presets,
                  "strings": i18n.catalog(loc) if loc else {}, "credits": [], "setup_help": None,
-                 "script": f"/ext/{pid}/widget.js" if folder and (folder / "widget.js").exists() else None,
-                 "style": f"/ext/{pid}/widget.css" if folder and (folder / "widget.css").exists() else None,
+                 "script": f"/ext/{pid}/widget.js" if loc and (folder / "widget.js").exists() else None,
+                 "style": f"/ext/{pid}/widget.css" if loc and (folder / "widget.css").exists() else None,
                  "adds": {"widgets": len(widgets), "presets": len(presets), "actions": 0, "controls": 0}}
         if not folder:
             entry["needs_install"] = "update" if (USER_PLUGINS / pid).is_dir() else "install"
@@ -406,6 +433,7 @@ class Host:
 
     def manifest(self, admin):
         out = []
+        served = set()
         mirror = self.mirror if self.mirror and self.mirror.on else None
         offers = self.relayed()
         for p in self.plugins.values():
@@ -413,6 +441,7 @@ class Host:
             offer = None if self.enabled(p) else offers.pop(p.id, None)
             shown = on or bool(offer)
             loc = p.folder / "locales" if p.folder else None
+            files = shown and p.folder and _first(served, p.folder)
             entry = {
                 "id": p.id, "name": i18n.t(p.name, loc), "icon": p.icon, "description": i18n.t(p.description, loc),
                 "category": p.category or p.id, "builtin": p.builtin, "system": p.builtin or p.system, "enabled": on, **self._status(p),
@@ -421,9 +450,9 @@ class Host:
                 "controls": [{**self._meta(m, loc), "id": f"{p.id}.{k}"} for k, (m, _) in p.declared("control").items()] if on else [],
                 "widgets": [{"fields": [], **i18n.translate_widget(w, loc)} for w in p.widgets] if shown or admin else [],
                 "presets": [i18n.translate_widget(x, loc) for x in self._presets(p)] if shown or admin else [],
-                "strings": i18n.catalog(loc) if shown and loc else {},
-                "script": f"/ext/{p.id}/widget.js" if shown and p.folder and (p.folder / "widget.js").exists() else None,
-                "style": f"/ext/{p.id}/widget.css" if shown and p.folder and (p.folder / "widget.css").exists() else None,
+                "strings": i18n.catalog(loc) if files else {},
+                "script": f"/ext/{p.id}/widget.js" if files and (p.folder / "widget.js").exists() else None,
+                "style": f"/ext/{p.id}/widget.css" if files and (p.folder / "widget.css").exists() else None,
                 "credits": [{"name": name, "url": url} for name, url in p.credits],
                 "setup_help": i18n.t(p.setup_help, loc) if p.setup_help else None,
                 "adds": {
@@ -447,7 +476,7 @@ class Host:
             if self.hub and admin and self.on_call(p):
                 entry.update(on_call=True, running=p.id in self.running, used=self.usage.places(p.id), turned_off=p.id in self.disabled)
             out.append(entry)
-        out += [self._relayed_entry(pid, offer, admin) for pid, offer in sorted(offers.items())]
+        out += [self._relayed_entry(pid, offer, admin, served) for pid, offer in sorted(offers.items())]
         if admin:
             for pid, error in self.extension_errors.items():
                 out.append({"id": pid, "name": pid, "icon": "puzzle", "description": "", "category": pid,
@@ -872,6 +901,15 @@ class Aimed:
 
 def _dict(value):
     return value if isinstance(value, dict) else {}
+
+
+def _first(served, folder):
+    """The extensions of one folder share its widget code and its texts: a manifest gives them once, with the first one shown."""
+    if served is None:
+        return True
+    first = folder not in served
+    served.add(folder)
+    return first
 
 
 def plain(e, what=""):

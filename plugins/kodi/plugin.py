@@ -66,7 +66,7 @@ class Kodi(Plugin):
     scope = "network"
     name = "kodi.name"
     description = "kodi.description"
-    icon = "tv"
+    icon = "kodi"
     opt_in = True
     setup_help = "kodi.setup_help"
     on_demand = True

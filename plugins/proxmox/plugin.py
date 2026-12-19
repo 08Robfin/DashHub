@@ -59,7 +59,7 @@ class Proxmox(Plugin):
     scope = "network"
     name = "proxmox.name"
     description = "proxmox.description"
-    icon = "computer"
+    icon = "proxmox"
     opt_in = True
     on_demand = True
     setup_help = "proxmox.token_help"

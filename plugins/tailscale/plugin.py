@@ -119,7 +119,7 @@ class Tailscale(Plugin):
     scope = "network"
     name = "tailscale.name"
     description = "tailscale.description"
-    icon = "devices"
+    icon = "tailscale"
     opt_in = True
     on_demand = True
     interval = 15

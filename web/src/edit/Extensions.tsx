@@ -8,6 +8,7 @@ import { AgentHooks } from "./AgentHooks";
 import { computerBrightness, editorPlugins } from "./catalog";
 import { UpdatesPane, type ExtensionUpdate } from "./ExtensionUpdates";
 import { Fields } from "./Fields";
+import { groupByCategory, type Grouped } from "./groups";
 import { loadSetup, setupView } from "./machines";
 import { Market } from "./Market";
 import { dialog, machineList, relayedOf } from "./model";
@@ -406,10 +407,36 @@ function OnCall({ p }: { p: PluginInfo }) {
 	return <p class={`hint${p.missing?.length ? " warn" : ""}`}>{t(p.missing?.length ? "editor.ext_used_needs_setup" : "editor.ext_used_by", { list })}</p>;
 }
 
-function Row({ p, on, pick }: { p: PluginInfo; on: boolean; pick: (id: string) => void }) {
+type Group = Grouped<PluginInfo>;
+type Sections = { mine: Group[]; relayed: Group[]; system: Group[] };
+
+const isSystem = (p: PluginInfo) => (p.builtin || p.system) && !relayedOf(p);
+
+// One entry per category among the user's extensions and among those a PC shares. DashHub's own keep one entry each.
+function sections(list: PluginInfo[]): Sections {
+	return {
+		mine: groupByCategory(list.filter((p) => !isSystem(p) && !relayedOf(p))),
+		relayed: groupByCategory(list.filter((p) => relayedOf(p))),
+		system: list.filter(isSystem).map((p) => ({ id: p.id, head: p, members: [p] })),
+	};
+}
+
+const everyGroup = (s: Sections) => [...s.mine, ...s.relayed, ...s.system];
+const groupOf = (s: Sections, id?: string) => everyGroup(s).find((g) => g.members.some((p) => p.id === id));
+
+// A merged entry looks on while one of its extensions is, and carries the worst of their statuses.
+function summary(g: Group): PluginInfo {
+	if (g.members.length === 1) return g.head;
+	const on = g.members.filter((p) => p.enabled);
+	const worst = on.find((p) => p.status_level === "error") ?? on.find((p) => p.status_level === "warn");
+	return { ...g.head, enabled: on.length > 0, status: worst?.status ?? null, status_level: worst?.status_level ?? null, load_error: undefined, on_call: false };
+}
+
+function Row({ g, on, pick }: { g: Group; on: boolean; pick: (g: Group) => void }) {
+	const p = summary(g);
 	return (
 		<li>
-			<button type="button" aria-current={on ? "true" : undefined} class={`ext-row${on ? " on" : ""}${p.enabled ? "" : " off"}`} onClick={() => pick(p.id)}>
+			<button type="button" aria-current={on ? "true" : undefined} class={`ext-row${on ? " on" : ""}${p.enabled ? "" : " off"}`} onClick={() => pick(g)}>
 				<Icon name={p.icon} size={18} />
 				<span class="ext-name">{p.name}</span>
 				{p.enabled && p.status_level && p.status_level !== "ok" && <span class={`st-dot st-${p.status_level}`} role="img" aria-label={p.status ?? ""} />}
@@ -425,13 +452,27 @@ function Row({ p, on, pick }: { p: PluginInfo; on: boolean; pick: (id: string) =
 
 type ServerList = { plugins: PluginInfo[]; admin: boolean; server: string };
 
-function Groups({ list, row }: { list: PluginInfo[]; row: (p: PluginInfo) => any }) {
-	const relayed = list.filter((p) => relayedOf(p));
-	const mine = (p: PluginInfo) => (p.builtin || p.system) && !relayedOf(p);
-	const system = list.filter(mine);
+function GroupDetail({ g, focus, server, onStore }: { g: Group; focus?: string; server?: ServerSide; onStore?: (id: string) => void }) {
+	const box = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		if (focus && focus !== g.head.id) box.current?.querySelector(`[data-ext="${focus}"]`)?.scrollIntoView();
+	}, [focus]);
+	if (g.members.length === 1) return <Detail p={g.head} server={server} onStore={onStore} />;
+	return (
+		<div class="ext-detail ext-members" ref={box}>
+			{g.members.map((p) => (
+				<div key={p.id} class="ext-member" data-ext={p.id}>
+					<Detail p={p} server={server} onStore={onStore} />
+				</div>
+			))}
+		</div>
+	);
+}
+
+function Groups({ list: { mine, relayed, system }, row }: { list: Sections; row: (g: Group) => any }) {
 	return (
 		<>
-			{list.filter((p) => !mine(p) && !relayedOf(p)).map(row)}
+			{mine.map(row)}
 			{relayed.length > 0 && (
 				<li class="ext-group">
 					<h4>{t("editor.ext_group_relayed")}</h4>
@@ -471,9 +512,9 @@ function ServerExtensions({ list, offline, reload }: { list: ServerList | null; 
 				</p>
 			</div>
 		);
-	const all = list.plugins;
-	const selected = all.find((p) => p.id === current) ?? all.find((p) => !p.builtin && !relayedOf(p)) ?? all[0];
-	const row = (p: PluginInfo) => <Row key={p.id} p={p} on={p.id === selected?.id} pick={setCurrent} />;
+	const all = sections(list.plugins);
+	const selected = groupOf(all, current) ?? all.mine[0] ?? everyGroup(all)[0];
+	const row = (g: Group) => <Row key={g.id} g={g} on={g === selected} pick={(g) => setCurrent(g.head.id)} />;
 	return (
 		<div class="ext">
 			<div class="settings-side ext-side">
@@ -486,7 +527,7 @@ function ServerExtensions({ list, offline, reload }: { list: ServerList | null; 
 					<Groups list={all} row={row} />
 				</ul>
 			</div>
-			{selected && <Detail key={selected.id} p={selected} server={{ admin: list.admin, reload }} />}
+			{selected && <GroupDetail key={selected.id} g={selected} server={{ admin: list.admin, reload }} />}
 		</div>
 	);
 }
@@ -568,21 +609,24 @@ export function Extensions({ onClose, install }: { onClose: () => void; install?
 		}
 	};
 	const [query, setQuery] = useState("");
-	const selected = catalog.find((p) => p.id === current) ?? catalog[0];
+	const all = sections(catalog);
+	const selected = groupOf(all, current) ?? groupOf(all, catalog[0]?.id);
 	const updates = ((state.value.extension_updates ?? []) as ExtensionUpdate[]).length;
 	const searching = query.trim() !== "";
 	const brightnessName = computerBrightness.value?.name ?? "";
-	const shown = searching
-		? catalog
-				.map((p) => ({
-					p,
-					score: fuzzy(query, `${p.name} ${p.description ?? ""} ${p.id} ${(p.settings ?? []).map((f) => f.label).join(" ")}`) + fuzzy(query, p.name) + (p.id === "windows" ? fuzzy(query, brightnessName) : 0),
-				}))
-				.filter((r) => r.score > 0)
-				.sort((a, b) => b.score - a.score)
-				.map((r) => r.p)
-		: catalog;
-	const row = (p: PluginInfo) => <Row key={p.id} p={p} on={p.id === selected?.id} pick={selectExtension} />;
+	const scoreOf = (p: PluginInfo) =>
+		fuzzy(query, `${p.name} ${p.description ?? ""} ${p.id} ${(p.settings ?? []).map((f) => f.label).join(" ")}`) + fuzzy(query, p.name) + (p.id === "windows" ? fuzzy(query, brightnessName) : 0);
+	// A merged entry is found by any of its extensions, and opens on the one that matches best.
+	const hits = new Map<Group, { id: string; score: number }>();
+	if (searching)
+		for (const g of everyGroup(all)) {
+			const best = g.members.map((p) => ({ id: p.id, score: scoreOf(p) })).sort((a, b) => b.score - a.score)[0];
+			if (best.score > 0) hits.set(g, best);
+		}
+	const found = (groups: Group[]) => (searching ? groups.filter((g) => hits.has(g)).sort((a, b) => hits.get(b)!.score - hits.get(a)!.score) : groups);
+	const shown: Sections = { mine: found(all.mine), relayed: found(all.relayed), system: found(all.system) };
+	const first = [...hits.values()].sort((a, b) => b.score - a.score)[0];
+	const row = (g: Group) => <Row key={g.id} g={g} on={g === selected} pick={(g) => selectExtension(hits.get(g)?.id ?? g.head.id)} />;
 	const view = setupView.value;
 	const linkedPc = editingServer || (view?.mode === "local" && view.link.linked);
 	const [scope, setScope] = useState<"pc" | "server">(editingServer && !install ? "server" : "pc");
@@ -666,8 +710,8 @@ export function Extensions({ onClose, install }: { onClose: () => void; install?
 											aria-label={t("editor.search_extensions")}
 											onInput={(e) => setQuery(e.currentTarget.value)}
 											onKeyDown={(e) => {
-												if (e.key === "Enter" && shown[0]) {
-													selectExtension(shown[0].id);
+												if (e.key === "Enter" && first) {
+													selectExtension(first.id);
 													setQuery("");
 												} else if (e.key === "Escape" && query) {
 													e.preventDefault();
@@ -679,14 +723,14 @@ export function Extensions({ onClose, install }: { onClose: () => void; install?
 									</label>
 									<ul class="ext-list" aria-label={t("editor.extensions")}>
 										<Groups list={shown} row={row} />
-										{searching && !shown.length && (
+										{searching && !first && (
 											<li class="hint ext-none" role="status">
 												{t("editor.no_extension_matches")}
 											</li>
 										)}
 									</ul>
 								</div>
-								{selected && <Detail key={selected.id} p={selected} onStore={openStore} />}
+								{selected && <GroupDetail key={selected.id} g={selected} focus={current} onStore={openStore} />}
 							</>
 						) : tab === "store" ? (
 							<Market key={wanted} initial={wanted} />

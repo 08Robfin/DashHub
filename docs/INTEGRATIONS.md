@@ -21,7 +21,7 @@ What the pages can show, and how to connect each app or device. Discord has [its
 - **Calendar and reminders:** your agenda from Google Calendar, Outlook or iCloud, a "next up" key with a countdown, a month view, and local reminders that stay on screen until you tap them.
 - **Work:** GitHub pull requests, CI, notifications and contributions, with buttons to re-run CI and start workflows, Slack mentions and direct messages, Trello cards by due date, and unread counts for up to three mail accounts.
 - **Game state:** your health, armor, money or gold, level and kills live from Counter-Strike 2, Dota 2 and League of Legends.
-- **Games and films:** the Steam library with one-tap launch and friends in game, and what plays on a Jellyfin or Plex server or on Kodi.
+- **Games and films:** a game library with one-tap launch for Steam, Epic Games, GOG, Xbox and any other game, Steam friends in game, and what plays on a Jellyfin or Plex server or on Kodi.
 - **3D printers:** progress, time left and temperatures from Klipper, OctoPrint and Bambu Lab printers, with a banner when a print ends.
 - **Presentations:** next and previous slide, a black screen and a talk timer for PowerPoint, Google Slides and PDFs, with the slide number and the speaker notes of a PowerPoint slide show on Windows.
 - **Video calls:** mute, camera, raised hand and leave in Microsoft Teams, Zoom and Google Meet, sent as each app's own keyboard shortcut to its window, and whether you're in a call, read from the apps using the microphone and the camera. Teams removed its local API for outside controls in June 2026, so DashHub can't read whether you're muted.
@@ -375,14 +375,14 @@ Under **Extensions → RSS feeds**, add one feed per row, with a name if you wan
 
 ## Game servers
 Shows how many people play on your Minecraft Java and Steam game servers.
-1. Turn on **Game servers** in **Editor → Extensions**.
+1. Open **Game** in **Editor → Extensions** and turn on **Game servers**.
 2. In **Servers to watch**, add one server per line: `mc.example.com`, `Survival | play.example.com:25566`, or `Retakes | 203.0.113.5:27015 | source` for a Steam server (Counter-Strike, Team Fortress, Garry's Mod, Rust, Valheim and other games that answer Steam's server queries). For a Steam server, give the query port, which some games keep apart from the game port.
 3. Add the **Game server status** widget, or **Players online** for one button. Tap the widget for each server's details, hold it to check again.
 DashHub asks each server every 30 seconds from your PC, the same way the game's server list does. Give the port when it isn't 25565 for Minecraft or 27015 for Steam: DashHub doesn't follow the SRV records some Minecraft addresses rely on.
 
 ## Game state
 Shows what happens in your match while you play Counter-Strike 2, Dota 2 or League of Legends on this PC.
-1. Turn on **Game state** in **Editor → Extensions**.
+1. Open **Game** in **Editor → Extensions** and turn on **Game state**.
 2. Add the **Game state** widget and tap it on the PC. For Counter-Strike 2 and Dota 2, tap **Set up**: DashHub writes a small file named `gamestate_integration_dashhub.cfg` in the game's `cfg` folder, which it finds through your Steam libraries. It never replaces a file it didn't write. If the game isn't found, the same screen shows the file's text to save there yourself.
 3. For Dota 2, add `-gamestateintegration` to its launch options in Steam. Restart the game.
 League of Legends needs no setup: during a match, DashHub reads the game's own data at `127.0.0.1:2999`. Nothing leaves the PC for any of the three games.
@@ -435,19 +435,26 @@ Shows what plays on Kodi, with its artwork, and play/pause, next, previous and s
 
 DashHub needs Kodi 18 or later.
 
-## Steam
+## Games and Steam
 
-Lists the Steam games installed on this PC and starts them in one tap. With a Steam key, it also shows which friends are online and what they play.
+Lists the games installed on this PC and starts them in one tap: Steam's, the non-Steam games added to Steam, those of Epic Games, GOG, Xbox, Heroic and Lutris, and any program you add yourself. With a Steam key, it also shows which friends are online and what they play.
 
-1. Turn on **Steam** in **Editor → Extensions**. DashHub finds Steam by itself (if it doesn't, set **Steam folder** under the advanced settings).
-2. Add the **Steam library** widget, or a ready-made button for a recently played game.
-3. For friends:
+In **Editor → Extensions**, **Game** holds the library, and each launcher is an extension of its own: **Steam**, **Epic Games**, **GOG**, **Xbox**, **Heroic** and **Lutris**. While a launcher is on, its games are in the library. Turn it off to leave them out. GOG and Xbox (PC Game Pass and the Microsoft Store) are listed on Windows only and Lutris on Linux only. Epic Games is read on Windows and macOS, and also on Linux with Epic's rebuilt launcher. Heroic (its Epic, GOG and added games) is read on every system.
+
+1. Turn on **Game** and the launchers you use. DashHub finds Steam by itself (if it doesn't, set **Steam folder** under Steam's advanced settings).
+2. Add the **Game library** widget, or a ready-made button for a recently played game. The widget shows every game.
+   - **Launcher** keeps the games of one launcher. Each launcher also has its own tab in the widget library, with a library that holds only its games.
+   - **Show the games added to Steam**, in Steam's settings, covers the non-Steam games you added to Steam.
+   - Both Epic launchers work, the classic one and the one Epic rebuilt in 2026. Covers come from the launcher's files when it keeps one: the art you set in Steam for a non-Steam game, the cover Epic's rebuilt launcher already downloaded, the logo of an Xbox game, Lutris's cover. The others show their name.
+   - **Use my libraries** shows only the libraries you pick. **Manage libraries** opens a window where you make them: give each a name, pick the launchers whose games it holds, add programs (an app of this PC, a file you browse to, or a link that starts a game in its launcher, such as one from Battle.net or the EA app) with a cover you upload, and hide the games you don't want. One widget can hold Steam, Epic and a few programs, another only your programs.
+3. The **Program library** widget, in **Essentials**, shows only the programs of the libraries you pick, or of every library.
+4. For friends:
    1. Open steamcommunity.com/dev/apikey, type `localhost` as the domain name, agree to the terms and click **Register**. Copy the key into DashHub.
-   2. Enter your Steam profile link (or your custom name) in DashHub.
+   2. Enter your Steam profile link (or your custom name) in Steam's settings in DashHub.
    3. In Steam, set your friends list to **Public** in your profile's privacy settings.
    4. Add the **Steam friends** widget.
 
-Your library is read from this PC, and nothing about it is sent. With a key, DashHub asks Steam about once a minute, while a Steam widget is on screen, for your friends and what they play. Covers missing on this PC come from Steam only if **Get missing covers from Steam** is on.
+Your library is read from this PC, and nothing about it is sent. Only the editor on this PC can see a program's path or change a library. With a key, DashHub asks Steam about once a minute, while a Steam widget is on screen, for your friends and what they play. Covers and game pages missing on this PC come from Steam's, GOG's or Microsoft's store only if **Get missing covers and game details online** is on in **Game**'s settings: then a game from Epic, GOG, Xbox, Heroic, Lutris or one you added gets a page like Steam's, with its cover, description and screenshots, matched by name on Steam's store when no other store knows it. What they send is kept on this PC, so the pages still show offline. Epic's descriptions come from the catalog Epic's launcher or Heroic keeps on this PC.
 
 ## 3D printers (Klipper, OctoPrint, Bambu Lab)
 

@@ -28,6 +28,6 @@ elif sys.platform == "darwin":
 
 # A DashHub server runs without a desktop session: what needs one stays on the PCs linked to it.
 SESSION_ONLY = {"media", "notifications", "clipboard", "battery", "discord", "voicemeeter", "sonar", "soundboard", "agents",
-                "activity", "steam", "mcp"}
+                "activity", "game_launcher", "mcp"}
 if SERVER:
     BUILTIN = [Flow, Sound, System, Timers, Feeds]

@@ -11,6 +11,7 @@ SOURCE = "en"
 PARTIAL_WEB = {"android"}
 sys.path.insert(0, str(ROOT / "server"))
 from dashhub.i18n import LANGUAGES  # noqa: E402
+from dashhub.paths import FOLDERS  # noqa: E402
 
 OTHERS = tuple(code for code in LANGUAGES if code != SOURCE)
 
@@ -20,7 +21,7 @@ groups += [([p / "locales"], list(p.rglob("*.py")) + list(p.rglob("*.js"))) for 
 errors = []
 warnings = []
 # An extension without a catalog of its own (the Stream Deck) cannot clash with a web namespace.
-for ns in {f.stem for f in web} & ({p.name for p in (ROOT / "plugins").iterdir() if (p / "locales").is_dir()} | {"core"}):
+for ns in {f.stem for f in web} & ({p.name for p in (ROOT / "plugins").iterdir() if (p / "locales").is_dir()} | {"core", *FOLDERS}):
     errors.append(f"web/src/i18n/*/{ns}.json uses the prefix of an extension or of the server")
 
 
@@ -38,10 +39,12 @@ catalogs = {}
 for ref in web + [ROOT / f"server/dashhub/locales/{SOURCE}.json"] + sorted(ROOT.glob(f"plugins/*/locales/{SOURCE}.json")):
     keys = read(ref)
     ns = ref.stem if ref.parent.name == SOURCE else ("core" if ref.parts[-3] == "dashhub" else ref.parts[-3].lstrip("_"))
+    # a folder that holds several extensions takes the keys of each
+    held = tuple(f"{pid}." for pid, folder in FOLDERS.items() if folder == ref.parts[-3]) if "plugins" in ref.parts else ()
     catalogs[ref] = set(keys)
     for k in keys:
-        if not k.startswith(ns + "."):
-            errors.append(f"{ref.relative_to(ROOT)}: {k} should start with {ns}.")
+        if not k.startswith(held or ns + "."):
+            errors.append(f"{ref.relative_to(ROOT)}: {k} should start with {' or '.join(held) or ns + '.'}")
     langs = [ref.parents[1] / lang / ref.name for lang in OTHERS] if ref.parent.name == SOURCE else [ref.with_name(f"{lang}.json") for lang in OTHERS]
     for other in langs:
         partial = ref in web and ns in PARTIAL_WEB and other.parent.name != "fr"

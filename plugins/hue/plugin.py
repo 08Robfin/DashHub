@@ -79,7 +79,7 @@ class Hue(Plugin):
     name = "hue.name"
     description = "hue.description"
     setup_help = "hue.setup_help"
-    icon = "sun"
+    icon = "hue"
     interval = 2
     on_demand = True
     settings = [

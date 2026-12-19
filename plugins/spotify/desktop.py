@@ -245,8 +245,10 @@ class Desktop:
         now, devices, live = await asyncio.gather(self.cli("now-playing"), self.devices(), self.live())
         current = now.get("currently_playing") if isinstance(now.get("currently_playing"), dict) else {}
         uri = current.get("uri")
+        device = next((d for d in devices if d["is_active"]), {})
         if not isinstance(uri, str) or not uri.startswith("spotify:"):
-            return None
+            # no song loaded, yet the volume still works and its slider needs the level
+            return {"is_playing": False, "device": device} if device else None
         title, _, artist = str(current.get("description") or "").partition(" — ")
         item = (await self.lookup([uri])).get(uri) or basic({"uri": uri, "name": title, "artist": artist})
         same = live and str(live.get("title") or "").casefold() == item["name"].casefold()
@@ -256,7 +258,7 @@ class Desktop:
             "progress_ms": round(max(0, live["pos"]) * 1000) if same else None,
             "shuffle_state": live.get("shuffle") if same else None,
             "repeat_state": live.get("repeat") if same else None,
-            "device": next((d for d in devices if d["is_active"]), {}),
+            "device": device,
             "context": {"name": current["context_description"]} if current.get("context_description") else None,
             "actions": {"disallows": {}},
         }
