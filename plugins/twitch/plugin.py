@@ -91,7 +91,7 @@ class Twitch(Plugin):
     name = "twitch.name"
     description = "twitch.description"
     setup_help = "twitch.setup_help"
-    icon = "broadcast"
+    icon = "twitch"
     interval = INTERVAL
     on_demand = True
     settings = [

@@ -162,7 +162,7 @@ class Sonos(Plugin):
     scope = "network"
     name = "sonos.name"
     description = "sonos.description"
-    icon = "speaker"
+    icon = "sonos"
     opt_in = True
     setup_help = "sonos.setup_help"
     on_demand = True

@@ -329,7 +329,7 @@ class GoogleHome(Plugin):
     name = "googlehome.name"
     description = "googlehome.description"
     setup_help = "googlehome.setup_help"
-    icon = "home"
+    icon = "googlehome"
     settings = [
         field("detected", "googlehome.detected", kind="devices", url="/p/googlehome/detected"),
         field("speakers", "googlehome.find_speakers", kind="bool", default=True, help="googlehome.find_speakers_help"),

@@ -70,7 +70,7 @@ class Kick(Plugin):
     name = "kick.name"
     description = "kick.description"
     setup_help = "kick.setup_help"
-    icon = "broadcast"
+    icon = "kick"
     interval = INTERVAL
     on_demand = True
     settings = [

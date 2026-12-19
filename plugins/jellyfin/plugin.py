@@ -130,7 +130,7 @@ class Jellyfin(Plugin):
     scope = "network"
     name = "jellyfin.name"
     description = "jellyfin.description"
-    icon = "film"
+    icon = "jellyfin"
     opt_in = True
     setup_help = "jellyfin.api_key_help"
     on_demand = True

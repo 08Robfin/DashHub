@@ -66,7 +66,7 @@ class Streamlabs(Plugin):
     name = "streamlabs.name"
     description = "streamlabs.description"
     setup_help = "streamlabs.setup_help"
-    icon = "video"
+    icon = "streamlabs"
     interval = 1
     always = True
     settings = [

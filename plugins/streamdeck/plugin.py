@@ -6,7 +6,7 @@ class StreamDeck(Plugin):
     # Off until wanted: while on, DashHub keeps looking for a Stream Deck over USB.
     opt_in = True
     name = "core.streamdeck"
-    icon = "grid"
+    icon = "elgato"
     description = "core.streamdeck_help"
     setup_help = "core.streamdeck_setup_help"
 

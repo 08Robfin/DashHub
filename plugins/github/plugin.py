@@ -231,7 +231,7 @@ class GitHub(Plugin):
     scope = "network"
     name = "github.name"
     description = "github.description"
-    icon = "branch"
+    icon = "github"
     opt_in = True
     on_demand = True
     interval = INTERVAL

@@ -86,7 +86,7 @@ class Obs(Plugin):
     name = "obs.name"
     description = "obs.description"
     setup_help = "obs.setup_help"
-    icon = "video"
+    icon = "obs"
     interval = 1
     always = True
     settings = [

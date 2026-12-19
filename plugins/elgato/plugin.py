@@ -47,7 +47,7 @@ class Elgato(Plugin):
     opt_in = True
     name = "elgato.name"
     description = "elgato.description"
-    icon = "sun"
+    icon = "elgato"
     interval = 3
     on_demand = True
     settings = [

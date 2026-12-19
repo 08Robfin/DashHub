@@ -122,7 +122,7 @@ class Slack(Plugin):
     scope = "network"
     name = "slack.name"
     description = "slack.description"
-    icon = "chat"
+    icon = "slack"
     opt_in = True
     on_demand = True
     setup_help = "slack.token_help"

@@ -231,7 +231,7 @@ class HomeAssistant(Plugin):
     name = "homeassistant.name"
     description = "homeassistant.description"
     setup_help = "homeassistant.setup_help"
-    icon = "home"
+    icon = "homeassistant"
     settings = [
         field("url", "homeassistant.address", default="http://homeassistant.local:8123", help="homeassistant.address_help", required=True),
         field("token", "homeassistant.token", kind="secret", help="homeassistant.token_help", required=True),

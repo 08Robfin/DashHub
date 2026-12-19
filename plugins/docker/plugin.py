@@ -82,7 +82,7 @@ class Docker(Plugin):
     scope = "network"
     name = "docker.name"
     description = "docker.description"
-    icon = "layers"
+    icon = "docker"
     opt_in = True
     on_demand = True
     interval = 10
