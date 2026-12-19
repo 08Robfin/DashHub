@@ -5,7 +5,6 @@
   "hooks.hook_update_available": "Доступно обновление хуков",
   "hooks.settings_cannot_be_read": "Не удаётся прочитать настройки",
   "hooks.hooks_removed": "Хуки удалены.",
-  "hooks.hook_settings_saved": "Настройки хуков сохранены.",
   "hooks.checking_hooks": "Проверка хуков…",
   "hooks.could_not_read_hook_status": "Не удалось получить состояние хуков.",
   "hooks.try_again": "Повторить",
@@ -18,6 +17,13 @@
   "hooks.updating_hooks": "Обновление хуков…",
   "hooks.restart_name_to_load_the_hooks": "Перезапустите {name}, чтобы загрузить хуки.",
   "hooks.turn_on_the_plugin_with_hermes": "Включите плагин командой hermes plugins enable dashhub, затем перезапустите Hermes.",
-  "hooks.dashhub_only_tracks_sessions_for_this": "DashHub только отслеживает сеансы этого агента. Отвечайте на запросы разрешений в самом агенте.",
-  "hooks.dashhub_reads_the_usage_then_runs": "DashHub считывает использование, а затем запускает вашу собственную строку состояния, поэтому она выглядит как раньше."
+  "hooks.dashhub_only_tracks_sessions_for_this": "DashHub только показывает сеансы. На запросы отвечайте в самом агенте.",
+  "hooks.dashhub_reads_the_usage_then_runs": "DashHub считывает использование, а затем запускает вашу собственную строку состояния, поэтому она выглядит как раньше.",
+  "hooks.connect_your_agents": "Подключите своих агентов",
+  "hooks.connect_hint": "DashHub нужны эти хуки, чтобы видеть ваши сеансы и отправлять их запросы на ваши экраны.",
+  "hooks.none_found": "На этом ПК не найдено ни одного агента. Установите хуки для тех, которыми пользуетесь.",
+  "hooks.install_for": "Установить для {list}",
+  "hooks.hooks_on_for": "Хуки установлены для {list}",
+  "hooks.manage": "Управление",
+  "hooks.other_agents": "Другие агенты ({n})"
 }

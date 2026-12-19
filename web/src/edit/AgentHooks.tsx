@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { t } from "../core/i18n";
+import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { api } from "../core/store";
 import { Switch } from "./ui";
@@ -17,11 +17,13 @@ const AGENTS = [
 	{ id: "amp", name: "Amp", icon: "terminal", approve: false, next: RESTART },
 	{ id: "hermes", name: "Hermes Agent", icon: "bot", approve: false, next: "hooks.turn_on_the_plugin_with_hermes" },
 ] as const;
-type Agent = (typeof AGENTS)[number]["id"];
+type AgentInfo = (typeof AGENTS)[number];
+type Agent = AgentInfo["id"];
 type HookState = {
 	state: "absent" | "installed" | "outdated" | "error";
 	statusline: "none" | "dashhub" | "external";
 	path: string;
+	found?: boolean;
 	error?: string;
 };
 type Hooks = Record<Agent, HookState>;
@@ -33,13 +35,16 @@ const STATUS = {
 	error: "hooks.settings_cannot_be_read",
 } as const;
 
+const listOf = (agents: readonly AgentInfo[]) => new Intl.ListFormat(locale(), { type: "conjunction" }).format(agents.map((a) => a.name));
+const nextOf = (a: AgentInfo) => t(a.next, { name: a.name });
+
 export function AgentHooks({ onInstalled }: { onInstalled?: (installed: boolean) => void }) {
 	const [hooks, setHooks] = useState<Hooks | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [statusline, setStatusline] = useState(false);
-	const [busy, setBusy] = useState<Agent | null>(null);
+	const [busy, setBusy] = useState<Agent | "all" | null>(null);
 	const [loadError, setLoadError] = useState("");
-	const [result, setResult] = useState<{ agent: Agent; error?: string; text?: string } | null>(null);
+	const [result, setResult] = useState<{ agent: Agent | "all"; error?: string; text?: string } | null>(null);
 
 	const receive = (next: Hooks, resetStatusline = true) => {
 		setHooks(next);
@@ -63,19 +68,25 @@ export function AgentHooks({ onInstalled }: { onInstalled?: (installed: boolean)
 		void refresh();
 	}, []);
 
-	async function change(agent: Agent, remove = false) {
-		setBusy(agent);
+	async function change(agents: readonly AgentInfo[], remove = false) {
+		const key = agents.length === 1 ? agents[0].id : "all";
+		const claude = agents.some((a) => a.id === "claude");
+		setBusy(key);
 		setResult(null);
 		try {
 			const { hooks: next, errors } = await api<{ hooks: Hooks; errors: Partial<Record<Agent, string>> }>("POST", "/api/admin/agents/install", {
-				agents: [agent],
+				agents: agents.map((a) => a.id),
 				remove,
-				statusline: agent === "claude" ? statusline : undefined,
+				statusline: claude ? statusline : undefined,
 			});
-			receive(next, agent === "claude" && !errors.claude);
-			setResult({ agent, error: errors[agent], text: remove ? t("hooks.hooks_removed") : t("hooks.hook_settings_saved") });
+			receive(next, claude && !errors.claude);
+			const failed = agents.filter((a) => errors[a.id]);
+			const error = key === "all" ? failed.map((a) => `${a.name}: ${errors[a.id]}`).join(" ") : errors[key];
+			const done = agents.filter((a) => !errors[a.id]);
+			const text = remove ? t("hooks.hooks_removed") : done.map(nextOf).join(" ");
+			setResult({ agent: key, error: error || undefined, text });
 		} catch (e) {
-			setResult({ agent, error: (e as Error).message });
+			setResult({ agent: key, error: (e as Error).message });
 		} finally {
 			setBusy(null);
 		}
@@ -89,7 +100,7 @@ export function AgentHooks({ onInstalled }: { onInstalled?: (installed: boolean)
 		);
 	if (loadError || !hooks)
 		return (
-			<div class="agent-hook-list">
+			<div class="hook-cta">
 				<p class="hint" role="alert">
 					{t("hooks.could_not_read_hook_status")} {loadError}
 				</p>
@@ -98,79 +109,139 @@ export function AgentHooks({ onInstalled }: { onInstalled?: (installed: boolean)
 				</button>
 			</div>
 		);
+
+	const found = AGENTS.filter((a) => hooks[a.id].found ?? true);
+	const shown = found.length ? found : AGENTS;
+	const others = found.length ? AGENTS.filter((a) => !found.includes(a)) : [];
+	const todo = shown.filter((a) => hooks[a.id].state !== "installed");
+	const installable = todo.filter((a) => hooks[a.id].state !== "error");
+	const on = AGENTS.filter((a) => hooks[a.id].state === "installed");
+
+	const message = (agent: Agent | "all") =>
+		busy === agent ? (
+			<p class="hint" role="status">
+				{t("hooks.updating_hooks")}
+			</p>
+		) : (
+			result?.agent === agent &&
+			(result.error ? (
+				<p class="hint warn" role="alert">
+					{result.error}
+				</p>
+			) : (
+				<p class="hint" role="status">
+					{result.text}
+				</p>
+			))
+		);
+
+	const row = (a: AgentInfo) => {
+		const info = hooks[a.id];
+		const hasHooks = info.state === "installed" || info.state === "outdated";
+		const claude = a.id === "claude";
+		const changed = claude && statusline !== (info.statusline === "dashhub");
+		return (
+			<li class="hook-row" key={a.id}>
+				<span class="hook-icon">
+					<Icon name={a.icon} size={18} />
+				</span>
+				<div class="hook-main">
+					<p class="hook-name">
+						<strong>{a.name}</strong>
+						<span class={`hook-state st-${info.state}`}>{t(STATUS[info.state])}</span>
+					</p>
+					{!a.approve && <p class="hint">{t("hooks.dashhub_only_tracks_sessions_for_this")}</p>}
+					{info.error ? (
+						<p class="hint warn" role="alert">
+							{info.error}
+						</p>
+					) : (
+						<>
+							{hasHooks && <code class="agent-hook-path">{info.path}</code>}
+							{info.state === "installed" && <p class="hint">{nextOf(a)}</p>}
+							{claude && (
+								<div class="agent-hook-option">
+									<Switch checked={statusline} label={t("hooks.show_claude_usage_limits")} onChange={setStatusline} disabled={busy !== null} />
+									<span>{t("hooks.show_claude_usage_limits")}</span>
+								</div>
+							)}
+							{claude && statusline && info.statusline === "external" && <p class="hint">{t("hooks.dashhub_reads_the_usage_then_runs")}</p>}
+						</>
+					)}
+					{todo.length > 0 && message(a.id)}
+				</div>
+				<div class="hook-acts">
+					{info.error ? (
+						<button type="button" class="btn" disabled={busy !== null} onClick={() => void refresh()}>
+							{t("hooks.try_again")}
+						</button>
+					) : (
+						<>
+							{(info.state !== "installed" || changed) && (
+								<button type="button" class="btn" disabled={busy !== null} onClick={() => void change([a])}>
+									{hasHooks ? t("hooks.update_hooks") : t("hooks.install_hooks")}
+								</button>
+							)}
+							{(hasHooks || info.statusline === "dashhub") && (
+								<button type="button" class="btn ghost" disabled={busy !== null} onClick={() => void change([a], true)}>
+									{t("hooks.remove_dashhub_hooks")}
+								</button>
+							)}
+						</>
+					)}
+				</div>
+			</li>
+		);
+	};
+
+	const rest = others.length > 0 && (
+		<details class="advanced">
+			<summary>
+				{t("hooks.other_agents", { n: others.length })}
+				<Icon name="chevron-down" size={14} />
+			</summary>
+			<ul class="hook-rows">{others.map(row)}</ul>
+		</details>
+	);
+
+	if (!todo.length)
+		return (
+			<div class="agent-hooks">
+				<details class="hook-done">
+					<summary>
+						<Icon name="check" size={16} />
+						<span class="hook-done-text">{t("hooks.hooks_on_for", { list: listOf(on) })}</span>
+						<span class="hook-manage">
+							{t("hooks.manage")}
+							<Icon name="chevron-down" size={14} />
+						</span>
+					</summary>
+					<ul class="hook-rows">{shown.map(row)}</ul>
+					{rest}
+				</details>
+				{message(busy ?? result?.agent ?? "all")}
+			</div>
+		);
+
 	return (
-		<div class="agent-hook-list">
-			{AGENTS.map(({ id, name, icon, approve, next }) => {
-				const info = hooks[id];
-				const hasHooks = info.state === "installed" || info.state === "outdated";
-				const claude = id === "claude";
-				const changed = claude && statusline !== (info.statusline === "dashhub");
-				return (
-					<div class="agent-hook-card" key={id}>
-						<header class="agent-hook-head">
-							<span class="lib-key">
-								<Icon name={icon} size={19} />
-							</span>
-							<div>
-								<strong>{name}</strong>
-								<p class="hint">{t(STATUS[info.state])}</p>
-								{!approve && <p class="hint">{t("hooks.dashhub_only_tracks_sessions_for_this")}</p>}
-							</div>
-						</header>
-						<code class="agent-hook-path">{info.path}</code>
-						{info.error ? (
-							<>
-								<p class="hint" role="alert">
-									{info.error}
-								</p>
-								<div class="row">
-									<button type="button" class="btn" disabled={busy !== null} onClick={() => void refresh()}>
-										{t("hooks.try_again")}
-									</button>
-								</div>
-							</>
-						) : (
-							<>
-								{claude && (
-									<div class="agent-hook-option">
-										<Switch checked={statusline} label={t("hooks.show_claude_usage_limits")} onChange={setStatusline} disabled={busy !== null} />
-										<span>{t("hooks.show_claude_usage_limits")}</span>
-									</div>
-								)}
-								{claude && statusline && info.statusline === "external" && <p class="hint">{t("hooks.dashhub_reads_the_usage_then_runs")}</p>}
-								<div class="row agent-hook-actions">
-									{(info.state !== "installed" || changed) && (
-										<button type="button" class="btn primary" disabled={busy !== null} onClick={() => void change(id)}>
-											{hasHooks ? t("hooks.update_hooks") : t("hooks.install_hooks")}
-										</button>
-									)}
-									{(hasHooks || info.statusline === "dashhub") && (
-										<button type="button" class="btn" disabled={busy !== null} onClick={() => void change(id, true)}>
-											{t("hooks.remove_dashhub_hooks")}
-										</button>
-									)}
-								</div>
-								{info.state === "installed" && <p class="hint">{t(next, { name })}</p>}
-							</>
-						)}
-						{busy === id && (
-							<p class="hint" role="status">
-								{t("hooks.updating_hooks")}
-							</p>
-						)}
-						{result?.agent === id &&
-							(result.error ? (
-								<p class="hint" role="alert">
-									{result.error}
-								</p>
-							) : (
-								<p class="hint" role="status">
-									{result.text}
-								</p>
-							))}
-					</div>
-				);
-			})}
+		<div class="agent-hooks">
+			<div class="hook-cta">
+				<span class="hook-cta-icon">
+					<Icon name="plug" size={20} />
+				</span>
+				<div class="hook-cta-text">
+					<strong>{t("hooks.connect_your_agents")}</strong>
+					<p>{t(found.length ? "hooks.connect_hint" : "hooks.none_found")}</p>
+				</div>
+				{found.length > 0 && installable.length > 0 && (
+					<button type="button" class="btn primary" disabled={busy !== null} onClick={() => void change(installable)}>
+						{t("hooks.install_for", { list: listOf(installable) })}
+					</button>
+				)}
+			</div>
+			{message("all")}
+			<ul class="hook-rows">{shown.map(row)}</ul>
+			{rest}
 		</div>
 	);
 }

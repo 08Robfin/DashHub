@@ -5,7 +5,6 @@
   "hooks.hook_update_available": "Dostępna aktualizacja hooków",
   "hooks.settings_cannot_be_read": "Nie można odczytać ustawień",
   "hooks.hooks_removed": "Usunięto hooki.",
-  "hooks.hook_settings_saved": "Zapisano ustawienia hooków.",
   "hooks.checking_hooks": "Sprawdzanie hooków…",
   "hooks.could_not_read_hook_status": "Nie udało się odczytać stanu hooków.",
   "hooks.try_again": "Spróbuj ponownie",
@@ -18,6 +17,13 @@
   "hooks.updating_hooks": "Aktualizowanie hooków…",
   "hooks.restart_name_to_load_the_hooks": "Uruchom ponownie {name}, aby wczytać hooki.",
   "hooks.turn_on_the_plugin_with_hermes": "Włącz wtyczkę poleceniem hermes plugins enable dashhub, a potem uruchom ponownie Hermes.",
-  "hooks.dashhub_only_tracks_sessions_for_this": "DashHub tylko śledzi sesje tego agenta. Na prośby o zgodę odpowiadaj w agencie.",
-  "hooks.dashhub_reads_the_usage_then_runs": "DashHub odczytuje użycie, a potem uruchamia twój własny pasek stanu, więc wygląda on tak jak wcześniej."
+  "hooks.dashhub_only_tracks_sessions_for_this": "DashHub pokazuje tylko sesje. Na prośby odpowiadaj w agencie.",
+  "hooks.dashhub_reads_the_usage_then_runs": "DashHub odczytuje użycie, a potem uruchamia twój własny pasek stanu, więc wygląda on tak jak wcześniej.",
+  "hooks.connect_your_agents": "Połącz swoich agentów",
+  "hooks.connect_hint": "DashHub potrzebuje tych hooków, by widzieć twoje sesje i wysyłać ich prośby na twoje ekrany.",
+  "hooks.none_found": "Nie znaleziono żadnego agenta na tym komputerze. Zainstaluj hooki dla tych, których używasz.",
+  "hooks.install_for": "Zainstaluj dla: {list}",
+  "hooks.hooks_on_for": "Hooki zainstalowane dla: {list}",
+  "hooks.manage": "Zarządzaj",
+  "hooks.other_agents": "Inni agenci ({n})"
 }

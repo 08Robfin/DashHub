@@ -5,7 +5,6 @@
   "hooks.hook_update_available": "Hook güncellemesi var",
   "hooks.settings_cannot_be_read": "Ayarlar okunamıyor",
   "hooks.hooks_removed": "Hook'lar kaldırıldı.",
-  "hooks.hook_settings_saved": "Hook ayarları kaydedildi.",
   "hooks.checking_hooks": "Hook'lar denetleniyor…",
   "hooks.could_not_read_hook_status": "Hook durumu okunamadı.",
   "hooks.try_again": "Tekrar dene",
@@ -18,6 +17,13 @@
   "hooks.updating_hooks": "Hook'lar güncelleniyor…",
   "hooks.restart_name_to_load_the_hooks": "Hook'ları yüklemek için {name} uygulamasını yeniden başlat.",
   "hooks.turn_on_the_plugin_with_hermes": "Eklentiyi hermes plugins enable dashhub ile aç, sonra Hermes'i yeniden başlat.",
-  "hooks.dashhub_only_tracks_sessions_for_this": "DashHub bu ajan için yalnızca oturumları izler. İzin isteklerini ajanın kendisinde yanıtla.",
-  "hooks.dashhub_reads_the_usage_then_runs": "DashHub kullanımı okur, ardından kendi durum satırını çalıştırır; böylece görünüm eskisi gibi kalır."
+  "hooks.dashhub_only_tracks_sessions_for_this": "DashHub yalnızca oturumlarını gösterir. İsteklerini ajanın içinde yanıtla.",
+  "hooks.dashhub_reads_the_usage_then_runs": "DashHub kullanımı okur, ardından kendi durum satırını çalıştırır; böylece görünüm eskisi gibi kalır.",
+  "hooks.connect_your_agents": "Ajanlarını bağla",
+  "hooks.connect_hint": "DashHub'ın oturumlarını görmesi ve isteklerini ekranlarına göndermesi için bu hook'lar gerekir.",
+  "hooks.none_found": "Bu PC'de ajan bulunamadı. Kullandığın ajanların hook'larını yükle.",
+  "hooks.install_for": "{list} için yükle",
+  "hooks.hooks_on_for": "Hook'lar yüklü: {list}",
+  "hooks.manage": "Yönet",
+  "hooks.other_agents": "Diğer ajanlar ({n})"
 }

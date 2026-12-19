@@ -5,7 +5,6 @@
 	"hooks.hook_update_available": "Mise à jour des hooks disponible",
 	"hooks.settings_cannot_be_read": "Réglages illisibles",
 	"hooks.hooks_removed": "Hooks retirés.",
-	"hooks.hook_settings_saved": "Réglages des hooks enregistrés.",
 	"hooks.checking_hooks": "Vérification des hooks…",
 	"hooks.could_not_read_hook_status": "Impossible de lire l'état des hooks.",
 	"hooks.try_again": "Réessayer",
@@ -18,6 +17,13 @@
 	"hooks.updating_hooks": "Modification des hooks…",
 	"hooks.restart_name_to_load_the_hooks": "Redémarre {name} pour charger les hooks.",
 	"hooks.turn_on_the_plugin_with_hermes": "Active l'extension avec hermes plugins enable dashhub, puis redémarre Hermes.",
-	"hooks.dashhub_only_tracks_sessions_for_this": "Suivi des sessions seulement. Les permissions se donnent dans l'agent.",
-	"hooks.dashhub_reads_the_usage_then_runs": "DashHub lit l'usage puis lance ta propre ligne d'état, qui reste donc identique."
+	"hooks.dashhub_only_tracks_sessions_for_this": "DashHub affiche seulement ses sessions. Réponds à ses demandes dans l'agent.",
+	"hooks.dashhub_reads_the_usage_then_runs": "DashHub lit l'usage puis lance ta propre ligne d'état, qui reste donc identique.",
+	"hooks.connect_your_agents": "Connecte tes agents",
+	"hooks.connect_hint": "DashHub a besoin de ces hooks pour voir tes sessions et envoyer leurs demandes sur tes écrans.",
+	"hooks.none_found": "Aucun agent trouvé sur ce PC. Installe les hooks de ceux que tu utilises.",
+	"hooks.install_for": "Installer pour {list}",
+	"hooks.hooks_on_for": "Hooks installés pour {list}",
+	"hooks.manage": "Gérer",
+	"hooks.other_agents": "Autres agents ({n})"
 }
