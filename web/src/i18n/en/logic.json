@@ -4,6 +4,7 @@
 	"logic.then": "Then",
 	"logic.each_tap_moves_to_the_next": "Each tap moves to the next state, then back to the first.",
 	"logic.gesture": "Gesture",
+	"logic.replace_slider": "Replace slider?",
 	"logic.replacing_the_slider_resets_its_settings": "Picking a different slider replaces the current one and resets its settings.",
 	"logic.drag_to_move": "Drag to move",
 	"logic.the_buttons_base_look_set_in": "The button's base look, set in Content and Appearance.",

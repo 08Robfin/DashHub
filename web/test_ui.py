@@ -210,18 +210,23 @@ def check_hold_slider(page, base):
         assert page.request.put(writes, data=fixture).ok
         page.goto(f"{base}/")
         button = page.get_by_role("region", name="Slider test").get_by_role("button", name="Slider test", exact=True)
-        expect(button).to_have_attribute("aria-keyshortcuts", "ContextMenu Shift+F10")
-        for shortcut in ("Shift+F10", "ContextMenu"):
+        trigger = page.get_by_role("button", name="Brightness of a light", exact=True)
+        for key in ("Enter", "Space"):
             button.focus()
-            page.keyboard.press(shortcut)
+            page.keyboard.press("Tab")
+            expect(trigger).to_be_focused()
+            page.keyboard.press(key)
             popup = page.get_by_role("dialog", name="Brightness of a light")
             expect(popup.get_by_role("slider")).to_be_focused()
             page.keyboard.press("Escape")
             page.locator("dialog.hold-slider").wait_for(state="detached")
-            expect(button).to_be_focused()
+            expect(trigger).to_be_focused()
         assert gestures == [], gestures
+        button.focus()
         with page.expect_response(presses):
-            button.press("Enter")
+            page.keyboard.down("Enter")
+            page.keyboard.down("Enter")
+            page.keyboard.up("Enter")
         assert gestures == ["tap"], gestures
 
         page.goto(f"{base}/edit")
@@ -231,8 +236,15 @@ def check_hold_slider(page, base):
         picker = page.get_by_role("dialog", name="Add an action")
         expect(picker.get_by_text("Picking a different slider replaces the current one and resets its settings.")).to_be_visible()
         picker.get_by_role("searchbox").fill("Level of a Home Assistant device")
+        picker.get_by_role("button", name="Level of a Home Assistant device", exact=True).click()
+        confirmation = page.get_by_role("dialog", name="Replace slider?")
+        expect(confirmation.get_by_text("Picking a different slider replaces the current one and resets its settings.")).to_be_visible()
+        confirmation.get_by_role("button", name="Cancel", exact=True).click()
+        expect(picker).to_be_visible()
+        picker.get_by_role("searchbox").fill("Level of a Home Assistant device")
+        picker.get_by_role("button", name="Level of a Home Assistant device", exact=True).click()
         with page.expect_response(writes) as saved:
-            picker.get_by_role("button", name="Level of a Home Assistant device", exact=True).click()
+            confirmation.get_by_role("button", name="Confirm", exact=True).click()
         assert saved.value.ok
         slider = saved.value.request.post_data_json["pages"][0]["widgets"][0]["holdSlider"]
         assert slider["control"] == "homeassistant.level" and "light" not in slider, slider
@@ -240,7 +252,7 @@ def check_hold_slider(page, base):
         page.unroute(presses, press)
         assert page.request.put(writes, data=before).ok
         page.goto(f"{base}/")
-    print("sliders: replacing resets settings, and the context-menu shortcuts open and focus the slider without a tap")
+    print("sliders: replacement asks first, and the slider button opens and focuses the slider without a tap")
 
 
 def main():

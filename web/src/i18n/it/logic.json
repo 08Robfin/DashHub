@@ -4,6 +4,7 @@
   "logic.then": "Allora",
   "logic.each_tap_moves_to_the_next": "Ogni tocco passa allo stato successivo, poi torna al primo.",
   "logic.gesture": "Gesto",
+  "logic.replace_slider": "Sostituire il cursore?",
   "logic.replacing_the_slider_resets_its_settings": "Scegliendo un altro cursore, sostituisci quello attuale e ne ripristini le impostazioni predefinite.",
   "logic.drag_to_move": "Trascina per spostare",
   "logic.the_buttons_base_look_set_in": "L'aspetto di base del pulsante, impostato in Contenuto e Aspetto.",

@@ -4,6 +4,7 @@
   "logic.then": "Тоді",
   "logic.each_tap_moves_to_the_next": "Кожен дотик перемикає на наступний стан, а потім знову на перший.",
   "logic.gesture": "Жест",
+  "logic.replace_slider": "Замінити повзунок?",
   "logic.replacing_the_slider_resets_its_settings": "Якщо вибрати інший повзунок, він замінить поточний, а налаштування буде скинуто.",
   "logic.drag_to_move": "Перетягніть, щоб перемістити",
   "logic.the_buttons_base_look_set_in": "Базовий вигляд кнопки, заданий у розділах «Вміст» і «Вигляд».",

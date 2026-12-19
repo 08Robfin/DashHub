@@ -47,7 +47,7 @@ type KeyProps = {
 	holdMs?: number;
 	onPress: () => void;
 	onHold?: () => void;
-	onOpenSlider?: () => void;
+	singleEnter?: boolean;
 	onDouble?: () => void;
 	children: ComponentChildren;
 };
@@ -87,12 +87,9 @@ export function Key(props: KeyProps) {
 			style={{ ...ink(props.background, true), ...props.style }}
 			aria-label={props.label}
 			aria-pressed={props.active}
-			aria-keyshortcuts={props.onOpenSlider ? "ContextMenu Shift+F10" : undefined}
-			onKeyDown={(e) => {
-				if (!props.onOpenSlider || editing.value || (e.key !== "ContextMenu" && !(e.key === "F10" && e.shiftKey))) return;
-				e.preventDefault();
-				if (!e.repeat) props.onOpenSlider();
-			}}
+			onKeyDown={props.singleEnter ? (e) => {
+				if (e.key === "Enter" && e.repeat) e.preventDefault();
+			} : undefined}
 			onPointerDown={(e) => {
 				if (editing.value) return;
 				const el = e.currentTarget;
@@ -206,7 +203,7 @@ function Button({ w, data }: WidgetProps) {
 				if (meta?.active && !w.cycle && (w.confirm ?? "none") === "none") guess(pathOf(meta.active, args), meta.select || !on, done);
 			}}
 			onHold={onHold}
-			onOpenSlider={slider ? () => setShowSlider(true) : undefined}
+			singleEnter={!!slider}
 			onDouble={w.doubleActions?.length ? () => void run("double", w.doubleConfirm) : undefined}>
 			{icon &&
 				(w.iconSize === "fill" && icon.startsWith("img:") ? (
@@ -227,6 +224,17 @@ function Button({ w, data }: WidgetProps) {
 	return (
 		<>
 			{button}
+			{slider && !editing.value && (
+				<button
+					type="button"
+					class="hold-slider-open"
+					data-noswipe
+					aria-label={sliderMeta.label}
+					aria-haspopup="dialog"
+					onClick={() => setShowSlider(true)}>
+					<Icon name="sliders" size={18} />
+				</button>
+			)}
 			{showSlider && slider && (
 				<HoldSlider
 					w={{ ...w.holdSlider, id: w.id, machine: w.machine, direction: "h", label: sliderMeta.label, icon: sliderMeta.icon || "sliders" }}
@@ -248,7 +256,6 @@ function HoldSlider({ w, data, close }: WidgetProps & { close: () => void }) {
 			data-noswipe
 			aria-label={w.label}
 			onClose={close}
-			onContextMenu={(e) => e.preventDefault()}
 			onClick={(e) => {
 				if (e.target === e.currentTarget) e.currentTarget.close();
 			}}>

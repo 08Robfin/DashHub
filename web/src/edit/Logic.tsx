@@ -102,19 +102,20 @@ export function summarize(a: Action): string {
 
 export const root: { add?: (id: string) => void } = {};
 
-export function ActionList({ actions, onChange, nested, inSequence, onSlider, hasSlider, children }: {
+export function ActionList({ actions, onChange, nested, inSequence, onSlider, currentSlider, children }: {
 	actions: Action[];
 	onChange: (v: Action[]) => void;
 	nested?: boolean;
 	inSequence?: string;
 	onSlider?: (id: string) => void;
-	hasSlider?: boolean;
+	currentSlider?: string;
 	children?: ComponentChildren;
 }) {
 	const [naming, setNaming] = useState<string | null>(null);
 	const [fresh, setFresh] = useState<number | null>(null);
 	const [version, setVersion] = useState(0);
-	const [picking, setPicking] = useState(false);
+	const [picking, setPicking] = useState<boolean | string>(false);
+	const replacement = typeof picking === "string" ? picking : undefined;
 	const insert = (a: Action, at = actions.length) => {
 		const next = [...actions];
 		next.splice(at, 0, a);
@@ -176,19 +177,39 @@ export function ActionList({ actions, onChange, nested, inSequence, onSlider, ha
 				)}
 			</div>
 			{picking && (
-				<Modal title={t("editor.add_an_action")} onClose={() => setPicking(false)}>
-					{hasSlider && <p class="hint">{t("logic.replacing_the_slider_resets_its_settings")}</p>}
-					<Palette
-						autofocus
-						onSlider={onSlider && ((id) => {
-							onSlider(id);
-							setPicking(false);
-						})}
-						onPick={(pick) => {
-							add(pick.id);
-							setPicking(false);
-						}}
-					/>
+				<Modal
+					title={t(replacement ? "logic.replace_slider" : "editor.add_an_action")}
+					onClose={() => setPicking(false)}
+					footer={replacement && (
+						<>
+							<button type="button" class="btn ghost" autofocus onClick={() => setPicking(true)}>{t("profiles.cancel")}</button>
+							<button type="button" class="btn" onClick={() => {
+								onSlider?.(replacement);
+								setPicking(false);
+							}}>{t("editor.confirm")}</button>
+						</>
+					)}>
+					{replacement ? (
+						<p>{t("logic.replacing_the_slider_resets_its_settings")}</p>
+					) : (
+						<>
+							{currentSlider && <p class="hint">{t("logic.replacing_the_slider_resets_its_settings")}</p>}
+							<Palette
+								autofocus
+								onSlider={onSlider && ((id) => {
+									if (currentSlider && currentSlider !== id) setPicking(id);
+									else {
+										onSlider(id);
+										setPicking(false);
+									}
+								})}
+								onPick={(pick) => {
+									add(pick.id);
+									setPicking(false);
+								}}
+							/>
+						</>
+					)}
 				</Modal>
 			)}
 			{naming !== null && (
@@ -637,7 +658,7 @@ export function Gestures({ w, onChange, hold, confirms }: { w: Widget; onChange:
 				key={key}
 				actions={w[key] ?? []}
 				onChange={(v) => onChange({ [key]: v, ...namedAfter(w, key, v) })}
-				hasSlider={Boolean(slider?.control)}
+				currentSlider={slider?.control}
 				onSlider={canShowSlider ? (control) => {
 					const picked = controlMeta.value.get(control);
 					if (picked && slider?.control !== control) onChange({ holdSlider: { control, ...defaultsOf(picked.fields) } });
