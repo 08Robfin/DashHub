@@ -92,6 +92,7 @@
   "discord.voice_grid": "Cuadrícula: una tarjeta grande por persona",
   "discord.voice_spotlight": "Protagonista: la persona que habla, en grande",
   "discord.voice_faces": "Caras: solo los avatares",
+  "discord.show_names_under_avatars": "Mostrar los nombres bajo los avatares",
   "discord.chat_list": "Lista: el nombre encima de cada mensaje",
   "discord.chat_cozy": "Chat: con avatares, como en Discord",
   "discord.chat_compact": "Compacto: una línea por mensaje",

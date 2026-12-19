@@ -92,6 +92,7 @@
   "discord.voice_grid": "Izgara: kişi başına büyük bir kutu",
   "discord.voice_spotlight": "Öne çıkan: konuşan kişi büyük",
   "discord.voice_faces": "Yüzler: yalnızca avatarlar",
+  "discord.show_names_under_avatars": "Adları avatarların altında göster",
   "discord.chat_list": "Liste: her mesajın üstünde ad",
   "discord.chat_cozy": "Sohbet: Discord'daki gibi avatarlarla",
   "discord.chat_compact": "Kompakt: mesaj başına bir satır",

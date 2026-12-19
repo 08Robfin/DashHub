@@ -92,6 +92,7 @@
   "discord.voice_grid": "그리드: 사람마다 큰 칸",
   "discord.voice_spotlight": "스포트라이트: 말하는 사람을 크게",
   "discord.voice_faces": "얼굴: 아바타만",
+  "discord.show_names_under_avatars": "아바타 아래에 이름 표시",
   "discord.chat_list": "목록: 메시지마다 위에 이름",
   "discord.chat_cozy": "채팅: Discord처럼 아바타 포함",
   "discord.chat_compact": "간단히: 메시지마다 한 줄",

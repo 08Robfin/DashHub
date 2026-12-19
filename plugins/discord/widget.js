@@ -11,12 +11,59 @@ const MESSAGES = {
 
 const empty = ([title, hint]) => html`<${Empty} icon="discord" title=${t(title)} hint=${hint && t(hint)} />`;
 
+// Discord serves avatars at any power of two up to 1024: ask for one sharp enough for the size shown
+const sharp = (url, px) => {
+  if (!px || !url?.startsWith("https://cdn.discordapp.com/")) return url;
+  const want = 2 ** Math.ceil(Math.log2(Math.min(1024, Math.max(16, px * (devicePixelRatio || 1)))));
+  return url.replace(/([?&]size=)\d+/, `$1${want}`);
+};
+
 function Avatar({ m, size = 32 }) {
   const style = size ? { width: `${size}px`, height: `${size}px` } : null;
   return m.avatar
-    ? html`<img class="dv-avatar" style=${style} src=${m.avatar} alt="" />`
-    : html`<span class="dv-avatar dv-initial" style=${style}>${(m.name || "?").slice(0, 1).toUpperCase()}</span>`;
+    ? html`<img class="dv-avatar" style=${style} src=${sharp(m.avatar, size)} alt="" />`
+    : html`<span class="dv-avatar dv-initial" style=${size ? { ...style, fontSize: `${Math.round(size * 0.42)}px` } : null}>${(m.name || "?").slice(0, 1).toUpperCase()}</span>`;
 }
+
+function useSize() {
+  const [el, setEl] = hooks.useState(null);
+  const [size, setSize] = hooks.useState(null);
+  hooks.useLayoutEffect(() => {
+    if (!el) return;
+    const watch = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      const ts = parseFloat(getComputedStyle(el).getPropertyValue("--ts")) || 1;
+      setSize((old) => (old && old.width === width && old.height === height && old.ts === ts ? old : { width, height, ts }));
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [el]);
+  return [setEl, size];
+}
+
+// Tries every column count and keeps the one that gives each avatar the most room, then the one shaped most like the widget
+function fit(n, box, { gap, padW, padH, min, max, text = () => 0 }) {
+  if (!box || !n) return { size: min, cols: Math.max(1, n) };
+  const tallest = (room) => {
+    let lo = 0, hi = Math.max(0, Math.floor(room));
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (mid + text(mid) <= room) lo = mid; else hi = mid - 1;
+    }
+    return lo;
+  };
+  let best = { size: 0, cols: 1, off: Infinity };
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols);
+    const size = Math.min(max, Math.floor((box.width - gap * (cols - 1)) / cols - padW), tallest((box.height - gap * (rows - 1)) / rows - padH));
+    const off = Math.abs(Math.log((cols * (size + padW) / (rows * (size + padH + text(size)))) / (box.width / box.height)));
+    if (size > best.size || (size === best.size && off < best.off)) best = { size, cols, off };
+  }
+  if (best.size < min) return { size: min, cols: Math.max(1, Math.floor((box.width + gap) / (min + padW + gap))) };
+  return { size: best.size, cols: best.cols };
+}
+
+const label = (size, ts, ratio, top) => Math.round(Math.min(top, Math.max(13, size * ratio)) * ts);
 
 function Level({ value, max, snap, label, onSet }) {
   const [drag, setDrag] = hooks.useState(null);
@@ -84,11 +131,51 @@ const Status = ({ m, size = 18 }) => html`
 
 const badge = (m) => (m.deaf ? "headphones-off" : m.mute ? "mic-off" : m.local_mute ? "volume-off" : null);
 
-function Face({ m, size, onClick }) {
+function Face({ m, size, name, onClick }) {
   return html`
     <button class=${`dv-face${m.speaking ? " speaking" : ""}${quiet(m) ? " quiet" : ""}`} aria-label=${m.name} onClick=${onClick}>
-      <${Avatar} m=${m} size=${size} />
+      <span class="dv-ring" style=${{ padding: `${Math.max(3, Math.min(6, Math.round(size * 0.03)))}px` }}><${Avatar} m=${m} size=${size} /></span>
+      ${name && html`<span class="dv-face-name" style=${{ maxWidth: `${size + 12}px`, fontSize: `${name}px` }}>${m.name}</span>`}
     </button>`;
+}
+
+function Faces({ d, names, open, warn }) {
+  const [ref, box] = useSize();
+  const ts = box?.ts ?? 1;
+  const name = (size) => label(size, ts, 0.12, 30);
+  const { size, cols } = fit(d.members.length, box, {
+    gap: 8, padW: 12, padH: 12, min: 40, max: 320, text: names ? (size) => Math.ceil(name(size) * 1.25) + 4 : undefined,
+  });
+  return html`
+    <div class="dv dv-compact">
+      ${warn}
+      <div class="dv-faces" ref=${ref}>
+        <div class="dv-face-set" style=${{ maxWidth: `${cols * (size + 12) + (cols - 1) * 8}px` }}>
+          ${d.members.map((m) => html`<${Face} key=${m.id} m=${m} size=${size} name=${names && name(size)} onClick=${() => open(m)} />`)}
+        </div>
+      </div>
+    </div>`;
+}
+
+function Grid({ d, open }) {
+  const [ref, box] = useSize();
+  const ts = box?.ts ?? 1;
+  const name = (size) => label(size, ts, 0.11, 26);
+  const { size, cols } = fit(d.members.length, box, { gap: 4, padW: 40, padH: 30, min: 56, max: 220, text: (size) => Math.ceil(name(size) * 1.25) });
+  const mark = Math.round(Math.min(40, Math.max(24, size * 0.26)));
+  return html`
+    <ul class="dv-list" ref=${ref} style=${{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+      ${d.members.map((m) => html`
+        <li key=${m.id}>
+          <button class=${`dv-member${m.speaking ? " speaking" : ""}${quiet(m) ? " quiet" : ""}`} onClick=${() => open(m)}>
+            <span class="dv-pic">
+              <${Avatar} m=${m} size=${size} />
+              ${badge(m) && html`<span class="dv-badge" style=${{ width: `${mark}px`, height: `${mark}px` }}><${Icon} name=${badge(m)} size=${Math.round(mark * 0.58)} /></span>`}
+            </span>
+            <span class="dv-who" style=${{ fontSize: `${name(size)}px` }}>${m.name}</span>
+          </button>
+        </li>`)}
+    </ul>`;
 }
 
 function Spotlight({ d, open }) {
@@ -127,9 +214,7 @@ function Voice({ w }) {
   const design = w.design || (w.compact ? "faces" : "list");
   const warn = html`<${PttWarning} w=${w} d=${d} />`;
   if (design === "spotlight") return html`<div class="dv-wrap"><${Spotlight} d=${d} open=${open} />${warn}</div>`;
-  if (design === "faces") {
-    return html`<div class="dv dv-compact">${d.members.map((m) => html`<${Face} key=${m.id} m=${m} size=${44} onClick=${() => open(m)} />`)}${warn}</div>`;
-  }
+  if (design === "faces") return html`<${Faces} d=${d} names=${w.names === true} open=${open} warn=${warn} />`;
   const grid = design === "grid";
   return html`
     <div class=${`dv dv-design-${design}`}>
@@ -139,18 +224,18 @@ function Voice({ w }) {
         <span class="dv-name">${d.channel}</span>
         <span class="dv-count">${d.members.length}</span>
       </div>
-      <ul class="dv-list">
-        ${d.members.map((m) => html`
-          <li key=${m.id}>
-            <button class=${`dv-member${m.speaking ? " speaking" : ""}${quiet(m) ? " quiet" : ""}`} onClick=${() => open(m)}>
-              ${grid
-                ? html`<span class="dv-pic"><${Avatar} m=${m} size=${0} />${badge(m) && html`<span class="dv-badge"><${Icon} name=${badge(m)} size=${14} /></span>`}</span>`
-                : html`<${Avatar} m=${m} />`}
-              <span class="dv-who">${m.name}</span>
-              ${!grid && html`<span class="dv-icons"><${Status} m=${m} /></span>`}
-            </button>
-          </li>`)}
-      </ul>
+      ${grid
+        ? html`<${Grid} d=${d} open=${open} />`
+        : html`<ul class="dv-list">
+            ${d.members.map((m) => html`
+              <li key=${m.id}>
+                <button class=${`dv-member${m.speaking ? " speaking" : ""}${quiet(m) ? " quiet" : ""}`} onClick=${() => open(m)}>
+                  <${Avatar} m=${m} />
+                  <span class="dv-who">${m.name}</span>
+                  <span class="dv-icons"><${Status} m=${m} /></span>
+                </button>
+              </li>`)}
+          </ul>`}
     </div>`;
 }
 

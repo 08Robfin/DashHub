@@ -92,6 +92,7 @@
   "discord.voice_grid": "Raster: eine große Kachel pro Person",
   "discord.voice_spotlight": "Spotlight: die sprechende Person, groß",
   "discord.voice_faces": "Gesichter: nur Avatare",
+  "discord.show_names_under_avatars": "Namen unter den Avataren anzeigen",
   "discord.chat_list": "Liste: der Name über jeder Nachricht",
   "discord.chat_cozy": "Chat: mit Avataren, wie in Discord",
   "discord.chat_compact": "Kompakt: eine Zeile pro Nachricht",

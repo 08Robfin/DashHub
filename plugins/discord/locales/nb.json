@@ -92,6 +92,7 @@
   "discord.voice_grid": "Rutenett: en stor flis per person",
   "discord.voice_spotlight": "Spotlight: personen som snakker, i stort",
   "discord.voice_faces": "Ansikter: bare avatarer",
+  "discord.show_names_under_avatars": "Vis navn under avatarene",
   "discord.chat_list": "Liste: navnet over hver melding",
   "discord.chat_cozy": "Chat: med avatarer, som i Discord",
   "discord.chat_compact": "Compact: én linje per melding",

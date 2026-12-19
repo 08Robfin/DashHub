@@ -125,28 +125,57 @@
 }
 
 .dv-compact {
-  flex-flow: row wrap;
-  align-content: center;
-  justify-content: center;
   gap: 8px;
   padding: 8px;
 }
 
-.dv-face {
+.dv-faces {
   display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  transition: background 180ms var(--ease), opacity 180ms var(--ease), transform 120ms var(--ease);
+  flex: 1;
+  place-items: safe center;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  touch-action: pan-y;
 }
 
-.dv-face.speaking {
+.dv-face-set {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.dv-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  transition: opacity 180ms var(--ease), transform 120ms var(--ease);
+}
+
+.dv-ring {
+  display: grid;
+  border-radius: 50%;
+  transition: background 180ms var(--ease);
+}
+
+.dv-face.speaking .dv-ring {
   background: var(--accent-hi);
 }
 
 .dv-face.quiet {
   opacity: 0.45;
+}
+
+.dv-face-name {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 500;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dc-msg.dc-line {
@@ -572,8 +601,7 @@
 
 .dv-design-grid .dv-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  align-content: start;
+  align-content: safe center;
   gap: 4px;
 }
 
@@ -589,17 +617,13 @@
 .dv-design-grid .dv-who {
   flex: none;
   max-width: 100%;
-  font-size: calc(13px * var(--ts, 1));
+  font-weight: 500;
+  line-height: 1.25;
 }
 
 .dv-pic {
   position: relative;
   display: grid;
-}
-
-.dv-pic .dv-avatar {
-  width: 56px;
-  height: 56px;
 }
 
 .dv-badge {
@@ -700,11 +724,6 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 2px;
-}
-
-.dv-row .dv-face {
-  width: 44px;
-  height: 44px;
 }
 
 @container (max-height: 200px) {
@@ -1033,7 +1052,6 @@
 }
 
 .dv-compact .dv-warn {
-  flex-basis: 100%;
   margin: 0;
 }
 

@@ -92,6 +92,7 @@
   "discord.voice_grid": "グリッド: 1 人 1 つの大きなタイル",
   "discord.voice_spotlight": "スポットライト: 発言中のユーザーを大きく表示",
   "discord.voice_faces": "アイコン: アバターのみ",
+  "discord.show_names_under_avatars": "アバターの下に名前を表示",
   "discord.chat_list": "リスト: 各メッセージの上に名前",
   "discord.chat_cozy": "チャット: Discord のようにアバター付き",
   "discord.chat_compact": "コンパクト: 1 メッセージ 1 行",

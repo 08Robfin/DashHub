@@ -92,6 +92,7 @@
   "discord.voice_grid": "Kisi: satu kotak besar per orang",
   "discord.voice_spotlight": "Sorotan: orang yang sedang bicara, berukuran besar",
   "discord.voice_faces": "Wajah: hanya avatar",
+  "discord.show_names_under_avatars": "Tampilkan nama di bawah avatar",
   "discord.chat_list": "Daftar: nama di atas setiap pesan",
   "discord.chat_cozy": "Chat: dengan avatar, seperti di Discord",
   "discord.chat_compact": "Ringkas: satu baris per pesan",

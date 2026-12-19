@@ -92,6 +92,7 @@
   "discord.voice_grid": "网格：每人一个大方块",
   "discord.voice_spotlight": "聚焦：放大显示正在说话的人",
   "discord.voice_faces": "头像：只显示头像",
+  "discord.show_names_under_avatars": "在头像下方显示名称",
   "discord.chat_list": "列表：名称在每条消息上方",
   "discord.chat_cozy": "聊天：带头像，与 Discord 相同",
   "discord.chat_compact": "紧凑：每条消息一行",

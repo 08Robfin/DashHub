@@ -55,6 +55,7 @@ class Discord(Plugin):
             field("design", "discord.layout", kind="variant", default="list", choices=[
                 ["list", "discord.voice_list"], ["grid", "discord.voice_grid"],
                 ["spotlight", "discord.voice_spotlight"], ["faces", "discord.voice_faces"]]),
+            field("names", "discord.show_names_under_avatars", kind="bool", default=False, when="design=faces"),
         ]),
         dict(type="discord.channel", may=["discord.open_channel"], label="discord.channel_messages", icon="chat", w=6, h=6, fields=[
             field("call", "discord.follow_my_call", kind="bool", default=False, help="discord.follow_my_call_help"),

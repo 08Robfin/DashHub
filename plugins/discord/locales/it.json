@@ -92,6 +92,7 @@
   "discord.voice_grid": "Griglia: un riquadro grande per persona",
   "discord.voice_spotlight": "In primo piano: chi parla, in grande",
   "discord.voice_faces": "Volti: solo gli avatar",
+  "discord.show_names_under_avatars": "Mostra i nomi sotto gli avatar",
   "discord.chat_list": "Lista: il nome sopra ogni messaggio",
   "discord.chat_cozy": "Chat: con avatar, come in Discord",
   "discord.chat_compact": "Compatto: una riga per messaggio",
