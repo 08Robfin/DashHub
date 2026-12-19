@@ -1,6 +1,6 @@
 # Ships a new Android Companion APK alone, without rebuilding the desktop app or the server.
 # Push an annotated tag android-v<versionName> (android-v0.3.7 for example), whose message becomes the release notes,
-# or create that release on GitHub without marking it latest: the APK is then added to it.
+# or create that release on GitHub: the APK is then added to it, and the latest DashHub release stays latest.
 # The release is never marked latest. The APK, the android entry of latest.json and SHA256SUMS.txt are also
 # replaced in the latest DashHub release, because the app's update check, the download page and the PC's ADB
 # install all read that one.
@@ -68,8 +68,9 @@ jobs:
                   badging=$("$tools/aapt2" dump badging "$apk" | sed -n '/^package: /p')
                   test "$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$badging")" = "$code"
                   test "$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$badging")" = "$name"
-                  latest=$(gh release view -R "$RELEASES" --json tagName --jq .tagName)
-                  [[ "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+                  latest=$(gh release list -R "$RELEASES" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '.[].tagName' \
+                    | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+                  test -n "$latest"
                   gh release download "$latest" -R "$RELEASES" -p DashHub-Companion.apk -D "$RUNNER_TEMP/latest"
                   shipped=$("$tools/aapt2" dump badging "$RUNNER_TEMP/latest/DashHub-Companion.apk" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
                   if [ "$code" -le "$shipped" ]; then
@@ -129,3 +130,4 @@ jobs:
                   sha256sum -- $(ls | grep -vx latest.json) > SHA256SUMS.txt
                   gh release upload "$LATEST" -R "$RELEASES" --clobber DashHub-Companion.apk
                   gh release upload "$LATEST" -R "$RELEASES" --clobber latest.json SHA256SUMS.txt
+                  gh release edit "$LATEST" -R "$RELEASES" --latest
