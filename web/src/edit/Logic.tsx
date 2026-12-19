@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { resolve } from "../core/logic";
+import { CORE_WIDGETS, translateField } from "../core/registry";
 import { actionMeta, api, controlMeta, deck, hosting, ink, say, state, type Action, type Field, type Widget } from "../core/store";
 import { MAX_LABELS } from "../widgets/labels";
 import { actionLabels } from "./catalog";
@@ -35,6 +36,10 @@ export const ops = (): [string, string][] => [
 	["contains", t("editor.contains")],
 ];
 const needsValue = (op: string) => op !== "true" && op !== "false";
+const sliderLook = (): Field[] =>
+	CORE_WIDGETS.find((m) => m.type === "slider")!
+		.fields.filter((f) => f.key === "design" || f.key === "direction" || f.key === "showValue")
+		.map((f) => translateField(f.key === "direction" ? { ...f, choices: f.choices!.filter(([v]) => v !== "auto"), default: "h" } : f));
 const defaultsOf = (fields: Field[]) => Object.fromEntries(fields.filter((f) => f.default !== undefined).map((f) => [f.key, f.default]));
 export const isGroup = (c: Cond) => Array.isArray(c.conds);
 const blank = (): Cond => ({ path: "", op: "true" });
@@ -676,11 +681,9 @@ export function Gestures({ w, onChange, hold, confirms }: { w: Widget; onChange:
 								<Icon name="trash" size={14} />
 							</button>
 						</div>
-						{!!meta?.fields.length && (
-							<div class="act-body">
-								<Fields fields={meta.fields} values={slider} onChange={(patch) => onChange({ holdSlider: { ...slider, ...patch } })} />
-							</div>
-						)}
+						<div class="act-body">
+							<Fields fields={[...(meta?.fields ?? []), ...sliderLook()]} values={slider} onChange={(patch) => onChange({ holdSlider: { ...slider, ...patch } })} />
+						</div>
 					</div>
 				)}
 			</ActionList>

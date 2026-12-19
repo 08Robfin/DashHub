@@ -695,6 +695,7 @@ button {
 .hold-slider-track {
 	position: relative;
 	height: 86px;
+	container-type: size;
 }
 
 .hold-slider > form {
@@ -710,8 +711,21 @@ button {
 	height: 44px;
 }
 
-.hold-slider .slider-label {
+.hold-slider.h .slider-label {
 	right: 44px;
+}
+
+.hold-slider.h .slider.rail .slider-pct {
+	right: 52px;
+}
+
+.hold-slider.v {
+	width: 136px;
+}
+
+.hold-slider.v .hold-slider-track {
+	height: min(360px, calc(100vh - 120px));
+	margin-top: 44px;
 }
 
 .slider {

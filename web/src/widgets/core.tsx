@@ -229,7 +229,7 @@ function Button({ w, data }: WidgetProps) {
 			{button}
 			{showSlider && slider && (
 				<HoldSlider
-					w={{ ...w.holdSlider, id: w.id, machine: w.machine, direction: "h", label: sliderMeta.label, icon: sliderMeta.icon || "sliders" }}
+					w={{ ...w.holdSlider, id: w.id, machine: w.machine, direction: w.holdSlider.direction === "v" ? "v" : "h", swipePages: false, label: sliderMeta.label, icon: sliderMeta.icon || "sliders" }}
 					data={s}
 					close={() => setShowSlider(false)}
 				/>
@@ -243,7 +243,7 @@ function HoldSlider({ w, data, close }: WidgetProps & { close: () => void }) {
 	useLayoutEffect(() => dialog.current?.showModal(), []);
 	return (
 		<dialog
-			class="hold-slider"
+			class={`hold-slider ${w.direction}`}
 			ref={dialog}
 			data-noswipe
 			aria-label={w.label}
