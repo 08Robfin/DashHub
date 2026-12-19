@@ -5,7 +5,7 @@ import time
 from urllib.parse import urlsplit
 
 from . import i18n, tiles
-from .deck import migrate_http, new_id, profile_trigger, walk
+from .deck import hold_slider, migrate_http, new_id, profile_trigger, walk
 
 FORMAT = "dashhub.profile"
 VERSION = 1
@@ -171,8 +171,8 @@ def export(cfg, host, profile_id=None):
         for widget in tiles.of(page):
             if "." in widget.get("type", ""):
                 needs.add(_plugin_of(widget["type"]))
-            if widget.get("control"):
-                needs.add(_plugin_of(widget["control"]))
+            if control := widget.get("control") or hold_slider(widget).get("control"):
+                needs.add(_plugin_of(control))
             for a in _widget_actions(widget):
                 needs.add(_plugin_of(a.get("do")))
                 _share_action(a, fields)
@@ -230,7 +230,7 @@ def _review(action, have):
 
 def _review_widget(widget, host):
     wtype = str(widget.get("type", ""))
-    if widget.get("control") and _sensitive(widget["control"]):
+    if (control := widget.get("control") or hold_slider(widget).get("control")) and _sensitive(control):
         return True
     if "." not in wtype:
         return False
@@ -252,8 +252,8 @@ def preview(data, host):
         for w in tiles.of(page):
             if "." in str(w.get("type", "")):
                 needs.add(_plugin_of(w["type"]))
-            if w.get("control"):
-                needs.add(_plugin_of(w["control"]))
+            if control := w.get("control") or hold_slider(w).get("control"):
+                needs.add(_plugin_of(control))
     for where, what, actions in lists:
         for a in actions:
             needs.add(_plugin_of(a.get("do")))

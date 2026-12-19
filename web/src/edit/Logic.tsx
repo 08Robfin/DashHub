@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { resolve } from "../core/logic";
-import { actionMeta, api, deck, hosting, ink, say, state, type Action, type Field, type Widget } from "../core/store";
+import { actionMeta, api, controlMeta, deck, hosting, ink, say, state, type Action, type Field, type Widget } from "../core/store";
 import { MAX_LABELS } from "../widgets/labels";
 import { actionLabels } from "./catalog";
 import { drops, grab, zone, type Carry } from "./drag";
@@ -102,7 +102,14 @@ export function summarize(a: Action): string {
 
 export const root: { add?: (id: string) => void } = {};
 
-export function ActionList({ actions, onChange, nested, inSequence }: { actions: Action[]; onChange: (v: Action[]) => void; nested?: boolean; inSequence?: string }) {
+export function ActionList({ actions, onChange, nested, inSequence, onSlider, children }: {
+	actions: Action[];
+	onChange: (v: Action[]) => void;
+	nested?: boolean;
+	inSequence?: string;
+	onSlider?: (id: string) => void;
+	children?: ComponentChildren;
+}) {
 	const [naming, setNaming] = useState<string | null>(null);
 	const [fresh, setFresh] = useState<number | null>(null);
 	const [version, setVersion] = useState(0);
@@ -142,6 +149,7 @@ export function ActionList({ actions, onChange, nested, inSequence }: { actions:
 					onRemove={() => onChange(actions.filter((_, j) => j !== i))}
 				/>
 			))}
+			{children}
 			<div class="acts-foot">
 				<button type="button" class="btn dashed" ref={zone({ accepts: takesAction, drop: (c) => put(c, actions.length) })} onClick={() => setPicking(true)}>
 					<Icon name="plus" size={14} />
@@ -170,6 +178,10 @@ export function ActionList({ actions, onChange, nested, inSequence }: { actions:
 				<Modal title={t("editor.add_an_action")} onClose={() => setPicking(false)}>
 					<Palette
 						autofocus
+						onSlider={onSlider && ((id) => {
+							onSlider(id);
+							setPicking(false);
+						})}
 						onPick={(pick) => {
 							add(pick.id);
 							setPicking(false);
@@ -604,18 +616,48 @@ export function Gestures({ w, onChange, hold, confirms }: { w: Widget; onChange:
 	const [tab, setTab] = useState(0);
 	const gestures = w.y >= dialTop(currentPage()) ? [...GESTURES, ...TURNS] : GESTURES;
 	const [key, , hint] = gestures[tab] ?? gestures[0];
+	const canShowSlider = w.type === "button" && key === "holdActions";
+	const slider = canShowSlider ? w.holdSlider : undefined;
+	const meta = controlMeta.value.get(slider?.control);
+	const count = (k: string) => (w[k]?.length ?? 0) + Number(w.type === "button" && k === "holdActions" && !!w.holdSlider?.control);
 	return (
 		<div class="gestures">
 			<div class="segmented" role="tablist" aria-label={t("logic.gesture")}>
 				{gestures.map(([k, label], i) => (
 					<button type="button" key={k} role="tab" aria-selected={i === tab} class={i === tab ? "on" : ""} onClick={() => setTab(i)}>
 						{t(label)}
-						{(w[k]?.length ?? 0) > 0 && <span class="badge">{w[k].length}</span>}
+						{count(k) > 0 && <span class="badge">{count(k)}</span>}
 					</button>
 				))}
 			</div>
 			{hint && <span class="hint">{t(hint)}</span>}
-			<ActionList key={key} actions={w[key] ?? []} onChange={(v) => onChange({ [key]: v, ...namedAfter(w, key, v) })} />
+			<ActionList
+				key={key}
+				actions={w[key] ?? []}
+				onChange={(v) => onChange({ [key]: v, ...namedAfter(w, key, v) })}
+				onSlider={canShowSlider ? (control) => {
+					const picked = controlMeta.value.get(control);
+					if (picked && slider?.control !== control) onChange({ holdSlider: { control, ...defaultsOf(picked.fields) } });
+				} : undefined}>
+				{slider?.control && (
+					<div class="act">
+						<div class="act-row">
+							<span class="act-main">
+								<Icon name="sliders" size={16} />
+								<span class="act-name">{meta?.label ?? slider.control}</span>
+							</span>
+							<button type="button" class="mini danger" aria-label={t("editor.remove_name", { name: t("editor.slider") })} onClick={() => onChange({ holdSlider: undefined })}>
+								<Icon name="trash" size={14} />
+							</button>
+						</div>
+						{!!meta?.fields.length && (
+							<div class="act-body">
+								<Fields fields={meta.fields} values={slider} onChange={(patch) => onChange({ holdSlider: { ...slider, ...patch } })} />
+							</div>
+						)}
+					</div>
+				)}
+			</ActionList>
 			{key === "holdActions" && hold}
 			{confirms && CONFIRM_OF[key] && (w[key]?.length ?? 0) > 0 && (
 				<>
