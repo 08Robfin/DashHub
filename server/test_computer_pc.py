@@ -295,6 +295,7 @@ async def mixer():
     try:
         await plugin.start()
         plugin.probe = Probe()
+        controls.sys.platform = "linux"
         state = await plugin.poll()
         assert state["mixer"] == [{"app": "discord", "name": "Discord", "volume": 0.4, "muted": True},
                                   {"app": "spotify", "name": "Spotify", "volume": 0.8, "muted": False}]
