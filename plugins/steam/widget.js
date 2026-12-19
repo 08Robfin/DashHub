@@ -6,7 +6,7 @@ const day = (ts) => new Date(ts * 1000).toLocaleDateString(locale(), { day: "num
 
 function Cover({ game, cls }) {
   return html`
-    <span class=${`steam-cover ${cls ?? ""}`} aria-hidden="true">
+    <span class=${`steam-cover ${game.source === "xbox" ? "logo" : ""} ${cls ?? ""}`} aria-hidden="true">
       <span class="steam-cover-name">${game.name}</span>
       <img src=${cover(game.id)} alt="" loading="lazy" decoding="async" onError=${(e) => e.currentTarget.remove()} />
     </span>`;
@@ -73,9 +73,9 @@ function GameSheet({ w, id, close }) {
   const meta = [page.released && t("steam.released_on", { date: page.released }), page.developer && t("steam.by_developer", { name: page.developer })].filter(Boolean);
   return html`
     <div class="sheet-body steam-game">
-      <${Backdrop} id=${game.id} />
+      <${Backdrop} key=${`b${game.id}`} id=${game.id} />
       <div class="steam-side">
-        <${Cover} game=${game} cls="steam-game-cover" />
+        <${Cover} key=${game.id} game=${game} cls="steam-game-cover" />
         <ul class="steam-stats">
           <${Stat} icon="history" label=${t("steam.last_played")}
             value=${running ? t("steam.playing_now") : game.last ? day(game.last) : t("steam.never_played")} />
@@ -84,6 +84,7 @@ function GameSheet({ w, id, close }) {
             <${Stat} icon="trophy" label=${t("steam.achievements")} value=${`${ach.done}/${ach.total}`}>
               <i class="steam-progress"><i style=${{ width: `${(ach.done / ach.total) * 100}%` }} /></i>
             <//>`}
+          ${game.source && html`<${Stat} icon="layers" label=${t("steam.source")} value=${t(`steam.source_${game.source}`)} />`}
           ${game.size > 0 && html`<${Stat} icon="download" label=${t("steam.size")} value=${t("steam.n_gb", { n: game.size.toLocaleString(locale()) })} />`}
           ${game.state !== "ready" && html`<${Stat} icon="download" label=${t(`steam.game_${game.state}`)} value=${game.progress != null ? `${Math.round(game.progress * 100)}%` : "…"} />`}
         </ul>
@@ -123,7 +124,7 @@ function Library({ w }) {
     .slice(0, Math.max(1, Number(w.count) || 12));
   const [grid, fit] = useCoverGrid(games.length, { ratio: 1.5, min: 72, ideal: 120, scroll: w.layout === "shelf" ? "horizontal" : "vertical", cover: ".steam-cover" });
   if (!s) return html`<${Empty} icon="gamepad" title=${t("steam.steam_is_off")} hint=${t("steam.turn_it_on_in_extensions")} />`;
-  if (!s.found) return html`<${Empty} icon="gamepad" title=${t("steam.no_steam_here")} hint=${t("steam.see_extensions")} />`;
+  if (!s.found && !games.length) return html`<${Empty} icon="gamepad" title=${t("steam.no_steam_here")} hint=${t("steam.see_extensions")} />`;
   if (!games.length) return html`<${Empty} icon="gamepad" title=${t("steam.no_games_installed")} />`;
   const tap = (g) => {
     if (editing.value || w.tap === "none") return;

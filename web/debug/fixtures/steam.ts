@@ -13,6 +13,7 @@ const make: MakeFixture = (T) => {
 				state,
 				progress: state === "updating" ? 0.42 : state === "paused" ? 0.8 : state === "update" ? 0 : null,
 				minutes: i * 137 + 25,
+				source: ["steam", "steam", "shortcut", "epic", "steam", "gog", "xbox", "custom"][i % 8],
 			};
 		});
 	const friends = (n: number, long: boolean) =>

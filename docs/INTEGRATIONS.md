@@ -21,7 +21,7 @@ What the pages can show, and how to connect each app or device. Discord has [its
 - **Calendar and reminders:** your agenda from Google Calendar, Outlook or iCloud, a "next up" key with a countdown, a month view, and local reminders that stay on screen until you tap them.
 - **Work:** GitHub pull requests, CI, notifications and contributions, with buttons to re-run CI and start workflows, Slack mentions and direct messages, Trello cards by due date, and unread counts for up to three mail accounts.
 - **Game state:** your health, armor, money or gold, level and kills live from Counter-Strike 2, Dota 2 and League of Legends.
-- **Games and films:** the Steam library with one-tap launch and friends in game, and what plays on a Jellyfin or Plex server or on Kodi.
+- **Games and films:** a game library with one-tap launch for Steam, Epic Games, GOG, Xbox and any other game, Steam friends in game, and what plays on a Jellyfin or Plex server or on Kodi.
 - **3D printers:** progress, time left and temperatures from Klipper, OctoPrint and Bambu Lab printers, with a banner when a print ends.
 - **Presentations:** next and previous slide, a black screen and a talk timer for PowerPoint, Google Slides and PDFs, with the slide number and the speaker notes of a PowerPoint slide show on Windows.
 - **Video calls:** mute, camera, raised hand and leave in Microsoft Teams, Zoom and Google Meet, sent as each app's own keyboard shortcut to its window, and whether you're in a call, read from the apps using the microphone and the camera. Teams removed its local API for outside controls in June 2026, so DashHub can't read whether you're muted.
@@ -437,17 +437,19 @@ DashHub needs Kodi 18 or later.
 
 ## Steam
 
-Lists the Steam games installed on this PC and starts them in one tap. With a Steam key, it also shows which friends are online and what they play.
+Lists the games installed on this PC and starts them in one tap: Steam's, the non-Steam games added to Steam, those of Epic Games, GOG and Xbox, and any game you add yourself. With a Steam key, it also shows which friends are online and what they play.
 
 1. Turn on **Steam** in **Editor → Extensions**. DashHub finds Steam by itself (if it doesn't, set **Steam folder** under the advanced settings).
-2. Add the **Steam library** widget, or a ready-made button for a recently played game.
+2. Add the **Game library** widget, or a ready-made button for a recently played game.
+   - **Other games in the library** picks the other sources. Epic Games, GOG and Xbox (PC Game Pass and the Microsoft Store) are read on Windows, Epic Games on macOS too. Their covers come from the launcher's files when it keeps one: the art you set in Steam for a non-Steam game, the logo of an Xbox game. The others show their name.
+   - **Your games** adds a game DashHub doesn't find: its name, its program, a shortcut to it or a link that starts it in its launcher (such as one from Heroic, Lutris, Battle.net or the EA app), and a cover if you want one, an image on this PC or an https link.
 3. For friends:
    1. Open steamcommunity.com/dev/apikey, type `localhost` as the domain name, agree to the terms and click **Register**. Copy the key into DashHub.
    2. Enter your Steam profile link (or your custom name) in DashHub.
    3. In Steam, set your friends list to **Public** in your profile's privacy settings.
    4. Add the **Steam friends** widget.
 
-Your library is read from this PC, and nothing about it is sent. With a key, DashHub asks Steam about once a minute, while a Steam widget is on screen, for your friends and what they play. Covers missing on this PC come from Steam only if **Get missing covers from Steam** is on.
+Your library is read from this PC, and nothing about it is sent. A cover you give as an https link is downloaded by DashHub from that address. With a key, DashHub asks Steam about once a minute, while a Steam widget is on screen, for your friends and what they play. Covers missing on this PC come from Steam only if **Get missing covers from Steam** is on.
 
 ## 3D printers (Klipper, OctoPrint, Bambu Lab)
 

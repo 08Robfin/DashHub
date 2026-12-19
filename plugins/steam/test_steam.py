@@ -16,8 +16,9 @@ from aiohttp import web
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "server"))
 os.environ["DASHHUB_DATA"] = tempfile.mkdtemp()
-spec = importlib.util.spec_from_file_location("steam_plugin", HERE / "plugin.py")
+spec = importlib.util.spec_from_file_location("steam_plugin", HERE / "plugin.py", submodule_search_locations=[str(HERE)])
 steam = importlib.util.module_from_spec(spec)
+sys.modules["steam_plugin"] = steam
 spec.loader.exec_module(steam)
 
 KEY = "ABCDEF0123456789ABCDEF0123456789"
