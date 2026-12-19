@@ -187,6 +187,12 @@ def check_readouts(page):
     print("readouts: temperature and quota forecast")
 
 
+def open_loaded(page, url):
+    # WebKit logs an extension import cut short by the next navigation as an error.
+    page.goto(url)
+    page.wait_for_function("window.DashHub?.plugins.value.length > 0")
+
+
 def check_hold_slider(page, base):
     before = page.evaluate("window.DashHub.deck.value")
     before.pop("rev", None)
@@ -208,7 +214,7 @@ def check_hold_slider(page, base):
     page.route(presses, press)
     try:
         assert page.request.put(writes, data=fixture).ok
-        page.goto(f"{base}/")
+        open_loaded(page, f"{base}/")
         button = page.get_by_role("region", name="Slider test").get_by_role("button", name="Slider test", exact=True)
         expect(button).to_have_attribute("aria-keyshortcuts", "Shift+Enter")
         button.press("Shift+Enter")
@@ -225,7 +231,7 @@ def check_hold_slider(page, base):
             page.keyboard.up("Enter")
         assert gestures == ["tap"], gestures
 
-        page.goto(f"{base}/edit")
+        open_loaded(page, f"{base}/edit")
         page.locator(".ed-tile[aria-label^='Slider test,']").click()
         page.get_by_role("tab", name="Long press").click()
         page.get_by_role("button", name="Add an action", exact=True).click()
@@ -246,7 +252,7 @@ def check_hold_slider(page, base):
     finally:
         page.unroute(presses, press)
         assert page.request.put(writes, data=before).ok
-        page.goto(f"{base}/")
+        open_loaded(page, f"{base}/")
     print("sliders: replacement names both sliders, and Shift+Enter opens and focuses the slider without a tap")
 
 
