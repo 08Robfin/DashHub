@@ -3,8 +3,8 @@ import asyncio
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
 
-from dashhub import web as hub
-from dashhub.host import Host
+from dashhub import profiles, web as hub
+from dashhub.host import Host, machine_use
 
 
 async def main():
@@ -14,6 +14,9 @@ async def main():
         calls.append((value, target))
 
     host = Host({"disabled": [], "opted": []})
+    button = {"type": "button", "control": "test.level", "holdSlider": {"control": "homeassistant.brightness"}}
+    assert profiles._review_widget(button, host)
+    assert machine_use(button, {"homeassistant"})[0]
     host.controls["test.level"] = ({"fields": [{"key": "target"}]}, level)
     slider = {"control": "test.level", "target": "lamp"}
     host.deck = {"pages": [{"widgets": [
