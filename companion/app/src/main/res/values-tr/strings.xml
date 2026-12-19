@@ -70,6 +70,8 @@
     <string name="awake_always_hint">Takılı olsun olmasın açık kalır. Pil koruması yine de devreye girebilir.</string>
     <string name="active_brightness">Parlaklık: %%%1$d</string>
     <string name="active_brightness_hint">Paneli kullanırken ekranın parlaklığı.</string>
+    <string name="dashboard_size">Panel boyutu</string>
+    <string name="dashboard_size_hint">Panelin düğmelerini ve yazılarını yalnızca bu cihazda büyütür veya küçültür.</string>
     <string name="standby_title">Bekleme</string>
     <string name="dim_after">Karartma süresi</string>
     <string name="dim_after_hint">Bu süre boyunca dokunulmazsa ekran kararır. Bir dokunuş ekranı uyandırır.</string>

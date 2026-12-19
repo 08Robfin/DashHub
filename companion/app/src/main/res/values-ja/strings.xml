@@ -70,6 +70,8 @@
     <string name="awake_always_hint">電源の有無にかかわらずオンのままです。バッテリー保護が働く場合はあります。</string>
     <string name="active_brightness">明るさ：%1$d%%</string>
     <string name="active_brightness_hint">ダッシュボードを使っている間の画面の明るさです。</string>
+    <string name="dashboard_size">ダッシュボードの大きさ</string>
+    <string name="dashboard_size_hint">このデバイスでだけ、ダッシュボードのボタンや文字を大きく、または小さくします。</string>
     <string name="standby_title">スタンバイ</string>
     <string name="dim_after">暗くするまでの時間</string>
     <string name="dim_after_hint">この時間タッチがないと画面が暗くなります。タッチすると復帰します。</string>

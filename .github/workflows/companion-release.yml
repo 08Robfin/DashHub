@@ -1,0 +1,125 @@
+# Ships a new Android Companion APK alone, without rebuilding the desktop app or the server.
+# Push an annotated tag android-v<versionName> (android-v0.3.7 for example): its message becomes the release notes.
+# The release is never marked latest. The APK, the android entry of latest.json and SHA256SUMS.txt are also
+# replaced in the latest DashHub release, because the app's update check, the download page and the PC's ADB
+# install all read that one.
+name: companion release
+
+on:
+    push:
+        tags: ["android-v*"]
+
+permissions:
+    contents: write
+
+concurrency:
+    group: companion-release
+
+jobs:
+    apk:
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        env:
+            GH_TOKEN: ${{ secrets.DASHHUB_RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
+            RELEASES: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
+            DASHHUB_RELEASES_REPO: ${{ vars.DASHHUB_RELEASES_REPO || github.repository }}
+        steps:
+            - uses: actions/checkout@v5
+            - uses: actions/setup-java@v5
+              with:
+                  distribution: temurin
+                  java-version: 21
+            - uses: gradle/actions/setup-gradle@v6
+            - uses: android-actions/setup-android@v4
+              with:
+                  packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+
+            - name: Signed APK
+              id: apk
+              shell: bash
+              env:
+                  KEYSTORE_BASE64: ${{ secrets.DASHHUB_ANDROID_KEYSTORE_BASE64 }}
+                  DASHHUB_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.DASHHUB_ANDROID_KEYSTORE_PASSWORD }}
+              run: |
+                  set -euo pipefail
+                  name=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' companion/app/build.gradle.kts)
+                  code=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' companion/app/build.gradle.kts)
+                  if [ "$GITHUB_REF_NAME" != "android-v$name" ]; then
+                    echo "::error::The tag $GITHUB_REF_NAME doesn't match versionName $name in companion/app/build.gradle.kts."
+                    exit 1
+                  fi
+                  if [ -z "$KEYSTORE_BASE64" ] || [ -z "$DASHHUB_ANDROID_KEYSTORE_PASSWORD" ]; then
+                    echo "::error::No DASHHUB_ANDROID_KEYSTORE_BASE64/DASHHUB_ANDROID_KEYSTORE_PASSWORD secrets."
+                    exit 1
+                  fi
+                  export DASHHUB_ANDROID_KEYSTORE="$RUNNER_TEMP/dashhub-android.jks"
+                  trap 'rm -f "$DASHHUB_ANDROID_KEYSTORE"' EXIT
+                  printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$DASHHUB_ANDROID_KEYSTORE"
+                  for attempt in 1 2 3; do
+                    (cd companion && ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease) && break
+                    [ "$attempt" = 3 ] && exit 1
+                    sleep $((attempt * 60))
+                  done
+                  apk="$RUNNER_TEMP/DashHub-Companion.apk"
+                  cp companion/app/build/outputs/apk/release/app-release.apk "$apk"
+                  tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+                  "$tools/apksigner" verify --print-certs "$apk"
+                  badging=$("$tools/aapt2" dump badging "$apk" | sed -n '/^package: /p')
+                  test "$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$badging")" = "$code"
+                  test "$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<< "$badging")" = "$name"
+                  latest=$(gh release view -R "$RELEASES" --json tagName --jq .tagName)
+                  [[ "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+                  gh release download "$latest" -R "$RELEASES" -p DashHub-Companion.apk -D "$RUNNER_TEMP/latest"
+                  shipped=$("$tools/aapt2" dump badging "$RUNNER_TEMP/latest/DashHub-Companion.apk" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+                  if [ "$code" -le "$shipped" ]; then
+                    echo "::error::versionCode $code is not above $shipped, the one in $latest."
+                    exit 1
+                  fi
+                  {
+                    echo "apk=$apk"
+                    echo "latest=$latest"
+                    echo "code=$code"
+                    echo "name=$name"
+                    echo "size=$(stat -c %s "$apk")"
+                    echo "sha256=$(sha256sum "$apk" | cut -d ' ' -f 1)"
+                  } >> "$GITHUB_OUTPUT"
+
+            - name: Android release
+              shell: bash
+              env:
+                  APK: ${{ steps.apk.outputs.apk }}
+                  NAME: ${{ steps.apk.outputs.name }}
+              run: |
+                  set -euo pipefail
+                  gh release create "$GITHUB_REF_NAME" "$APK" -R "$RELEASES" --verify-tag --latest=false --notes-from-tag \
+                    --title "DashHub Companion $NAME (Android)"
+
+            - name: APK and latest.json in the latest DashHub release
+              shell: bash
+              env:
+                  APK: ${{ steps.apk.outputs.apk }}
+                  LATEST: ${{ steps.apk.outputs.latest }}
+                  ANDROID_VERSION_CODE: ${{ steps.apk.outputs.code }}
+                  ANDROID_VERSION_NAME: ${{ steps.apk.outputs.name }}
+                  ANDROID_APK_SIZE: ${{ steps.apk.outputs.size }}
+                  ANDROID_APK_SHA256: ${{ steps.apk.outputs.sha256 }}
+              run: |
+                  set -euo pipefail
+                  mkdir "$RUNNER_TEMP/assets" && cd "$RUNNER_TEMP/assets"
+                  gh release download "$LATEST" -R "$RELEASES"
+                  cp "$APK" DashHub-Companion.apk
+                  python3 - <<'EOF'
+                  import json, os
+                  data = json.load(open("latest.json"))
+                  data["android"].update({
+                      "versionCode": int(os.environ["ANDROID_VERSION_CODE"]),
+                      "versionName": os.environ["ANDROID_VERSION_NAME"],
+                      "size": int(os.environ["ANDROID_APK_SIZE"]),
+                      "sha256": os.environ["ANDROID_APK_SHA256"],
+                  })
+                  json.dump(data, open("latest.json", "w"), indent=2)
+                  EOF
+                  rm -f SHA256SUMS.txt
+                  sha256sum -- $(ls | grep -vx latest.json) > SHA256SUMS.txt
+                  gh release upload "$LATEST" -R "$RELEASES" --clobber DashHub-Companion.apk
+                  gh release upload "$LATEST" -R "$RELEASES" --clobber latest.json SHA256SUMS.txt

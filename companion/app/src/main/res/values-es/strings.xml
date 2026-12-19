@@ -70,6 +70,8 @@
     <string name="awake_always_hint">Sigue encendida, esté enchufado o no. La protección de la batería puede actuar igualmente.</string>
     <string name="active_brightness">Brillo: %1$d%%</string>
     <string name="active_brightness_hint">Brillo de la pantalla mientras usas el panel.</string>
+    <string name="dashboard_size">Tamaño del panel</string>
+    <string name="dashboard_size_hint">Agranda o reduce los botones y el texto del panel solo en este dispositivo.</string>
     <string name="standby_title">Reposo</string>
     <string name="dim_after">Atenuar tras</string>
     <string name="dim_after_hint">Si no se toca durante este tiempo, la pantalla se atenúa. Un toque la activa.</string>

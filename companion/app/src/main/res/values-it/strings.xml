@@ -70,6 +70,8 @@
     <string name="awake_always_hint">Resta acceso, collegato o no. La protezione batteria può comunque intervenire.</string>
     <string name="active_brightness">Luminosità: %1$d%%</string>
     <string name="active_brightness_hint">Luminosità dello schermo mentre usi la dashboard.</string>
+    <string name="dashboard_size">Dimensione della dashboard</string>
+    <string name="dashboard_size_hint">Ingrandisce o riduce pulsanti e testo della dashboard solo su questo dispositivo.</string>
     <string name="standby_title">Standby</string>
     <string name="dim_after">Attenua dopo</string>
     <string name="dim_after_hint">Senza tocchi per questo tempo, lo schermo si attenua. Un tocco lo riattiva.</string>

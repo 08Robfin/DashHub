@@ -74,6 +74,7 @@ internal class PanelPreferences(context: Context) {
 
     fun displaySettings(source: JSONObject): JSONObject = sanitize(source).apply {
         remove("address")
+        remove("zoom")
     }
 
     fun adopt(prefs: JSONObject, response: JSONObject, revision: Long): JSONObject? {
@@ -108,5 +109,6 @@ internal class PanelPreferences(context: Context) {
         put("batteryProtection", value.optBoolean("batteryProtection", true))
         put("batteryFloor", value.optInt("batteryFloor", 30).coerceIn(5, 95))
         put("sensors", value.optBoolean("sensors", true))
+        put("zoom", zoomLevel(value.optInt("zoom", 100)))
     }
 }

@@ -70,6 +70,8 @@
     <string name="awake_always_hint">Bleibt an, ob eingesteckt oder nicht. Der Akkuschutz kann trotzdem eingreifen.</string>
     <string name="active_brightness">Helligkeit: %1$d%%</string>
     <string name="active_brightness_hint">Wie hell der Bildschirm ist, während du das Dashboard nutzt.</string>
+    <string name="dashboard_size">Größe des Dashboards</string>
+    <string name="dashboard_size_hint">Macht Schaltflächen und Text des Dashboards nur auf diesem Gerät größer oder kleiner.</string>
     <string name="standby_title">Standby</string>
     <string name="dim_after">Abdunkeln nach</string>
     <string name="dim_after_hint">Ohne Berührung für diese Zeit wird der Bildschirm abgedunkelt. Eine Berührung weckt ihn.</string>

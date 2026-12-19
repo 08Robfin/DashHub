@@ -70,6 +70,8 @@
     <string name="awake_always_hint">Не гаснет, с питанием или без. Защита батареи всё равно может сработать.</string>
     <string name="active_brightness">Яркость: %1$d%%</string>
     <string name="active_brightness_hint">Яркость экрана, пока вы пользуетесь панелью.</string>
+    <string name="dashboard_size">Размер панели</string>
+    <string name="dashboard_size_hint">Увеличивает или уменьшает кнопки и текст панели только на этом устройстве.</string>
     <string name="standby_title">Ожидание</string>
     <string name="dim_after">Затемнять через</string>
     <string name="dim_after_hint">Если столько времени нет касаний, экран затемняется. Касание снова его включает.</string>

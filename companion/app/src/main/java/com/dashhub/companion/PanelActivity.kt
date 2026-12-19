@@ -276,6 +276,7 @@ class PanelActivity : ComponentActivity() {
             javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(false)
         }
+        PanelZoom.set(this, prefs.optInt("zoom"))
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
         webChromeClient = WebChromeClient()
@@ -295,7 +296,10 @@ class PanelActivity : ComponentActivity() {
                 return sameOrigin(address, next) && openCompanionPage(next)
             }
 
+            override fun onPageCommitVisible(view: WebView, url: String) = PanelZoom.apply(view)
+
             override fun onPageFinished(view: WebView, url: String) {
+                PanelZoom.apply(view)
                 val current = parseHttp(url) ?: return
                 if (!sameOrigin(address, current) || shouldReload || current.rawQuery.orEmpty().startsWith("usb=")) return
                 loaded = true
@@ -847,6 +851,7 @@ class PanelActivity : ComponentActivity() {
         lastChargeCheck = -60_000L
         probeGeneration++
         prefs = storage.read()
+        PanelZoom.set(panel, prefs.optInt("zoom"))
         applyScreenPin()
         lastTouch = SystemClock.elapsedRealtime()
         // Wi-Fi often needs a few seconds once the screen is back on: don't go dark for being offline at once.

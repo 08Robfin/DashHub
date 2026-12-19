@@ -14,6 +14,8 @@ On Windows use `gradlew.bat`. The debug APK is written to `app/build/outputs/apk
 
 The release workflow builds `DashHub-Companion.apk` with `:app:assembleRelease` and attaches it to each GitHub release. It is signed when `DASHHUB_ANDROID_KEYSTORE` points to the release keystore (alias `dashhub`) and `DASHHUB_ANDROID_KEYSTORE_PASSWORD` holds its password. Without them Gradle writes an unsigned APK that Android refuses to install. When `versionCode` in `app/build.gradle.kts` is the same as in the previous release's APK, the workflow attaches that APK again instead of rebuilding, so bump `versionCode` (and `versionName`) whenever the app changes.
 
+To ship a new APK alone, bump both, then push an annotated tag `android-v<versionName>` (`android-v0.3.7` for example). The companion release workflow publishes it in its own release, whose notes are the tag's message, and replaces the APK, the `android` entry of `latest.json` and `SHA256SUMS.txt` in the latest DashHub release, which is where the app, the download page and the PC look for it.
+
 Companion checks GitHub Releases while open. In its app settings, you can also check manually and download a newer APK. The shared `latest.json` describes the APK's own `versionCode`, so a desktop release carrying the same Companion version does not trigger an Android download. Android requires permission to install from Companion and confirmation in the system installer.
 
 ## Connect
@@ -28,6 +30,7 @@ For USB or wireless debugging, open **Settings → Companion Apps** on the PC. I
 - Once paired, launching the app opens the dashboard. Coming back to the app, or the network coming back, checks the PC at once. The loaded dashboard stays in memory for up to 30 minutes, so returning from another app or from settings shows it without loading it again.
 - Battery protection restores the Android timeout when unplugged or below a level you choose (30% by default, from 5% to 95%). It cannot prevent charging past a percentage.
 - Standby reduces the window’s brightness and displays black or a clock. OLED protection (on by default) shifts the panel and clock without changing Android’s global brightness. Tap to restore. The screen is still on, not locked.
+- **Dashboard size** (80% to 200%) makes the dashboard bigger or smaller on this device only, for a screen whose Android density draws everything small.
 - Immersive mode hides the system bars. Android screen pinning can keep the panel in front, with an Android-controlled exit.
 - **Dedicated tablet** is an optional Home app role approved through Android. Press Home to go back to DashHub, or exit from **Device settings** and choose your old Home app. If the PC is unreachable, use the device settings button on the fallback screen. This is not a managed kiosk, and it does not unlock the phone or force boot launches. In the app list, hold an app to pin it to the top, put it in a folder or rearrange the list.
 

@@ -70,6 +70,8 @@
     <string name="awake_always_hint">Blijft aan, met of zonder stekker. Batterijbescherming kan nog steeds ingrijpen.</string>
     <string name="active_brightness">Helderheid: %1$d%%</string>
     <string name="active_brightness_hint">Hoe helder het scherm is terwijl je het dashboard gebruikt.</string>
+    <string name="dashboard_size">Grootte van het dashboard</string>
+    <string name="dashboard_size_hint">Maakt knoppen en tekst van het dashboard groter of kleiner, alleen op dit apparaat.</string>
     <string name="standby_title">Stand-by</string>
     <string name="dim_after">Dimmen na</string>
     <string name="dim_after_hint">Als het scherm zo lang niet wordt aangeraakt, wordt het gedimd. Een aanraking wekt het.</string>

@@ -70,6 +70,8 @@
     <string name="awake_always_hint">Stays on, plugged in or not. Battery protection can still step in.</string>
     <string name="active_brightness">Brightness: %1$d%%</string>
     <string name="active_brightness_hint">How bright the screen is while you use the dashboard.</string>
+    <string name="dashboard_size">Dashboard size</string>
+    <string name="dashboard_size_hint">Makes the dashboard’s buttons and text bigger or smaller on this device only.</string>
     <string name="standby_title">Standby</string>
     <string name="dim_after">Dim after</string>
     <string name="dim_after_hint">With no touch for this long, the screen dims. A touch wakes it.</string>

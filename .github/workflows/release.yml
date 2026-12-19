@@ -512,7 +512,7 @@ jobs:
     # The notes are written by hand while the release is a draft. Once it is published, the app's update
     # panel gets them through latest.json, without the Download table that only makes sense on GitHub.
     notes:
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v')
         runs-on: ubuntu-latest
         steps:
             - name: Release notes in latest.json

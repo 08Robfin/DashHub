@@ -70,6 +70,8 @@
     <string name="awake_always_hint">Reste allumé, branché ou non. La protection de la batterie peut quand même prendre le relais.</string>
     <string name="active_brightness">Luminosité : %1$d %%</string>
     <string name="active_brightness_hint">Luminosité de l’écran quand vous utilisez le tableau de bord.</string>
+    <string name="dashboard_size">Taille du tableau de bord</string>
+    <string name="dashboard_size_hint">Agrandit ou réduit les boutons et le texte du tableau de bord sur cet appareil uniquement.</string>
     <string name="standby_title">Veille</string>
     <string name="dim_after">Passer en veille après</string>
     <string name="dim_after_hint">Sans contact pendant ce temps, l’écran baisse. Un toucher le réveille.</string>

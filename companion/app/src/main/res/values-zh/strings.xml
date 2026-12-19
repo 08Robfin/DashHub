@@ -70,6 +70,8 @@
     <string name="awake_always_hint">无论是否接通电源都保持常亮。电池保护仍可能介入。</string>
     <string name="active_brightness">亮度：%1$d%%</string>
     <string name="active_brightness_hint">使用仪表板时的屏幕亮度。</string>
+    <string name="dashboard_size">仪表板大小</string>
+    <string name="dashboard_size_hint">仅在此设备上放大或缩小仪表板的按钮和文字。</string>
     <string name="standby_title">待机</string>
     <string name="dim_after">变暗等待时间</string>
     <string name="dim_after_hint">在这段时间内没有触摸，屏幕就会变暗。触摸即可唤醒。</string>

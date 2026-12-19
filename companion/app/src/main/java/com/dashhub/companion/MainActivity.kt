@@ -523,6 +523,9 @@ class MainActivity : AppCompatActivity() {
         choiceRow(display, R.string.stay_awake, awake.map { getString(it.second) }, awake.indexOfFirst { it.first == prefs.optString("awake") },
             { listOf(R.string.awake_system_hint, R.string.awake_charging_hint, R.string.awake_always_hint)[it] }) { save("awake", awake[it].first) }
         sliderRow(display, R.string.active_brightness, R.string.active_brightness_hint, "activeBrightness", prefs, 5, 100, 1)
+        val percent = java.text.NumberFormat.getPercentInstance(androidx.core.os.ConfigurationCompat.getLocales(resources.configuration)[0] ?: java.util.Locale.getDefault())
+        choiceRow(display, R.string.dashboard_size, ZOOM_LEVELS.map { percent.format(it / 100.0) }, ZOOM_LEVELS.indexOf(prefs.optInt("zoom")),
+            { R.string.dashboard_size_hint }) { save("zoom", ZOOM_LEVELS[it]) }
 
         val standby = group(body, R.string.standby_title)
         val minutes = intArrayOf(0, 1, 3, 5, 15, 30, 60)

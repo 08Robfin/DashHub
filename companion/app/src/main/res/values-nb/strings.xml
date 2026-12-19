@@ -70,6 +70,8 @@
     <string name="awake_always_hint">Står på, med eller uten strøm. Batteribeskyttelsen kan fortsatt slå inn.</string>
     <string name="active_brightness">Lysstyrke: %1$d %%</string>
     <string name="active_brightness_hint">Hvor lys skjermen er mens du bruker dashbordet.</string>
+    <string name="dashboard_size">Størrelse på dashbordet</string>
+    <string name="dashboard_size_hint">Gjør knappene og teksten i dashbordet større eller mindre, bare på denne enheten.</string>
     <string name="standby_title">Hvilemodus</string>
     <string name="dim_after">Demp etter</string>
     <string name="dim_after_hint">Uten berøring så lenge dempes skjermen. En berøring vekker den.</string>

@@ -70,6 +70,8 @@
     <string name="awake_always_hint">Fica ligada, na tomada ou não. A proteção da bateria ainda pode agir.</string>
     <string name="active_brightness">Brilho: %1$d%%</string>
     <string name="active_brightness_hint">Brilho da tela enquanto você usa o painel.</string>
+    <string name="dashboard_size">Tamanho do painel</string>
+    <string name="dashboard_size_hint">Aumenta ou diminui os botões e o texto do painel só neste dispositivo.</string>
     <string name="standby_title">Repouso</string>
     <string name="dim_after">Escurecer após</string>
     <string name="dim_after_hint">Sem nenhum toque por esse tempo, a tela escurece. Um toque a reativa.</string>

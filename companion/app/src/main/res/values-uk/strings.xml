@@ -70,6 +70,8 @@
     <string name="awake_always_hint">Не гасне, з живленням чи без. Захист батареї все одно може спрацювати.</string>
     <string name="active_brightness">Яскравість: %1$d%%</string>
     <string name="active_brightness_hint">Яскравість екрана, поки ви користуєтеся панеллю.</string>
+    <string name="dashboard_size">Розмір панелі</string>
+    <string name="dashboard_size_hint">Збільшує або зменшує кнопки й текст панелі лише на цьому пристрої.</string>
     <string name="standby_title">Режим очікування</string>
     <string name="dim_after">Затемнювати через</string>
     <string name="dim_after_hint">Якщо стільки часу немає дотиків, екран затемнюється. Дотик знову його вмикає.</string>

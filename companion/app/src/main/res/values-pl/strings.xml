@@ -70,6 +70,8 @@
     <string name="awake_always_hint">Nie gaśnie, z zasilaniem czy bez. Ochrona baterii nadal może zadziałać.</string>
     <string name="active_brightness">Jasność: %1$d%%</string>
     <string name="active_brightness_hint">Jasność ekranu podczas korzystania z panelu.</string>
+    <string name="dashboard_size">Rozmiar panelu</string>
+    <string name="dashboard_size_hint">Powiększa lub pomniejsza przyciski i tekst panelu tylko na tym urządzeniu.</string>
     <string name="standby_title">Czuwanie</string>
     <string name="dim_after">Przyciemnij po</string>
     <string name="dim_after_hint">Po tym czasie bez dotyku ekran się przyciemnia. Dotknięcie go wybudza.</string>
