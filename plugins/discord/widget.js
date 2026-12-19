@@ -42,18 +42,28 @@ function useSize() {
 }
 
 // Tries every column count and keeps the one that gives each avatar the most room, then the one shaped most like the widget
-function fit(n, box, { gap, padW, padH, min, max }) {
+function fit(n, box, { gap, padW, padH, min, max, text = () => 0 }) {
   if (!box || !n) return { size: min, cols: Math.max(1, n) };
+  const tallest = (room) => {
+    let lo = 0, hi = Math.max(0, Math.floor(room));
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (mid + text(mid) <= room) lo = mid; else hi = mid - 1;
+    }
+    return lo;
+  };
   let best = { size: 0, cols: 1, off: Infinity };
   for (let cols = 1; cols <= n; cols++) {
     const rows = Math.ceil(n / cols);
-    const size = Math.floor(Math.min(max, (box.width - gap * (cols - 1)) / cols - padW, (box.height - gap * (rows - 1)) / rows - padH));
-    const off = Math.abs(Math.log((cols * (size + padW) / (rows * (size + padH))) / (box.width / box.height)));
+    const size = Math.min(max, Math.floor((box.width - gap * (cols - 1)) / cols - padW), tallest((box.height - gap * (rows - 1)) / rows - padH));
+    const off = Math.abs(Math.log((cols * (size + padW) / (rows * (size + padH + text(size)))) / (box.width / box.height)));
     if (size > best.size || (size === best.size && off < best.off)) best = { size, cols, off };
   }
   if (best.size < min) return { size: min, cols: Math.max(1, Math.floor((box.width + gap) / (min + padW + gap))) };
   return { size: best.size, cols: best.cols };
 }
+
+const label = (size, ts, ratio, top) => Math.round(Math.min(top, Math.max(13, size * ratio)) * ts);
 
 function Level({ value, max, snap, label, onSet }) {
   const [drag, setDrag] = hooks.useState(null);
@@ -125,20 +135,23 @@ function Face({ m, size, name, onClick }) {
   return html`
     <button class=${`dv-face${m.speaking ? " speaking" : ""}${quiet(m) ? " quiet" : ""}`} aria-label=${m.name} onClick=${onClick}>
       <span class="dv-ring" style=${{ padding: `${Math.max(3, Math.min(6, Math.round(size * 0.03)))}px` }}><${Avatar} m=${m} size=${size} /></span>
-      ${name && html`<span class="dv-face-name" style=${{ maxWidth: `${size + 12}px` }}>${m.name}</span>`}
+      ${name && html`<span class="dv-face-name" style=${{ maxWidth: `${size + 12}px`, fontSize: `${name}px` }}>${m.name}</span>`}
     </button>`;
 }
 
 function Faces({ d, names, open, warn }) {
   const [ref, box] = useSize();
   const ts = box?.ts ?? 1;
-  const { size, cols } = fit(d.members.length, box, { gap: 8, padW: 12, padH: 12 + (names ? Math.ceil(20 * ts) : 0), min: 40, max: 320 });
+  const name = (size) => label(size, ts, 0.12, 30);
+  const { size, cols } = fit(d.members.length, box, {
+    gap: 8, padW: 12, padH: 12, min: 40, max: 320, text: names ? (size) => Math.ceil(name(size) * 1.25) + 4 : undefined,
+  });
   return html`
     <div class="dv dv-compact">
       ${warn}
       <div class="dv-faces" ref=${ref}>
         <div class="dv-face-set" style=${{ maxWidth: `${cols * (size + 12) + (cols - 1) * 8}px` }}>
-          ${d.members.map((m) => html`<${Face} key=${m.id} m=${m} size=${size} name=${names} onClick=${() => open(m)} />`)}
+          ${d.members.map((m) => html`<${Face} key=${m.id} m=${m} size=${size} name=${names && name(size)} onClick=${() => open(m)} />`)}
         </div>
       </div>
     </div>`;
@@ -147,7 +160,8 @@ function Faces({ d, names, open, warn }) {
 function Grid({ d, open }) {
   const [ref, box] = useSize();
   const ts = box?.ts ?? 1;
-  const { size, cols } = fit(d.members.length, box, { gap: 4, padW: 40, padH: 30 + Math.ceil(16 * ts), min: 56, max: 220 });
+  const name = (size) => label(size, ts, 0.11, 26);
+  const { size, cols } = fit(d.members.length, box, { gap: 4, padW: 40, padH: 30, min: 56, max: 220, text: (size) => Math.ceil(name(size) * 1.25) });
   const mark = Math.round(Math.min(40, Math.max(24, size * 0.26)));
   return html`
     <ul class="dv-list" ref=${ref} style=${{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
@@ -158,7 +172,7 @@ function Grid({ d, open }) {
               <${Avatar} m=${m} size=${size} />
               ${badge(m) && html`<span class="dv-badge" style=${{ width: `${mark}px`, height: `${mark}px` }}><${Icon} name=${badge(m)} size=${Math.round(mark * 0.58)} /></span>`}
             </span>
-            <span class="dv-who">${m.name}</span>
+            <span class="dv-who" style=${{ fontSize: `${name(size)}px` }}>${m.name}</span>
           </button>
         </li>`)}
     </ul>`;

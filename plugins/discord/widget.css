@@ -172,7 +172,7 @@
 .dv-face-name {
   overflow: hidden;
   color: var(--text);
-  font-size: calc(13px * var(--ts, 1));
+  font-weight: 500;
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -617,7 +617,8 @@
 .dv-design-grid .dv-who {
   flex: none;
   max-width: 100%;
-  font-size: calc(13px * var(--ts, 1));
+  font-weight: 500;
+  line-height: 1.25;
 }
 
 .dv-pic {
