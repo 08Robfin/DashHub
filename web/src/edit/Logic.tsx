@@ -102,12 +102,13 @@ export function summarize(a: Action): string {
 
 export const root: { add?: (id: string) => void } = {};
 
-export function ActionList({ actions, onChange, nested, inSequence, onSlider, children }: {
+export function ActionList({ actions, onChange, nested, inSequence, onSlider, hasSlider, children }: {
 	actions: Action[];
 	onChange: (v: Action[]) => void;
 	nested?: boolean;
 	inSequence?: string;
 	onSlider?: (id: string) => void;
+	hasSlider?: boolean;
 	children?: ComponentChildren;
 }) {
 	const [naming, setNaming] = useState<string | null>(null);
@@ -176,6 +177,7 @@ export function ActionList({ actions, onChange, nested, inSequence, onSlider, ch
 			</div>
 			{picking && (
 				<Modal title={t("editor.add_an_action")} onClose={() => setPicking(false)}>
+					{hasSlider && <p class="hint">{t("logic.replacing_the_slider_resets_its_settings")}</p>}
 					<Palette
 						autofocus
 						onSlider={onSlider && ((id) => {
@@ -635,6 +637,7 @@ export function Gestures({ w, onChange, hold, confirms }: { w: Widget; onChange:
 				key={key}
 				actions={w[key] ?? []}
 				onChange={(v) => onChange({ [key]: v, ...namedAfter(w, key, v) })}
+				hasSlider={Boolean(slider?.control)}
 				onSlider={canShowSlider ? (control) => {
 					const picked = controlMeta.value.get(control);
 					if (picked && slider?.control !== control) onChange({ holdSlider: { control, ...defaultsOf(picked.fields) } });

@@ -4,6 +4,7 @@
   "logic.then": "그러면",
   "logic.each_tap_moves_to_the_next": "탭할 때마다 다음 상태로 넘어가고 마지막 다음에는 첫 상태로 돌아가요.",
   "logic.gesture": "제스처",
+  "logic.replacing_the_slider_resets_its_settings": "다른 슬라이더를 선택하면 현재 슬라이더가 교체되고 설정이 초기화됩니다.",
   "logic.drag_to_move": "끌어서 이동",
   "logic.the_buttons_base_look_set_in": "콘텐츠와 모양에서 설정한 버튼의 기본 모양이에요.",
   "logic.the_first_state_whose_condition_is": "조건이 참인 첫 번째 상태가 표시돼요. 없으면 기본 상태가 표시돼요.",
