@@ -51,7 +51,7 @@ class SensorReadingsTest {
         readings.light(40f)
         readings.near(0f, 5f)
         readings.motion(0f, 0f, 9.8f, 0)
-        assertEquals(setOf("light", "near", "moving"), readings.json().keySet())
+        assertEquals(setOf("light", "near", "moving"), readings.json().keys().asSequence().toSet())
         readings.clear()
         assertEquals(0, readings.json().length())
         assertTrue(readings.near(0f, 5f))
