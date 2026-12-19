@@ -87,9 +87,9 @@ export function Key(props: KeyProps) {
 			style={{ ...ink(props.background, true), ...props.style }}
 			aria-label={props.label}
 			aria-pressed={props.active}
-			aria-keyshortcuts={props.onOpenSlider ? "Shift+Enter" : undefined}
+			aria-keyshortcuts={props.onOpenSlider ? "ContextMenu Shift+F10" : undefined}
 			onKeyDown={(e) => {
-				if (!props.onOpenSlider || editing.value || e.key !== "Enter" || !e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+				if (!props.onOpenSlider || editing.value || (e.key !== "ContextMenu" && !(e.key === "F10" && e.shiftKey))) return;
 				e.preventDefault();
 				if (!e.repeat) props.onOpenSlider();
 			}}
@@ -248,6 +248,7 @@ function HoldSlider({ w, data, close }: WidgetProps & { close: () => void }) {
 			data-noswipe
 			aria-label={w.label}
 			onClose={close}
+			onContextMenu={(e) => e.preventDefault()}
 			onClick={(e) => {
 				if (e.target === e.currentTarget) e.currentTarget.close();
 			}}>

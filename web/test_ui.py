@@ -210,13 +210,15 @@ def check_hold_slider(page, base):
         assert page.request.put(writes, data=fixture).ok
         page.goto(f"{base}/")
         button = page.get_by_role("region", name="Slider test").get_by_role("button", name="Slider test", exact=True)
-        expect(button).to_have_attribute("aria-keyshortcuts", "Shift+Enter")
-        button.press("Shift+Enter")
-        popup = page.get_by_role("dialog", name="Brightness of a light")
-        expect(popup.get_by_role("slider")).to_be_focused()
-        page.keyboard.press("Escape")
-        expect(popup).to_have_count(0)
-        expect(button).to_be_focused()
+        expect(button).to_have_attribute("aria-keyshortcuts", "ContextMenu Shift+F10")
+        for shortcut in ("Shift+F10", "ContextMenu"):
+            button.focus()
+            page.keyboard.press(shortcut)
+            popup = page.get_by_role("dialog", name="Brightness of a light")
+            expect(popup.get_by_role("slider")).to_be_focused()
+            page.keyboard.press("Escape")
+            page.locator("dialog.hold-slider").wait_for(state="detached")
+            expect(button).to_be_focused()
         assert gestures == [], gestures
         with page.expect_response(presses):
             button.press("Enter")
@@ -238,7 +240,7 @@ def check_hold_slider(page, base):
         page.unroute(presses, press)
         assert page.request.put(writes, data=before).ok
         page.goto(f"{base}/")
-    print("sliders: replacing resets settings, and Shift+Enter opens and focuses the slider without a tap")
+    print("sliders: replacing resets settings, and the context-menu shortcuts open and focus the slider without a tap")
 
 
 def main():
