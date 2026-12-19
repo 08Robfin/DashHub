@@ -148,10 +148,11 @@ async def exchange(packets, port=0, wait=True, expect=0, bind=""):
 
 
 async def scan(packet, port, listen=0, group=None, fallback=()):
+    # the multicast packet goes last: when it fails to send, Windows drops the packets queued behind it
     nets = await asyncio.to_thread(networks)
     if not nets:
         return await exchange([(packet, t) for t in fallback], listen)
-    targets = [[(packet, (group, port))] * bool(group) + [(packet, (n["broadcast"], port))] * bool(n["broadcast"]) for n in nets]
+    targets = [[(packet, (n["broadcast"], port))] * bool(n["broadcast"]) + [(packet, (group, port))] * bool(group) for n in nets]
     results = await asyncio.gather(*(exchange(t, listen, bind=n["ip"]) for n, t in zip(nets, targets)), return_exceptions=True)
     out = []
     for n, answers in zip(nets, results):
