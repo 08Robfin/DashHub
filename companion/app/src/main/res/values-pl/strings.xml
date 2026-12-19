@@ -102,6 +102,8 @@
     <string name="auto_open_hint">Po uruchomieniu aplikacji od razu widzisz swoje strony.</string>
     <string name="pin_dashboard">Przypnij panel</string>
     <string name="pin_hint">Utrzymuje panel na wierzchu, dopóki go nie odepniesz. Android pokaże, jak to zrobić.</string>
+    <string name="phone_sensors">Światło, zbliżenie i ruch</string>
+    <string name="phone_sensors_hint">Wysyła je do komputera, gdy panel jest otwarty, na potrzeby automatyzacji. Dłoń nad czujnikiem wybudza przyciemniony ekran.</string>
     <string name="tablet_title">Stały tablet</string>
     <string name="tablet_choose">Ustaw DashHub jako aplikację ekranu głównego</string>
     <string name="tablet_hint">Przycisk ekranu głównego przywraca panel. Ustawienia pozostają dostępne, gdy komputer jest wyłączony.</string>

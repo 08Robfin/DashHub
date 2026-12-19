@@ -501,6 +501,10 @@
   "logic.var_sonar_monitoring": "モニターミックス",
   "logic.var_master": "マスター",
   "logic.var_monitoring": "モニタリング",
+  "logic.var_group_phones": "スマートフォン",
+  "logic.var_phones_light": "明るさ（lx）",
+  "logic.var_phones_near": "何かが近くにある",
+  "logic.var_phones_moving": "動いている",
   "logic.var_group_screens": "画面",
   "logic.var_group_screen": "この画面",
   "logic.var_page": "ページ",
@@ -508,5 +512,10 @@
   "logic.var_profile_name": "プロファイル名",
   "logic.var_asleep": "スリープ中",
   "logic.var_any_asleep": "スリープ中の画面がある",
-  "logic.var_all_asleep": "すべての画面がスリープ中"
+  "logic.var_all_asleep": "すべての画面がスリープ中",
+  "logic.pin_missing": "先に PIN コードを決めてください。それまでこのボタンは実行されません。",
+  "logic.pin_set": "PIN コードを決める",
+  "logic.button_text": "ボタンのテキスト",
+  "logic.remove_this_button": "このボタンを削除",
+  "logic.add_a_button": "ボタンを追加"
 }

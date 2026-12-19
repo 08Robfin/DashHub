@@ -10,6 +10,7 @@ import threading
 import time
 from pathlib import Path
 
+from . import tiles
 from .paths import DATA, read_json, write_json
 
 FOLDER = DATA / "photos"
@@ -144,12 +145,10 @@ _scanning, _shrinking = threading.Lock(), threading.Lock()
 
 def folders(cfg):
     out = set()
-    pages = cfg.get("pages") if isinstance(cfg, dict) else None
-    for page in pages if isinstance(pages, list) else ():
-        for w in page.get("widgets") or () if isinstance(page, dict) else ():
-            folder = w.get("folder") if isinstance(w, dict) and w.get("type") == "gallery" and w.get("source") == "folder" else None
-            if isinstance(folder, str) and folder.strip():
-                out.add(folder.strip())
+    for w in tiles.every(cfg):
+        folder = w.get("folder") if w.get("type") == "gallery" and w.get("source") == "folder" else None
+        if isinstance(folder, str) and folder.strip():
+            out.add(folder.strip())
     return out
 
 

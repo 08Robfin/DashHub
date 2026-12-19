@@ -4,6 +4,7 @@ import os
 import socket
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import aiohttp
@@ -22,7 +23,7 @@ i18n.set_language("en")
 class Host:
     def __init__(self):
         self.state, self.data, self.http, self.banners = {}, Path(tempfile.mkdtemp()), aiohttp.ClientSession(), []
-        self.deck, self.plugin = {"pages": []}, None
+        self.deck, self.plugin, self.progress = {"pages": []}, None, []
 
     async def set_config(self, plugin_id, values):
         self.plugin.config.update(values)
@@ -30,6 +31,8 @@ class Host:
 
     def set_state(self, key, value):
         self.state[key] = value
+        if key == "network_speed" and value.get("running"):
+            self.progress.append({k: value[k] for k in ("phase", "live", "percent")})
 
     def kick(self, *_):
         pass
@@ -117,10 +120,122 @@ def devices():
         raise AssertionError(entry)
 
 
+async def speed_test():
+    assert net.mbps(1_250_000, 1) == 10 and net.mbps(0, 0) == 0
+    ramp = [(0, 0), (0.5, 10_000), (1, 100_000), (2, 1_100_000), (3, 2_100_000)]
+    assert net.sustained(ramp, 1) == 8 and net.sustained(ramp[:2], 1) == net.mbps(10_000, 0.5)
+    assert net.recent(ramp) == 8 and net.jitter([10, 12, 10, 14]) == round(8 / 3, 1)
+    seen = {"down": [], "up": [], "fail": False}
+    pace = 20_000  # bytes per stream every 20 ms, so up to 8 Mb/s a stream (Windows sleeps last longer)
+
+    async def down(req):
+        size = int(req.query["bytes"])
+        seen["down"].append(size)
+        if seen["fail"]:
+            return web.Response(status=429)
+        r = web.StreamResponse(headers={"Content-Length": str(size), "colo": "CDG"})
+        await r.prepare(req)
+        try:
+            for left in range(size, 0, -pace):
+                await r.write(b"0" * min(pace, left))
+                await asyncio.sleep(0.02)
+        except ConnectionResetError:  # the test hangs up when its time is over
+            pass
+        return r
+
+    async def up(req):
+        got = 0
+        try:
+            async for chunk in req.content.iter_chunked(pace):
+                got += len(chunk)
+                await asyncio.sleep(0.02 * len(chunk) / pace)
+        except ConnectionResetError:
+            pass
+        seen["up"].append(got)
+        return web.Response(text="ok")
+
+    app = web.Application(client_max_size=10_000_000)
+    async def locations(req):
+        return web.json_response([{"iata": "CDG", "city": "Paris", "cca2": "FR"}])
+
+    app.router.add_get("/locations", locations)
+    app.router.add_get("/__down", down)
+    app.router.add_post("/__up", up)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "127.0.0.1", 0)
+    await site.start()
+    net.SPEED = f"http://127.0.0.1:{site._server.sockets[0].getsockname()[1]}"
+    net.PING_SAMPLES, net.STREAMS, net.DOWN_SECONDS, net.UP_SECONDS, net.WARMUP, net.SAMPLE_EVERY = 3, 2, 1.2, 1, 0.4, 0.1
+    net.START_SIZE, net.GROW_UNDER, net.SPEED_KEEP = 20_000, 0.2, 3
+
+    host = Host()
+    plugin = net.Network(host, HERE)
+    plugin.config = {"targets": [], "speed_every": "0"}
+    host.plugin = plugin
+    plugin._monitor = lambda: asyncio.sleep(0)
+    await plugin.start()
+    speed = lambda: host.state["network_speed"]  # noqa: E731
+    assert speed()["running"] is False and speed()["history"] == [] and speed()["down"] is None
+    assert not plugin._speed_due(time.time() + 10 ** 6)
+    plugin.config["speed_every"] = "1"
+    assert plugin._speed_due(time.time())
+    plugin.tried = time.time() - 1800
+    assert not plugin._speed_due(time.time()) and plugin._speed_due(time.time() + 1800)
+    plugin.config["speed_every"] = "24"
+    assert not plugin._speed_due(time.time() + 7200)
+
+    await plugin.speedtest()
+    assert speed()["running"] and speed()["phase"] == "ping" and speed()["percent"] == 0
+    await plugin.speedtest()
+    await plugin.speed_task
+    s = speed()
+    assert not s["running"] and s["error"] is None and s["phase"] is None and s["live"] is None and s["percent"] is None
+    assert s["server"] == "Cloudflare Paris, FR (CDG)", s["server"]
+    assert 4 < s["down"] < 20 and 4 < s["up"] < 20 and s["ping"] >= 0 and s["jitter"] >= 0, s
+    assert seen["down"][:4] == [0] * 4 and seen["down"][4:6] == [20_000] * 2 and max(seen["down"]) >= 20_000 * 4 ** 2, seen["down"]
+    assert len(seen["up"]) >= 4 and len(s["history"]) == 1, seen["up"]
+    phases = [x["phase"] for x in host.progress]
+    assert phases == sorted(phases, key=["ping", "download", "upload"].index) and set(phases) == {"ping", "download", "upload"}
+    percents = [x["percent"] for x in host.progress]
+    assert percents == sorted(percents) and percents[-1] >= 90, percents
+    live = [x["live"] for x in host.progress if x["phase"] == "download"]
+    assert len(live) >= 8 and all(v > 0 for v in live[3:]), live
+    assert set(s["history"][0]) == {"time", "down", "up", "ping"} and s["history"][0]["time"] == s["time"]
+    assert not plugin._speed_due(time.time() + 3600)
+    net.DOWN_BYTES, began = 100_000, time.monotonic()
+    assert await plugin._rate("download", False, 30, 0, 0) > 0 and time.monotonic() - began < 5
+
+    for _ in range(3):
+        plugin._start_speed(False)
+        await plugin.speed_task
+    assert len(speed()["history"]) == 3 and host.banners == []
+    stored = await plugin.storage.get("speed")
+    assert not {"running", "phase", "live", "percent"} & set(stored) and stored["history"] == speed()["history"]
+
+    seen["fail"] = True
+    await plugin.speedtest()
+    await plugin.speed_task
+    assert not speed()["running"] and speed()["error"] and speed()["history"] == stored["history"]
+    assert host.banners == [speed()["error"]]
+
+    again = net.Network(host, HERE)
+    again.config = {"targets": []}
+    host.plugin = again
+    again._monitor = lambda: asyncio.sleep(0)
+    await again.start()
+    assert speed()["history"] == stored["history"] and not speed()["running"] and speed()["down"] == stored["down"]
+    await plugin.stop()
+    await again.stop()
+    await host.http.close()
+    await runner.cleanup()
+
+
 async def main():
     parsing()
     window_and_debounce()
     devices()
+    await speed_test()
 
     assert await net.ping("127.0.0.1") is not None
     assert await net.ping("192.0.2.1") is None

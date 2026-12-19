@@ -14,7 +14,7 @@ from urllib.parse import urlencode
 import aiohttp
 from aiohttp import web
 
-from dashhub import keyart
+from dashhub import keyart, tiles
 from dashhub.api import Plugin, action, button, control, field, player, slider
 from dashhub.paths import DATA, read_json, write_json
 
@@ -499,8 +499,7 @@ class Spotify(Plugin):
         return max(2, min(15, left + 0.6)) if left > 0 else 15
 
     def wanted(self):
-        pages = (getattr(self.host, "deck", None) or {}).get("pages") or []
-        return self.desktop_mode and any(w.get("type") in PLAYERS for p in pages for w in p.get("widgets") or [])
+        return self.desktop_mode and any(w.get("type") in PLAYERS for w in tiles.every(getattr(self.host, "deck", None)))
 
     def _looked_at(self, now):
         autos = (getattr(self.host, "deck", None) or {}).get("automations") or []

@@ -14,7 +14,7 @@ from datetime import datetime
 
 from aiohttp import web
 
-from dashhub import keyart
+from dashhub import keyart, tiles
 from dashhub.api import Plugin, action, field
 from dashhub.paths import read_json, write_json
 from collections import OrderedDict
@@ -29,6 +29,7 @@ ORDER = ["approval", "waiting", "error", "working", "done", "idle", "ended"]
 KEEP = 12 * 3600
 DISMISS_KEEP = 7 * 86400
 CODEX_SWEEP = 300
+CODEX_APP_EVERY = 300
 CODEX_RECENT_DAYS = 3
 EMIT_GAP = 0.15
 SESSION_ICONS = {"approval": "lock", "waiting": "chat", "error": "alert", "working": "pulse", "done": "check"}
@@ -52,6 +53,9 @@ ASK_TIMEOUT = 600
 SILENT = 600
 USAGE_FRESH = 3600
 QUOTA_WINDOWS = [["all", "agents.both_windows"], ["five_hour", "agents.5_hours"], ["seven_day", "agents.7_days"]]
+QUOTA_LEVELS = [["20, 10", "agents.at_20_and_10_left"], ["10", "agents.at_10_left"], ["50, 20, 10", "agents.at_50_20_and_10_left"],
+                ["", "agents.no_alert"]]
+RESET_HOURS = [["48, 12", "agents.2_days_and_12_hours_before"], ["24", "agents.1_day_before"], ["", "agents.no_alert"]]
 USAGE_SILENT = 600
 ACCOUNTS = {"claude": 60, "codex": 60, "gemini": 300}
 MAX_DIFFS = 200
@@ -169,24 +173,25 @@ class Agents(Plugin):
     description = "agents.live_sessions_permission_requests_and_usage"
     interval = 5
     always = True
+    retired = ("alert_codex", "alert_codex_windows")
     emit_timer = None
     settings = [
         field("notify_approval", "agents.alert_me_when_a_session_needs", kind="bool", default=True, quick=True),
         field("notify_done", "agents.alert_me_when_a_session_finishes", kind="bool", default=True, quick=True),
-        field("free_answer", "agents.offer_a_free_answer", kind="bool", default=True, help="agents.free_answer_hint"),
-        field("confirm_risky", "agents.confirm_risky_actions", kind="bool", default=True, help="agents.confirm_risky_hint"),
         field("only_away", "agents.only_when_away", kind="bool", default=False, help="agents.only_when_away_hint"),
-        field("need_screen", "agents.only_with_a_screen", kind="bool", default=True, help="agents.only_with_a_screen_hint"),
-        field("reply_on_stop", "agents.reply_on_stop", kind="bool", default=False, help="agents.reply_on_stop_hint"),
-        field("cursor_approvals", "agents.cursor_approvals", kind="bool", default=False, help="agents.cursor_approvals_hint"),
-        field("codex", "agents.read_codex_sessions", kind="bool", default=True),
+        field("alert_claude", "agents.quota_alerts", kind="select", custom=True, default="20, 10", choices=QUOTA_LEVELS,
+              help="agents.quota_alerts_hint"),
+        field("alert_claude_windows", "agents.quota_alerts_on", kind="select", default="all", choices=QUOTA_WINDOWS, when="alert_claude"),
+        field("confirm_risky", "agents.confirm_risky_actions", kind="bool", default=True, help="agents.confirm_risky_hint", advanced=True),
+        field("free_answer", "agents.offer_a_free_answer", kind="bool", default=True, help="agents.free_answer_hint", advanced=True),
+        field("need_screen", "agents.only_with_a_screen", kind="bool", default=True, help="agents.only_with_a_screen_hint", advanced=True),
+        field("reply_on_stop", "agents.reply_on_stop", kind="bool", default=False, help="agents.reply_on_stop_hint", advanced=True),
+        field("cursor_approvals", "agents.cursor_approvals", kind="bool", default=False, help="agents.cursor_approvals_hint", advanced=True),
+        field("codex", "agents.read_codex_sessions", kind="bool", default=True, advanced=True),
         field("account_usage", "agents.read_account_usage_with_sign_in", kind="bool", default=True,
-              help="agents.account_usage_hint"),
-        field("alert_claude", "agents.claude_quota_alerts", default="20, 10", help="agents.quota_alerts_hint"),
-        field("alert_claude_windows", "agents.claude_alert_on", kind="select", default="all", choices=QUOTA_WINDOWS),
-        field("alert_resets", "agents.alert_resets", default="48, 12", help="agents.alert_resets_hint"),
-        field("alert_codex", "agents.codex_quota_alerts", default="20, 10", help="agents.quota_alerts_hint"),
-        field("alert_codex_windows", "agents.codex_alert_on", kind="select", default="all", choices=QUOTA_WINDOWS),
+              help="agents.account_usage_hint", advanced=True),
+        field("alert_resets", "agents.alert_resets", kind="select", custom=True, default="48, 12", choices=RESET_HOURS,
+              help="agents.alert_resets_hint", advanced=True),
     ]
     widgets = [
         dict(type="agents.sessions", may=[], label="agents.ai_agent_sessions", icon="bot", w=6, h=4, keywords=["claude", "claude code", "codex", "ia", "ai", "agent", "agents", "session", "cursor"], fields=[
@@ -728,10 +733,7 @@ class Agents(Plugin):
         return out
 
     def _wants_cost(self):
-        deck = getattr(self.host, "deck", None)
-        pages = deck.get("pages") if isinstance(deck, dict) else None
-        return any(isinstance(w, dict) and w.get("type") == "agents.usage" and w.get("cost")
-                   for page in pages or () if isinstance(page, dict) for w in page.get("widgets") or ())
+        return any(w.get("type") == "agents.usage" and w.get("cost") for w in tiles.every(getattr(self.host, "deck", None)))
 
     def redact(self, key, value):
         # View-only screens see that a request waits and until when, never the command, the paths, the plan or the answers.
@@ -1615,8 +1617,9 @@ class Agents(Plugin):
             self.notify(self.t("agents.reset_expires_in", who=NAMES[name], hours=max(1, math.ceil(left))), c.get("title") or "", NAMES[name])
 
     def _quota_alerts(self, name, windows, now):
-        levels = sorted({int(n) for n in re.findall(r"\d+", str(self.config.get(f"alert_{name}", "20, 10"))) if 0 < int(n) < 100})
-        which = self.config.get(f"alert_{name}_windows", "all")
+        # The Claude keys hold the alerts of every agent, so a config saved before the merge keeps its choice.
+        levels = sorted({int(n) for n in re.findall(r"\d+", str(self.config.get("alert_claude", "20, 10"))) if 0 < int(n) < 100})
+        which = self.config.get("alert_claude_windows", "all")
         for key, w in windows.items():
             weekly = key.startswith("seven_day")
             if not (weekly or key == "five_hour") or not isinstance(w, dict) or which not in ("all", "five_hour" if not weekly else "seven_day"):
@@ -1710,7 +1713,8 @@ class Agents(Plugin):
         if self.config.get("codex", True):
             home = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
             self._codex(home, *await asyncio.to_thread(self._codex_scan, home))
-            if not accounts_on and time.time() - self.codex_read_at > 1800 and codex_app.executable():
+            # The app-server signs in by itself: the only reading left when the direct one is off or failing.
+            if (not accounts_on or "codex" in self.usage_backoff) and time.time() - self.codex_read_at > CODEX_APP_EVERY and codex_app.executable():
                 self.codex_read_at = time.time()
                 self.codex_task = asyncio.create_task(self._codex_refresh())
         await asyncio.to_thread(self._claude_names)
@@ -1761,7 +1765,8 @@ class Agents(Plugin):
             await asyncio.gather(*running, return_exceptions=True)
         if self.config.get("account_usage", True):
             await asyncio.gather(self._accounts(force=True), self._quotas(force=True))
-        elif self.config.get("codex", True) and codex_app.executable():
+        if self.config.get("codex", True) and (not self.config.get("account_usage", True) or "codex" in self.usage_backoff) \
+                and codex_app.executable():
             await self._codex_refresh()
         self._emit()
 

@@ -27,12 +27,17 @@
 
 .dv-name {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   color: var(--text);
   font-size: calc(15px * var(--ts, 1));
   font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .dv-count {
@@ -353,28 +358,40 @@
   align-items: center;
   flex: none;
   gap: 6px;
-  max-width: 180px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 10px;
+  max-width: 220px;
+  min-height: 36px;
+  padding: 2px 14px;
+  border-radius: 18px;
   color: var(--text-2);
   font-size: calc(14px * var(--ts, 1));
   transition: background 180ms var(--ease), color 180ms var(--ease);
 }
 
-.dc-tab > span {
+.dc-hash {
+  flex: none;
+  font-style: normal;
+  opacity: 0.55;
+}
+
+.dc-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+
+.dc-label > b,
+.dc-label > small {
   overflow: hidden;
+  font-weight: 400;
+  line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.dc-tab > small {
-  overflow: hidden;
-  max-width: 7em;
+.dc-label > small {
   opacity: 0.6;
   font-size: calc(12px * var(--ts, 1));
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .dc-tabs {
@@ -411,6 +428,11 @@
 .dc-tab.on {
   background: var(--raise);
   color: var(--text);
+}
+
+.dc-bar.one .dc-tab.on {
+  padding-left: 8px;
+  background: none;
 }
 
 .dc-extra {
@@ -643,13 +665,18 @@
 }
 
 .dv-star-name {
+  min-width: 0;
   max-width: 100%;
   overflow: hidden;
   font-size: calc(22px * var(--ts, 1));
   font-weight: 500;
   line-height: 1.15;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .dv-star-state {
@@ -662,6 +689,7 @@
 }
 
 .dv-star-state > span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -779,11 +807,16 @@
 
 .dk-name {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   font-size: calc(15px * var(--ts, 1));
   font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .dk-keys {
@@ -810,11 +843,16 @@
 }
 
 .dk-key > span {
-  max-width: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  max-width: 100%;
   padding: 0 6px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .dk-key:active {
@@ -896,11 +934,14 @@
 }
 
 .dl-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
   font-size: calc(15px * var(--ts, 1));
   font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .dl-key.idle .dl-name {
@@ -982,9 +1023,8 @@
 .dv-warn > span {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .dv-warn > b {
@@ -1117,11 +1157,14 @@
 }
 
 .ds-name {
-  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  min-width: 0;
   font-size: calc(14px * var(--ts, 1));
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 @container (max-width: 300px) {

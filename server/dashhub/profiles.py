@@ -4,7 +4,7 @@ import re
 import time
 from urllib.parse import urlsplit
 
-from . import i18n
+from . import i18n, tiles
 from .deck import migrate_http, new_id, profile_trigger, walk
 
 FORMAT = "dashhub.profile"
@@ -13,14 +13,17 @@ MAX_PAGES = 30
 MAX_WIDGETS = 400
 SENSITIVE = {"windows.command", "windows.open", "windows.app", "windows.power", "windows.lock", "windows.sleep", "windows.close_window",
              "windows.recycle", "keyboard.text", "keyboard.hotkey", "network.wake", "youtube.chat",
-             "twitch.chat", "twitch.announce", "twitch.raid", "twitch.ad", "twitch.shoutout", "twitch.title", "twitch.category"}
+             "twitch.chat", "twitch.announce", "twitch.raid", "twitch.ad", "twitch.shoutout", "twitch.title", "twitch.category",
+             "docker.power", "proxmox.power"}
 SENSITIVE_PLUGINS = {"homeassistant", "googlehome"}
+# The sensitive actions that stop or delete something: a new button for one of them asks before it runs.
+ASK_FIRST = {"windows.power", "windows.sleep", "windows.close_window", "windows.recycle"}
 GESTURES = ("actions", "holdActions", "doubleActions", "leftActions", "rightActions")
 API_REF = re.compile(r"\bapi\.(\w+)")
 API_KEYS = ("name", "method", "url", "headers", "body", "path", "map", "whole", "mode", "script", "every", "open", "manual")
 API_PRIVATE = ("url", "headers", "body", "script")
 FREE_TEXT = ("text", "textarea", "secret", "list", "entries")
-NESTED = ("then", "else", "actions", "branches")
+NESTED = ("then", "else", "actions", "branches", "buttons")
 PLAIN_WORD = re.compile(r"[a-z][a-z_-]{0,23}(?:\.(?:json|xml|csv|txt))?|v?\d{1,2}(?:\.\d{1,2})?|\{[\w.+-]{1,40}\}")
 PARAM_NAME = re.compile(r"[A-Za-z][A-Za-z_-]{0,23}")
 HEADER_NAME = re.compile(r"[A-Za-z][A-Za-z-]{0,39}")
@@ -110,7 +113,7 @@ def _share_action(action, fields):
 
 
 def _runs(pages, sequences, automations=()):
-    lists = [w.get(k) for p in pages for w in p.get("widgets") or [] if isinstance(w, dict) for k in GESTURES]
+    lists = [w.get(k) for p in pages for w in tiles.of(p) for k in GESTURES]
     lists += [s.get("actions") for s in [*sequences, *automations]]
     return [a for actions in lists for a in walk(actions) if a.get("do") in API_RUNS and isinstance(a.get("source"), str)]
 
@@ -129,6 +132,8 @@ def _action_fields(host):
 
 
 def activity_share(widget, export=False, shared=False):
+    if widget.get("type") == tiles.STACK and isinstance(widget.get("children"), list):
+        return {**widget, "children": [activity_share(c, export, shared) if isinstance(c, dict) else c for c in widget["children"]]}
     if (shared and not export) or not str(widget.get("type") or "").startswith("activity."):
         return widget
     private = {"app", "project", "category", "language", "game", "label"}
@@ -157,13 +162,13 @@ def export(cfg, host, profile_id=None):
                 calls(sequences[a["sequence"]]["actions"])
 
     for page in pages:
-        for widget in page["widgets"]:
+        for widget in tiles.of(page):
             calls([a for key in GESTURES for a in widget.get(key) or []])
     chosen = copy.deepcopy([s for s in cfg.get("sequences", []) if s["id"] in wanted])
     needs = set()
     for page in pages:
         page["widgets"] = [activity_share(w, export=True) for w in page["widgets"]]
-        for widget in page["widgets"]:
+        for widget in tiles.of(page):
             if "." in widget.get("type", ""):
                 needs.add(_plugin_of(widget["type"]))
             if widget.get("control"):
@@ -201,7 +206,7 @@ def _read(data):
     pages = [p for p in data.get("pages") or [] if isinstance(p, dict) and isinstance(p.get("widgets", []), list)]
     if not pages:
         raise ValueError(i18n.t("core.this_file_has_no_page"))
-    if len(pages) > MAX_PAGES or sum(len(p.get("widgets") or []) for p in pages) > MAX_WIDGETS:
+    if len(pages) > MAX_PAGES or sum(1 for p in pages for _ in tiles.of(p)) > MAX_WIDGETS:
         raise ValueError(i18n.t("core.this_file_is_too_large"))
     sequences = [s for s in data.get("sequences") or [] if isinstance(s, dict)]
     apis = [a for a in data.get("apis") or [] if isinstance(a, dict) and isinstance(a.get("name"), str) and a.get("url")][:50]
@@ -241,13 +246,13 @@ def preview(data, host):
     have = _available(host)
     needs, review = set(), []
     lists = [(page.get("name") or "", w.get("label") or w.get("type", ""), list(_widget_actions(w)))
-             for page in pages for w in page.get("widgets") or [] if isinstance(w, dict)]
+             for page in pages for w in tiles.of(page)]
     lists += [("", s.get("name") or "", list(walk(s.get("actions")))) for s in sequences]
     for page in pages:
-        for w in page.get("widgets") or []:
-            if isinstance(w, dict) and "." in str(w.get("type", "")):
+        for w in tiles.of(page):
+            if "." in str(w.get("type", "")):
                 needs.add(_plugin_of(w["type"]))
-            if isinstance(w, dict) and w.get("control"):
+            if w.get("control"):
                 needs.add(_plugin_of(w["control"]))
     for where, what, actions in lists:
         for a in actions:
@@ -255,7 +260,7 @@ def preview(data, host):
             if _review(a, have):
                 review.append({"page": where, "item": what, "action": str(a.get("do") or "")})
     review += [{"page": page.get("name") or "", "item": w.get("label") or w.get("type", ""), "action": str(w.get("type", ""))}
-               for page in pages for w in page.get("widgets") or [] if isinstance(w, dict) and _review_widget(w, host)]
+               for page in pages for w in tiles.of(page) if _review_widget(w, host)]
     review += [{"page": "", "item": f"api.{a['name']}", "action": f"{a.get('method') or 'GET'} {urlsplit(str(a['url'])).netloc}"}
                for a in apis]
     builtin = {p.id for p in host.plugins.values() if p.builtin}
@@ -313,7 +318,7 @@ def apply(cfg, data, host):
         page["id"] = new_id()
         page_ids.append(page["id"])
         page["widgets"] = [w for w in page.get("widgets") or [] if isinstance(w, dict)]
-        for w in page["widgets"]:
+        for w in tiles.of(page):
             w["id"] = new_id()
             w.pop("review", None)
             if _review_widget(w, host):

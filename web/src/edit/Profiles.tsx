@@ -8,7 +8,7 @@ import { DayChips, Fields, TimeSelect } from "./Fields";
 import { CondList } from "./Logic";
 import { addFromCatalogue, Catalogue, CatalogueState, pickedLine, useCatalogue, type Pick } from "./Catalogue";
 import { autoLine } from "./machines";
-import { dialog, machineOptions, mutate, uid } from "./model";
+import { dialog, machineOptions, mutate, tilesOf, uid } from "./model";
 import { Modal, Select, Switch } from "./ui";
 
 type Preview = {
@@ -47,11 +47,12 @@ function* walk(list?: Action[]): Generator<Action> {
 		yield a;
 		for (const key of ["then", "else", "actions"]) yield* walk(a[key]);
 		for (const branch of a.branches ?? []) yield* walk(branch?.then);
+		for (const button of a.buttons ?? []) yield* walk(button?.actions);
 	}
 }
 
 function pending(d: Deck, p: Profile) {
-	const widgets = d.pages.filter((x) => p.pages.includes(x.id)).flatMap((x) => x.widgets);
+	const widgets = d.pages.filter((x) => p.pages.includes(x.id)).flatMap(tilesOf);
 	const actions = widgets.flatMap((w) => [...walk(w.actions), ...walk(w.holdActions), ...walk(w.doubleActions), ...walk(w.leftActions), ...walk(w.rightActions)]);
 	const called = new Set<string>();
 	for (let i = 0; i < actions.length; i++) {

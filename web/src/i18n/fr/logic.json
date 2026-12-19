@@ -501,6 +501,10 @@
 	"logic.var_sonar_monitoring": "Mix écoute",
 	"logic.var_master": "Général",
 	"logic.var_monitoring": "Écoute",
+	"logic.var_group_phones": "Téléphones",
+	"logic.var_phones_light": "Luminosité (lux)",
+	"logic.var_phones_near": "Quelque chose est proche",
+	"logic.var_phones_moving": "En mouvement",
 	"logic.var_group_screens": "Écrans",
 	"logic.var_group_screen": "Cet écran",
 	"logic.var_page": "Page",
@@ -508,5 +512,10 @@
 	"logic.var_profile_name": "Nom du profil",
 	"logic.var_asleep": "En veille",
 	"logic.var_any_asleep": "Un écran est en veille",
-	"logic.var_all_asleep": "Tous les écrans sont en veille"
+	"logic.var_all_asleep": "Tous les écrans sont en veille",
+	"logic.pin_missing": "Choisissez d'abord un code PIN, sinon ce bouton ne se lance pas.",
+	"logic.pin_set": "Choisir le code PIN",
+	"logic.button_text": "Texte du bouton",
+	"logic.remove_this_button": "Retirer ce bouton",
+	"logic.add_a_button": "Ajouter un bouton"
 }

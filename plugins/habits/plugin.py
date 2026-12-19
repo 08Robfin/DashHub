@@ -42,7 +42,7 @@ class Habits(Plugin):
     private_storage = True
 
     settings = [
-        field("habits", "habits.habits", kind="list", default=[], help="habits.habits_help"),
+        field("habits", "habits.habits", kind="list", default=[], quick=True, help="habits.habits_help"),
     ]
 
     widgets = [

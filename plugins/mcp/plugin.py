@@ -43,6 +43,8 @@ CORE = {
     "heatmap": (8, 3, "label, icon, path (list), labelKey (the date field), valueKey, weeks, format, unit"),
     "rings": (4, 2, "metrics [cpu, ram, gpu, disk], design ring|card"),
     "web": (6, 4, "url, zoom, reload (minutes), interactive"),
+    "stack": (4, 4, "mode swipe|rotate|first (first: the first child whose showWhen holds), every (seconds, for rotate), "
+                    "children [widgets without x, y, w, h, each with an optional showWhen {path, op, value}]"),
 }
 
 GUIDE = """DashHub turns a spare screen into a touch deck for this PC. This server lets you read that deck, use it and rebuild it.
@@ -256,6 +258,8 @@ class Mcp(Plugin):
                     out[key] = w[key]
             if w.get("actions"):
                 out["runs"] = [a.get("do") for a in deck.walk(w["actions"])]
+            if w.get("children"):
+                out["children"] = [short(c) for c in w["children"]]
             return out
 
         return {"access": LEVELS[self._level()],
@@ -345,7 +349,9 @@ class Mcp(Plugin):
         return done + (" Steps that only run on a screen (page change, sound on the screen) were skipped." if out.get("client") else "")
 
     async def tool_press_button(self, id, gesture="tap"):
-        _, widget = where(self.host.deck, id)
+        widget = deck.find(self.host.deck, id)
+        if not widget:
+            raise LookupError(f"No widget has the id {id}. Call get_deck for the current ones.")
         chosen = widget.get(PRESSES.get(gesture, "actions")) or widget.get("actions")
         if not chosen or widget.get("review"):
             raise LookupError("This widget runs nothing on a press.")

@@ -102,6 +102,8 @@
     <string name="auto_open_hint">Ao abrir o app, você vai direto para suas páginas.</string>
     <string name="pin_dashboard">Fixar o painel</string>
     <string name="pin_hint">Mantém o painel na frente até você liberar. O Android mostra como.</string>
+    <string name="phone_sensors">Luz, proximidade e movimento</string>
+    <string name="phone_sensors_hint">Envia esses dados ao PC enquanto o painel está aberto, para automações. Uma mão sobre o sensor reativa a tela escurecida.</string>
     <string name="tablet_title">Tablet dedicado</string>
     <string name="tablet_choose">Definir o DashHub como app de início</string>
     <string name="tablet_hint">O botão de início traz o painel de volta. As configurações continuam acessíveis com o PC desligado.</string>

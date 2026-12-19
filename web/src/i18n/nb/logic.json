@@ -501,6 +501,10 @@
   "logic.var_sonar_monitoring": "Overvåkingsmiks",
   "logic.var_master": "Hoved",
   "logic.var_monitoring": "Overvåking",
+  "logic.var_group_phones": "Telefoner",
+  "logic.var_phones_light": "Lys (lux)",
+  "logic.var_phones_near": "Noe er nær",
+  "logic.var_phones_moving": "I bevegelse",
   "logic.var_group_screens": "Skjermer",
   "logic.var_group_screen": "Denne skjermen",
   "logic.var_page": "Side",
@@ -508,5 +512,10 @@
   "logic.var_profile_name": "Profilnavn",
   "logic.var_asleep": "I hvilemodus",
   "logic.var_any_asleep": "En skjerm er i hvilemodus",
-  "logic.var_all_asleep": "Alle skjermer er i hvilemodus"
+  "logic.var_all_asleep": "Alle skjermer er i hvilemodus",
+  "logic.pin_missing": "Velg en PIN-kode først, til da kjører ikke denne knappen.",
+  "logic.pin_set": "Velg PIN-koden",
+  "logic.button_text": "Knappetekst",
+  "logic.remove_this_button": "Fjern denne knappen",
+  "logic.add_a_button": "Legg til en knapp"
 }

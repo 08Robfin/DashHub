@@ -9,8 +9,10 @@ import { drops, grab, zone, type Carry } from "./drag";
 import { Fields, formatValue, VariableSelect, varLabel } from "./Fields";
 import { machineLabel, machineOf, remoteMeta } from "./machines";
 import { currentPage, dialTop } from "./model";
+import { loadPin, pinSet } from "./Pin";
 import { Palette } from "./Palette";
 import { saveAsSequence } from "./Sequences";
+import { reopen, settingsJump } from "./Settings";
 import { Modal, Select, Switch } from "./ui";
 
 import type { ComponentChildren } from "preact";
@@ -87,6 +89,7 @@ export function summarize(a: Action): string {
 		.map((f) => {
 			const v = a[f.key];
 			if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) return "";
+			if (f.kind === "buttons") return (v as { label?: string }[]).map((b) => b?.label).filter(Boolean).join(" / ");
 			if (f.kind === "bool") return v ? f.label : "";
 			if (f.kind === "select" || f.kind === "variant") return f.choices?.find(([k]) => String(k) === String(v))?.[1] ?? show(v);
 			if (f.kind === "keys") return String(v).split("+").join(" + ");
@@ -561,6 +564,28 @@ const GESTURES: [keyof Widget & string, string, string][] = [
 	["doubleActions", "logic.double_tap", "logic.two_quick_taps_when_this_list"],
 ];
 
+const CONFIRM_OF: Record<string, string> = { actions: "confirm", holdActions: "holdConfirm", doubleActions: "doubleConfirm" };
+
+function PinMissing() {
+	useEffect(loadPin, []);
+	if (pinSet.value !== false) return null;
+	return (
+		<p class="hint warn" role="status">
+			<Icon name="alert" size={16} />
+			<span>{t("logic.pin_missing")}</span>
+			<button
+				type="button"
+				class="btn small"
+				onClick={() => {
+					settingsJump.value = { tab: "general", id: "pin" };
+					reopen("settings");
+				}}>
+				{t("logic.pin_set")}
+			</button>
+		</p>
+	);
+}
+
 const TURNS: typeof GESTURES = [
 	["leftActions", "streamdeck.turn_left", "streamdeck.turn_hint"],
 	["rightActions", "streamdeck.turn_right", "streamdeck.turn_hint"],
@@ -575,7 +600,7 @@ function namedAfter(w: Widget, key: string, next: Action[]): Values {
 	};
 }
 
-export function Gestures({ w, onChange, hold }: { w: Widget; onChange: (patch: Values) => void; hold?: ComponentChildren }) {
+export function Gestures({ w, onChange, hold, confirms }: { w: Widget; onChange: (patch: Values) => void; hold?: ComponentChildren; confirms?: Field[] }) {
 	const [tab, setTab] = useState(0);
 	const gestures = w.y >= dialTop(currentPage()) ? [...GESTURES, ...TURNS] : GESTURES;
 	const [key, , hint] = gestures[tab] ?? gestures[0];
@@ -592,6 +617,12 @@ export function Gestures({ w, onChange, hold }: { w: Widget; onChange: (patch: V
 			{hint && <span class="hint">{t(hint)}</span>}
 			<ActionList key={key} actions={w[key] ?? []} onChange={(v) => onChange({ [key]: v, ...namedAfter(w, key, v) })} />
 			{key === "holdActions" && hold}
+			{confirms && CONFIRM_OF[key] && (w[key]?.length ?? 0) > 0 && (
+				<>
+					<Fields fields={confirms.filter((f) => f.key === CONFIRM_OF[key])} values={w} onChange={onChange} />
+					{w[CONFIRM_OF[key]] === "pin" && <PinMissing />}
+				</>
+			)}
 		</div>
 	);
 }

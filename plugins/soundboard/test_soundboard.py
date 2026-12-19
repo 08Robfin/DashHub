@@ -41,9 +41,37 @@ class Computer:
         return {"pc": ("speakers", "Headset"), "mic": ("cable", "Virtual cable")}
 
 
+class Cast(soundboard.Plugin):
+    id = "googlehome"
+
+    def __init__(self):
+        super().__init__(None, None)
+        self.played = []
+
+    def speakers(self):
+        return [{"value": "kitchen", "label": "Kitchen"}]
+
+    async def play_sound(self, speaker, url):
+        self.played.append((speaker, url))
+
+
 class Host:
     def __init__(self):
-        self.state, self.data, self.plugins, self.notes = {}, Path(os.environ["DASHHUB_DATA"]), {"windows": Computer()}, []
+        self.state, self.data, self.plugins, self.notes = {}, Path(os.environ["DASHHUB_DATA"]), {"windows": Computer(), "googlehome": Cast()}, []
+        self.published, self.settings = [], {"hub_url": "http://192.168.1.10:4000/"}
+
+    def enabled(self, plugin):
+        return True
+
+    def screen_addresses(self):
+        return {"192.168.1.130"}
+
+    def speaker_choices(self, addresses):
+        return [{"value": "screens", "label": "Every screen"}, *({"value": f"screen:{ip}", "label": ip} for ip in sorted(addresses)),
+                {"value": "googlehome:kitchen", "label": "Kitchen", "group": "Google Home"}]
+
+    def publish(self, event, data, ips=None):
+        self.published.append((event, data, ips))
 
     def set_state(self, key, value):
         self.state[key] = value
@@ -81,7 +109,29 @@ async def main():
     outputs = __import__("json").loads((await plugin._outputs(Req)).text)
     assert outputs[0] == {"value": "mic", "label": "The PC's default microphone (Virtual cable)"}
     Req.query = {"first": "same"}
-    assert __import__("json").loads((await plugin._outputs(Req)).text)[0]["value"] == ""
+    outputs = __import__("json").loads((await plugin._outputs(Req)).text)
+    assert outputs[0]["value"] == "" and [o["value"] for o in outputs[-3:]] == ["screens", "screen:192.168.1.130", "googlehome:kitchen"]
+    assert not any(o["value"].startswith("screen") for o in __import__("json").loads((await plugin._outputs(type("R", (), {"query": {"first": "mic"}}))).text))
+
+    await plugin.play("horn.mp3", 50, device="screen:192.168.1.130")
+    assert host.published == [("sound", {"url": "/p/soundboard/file?name=horn.mp3", "channel": "soundboard", "volume": 0.5}, ["192.168.1.130"])]
+    assert [(s["device"]) for s in started] == ["headset"]
+    await plugin.play("horn.mp3", 50, device="screen:192.168.1.130")
+    assert host.published[-1] == ("sound", {"channel": "soundboard", "stop": True}, None) and started[0]["stopped"] == 1
+    started.clear()
+    host.published.clear()
+    await plugin.play("Clap.wav", device="googlehome:kitchen")
+    assert host.plugins["googlehome"].played == [("kitchen", "http://192.168.1.10:4000/p/soundboard/file?name=Clap.wav")]
+    outside = Path(tempfile.mkdtemp()) / "far.wav"
+    outside.write_bytes(b"x")
+    assert await refused(plugin.play(str(outside), device="screens"))
+    for entry in started:
+        entry["done"].set_result(True)
+    await asyncio.sleep(0)
+    started.clear()
+    await plugin.stop_all()
+    assert host.published[-1] == ("sound", {"channel": "soundboard", "stop": True}, None)
+    host.published.clear()
 
     await plugin.play("horn.mp3", 50)
     assert [(s["device"], s["volume"]) for s in started] == [("cable", 0.5), ("headset", 0.5)]

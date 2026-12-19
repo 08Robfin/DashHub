@@ -141,6 +141,8 @@ claude.parent.mkdir(parents=True)
 foreign = {"type": "command", "command": "echo mine"}
 claude.write_text(json.dumps({"model": "x", "hooks": {"Stop": [{"hooks": [foreign]}]}}), "utf-8")
 port = 8765
+fresh = install.hook_status(port)
+assert fresh["claude"]["found"] and not fresh["amp"]["found"], fresh
 assert install.change_hooks(install.AGENTS, port) == {}
 status = install.hook_status(port)
 assert all(s["state"] == "installed" for s in status.values()), status
@@ -250,6 +252,8 @@ assert len(seen) == 3
 alerts.config = {"alert_claude": "20", "alert_claude_windows": "five_hour"}
 alerts._quota_alerts("claude", {"seven_day": {"pct": 99, "resets_at": at}}, time.time())
 assert len(seen) == 3
+alerts._quota_alerts("codex", {"five_hour": {"pct": 85, "resets_at": at}}, time.time())
+assert len(seen) == 4, "the shared alert levels cover Codex too"
 
 accounts._call = lambda *a, **k: {"five_hour": {"utilization": 32, "resets_at": "2026-12-09T03:19:59+00:00"}, "limits": [
     {"kind": "weekly_scoped", "percent": 58, "percent_precise": 57.6, "resets_at": "2026-12-09T07:59:59+00:00", "scope": {"model": {"display_name": "Fable"}, "surface": None}},

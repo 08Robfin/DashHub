@@ -31,7 +31,7 @@ For USB or wireless debugging, open **Settings → Companion Apps** on the PC. I
 - Immersive mode hides the system bars. Android screen pinning can keep the panel in front, with an Android-controlled exit.
 - **Dedicated tablet** is an optional Home app role approved through Android. Press Home to go back to DashHub, or exit from **Device settings** and choose your old Home app. If the PC is unreachable, use the device settings button on the fallback screen. This is not a managed kiosk, and it does not unlock the phone or force boot launches. In the app list, hold an app to pin it to the top, put it in a folder or rearrange the list.
 
-When a paired dashboard is open, it reports battery, charge, network, Internet validation, ringer and media volume. Settings changed on the PC reach the phone within a second or two while the app is open. Switching to or from silent needs Do Not Disturb access (called Modes on recent Android). Without it, the app opens that settings page instead. The PC sees the resulting state. The Home app role cannot be set by the PC.
+When a paired dashboard is open, it reports battery, charge, network, Internet validation, ringer and media volume, and sends ambient light, proximity and motion for automations (see [docs/ANDROID.md](../docs/ANDROID.md)). Settings changed on the PC reach the phone within a second or two while the app is open. Switching to or from silent needs Do Not Disturb access (called Modes on recent Android). Without it, the app opens that settings page instead. The PC sees the resulting state. The Home app role cannot be set by the PC.
 
 The Wi-Fi pairing credential stays in private app storage. USB management uses a separate in-memory session. The dashboard runs in its own Android WebView with no bridge into native code. If your PC address uses HTTP, connect only on a trusted local network. The app does not ignore invalid HTTPS certificates.
 
@@ -47,4 +47,4 @@ For a debug build connected to an authorized computer, run `adb logcat -s DashHu
 
 The app follows the device language, in the same 16 languages as DashHub on the PC. **Settings → App → Language** picks another one (on Android 13 and later, the system per-app language setting works too).
 
-On first launch the app asks for the camera (to scan the pairing code) and Do Not Disturb access (so the PC can switch the device to silent). Both can be granted later from **Settings → App**. Everything else it uses (network, media volume, vibration on key presses, keeping the screen on, brightness) is granted at install without a prompt.
+On first launch the app asks for the camera (to scan the pairing code) and Do Not Disturb access (so the PC can switch the device to silent). Both can be granted later from **Settings → App**. Everything else it uses (network, media volume, vibration on key presses, keeping the screen on, brightness, light, proximity and motion sensors) is granted at install without a prompt.

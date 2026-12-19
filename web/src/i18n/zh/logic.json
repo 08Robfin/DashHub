@@ -501,6 +501,10 @@
   "logic.var_sonar_monitoring": "监听混音",
   "logic.var_master": "主控",
   "logic.var_monitoring": "监听",
+  "logic.var_group_phones": "手机",
+  "logic.var_phones_light": "光线（勒克斯）",
+  "logic.var_phones_near": "有物体靠近",
+  "logic.var_phones_moving": "正在移动",
   "logic.var_group_screens": "屏幕",
   "logic.var_group_screen": "此屏幕",
   "logic.var_page": "页面",
@@ -508,5 +512,10 @@
   "logic.var_profile_name": "配置文件名称",
   "logic.var_asleep": "休眠中",
   "logic.var_any_asleep": "有屏幕在休眠",
-  "logic.var_all_asleep": "所有屏幕都在休眠"
+  "logic.var_all_asleep": "所有屏幕都在休眠",
+  "logic.pin_missing": "请先设定 PIN 码，在此之前此按钮不会运行。",
+  "logic.pin_set": "设定 PIN 码",
+  "logic.button_text": "按钮文字",
+  "logic.remove_this_button": "移除此按钮",
+  "logic.add_a_button": "添加按钮"
 }

@@ -16,6 +16,7 @@ import {
 	type SettingsView,
 } from "../core/server";
 import { api, deck, hosting, say } from "../core/store";
+import { tilesOf } from "./model";
 import { CAN_LABEL, openScreen, ScreenDialog, screenSummary } from "./ScreenDialog";
 import { Select } from "./ui";
 
@@ -54,7 +55,7 @@ export function useAccess(every = 2000, enabled = true) {
 function suggestedCan(): Can {
 	if (hosting.value === "server") return "view";
 	const pages = (deck.value?.pages ?? []).filter((p) => p.target !== "streamdeck");
-	return pages.some((p) => p.widgets.some((w) => w.actions?.length || w.hold?.length || w.control)) ? "control" : "view";
+	return pages.some((p) => tilesOf(p).some((w) => w.actions?.length || w.hold?.length || w.control)) ? "control" : "view";
 }
 
 export function Allow({ label, busy, onAllow }: { label: string; busy: boolean; onAllow: (can: Can) => void }) {

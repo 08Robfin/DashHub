@@ -11,11 +11,12 @@ from contextvars import ContextVar
 
 import aiohttp
 
-from . import appearance, deck, devices, i18n, market, permissions, photos, videos
+from . import appearance, deck, devices, i18n, market, permissions, photos, tiles, videos
 from .api import Plugin
 from .audio import AudioFeatures
 from .vision import VisionService
 from .logic import OPS
+from .profiles import ASK_FIRST
 from .relay import asset_folder
 from .usage import HOLD, Usage
 from .paths import DATA, PLUGINS, USER_PLUGINS, raw_settings, read_json, save_disabled, write_json
@@ -23,6 +24,9 @@ from .paths import DATA, PLUGINS, USER_PLUGINS, raw_settings, read_json, save_di
 _depth = ContextVar("depth", default=0)
 _budget = ContextVar("budget", default=None)
 MAX_ACTIONS = 500
+PIN_TRIES, PIN_LOCK = 5, 60
+PIN_ANSWERS = ("unset", "ask", "locked", "wrong")
+CONFIRMS = {"actions": "confirm", "holdActions": "holdConfirm", "doubleActions": "doubleConfirm"}
 VARS = DATA / "vars.json"
 STATES = DATA / "states.json"
 
@@ -59,6 +63,8 @@ class Host:
         self.usage = Usage(self)
         self.mirror = None  # on a PC linked to a server: the server's pages on this PC's screens
         self.hub = None  # on a DashHub server: its linked PCs
+        self.pin_fails = 0
+        self.pin_locked = 0
 
     def _audio_track(self):
         media = self.state.get("media") or {}
@@ -323,6 +329,8 @@ class Host:
                 icon = meta.get("icon") or plugin.icon
                 widget = {"type": "button", "w": 2, "h": 2, "label": meta["short"], "icon": icon,
                           "actions": [{"do": f"{plugin.id}.{key}", **defaults}]}
+                if f"{plugin.id}.{key}" in ASK_FIRST:
+                    widget["confirm"] = "tap"
                 if meta.get("iconOn"):
                     widget["iconOn"] = meta["iconOn"]
                 out.append({"label": meta["short"], "icon": icon, "kind": "button", "keywords": meta.get("keywords") or [], "widget": widget})
@@ -476,6 +484,26 @@ class Host:
         safe = item.pop("safe", None)
         return {**item, "body": safe} if safe is not None and not commands else item
 
+    def screen_addresses(self):
+        casts = {c["ip"] for c in self.settings["casts"] if isinstance(c, dict) and c.get("ip")}
+        return casts | {q.ip for q in self.clients if getattr(q, "ip", None)}
+
+    def speaker_choices(self, addresses, label=None):
+        names = {c["ip"]: c["name"] for c in (*self.settings["clients"], *self.settings["casts"]) if isinstance(c, dict) and c.get("ip") and c.get("name")}
+        label = label or (lambda ip: f"{ip} ({names[ip]})" if ip in names else ip)
+        out = [{"value": "screens", "label": i18n.t("core.every_screen"), "icon": "monitor"}]
+        out += [{"value": f"screen:{ip}", "label": label(ip), "group": i18n.t("core.one_screen"), "icon": "tv"}
+                for ip in sorted(set(addresses) - {"127.0.0.1", "::1"})]
+        for plugin in self.plugins.values():
+            if not self.enabled(plugin) or type(plugin).speakers is Plugin.speakers:
+                continue
+            group = i18n.t(plugin.name, plugin.folder / "locales" if plugin.folder else None)
+            try:
+                out += [{"icon": "speaker", **s, "value": f"{plugin.id}:{s['value']}", "group": group} for s in plugin.speakers()]
+            except Exception as e:
+                print(f"{plugin.id}.speakers() failed: {e!r}", flush=True)
+        return out
+
     def publish(self, event, data, ips=None):
         for queue in self.clients:
             if ips is None or getattr(queue, "ip", None) in ips:
@@ -576,7 +604,7 @@ class Host:
         return "server" if self.hub else self.mirror.me if self.mirror else None
 
     def pinned_of(self, widget, device):
-        page = next((p for p in self.deck_for(device).get("pages") or [] if any(w.get("id") == widget.get("id") for w in p.get("widgets") or [])), {})
+        page = next((p for p in self.deck_for(device).get("pages") or [] if any(w.get("id") == widget.get("id") for w in tiles.of(p))), {})
         target = str(widget.get("machine") or page.get("machine") or "")
         return target if devices.MACHINE.fullmatch(target) else ""
 
@@ -701,14 +729,34 @@ class Host:
             self.kick()
         return out
 
-    async def press(self, widget, gesture="tap", only=0):
+    async def press(self, widget, gesture="tap", only=0, pin=None):
+        key = {"hold": "holdActions", "double": "doubleActions"}.get(gesture, "actions")
+        key = key if not only and widget.get(key) else "actions"
+        if widget.get(CONFIRMS[key]) == "pin" and (refused := await self.pin_refusal(pin)):
+            return {"client": [], "errors": [refused[1]], "pin": refused[0]}
         if only:
             # A Custom HTML page asks for one action of its own list by its number, never for anything outside it.
             return await self.run((widget.get("actions") or [])[only - 1:only] if widget.get("type") == "html" else [])
         if gesture == "tap" and widget.get("cycle"):
             self.advance(widget)
-        chosen = widget.get({"hold": "holdActions", "double": "doubleActions"}.get(gesture, "actions"))
-        return await self.run(chosen or widget.get("actions"))
+        return await self.run(widget.get(key))
+
+    async def pin_refusal(self, pin):
+        if not deck.has_pin():
+            return "unset", i18n.t("core.pin_unset")
+        wait = self.pin_locked - time.monotonic()
+        if wait > 0:
+            return "locked", i18n.t("core.pin_locked", seconds=int(wait) + 1)
+        if pin is None or pin == "":
+            return "ask", i18n.t("core.pin_needed")
+        if await asyncio.to_thread(deck.pin_matches, pin):
+            self.pin_fails = 0
+            return None
+        self.pin_fails += 1
+        if self.pin_fails >= PIN_TRIES:
+            self.pin_fails, self.pin_locked = 0, time.monotonic() + PIN_LOCK
+            return "locked", i18n.t("core.pin_locked", seconds=PIN_LOCK)
+        return "wrong", i18n.t("core.pin_wrong")
 
     async def set_control(self, widget, value):
         name = widget.get("control")

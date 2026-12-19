@@ -49,7 +49,7 @@ function Device({ d, low }) {
     <li class=${`bt-item${warn ? " low" : ""}${d.offline ? " off" : ""}`} title=${d.name}>
       <span class="bt-icon"><${Icon} name=${d.icon} size=${20} /></span>
       <span class="bt-name">${d.name}</span>
-      <span class="bt-level">
+      <span class="bt-level" data-fit>
         ${d.charging && html`<span class="bt-bolt"><${Icon} name="bolt" size=${14} /></span>`}
         ${d.offline && html`<span class="bt-off">${t("battery.disconnected")}</span>`}${t("battery.level", { level: d.level })}
       </span>

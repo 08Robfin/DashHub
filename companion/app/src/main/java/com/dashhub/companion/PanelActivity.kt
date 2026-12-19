@@ -96,6 +96,13 @@ class PanelActivity : ComponentActivity() {
     private var suppressUntil = 0L
     private var swallowWakeGesture = false
     private var pageHeld = false
+    private val sensors by lazy { PhoneSensors(this, ::queueSensors) { if (dimReason == "idle") wake() } }
+    private var sensing = false
+    private var sensorsQueued = false
+    private val sendSensors = Runnable {
+        sensorsQueued = false
+        postSensors()
+    }
     private val health by lazy { BatteryHealth.get(this) }
     private val cooling = CoolingPolicy()
     private val chargeStore by lazy { ChargeControlStore(this) }
@@ -748,6 +755,8 @@ class PanelActivity : ComponentActivity() {
                     }
                     return@post
                 }
+                // The PC drops the readings of a phone it lost, so send them again once it answers.
+                if (sensing && syncPhase != "sync connected") postSensors()
                 reportSync("sync connected")
                 val nextRevision = response.optLong("revision", -1L)
                 val remote = response.optJSONObject("settings")
@@ -806,6 +815,22 @@ class PanelActivity : ComponentActivity() {
         Log.i(COMPANION_LOG, phase)
     }
 
+    private fun queueSensors(urgent: Boolean) {
+        if (urgent) {
+            handler.removeCallbacks(sendSensors)
+            sensorsQueued = false
+            postSensors()
+        } else if (!sensorsQueued) {
+            sensorsQueued = true
+            handler.postDelayed(sendSensors, 1_000)
+        }
+    }
+
+    private fun postSensors() {
+        val session = (if (usbSession) usbManagement else wifiSession()) ?: return
+        CompanionClient.sendSensors(session, sensors.readings.json())
+    }
+
     private fun reportSync(phase: String) {
         if (syncPhase == phase) return
         syncPhase = phase
@@ -857,6 +882,8 @@ class PanelActivity : ComponentActivity() {
         probeNow()
         handler.post(sync)
         handler.postDelayed(pixelShift, 60_000)
+        sensing = prefs.optBoolean("sensors")
+        if (sensing) sensors.start()
     }
 
     // In split screen on Android 9 and older, the window without focus is paused but still on screen: it stays live.
@@ -879,6 +906,13 @@ class PanelActivity : ComponentActivity() {
         handler.removeCallbacks(idleTick)
         handler.removeCallbacks(batteryTick)
         handler.removeCallbacks(updateTick)
+        if (sensing) {
+            sensing = false
+            sensors.stop()
+            handler.removeCallbacks(sendSensors)
+            sensorsQueued = false
+            postSensors()
+        }
         if (Build.VERSION.SDK_INT >= 29) runCatching { thermalObserver?.stop() }
         thermalObserver = null
         resumePanelWork()

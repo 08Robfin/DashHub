@@ -88,25 +88,6 @@ function useWidth() {
 	return [ref, width] as const;
 }
 
-function useFitText(text: string, minimum = 12) {
-	const ref = useRef<HTMLSpanElement>(null);
-	useLayoutEffect(() => {
-		const el = ref.current;
-		if (!el?.parentElement) return;
-		const fit = () => {
-			el.style.fontSize = "";
-			const room = el.clientWidth;
-			if (el.scrollWidth > room) el.style.fontSize = `${Math.max(minimum, (parseFloat(getComputedStyle(el).fontSize) * room * 0.97) / el.scrollWidth)}px`;
-		};
-		fit();
-		document.fonts?.ready.then(fit);
-		const watch = new ResizeObserver(fit);
-		watch.observe(el.parentElement);
-		return () => watch.disconnect();
-	}, [text, minimum]);
-	return ref;
-}
-
 function line(values: number[], max: number, h = 40) {
 	return values.map((v, i) => `${values.length > 1 ? (i / (values.length - 1)) * 100 : 50},${h - (Math.max(0, v) / max) * (h - 3)}`);
 }
@@ -129,7 +110,6 @@ function Stat({ w, data }: WidgetProps) {
 	const delta = value !== null && before > 0 ? (value - before) / before : null;
 	const good = delta !== null && (w.invert ? delta < 0 : delta > 0);
 	const text = format(value, w.format, w.unit);
-	const ref = useFitText(text, w.compactFit ? 9 : 12);
 	const trend = w.trend ? rowsOf(read(w.trend, data), "", w.trendKey).map((r) => r.value) : [];
 	return (
 		<div class="stat">
@@ -138,11 +118,11 @@ function Stat({ w, data }: WidgetProps) {
 				<span>{w.label}</span>
 			</span>
 			<span class="stat-line">
-				<span class="stat-value" ref={ref}>
+				<span class="stat-value" data-fit>
 					{text}
 				</span>
 				{delta !== null && Math.abs(delta) >= 0.0005 && (
-					<span class={`stat-delta${w.neutral ? "" : good ? " up" : " down"}`} title={t("hub.compared_with_the_period_before")}>
+					<span class={`stat-delta${w.neutral ? "" : good ? " up" : " down"}`} data-fit="0.75" title={t("hub.compared_with_the_period_before")}>
 						<Icon name={delta > 0 ? "arrow-up" : "arrow-down"} size={14} />
 						{Math.abs(delta).toLocaleString(locale(), { style: "percent", maximumFractionDigits: 0 })}
 					</span>
@@ -356,14 +336,14 @@ function Goal({ w, data }: WidgetProps) {
 					<circle cx="50" cy="50" r="42" pathLength="100" />
 					{ratio > 0 && <circle class="goal-fill" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray={`${ratio * 100} 100`} />}
 				</svg>
-				<span class="goal-pct">{format(ratio * 100, "percent")}</span>
+				<span class="goal-pct" data-fit>{format(ratio * 100, "percent")}</span>
 			</span>
 			<span class="goal-text" aria-hidden="true">
 				<span class="value-head">
 					{w.icon && <Icon name={w.icon} size={18} />}
 					<span>{w.label}</span>
 				</span>
-				<span class="goal-value">{format(value, w.format, w.unit)}</span>
+				<span class="goal-value" data-fit>{format(value, w.format, w.unit)}</span>
 				<span class="goal-of">{t("hub.of_goal", { goal: format(goal, w.format, w.unit) })}</span>
 			</span>
 		</div>

@@ -20,9 +20,8 @@
 }
 
 .rm-head > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  text-wrap: balance;
 }
 
 .rm-head svg {
@@ -92,11 +91,10 @@
 }
 
 .rm-text {
-  overflow: hidden;
   color: var(--text);
   font-size: calc(15px * var(--ts, 1));
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  text-wrap: balance;
 }
 
 .key.on .rm-text,

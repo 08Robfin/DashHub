@@ -59,24 +59,24 @@ function useLiveWeather(on: boolean) {
 	return live;
 }
 
-function useClock(on: boolean) {
+export function useClock(on: boolean, every = 1000) {
 	const [now, setNow] = useState(() => new Date());
 	useEffect(() => {
 		if (!on) return;
 		setNow(new Date());
-		const id = setInterval(() => setNow(new Date()), 1000);
+		const id = setInterval(() => setNow(new Date()), every);
 		return () => clearInterval(id);
-	}, [on]);
+	}, [on, every]);
 	return now;
 }
 
-const clock = (now: Date) => now.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
+export const clock = (now: Date) => now.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 const hour = (time: string) => new Date(2000, 0, 1, Number(time.slice(0, 2))).toLocaleTimeString(locale(), { hour: "numeric" });
 
-export function SleepFace({ shows, weather, onWake }: { shows: string[]; weather?: SleepWeather | null; onWake?: () => void }) {
+export function SleepFace({ shows, weather, onWake, style }: { shows: string[]; weather?: SleepWeather | null; onWake?: () => void; style?: Record<string, any> }) {
 	const now = useClock(true);
 	return (
-		<div class="link sleep" data-noswipe onPointerDown={onWake}>
+		<div class="link sleep" data-noswipe onPointerDown={onWake} style={style}>
 			<time class="link-time">{clock(now)}</time>
 			{shows.includes("date") && <span class="link-date">{now.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" })}</span>}
 			{shows.includes("weather") && weather?.temp !== undefined && (

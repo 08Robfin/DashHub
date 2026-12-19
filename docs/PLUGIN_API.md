@@ -299,11 +299,11 @@ Describes one form field, for settings, actions, controls and widgets. The edito
 | `default` | Initial value. |
 | `choices` | For `select` and `multi`: a list of `[value, label]` pairs. A bare value is used as its own label. In a `select`, `[value, label, group]` puts the option under a group heading (a translation key). |
 | `help` | Hint under the field. A translation key. |
-| `quick=True` | Settings only: also show the field in the settings of the plugin's widgets. |
+| `quick=True` | Settings only: also show the field in the settings of the plugin's widgets, for a setting that is neither required nor in a widget's `needs`. The value stays the plugin's: changing it there changes it in **Extensions** too. |
 | `when="key"` | Show the field only while the switch with that key is on. `when="key=a|b"` shows it while that field is `a` or `b`. New after 0.3.6. |
 | `advanced=True` | Fold the field into an **Advanced options** section. |
-| `required=True` | Settings only: the plugin does nothing useful while this is empty. The editor asks for it when a widget of the plugin is added. |
-| `setup=True` | Settings only: also show this optional field alongside the missing settings in the widget setup dialog. |
+| `required=True` | Settings only: the plugin does nothing useful while this is empty. The editor asks for it when a widget of the plugin is added, and shows it in the settings of each widget of the plugin that has no `needs`. |
+| `setup=True` | Settings only: also show this optional field alongside the missing settings in the widget setup dialog and in the widget's settings. |
 
 ### Kinds
 
@@ -313,6 +313,7 @@ Describes one form field, for settings, actions, controls and widgets. The edito
 | `textarea` | Multi-line text | `str` |
 | `code` | Monospace text with keyboard indenting, and a button that opens it in a large editor with an HTML formatter and, for a widget field, a live preview of the widget. New after 0.3.6. | `str` |
 | `number` | Number | `int`, `float` or `None` |
+| `datetime` | Date and time, in the editor's time zone. New after 0.4.2. | milliseconds since 1970, or `None` |
 | `bool` | Switch | `bool` |
 | `select` | Dropdown of `choices` | the chosen value |
 | `multi` | Toggle chips of `choices` | `list` of values |
@@ -407,7 +408,7 @@ widgets = [dict(type="counter.big", may=["counter.add"], label="counter.big_coun
 | `w`, `h` | Default size, in half buttons. `w=2, h=2` is one button. |
 | `fields` | Settings of the widget, shown when it's selected. Values arrive as `w.<key>`. |
 | `may` | The actions `run()` may call from this widget, as full ids. The server refuses any other. Without `may`, the widget can call every action of its plugin. Declare it. |
-| `needs` | Keys of plugin settings this widget can't work without, for example `["token"]`. When one is empty, adding the widget opens a short setup window with those settings. |
+| `needs` | Keys of plugin settings this widget can't work without, for example `["token"]`. When one is empty, adding the widget opens a short setup window with those settings. They also show in the widget's settings, at the top while one is empty. |
 
 A plugin that reads what its widgets ask for (a repository, a calendar, a board) iterates them with `self.deck_widgets("repo")`, which yields the widget dicts of that type placed on any page.
 
@@ -472,6 +473,10 @@ const { html, hooks, state, registerWidget, run, Key, t } = window.DashHub;
 | `--ease` | Standard easing curve |
 
 Each tile is a CSS container: `@container (max-width: 200px) { … }` adapts a widget to its size. The sheet layout uses the classes `sheet-body`, `sheet-title` and `sheet-sub`.
+
+### Text that fits
+
+Text must adapt to the tile instead of being cut with an ellipsis. Put `data-fit` on any one-line value, number or short title that must never be cut: its font shrinks until the text fits, down to 45% of the stylesheet size. `data-fit="0.8"` sets a higher floor, for labels. The element needs `white-space: nowrap; overflow: hidden; min-width: 0` and a width that comes from its parent (a block, or a flex item with `min-width: 0`, never `flex: none`). Labels, buttons and captions wrap instead: `white-space: normal; overflow-wrap: break-word; text-wrap: balance`, with a 2-line `-webkit-line-clamp` only where the height is fixed. Keep `text-overflow: ellipsis` for unbounded user text in fixed rows, like usernames or file names.
 
 ## Shared code
 

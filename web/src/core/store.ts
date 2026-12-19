@@ -2,6 +2,7 @@ import { computed, effect, signal } from "@preact/signals";
 import type { ComponentType } from "preact";
 import { setLanguage, t } from "./i18n";
 import { keyboardLayout, type Layout } from "./keyboard";
+import { askPin } from "./numpad";
 import type { Cond, State } from "./logic";
 import { activeProfile, landingPage, pagesOf, restoreChoice, START, switchProfile, type Choice, type Profile } from "./profiles";
 import { flat, flatten, RELATIVE, shift } from "./oklch";
@@ -44,7 +45,7 @@ export type ApiSource = {
 };
 export type Deck = {
 	theme: Theme;
-	idle: { seconds: number; level: number; wake_only?: boolean; sleep?: string[] };
+	idle: Idle;
 	checks?: "minimal" | "light" | "balanced" | "fast" | "custom";
 	checks_custom?: { automations?: number; system?: number; focus?: number };
 	transition?: "fast" | "none";
@@ -55,9 +56,28 @@ export type Deck = {
 	apis?: ApiSource[];
 	automations?: any[];
 	sounds?: Record<string, string>;
-	screen?: Rail & { show?: string };
+	screen?: Rail & { show?: string; saver?: Saver };
 	machine?: MachineInfo;
 	streamdeck?: { model: string; cols: number; rows: number; dials?: number; brightness: number };
+};
+export type Saver = "dim" | "clock" | "photos" | "page" | "black";
+export type Idle = {
+	seconds: number;
+	level: number;
+	wake_only?: boolean;
+	sleep?: string[];
+	mode?: Saver;
+	overlays?: string[];
+	bg?: string;
+	bg2?: string;
+	image?: string;
+	dim?: number;
+	photos?: string[];
+	every?: number;
+	shuffle?: boolean;
+	page?: string;
+	wake?: "home";
+	night?: { mode: Saver; from: string; to: string };
 };
 export type MachineInfo = { me: string; auto: string; bound: string[] };
 export type Side = "left" | "right" | "top" | "bottom";
@@ -306,9 +326,15 @@ export function hush() {
 	toast.value = null;
 }
 
-export async function send(url: string, body?: unknown): Promise<boolean> {
+export async function send(url: string, body?: unknown, what = ""): Promise<boolean> {
 	try {
-		const out = await api("POST", url, body ?? {});
+		let out = await api("POST", url, body ?? {});
+		while (out.pin === "ask" || out.pin === "wrong") {
+			if (out.pin === "wrong") say(out.errors[0]);
+			const pin = await askPin(what);
+			if (pin === null) return false;
+			out = await api("POST", url, { ...(body as object), pin });
+		}
 		obey(out.client);
 		if (out.errors?.length) say(out.errors[0]);
 		return !out.errors?.length;
@@ -576,7 +602,19 @@ export function connect(sounds = false) {
 	document.addEventListener("visibilitychange", recheck);
 	window.addEventListener("online", recheck);
 	const source = new EventSource(`/api/events${location.search}`);
-	if (sounds) source.addEventListener("sound", (e) => void new Audio(JSON.parse((e as MessageEvent).data).url).play().catch(() => {}));
+	if (sounds) {
+		const channels = new Map<string, HTMLAudioElement>();
+		source.addEventListener("sound", (e) => {
+			const { url, channel, stop, volume } = JSON.parse((e as MessageEvent).data) as { url?: string; channel?: string; stop?: boolean; volume?: number };
+			channels.get(channel ?? "")?.pause();
+			channels.delete(channel ?? "");
+			if (stop || !url) return;
+			const audio = new Audio(url);
+			if (typeof volume === "number") audio.volume = Math.min(Math.max(volume, 0), 1);
+			if (channel) channels.set(channel, audio);
+			void audio.play().catch(() => {});
+		});
+	}
 	source.addEventListener("time", (e) => (clockOffset = Number((e as MessageEvent).data) - performance.now() / 1000));
 	source.onopen = () => {
 		online.value = true;

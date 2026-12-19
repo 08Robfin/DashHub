@@ -1,0 +1,126 @@
+.mk-one,
+.mk-list {
+  --plus: color-mix(in oklab, oklch(from var(--accent-hi) clamp(0.68, l, 0.8) clamp(0.09, c, 0.14) 150) 82%, var(--accent-hi));
+  --minus: color-mix(in oklab, oklch(from var(--accent-hi) clamp(0.62, l, 0.74) clamp(0.1, c, 0.15) 22) 82%, var(--accent-hi));
+}
+
+.stat-delta.mk-up {
+  background: color-mix(in oklab, var(--plus) 18%, var(--raise));
+  color: var(--plus);
+}
+
+.stat-delta.mk-down {
+  background: color-mix(in oklab, var(--minus) 18%, var(--raise));
+  color: var(--minus);
+}
+
+.mk-wait {
+  color: var(--text-2);
+  font-size: calc(13px * var(--ts, 1));
+}
+
+.mk-list {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 14px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+
+.mk-row {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) minmax(32px, 22%) auto auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mk-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mk-name > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mk-name > span {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.mk-name b {
+  color: var(--text);
+  font-size: calc(14px * var(--ts, 1));
+  font-weight: 500;
+}
+
+.mk-name span {
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts, 1));
+}
+
+.mk-spark {
+  width: 100%;
+  height: 20px;
+  overflow: visible;
+}
+
+.mk-price {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: calc(14px * var(--ts, 1));
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mk-row .mk-wait {
+  grid-column: 2 / -1;
+  overflow-wrap: anywhere;
+  text-align: right;
+  text-wrap: balance;
+}
+
+@container (max-width: 300px) {
+  .mk-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .mk-spark {
+    display: none;
+  }
+}
+
+@container (max-width: 200px) {
+  .mk-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .mk-price,
+  .mk-row .mk-wait {
+    grid-column: auto;
+    text-align: left;
+  }
+
+  .mk-row .mk-delta {
+    display: none;
+  }
+}

@@ -1278,7 +1278,8 @@ async def test_server_extensions():
     class Tool(Plugin):
         id, name = "tool", "Tool"
         settings = [field("token", "Token", kind="secret"), field("room", "Room", kind="remote", url="/p/tool/rooms?q={query}"),
-                    field("app", "App", kind="app"), field("count", "Count", kind="number"), field("key", "Key")]
+                    field("app", "App", kind="app"), field("count", "Count", kind="number"), field("key", "Key"),
+                    field("found", "Found", kind="devices", url="/p/tool/detected")]
 
         def status(self):
             return "warn", "Open http://127.0.0.1:1/p/tool/rpc?key=l0cal"
@@ -1334,9 +1335,10 @@ async def test_server_extensions():
         except PermissionError:
             pass
     assert (await LinkHub._plugins(hub, cid, admin, {"op": "fetch", "url": "/p/tool/rooms?q=a"}))["status"] == 200
+    assert (await LinkHub._plugins(hub, cid, admin, {"op": "fetch", "url": "/p/tool/detected?refresh=1"}))["status"] == 200
     for url in ("/p/tool/export", "/p/clock/rooms", "/p/tool/rooms/x", "/p/pc-0a1b2c3d/rooms", "/api/admin/deck", ""):
         assert (await LinkHub._plugins(hub, cid, admin, {"op": "fetch", "url": url})) == {"status": 404}, url
-    assert fetched == [("/p/tool/rooms?q=a", "admin")], "the admin role only reads the lists the extension's settings offer"
+    assert fetched == [("/p/tool/rooms?q=a", "admin"), ("/p/tool/detected?refresh=1", "admin")], "the admin role only reads the lists the extension's settings offer"
     assert (await LinkHub._plugins(hub, cid, admin, {"op": "enable", "pid": "tool", "on": True})) == {"ok": True}
     assert toggled == [("tool", True)]
     for bad in ({"op": "enable", "pid": "clock", "on": False}, {"op": "config", "pid": "tool", "values": "x"}):

@@ -501,6 +501,10 @@
   "logic.var_sonar_monitoring": "Mix monitoraggio",
   "logic.var_master": "Master",
   "logic.var_monitoring": "Monitoraggio",
+  "logic.var_group_phones": "Telefoni",
+  "logic.var_phones_light": "Luce (lux)",
+  "logic.var_phones_near": "Qualcosa è vicino",
+  "logic.var_phones_moving": "In movimento",
   "logic.var_group_screens": "Schermi",
   "logic.var_group_screen": "Questo schermo",
   "logic.var_page": "Pagina",
@@ -508,5 +512,10 @@
   "logic.var_profile_name": "Nome del profilo",
   "logic.var_asleep": "In standby",
   "logic.var_any_asleep": "Uno schermo è in standby",
-  "logic.var_all_asleep": "Tutti gli schermi sono in standby"
+  "logic.var_all_asleep": "Tutti gli schermi sono in standby",
+  "logic.pin_missing": "Scegli prima un codice PIN, fino ad allora questo pulsante non si esegue.",
+  "logic.pin_set": "Scegli il codice PIN",
+  "logic.button_text": "Testo del pulsante",
+  "logic.remove_this_button": "Rimuovi questo pulsante",
+  "logic.add_a_button": "Aggiungi un pulsante"
 }

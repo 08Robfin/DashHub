@@ -501,6 +501,10 @@
   "logic.var_sonar_monitoring": "Микс мониторинга",
   "logic.var_master": "Главный",
   "logic.var_monitoring": "Мониторинг",
+  "logic.var_group_phones": "Телефоны",
+  "logic.var_phones_light": "Освещённость (лк)",
+  "logic.var_phones_near": "Что-то рядом",
+  "logic.var_phones_moving": "Движется",
   "logic.var_group_screens": "Экраны",
   "logic.var_group_screen": "Этот экран",
   "logic.var_page": "Страница",
@@ -508,5 +512,10 @@
   "logic.var_profile_name": "Название профиля",
   "logic.var_asleep": "В режиме сна",
   "logic.var_any_asleep": "Какой-то экран спит",
-  "logic.var_all_asleep": "Все экраны спят"
+  "logic.var_all_asleep": "Все экраны спят",
+  "logic.pin_missing": "Сначала задайте PIN-код, до этого кнопка не сработает.",
+  "logic.pin_set": "Задать PIN-код",
+  "logic.button_text": "Текст кнопки",
+  "logic.remove_this_button": "Убрать эту кнопку",
+  "logic.add_a_button": "Добавить кнопку"
 }

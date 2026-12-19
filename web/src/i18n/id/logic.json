@@ -501,6 +501,10 @@
 	"logic.var_sonar_monitoring": "Mix pemantauan",
 	"logic.var_master": "Master",
 	"logic.var_monitoring": "Pemantauan",
+	"logic.var_group_phones": "Ponsel",
+	"logic.var_phones_light": "Cahaya (lux)",
+	"logic.var_phones_near": "Ada yang dekat",
+	"logic.var_phones_moving": "Bergerak",
 	"logic.var_group_screens": "Layar",
 	"logic.var_group_screen": "Layar ini",
 	"logic.var_page": "Halaman",
@@ -508,5 +512,10 @@
 	"logic.var_profile_name": "Nama profil",
 	"logic.var_asleep": "Tidur",
 	"logic.var_any_asleep": "Ada layar yang tidur",
-	"logic.var_all_asleep": "Semua layar tidur"
+	"logic.var_all_asleep": "Semua layar tidur",
+	"logic.pin_missing": "Pilih kode PIN dulu, sampai saat itu tombol ini tidak berjalan.",
+	"logic.pin_set": "Pilih kode PIN",
+	"logic.button_text": "Teks tombol",
+	"logic.remove_this_button": "Hapus tombol ini",
+	"logic.add_a_button": "Tambah tombol"
 }

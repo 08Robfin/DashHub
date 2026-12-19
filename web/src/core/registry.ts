@@ -143,6 +143,18 @@ export const TEXT_SIZE: Field = {
 	},
 };
 
+export const TEXT_FIT: Field = {
+	key: "textFit",
+	get label() {
+		return t("hub.text_fit");
+	},
+	get help() {
+		return t("hub.text_fit_help");
+	},
+	kind: "bool",
+	default: true,
+} as Field;
+
 const LIST: Field = { key: "path", label: "hub.list_variable", kind: "path", help: "hub.list_variable_help" };
 const LABEL_KEY = text("labelKey", "hub.label_field", { help: "hub.label_field_help" });
 const VALUE_KEY = text("valueKey", "hub.value_field", { help: "hub.value_field_help" });
@@ -231,6 +243,18 @@ export const CORE_WIDGETS: WidgetMeta[] = [
 				help: "hub.how_long_to_keep_your_finger",
 			} as Field,
 			{ key: "doubleActions", label: "hub.on_double_tap", kind: "actions" },
+			...(["confirm", "holdConfirm", "doubleConfirm"] as const).map((key) =>
+				choice(
+					key,
+					"hub.before_it_runs",
+					[
+						["none", "hub.confirm_none"],
+						["tap", "hub.confirm_tap"],
+						["pin", "hub.confirm_pin"],
+					],
+					"none"
+				)
+			),
 			{ key: "rules", label: "hub.states", kind: "rules" },
 			bool("cycle", "hub.next_state_on_each_tap", false),
 		],
@@ -390,6 +414,27 @@ export const CORE_WIDGETS: WidgetMeta[] = [
 		],
 	},
 	{
+		type: "stack",
+		label: "hub.stack",
+		icon: "layers",
+		w: 4,
+		h: 4,
+		keywords: ["hub.stack_keywords"],
+		fields: [
+			variant(
+				"mode",
+				"hub.stack_mode",
+				[
+					["swipe", "hub.stack_swipe"],
+					["rotate", "hub.stack_rotate"],
+					["first", "hub.stack_first"],
+				],
+				"swipe"
+			),
+			{ key: "every", label: "hub.stack_every", kind: "range", default: 8, min: 2, max: 120, step: 1, plus: "s", when: "mode=rotate" } as Field,
+		],
+	},
+	{
 		type: "video",
 		label: "hub.video",
 		icon: "video",
@@ -445,13 +490,15 @@ export const CORE_WIDGETS: WidgetMeta[] = [
 				[
 					["down", "hub.countdown"],
 					["up", "hub.stopwatch"],
+					["date", "hub.until_a_date"],
 				],
 				"down"
 			),
-			{ key: "minutes", label: "hub.duration_in_minutes", kind: "number", default: 5, help: "hub.timer_hold_help" },
-			{ key: "startSound", label: "hub.sound_at_the_start", kind: "sound", default: "" },
-			{ key: "sound", label: "hub.sound_at_the_end", kind: "sound", default: "" },
-			{ key: "soundWhere", label: "hub.sound_plays_on", kind: "remote", url: "/api/admin/speakers", default: "screens" },
+			{ key: "minutes", label: "hub.duration_in_minutes", kind: "number", default: 5, help: "hub.timer_hold_help", when: "mode=down|up" },
+			{ key: "until", label: "hub.date_and_time", kind: "datetime", help: "hub.until_help", when: "mode=date" },
+			{ key: "startSound", label: "hub.sound_at_the_start", kind: "sound", default: "", when: "mode=down|up" },
+			{ key: "sound", label: "hub.sound_at_the_end", kind: "sound", default: "", when: "mode=down|up" },
+			{ key: "soundWhere", label: "hub.sound_plays_on", kind: "remote", url: "/api/admin/speakers", default: "screens", when: "mode=down|up" },
 		],
 	},
 	{

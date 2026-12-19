@@ -5,7 +5,6 @@
 	"hooks.hook_update_available": "Pembaruan hook tersedia",
 	"hooks.settings_cannot_be_read": "Pengaturan tidak dapat dibaca",
 	"hooks.hooks_removed": "Hook dihapus.",
-	"hooks.hook_settings_saved": "Pengaturan hook disimpan.",
 	"hooks.checking_hooks": "Memeriksa hook…",
 	"hooks.could_not_read_hook_status": "Tidak dapat membaca status hook.",
 	"hooks.try_again": "Coba lagi",
@@ -18,6 +17,13 @@
 	"hooks.updating_hooks": "Memperbarui hook…",
 	"hooks.restart_name_to_load_the_hooks": "Mulai ulang {name} untuk memuat hook.",
 	"hooks.turn_on_the_plugin_with_hermes": "Aktifkan plugin dengan hermes plugins enable dashhub, lalu mulai ulang Hermes.",
-	"hooks.dashhub_only_tracks_sessions_for_this": "DashHub hanya melacak sesi untuk agen ini. Jawab permintaan izin di agen.",
-	"hooks.dashhub_reads_the_usage_then_runs": "DashHub membaca pemakaian, lalu menjalankan status line Anda sendiri, sehingga tampilannya sama seperti sebelumnya."
+	"hooks.dashhub_only_tracks_sessions_for_this": "DashHub hanya menampilkan sesinya. Jawab permintaannya di agen.",
+	"hooks.dashhub_reads_the_usage_then_runs": "DashHub membaca pemakaian, lalu menjalankan status line Anda sendiri, sehingga tampilannya sama seperti sebelumnya.",
+	"hooks.connect_your_agents": "Hubungkan agenmu",
+	"hooks.connect_hint": "DashHub butuh hook ini untuk melihat sesimu dan mengirim permintaannya ke layarmu.",
+	"hooks.none_found": "Tidak ada agen yang ditemukan di PC ini. Pasang hook untuk agen yang kamu pakai.",
+	"hooks.install_for": "Pasang untuk {list}",
+	"hooks.hooks_on_for": "Hook terpasang untuk {list}",
+	"hooks.manage": "Kelola",
+	"hooks.other_agents": "Agen lain ({n})"
 }

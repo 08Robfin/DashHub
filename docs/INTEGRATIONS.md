@@ -15,14 +15,19 @@ What the pages can show, and how to connect each app or device. Discord has [its
 - **Weather:** current conditions and an hourly forecast.
 - **Streaming and recording:** OBS Studio and Streamlabs Desktop scenes, sources, an audio mixer, stream and recording timers, dropped frames, bitrate, replay buffer and studio mode. OBS adds a live monitor of the program, filters, transitions, chapter markers and screenshots. A change made in OBS or Streamlabs shows up on the screen too.
 - **Stream alerts:** a follow, a sub, bits, a raid or a tip shows as a banner on every screen, and a widget keeps the list. They come from Twitch or from your Streamlabs account, and you pick which kinds get a banner.
-- **Twitch and YouTube:** viewers, followers or subscribers, the Twitch chat on screen, stream markers, clips, polls, raids, ads, chat messages and chat modes.
+- **Twitch, Kick and YouTube:** viewers, followers or subscribers, the Twitch and Kick chat on screen, stream markers, clips, polls, raids, ads, chat messages and chat modes.
 - **Spotify:** like the current song, start a playlist, shuffle, repeat, volume, move playback to another device, and a player that follows your account even when the music plays on a phone or a speaker.
-- **Lights and home:** Home Assistant devices of any kind with their own controls, a view of the whole home with its rooms and what needs a look, cards for lights, blinds, sensors, scenes, a TV remote, the alarm and power use, thermostats, cameras, speakers, to-do lists and banners sent by your automations. Google Home gets the same cards, with Google speakers and Nest thermostats. Philips Hue and Elgato lights too.
+- **Lights and home:** Home Assistant devices of any kind with their own controls, a view of the whole home with its rooms and what needs a look, cards for lights, blinds, sensors, scenes, a TV remote, the alarm and power use, thermostats, cameras, speakers, to-do lists and banners sent by your automations. Google Home gets the same cards, with Google speakers and Nest thermostats. Sonos speakers get a player, the volume of each room and grouping. Philips Hue, Elgato, Govee, WiZ, LIFX and Nanoleaf lights too, and the RGB lighting of your PC through OpenRGB.
 - **Calendar and reminders:** your agenda from Google Calendar, Outlook or iCloud, a "next up" key with a countdown, a month view, and local reminders that stay on screen until you tap them.
 - **Work:** GitHub pull requests, CI, notifications and contributions, with buttons to re-run CI and start workflows, Slack mentions and direct messages, Trello cards by due date, and unread counts for up to three mail accounts.
-- **Games and films:** the Steam library with one-tap launch and friends in game, and what plays on a Jellyfin server.
+- **Game state:** your health, armor, money or gold, level and kills live from Counter-Strike 2, Dota 2 and League of Legends.
+- **Games and films:** the Steam library with one-tap launch and friends in game, and what plays on a Jellyfin or Plex server or on Kodi.
 - **3D printers:** progress, time left and temperatures from Klipper, OctoPrint and Bambu Lab printers, with a banner when a print ends.
+- **Presentations:** next and previous slide, a black screen and a talk timer for PowerPoint, Google Slides and PDFs, with the slide number and the speaker notes of a PowerPoint slide show on Windows.
+- **Video calls:** mute, camera, raised hand and leave in Microsoft Teams, Zoom and Google Meet, sent as each app's own keyboard shortcut to its window, and whether you're in a call, read from the apps using the microphone and the camera. Teams removed its local API for outside controls in June 2026, so DashHub can't read whether you're muted.
 - **Websites:** whether your sites answer, how fast, and when their certificate expires.
+- **Game servers:** who plays on a Minecraft or Steam server, its map, its message of the day and its ping.
+- **Home lab:** Docker containers and Proxmox VE virtual machines with their CPU and memory, and buttons to restart, stop or start them, the monitors of an Uptime Kuma status page, what Pi-hole or AdGuard Home blocks, with a button to pause it, and which Tailscale devices are online.
 - **Your own values:** anything a script, Home Assistant or a CI job sends to DashHub, see [Webhooks](WEBHOOKS.md).
 
 ## Connect an extension
@@ -66,7 +71,7 @@ OBS adds: pausing a recording, the virtual camera, the preview scene, filters, t
 - Streamlabs only has toggles for recording, streaming and the replay buffer. DashHub checks the current state first, so **Start** never stops a recording. Streamlabs can't pause a recording.
 - In OBS, the replay buffer and the virtual camera have to be set up in OBS first. Until then their keys say so.
 
-## Twitch and YouTube
+## Twitch, Kick and YouTube
 
 **Twitch.** Twitch only lets apps you register yourself use your channel, so you make a small one for DashHub. It's free and takes about two minutes.
 
@@ -80,6 +85,14 @@ OBS adds: pausing a recording, the virtual camera, the preview scene, filters, t
 You get the viewer count, followers, title and game, how long you've been live and the time before the next ad. The actions: a stream marker, a clip, an ad, pushing the next ad back 5 minutes, a chat message, an announcement, the chat modes (slow, emote only, followers only, subscribers only), shield mode, the stream title and category, a shoutout, a raid and a poll.
 
 Twitch also sends your channel's events as they happen: follows, subscriptions, gifted subs, bits, raids, channel point redemptions, hype trains, polls and predictions, plus the start and end of the stream. Each one goes to the **Twitch events** widget, and the kinds you tick in the settings also show as a banner on every screen. The **Twitch chat** widget shows the chat as it comes in. If you signed in with an earlier version, DashHub shows a new code once, because events and chat need you to approve more.
+
+**Kick.** Kick, like Twitch, only lets apps you register yourself use your channel.
+
+1. On kick.com, open **Settings → Developer** and create an app named DashHub.
+2. Paste its **Client ID** and **Client Secret** in DashHub, under **Editor → Extensions → Kick**, and save. The Kick card then shows a redirect address such as `http://localhost:<port>/p/kick/callback`.
+3. Add that address to the app's **Redirect URLs** in Kick, with the **channel:read** and **events:subscribe** scopes, then open the sign-in address the card shows.
+
+You get the live state, the viewer count, the title, the category, how long you've been live and the number of subscribers. Kick sends follows, subs, gifted subs, Kicks, the start and end of the stream and the chat only to a public web address, never to a PC directly. To get them, turn on **Enable Webhooks** in your Kick app and enter an address that reaches `/p/kick/webhook` on this PC, for example a Cloudflare tunnel to `http://localhost:<port>` with an ingress rule limited to that path and its **HTTP Host Header** set to `localhost:<port>`, since DashHub refuses requests addressed to another name. Don't expose the rest of DashHub this way. DashHub checks Kick's signature on every event and ignores the others. The **Kick events** and **Kick chat** widgets then work like the Twitch ones. The chat is read-only.
 
 **YouTube.** Google only lets DashHub read your channel through a project you create in your own Google account. It's free and takes about five minutes.
 
@@ -190,7 +203,7 @@ The built-in **Computer** extension also tells automations what the PC is doing,
 - `windows.mic` and `windows.camera`, with the apps using them in `windows.mic_apps` and `windows.camera_apps`. Windows and Linux name the apps. A Mac only tells whether its microphone is in use, and not its camera.
 - `windows.commands.<name>`, the output of your **Command sensors**, one per line like `updates = checkupdates | wc -l`. They run on this PC at the interval you pick, and only you can change the list.
 
-It also adds actions: turn the screens back on, switch Wi-Fi or Bluetooth (on a Mac, Bluetooth needs `blueutil`), and set the volume of one app, also as a slider (Windows and Linux).
+It also adds actions: turn the screens back on, switch Wi-Fi or Bluetooth (on a Mac, Bluetooth needs `blueutil`), and set or mute the volume of one app, also as a slider (Windows and Linux). The **App mixer** widget shows a slider and a mute button for each app playing sound, with its icon.
 
 In its settings, **Show this PC in Home Assistant** publishes the sensors you pick to an MQTT broker, often the Mosquitto add-on, with Home Assistant's discovery, so the PC shows up as a device with its sensors and buttons. The buttons can lock the PC, put it to sleep, turn the screens off or on, or run the sequences you pick. Anyone who can publish on the broker can press them, so only pick what you would run from your phone. Taking a sensor or a button off the list removes it from Home Assistant, and the device reads as unavailable while DashHub is closed.
 
@@ -231,6 +244,21 @@ Google doesn't tell DashHub the state of these devices, so the tiles show the la
 
 Neither needs anything plugged into the PC.
 
+## Govee, WiZ, LIFX, Nanoleaf and OpenRGB
+
+The **Lights** extension drives these brands on your local network, without any account. Each light gets on and off, a brightness slider, color and white temperature when it has them.
+
+- **Govee:** turn on **LAN Control** for each light in the Govee Home app. Lights without it can't be reached this way.
+- **WiZ** and **LIFX** are found by themselves.
+- **Nanoleaf:** when the status line asks, hold the power button of the panels for 5 to 7 seconds, until they flash. DashHub keeps the key it gets and never asks again.
+- **OpenRGB:** turn on the SDK server in OpenRGB (**SDK Server → Start Server**). Each device (keyboard, mouse, RAM…) shows up as one light with one color. If OpenRGB runs on another computer, enter its address in the settings.
+
+If a light is missing, add its IP address in the settings. TP-Link Tapo lights aren't supported: they only answer with your TP-Link account.
+
+## Sonos
+Turn the **Sonos** extension on and your speakers are found on your local network, with no account. Add the **Sonos player** widget for what plays in a room, with its artwork, controls and lyrics, and the **Sonos rooms** widget for the volume and mute of each room. On a room, the group button picks which other rooms play along.
+If no speaker shows up, enter the IP address of one of them in the settings (the Sonos app shows it under **Settings → System → About my system**). Artwork comes from the speaker, or from the music service when the speaker points there.
+
 ## Network and Wake-on-LAN
 
 The **Network** extension is off until you turn it on. List what to watch, one per line: an IP address, a device name, or a website address starting with `https://` for things that don't answer a simple check. Each one gets its status, how long it takes to answer, a short history and how many checks failed lately. Something is marked down only after 3 failed checks in a row, and back up after 2 good ones. You can change both numbers.
@@ -269,6 +297,12 @@ DashHub checks each calendar every 15 minutes (you can change this). Anyone with
 Local reminders and alarms. Nothing leaves the PC.
 
 Add one from the Reminders widget (+, then a quick time), with an **Add a reminder** button or automation step (in N minutes, or at a time such as 18:30, repeating daily, on weekdays, weekly or monthly), or list daily ones as `08:30 Take my pills` under **Extensions → Reminders**. When a reminder is due, a banner stays on the screens until you tap it, which marks the reminder done. In the widget, tap a reminder to mark it done and hold it to snooze it. `reminders.due_count` counts the reminders waiting.
+
+## Notes
+
+Notes and checklists kept on the PC. Nothing leaves it.
+
+Add a Notes widget and pick a list, or type a new name to start one. Tap + to add an item and tap an item to tick it, then the bin in the corner clears what's done. Set the widget to show the note instead, and a tap opens the free text to edit. The **Add an item**, **Tick or untick an item**, **Clear done items** and **Write the note** actions work from buttons and automations too. `notes.left` counts the items left on every list, and `notes.lists.shopping_list.left` on a list named Shopping list.
 
 ## Screen brightness
 
@@ -333,6 +367,27 @@ Shows whether your websites answer, how fast, and warns you when one goes down.
 
 DashHub opens each site from your PC, like a browser would, and checks its security certificate twice a day so it can warn you before it expires. A site counts as down after two failed checks in a row. Only the site's name shows on the screens.
 
+## RSS feeds
+
+The latest headlines from RSS and Atom feeds, newest first.
+
+Under **Extensions → RSS feeds**, add one feed per row, with a name if you want one and the feed's link. Add the **Headlines** widget, for every feed or one of them, and tap a headline to open the article in the PC's browser. The PC downloads each feed every 15 minutes (you can change this), and asks the site whether anything changed so an unchanged feed isn't downloaded again. A feed that fails waits twice as long before each new try, up to 6 hours. `rss.count` counts the headlines and `rss.errors` the feeds that can't be read.
+
+## Game servers
+Shows how many people play on your Minecraft Java and Steam game servers.
+1. Turn on **Game servers** in **Editor → Extensions**.
+2. In **Servers to watch**, add one server per line: `mc.example.com`, `Survival | play.example.com:25566`, or `Retakes | 203.0.113.5:27015 | source` for a Steam server (Counter-Strike, Team Fortress, Garry's Mod, Rust, Valheim and other games that answer Steam's server queries). For a Steam server, give the query port, which some games keep apart from the game port.
+3. Add the **Game server status** widget, or **Players online** for one button. Tap the widget for each server's details, hold it to check again.
+DashHub asks each server every 30 seconds from your PC, the same way the game's server list does. Give the port when it isn't 25565 for Minecraft or 27015 for Steam: DashHub doesn't follow the SRV records some Minecraft addresses rely on.
+
+## Game state
+Shows what happens in your match while you play Counter-Strike 2, Dota 2 or League of Legends on this PC.
+1. Turn on **Game state** in **Editor → Extensions**.
+2. Add the **Game state** widget and tap it on the PC. For Counter-Strike 2 and Dota 2, tap **Set up**: DashHub writes a small file named `gamestate_integration_dashhub.cfg` in the game's `cfg` folder, which it finds through your Steam libraries. It never replaces a file it didn't write. If the game isn't found, the same screen shows the file's text to save there yourself.
+3. For Dota 2, add `-gamestateintegration` to its launch options in Steam. Restart the game.
+League of Legends needs no setup: during a match, DashHub reads the game's own data at `127.0.0.1:2999`. Nothing leaves the PC for any of the three games.
+The values are in the `gamestate` state, for the **Value**, **Gauge** and **Stat** widgets and for automations: `game`, `live`, `health`, `health_percent`, `armor`, `money` (CS2), `gold` (Dota 2, League), `kills`, `deaths`, `assists`, `kda`, `level`, `alive`, `respawn`, `map`, `phase`, and per game `round_phase`, `bomb`, `weapon`, `ammo` (CS2), `mana`, `last_hits`, `gpm`, `clock` (Dota 2, League). The library also has a health gauge and keys for K/D/A, money and gold.
+
 ## Mail
 
 Shows how many unread emails wait in up to three accounts. Counts only: DashHub never opens a message and never marks anything as read.
@@ -359,6 +414,26 @@ Shows what plays on a Jellyfin server, with play/pause/next for players that all
 4. Add the **Playing on Jellyfin**, **Continue watching** or **Latest additions** widget.
 
 DashHub only talks to your Jellyfin server, and the key stays on this PC. For a server outside your home, use an address that starts with `https`, so the key can't be read on the way. Screens never see the address or the key, and view-only screens don't see who watches or on which device.
+
+## Plex
+
+Shows what plays on your Plex Media Server, with its artwork, a progress bar and play/pause, next, previous and seek for the players that allow it.
+
+1. Find your Plex token: in Plex Web, open any movie or song, pick **Get Info**, then **View XML**. The address of the page that opens ends with `X-Plex-Token=`, followed by the token.
+2. In **Editor → Extensions → Plex**, turn it on, enter the server address (like `http://192.168.1.10:32400`) and the token, then save.
+3. Add the **Plex player** widget. Leave its player empty to follow whatever plays, or pick one.
+
+The buttons go through your server to the player, so they only work on players that turn on **Advertise as player** in their Plex settings and are on the same network as the server, like Plexamp or Plex for Android TV. Players that don't, such as Plex Web, still show what they play. The token stays on this PC and only goes to your server, and screens never see it.
+
+## Kodi
+
+Shows what plays on Kodi, with its artwork, and play/pause, next, previous and seek.
+
+1. In Kodi, open **Settings → Services → Control**, turn on **Allow remote control via HTTP** and set a username and password.
+2. In **Editor → Extensions → Kodi**, turn it on, enter the address with its port (like `http://192.168.1.20:8080`), the username and the password, then save.
+3. Add the **Kodi player** widget.
+
+DashHub needs Kodi 18 or later.
 
 ## Steam
 
@@ -388,6 +463,93 @@ Shows up to three printers: state, progress, time left and finish time, layer, f
 DashHub only talks to your printers on your home network, and nothing goes to the internet. Keys and access codes stay on this PC, and screens only get the printer's name and job. Bambu Lab printers can't prove who they are, so DashHub only connects to one at an address on your home network.
 
 A banner shows when a print finishes or fails (switch **Tell me when a print ends** off to stop it). For buttons and automations: `printers.printing`, `printers.any_printing`, `printers.list.0.state`, `printers.list.0.progress`…
+
+## Docker
+
+Lists your Docker containers with their state, health, CPU and memory, and restarts, stops or starts them.
+
+1. Turn on **Docker** in **Editor → Extensions**.
+2. Leave **Docker host** empty for Docker on the machine that runs DashHub: Docker Desktop on Windows and macOS, or Docker Engine on Linux. On Linux, DashHub's user must be allowed to open `/var/run/docker.sock`, usually by joining the `docker` group. That group is as powerful as root, so prefer a socket proxy (below) on a shared machine.
+3. Add the **Docker containers** widget. Tap it to see every container, with **Restart**, **Stop** and **Start**. Restart and Stop ask for a second tap.
+
+For Docker on another machine, enter its address, like `tcp://192.168.1.10:2375`. Docker on a TCP port has no password: anyone who can reach that port controls the machine, so only use it on your home network, ideally through a socket proxy. TLS client certificates aren't supported.
+
+Restarting, stopping and starting are marked as sensitive: on a page you import, these buttons stay off until you approve them.
+
+### DashHub Server in Docker
+
+The server's container sees the host's Docker only if you give it the socket. Add to the `dashhub` service in your compose file:
+
+```yaml
+    volumes:
+      - dashhub-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    group_add:
+      - "999"   # the docker group's id on the host: getent group docker | cut -d: -f3
+```
+
+The container runs as user 1000, which is why it needs the docker group. `:ro` keeps the socket file from being replaced, but it does **not** make Docker read-only: whoever opens the socket can still restart, stop or create containers. To really limit what DashHub can do, put a socket proxy between them, such as [tecnativa/docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy), and set **Docker host** to the proxy's address:
+
+```yaml
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - 127.0.0.1:2375:2375
+```
+
+With the root `docker-compose.yaml` (host networking), **Docker host** is then `tcp://127.0.0.1:2375`. This proxy only lets DashHub read the containers. For the Restart, Stop and Start buttons, also set `POST: 1`, `ALLOW_RESTARTS: 1`, `ALLOW_STOP: 1` and `ALLOW_START: 1`. DashHub then shows "Docker refused it" for anything the proxy blocks.
+
+## Uptime Kuma
+
+Shows the monitors of one Uptime Kuma status page: which are up, how fast they answer, their last checks and their uptime over 24 hours.
+
+1. In Uptime Kuma, open **Status Pages**, create a page and add the monitors you want to see.
+2. Turn on **Uptime Kuma** in **Editor → Extensions**, enter the address you open Uptime Kuma at (like `http://192.168.1.10:3001`) and the end of the status page's address (`home` for `http://192.168.1.10:3001/status/home`).
+3. Add the **Uptime Kuma monitors** widget, or **Uptime Kuma alert**, which only appears while a monitor is down.
+
+DashHub reads the status page once a minute, the same public page anyone with its address can open, so it needs no password.
+
+## Pi-hole and AdGuard Home
+
+Shows how many DNS queries your ad blocker handled and blocked, and pauses blocking for a few minutes when a site breaks.
+
+1. Turn on **Pi-hole and AdGuard Home** in **Editor → Extensions** and pick your **Ad blocker**.
+2. Enter the address you open its web page at, like `http://192.168.1.2` or `http://pi.hole`.
+3. Enter the password:
+   - **Pi-hole** (version 6 or later): in Pi-hole, open **Settings → Web interface / API**, make an **app password** and paste it. Your own password then stays yours, and you can revoke the app password alone. Leave it empty if your Pi-hole has no password.
+   - **AdGuard Home:** the user name and password you sign in with.
+4. Add the **Ad blocking** widget. Its button pauses blocking for 5 minutes (change it in the widget's settings), and resumes it if it's already paused. The **Pause ad blocking** action does the same from any button or automation.
+
+The counts cover the period your blocker shows on its own dashboard, usually the last 24 hours. The password stays on this PC and only goes to your blocker. For a blocker outside your home, use an address that starts with `https`, so the password can't be read on the way. Pi-hole 5 and older aren't supported, since their API is gone in version 6.
+
+## Proxmox VE
+
+Lists the virtual machines and containers of a Proxmox VE server or cluster, with their state, CPU and memory, and starts, shuts down or reboots them.
+
+1. In Proxmox, open **Datacenter → Permissions → API Tokens** and add a token for your user, named `dashhub`. Copy the secret: Proxmox shows it only once.
+2. A token with **Privilege Separation** ticked (the default) can do nothing until you give it a role. Under **Datacenter → Permissions**, add an **API Token Permission**: the `PVEAuditor` role on `/` to see your guests. For the buttons, also add `PVEVMUser` on `/vms`, which allows starting and stopping them.
+3. In **Editor → Extensions → Proxmox VE**, turn it on and enter the address (like `https://192.168.1.20:8006`), the **Token ID** (like `root@pam!dashhub`) and the secret.
+4. Proxmox comes with a certificate that only it vouches for. If the address is your own server on your home network, tick **Accept a self-signed certificate**. Leave it off for a server outside your home, or give Proxmox a real certificate.
+5. Add the **Proxmox guests** widget. Tap it to see every guest with **Start**, or **Reboot** and **Shut down**, which ask for a second tap. **Start or stop a Proxmox guest** is also an action for buttons, with **Stop now** for a guest that won't shut down.
+
+The token stays on this PC and only goes to your server. Starting and stopping are marked as sensitive: on a page you import, these buttons stay off until you approve them. Templates are left out.
+
+## Tailscale
+
+Lists the devices of your tailnet, which are online, and when the others were last seen.
+
+1. Turn on **Tailscale** in **Editor → Extensions**.
+2. Pick where DashHub reads the devices:
+   - **Tailscale on this machine** needs nothing else. DashHub asks the Tailscale client running on the same machine, through its local socket, and nothing leaves the machine. It works with Tailscale on Linux and Windows, and on a Mac with the open source `tailscaled` (Homebrew). The Mac app from the App Store or from Tailscale's site doesn't open this socket to other apps: use the API there.
+   - **Tailscale API** works anywhere. In the Tailscale admin console, open **Settings → Keys**, generate an **API access token** and paste it. DashHub then asks `api.tailscale.com` once a minute. The token expires after 90 days at most, so set a reminder to replace it.
+3. Add the **Tailscale devices** widget.
+
+View-only screens see the devices but not their Tailscale addresses. For a DashHub Server in Docker, mount the host's socket and point **Tailscale socket** (under the advanced settings) at it, for example `- /var/run/tailscale/tailscaled.sock:/var/run/tailscale/tailscaled.sock`.
 
 ## Webhooks
 

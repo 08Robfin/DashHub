@@ -124,11 +124,22 @@
 
 .jellyfin-now-text b,
 .jellyfin-session-text b {
+  min-width: 0;
   overflow: hidden;
   font-size: calc(18px * var(--ts, 1));
   font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@container (max-height: 200px) {
+  .jellyfin-now-text b {
+    -webkit-line-clamp: 1;
+  }
 }
 
 .jellyfin-now-text span,
@@ -210,6 +221,35 @@
     width: 42px;
     height: 38px;
     border-radius: 10px;
+  }
+}
+
+@container (min-height: 240px) and (max-aspect-ratio: 6 / 5) {
+  .jellyfin-now {
+    flex-direction: column;
+  }
+
+  .jellyfin-now-poster {
+    flex: 1 1 0;
+    align-self: center;
+    height: auto;
+    min-height: 0;
+  }
+
+  .jellyfin-now-main {
+    flex: none;
+  }
+}
+
+@container (max-height: 150px) and (max-width: 360px) {
+  .jellyfin-now .jellyfin-btn:not(.main) {
+    display: none;
+  }
+}
+
+@container (max-height: 150px) and (max-width: 240px) {
+  .jellyfin-now:has(.jellyfin-controls) .jellyfin-now-text {
+    display: none;
   }
 }
 
@@ -464,6 +504,7 @@
 }
 
 .jellyfin-card-title {
+  min-width: 0;
   overflow: hidden;
   color: var(--text-2);
   font-size: calc(12px * var(--ts, 1));

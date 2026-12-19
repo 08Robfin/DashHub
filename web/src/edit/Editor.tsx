@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
-import { allWidgets, BACKGROUND, BACKGROUND_PHOTO, INK, SHOW_WHEN, TEXT_SIZE, widgetFor } from "../core/registry";
+import { allWidgets, BACKGROUND, BACKGROUND_PHOTO, INK, SHOW_WHEN, TEXT_FIT, TEXT_SIZE, widgetFor } from "../core/registry";
 import { editorColor } from "../core/server";
 import {
 	accentOf,
@@ -25,6 +25,7 @@ import {
 	type Widget,
 } from "../core/store";
 import { isShown, Missing, place, tileStyle, useTheme } from "../deck/Deck";
+import { editedChild } from "../widgets/Stack";
 import { AccessAsks } from "./Access";
 import { AutomationStudio, studioStart } from "./Automations";
 import { actionLabels } from "./catalog";
@@ -38,6 +39,7 @@ import { Gestures, States } from "./Logic";
 import { autoLine } from "./machines";
 import {
 	addPage,
+	addToStack,
 	aimTile,
 	carried,
 	copied,
@@ -53,6 +55,8 @@ import {
 	fits,
 	isDial,
 	keySized,
+	makeStack,
+	moveInStack,
 	machineList,
 	machineName,
 	machineOptions,
@@ -75,10 +79,12 @@ import {
 	selected,
 	showPanel,
 	spotUnder,
+	stackOf,
 	stepOf,
 	steps,
 	storeSlug,
 	surface,
+	tilesOf,
 	undo,
 } from "./model";
 import { Profiles } from "./Profiles";
@@ -434,10 +440,11 @@ const APPEARANCE = new Set([
 	"hours",
 	"design",
 	"textSize",
+	"textFit",
 	"look",
 ]);
-const BEHAVIOUR = new Set(["actions", "holdActions", "holdTime", "doubleActions", "leftActions", "rightActions", "rules", "cycle", "expand", "swipePages"]);
-const BUTTON_LOGIC = new Set(["actions", "holdActions", "doubleActions", "leftActions", "rightActions", "rules", "cycle"]);
+const BEHAVIOUR = new Set(["actions", "holdActions", "holdTime", "doubleActions", "confirm", "holdConfirm", "doubleConfirm", "leftActions", "rightActions", "rules", "cycle", "expand", "swipePages"]);
+const BUTTON_LOGIC = new Set(["actions", "holdActions", "doubleActions", "confirm", "holdConfirm", "doubleConfirm", "leftActions", "rightActions", "rules", "cycle"]);
 const LIT = new Set(["iconOn", "bgOn", "textColorOn", "iconColorOn"]);
 
 const always = (machines: Option[]) => machines.map((m) => ({ ...m, label: t("editor.machine_always", { name: m.label }) }));
@@ -520,13 +527,85 @@ function DialPanel({ w }: { w: Widget }) {
 	);
 }
 
+function StackChildren({ page, stack }: { page: Page; stack: Widget }) {
+	const kids: Widget[] = stack.children ?? [];
+	const fromPage = page.widgets.filter((x) => x.id !== stack.id && x.type !== "stack" && !isDial(x));
+	const types = allWidgets().filter((m) => m.type !== "stack" && m.type !== "dial");
+	const row = (c: Widget, i: number) => {
+		const name = nameOf(c);
+		return (
+			<li key={c.id} class="stack-row">
+				<button type="button" class="pickrow" onClick={() => (selected.value = c.id)}>
+					<span class="app-badge">
+						<Icon name={c.icon || allWidgets().find((m) => m.type === c.type)?.icon || "grid"} size={16} />
+					</span>
+					<span class="picker-text">
+						<span>{name}</span>
+						<span class="picker-sub">{t(c.showWhen?.path ? "editor.stack_when" : "editor.stack_always", { path: c.showWhen?.path ?? "" })}</span>
+					</span>
+				</button>
+				<button
+					type="button"
+					class="mini"
+					aria-label={t("editor.stack_up", { name })}
+					title={t("editor.stack_up", { name })}
+					disabled={i === 0}
+					onClick={() => moveInStack(stack.id, c.id, -1)}>
+					<Icon name="chevron-up" size={16} />
+				</button>
+				<button
+					type="button"
+					class="mini"
+					aria-label={t("editor.stack_down", { name })}
+					title={t("editor.stack_down", { name })}
+					disabled={i === kids.length - 1}
+					onClick={() => moveInStack(stack.id, c.id, 1)}>
+					<Icon name="chevron-down" size={16} />
+				</button>
+				<button
+					type="button"
+					class="mini danger"
+					aria-label={t("editor.stack_remove", { name })}
+					title={t("editor.stack_remove", { name })}
+					onClick={() => removeWidget(c.id)}>
+					<Icon name="trash" size={16} />
+				</button>
+			</li>
+		);
+	};
+	return (
+		<Section title={t("editor.stack_widgets")}>
+			{kids.length ? <ul class="stack-list">{kids.map(row)}</ul> : <p class="hint">{t("editor.stack_none_yet")}</p>}
+			<Select
+				adder
+				label={t("editor.stack_add")}
+				placeholder={t("editor.stack_add")}
+				value=""
+				onChange={(v) => addToStack(stack.id, v)}
+				options={[
+					...fromPage.map((x) => ({ value: x.id, label: nameOf(x), icon: x.icon || types.find((m) => m.type === x.type)?.icon, group: t("editor.stack_from_page") })),
+					...types.map((m) => ({ value: `new:${m.type}`, label: m.label, icon: m.icon, group: t("editor.stack_new_widget") })),
+				]}
+			/>
+			<span class="hint">{t(stack.mode === "first" ? "editor.stack_order_first" : "editor.stack_order")}</span>
+		</Section>
+	);
+}
+
 function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 	const [setup, setSetup] = useState(false);
 	const meta = allWidgets().find((m) => m.type === w.type);
+	const stack = stackOf(deck.value!, w.id);
+	const isStack = w.type === "stack";
+	useEffect(() => {
+		editedChild.value = stack ? w.id : null;
+		return () => void (editedChild.value = null);
+	}, [w.id, stack?.id]);
 	const styled = page.target && !["button", "slider", "dial"].includes(w.type) && levelOf(w.type) !== "static";
-	const fields: Field[] = [
+	const all: Field[] = [
 		...(meta?.fields ?? []),
 		...(w.type === "text" ? [] : [TEXT_SIZE]),
+		TEXT_FIT,
 		BACKGROUND,
 		...(page.target ? [] : INK),
 		...(["gallery", "video", "web", "html"].includes(w.type) || page.target ? [] : BACKGROUND_PHOTO),
@@ -545,10 +624,12 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 				]
 			: []),
 	];
+	const fields = isStack ? (meta?.fields ?? []) : all;
 	const owner = plugins.value.find((p) => p.id === extensionOf(w));
 	const shared = relayedOf(owner);
 	const offered = shared?.machines ?? [];
-	const machines = page.target ? [] : shared ? always(machineOptions(offered)) : [...(page.machine || w.machine === "profile" ? [screenAim()] : []), ...always(machineOptions())];
+	const machines =
+		page.target || isStack ? [] : shared ? always(machineOptions(offered)) : [...(page.machine || w.machine === "profile" ? [screenAim()] : []), ...always(machineOptions())];
 	const pageAim = !page.machine ? t("editor.machine_screen_short") : machines.some((m) => m.value === page.machine) ? machineName(page.machine) : undefined;
 	// A relayed extension runs only on a PC that shares it (machineFor): the choice to follow the page says where that lands.
 	const follow: Option =
@@ -567,7 +648,26 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 		const others = aimTile(w.id, v || undefined);
 		if (others) say(t(others === 1 ? "editor.machine_aligned_one" : "editor.machine_aligned", { n: others, name: shared!.name }));
 	};
-	const needsSetup = owner && (!owner.enabled || missingFields(owner, w.type).length > 0);
+	// The PC's extension settings mean nothing for a tile of the server's pages, so they stay in the server's Extensions dialog.
+	const own = owner && !editingServer ? owner : undefined;
+	const gaps = own?.enabled ? missingFields(own, w.type) : [];
+	const needs = own?.widgets.find((x) => x.type === w.type)?.needs;
+	const needed = own?.enabled ? (own.settings ?? []).filter((f) => gaps.includes(f) || (needs ? needs.includes(f.key) : f.required)) : [];
+	const extKeys = (own?.settings ?? []).filter((f) => f.quick || needed.includes(f) || (needed.length > 0 && f.setup)).map((f) => f.key);
+	const urgent = useRef(false);
+	if (gaps.length) urgent.current = true;
+	const extSection = own && extKeys.length > 0 && (
+		<Section title={t("editor.name_settings", { name: own.name })} closed={!urgent.current && !own.settings!.some((f) => f.quick)}>
+			{gaps.length > 0 && (
+				<p class="hint warn" role="status">
+					{own.setup_help || t("editor.ext_settings_needed")}
+				</p>
+			)}
+			<QuickSettings p={own} only={extKeys} />
+			<span class="hint">{t("editor.these_settings_apply_to_the_whole")}</span>
+		</Section>
+	);
+	const needsSetup = owner && (!owner.enabled || (!extKeys.length && missingFields(owner, w.type).length > 0));
 	const actionId = w.actions?.[0]?.do;
 	const groups: [string, Field[]][] = [
 		[t("editor.content"), fields.filter((f) => !APPEARANCE.has(f.key) && !BEHAVIOUR.has(f.key))],
@@ -585,6 +685,11 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 	return (
 		<>
 			<header class="insp-head">
+				{stack && (
+					<button type="button" class="mini" title={t("editor.stack_back")} aria-label={t("editor.stack_back")} onClick={() => (selected.value = stack.id)}>
+						<Icon name="chevron-left" size={16} />
+					</button>
+				)}
 				<span class="lib-icon">
 					<Icon name={w.icon || meta?.icon || "alert"} size={20} />
 				</span>
@@ -592,9 +697,16 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 					<span>{nameOf(w)}</span>
 					<span class="lib-hint">{what}</span>
 				</span>
-				<button type="button" class="mini" title={t("editor.duplicate_ctrl_d")} aria-label={t("editor.duplicate")} onClick={() => duplicateWidget(w.id)}>
-					<Icon name="copy" size={16} />
-				</button>
+				{!stack && !page.target && !isStack && !isDial(w) && (
+					<button type="button" class="mini" title={t("editor.stack_make_hint")} aria-label={t("editor.stack_make")} onClick={() => makeStack(w.id)}>
+						<Icon name="layers" size={16} />
+					</button>
+				)}
+				{!stack && (
+					<button type="button" class="mini" title={t("editor.duplicate_ctrl_d")} aria-label={t("editor.duplicate")} onClick={() => duplicateWidget(w.id)}>
+						<Icon name="copy" size={16} />
+					</button>
+				)}
 				<button type="button" class="mini danger" title={t("editor.delete_del")} aria-label={t("editor.delete")} onClick={() => removeWidget(w.id)}>
 					<Icon name="trash" size={16} />
 				</button>
@@ -619,6 +731,8 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 					{setup && <WidgetSetup key={owner.id} plugin={owner} type={w.type} close={() => setSetup(false)} done={() => {}} />}
 				</Section>
 			)}
+			{urgent.current && extSection}
+			{isStack && <StackChildren page={page} stack={w} />}
 			{groups.map(([title, list], i) =>
 				w.type === "button" && i === 1 ? (
 					<>
@@ -627,6 +741,7 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 								w={w}
 								onChange={(patch) => patchWidget(w.id, patch)}
 								hold={<Fields fields={fields.filter((f) => f.key === "holdTime")} values={w} onChange={(patch) => patchWidget(w.id, patch)} />}
+								confirms={fields}
 							/>
 							{list.length > 0 && <Fields fields={list} values={w} onChange={(patch) => patchWidget(w.id, patch)} />}
 						</Section>
@@ -655,12 +770,7 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 					)
 				)
 			)}
-			{owner?.settings?.some((f) => f.quick) && (
-				<Section title={t("editor.name_settings", { name: owner.name })}>
-					<QuickSettings p={owner} />
-					<span class="hint">{t("editor.these_settings_apply_to_the_whole")}</span>
-				</Section>
-			)}
+			{!urgent.current && extSection}
 			{machines.length > 0 && (
 				<Section title={t("editor.machine")} closed={!w.machine && !shared}>
 					<Select label={t("editor.machine")} value={w.machine ?? ""} options={[follow, ...machines]} onChange={aim} />
@@ -670,24 +780,26 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 			)}
 			<Section title={t("editor.conditional_display")} closed={!w.showWhen?.path}>
 				<Fields fields={[SHOW_WHEN]} values={w} onChange={(patch) => patchWidget(w.id, patch)} />
-				<span class="hint">{t("logic.when_its_hidden_on_the_hub")}</span>
+				<span class="hint">{t(stack ? "editor.stack_child_condition" : "logic.when_its_hidden_on_the_hub")}</span>
 			</Section>
-			<Section title={t("editor.size_and_position")} closed>
-				<span class="chips">
-					{SIZES.filter(([sw, sh]) => !page.target || (sw % 2 === 0 && sh % 2 === 0)).map(([sw, sh]) => (
-						<button type="button" key={`${sw}-${sh}`} class={`chip${w.w === sw && w.h === sh ? " on" : ""}`} onClick={() => tryBox({ w: sw, h: sh })}>
-							{units(sw)} × {units(sh)}
-						</button>
-					))}
-				</span>
-				<div class="steppers">
-					<Stepper label={t("editor.width")} value={w.w} min={stepOf(page)} max={page.cols * 2 - w.x} step={stepOf(page)} onChange={(v) => tryBox({ w: v })} />
-					<Stepper label={t("editor.height")} value={w.h} min={stepOf(page)} max={page.rows * 2 - w.y} step={stepOf(page)} onChange={(v) => tryBox({ h: v })} />
-					<Stepper label={t("editor.column")} value={w.x} min={0} max={page.cols * 2 - w.w} step={stepOf(page)} onChange={(v) => tryBox({ x: v })} />
-					<Stepper label={t("editor.row")} value={w.y} min={0} max={page.rows * 2 - w.h} step={stepOf(page)} onChange={(v) => tryBox({ y: v })} />
-				</div>
-				<span class="hint">{t("editor.the_unit_is_one_button_0")}</span>
-			</Section>
+			{!stack && (
+				<Section title={t("editor.size_and_position")} closed>
+					<span class="chips">
+						{SIZES.filter(([sw, sh]) => !page.target || (sw % 2 === 0 && sh % 2 === 0)).map(([sw, sh]) => (
+							<button type="button" key={`${sw}-${sh}`} class={`chip${w.w === sw && w.h === sh ? " on" : ""}`} onClick={() => tryBox({ w: sw, h: sh })}>
+								{units(sw)} × {units(sh)}
+							</button>
+						))}
+					</span>
+					<div class="steppers">
+						<Stepper label={t("editor.width")} value={w.w} min={stepOf(page)} max={page.cols * 2 - w.x} step={stepOf(page)} onChange={(v) => tryBox({ w: v })} />
+						<Stepper label={t("editor.height")} value={w.h} min={stepOf(page)} max={page.rows * 2 - w.y} step={stepOf(page)} onChange={(v) => tryBox({ h: v })} />
+						<Stepper label={t("editor.column")} value={w.x} min={0} max={page.cols * 2 - w.w} step={stepOf(page)} onChange={(v) => tryBox({ x: v })} />
+						<Stepper label={t("editor.row")} value={w.y} min={0} max={page.rows * 2 - w.h} step={stepOf(page)} onChange={(v) => tryBox({ y: v })} />
+					</div>
+					<span class="hint">{t("editor.the_unit_is_one_button_0")}</span>
+				</Section>
+			)}
 		</>
 	);
 }
@@ -797,7 +909,7 @@ function PagePanel({ page }: { page: Page }) {
 	const aimPage = (machine?: string) =>
 		mutate((d) => {
 			const p = d.pages[index];
-			for (const w of p.widgets) {
+			for (const w of tilesOf(p)) {
 				const pid = extensionOf(w);
 				if (w.machine || !relayedMachines(pid)) continue;
 				const was = machineFor(pid, w, p);
@@ -1153,10 +1265,10 @@ export function Editor() {
 			}
 			if (!selected.value) return;
 			const page = currentPage();
-			const w = page?.widgets.find((x) => x.id === selected.value);
+			const w = page && findWidget(deck.value!, selected.value);
 			if (!page || !w) return;
 			const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-			if (step) {
+			if (step && page.widgets.includes(w)) {
 				e.preventDefault();
 				const box = { x: w.x + step[0] * stepOf(page), y: w.y + step[1] * stepOf(page), w: w.w, h: w.h };
 				if (!isDial(w) && fits(page, box, w.id)) patchWidget(w.id, { x: box.x, y: box.y });

@@ -501,6 +501,10 @@
   "logic.var_sonar_monitoring": "İzleme karışımı",
   "logic.var_master": "Ana",
   "logic.var_monitoring": "İzleme",
+  "logic.var_group_phones": "Telefonlar",
+  "logic.var_phones_light": "Işık (lüks)",
+  "logic.var_phones_near": "Yakında bir şey var",
+  "logic.var_phones_moving": "Hareket ediyor",
   "logic.var_group_screens": "Ekranlar",
   "logic.var_group_screen": "Bu ekran",
   "logic.var_page": "Sayfa",
@@ -508,5 +512,10 @@
   "logic.var_profile_name": "Profil adı",
   "logic.var_asleep": "Uykuda",
   "logic.var_any_asleep": "Bir ekran uykuda",
-  "logic.var_all_asleep": "Tüm ekranlar uykuda"
+  "logic.var_all_asleep": "Tüm ekranlar uykuda",
+  "logic.pin_missing": "Önce bir PIN kodu seçin, o zamana kadar bu düğme çalışmaz.",
+  "logic.pin_set": "PIN kodunu seçin",
+  "logic.button_text": "Düğme metni",
+  "logic.remove_this_button": "Bu düğmeyi kaldır",
+  "logic.add_a_button": "Düğme ekle"
 }

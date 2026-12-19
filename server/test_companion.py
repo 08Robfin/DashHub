@@ -9,13 +9,26 @@ from unittest.mock import patch
 from aiohttp import ClientSession, web
 
 from dashhub.android import AndroidBridge
+from dashhub.automations import Automations
 from dashhub.companion import Companions, clean_state, clean_settings
 from dashhub.routes.base import guard
 from dashhub.routes.companion import routes
 
 
+class Host:
+    def __init__(self):
+        self.state, self.deck = {}, {}
+
+    def set_state(self, key, value):
+        self.state[key] = value
+
+    def publish(self, *args):
+        pass
+
+
 async def run(path):
     now = [1_000.0]
+    host = Host()
     service = Companions(path, clock=lambda: now[0])
     bridge = AndroidBridge()
     settings = {"pc_ip": "127.0.0.1", "clients": [], "casts": [], "others": "none",
@@ -35,7 +48,7 @@ async def run(path):
     normal = f"http://127.0.0.1:{settings['port']}"
     settings["hub_url"] = normal + "/"
     app = web.Application(middlewares=[simulate_lan, guard(settings)])
-    app["settings"], app["android"], app["companion"], app["refused"] = settings, bridge, service, {}
+    app["settings"], app["android"], app["companion"], app["refused"], app["host"] = settings, bridge, service, {}, host
     app.add_routes(routes)
     app.router.add_get("/api/test", role)
     app.router.add_post("/api/test", role)
@@ -112,6 +125,32 @@ async def run(path):
                 assert res.status == 200
             async with await asyncio.wait_for(held, 3) as res:
                 assert (await res.json())["settings"]["activeBrightness"] == 50, "a held sync never brings back the settings it carried"
+            sensors = normal + "/api/companion/sensors"
+            async with client.post(sensors, headers=lan, json={"near": True}) as res:
+                assert res.status == 401
+            for bad in ({"near": "yes"}, {"light": -1}, {"light": 1.5}, {"light": True}, {"light": 10**7}, {"humidity": 40}, [1]):
+                async with client.post(sensors, headers=auth, json=bad) as res:
+                    assert res.status == 400, bad
+            assert "phones" not in host.state
+            autos = Automations(host)
+            fired = []
+            autos.launch = fired.append
+            near = {"id": "near", "trigger": {"kind": "when", "conds": [{"path": "phones.desk_tablet.near", "op": "true"}]}}
+            light = {"id": "light", "trigger": {"kind": "change", "path": "phones.desk_tablet.light"}}
+            for auto in (near, light):
+                autos._check(auto, None, False, 0)
+            async with client.post(sensors, headers=auth, json={"light": 320, "near": True, "moving": False}) as res:
+                assert res.status == 200
+            assert host.state["phones"] == {"desk_tablet": {"light": 320, "near": True, "moving": False}}
+            async with client.post(sensors, headers=auth, json={"light": 12, "near": True}) as res:
+                assert res.status == 200
+            for auto in (near, light):
+                autos._check(auto, None, False, 1)
+            assert fired == [near, light], "phone sensors drive state triggers"
+            async with client.post(sensors, headers=auth, json={}) as res:
+                assert res.status == 200 and host.state["phones"] == {}, "a hidden panel clears its readings"
+            async with client.post(sensors, headers=auth, json={"near": False}) as res:
+                assert host.state["phones"] == {"desk_tablet": {"near": False}}
             button = edit + "/action"
             async with client.post(button, headers=lan, json={"kind": "open_android_settings"}) as res:
                 assert res.status == 403
@@ -146,7 +185,9 @@ async def run(path):
             async with client.post(button, json={"kind": "open_companion_settings"}) as res:
                 assert res.status == 200
             now[0] += 46
+            assert service.phones(bridge.screen) == {}, "an offline phone publishes nothing"
             service.sweep(bridge.screen)
+            assert service.sensors == {}
             assert service.view(uid)["action"]["status"] == "expired"
             async with client.post(button, json={"kind": "open_companion_settings"}) as res:
                 assert res.status == 409
@@ -240,4 +281,4 @@ if __name__ == "__main__":
     assert invalid["actuallyCharging"] is None and invalid["history"]["hourlyMaxDeciC"] is None
     assert clean_settings({"thermalProtection": True, "sleepOffline": False, "sleepIdle": True}, strict=True) == {
         "thermalProtection": True, "sleepOffline": False, "sleepIdle": True}
-    print("Companion: pairing, commands, diagnostics, log redaction, USB isolation and battery telemetry passed")
+    print("Companion: pairing, commands, diagnostics, log redaction, USB isolation, battery telemetry and sensors passed")

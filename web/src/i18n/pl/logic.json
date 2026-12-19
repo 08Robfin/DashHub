@@ -501,6 +501,10 @@
   "logic.var_sonar_monitoring": "Miks monitora",
   "logic.var_master": "Główny",
   "logic.var_monitoring": "Monitorowanie",
+  "logic.var_group_phones": "Telefony",
+  "logic.var_phones_light": "Światło (lx)",
+  "logic.var_phones_near": "Coś jest blisko",
+  "logic.var_phones_moving": "W ruchu",
   "logic.var_group_screens": "Ekrany",
   "logic.var_group_screen": "Ten ekran",
   "logic.var_page": "Strona",
@@ -508,5 +512,10 @@
   "logic.var_profile_name": "Nazwa profilu",
   "logic.var_asleep": "Uśpiony",
   "logic.var_any_asleep": "Któryś ekran jest uśpiony",
-  "logic.var_all_asleep": "Wszystkie ekrany są uśpione"
+  "logic.var_all_asleep": "Wszystkie ekrany są uśpione",
+  "logic.pin_missing": "Najpierw wybierz kod PIN, do tego czasu ten przycisk nie zadziała.",
+  "logic.pin_set": "Wybierz kod PIN",
+  "logic.button_text": "Tekst przycisku",
+  "logic.remove_this_button": "Usuń ten przycisk",
+  "logic.add_a_button": "Dodaj przycisk"
 }

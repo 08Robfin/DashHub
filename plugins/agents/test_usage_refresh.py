@@ -26,6 +26,9 @@ async def main():
             calls.append("limited")
             raise agents.accounts.Later(900)
 
+        async def codex_app_read():
+            calls.append("codex_app")
+
         def backed_off(_):
             raise AssertionError("manual refresh bypassed backoff")
 
@@ -34,13 +37,14 @@ async def main():
         p = agents.Agents(host, HERE)
         with patch.object(p, "_refresh_hooks"), patch.object(agents, "ACCOUNTS", {"claude": 1800, "codex": 1800}), \
                 patch.object(agents.accounts, "claude", claude), patch.object(agents.accounts, "codex", backed_off), \
-                patch.object(agents.quotas, "READERS", {"limited": limited}), patch.object(agents.quotas, "codexbar_path", return_value=None):
+                patch.object(agents.quotas, "READERS", {"limited": limited}), patch.object(agents.quotas, "codexbar_path", return_value=None), \
+                patch.object(p, "_codex_refresh", codex_app_read), patch.object(agents.codex_app, "executable", return_value="codex"):
             await p.start()
             try:
                 p.account_next.update(claude=time.time() + 1200, codex=time.time() + 900)
                 p.usage_backoff.add("codex")
                 await asyncio.gather(p.refresh_usage(), p.refresh_usage())
-                assert sorted(calls) == ["claude", "limited"], calls
+                assert sorted(calls) == ["claude", "codex_app", "limited"], calls
                 assert state["agents"]["claude"]["five_hour"]["pct"] == 68
                 assert "agents.refresh_usage" in next(w for w in p.widgets if w["type"] == "agents.usage")["may"]
                 try:
@@ -52,11 +56,11 @@ async def main():
                 p.usage_refresh_at -= 61
                 p.usage_read_at["claude"] -= 61
                 await p.refresh_usage()
-                assert calls.count("claude") == 2 and calls.count("limited") == 1, calls
+                assert calls.count("claude") == 2 and calls.count("limited") == 1 and calls.count("codex_app") == 2, calls
                 p.config.update(account_usage=False, codex=False)
                 p.usage_refresh_at -= 61
                 await p.refresh_usage()
-                assert len(calls) == 3, calls
+                assert len(calls) == 5, calls
             finally:
                 await p.stop()
 

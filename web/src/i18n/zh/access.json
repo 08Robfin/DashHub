@@ -80,5 +80,8 @@
 	"access.can_means": "{can}：{means}",
 	"access.ip_can_now_control_server": "{ip} 现在可以控制此服务器。",
 	"access.pilot_hint": "此屏幕的页面作用于这台电脑：它的音量、音乐和应用。设为指定电脑的页面保持原来的电脑。",
-	"access.pilot_title": "控制的电脑"
+	"access.pilot_title": "控制的电脑",
+	"access.saver": "屏幕保护",
+	"access.saver_hint": "仅在此屏幕上替换“外观”中选择的屏幕保护。夜间时段仍然有效。",
+	"access.saver_same": "与“外观”中相同"
 }

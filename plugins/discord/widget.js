@@ -360,15 +360,15 @@ function Channel({ w }) {
   const openHere = () => !editing.value && shown && run(w, "discord.open_channel", { channel: shown });
   return html`
     <div class="dc" onPointerDown=${touch} onWheel=${touch} onKeyDown=${touch}>
-      <div class="dc-bar">
+      <div class=${`dc-bar${many ? "" : " one"}`}>
         <div class="dc-tabs" role="tablist" ref=${tabs}>
           ${followed.map((c, i) => {
             const flag = i === at ? null : badgeOf(chats[c.value], seen[c.value]);
             return html`
               <button key=${c.value} role="tab" aria-selected=${i === at} class=${`dc-tab${i === at ? " on" : ""}`} onClick=${() => go(i)}
                 aria-label=${flag ? t(flag === "mention" ? "discord.name_mentions_you" : "discord.name_new_messages", { name: chats[c.value]?.name || c.label || t("discord.channel_text_2") }) : null}>
-                <${Icon} name=${c.call ? "volume" : "chat"} size=${16} /><span>${chats[c.value]?.name || c.label || t("discord.channel_text_2")}</span>
-                ${named && c.group && html`<small>${c.group}</small>`}
+                ${c.call ? html`<${Icon} name="volume" size=${16} />` : html`<i class="dc-hash">#</i>`}
+                <span class="dc-label"><b>${chats[c.value]?.name || c.label || t("discord.channel_text_2")}</b>${named && c.group && html`<small>${c.group}</small>`}</span>
                 ${flag && html`<i class=${`dc-badge dc-${flag}`}>${flag === "mention" ? "@" : ""}</i>`}
               </button>`;
           })}

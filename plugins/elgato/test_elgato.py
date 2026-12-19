@@ -17,6 +17,28 @@ spec = importlib.util.spec_from_file_location("elgato_plugin", HERE / "plugin.py
 elgato = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(elgato)
 elgato.MDNS = False
+NETS = [{"name": "Ethernet", "ip": "127.0.0.1", "broadcast": None, "network": "127.0.0.0/8", "kind": "lan"},
+        {"name": "Tailscale", "ip": "100.64.0.9", "broadcast": None, "network": "100.64.0.0/10", "kind": "tailscale"}]
+elgato.networks = lambda: NETS
+
+
+class FakeZeroconf:
+    made = []
+
+    def __init__(self, **options):
+        self.options, self.zeroconf = options, object()
+        self.made.append(options)
+
+    async def async_close(self):
+        pass
+
+
+class FakeBrowser:
+    def __init__(self, *_, **__):
+        pass
+
+    async def async_cancel(self):
+        pass
 
 KEY, STRIP = "BW33J1A00001", "EW52J1A00002"
 
@@ -82,6 +104,17 @@ async def main():
     plugin = elgato.Elgato(host, HERE)
     plugin.config = {"addresses": [f"127.0.0.1:{p1}", f"localhost:{p1}", f"127.0.0.1:{p2}", " "]}
     await plugin.start()
+    elgato.MDNS, elgato.SETTLE = True, 0
+    elgato.AsyncZeroconf, elgato.AsyncServiceBrowser = FakeZeroconf, FakeBrowser
+    await plugin._listen()
+    assert FakeZeroconf.made == [{"interfaces": ["127.0.0.1", "100.64.0.9"]}]
+    await plugin._unlisten()
+    elgato.networks = lambda: 1 / 0
+    await plugin._listen()
+    assert FakeZeroconf.made[-1] == {}
+    await plugin._unlisten()
+    elgato.networks = lambda: NETS
+    elgato.MDNS = False
     assert "no elgato light" in plugin.status().lower() and host.state["elgato"]["connected"] is False
 
     state = await plugin.poll()
@@ -92,6 +125,20 @@ async def main():
     assert state["names"] == {KEY: "Desk light", STRIP: "Elgato Light Strip"}
     lights = json.loads((await plugin.lights_route(None)).body)
     assert [i["value"] for i in lights] == [KEY, STRIP]
+
+    class Req:
+        query = {}
+        get = {"role": "admin"}.get
+
+    class Guest:
+        query = {"refresh": "1"}
+        get = {"role": "control"}.get
+
+    listing = json.loads((await plugin.detected_route(Req)).body)
+    assert [d["id"] for d in listing["devices"]] == [KEY, STRIP]
+    assert listing["devices"][0] == {"id": KEY, "label": "Desk light", "detail": "Elgato Key Light", "icon": "sun",
+                                     "address": f"localhost:{p1}", "via": "", "online": True}
+    assert [n["name"] for n in listing["scanned"]] == ["Ethernet", "Tailscale"]
 
     await plugin.light(KEY)
     await plugin.light(STRIP, mode="on")
@@ -121,7 +168,14 @@ async def main():
 
     dead = closed_port()
     plugin.config["addresses"].append(f"127.0.0.1:{dead}")
-    await plugin.poll()
+    Req.query = {"refresh": "1"}
+    FakeZeroconf.made.clear()
+    elgato.MDNS = True
+    await plugin.detected_route(Guest)
+    assert not FakeZeroconf.made
+    listing = json.loads((await plugin.detected_route(Req)).body)
+    offline = [d for d in listing["devices"] if not d["online"]]
+    assert [d["id"] for d in offline] == [f"127.0.0.1:{dead}"] and offline[0]["via"] == "Ethernet"
     assert f"127.0.0.1:{dead}" in plugin.status()
     await key.runner.cleanup()
     state = await plugin.poll()

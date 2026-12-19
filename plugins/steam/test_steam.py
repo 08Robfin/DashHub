@@ -318,6 +318,8 @@ async def main():
     host.http = aiohttp.ClientSession()
     plugin = steam.Steam(host, HERE)
     plugin.config = {"folder": str(root)}
+    if sys.platform == "win32":
+        sys.modules["winreg"] = fake_winreg(RunningAppID=0)
     await plugin.start()
     await plugin.poll()
     s = host.state["steam"]
@@ -344,7 +346,7 @@ async def main():
     folder = home / "steamapps" / "common" / "Game"
     folder.mkdir(parents=True)
     exe = str(folder / "Game.exe") if sys.platform == "win32" else "Z:" + str(folder / "Game.exe").replace("/", "\\")
-    game = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", exe])
+    game = subprocess.Popen([getattr(sys, "_base_executable", sys.executable), "-c", "import time; time.sleep(60)", exe])
     try:
         time.sleep(0.5)
         assert steam.stop_game(folder) == 1

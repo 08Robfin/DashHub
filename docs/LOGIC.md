@@ -24,6 +24,8 @@ This document describes how `data/deck.json` records what a button does, and wha
 
 The Hub sends `POST /api/press/<widget>?gesture=tap|hold|double` (`?hold=1` is still understood).
 
+`confirm`, `holdConfirm` and `doubleConfirm` set what each gesture asks before it runs: `none` (the default), `tap` (a Run or Cancel dialog on the screen) or `pin` (the deck's PIN code, typed on a keypad). A gesture with no actions of its own runs the tap's, and asks what the tap asks. The PIN code is checked by the PC: without the right code in the body (`{"pin": "1234"}`), the press runs nothing and answers `"pin": "ask"`, `"wrong"`, `"locked"` (5 wrong codes block every PIN button for a minute) or `"unset"` (no PIN code chosen yet, in Settings > General). The code is kept hashed in `data/pin.json`, never in the deck. Automations never ask for it. A Stream Deck key can't type a code, so its PIN gestures don't run.
+
 ## Conditions
 
 A condition checks a variable of the live state (`media.playing`, `discord.mute`, `vars.stream_live`…):
@@ -177,7 +179,7 @@ Triggers (`trigger.kind`):
 - `interval`: every `every` minutes (1 to 1440), counted from when DashHub starts or the automation is turned on.
 - `when`: when its conditions (`conds`, `join`) become true. They have to have been false before: staying true doesn't run it again. With `hold` (seconds), they must stay true that long first.
 - `change`: each time the value at `path` changes, for example `media.title` or `system.focus`. The first value seen after startup doesn't count.
-- `timer`: when a countdown timer reaches zero. `timer` is the widget id, empty for any timer. The PC keeps each timer's end time, so it fires even when no screen shows it. A timer that ended while DashHub was off does not fire later.
+- `timer`: when a countdown timer reaches zero, or a timer set to **Until a date** reaches its date. `timer` is the widget id, empty for any timer. The PC keeps each timer's end time, so it fires even when no screen shows it. A timer that ended while DashHub was off does not fire later.
 - `keys`: when a shortcut is pressed, in any app. `keys` is one key, alone or with modifiers (`ctrl+f1`, `ctrl+shift+m`, `f8`), written like the Keyboard action writes them. `count` (1 to 9) asks for that many presses in a row, each within 0.4 s of the one before.
 - `click`: when a mouse button is clicked, in any app. `button` is `left`, `right`, `middle`, `back` or `forward` (the two side buttons of a five-button mouse), or `button6` to `button16` on Linux and macOS. `count` works as for `keys`, and `keys` can hold modifiers to keep down (`ctrl+alt`).
 - `start`: when DashHub starts, once the plugins are ready.
@@ -216,6 +218,17 @@ The listener only runs while an enabled automation has one of these triggers, an
 `POST /api/admin/automation/<id>/run` runs an automation right away (the editor's Run button). It skips `only` and `cooldown`. `GET /api/admin/automations/activity` returns the last 60 runs since startup (`id`, `name`, `at`, `ms`, `source` as `trigger` or `manual`, `errors`) and the ids of the ones running now.
 
 `flow.notify` shows a banner on the hub. Its `title` and `body` accept values in braces, like `{system.cpu}`.
+
+`flow.pc_notify` shows a notification on the PC. It can ask a question with 1 to 3 buttons, each with its own actions:
+
+```json
+{
+	"do": "flow.pc_notify", "title": "Run the backup?", "timeout": 60,
+	"buttons": [{ "label": "Yes", "actions": [] }, { "label": "Later", "actions": [] }]
+}
+```
+
+A click runs that button's actions, as if they came after the notification in its list, and sets `flow.answer` (the button's text), `flow.question` (the title) and `flow.at` (when). An automation on `change` of `flow.at` sees every answer. After `timeout` seconds (5 to 600, 60 by default) a click no longer counts. Windows shows the buttons in its toast, Linux through the desktop's notification server, macOS in a small window of the DashHub app. A DashHub server can't send buttons that carry actions to a linked PC.
 
 The editor opens automations as a page of their own (`/edit#automations`), with sequences, a template gallery and the activity log. Templates live in `web/src/edit/templates.ts`. An automation made from one starts paused with `"review": true`.
 

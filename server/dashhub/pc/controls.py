@@ -146,6 +146,13 @@ async def radio(kind, turn):
 
 # Volume of each app, 0 to 100, keyed by slug(app name). macOS has no public way to set it.
 
+def _exe(process):
+    try:
+        return process.exe()
+    except Exception:  # noqa: BLE001 - a protected process keeps its path to itself
+        return ""
+
+
 def _windows_sessions():
     import comtypes
     from pycaw.pycaw import AudioUtilities
@@ -157,14 +164,16 @@ def _windows_sessions():
             if session.Process is None:
                 continue
             name = session.Process.name().removesuffix(".exe")
-            level = round(session.SimpleAudioVolume.GetMasterVolume() * 100)
-            out.setdefault(slug(name), {"name": name, "volume": level})
+            volume = session.SimpleAudioVolume
+            entry = out.setdefault(slug(name), {"name": name, "volume": round(volume.GetMasterVolume() * 100), "muted": bool(volume.GetMute()),
+                                                "playing": False, "exe": _exe(session.Process)})
+            entry["playing"] = entry["playing"] or session.State == 1  # AudioSessionStateActive
         return out
     finally:
         comtypes.CoUninitialize()
 
 
-def _windows_set(app, level):
+def _windows_set(app, level=None, mute=None):
     import comtypes
     from pycaw.pycaw import AudioUtilities
 
@@ -173,7 +182,10 @@ def _windows_set(app, level):
         found = False
         for session in AudioUtilities.GetAllSessions():
             if session.Process is not None and slug(session.Process.name().removesuffix(".exe")) == app:
-                session.SimpleAudioVolume.SetMasterVolume(level / 100, None)
+                if level is not None:
+                    session.SimpleAudioVolume.SetMasterVolume(level / 100, None)
+                if mute is not None:
+                    session.SimpleAudioVolume.SetMute(int(mute), None)
                 found = True
         return found
     finally:
@@ -181,7 +193,7 @@ def _windows_set(app, level):
 
 
 def sink_inputs(items):
-    """`pactl -f json list sink-inputs` as {slug: {"name", "volume", "indexes"}}."""
+    """`pactl -f json list sink-inputs` as {slug: {"name", "volume", "indexes", "muted", "playing", "exe"}}."""
     out = {}
     for item in items:
         props = item.get("properties") or {}
@@ -190,8 +202,11 @@ def sink_inputs(items):
             continue
         values = [c.get("value_percent", "0%") for c in (item.get("volume") or {}).values() if isinstance(c, dict)]
         levels = [int(str(v).rstrip("%") or 0) for v in values]
-        entry = out.setdefault(slug(name), {"name": name, "volume": round(sum(levels) / len(levels)) if levels else 0, "indexes": []})
+        entry = out.setdefault(slug(name), {"name": name, "volume": round(sum(levels) / len(levels)) if levels else 0, "indexes": [],
+                                            "muted": True, "playing": False, "exe": props.get("application.process.binary") or ""})
         entry["indexes"].append(item.get("index"))
+        entry["muted"] = entry["muted"] and bool(item.get("mute"))
+        entry["playing"] = entry["playing"] or not item.get("corked")
     return out
 
 
@@ -222,6 +237,20 @@ async def set_app_volume(app, level):
         entry = (await _linux_sessions()).get(app)
         for index in (entry or {}).get("indexes", []):
             await _run("pactl", "set-sink-input-volume", str(index), f"{level}%")
+        found = bool(entry)
+    else:
+        raise RuntimeError("core.pc_not_on_mac")
+    if not found:
+        raise RuntimeError("core.pc_app_not_playing")
+
+
+async def set_app_mute(app, mute):
+    if sys.platform == "win32":
+        found = await asyncio.to_thread(_windows_set, app, None, mute)
+    elif sys.platform.startswith("linux"):
+        entry = (await _linux_sessions()).get(app)
+        for index in (entry or {}).get("indexes", []):
+            await _run("pactl", "set-sink-input-mute", str(index), "1" if mute else "0")
         found = bool(entry)
     else:
         raise RuntimeError("core.pc_not_on_mac")

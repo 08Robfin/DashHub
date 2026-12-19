@@ -51,7 +51,9 @@ import {
 	type Widget,
 } from "../core/store";
 import { Approval } from "../widgets/Approval";
-import { LinkLayer } from "./Link";
+import { LinkLayer, useClock } from "./Link";
+import { SaverFace } from "./Saver";
+import { saverAt } from "./idle";
 import { stack, STACK_COLS } from "./stack";
 
 const companionQuery = new URLSearchParams(location.search);
@@ -132,7 +134,7 @@ export function arrange(widgets: Widget[], shown: (w: Widget) => boolean): Map<s
 	return boxes;
 }
 
-export function isShown(w: Widget) {
+export function isShown(w: Widget): boolean {
 	if (!editing.value && w.requires && !enabledPlugins.value.has(w.requires)) return false;
 	const rule = w.showWhen;
 	return !rule?.path || test(state.value, rule.path, rule.op ?? "true", rule.value);
@@ -212,6 +214,7 @@ export function Tile({ w, box, machine }: { w: Widget; box?: Box; machine?: stri
 			class={`tile${shown ? "" : " gone"}${away && away.kind !== "server" ? " away" : ""}`}
 			data-type={w.type}
 			data-id={w.id}
+			data-nofit={w.textFit === false ? "" : undefined}
 			inert={!shown}
 			style={{ ...place(box ?? w), ...tileStyle(w) }}>
 			{away?.kind === "server" && (
@@ -315,6 +318,23 @@ function useIdle(seconds: number, enabled: boolean, wakeOnly: boolean) {
 		};
 	}, [seconds, enabled, wakeOnly]);
 	return dim;
+}
+
+function Standby({ d, on }: { d: DeckConfig; on: boolean }) {
+	const now = useClock(on, 30000);
+	const mode = saverAt(d.idle, now, d.screen?.saver);
+	const woke = useRef(false);
+	useEffect(() => {
+		if (on) woke.current = true;
+		else if (woke.current && d.idle.wake === "home") openProfile();
+	}, [on]);
+	const dims = on && mode === "dim";
+	return (
+		<>
+			<div class={`dim${dims && d.idle.wake_only ? " on" : ""}`} style={{ opacity: dims ? 1 - (d.idle.level ?? 0.2) : 0 }} />
+			{on && mode !== "dim" && <SaverFace idle={d.idle} mode={mode} wakes={d.idle.wake_only} />}
+		</>
+	);
 }
 
 function Banner() {
@@ -722,7 +742,7 @@ export function Deck() {
 				onPointerUp={(e) => {
 					const s = swipe.current;
 					swipe.current = null;
-					if (s?.warm && !s.on) settle();
+					if ((s?.warm || near) && !s?.on) settle();
 					if (!s?.on) return;
 					const dx = e.clientX - s.x;
 					shift(0, true);
@@ -736,7 +756,7 @@ export function Deck() {
 					shift(0, true);
 					settle();
 				}}>
-				<div class="track" ref={track} style={{ transform: `translateX(${-index * 100}%)` }}>
+				<div class={`track${near ? " moving" : ""}`} ref={track} style={{ transform: `translateX(${-index * 100}%)` }}>
 					{pages.map((p, i) => {
 						const live = i === index || (near !== null && i >= near[0] && i <= near[1]);
 						return (
@@ -762,7 +782,7 @@ export function Deck() {
 			<div class={`toast${toast.value ? " show" : ""}`} role="status">
 				{toast.value}
 			</div>
-			<div class={`dim${dim && d.idle.wake_only ? " on" : ""}`} style={{ opacity: dim ? 1 - (d.idle.level ?? 0.2) : 0 }} />
+			<Standby d={d} on={dim} />
 			<LinkLayer />
 		</div>
 	);

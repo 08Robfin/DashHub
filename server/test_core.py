@@ -243,6 +243,7 @@ assert target["profiles"][-1]["review"], "an imported profile with switched-off 
 home = copy.deepcopy(out)
 home["pages"][0]["widgets"] = [{"type": "googlehome.assistant", "x": 0, "y": 0, "w": 4, "h": 4, "review": False}, {"type": "clock", "x": 4, "y": 0, "w": 2, "h": 2}]
 assert "googlehome.assistant" in [r["action"] for r in profiles.preview(home, host)["review"]]
+assert profiles._sensitive("docker.power") and profiles._sensitive("proxmox.power"), "power buttons of a home lab wait for approval in an imported page"
 target = deck.clean(copy.deepcopy(OLD))
 profiles.apply(target, home, host)
 assistant, clock = target["pages"][-1]["widgets"]
@@ -689,6 +690,13 @@ async def sounds():
             played.append((speaker, url))
 
     real._add(Speakers, None)
+    was = real.settings.get("casts"), real.settings.get("clients")
+    real.settings.update(casts=[{"ip": "192.168.1.40", "name": "Nest Hub"}], clients=[])
+    assert real.screen_addresses() == {"192.168.1.20", "192.168.1.30", "192.168.1.40"}
+    assert [(c["value"], c["label"]) for c in real.speaker_choices(real.screen_addresses())] == [
+        ("screens", "Every screen"), ("screen:192.168.1.20", "192.168.1.20"), ("screen:192.168.1.30", "192.168.1.30"),
+        ("screen:192.168.1.40", "192.168.1.40 (Nest Hub)"), ("speakers:mini", "Kitchen")]
+    real.settings.update(casts=was[0] or [], clients=was[1] or [])
     play = real.plugins["sound"].play
     await play("screens", "ding")
     assert hub.get_nowait() == other.get_nowait() == ("sound", {"url": "/sounds/ding.wav"})
@@ -829,6 +837,20 @@ async def timer_trigger():
     autos._check(ring, None, False, 3)
     await asyncio.sleep(0)
     assert fake.ran == ["ring"], fake.ran
+
+    fake.ran, soon = [], clock.time() * 1000 + 60000
+    party = {"id": "party", "enabled": True, "trigger": {"kind": "timer", "timer": "d1"}, "actions": [{"do": "party"}]}
+    fake.deck = {"automations": [], "pages": [{"widgets": [{"id": "d1", "type": "timer", "mode": "date", "until": soon},
+                                                           {"id": "d0", "type": "timer", "mode": "date", "until": past}]}]}
+    autos._check(party, None, False, 0)
+    autos._check(party, None, False, 1)
+    await asyncio.sleep(0)
+    assert fake.ran == [], "a date still ahead must not fire"
+    fake.deck["pages"][0]["widgets"][0]["until"] = past + 2
+    autos._check(party, None, False, 2)
+    autos._check(party, None, False, 3)
+    await asyncio.sleep(0)
+    assert fake.ran == ["party"], fake.ran
 
 
 asyncio.run(timer_trigger())

@@ -1162,6 +1162,7 @@ function SetupApps({ list, macos }: { list: PluginInfo[]; macos: boolean }) {
 						<Icon name={iconFor(p)} size={23} />
 						<h2>{p.id === "media" ? t(macos ? "setup.mac_media" : "setup.media_any_app") : p.name}</h2>
 					</header>
+					{p.id === "agents" && <AgentHooks />}
 					{p.id === "discord" && <DiscordGuide />}
 					{p.id === "media" && macos && <p class="su-hint">{t("setup.mac_automation_hint")}</p>}
 					{p.setup_help && p.id !== "discord" && <p class="su-hint">{p.setup_help}</p>}
@@ -1176,7 +1177,6 @@ function SetupApps({ list, macos }: { list: PluginInfo[]; macos: boolean }) {
 							{p.status}
 						</p>
 					)}
-					{p.id === "agents" && <AgentHooks />}
 				</section>
 			))}
 		</div>

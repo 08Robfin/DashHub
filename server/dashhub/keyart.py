@@ -438,6 +438,10 @@ def _span(seconds):
 
 
 def timing(host, w):
+    if w.get("type") == "timer" and w.get("mode") == "date":
+        until = _number(w.get("until")) / 1000
+        left = max(0.0, until - time.time()) if until else 0.0
+        return {"clock": {}, "elapsed": 0, "run": left > 0, "down": False, "date": True, "total": 0, "over": bool(until) and not left, "left": left}
     clock = (host.state.get("timer") or {}).get(w.get("id")) or {}
     since, pomodoro = clock.get("since"), w.get("type") == "pomodoro"
     elapsed = _number(clock.get("before")) + (max(0, time.time() * 1000 - since) / 1000 if since is not None else 0)
@@ -461,6 +465,8 @@ def timing(host, w):
 
 def timer_actions(host, w, gesture):
     t, now = timing(host, w), time.time() * 1000
+    if t.get("date"):
+        return []
     kept = {key: t["clock"][key] for key in ("set", "was") if key in t["clock"]}
     if gesture == "hold" or t["over"]:
         run = {"before": 0, "since": None, **kept}
@@ -476,13 +482,14 @@ def timer_actions(host, w, gesture):
 
 def _timer(host, w, wide, high):
     t = timing(host, w)
-    state = "check" if t["over"] else "pause" if t["run"] else "play"
+    state = "check" if t["over"] else "calendar" if t.get("date") else "pause" if t["run"] else "play"
     if w["type"] == "pomodoro":
         work = t["phase"] == "work"
         name, mark, on = f"{t['round']}/{t['rounds']}", "target" if work else "sofa", t["run"] and not work
     else:
         name, mark, on = w.get("label") or "", None, t["over"]
-    time_ = _big(_span(t["left"]), **({"bar": _part(t["left"] / t["total"])} if t["down"] and (t["run"] or t["elapsed"]) else {}))
+    text = i18n.t("core.n_days_short", n=int(t["left"] // 86400)) if t.get("date") and t["left"] >= 86400 else _span(t["left"])
+    time_ = _big(text, **({"bar": _part(t["left"] / t["total"])} if t["down"] and (t["run"] or t["elapsed"]) else {}))
     if wide * high == 1:
         return {"on": on, "faces": [{**time_, "top": name, "icon": state}]}
     return {"on": on, "faces": [{"t": "icon", "icon": state, "foot": name}, {**time_, "icon": mark}]}

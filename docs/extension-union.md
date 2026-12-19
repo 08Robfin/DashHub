@@ -108,14 +108,17 @@ On the server, in the hub, merged into `Host.manifest()` (host.py:281). No new e
 
 | network | reason | local | reason |
 | --- | --- | --- | --- |
-| calendar | feeds | activity | apps |
-| elgato, hue, printers | LAN | agents | processes |
-| github, slack, trello, twitch, youtube, jellyfin, weather | API | battery, streamdeck | hardware |
+| calendar, rss | feeds | activity | apps |
+| elgato, hue, sonos, printers | LAN | agents | processes |
+| github, slack, trello, twitch, youtube, jellyfin, plex, kodi, markets, weather | API | battery, streamdeck | hardware |
 | homeassistant | API | clipboard, media, notifications | session |
 | mail | IMAP | discord, obs, sonar, streamerbot, streamlabs, voicemeeter | app |
-| network, websites | pings | mcp, spotify, googlehome | loopback (sign-in returns to 127.0.0.1) |
+| network, websites, gameservers | pings | mcp, spotify, googlehome | loopback (sign-in returns to 127.0.0.1) |
 | push | webhooks | soundboard | audio |
-| habits, reminders | data | steam | files |
+| habits, reminders, notes | data | steam | files |
+| docker | Docker socket or API | | |
+| uptimekuma, adblock, proxmox | LAN | | |
+| tailscale | local API or API | | |
 
 **3.2 "Used" on the server**
 `host.usage.used` (usage.py:34-62) already is the answer: every plugin id found as a word in the deck JSON, which holds pages, tiles, actions, sequences, automations, profiles, APIs and sounds, plus `IMPLICIT`, `wanted()` and the `reads` closure. Webhooks run deck sequences (routes/push.py:157-170), so they are covered. `push` itself overrides `wanted()` to return True. Add `usage.places(pid)` returning `{tiles, automations, sequences, profiles}` with the same word scan, for the count shown.

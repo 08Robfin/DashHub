@@ -4,10 +4,11 @@ import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { locale, t } from "../core/i18n";
 import { Icon, ICONS } from "../core/icons";
 import { paths, resolve } from "../core/logic";
-import { actionMeta, api, controlMeta, deck, editingServer, paint, photoUrl, playSound, plugins, say, state, type Field } from "../core/store";
+import { actionMeta, api, controlMeta, deck, editingServer, paint, photoUrl, playSound, plugins, say, state, type Action, type Field } from "../core/store";
 import { keyLabels, LABEL_SPOTS, MAX_LABELS, storeLabels, type KeyLabel } from "../widgets/labels";
 import { editorPlugins } from "./catalog";
 import { CodeField } from "./Code";
+import { DevicesField } from "./DevicesField";
 import { ActionList, States } from "./Logic";
 import { VideosField, VideoStatus } from "./VideoFields";
 import { fuzzy } from "./search";
@@ -359,6 +360,47 @@ function AppBadge({ exe, name, process }: { exe?: string; name: string; process?
 }
 
 const TEMPLATED = ["text", "title", "body", "value"];
+const MAX_BUTTONS = 3;
+
+type Choice = { label: string; actions: Action[] };
+
+function ButtonsField({ field: f, value, set }: { field: Field; value: Choice[]; set: (v: Choice[]) => void }) {
+	const patch = (i: number, next: Partial<Choice>) => set(value.map((b, k) => (k === i ? { ...b, ...next } : b)));
+	return (
+		<div class="field">
+			<span class="label">{f.label}</span>
+			<div class="if">
+				{value.map((b, i) => (
+					<section key={i} class="if-branch">
+						<header class="if-head">
+							<input
+								type="text"
+								value={b.label ?? ""}
+								maxLength={40}
+								placeholder={t("logic.button_text")}
+								aria-label={t("logic.button_text")}
+								onInput={(e) => patch(i, { label: e.currentTarget.value })}
+							/>
+							<button type="button" class="mini" aria-label={t("logic.remove_this_button")} onClick={() => set(value.filter((_, k) => k !== i))}>
+								<Icon name="x" size={14} />
+							</button>
+						</header>
+						<ActionList nested actions={b.actions ?? []} onChange={(actions) => patch(i, { actions })} />
+					</section>
+				))}
+				{value.length < MAX_BUTTONS && (
+					<div class="if-add">
+						<button type="button" class="btn dashed small" onClick={() => set([...value, { label: "", actions: [] }])}>
+							<Icon name="plus" size={14} />
+							{t("logic.add_a_button")}
+						</button>
+					</div>
+				)}
+			</div>
+			{f.help && <span class="hint">{linked(f.help)}</span>}
+		</div>
+	);
+}
 
 function FieldRow({ field: f, values, onChange }: { field: Field; values: Values; onChange: Change }) {
 	const value = values[f.key] ?? f.default;
@@ -384,6 +426,7 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
 			</div>
 		);
 	}
+	if (f.kind === "buttons") return <ButtonsField field={f} value={Array.isArray(value) ? value : []} set={set} />;
 	if (f.kind === "rules") {
 		return (
 			<div class="field">
@@ -395,6 +438,14 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
 	if (f.kind === "labels") return <LabelsField field={f} values={values} onChange={onChange} />;
 	if (f.kind === "control") return <ControlField value={value ?? ""} values={values} onChange={onChange} />;
 	if (f.kind === "videostatus") return <VideoStatus />;
+	if (f.kind === "devices") {
+		return (
+			<>
+				<DevicesField field={f} />
+				{f.help && <span class="hint">{linked(f.help)}</span>}
+			</>
+		);
+	}
 
 	let control;
 	switch (f.kind) {
@@ -406,6 +457,16 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
 			break;
 		case "number":
 			control = <input id={id} type="number" value={value ?? ""} onInput={(e) => set(e.currentTarget.value === "" ? null : Number(e.currentTarget.value))} />;
+			break;
+		case "datetime":
+			control = (
+				<input
+					id={id}
+					type="datetime-local"
+					value={typeof value === "number" ? new Date(value - new Date(value).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""}
+					onInput={(e) => set(e.currentTarget.value ? new Date(e.currentTarget.value).getTime() : null)}
+				/>
+			);
 			break;
 		case "secret":
 			control = (
@@ -420,7 +481,7 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
 			);
 			break;
 		case "select":
-			control = <Select id={id} value={String(value ?? "")} options={toOptions(f.choices)} onChange={set} />;
+			control = <Select id={id} value={String(value ?? "")} options={toOptions(f.choices)} onChange={set} custom={f.custom} />;
 			break;
 		case "variant":
 			control = <VariantField label={f.label} value={String(value ?? "")} choices={f.choices ?? []} set={set} />;

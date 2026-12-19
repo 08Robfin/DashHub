@@ -17,6 +17,18 @@ os.environ["DASHHUB_DATA"] = tempfile.mkdtemp()
 spec = importlib.util.spec_from_file_location("hue_plugin", HERE / "plugin.py")
 hue = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(hue)
+NETS = [{"name": "Ethernet", "ip": "127.0.0.1", "broadcast": None, "network": "127.0.0.0/8", "kind": "lan"},
+        {"name": "Tailscale", "ip": "100.64.0.9", "broadcast": None, "network": "100.64.0.0/10", "kind": "tailscale"}]
+hue.networks = lambda: NETS
+browsed, mdns = [], []
+
+
+async def fake_browse(net):
+    browsed.append(net["name"])
+    return mdns if net["name"] == "Tailscale" else []
+
+
+hue.browse = fake_browse
 
 USER = "s3cr3t-hue-username"
 
@@ -42,6 +54,9 @@ class FakeBridge:
 
     async def discovery(self, _):
         return web.json_response(self.found)
+
+    async def config(self, _):
+        return web.json_response({"name": "Living room bridge", "modelid": "BSB002", "bridgeid": "001788FFFE000000"})
 
     async def pair(self, req):
         self.posts.append(await req.json())
@@ -96,6 +111,7 @@ async def main():
     app = web.Application()
     app.router.add_get("/discovery", fake.discovery)
     app.router.add_post("/api", fake.pair)
+    app.router.add_get("/api/config", fake.config)
     app.router.add_route("*", "/api/{user}/{path:.+}", fake.api)
     runner = web.AppRunner(app)
     await runner.setup()
@@ -106,11 +122,39 @@ async def main():
     hue.PAIR_EVERY = 0.02
     out = io.StringIO()
 
+    class Req:
+        query = {}
+        get = {"role": "admin"}.get
+
+    class Guest:
+        query = {"refresh": "1"}
+        get = {"role": "control"}.get
+
     host = Host()
     plugin = hue.Hue(host, HERE)
     await plugin.start()
     await until(lambda: plugin.problem == "none")
     assert "address" in plugin.status().lower() and not fake.posts
+
+    probe_host = Host()
+    probing = hue.Hue(probe_host, HERE)
+    probing.config, probing.saved, probing.found, probing.scanned = {"bridge": f"127.0.0.1:{port}"}, {}, [], False
+    mdns.append("127.0.0.1")
+    browsed.clear()
+    listing = json.loads((await probing.detected_route(Req)).body)
+    assert browsed == ["Ethernet", "Tailscale"] and probing.scanned
+    assert [(d["address"], d["online"]) for d in listing["devices"]] == [(f"127.0.0.1:{port}", True), ("127.0.0.1", False)]
+    assert listing["devices"][0] == {"id": "001788FFFE000000", "label": "Living room bridge", "detail": "BSB002", "icon": "sun",
+                                     "address": f"127.0.0.1:{port}", "via": "Ethernet", "online": True}
+    assert [n["name"] for n in listing["scanned"]] == ["Ethernet", "Tailscale"]
+    await probing.detected_route(Guest)
+    assert browsed == ["Ethernet", "Tailscale"]
+    Req.query = {"refresh": "1"}
+    await probing.detected_route(Req)
+    assert browsed == ["Ethernet", "Tailscale"] * 2
+    Req.query = {}
+    mdns.clear()
+    await probe_host.http.close()
 
     fake.found = [{"id": "001788fffe000000", "internalipaddress": f"127.0.0.1:{port}"}]
     with contextlib.redirect_stdout(out):

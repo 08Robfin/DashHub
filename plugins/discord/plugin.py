@@ -6,7 +6,7 @@ import time
 
 from aiohttp import web
 
-from dashhub import xdg
+from dashhub import tiles, xdg
 from dashhub.api import Plugin, action, control, field, slider
 
 from .rpc import MESSAGES, NOTIFS, TEXT_TYPES, VOICE_TYPES, Discord as Rpc
@@ -98,21 +98,19 @@ class Discord(Plugin):
 
     def _scan(self):
         out = {"chat": False, "call": False, "texts": [], "lobbies": set(), "pinned": [], "sounds": False}
-        deck = getattr(self.host, "deck", None) or {}
-        for page in deck.get("pages") or []:
-            for w in page.get("widgets") or []:
-                kind = w.get("type")
-                if kind == "discord.channel":
-                    out["chat"] = True
-                    out["call"] = out["call"] or bool(w.get("call"))
-                    out["texts"] += [c["value"] for c in w.get("channels") or []]
-                    if w.get("channel"):
-                        out["texts"].append(w["channel"])
-                elif kind == "discord.lobby" and w.get("guild"):
-                    out["lobbies"].add(w["guild"])
-                    out["pinned"] += [c["value"] for c in w.get("favorites") or []][:FAVORITES_MAX]
-                elif kind == "discord.soundboard":
-                    out["sounds"] = True
+        for w in tiles.every(getattr(self.host, "deck", None)):
+            kind = w.get("type")
+            if kind == "discord.channel":
+                out["chat"] = True
+                out["call"] = out["call"] or bool(w.get("call"))
+                out["texts"] += [c["value"] for c in w.get("channels") or []]
+                if w.get("channel"):
+                    out["texts"].append(w["channel"])
+            elif kind == "discord.lobby" and w.get("guild"):
+                out["lobbies"].add(w["guild"])
+                out["pinned"] += [c["value"] for c in w.get("favorites") or []][:FAVORITES_MAX]
+            elif kind == "discord.soundboard":
+                out["sounds"] = True
         return out
 
     def _extras(self, scan):

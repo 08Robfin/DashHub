@@ -5,7 +5,6 @@
 	"hooks.hook_update_available": "Update für Hooks verfügbar",
 	"hooks.settings_cannot_be_read": "Einstellungen können nicht gelesen werden",
 	"hooks.hooks_removed": "Hooks entfernt.",
-	"hooks.hook_settings_saved": "Hook-Einstellungen gespeichert.",
 	"hooks.checking_hooks": "Hooks werden geprüft …",
 	"hooks.could_not_read_hook_status": "Status der Hooks konnte nicht gelesen werden.",
 	"hooks.try_again": "Erneut versuchen",
@@ -18,6 +17,13 @@
 	"hooks.updating_hooks": "Hooks werden aktualisiert …",
 	"hooks.restart_name_to_load_the_hooks": "Starte {name} neu, um die Hooks zu laden.",
 	"hooks.turn_on_the_plugin_with_hermes": "Aktiviere das Plugin mit hermes plugins enable dashhub und starte Hermes dann neu.",
-	"hooks.dashhub_only_tracks_sessions_for_this": "DashHub verfolgt für diesen Agenten nur die Sitzungen. Beantworte Berechtigungsanfragen im Agenten.",
-	"hooks.dashhub_reads_the_usage_then_runs": "DashHub liest die Nutzung und führt dann deine eigene Statuszeile aus, sodass sie aussieht wie vorher."
+	"hooks.dashhub_only_tracks_sessions_for_this": "DashHub zeigt nur die Sitzungen. Beantworte die Anfragen im Agenten.",
+	"hooks.dashhub_reads_the_usage_then_runs": "DashHub liest die Nutzung und führt dann deine eigene Statuszeile aus, sodass sie aussieht wie vorher.",
+	"hooks.connect_your_agents": "Verbinde deine Agenten",
+	"hooks.connect_hint": "DashHub braucht diese Hooks, um deine Sitzungen zu sehen und ihre Anfragen an deine Bildschirme zu senden.",
+	"hooks.none_found": "Kein Agent auf diesem PC gefunden. Installiere die Hooks für die, die du nutzt.",
+	"hooks.install_for": "Für {list} installieren",
+	"hooks.hooks_on_for": "Hooks installiert für {list}",
+	"hooks.manage": "Verwalten",
+	"hooks.other_agents": "Andere Agenten ({n})"
 }

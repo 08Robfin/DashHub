@@ -102,6 +102,8 @@
     <string name="auto_open_hint">Starting the app takes you straight to your pages.</string>
     <string name="pin_dashboard">Pin the dashboard</string>
     <string name="pin_hint">Keeps the dashboard in front until you unpin it. Android shows how.</string>
+    <string name="phone_sensors">Light, proximity and motion</string>
+    <string name="phone_sensors_hint">Sends them to the PC while the dashboard is open, for automations. A hand over the sensor wakes the dimmed screen.</string>
     <string name="tablet_title">Dedicated tablet</string>
     <string name="tablet_choose">Make DashHub the Home app</string>
     <string name="tablet_hint">The Home button brings back the dashboard. Settings stay reachable when the PC is off.</string>

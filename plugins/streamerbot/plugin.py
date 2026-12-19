@@ -55,9 +55,9 @@ class Streamerbot(Plugin):
     description = "streamerbot.description"
     icon = "bot"
     settings = [
-        field("host", "streamerbot.address", default="127.0.0.1", help="streamerbot.address_help"),
-        field("port", "streamerbot.port", kind="number", default=8080),
-        field("password", "streamerbot.password", kind="secret", help="streamerbot.password_help"),
+        field("host", "streamerbot.address", default="127.0.0.1", required=True, help="streamerbot.address_help"),
+        field("port", "streamerbot.port", kind="number", default=8080, setup=True),
+        field("password", "streamerbot.password", kind="secret", setup=True, help="streamerbot.password_help"),
         field("events", "streamerbot.events_to_follow", kind="remote", multi=True, url="/p/streamerbot/events", help="streamerbot.events_to_follow_help"),
         field("banners", "streamerbot.show_events_as_banners", kind="bool", default=True, help="streamerbot.show_events_as_banners_help"),
     ]

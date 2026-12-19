@@ -24,7 +24,7 @@ ADVANCED_PLUGINS = {"keyboard", "mouse", "clipboard", *SENSITIVE_PLUGINS}
 POWER = {"shutdown": "shutdown", "signout": "shutdown", "restart": "restart", "sleep": "sleep", "hibernate": "sleep"}
 # What acts on the machine it runs on: on a page meant for another machine, these actions and controls go there.
 MACHINE_PLUGINS = {"windows", "keyboard", "mouse", "brightness", "system", "link", "media", "notifications", "clipboard",
-                   "battery", "discord", "voicemeeter", "sonar", "soundboard", "steam"}
+                   "battery", "discord", "voicemeeter", "sonar", "soundboard", "steam", "radio"}
 # The readings a PC shares with the right "status": nothing that names a window, a file or a person.
 SHARED_STATE = {"system": None, "media": ("has", "playing", "title", "artist", "album", "app"),
                 "windows": ("muted", "mic_muted", "volume", "mic_volume")}
@@ -54,6 +54,9 @@ def right_for(do, params=None):
     if do == "link.command":
         return "commands"
     if do in NEVER or (plugin in NEVER_PLUGINS and do not in ALLOWED_FLOW):
+        return None
+    # A notification's buttons would run their actions on this PC with no right checked.
+    if do == "flow.pc_notify" and any(isinstance(b, dict) and b.get("actions") for b in (params or {}).get("buttons") or []):
         return None
     if do in SENSITIVE or plugin in ADVANCED_PLUGINS:
         return "advanced"

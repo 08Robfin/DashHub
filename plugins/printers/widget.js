@@ -85,13 +85,13 @@ function Card({ p, w }) {
   const [main, at] = timeLine(p);
   return html`
     <div class="printers-cell"><div class=${`printers-card printers-${k}`}>
-      <span class="printers-name">${p.name}</span>
-      <span class="printers-state">${stateText(p)}</span>
+      <span class="printers-name" data-fit="0.8">${p.name}</span>
+      <span class="printers-state" data-fit="0.8">${stateText(p)}</span>
       <${Ring} p=${p} />
-      <span class="printers-big" data-state=${k === "offline" ? t("printers.offline") : t(`printers.state_${p.state}`)}>${n != null && (k === "printing" || k === "paused") ? `${n}%` : ""}</span>
-      <span class="printers-time">${main}${at && html`<span class="printers-at">${at}</span>`}</span>
+      <span class="printers-big" data-fit data-state=${k === "offline" ? t("printers.offline") : t(`printers.state_${p.state}`)}>${n != null && (k === "printing" || k === "paused") ? `${n}%` : ""}</span>
+      <span class="printers-time" data-fit>${main}${at && html`<span class="printers-at">${at}</span>`}</span>
       ${w.file !== false && p.file && k !== "idle" && html`<span class="printers-file">${p.file}</span>`}
-      ${layer && k !== "idle" && html`<span class="printers-layer">${layer}</span>`}
+      ${layer && k !== "idle" && html`<span class="printers-layer" data-fit>${layer}</span>`}
       ${temps && html`
         <span class="printers-temps">
           <span><${Icon} name="fire" size=${14} />${t("printers.temp_of", { now: deg(p.nozzle), target: deg(p.nozzle_target) })}</span>
@@ -129,7 +129,7 @@ function Status({ w }) {
 
 function Fact({ icon, label, value }) {
   if (value == null || value === "") return null;
-  return html`<li><span class="printers-fact-label"><${Icon} name=${icon} size=${15} />${label}</span><span class="printers-fact-value">${value}</span></li>`;
+  return html`<li><span class="printers-fact-label"><${Icon} name=${icon} size=${15} />${label}</span><span class="printers-fact-value" data-fit="0.8">${value}</span></li>`;
 }
 
 function Details({ slot }) {

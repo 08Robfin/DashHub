@@ -1,13 +1,19 @@
 import hashlib
+import hmac
 import json
+import os
 import re
 import uuid
 
-from . import devices, i18n, photos
+from . import devices, i18n, photos, tiles
 from .paths import DATA, read_json, write_json
 
 FILE = DATA / "deck.json"
 DEFAULT_IDLE = {"seconds": 90, "level": 0.6, "wake_only": False}
+SAVERS = ("dim", "clock", "photos", "page", "black")
+OVERLAYS = ("time", "music", "notification")
+HOUR = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
+COLOR = re.compile(r"#[0-9a-fA-F]{3,8}")
 CHECKS = {"minimal": {"automations": 3, "system": 5, "focus": 2}, "light": {"automations": 1, "system": 2, "focus": 1},
           "balanced": {"automations": 0.5, "system": 1, "focus": 0.25}, "fast": {"automations": 0.25, "system": 0.5, "focus": 0.1}}
 CUSTOM_RANGE = {"automations": (0.1, 60), "system": (0.25, 60), "focus": (0.05, 60)}
@@ -46,6 +52,39 @@ def save(cfg):
 
 
 SOUND_EVENTS = ("notify", "attention", "done", "error")
+
+# The deck's PIN code lives beside the deck, hashed, so a saved deck, an export or a screen never carries it.
+PIN_FILE = DATA / "pin.json"
+PIN = re.compile(r"\d{4,8}")
+
+
+def _pin_hash(code, salt):
+    return hashlib.pbkdf2_hmac("sha256", code.encode(), salt, 200_000).hex()
+
+
+def set_pin(code):
+    if not code:
+        PIN_FILE.unlink(missing_ok=True)
+        return
+    if not PIN.fullmatch(code):
+        raise ValueError(i18n.t("core.pin_digits"))
+    salt = os.urandom(16)
+    write_json(PIN_FILE, {"salt": salt.hex(), "hash": _pin_hash(code, salt)})
+
+
+def has_pin():
+    return isinstance(read_json(PIN_FILE, None), dict)
+
+
+def pin_matches(code):
+    stored = read_json(PIN_FILE, None)
+    if not isinstance(stored, dict) or not isinstance(code, str) or not PIN.fullmatch(code):
+        return False
+    try:
+        salt = bytes.fromhex(stored["salt"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return hmac.compare_digest(_pin_hash(code, salt), str(stored.get("hash")))
 
 
 BACKUP = FILE.with_name("deck.backup.json")
@@ -89,9 +128,7 @@ def clean(cfg):
     elif "dim" in theme:
         dim = theme["dim"]
         theme["dim"] = float(min(max(dim, 0), 0.8)) if isinstance(dim, (int, float)) and not isinstance(dim, bool) and dim == dim else 0.3
-    idle = cfg.setdefault("idle", {})
-    for key, value in DEFAULT_IDLE.items():
-        idle.setdefault(key, value)
+    _idle(cfg)
     if cfg.get("checks") not in (*CHECKS, "custom"):
         cfg.pop("checks", None)
     if cfg.get("transition") not in ("fast", "none"):
@@ -115,12 +152,9 @@ def clean(cfg):
         page.setdefault("cols", 8)
         page.setdefault("rows", 5)
         for widget in page.setdefault("widgets", []):
-            widget.setdefault("id", new_id())
-            if not devices.TARGET.fullmatch(str(widget.get("machine") or "")):
-                widget.pop("machine", None)
-            # After 0.3.6 Custom HTML moved from the Webhooks extension to the core, and its web page mode to the Web page widget.
-            if widget.get("type") == "push.html":
-                widget["type"] = "web" if widget.pop("mode", None) == "url" else "html"
+            _widget(widget)
+            if widget.get("type") == tiles.STACK:
+                _stack(widget)
     _streamdeck(cfg)
     _profiles(cfg)
     if "defaultProfile" in cfg and cfg["defaultProfile"] not in [p["id"] for p in cfg["profiles"]]:
@@ -225,6 +259,53 @@ def _apis(cfg):
         cfg["apis"].append(src)
 
 
+def _number(value, low, high, default):
+    ok = isinstance(value, (int, float)) and not isinstance(value, bool) and value == value
+    return min(max(value, low), high) if ok else default
+
+
+def _idle(cfg):
+    """What the screen becomes when nobody touches it. A deck from before screensavers only dims: every new key stays absent."""
+    idle = cfg["idle"] = cfg["idle"] if isinstance(cfg.get("idle"), dict) else {}
+    for key, value in DEFAULT_IDLE.items():
+        idle.setdefault(key, value)
+    pages = {p.get("id") for p in cfg["pages"] if isinstance(p, dict)}
+    if idle.get("mode") not in SAVERS[1:]:
+        idle.pop("mode", None)
+    if isinstance(idle.get("overlays"), list):
+        idle["overlays"] = [k for k in OVERLAYS if k in idle["overlays"]]
+    else:
+        idle.pop("overlays", None)
+    for key in ("bg", "bg2"):
+        if not (isinstance(idle.get(key), str) and COLOR.fullmatch(idle[key])):
+            idle.pop(key, None)
+    if isinstance(idle.get("image"), str) and photos.NAME.fullmatch(idle["image"]):
+        idle["dim"] = float(_number(idle.get("dim"), 0, 0.8, 0.35))
+    else:
+        idle.pop("image", None)
+        idle.pop("dim", None)
+    shown = idle.get("photos")
+    idle["photos"] = [n for n in shown if isinstance(n, str) and photos.NAME.fullmatch(n)][:200] if isinstance(shown, list) else []
+    if not idle["photos"]:
+        idle.pop("photos")
+    if (every := _number(idle.get("every"), 3, 3600, None)) is None:
+        idle.pop("every", None)
+    else:
+        idle["every"] = round(every)
+    if idle.get("shuffle") is not True:
+        idle.pop("shuffle", None)
+    if idle.get("page") not in pages:
+        idle.pop("page", None)
+    if idle.get("wake") != "home":
+        idle.pop("wake", None)
+    night = idle.get("night")
+    if (isinstance(night, dict) and night.get("mode") in SAVERS and all(isinstance(night.get(k), str) and HOUR.fullmatch(night[k]) for k in ("from", "to"))
+            and night["from"] != night["to"]):
+        idle["night"] = {k: night[k] for k in ("mode", "from", "to")}
+    else:
+        idle.pop("night", None)
+
+
 def _whole(value, low, high, default):
     try:
         return min(max(int(value), low), high)
@@ -256,6 +337,35 @@ def _streamdeck(cfg):
         page["widgets"] = [w for w in page["widgets"] if w.get("type") != "dial"]
         for cell in range(dials):
             page["widgets"].append({"id": new_id(), "mode": "follow", **knobs.get(cell, {}), "type": "dial", "x": cell * 2, "y": rows * 2 + 1, "w": 2, "h": 1})
+
+
+def _widget(widget):
+    widget.setdefault("id", new_id())
+    if not devices.TARGET.fullmatch(str(widget.get("machine") or "")):
+        widget.pop("machine", None)
+    # After 0.3.6 Custom HTML moved from the Webhooks extension to the core, and its web page mode to the Web page widget.
+    if widget.get("type") == "push.html":
+        widget["type"] = "web" if widget.pop("mode", None) == "url" else "html"
+
+
+STACK_MODES = ("swipe", "rotate", "first")
+
+
+def _stack(stack):
+    """A stack's widgets take the stack's place on the page, so they keep no place of their own. A stack holds no stack."""
+    kids = stack.get("children")
+    stack["children"] = [c for c in kids if isinstance(c, dict) and c.get("type") not in (tiles.STACK, "dial")] if isinstance(kids, list) else []
+    for child in stack["children"]:
+        _widget(child)
+        for key in ("x", "y", "w", "h"):
+            child.pop(key, None)
+    if stack.get("mode") not in STACK_MODES:
+        stack["mode"] = STACK_MODES[0]
+    every = stack.get("every")
+    if isinstance(every, (int, float)) and not isinstance(every, bool) and every == every:
+        stack["every"] = min(max(round(every), 2), 3600)
+    else:
+        stack.pop("every", None)
 
 
 def profile_trigger(profile):
@@ -332,6 +442,9 @@ def walk(actions):
         for branch in a.get("branches") or []:
             if isinstance(branch, dict):
                 yield from walk(branch.get("then"))
+        for choice in a.get("buttons") or []:
+            if isinstance(choice, dict):
+                yield from walk(choice.get("actions"))
 
 
 def sequence_cycle(cfg):
@@ -357,18 +470,13 @@ def sequence_cycle(cfg):
 
 
 def find(cfg, wid):
-    for page in cfg["pages"]:
-        for widget in page["widgets"]:
-            if widget["id"] == wid:
-                return widget
-    return None
+    return next((widget for widget in tiles.every(cfg) if widget.get("id") == wid), None)
 
 
 def all_actions(cfg):
-    for page in cfg["pages"]:
-        for widget in page["widgets"]:
-            for key in ("actions", "holdActions", "doubleActions", "leftActions", "rightActions"):
-                yield from walk(widget.get(key))
+    for widget in tiles.every(cfg):
+        for key in ("actions", "holdActions", "doubleActions", "leftActions", "rightActions"):
+            yield from walk(widget.get(key))
     for auto in cfg.get("automations", []):
         yield from walk(auto.get("actions"))
     for seq in cfg.get("sequences", []):

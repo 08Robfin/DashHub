@@ -11,7 +11,7 @@ from urllib.parse import quote, urlsplit
 
 from aiohttp import web
 
-from .. import deck, devices, i18n, market, permissions, photos, pki, profiles
+from .. import deck, devices, i18n, market, permissions, photos, pki, profiles, tiles
 from ..admin_auth import COOKIE, MIN_PASSWORD, SESSION_DAYS, network_allowed
 from ..deck import walk
 from ..link_client import parse_link
@@ -649,7 +649,7 @@ async def link_client_pages(req):
 
 
 def _to_review(cfg):
-    widgets = [w for p in cfg.get("pages") or [] for w in p.get("widgets") or [] if isinstance(w, dict)]
+    widgets = list(tiles.every(cfg))
     actions = [a for w in widgets for key in profiles.GESTURES for a in walk(w.get(key))]
     actions += [a for s in cfg.get("sequences") or [] if isinstance(s, dict) for a in walk(s.get("actions"))]
     return sum(x.get("review") is True for x in [*widgets, *actions, *(cfg.get("apis") or [])] if isinstance(x, dict))
@@ -675,8 +675,8 @@ def copy_pages(cfg, deck, host, name, machine=None):
         if machine and not item.get("target") and not item.get("machine"):
             item["machine"] = machine
         # A folder of the PC means nothing on the server: the frame is kept, its folder is picked again there.
-        for widget in item.get("widgets") or []:
-            if isinstance(widget, dict) and widget.get("type") in ("gallery", "video") and widget.get("source") == "folder":
+        for widget in tiles.of(item):
+            if widget.get("type") in ("gallery", "video") and widget.get("source") == "folder":
                 widget.pop("folder", None)
     return _to_review(cfg) - before
 

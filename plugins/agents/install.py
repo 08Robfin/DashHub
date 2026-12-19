@@ -66,6 +66,17 @@ def config_path(agent):
     }[agent]
 
 
+HOMES = {"copilot": ".copilot", "antigravity": ".gemini/antigravity", "opencode": ".config/opencode", "amp": ".config/amp",
+         "hermes": ".hermes"}
+
+
+def found(agent):
+    try:
+        return (Path.home() / HOMES[agent] if agent in HOMES else config_path(agent).parent).is_dir()
+    except OSError:
+        return False
+
+
 def light_python():
     if not getattr(sys, "frozen", False) or not sys.platform.startswith("linux"):
         return None
@@ -277,7 +288,7 @@ def hook_status(port):
                 status = inspect(agent, port)
             except (OSError, ValueError) as error:
                 status = {"state": "error", "statusline": "none", "error": str(error)}
-            result[agent] = {**status, "path": str(path)}
+            result[agent] = {**status, "path": str(path), "found": status["state"] != "absent" or found(agent)}
     return result
 
 

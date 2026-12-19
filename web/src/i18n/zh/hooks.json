@@ -5,7 +5,6 @@
   "hooks.hook_update_available": "Hook 有可用更新",
   "hooks.settings_cannot_be_read": "无法读取设置",
   "hooks.hooks_removed": "已移除 Hook。",
-  "hooks.hook_settings_saved": "Hook 设置已保存。",
   "hooks.checking_hooks": "正在检查 Hook…",
   "hooks.could_not_read_hook_status": "无法读取 Hook 状态。",
   "hooks.try_again": "重试",
@@ -18,6 +17,13 @@
   "hooks.updating_hooks": "正在更新 Hook…",
   "hooks.restart_name_to_load_the_hooks": "重启 {name} 以加载 Hook。",
   "hooks.turn_on_the_plugin_with_hermes": "用 hermes plugins enable dashhub 开启插件，然后重启 Hermes。",
-  "hooks.dashhub_only_tracks_sessions_for_this": "DashHub 只跟踪此智能体的会话。请在智能体中回应权限请求。",
-  "hooks.dashhub_reads_the_usage_then_runs": "DashHub 读取用量后会运行你自己的状态栏，因此看起来和以前一样。"
+  "hooks.dashhub_only_tracks_sessions_for_this": "DashHub 只显示它的会话。请在智能体中回答它的请求。",
+  "hooks.dashhub_reads_the_usage_then_runs": "DashHub 读取用量后会运行你自己的状态栏，因此看起来和以前一样。",
+  "hooks.connect_your_agents": "连接你的智能体",
+  "hooks.connect_hint": "DashHub 需要这些 Hook 来查看你的会话，并把它们的请求发到你的屏幕。",
+  "hooks.none_found": "这台电脑上没有找到智能体。请为你使用的智能体安装 Hook。",
+  "hooks.install_for": "为 {list} 安装",
+  "hooks.hooks_on_for": "已为 {list} 安装 Hook",
+  "hooks.manage": "管理",
+  "hooks.other_agents": "其他智能体 ({n})"
 }

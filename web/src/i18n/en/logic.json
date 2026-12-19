@@ -501,6 +501,10 @@
 	"logic.var_sonar_monitoring": "Monitoring mix",
 	"logic.var_master": "Master",
 	"logic.var_monitoring": "Monitoring",
+	"logic.var_group_phones": "Phones",
+	"logic.var_phones_light": "Light (lux)",
+	"logic.var_phones_near": "Something close",
+	"logic.var_phones_moving": "Moving",
 	"logic.var_group_screens": "Screens",
 	"logic.var_group_screen": "This screen",
 	"logic.var_page": "Page",
@@ -508,5 +512,10 @@
 	"logic.var_profile_name": "Profile name",
 	"logic.var_asleep": "Asleep",
 	"logic.var_any_asleep": "A screen is asleep",
-	"logic.var_all_asleep": "Every screen is asleep"
+	"logic.var_all_asleep": "Every screen is asleep",
+	"logic.pin_missing": "Choose a PIN code first, until then this button won't run.",
+	"logic.pin_set": "Choose the PIN code",
+	"logic.button_text": "Button text",
+	"logic.remove_this_button": "Remove this button",
+	"logic.add_a_button": "Add a button"
 }

@@ -18,7 +18,7 @@ from .android import AndroidBridge
 from .automations import Automations
 from .cast import shown
 from .companion import Companions
-from .host import Host, plain
+from .host import PIN_ANSWERS, Host, plain
 from .market import app_version
 from .streamdeck import StreamDecks
 from .updates import ServerUpdates, Updates
@@ -26,6 +26,7 @@ from .usage import EDITORS
 from .paths import DATA, ICONS, PLUGINS, WEB, free_port, load_settings, offered, raw_settings, save_settings, server_ports
 from .routes import TABLES
 from .routes.base import LOCAL, RESTART, EXT_TYPES, NO_CACHE, CLOCK_SYNC_INTERVAL, access, follow_names, guard, lens, screen_of, _host, _widget, _sse, _announce
+from .routes.companion import publish_phones
 from .routes.extensions import _extension_updates
 from .routes.preferences import _keepers, follow_addresses
 
@@ -216,7 +217,7 @@ def _screen_deck(cfg, role, req, rev=None, machine=None):
     shared = _activity_shared(req)
     out["pages"] = [{**page, "widgets": [activity_share(w, shared=shared) for w in page["widgets"]]} for page in cfg.get("pages", [])]
     screen = screen_of(req.app["settings"], req.remote) or {}
-    out["screen"] = {k: screen[k] for k in ("side", "size", "show") if screen.get(k)}
+    out["screen"] = {k: screen[k] for k in ("side", "size", "show", "saver") if screen.get(k)}
     return out
 
 
@@ -352,7 +353,9 @@ async def _asked(req, op, body=False, **more):
     else:
         errors = [str(e)[:300] for e in answer.get("errors") or []]
     if op != "control":
-        return web.json_response({"client": [c for c in (answer or {}).get("client") or [] if isinstance(c, dict)], "errors": errors})
+        pin = (answer or {}).get("pin")
+        return web.json_response({"client": [c for c in (answer or {}).get("client") or [] if isinstance(c, dict)], "errors": errors,
+                                  **({"pin": pin} if pin in PIN_ANSWERS else {})})
     if errors:
         raise web.HTTPBadRequest(text=errors[0])
     return web.json_response({"ok": True})
@@ -405,11 +408,15 @@ async def gallery(req):
 async def press(req):
     gesture = req.query.get("gesture") or ("hold" if req.query.get("hold") else "tap")
     only = req.query.get("only", "")
-    if away := await _asked(req, "press", gesture=gesture, only=int(only) if only.isdigit() else 0):
+    pin = None
+    with contextlib.suppress(ValueError):
+        body = await req.json()
+        pin = body.get("pin") if isinstance(body, dict) else None
+    if away := await _asked(req, "press", gesture=gesture, only=int(only) if only.isdigit() else 0, pin=pin):
         return away
     host, widget = _host(req), _widget(req)
     _acting(req, widget)
-    return web.json_response(await host.press(widget, gesture, int(only) if only.isdigit() else 0))
+    return web.json_response(await host.press(widget, gesture, int(only) if only.isdigit() else 0, pin))
 
 
 @routes.post("/api/control/{wid}")
@@ -530,6 +537,17 @@ async def overlay_page(req):
     return web.Response(text=overlay.page(req.query.get("id", "")), content_type="text/html", headers=NO_CACHE)
 
 
+@routes.post("/overlay/answer")
+async def overlay_answer(req):
+    if req.remote not in LOCAL:
+        raise web.HTTPForbidden()
+    index = req.query.get("button", "")
+    if not index.isdigit() or not overlay.answered(req.query.get("id", ""), int(index)):
+        raise web.HTTPNotFound()
+    overlay.close()
+    return web.json_response({"ok": True})
+
+
 @routes.post("/api/client-error")
 async def client_error(req):
     seen, now = req.app["client_errors"], time.monotonic()
@@ -627,6 +645,7 @@ async def _watch_address(app):
     while True:
         await asyncio.sleep(10)
         app["companion"].sweep(app["android"].screen)
+        publish_phones(app)
         screens.prune(app["host"], app["screens_seen"])
         await follow_addresses(app)
 
