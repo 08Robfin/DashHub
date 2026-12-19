@@ -1,5 +1,6 @@
 # Ships a new Android Companion APK alone, without rebuilding the desktop app or the server.
-# Push an annotated tag android-v<versionName> (android-v0.3.7 for example): its message becomes the release notes.
+# Push an annotated tag android-v<versionName> (android-v0.3.7 for example), whose message becomes the release notes,
+# or create that release on GitHub without marking it latest: the APK is then added to it.
 # The release is never marked latest. The APK, the android entry of latest.json and SHA256SUMS.txt are also
 # replaced in the latest DashHub release, because the app's update check, the download page and the PC's ADB
 # install all read that one.
@@ -91,8 +92,13 @@ jobs:
                   NAME: ${{ steps.apk.outputs.name }}
               run: |
                   set -euo pipefail
-                  gh release create "$GITHUB_REF_NAME" "$APK" -R "$RELEASES" --verify-tag --latest=false --notes-from-tag \
-                    --title "DashHub Companion $NAME (Android)"
+                  if gh release view "$GITHUB_REF_NAME" -R "$RELEASES" > /dev/null 2>&1; then
+                    gh release edit "$GITHUB_REF_NAME" -R "$RELEASES" --latest=false
+                    gh release upload "$GITHUB_REF_NAME" "$APK" -R "$RELEASES" --clobber
+                  else
+                    gh release create "$GITHUB_REF_NAME" "$APK" -R "$RELEASES" --verify-tag --latest=false --notes-from-tag \
+                      --title "DashHub Companion $NAME (Android)"
+                  fi
 
             - name: APK and latest.json in the latest DashHub release
               shell: bash
