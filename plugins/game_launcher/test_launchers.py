@@ -197,6 +197,14 @@ class Host:
     def kick(self, *_):
         pass
 
+    def enabled(self, plugin):
+        return True
+
+    def launchers(self, folder, *sources):
+        """The launcher extensions that are on, as the library finds them. The games added to Steam follow a Steam setting."""
+        steam_ext = SimpleNamespace(config={"folder": folder, "shortcuts": "shortcut" in sources})
+        self.plugins = {"games": getattr(self, "plugins", {}).get("games"), "steam": steam_ext, **{s: SimpleNamespace() for s in sources if s != "shortcut"}}
+
     def notify(self, *a, **k):
         pass
 
@@ -300,11 +308,13 @@ async def main():
     apps.app_icon = lambda path, process: b"\x89PNGicon" if path.endswith("Portal2.exe") else None
 
     host = Host()
-    plugin = steam.Steam(host, HERE)
-    plugin.config = {"folder": str(root)}
+    plugin = steam.Games(host, HERE)
+    plugin.config = {}
+    host.launchers(str(root), *steam.SOURCES)
+    host.plugins["games"] = plugin
     await plugin.start()
     await plugin.poll()
-    assert host.state["steam_libraries"] == [] and not any(g["source"] == "custom" for g in host.state["steam_library"])
+    assert host.state["games_libraries"] == [] and not any(g["source"] == "custom" for g in host.state["games_library"])
 
     photo = "0123456789abcdef01234567.png"
     write(photos.FOLDER / photo, PNG + b"own")
@@ -328,11 +338,11 @@ async def main():
     assert (plugin._covers / photo).read_bytes() == PNG + b"own"
     photos.find(photo).unlink()
     assert json.loads((await plugin._libraries_route(Req(role="admin"))).body)["libraries"] == sent
-    assert host.state["steam_libraries"] == [
+    assert host.state["games_libraries"] == [
         {"id": "0123abcd", "name": "Mix", "sources": ["steam", "epic", "heroic"], "hidden": ["epic:Sugar"], "programs": ["custom:aaaaaaaaaaaa", "custom:bbbbbbbbbbbb"]},
         {"id": "4567cdef", "name": "Programs", "sources": [], "hidden": [], "programs": ["custom:cccccccccccc"]}]
 
-    library = host.state["steam_library"]
+    library = host.state["games_library"]
     shortcut, celeste = f"shortcut:{2**32 - 100}", "shortcut:301"
     solitaire, minecraft, portal = "custom:aaaaaaaaaaaa", "custom:bbbbbbbbbbbb", "custom:cccccccccccc"
     family = "Microsoft.624F8B84B80_8wekyb3d8bbwe"
@@ -346,20 +356,25 @@ async def main():
     assert by["lutris:3"]["minutes"] == 150 and by["lutris:3"]["last"] == 1700000400 and by[portal]["name"] == "Portal 2"
     assert by["xbox:" + family]["fit"] == "logo" and by[minecraft]["fit"] == "logo" and "fit" not in by[solitaire]
     assert library[0]["last"] == 1700000500 and library[0]["state"] == "ready" and library[0]["minutes"] == 0
-    s = host.state["steam"]
-    assert s["found"] and s["games"] == 13 and s["last_game"] == "Heroic: Fortnite"
+    s = host.state["games"]
+    assert s["games"] == 13 and s["last_game"] == "Heroic: Fortnite"
+    assert plugin.found == {"steam", "epic", "gog", "xbox", "heroic", "lutris"}, plugin.found
     assert "flatpak" not in json.dumps(host.state) and str(script) not in json.dumps(host.state)
 
     ids = lambda w: [g["id"] for g in plugin.games_of(w)]
-    assert ids({"type": "steam.library"}) == [g["id"] for g in library]
-    assert ids({"type": "steam.library", "games": [{"value": "620"}]}) == ["620"]
-    assert ids({"type": "steam.library", "mine": True, "libraries": ["0123abcd"]}) == ["620", minecraft, "heroic:legendary.Quail", solitaire]
-    assert ids({"type": "steam.library", "mine": True}) == ["620", minecraft, portal, "heroic:legendary.Quail", solitaire]
-    assert ids({"type": "steam.programs"}) == [minecraft, portal, solitaire]
-    assert ids({"type": "steam.programs", "libraries": ["4567cdef"]}) == [portal]
-    faces = plugin.stream_deck({"type": "steam.programs", "libraries": ["4567cdef"]}, 2, 1)["faces"]
-    assert len(faces) == 1 and faces[0]["do"] == [{"do": "steam.launch", "game": portal}]
-    assert plugin.stream_deck({"type": "steam.programs", "libraries": ["nope"]}, 2, 1) == steam.keyart.away("app")
+    assert ids({"type": "games.library"}) == [g["id"] for g in library]
+    assert ids({"type": "games.library", "games": [{"value": "620"}]}) == ["620"]
+    assert ids({"type": "games.library", "launcher": "epic"}) == ["epic:Sugar"] and ids({"type": "games.library", "launcher": "steam"}) == ["620"]
+    assert ids({"type": "games.library", "launcher": "shortcut"}) == [shortcut, "shortcut:300", celeste]
+    assert ids({"type": "games.library", "launcher": "epic", "games": [{"value": "620"}]}) == []
+    assert ids({"type": "games.library", "launcher": "epic", "mine": True}) == ids({"type": "games.library", "mine": True}), "my libraries win"
+    assert ids({"type": "games.library", "mine": True, "libraries": ["0123abcd"]}) == ["620", minecraft, "heroic:legendary.Quail", solitaire]
+    assert ids({"type": "games.library", "mine": True}) == ["620", minecraft, portal, "heroic:legendary.Quail", solitaire]
+    assert ids({"type": "games.programs"}) == [minecraft, portal, solitaire]
+    assert ids({"type": "games.programs", "libraries": ["4567cdef"]}) == [portal]
+    faces = plugin.stream_deck({"type": "games.programs", "libraries": ["4567cdef"]}, 2, 1)["faces"]
+    assert len(faces) == 1 and faces[0]["do"] == [{"do": "games.launch", "game": portal}]
+    assert plugin.stream_deck({"type": "games.programs", "libraries": ["nope"]}, 2, 1) == steam.keyart.away("app")
 
     options = json.loads(await body(plugin._games_route))
     assert options[0] == {"value": "620", "label": "Portal 2", "icon": "gamepad", "group": "Steam"}
@@ -415,28 +430,38 @@ async def main():
         finally:
             named.kill()
 
-    assert plugin._deck_url("cover", shortcut).endswith(f"/p/steam/cover?id=shortcut%3A{2**32 - 100}")
+    assert plugin._deck_url(shortcut).endswith(f"/p/games/cover?id=shortcut%3A{2**32 - 100}")
 
-    plugin.config["sources"] = []
-    await plugin.poll()
-    assert [g["source"] for g in host.state["steam_library"]] == ["steam", "custom", "custom", "custom"]
-    plugin.config["sources"] = ["gog"]
-    await plugin.poll()
-    assert sorted(g["source"] for g in host.state["steam_library"]) == ["custom", "custom", "custom", "gog", "steam"]
+    ext = steam.Epic(host, HERE)
+    assert (ext.name, ext.description, ext.icon) == ("epic.name", "epic.description", "epic")
+    assert [p["widget"] for p in ext.presets] == [{"type": "games.library", "w": 8, "h": 4, "launcher": "epic"}], "a launcher has a library of its own"
+    assert ext.status() is None
+    assert {cls.id for cls in vars(steam).values() if isinstance(cls, type) and issubclass(cls, steam.Plugin) and cls is not steam.Plugin} \
+        == {"games", *(s for s in ("steam", *steam.SOURCES[1:]) if steam.HERE[s])}, "one extension for the library and one per launcher of this system"
 
-    plugin.config = {"folder": str(home / "no steam")}
+    host.launchers(str(root))
     await plugin.poll()
-    s = host.state["steam"]
-    assert not s["found"] and s["games"] == 10 and "wasn't found" in plugin.status()
+    assert [g["source"] for g in host.state["games_library"]] == ["steam", "custom", "custom", "custom"], "a launcher turned off leaves the library"
+    assert "Epic Games" in ext.status() and plugin.found == {"steam"}
+    host.launchers(str(root), "gog")
+    await plugin.poll()
+    assert sorted(g["source"] for g in host.state["games_library"]) == ["custom", "custom", "custom", "gog", "steam"]
+    host.enabled = lambda p: p is not plugin
+    assert ext.status()[0] == "warn", "a launcher says so when the library itself is off"
+    host.enabled = lambda p: True
+
+    host.launchers(str(home / "no steam"), *steam.SOURCES)
+    await plugin.poll()
+    assert host.state["games"]["games"] == 10 and plugin.status() is None
     await refused(plugin.launch("620"), "isn't installed")
-    plugin.config = {"folder": str(home / "no steam"), "sources": []}
+    host.launchers(str(home / "no steam"))
     await plugin.poll()
     await refused(plugin.launch("620"), "isn't installed")
     sent[0]["programs"][0]["cover"] = ""
     await plugin._save_libraries(Req(role="admin", body={"libraries": []}))
     assert not list(plugin._covers.iterdir())
     await plugin.poll()
-    await refused(plugin.launch("620"), "wasn't found")
+    await refused(plugin.launch("620"), "isn't installed")
     await plugin.stop()
 
 

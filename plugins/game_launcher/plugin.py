@@ -1,12 +1,15 @@
-"""Steam: the games installed on this PC, read from Steam's own files, and, with a Web API key, friends online.
+"""Game launchers: the games installed on this PC, whichever launcher they come from, and Steam friends online.
 
-The library needs no account and no internet: libraryfolders.vdf and the appmanifest_*.acf files give the installed games,
-localconfig.vdf when they were last played, and Steam's library cache their covers. Starting a game hands
-steam://rungameid/<appid> to the system, as a click on a Steam link would.
+Several extensions live here. "games" is the library: it reads every launcher, starts and stops games, serves covers and
+store pages, and keeps the libraries composed in the editor. Each launcher (steam, epic, gog, xbox, heroic, lutris) is an
+extension of its own: turned off, its games leave the library. "steam" also holds what only Steam has, its friends.
 
-The same library also lists the games Steam doesn't sell: the non-Steam games added to Steam, those of Epic Games, GOG and
-Xbox (launchers.py), and the programs the user adds to the libraries they compose in the editor. A widget then shows
-every game, or only those of the libraries it names.
+Steam's games come from its own files (libraryfolders.vdf, appmanifest_*.acf, localconfig.vdf for the last play time and
+the library cache for covers), so the library needs no account and no internet. Epic Games, GOG, Xbox, Heroic, Lutris
+and the non-Steam games added to Steam are read by launchers.py, and the programs a user adds live in the libraries
+composed in the editor. Starting a game hands the system its own link (steam://rungameid/<appid> for Steam), as a click
+on that link would. A widget shows every game, only those of one launcher, or only those of the libraries it names.
+A Steam Web API key adds the friends list.
 """
 
 import asyncio
@@ -55,13 +58,17 @@ PERSONA = {0: "offline", 1: "online", 2: "busy", 3: "away", 4: "snooze", 5: "onl
 STEAMID = re.compile(r"7656119\d{10}")
 PRIVATE_METHODS = ("ISteamUser/GetFriendList", "IPlayerService/GetRecentlyPlayedGames")
 SOURCES = ("shortcut", "epic", "gog", "xbox", "heroic", "lutris")
+WINDOWS, MAC = sys.platform == "win32", sys.platform == "darwin"
+# a launcher that cannot be on this system has no extension here, and no entry in the widget's list
+HERE = {"steam": True, "shortcut": True, "epic": True, "gog": WINDOWS, "xbox": WINDOWS, "heroic": True, "lutris": not (WINDOWS or MAC)}
+LAUNCHER_CHOICES = [[s, f"games.source_{s}"] for s in ("steam", *SOURCES) if HERE[s]]
 # when two sources list the same game, the first one here is kept
 RANK = {"steam": 0, "custom": 1, "shortcut": 2, "epic": 3, "gog": 4, "xbox": 5, "heroic": 6, "lutris": 7}
 
 
 def parse_vdf(text):
     """Reads KeyValues text into nested dicts with lowercase keys. Returns (tree, complete): complete is False for a file
-    cut short (Steam still writing it) or broken; what could be read is kept. Comments, escapes and [$WIN32]-style
+    cut short (Steam still writing it) or broken, and what could be read is kept. Comments, escapes and [$WIN32]-style
     conditions are handled. A key seen twice keeps its last value, and two blocks of the same name are merged."""
     root, stack, key, complete, i, n = {}, [], None, True, 0, len(text)
     node = root
@@ -635,114 +642,115 @@ class SteamError(Exception):
         self.kind = kind
 
 
-class Steam(Plugin):
-    id = "steam"
-    name = "steam.name"
-    description = "steam.description"
-    icon = "steam"
+class _Images:
+    async def _image(self, url, key):
+        if key in self.images:
+            return self.images[key]
+        if key[0] == "avatar" and not avatar_ok(url):
+            return None
+        try:
+            async with self.http.get(url, allow_redirects=False) as r:
+                kind = r.headers.get("Content-Type", "").split(";")[0].strip().lower()
+                if r.status != 200 or kind not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
+                    found = None
+                else:
+                    data = await r.content.read(MAX_COVER + 1)
+                    found = (data, kind) if len(data) <= MAX_COVER else None
+        except BAD:
+            return None
+        if len(self.images) >= 200:
+            self.images.pop(next(iter(self.images)))
+        self.images[key] = found
+        return found
+
+
+class Games(_Images, Plugin):
+    id = "games"
+    name = "games.name"
+    description = "games.description"
+    icon = "gamepad"
+    category = "games"
     interval = 30
     on_demand = True
-    setup_help = "steam.api_key_help"
     settings = [
-        field("key", "steam.api_key", kind="secret", help="steam.api_key_help"),
-        field("account", "steam.account", setup=True, help="steam.account_help"),
-        field("notify", "steam.banner_when_a_friend_starts_a_game", kind="bool", default=False, help="steam.banner_help"),
-        field("cdn", "steam.covers_from_steam", kind="bool", default=True, help="steam.covers_from_steam_help"),
-        field("folder", "steam.steam_folder", help="steam.steam_folder_help", advanced=True),
-        field("sources", "steam.other_launchers", kind="multi", default=list(SOURCES), help="steam.other_launchers_help", choices=[
-            ["shortcut", "steam.source_shortcut"], ["epic", "steam.source_epic"], ["gog", "steam.source_gog"], ["xbox", "steam.source_xbox"],
-            ["heroic", "steam.source_heroic"], ["lutris", "steam.source_lutris"]]),
+        field("cdn", "games.covers_online", kind="bool", default=True, help="games.covers_online_help"),
     ]
     widgets = [
-        dict(type="steam.library", may=["steam.launch", "steam.stop"], needs=[], label="steam.library", icon="steam", w=8, h=4, fields=[
-            field("tap", "steam.on_tap", kind="select", default="sheet", choices=[
-                ["sheet", "steam.show_the_game"], ["launch", "steam.start_the_game"], ["none", "steam.nothing"]], help="steam.on_tap_help"),
-            field("count", "steam.games_shown", kind="range", default=12, min=1, max=60, step=1),
-            field("layout", "steam.layout", kind="variant", default="grid", choices=[
-                ["grid", "steam.layout_grid"], ["shelf", "steam.layout_shelf"]]),
-            field("names", "steam.show_names", kind="bool", default=False),
-            field("mine", "steam.use_my_libraries", kind="bool", default=False, help="steam.use_my_libraries_help"),
-            field("libraries", "steam.libraries", kind="gamelibs", url="/p/steam", default=[], when="mine"),
-            field("games", "steam.game", kind="remote", url="/p/steam/games", multi=True, default=[], when="mine=false"),
+        dict(type="games.library", may=["games.launch", "games.stop"], needs=[], label="games.library", icon="gamepad", w=8, h=4, fields=[
+            field("tap", "games.on_tap", kind="select", default="sheet", choices=[
+                ["sheet", "games.show_the_game"], ["launch", "games.start_the_game"], ["none", "games.nothing"]], help="games.on_tap_help"),
+            field("count", "games.games_shown", kind="range", default=12, min=1, max=60, step=1),
+            field("layout", "games.layout", kind="variant", default="grid", choices=[
+                ["grid", "games.layout_grid"], ["shelf", "games.layout_shelf"]]),
+            field("names", "games.show_names", kind="bool", default=False),
+            field("launcher", "games.launcher", kind="select", default="", help="games.launcher_help", when="mine=false", choices=[
+                ["", "games.all_launchers"], *LAUNCHER_CHOICES]),
+            field("mine", "games.use_my_libraries", kind="bool", default=False, help="games.use_my_libraries_help"),
+            field("libraries", "games.libraries", kind="gamelibs", url="/p/games", default=[], when="mine"),
+            field("games", "games.game", kind="remote", url="/p/games/games", multi=True, default=[], when="mine=false"),
         ]),
-        dict(type="steam.programs", may=["steam.launch", "steam.stop"], needs=[], label="steam.program_library", icon="app", w=8, h=4, fields=[
-            field("tap", "steam.on_tap", kind="select", default="launch", choices=[
-                ["sheet", "steam.show_the_program"], ["launch", "steam.start_the_program"], ["none", "steam.nothing"]], help="steam.on_tap_help"),
-            field("count", "steam.programs_shown", kind="range", default=12, min=1, max=60, step=1),
-            field("layout", "steam.layout", kind="variant", default="grid", choices=[
-                ["grid", "steam.layout_grid"], ["shelf", "steam.layout_shelf"]]),
-            field("names", "steam.show_names", kind="bool", default=True),
-            field("libraries", "steam.libraries", kind="gamelibs", url="/p/steam", programs=True, default=[], help="steam.program_libraries_help"),
-        ]),
-        dict(type="steam.friends", may=[], needs=["key"], label="steam.friends", icon="group", w=4, h=4, fields=[
-            field("offline", "steam.show_offline_friends", kind="bool", default=False),
+        dict(type="games.programs", may=["games.launch", "games.stop"], needs=[], label="games.program_library", icon="app", w=8, h=4, fields=[
+            field("tap", "games.on_tap", kind="select", default="launch", choices=[
+                ["sheet", "games.show_the_program"], ["launch", "games.start_the_program"], ["none", "games.nothing"]], help="games.on_tap_help"),
+            field("count", "games.programs_shown", kind="range", default=12, min=1, max=60, step=1),
+            field("layout", "games.layout", kind="variant", default="grid", choices=[
+                ["grid", "games.layout_grid"], ["shelf", "games.layout_shelf"]]),
+            field("names", "games.show_names", kind="bool", default=True),
+            field("libraries", "games.libraries", kind="gamelibs", url="/p/games", programs=True, default=[], help="games.program_libraries_help"),
         ]),
     ]
-    stream_deck_support = {"steam.library": "keys", "steam.programs": "keys", "steam.friends": "simple"}
-    base_presets = [
-        preset("steam.friends_online", "group", "value", text="{steam.friends_online}", label="steam.friends_online", icon="group"),
-    ]
+    stream_deck_support = {"games.library": "keys", "games.programs": "keys"}
 
     @property
     def presets(self):
-        games = [g for g in getattr(self, "games", []) if g["last"]][:6]
-        return [*self.base_presets, *(button(g["name"], "gamepad", "steam.launch", game=g["id"]) for g in games)]
+        return [button(g["name"], "gamepad", "games.launch", game=g["id"]) for g in [g for g in getattr(self, "games", []) if g["last"]][:6]]
 
     async def start(self):
         self.library = Library()
         self.root = None
         self.games = []
         self.how = {}
+        self.found = None
         self.libraries = launchers.clean_libraries(read_json(self._libraries_file, []))
         self.running = ""
-        self.problem = None
-        self.api_problem = None
-        self.steamid = None
-        self.vanity = {}
-        self.friend_ids = []
-        self.friends = []
-        self.recent = []
-        self.friends_at = self.list_at = self.retry_at = 0.0
-        self.avatars = {}
         self.images = {}
         self.store = {}
         self.pages = read_json(self._pages_file, {})
         self.pages = self.pages if isinstance(self.pages, dict) else {}
         self.asking = asyncio.Semaphore(2)
         self.saving = asyncio.Lock()
-        self.seen_games = None
         self._publish()
 
     async def configure(self):
-        self.steamid = None
-        self.friends_at = self.list_at = self.retry_at = 0.0
-        self.friend_ids, self.friends, self.recent = [], [], []
-        self.seen_games = None
-        self.api_problem = None
         self.images.clear()
         self.store.clear()
 
-    def wanted(self):
-        return bool(self.config.get("notify") and self.config.get("key"))
-
     def status(self):
-        if self.problem == "not_found":
-            return self.t("steam.steam_not_found")
-        if self.api_problem:
-            return self.t({"account": "steam.enter_your_account", "vanity": "steam.account_not_found", "auth": "steam.key_refused",
-                           "private": "steam.friends_list_private", "off": "steam.steam_isnt_answering"}.get(self.api_problem, "steam.steam_isnt_answering"))
+        if not any(self._on(s) for s in ("steam", *SOURCES[1:])):
+            return self.t("games.no_launcher_on")
         return None
 
+    def _on(self, pid):
+        plugin = self.host.plugins.get(pid)
+        return bool(plugin and self.host.enabled(plugin))
+
+    def _steam(self, key):
+        plugin = self.host.plugins.get("steam")
+        return plugin.config.get(key) if plugin else None
+
+    def _recent(self):
+        """The games the Steam account played lately, known only while the Steam extension asks Steam's Web API."""
+        return (getattr(self.host.plugins.get("steam"), "recent", None) or []) if self._on("steam") else []
+
     async def poll(self):
-        self.root = await asyncio.to_thread(find_root, self.config.get("folder") or "")
-        self.problem = "not_found" if self.root is None else None
-        self.games, self.how, self.running = await asyncio.to_thread(self._scan, self.root)
-        if str(self.config.get("key") or "").strip():
-            await self._web()
-        else:
-            self.api_problem, self.friends, self.recent = None, [], []
+        steam = self._on("steam")
+        self.root = await asyncio.to_thread(find_root, self._steam("folder") or "") if steam else None
+        # the games added to Steam belong to Steam: off with it, or with its own setting
+        sources = [s for s in SOURCES if self._on(s)] + (["shortcut"] if steam and self._steam("shortcuts") is not False else [])
+        self.games, self.how, self.running, self.found = await asyncio.to_thread(self._scan, self.root, sources)
         self._publish()
 
+    # The files keep the names they had when the Steam extension held the library: nothing to move on an update.
     @property
     def _libraries_file(self):
         return self.data_dir / "steam-libraries.json"
@@ -759,134 +767,27 @@ class Steam(Plugin):
     def _art(self):
         return self.data_dir / "steam-art"
 
-    def _scan(self, root):
-        sources = self.config.get("sources")
-        others, how = self.library.others(root, SOURCES if sources is None else sources, self.libraries, self._covers)
+    def _scan(self, root, sources):
+        others, how = self.library.others(root, sources, self.libraries, self._covers)
         steam_games = self.library.scan(root) if root is not None else []
         games = merge(steam_games, others)
         kept = {g["id"] for g in games}
-        return games, {k: v for k, v in how.items() if k in kept}, self.library.running(root) if root is not None else ""
-
-    async def _web(self):
-        if time.monotonic() < self.retry_at:
-            return
-        try:
-            if not self.steamid:
-                self.steamid = await self._account()
-            now = time.monotonic()
-            if now - self.list_at >= LIST_EVERY or not self.list_at:
-                found = await self._api("ISteamUser/GetFriendList/v1/", steamid=self.steamid, relationship="friend")
-                self.friend_ids = [f["steamid"] for f in (found.get("friendslist") or {}).get("friends") or []
-                                   if isinstance(f, dict) and STEAMID.fullmatch(str(f.get("steamid")))][:1000]
-                try:
-                    games = await self._api("IPlayerService/GetRecentlyPlayedGames/v1/", steamid=self.steamid, count=10)
-                    self.recent = [{"id": str(g["appid"]), "name": str(g.get("name") or ""), "minutes_2w": integer(g.get("playtime_2weeks")),
-                                    "minutes": integer(g.get("playtime_forever"))}
-                                   for g in (games.get("response") or {}).get("games") or [] if isinstance(g, dict) and g.get("appid")]
-                except SteamError as e:
-                    if e.kind != "private":
-                        raise
-                    self.recent = []
-                self.list_at = now
-                self.friends_at = 0.0
-            if now - self.friends_at >= FRIENDS_EVERY or not self.friends_at:
-                players = []
-                for i in range(0, len(self.friend_ids), 100):
-                    found = await self._api("ISteamUser/GetPlayerSummaries/v2/", steamids=",".join(self.friend_ids[i:i + 100]))
-                    players += (found.get("response") or {}).get("players") or []
-                self._friends(players)
-                self.friends_at = now
-            self.api_problem = None
-        except SteamError as e:
-            self.api_problem = e.kind
-            if e.kind != "off":
-                self.friends, self.recent = [], []
-            # a refused key or an unknown account waits for new settings; anything else is asked again in a minute
-            self.retry_at = float("inf") if e.kind in ("auth", "vanity", "account") else time.monotonic() + FRIENDS_EVERY
-
-    def _friends(self, players):
-        friends, avatars = [], {}
-        for p in players:
-            if not isinstance(p, dict) or not STEAMID.fullmatch(str(p.get("steamid"))):
-                continue
-            sid = p["steamid"]
-            state = PERSONA.get(integer(p.get("personastate")), "online")
-            game = str(p.get("gameextrainfo") or "").strip()[:120] or None
-            url = p.get("avatarmedium") or p.get("avatar")
-            if isinstance(url, str) and url.startswith(("https://", "http://")):
-                avatars[sid] = url
-            friends.append({"id": sid, "name": str(p.get("personaname") or "?").strip()[:60], "state": "in_game" if game else state,
-                            "game": game, "game_id": str(p.get("gameid") or "") or None, "avatar": sid in avatars,
-                            "since": integer(p.get("lastlogoff")) or None})
-        order = {"in_game": 0, "online": 1, "busy": 2, "away": 3, "snooze": 4, "offline": 5}
-        friends.sort(key=lambda f: (order[f["state"]], f["name"].casefold()))
-        self._announce(friends)
-        self.friends, self.avatars = friends, avatars
-
-    def _announce(self, friends):
-        games = {f["id"]: f["game"] for f in friends if f["game"]}
-        if self.seen_games is not None and self.config.get("notify"):
-            for f in friends:
-                if f["game"] and self.seen_games.get(f["id"]) != f["game"]:
-                    self.notify(self.t("steam.friend_is_playing", name=f["name"], game=f["game"]))
-        self.seen_games = games
-
-    async def _account(self):
-        kind, value = account_of(self.config.get("account"))
-        if kind is None:
-            raise SteamError("account")
-        if kind == "id":
-            return value
-        if value not in self.vanity:
-            found = await self._api("ISteamUser/ResolveVanityURL/v1/", vanityurl=value)
-            sid = str((found.get("response") or {}).get("steamid") or "")
-            self.vanity[value] = sid if (found.get("response") or {}).get("success") == 1 and STEAMID.fullmatch(sid) else None
-        if not self.vanity[value]:
-            raise SteamError("vanity")
-        return self.vanity[value]
-
-    async def _api(self, method, **params):
-        key = str(self.config.get("key") or "").strip()
-        if not re.fullmatch(r"[A-Za-z0-9]{8,64}", key):
-            raise SteamError("auth")
-        try:
-            async with self.http.get(f"{API}/{method}", params={"key": key, "format": "json", **params}, allow_redirects=False) as r:
-                # Steam answers 403 for a wrong key, and 401 for a friends list or game details that aren't public
-                if r.status == 403 or (r.status == 401 and not method.startswith(PRIVATE_METHODS)):
-                    raise SteamError("auth")
-                if r.status == 401:
-                    raise SteamError("private")
-                if r.status != 200:
-                    raise SteamError("off")
-                found = await r.json(content_type=None)
-        except SteamError:
-            raise
-        except BAD:
-            # never the exception's text: it holds the address, and the address holds the key
-            raise SteamError("off") from None
-        if not isinstance(found, dict):
-            raise SteamError("off")
-        return found
+        found = {"steam" if g["source"] == "shortcut" else g["source"] for g in others if g["source"] != "custom"} | ({"steam"} if steam_games else set())
+        return games, {k: v for k, v in how.items() if k in kept}, self.library.running(root) if root is not None else "", found
 
     def _publish(self):
-        names = {**{g["id"]: g["name"] for g in self.recent}, **{g["id"]: g["name"] for g in self.games}}
-        online = [f for f in self.friends if f["state"] != "offline"]
+        names = {**{g["id"]: g["name"] for g in self._recent()}, **{g["id"]: g["name"] for g in self.games}}
         self.publish({
-            "found": self.root is not None, "games": len(self.games), "running": names.get(self.running) or self.running,
-            "running_id": self.running, "playing": bool(self.running), "api": bool(str(self.config.get("key") or "").strip()),
-            "connected": bool(str(self.config.get("key") or "").strip()) and not self.api_problem,
-            "friends_online": len(online), "friends_in_game": sum(1 for f in online if f["game"]),
-            "last_game": self.games[0]["name"] if self.games and self.games[0]["last"] else "",
+            "games": len(self.games), "running": names.get(self.running) or self.running, "running_id": self.running,
+            "playing": bool(self.running), "last_game": self.games[0]["name"] if self.games and self.games[0]["last"] else "",
         })
         self.publish(self.games, part="library")
         self.publish([{"id": lib["id"], "name": lib["name"], "sources": lib["sources"], "hidden": lib["hidden"],
                        "programs": [f"custom:{p['id']}" for p in lib["programs"]]} for lib in self.libraries], part="libraries")
-        self.publish(self.friends, part="friends")
-        self.publish(self.recent, part="recent")
 
     def routes(self):
-        return [("GET", "games", self._games_route), ("GET", "cover", self._cover), ("GET", "avatar", self._avatar),
-                ("GET", "details", self._details), ("GET", "libraries", self._libraries_route), ("POST", "libraries", self._save_libraries)]
+        return [("GET", "games", self._games_route), ("GET", "cover", self._cover), ("GET", "details", self._details),
+                ("GET", "libraries", self._libraries_route), ("POST", "libraries", self._save_libraries)]
 
     async def _libraries_route(self, req):
         # a program's path is only for the editor on this PC
@@ -927,7 +828,7 @@ class Steam(Plugin):
     async def _games_route(self, req):
         mixed = len({g["source"] for g in self.games}) > 1
         return web.json_response([{"value": g["id"], "label": g["name"], "icon": "gamepad",
-                                   **({"group": self.t(f"steam.source_{g['source']}")} if mixed else {})}
+                                   **({"group": self.t(f"games.source_{g['source']}")} if mixed else {})}
                                   for g in sorted(self.games, key=lambda g: (RANK[g["source"]], g["name"].casefold()))])
 
     async def _cover(self, req):
@@ -935,7 +836,7 @@ class Steam(Plugin):
         if appid in self.how:
             return await self._other_cover(self.how[appid])
         # only an installed game or one the account played lately: the route can't read anything else
-        if not is_appid(appid) or not any(g["id"] == appid for g in self.games + self.recent):
+        if not is_appid(appid) or not any(g["id"] == appid for g in self.games + self._recent()):
             raise web.HTTPNotFound()
         headers = {"Cache-Control": "private, max-age=86400"}
         if self.root is not None:
@@ -1073,7 +974,7 @@ class Steam(Plugin):
     async def _page(self, req):
         """The store page of an installed game, only when the user allowed asking Steam: it sees which game is asked for."""
         appid = str(req.query.get("id") or "")
-        if not is_appid(appid) or not any(g["id"] == appid for g in self.games + self.recent):
+        if not is_appid(appid) or not any(g["id"] == appid for g in self.games + self._recent()):
             raise web.HTTPNotFound()
         if not self.config.get("cdn"):
             return None
@@ -1112,37 +1013,8 @@ class Steam(Plugin):
             page["achievements"] = {**page["achievements"], "list": [{**a, "image": None} for a in page["achievements"]["list"]]}
         return web.json_response(page)
 
-    async def _avatar(self, req):
-        url = self.avatars.get(str(req.query.get("id") or ""))
-        if not url:
-            raise web.HTTPNotFound()
-        body = await self._image(url, ("avatar", url))
-        if not body:
-            raise web.HTTPNotFound()
-        return web.Response(body=body[0], content_type=body[1], headers={"Cache-Control": "private, max-age=3600"})
-
-    async def _image(self, url, key):
-        if key in self.images:
-            return self.images[key]
-        if key[0] == "avatar" and not avatar_ok(url):
-            return None
-        try:
-            async with self.http.get(url, allow_redirects=False) as r:
-                kind = r.headers.get("Content-Type", "").split(";")[0].strip().lower()
-                if r.status != 200 or kind not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
-                    found = None
-                else:
-                    data = await r.content.read(MAX_COVER + 1)
-                    found = (data, kind) if len(data) <= MAX_COVER else None
-        except BAD:
-            return None
-        if len(self.images) >= 200:
-            self.images.pop(next(iter(self.images)))
-        self.images[key] = found
-        return found
-
-    @action("launch", "steam.start_a_steam_game", icon="gamepad", short="steam.steam_game", fields=[
-        field("game", "steam.game", kind="remote", url="/p/steam/games", custom=True, help="steam.game_help"),
+    @action("launch", "games.start_a_game", icon="gamepad", short="games.game", fields=[
+        field("game", "games.game", kind="remote", url="/p/games/games", custom=True, help="games.game_help"),
     ])
     async def launch(self, game=""):
         match = await self._installed(game)
@@ -1155,7 +1027,7 @@ class Steam(Plugin):
         try:
             await asyncio.to_thread(open_url, url)
         except (OSError, RuntimeError):
-            raise RuntimeError(self.t("steam.steam_did_not_start")) from None
+            raise RuntimeError(self.t("games.steam_did_not_start")) from None
         self.refresh()
         # Steam marks the game as running a few seconds after it starts
         asyncio.get_running_loop().call_later(10, self.refresh)
@@ -1170,17 +1042,17 @@ class Steam(Plugin):
             elif how.get("gog"):
                 found = await asyncio.to_thread(launchers.gog_launch, how["gog"])
                 if not found or not found[0].is_file():
-                    raise RuntimeError(self.t("steam.program_missing"))
+                    raise RuntimeError(self.t("games.program_missing"))
                 await asyncio.to_thread(start_program, *found)
             elif how.get("program"):
                 if not how["program"].exists():
-                    raise RuntimeError(self.t("steam.program_missing"))
+                    raise RuntimeError(self.t("games.program_missing"))
                 await asyncio.to_thread(start_program, how["program"], "", how["program"].parent)
         except (OSError, ValueError):
-            raise RuntimeError(self.t("steam.game_did_not_start")) from None
+            raise RuntimeError(self.t("games.game_did_not_start")) from None
 
-    @action("stop", "steam.stop_a_steam_game", icon="stop", short="steam.steam_game", fields=[
-        field("game", "steam.game", kind="remote", url="/p/steam/games", custom=True, help="steam.game_help"),
+    @action("stop", "games.stop_a_game", icon="stop", short="games.game", fields=[
+        field("game", "games.game", kind="remote", url="/p/games/games", custom=True, help="games.game_help"),
     ])
     async def end_game(self, game=""):
         match = await self._installed(game)
@@ -1189,57 +1061,299 @@ class Steam(Plugin):
         exact = bool(how and how.get("exact"))
         if how and how.get("process"):
             if not await asyncio.to_thread(stop_named, how["process"]):
-                raise RuntimeError(self.t("steam.game_not_running"))
+                raise RuntimeError(self.t("games.game_not_running"))
         elif not folder or not await asyncio.to_thread(stop_game, folder, exact):
-            raise RuntimeError(self.t("steam.game_not_running"))
+            raise RuntimeError(self.t("games.game_not_running"))
         asyncio.get_running_loop().call_later(3, self.refresh)
 
     async def _installed(self, game):
-        appid = str(game or "").strip()
+        wanted = str(game or "").strip()
         if not self.games:
             await self.poll()
-        if self.root is None and not self.games:
-            raise RuntimeError(self.t("steam.steam_not_found"))
-        match = next((g for g in self.games if g["id"] == appid), None) or \
-            next((g for g in self.games if appid and g["name"].casefold() == appid.casefold()), None)
+        match = next((g for g in self.games if g["id"] == wanted), None) or \
+            next((g for g in self.games if wanted and g["name"].casefold() == wanted.casefold()), None)
         if not match:
-            raise RuntimeError(self.t("steam.game_not_installed"))
+            raise RuntimeError(self.t("games.game_not_installed"))
         return match
 
-    def _deck_url(self, route, sid):
-        return f"http://127.0.0.1:{self.host.settings['port']}/p/steam/{route}?id={quote(str(sid), safe='')}"
+    def _deck_url(self, sid):
+        return f"http://127.0.0.1:{self.host.settings['port']}/p/games/cover?id={quote(str(sid), safe='')}"
 
     def games_of(self, w):
         """What a library widget shows: the games of the libraries it names, or every game, or the ones it picked."""
-        library = self.host.state.get("steam_library") or []
+        library = self.host.state.get("games_library") or []
         chosen = {str(x) for x in w.get("libraries") or []}
-        if w.get("type") == "steam.programs":
+        if w.get("type") == "games.programs":
             return launchers.pick(library, self.libraries, chosen, programs_only=True)
         if w.get("mine"):
             return launchers.pick(library, self.libraries, chosen)
         picked = {str(g.get("value", g)) if isinstance(g, dict) else str(g) for g in w.get("games") or []}
-        return [g for g in library if not picked or g["id"] in picked]
+        return [g for g in library if (not picked or g["id"] in picked) and (not w.get("launcher") or g["source"] == w["launcher"])]
 
     def stream_deck(self, w, wide, high):
-        s, keys = self.host.state.get("steam") or {}, wide * high
-        if w.get("type") == "steam.friends":
-            friends = [f for f in self.host.state.get("steam_friends") or [] if w.get("offline") or f["state"] != "offline"]
-            if not s.get("connected") or not friends:
-                return keyart.away("group")
-            if keys == 1:
-                return {"faces": [keyart.big(str(s.get("friends_online") or 0), icon="group")]}
-            shown = friends if len(friends) <= keys else friends[:keys - 1]
-            return {"faces": [keyart.member({"name": f["name"], "avatar": self._deck_url("avatar", f["id"]) if f.get("avatar") else None,
-                                             "speaking": f["state"] == "in_game"}) for f in shown]
-                    + ([keyart.big(f"+{len(friends) - len(shown)}")] if len(shown) < len(friends) else [])}
+        s, keys = self.host.state.get("games") or {}, wide * high
         games = self.games_of(w)[:max(1, int(keyart.number(w.get("count")) or 12))]
         if not games:
-            return keyart.away("app" if w.get("type") == "steam.programs" else "steam" if not s.get("found") else "gamepad")
+            return keyart.away("app" if w.get("type") == "games.programs" else "gamepad")
         faces = []
         for g in games[:keys]:
-            running, src = g["id"] == s.get("running_id"), keyart.image(self._deck_url("cover", g["id"]))
+            running, src = g["id"] == s.get("running_id"), keyart.image(self._deck_url(g["id"]))
             mark = "gamepad" if running else "download" if g["state"] != "ready" else None
             face = {"t": "cover", "src": src, "over": mark} if src else {**keyart.say(g["name"], 1)[0], "icon": mark or "gamepad"}
             faces.append({**face, "fill": "on" if running else None,
-                          "do": None if running or w.get("tap") == "none" else [{"do": "steam.launch", "game": g["id"]}]})
+                          "do": None if running or w.get("tap") == "none" else [{"do": "games.launch", "game": g["id"]}]})
         return {"faces": faces}
+
+
+class Steam(_Images, Plugin):
+    id = "steam"
+    name = "steam.name"
+    description = "steam.description"
+    icon = "steam"
+    interval = 30
+    on_demand = True
+    setup_help = "steam.api_key_help"
+    retired = ("sources", "cdn")
+    settings = [
+        field("key", "steam.api_key", kind="secret", help="steam.api_key_help"),
+        field("account", "steam.account", setup=True, help="steam.account_help"),
+        field("notify", "steam.banner_when_a_friend_starts_a_game", kind="bool", default=False, help="steam.banner_help"),
+        field("shortcuts", "steam.shortcuts", kind="bool", default=True, help="steam.shortcuts_help"),
+        field("folder", "steam.steam_folder", help="steam.steam_folder_help", advanced=True),
+    ]
+    widgets = [
+        dict(type="steam.friends", may=[], needs=["key"], label="steam.friends", icon="group", w=4, h=4, fields=[
+            field("offline", "steam.show_offline_friends", kind="bool", default=False),
+        ]),
+    ]
+    stream_deck_support = {"steam.friends": "simple"}
+    presets = [
+        preset("steam.library", "steam", "games.library", w=8, h=4, launcher="steam"),
+        preset("steam.friends_online", "group", "value", text="{steam.friends_online}", label="steam.friends_online", icon="group"),
+    ]
+
+    async def start(self):
+        self.root = None
+        self.problem = None
+        self.api_problem = None
+        self.steamid = None
+        self.vanity = {}
+        self.friend_ids = []
+        self.friends = []
+        self.recent = []
+        self.friends_at = self.list_at = self.retry_at = 0.0
+        self.avatars = {}
+        self.images = {}
+        self.seen_games = None
+        self._publish()
+        self.host.kick("games")
+
+    async def stop(self):
+        self.host.kick("games")
+
+    async def configure(self):
+        self.steamid = None
+        self.friends_at = self.list_at = self.retry_at = 0.0
+        self.friend_ids, self.friends, self.recent = [], [], []
+        self.seen_games = None
+        self.api_problem = None
+        self.images.clear()
+        self.host.kick("games")
+
+    def wanted(self):
+        return bool(self.config.get("notify") and self.config.get("key"))
+
+    def status(self):
+        if self.problem == "not_found":
+            return self.t("steam.steam_not_found")
+        if self.api_problem:
+            return self.t({"account": "steam.enter_your_account", "vanity": "steam.account_not_found", "auth": "steam.key_refused",
+                           "private": "steam.friends_list_private", "off": "steam.steam_isnt_answering"}.get(self.api_problem, "steam.steam_isnt_answering"))
+        return None
+
+    async def poll(self):
+        self.root = await asyncio.to_thread(find_root, self.config.get("folder") or "")
+        self.problem = "not_found" if self.root is None else None
+        if str(self.config.get("key") or "").strip():
+            await self._web()
+        else:
+            self.api_problem, self.friends, self.recent = None, [], []
+        self._publish()
+
+    async def _web(self):
+        if time.monotonic() < self.retry_at:
+            return
+        try:
+            if not self.steamid:
+                self.steamid = await self._account()
+            now = time.monotonic()
+            if now - self.list_at >= LIST_EVERY or not self.list_at:
+                found = await self._api("ISteamUser/GetFriendList/v1/", steamid=self.steamid, relationship="friend")
+                self.friend_ids = [f["steamid"] for f in (found.get("friendslist") or {}).get("friends") or []
+                                   if isinstance(f, dict) and STEAMID.fullmatch(str(f.get("steamid")))][:1000]
+                try:
+                    games = await self._api("IPlayerService/GetRecentlyPlayedGames/v1/", steamid=self.steamid, count=10)
+                    self.recent = [{"id": str(g["appid"]), "name": str(g.get("name") or ""), "minutes_2w": integer(g.get("playtime_2weeks")),
+                                    "minutes": integer(g.get("playtime_forever"))}
+                                   for g in (games.get("response") or {}).get("games") or [] if isinstance(g, dict) and g.get("appid")]
+                except SteamError as e:
+                    if e.kind != "private":
+                        raise
+                    self.recent = []
+                self.list_at = now
+                self.friends_at = 0.0
+            if now - self.friends_at >= FRIENDS_EVERY or not self.friends_at:
+                players = []
+                for i in range(0, len(self.friend_ids), 100):
+                    found = await self._api("ISteamUser/GetPlayerSummaries/v2/", steamids=",".join(self.friend_ids[i:i + 100]))
+                    players += (found.get("response") or {}).get("players") or []
+                self._friends(players)
+                self.friends_at = now
+            self.api_problem = None
+        except SteamError as e:
+            self.api_problem = e.kind
+            if e.kind != "off":
+                self.friends, self.recent = [], []
+            # a refused key or an unknown account waits for new settings, anything else is asked again in a minute
+            self.retry_at = float("inf") if e.kind in ("auth", "vanity", "account") else time.monotonic() + FRIENDS_EVERY
+
+    def _friends(self, players):
+        friends, avatars = [], {}
+        for p in players:
+            if not isinstance(p, dict) or not STEAMID.fullmatch(str(p.get("steamid"))):
+                continue
+            sid = p["steamid"]
+            state = PERSONA.get(integer(p.get("personastate")), "online")
+            game = str(p.get("gameextrainfo") or "").strip()[:120] or None
+            url = p.get("avatarmedium") or p.get("avatar")
+            if isinstance(url, str) and url.startswith(("https://", "http://")):
+                avatars[sid] = url
+            friends.append({"id": sid, "name": str(p.get("personaname") or "?").strip()[:60], "state": "in_game" if game else state,
+                            "game": game, "game_id": str(p.get("gameid") or "") or None, "avatar": sid in avatars,
+                            "since": integer(p.get("lastlogoff")) or None})
+        order = {"in_game": 0, "online": 1, "busy": 2, "away": 3, "snooze": 4, "offline": 5}
+        friends.sort(key=lambda f: (order[f["state"]], f["name"].casefold()))
+        self._announce(friends)
+        self.friends, self.avatars = friends, avatars
+
+    def _announce(self, friends):
+        games = {f["id"]: f["game"] for f in friends if f["game"]}
+        if self.seen_games is not None and self.config.get("notify"):
+            for f in friends:
+                if f["game"] and self.seen_games.get(f["id"]) != f["game"]:
+                    self.notify(self.t("steam.friend_is_playing", name=f["name"], game=f["game"]))
+        self.seen_games = games
+
+    async def _account(self):
+        kind, value = account_of(self.config.get("account"))
+        if kind is None:
+            raise SteamError("account")
+        if kind == "id":
+            return value
+        if value not in self.vanity:
+            found = await self._api("ISteamUser/ResolveVanityURL/v1/", vanityurl=value)
+            sid = str((found.get("response") or {}).get("steamid") or "")
+            self.vanity[value] = sid if (found.get("response") or {}).get("success") == 1 and STEAMID.fullmatch(sid) else None
+        if not self.vanity[value]:
+            raise SteamError("vanity")
+        return self.vanity[value]
+
+    async def _api(self, method, **params):
+        key = str(self.config.get("key") or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9]{8,64}", key):
+            raise SteamError("auth")
+        try:
+            async with self.http.get(f"{API}/{method}", params={"key": key, "format": "json", **params}, allow_redirects=False) as r:
+                # Steam answers 403 for a wrong key, and 401 for a friends list or game details that aren't public
+                if r.status == 403 or (r.status == 401 and not method.startswith(PRIVATE_METHODS)):
+                    raise SteamError("auth")
+                if r.status == 401:
+                    raise SteamError("private")
+                if r.status != 200:
+                    raise SteamError("off")
+                found = await r.json(content_type=None)
+        except SteamError:
+            raise
+        except BAD:
+            # never the exception's text: it holds the address, and the address holds the key
+            raise SteamError("off") from None
+        if not isinstance(found, dict):
+            raise SteamError("off")
+        return found
+
+    def _publish(self):
+        online = [f for f in self.friends if f["state"] != "offline"]
+        key = bool(str(self.config.get("key") or "").strip())
+        self.publish({"found": self.root is not None, "api": key, "connected": key and not self.api_problem,
+                      "friends_online": len(online), "friends_in_game": sum(1 for f in online if f["game"])})
+        self.publish(self.friends, part="friends")
+        self.publish(self.recent, part="recent")
+
+    def routes(self):
+        return [("GET", "avatar", self._avatar)]
+
+    async def _avatar(self, req):
+        url = self.avatars.get(str(req.query.get("id") or ""))
+        if not url:
+            raise web.HTTPNotFound()
+        body = await self._image(url, ("avatar", url))
+        if not body:
+            raise web.HTTPNotFound()
+        return web.Response(body=body[0], content_type=body[1], headers={"Cache-Control": "private, max-age=3600"})
+
+    def stream_deck(self, w, wide, high):
+        s, keys = self.host.state.get("steam") or {}, wide * high
+        friends = [f for f in self.host.state.get("steam_friends") or [] if w.get("offline") or f["state"] != "offline"]
+        if not s.get("connected") or not friends:
+            return keyart.away("group")
+        if keys == 1:
+            return {"faces": [keyart.big(str(s.get("friends_online") or 0), icon="group")]}
+        shown = friends if len(friends) <= keys else friends[:keys - 1]
+        avatar = lambda f: f"http://127.0.0.1:{self.host.settings['port']}/p/steam/avatar?id={quote(str(f['id']), safe='')}"  # noqa: E731
+        return {"faces": [keyart.member({"name": f["name"], "avatar": avatar(f) if f.get("avatar") else None,
+                                         "speaking": f["state"] == "in_game"}) for f in shown]
+                + ([keyart.big(f"+{len(friends) - len(shown)}")] if len(shown) < len(friends) else [])}
+
+
+class _Launcher:
+    """One launcher as an extension of its own: on, its games are in the library and it offers a library of only them."""
+
+    def __init_subclass__(cls):
+        cls.name, cls.description, cls.icon = f"{cls.id}.name", f"{cls.id}.description", cls.id
+        cls.presets = [preset(f"{cls.id}.library", cls.id, "games.library", w=8, h=4, launcher=cls.id)]
+
+    async def start(self):
+        self.host.kick("games")
+
+    async def stop(self):
+        self.host.kick("games")
+
+    def status(self):
+        engine = self.host.plugins.get("games")
+        if not engine or not self.host.enabled(engine):
+            return "warn", self.t("games.library_is_off")
+        found = getattr(engine, "found", None)
+        return self.t("games.nothing_from", name=self.t(self.name)) if found is not None and self.id not in found else None
+
+
+class Epic(_Launcher, Plugin):
+    id = "epic"
+
+
+class Heroic(_Launcher, Plugin):
+    id = "heroic"
+
+
+if HERE["gog"]:
+    class Gog(_Launcher, Plugin):
+        id = "gog"
+
+
+if HERE["xbox"]:
+    class Xbox(_Launcher, Plugin):
+        id = "xbox"
+
+
+if HERE["lutris"]:
+    class Lutris(_Launcher, Plugin):
+        id = "lutris"

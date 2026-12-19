@@ -5,6 +5,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "server"))
@@ -93,6 +94,7 @@ def parser_tests(home):
     mac = launchers.eglv2_roots(home / "h", "darwin")
     assert mac == [(home / "h/Library/Application Support/com.epicgames.eglv2", home / "h/Library/Caches/com.epicgames.eglv2/images")]
     os.environ["LOCALAPPDATA"] = str(home / "local")
+    launchers.eglv2_registry = lambda: None
     assert launchers.eglv2_roots(home / "h", "win32") == [(home / "local/com.epicgames.eglv2", home / "local/com.epicgames.eglv2/images")]
     del os.environ["LOCALAPPDATA"]
     assert [p.name for p in launchers.epic_catalog_files(home, "win32")] == ["catcache.bin", "catcache.bin"]
@@ -110,6 +112,14 @@ class Host:
 
     def kick(self, *_):
         pass
+
+    def enabled(self, plugin):
+        return True
+
+    def launchers(self, folder, *sources):
+        """The launcher extensions that are on, as the library finds them. The games added to Steam follow a Steam setting."""
+        steam_ext = SimpleNamespace(config={"folder": folder, "shortcuts": "shortcut" in sources})
+        self.plugins = {"games": getattr(self, "plugins", {}).get("games"), "steam": steam_ext, **{s: SimpleNamespace() for s in sources if s != "shortcut"}}
 
 
 async def get(route, **query):
@@ -146,11 +156,12 @@ async def main():
     steam.open_url = opened.append
 
     host = Host()
-    plugin = steam.Steam(host, HERE)
-    plugin.config = {"folder": str(home / "no steam"), "sources": ["epic"], "cdn": False}
+    plugin = steam.Games(host, HERE)
+    plugin.config = {"cdn": False}
+    host.launchers(str(home / "no steam"), "epic")
     await plugin.start()
     await plugin.poll()
-    library = {g["id"]: g for g in host.state["steam_library"]}
+    library = {g["id"]: g for g in host.state["games_library"]}
     assert set(library) == {"epic:Owl", "epic:Kart", "epic:Sugar"}, library
     assert library["epic:Owl"]["name"] == "Owl Patrol" and library["epic:Kart"]["name"] == "Kart" and library["epic:Kart"]["state"] == "updating"
     assert library["epic:Sugar"]["name"] == "Sugar Rush", "a game only the old launcher knows still shows"
@@ -166,7 +177,7 @@ async def main():
     (data / "installations.jsonl").write_text("")
     (data / "installations.jsonl.prev").write_text(text)
     await plugin.poll()
-    assert "epic:Owl" in {g["id"] for g in host.state["steam_library"]}, "a torn log falls back to the copy the launcher keeps"
+    assert "epic:Owl" in {g["id"] for g in host.state["games_library"]}, "a torn log falls back to the copy the launcher keeps"
 
 
 asyncio.run(main())

@@ -25,7 +25,7 @@ from aiohttp import WSMsgType, web
 from . import deck, devices, i18n, market, permissions, photos, pki, relay, tiles, videos
 from .admin_auth import CODE_ALPHABET, Limits
 from .api import Plugin
-from .paths import USER_PLUGINS, read_json, write_json
+from .paths import FOLDERS, USER_PLUGINS, read_json, write_json
 from .usage import WORD
 
 ADDRESS = re.compile(r"url|host|address|server|endpoint|domain", re.I)
@@ -171,10 +171,16 @@ def _ext_widget(pid, w):
     return out
 
 
+def _kin(pid, kind):
+    """A ready-made widget is the extension's own, or one of an extension bundled in the same folder (a launcher's game library)."""
+    owner, dot, _ = kind.partition(".")
+    return bool(dot) and (owner == pid or (pid in FOLDERS and FOLDERS.get(owner) == FOLDERS[pid]))
+
+
 def _ext_preset(pid, x):
     widget = x.get("widget") if isinstance(x, dict) else None
     kind = str(widget.get("type") or "") if isinstance(widget, dict) else ""
-    if (kind not in ("button", "slider") and not kind.startswith(pid + ".")) or _smuggles(widget, pid):
+    if (kind not in ("button", "slider") and not _kin(pid, kind)) or _smuggles(widget, pid):
         return None
     return {"label": str(x.get("label") or pid)[:120], "icon": _icon(x.get("icon")),
             "kind": x["kind"] if x.get("kind") in ("button", "slider", "widget") else "widget", "keywords": _words(x.get("keywords")), "widget": widget}

@@ -32,8 +32,7 @@ function itemsOf(p: PluginInfo, from: string): Item[] {
 	const shared = relayedOf(p);
 	const where = shared?.machines?.length ? machineList(shared.machines) : undefined;
 	const at = where ? `${p.name} · ${where}` : from;
-	return [
-		...p.widgets.map((m) => ({
+	const widgets = p.widgets.map((m) => ({
 			key: m.type,
 			label: m.label,
 			icon: m.icon,
@@ -44,22 +43,24 @@ function itemsOf(p: PluginInfo, from: string): Item[] {
 			owner: p.id,
 			keywords: m.keywords,
 			where,
-		})),
-		...p.presets
-			.filter((x) => !x.hidden)
-			.map((x) => ({
-				key: `${p.id}:${x.kind}:${x.label}`,
-				label: x.label,
-				icon: x.icon,
-				hint: x.kind === "slider" ? t("editor.slider") : x.kind === "widget" ? t("editor.widget") : t("editor.button"),
-				base: x.widget as Base,
-				from: at,
-				source: p.name,
-				owner: p.id,
-				keywords: x.keywords,
-				where,
-			})),
-	];
+		}));
+	const presets = p.presets
+		.filter((x) => !x.hidden)
+		.map((x) => ({
+			key: `${p.id}:${x.kind}:${x.label}`,
+			label: x.label,
+			icon: x.icon,
+			hint: x.kind === "slider" ? t("editor.slider") : x.kind === "widget" ? t("editor.widget") : t("editor.button"),
+			base: x.widget as Base,
+			from: at,
+			source: p.name,
+			owner: p.id,
+			keywords: x.keywords,
+			where,
+		}));
+	// A widget borrowed from the extension it is bundled with (a launcher's own game library) leads, as in the sections that hold nothing else.
+	const borrowed = (i: Item) => i.base.type.includes(".") && !i.base.type.startsWith(`${p.id}.`);
+	return [...presets.filter(borrowed), ...widgets, ...presets.filter((i) => !borrowed(i))];
 }
 
 function deduplicate(categories: Category[]): Category[] {
@@ -117,7 +118,7 @@ const HOME: Record<string, [string, string]> = {
 	rings: ["windows", "system.stats"],
 	web: ["websites", "websites.status"],
 	html: ["websites", "web"],
-	"steam.programs": ["core", "button"],
+	"games.programs": ["core", "button"],
 };
 
 export function useCategories(): Category[] {
@@ -157,7 +158,9 @@ export function useCategories(): Category[] {
 				// The PC's own actions share the "windows" id on every OS, macOS included where that extension doesn't exist.
 				const [name, icon] = id === "windows" ? [t("editor.computer"), "monitor"] : [head.name, head.icon];
 				const install = members.filter((p) => relayedOf(p)?.needs_install);
-				return { id, name, icon, items: members.flatMap((p) => itemsOf(p, name)), off: members.every((p) => !p.enabled), install: install.length ? install : undefined };
+				// The extension a section is named after lists its items first, wherever the manifest put it.
+				const ordered = [head, ...members.filter((p) => p !== head)];
+				return { id, name, icon, items: ordered.flatMap((p) => itemsOf(p, name)), off: members.every((p) => !p.enabled), install: install.length ? install : undefined };
 			})
 			.filter((c) => c.items.length);
 		const all = [core, ...rest];

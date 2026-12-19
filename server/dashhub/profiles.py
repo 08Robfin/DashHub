@@ -5,7 +5,7 @@ import time
 from urllib.parse import urlsplit
 
 from . import i18n, tiles
-from .deck import migrate_http, new_id, profile_trigger, walk
+from .deck import migrate_games, migrate_http, new_id, profile_trigger, walk
 
 FORMAT = "dashhub.profile"
 VERSION = 1
@@ -210,9 +210,10 @@ def _read(data):
         raise ValueError(i18n.t("core.this_file_is_too_large"))
     sequences = [s for s in data.get("sequences") or [] if isinstance(s, dict)]
     apis = [a for a in data.get("apis") or [] if isinstance(a, dict) and isinstance(a.get("name"), str) and a.get("url")][:50]
-    parts = copy.deepcopy({"pages": pages, "sequences": sequences, "automations": automations, "apis": apis})
+    parts = copy.deepcopy({"pages": pages, "sequences": sequences, "automations": automations, "apis": apis, "profiles": [profile]})
     migrate_http(parts)
-    return profile, parts["pages"], parts["sequences"], parts["automations"], [a for a in parts["apis"] if a.get("url")][:50]
+    migrate_games(parts)
+    return parts["profiles"][0], parts["pages"], parts["sequences"], parts["automations"], [a for a in parts["apis"] if a.get("url")][:50]
 
 
 def _available(host):

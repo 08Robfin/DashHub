@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from . import deck, i18n, logic, starters
 from .focus import app_name
-from .paths import PLUGINS
+from .paths import bundled
 
 COLS, ROWS = 16, 10
 
@@ -143,7 +143,7 @@ TEMPLATES = (
         music(8, 7, 8, 3, "bar", seek=False),
     )),
     Template("game_library", "core.tpl_game_library", "core.tpl_game_library_hint", "steam", (
-        tile("steam.library", 0, 0, 11, 8),
+        tile("games.library", 0, 0, 11, 8),
         tile("steam.friends", 11, 0, 5, 6),
         tile("rings", 11, 6, 5, 4, metrics=["cpu", "gpu"], design="ring"),
         volume(0, 8, 11, 2, design="rail", direction="h"),
@@ -459,7 +459,7 @@ PACKS = (
     Pack("gamer", "core.pack_gamer", "core.pack_gamer_hint", "gamepad",
          ("game_hud", "game_library", "discord_voice"),
          ("performance", "party", "discord_chat", "gaming_stats", "mixer", "music", "capture"),
-         ("steam",), (*starters.STEAM, *starters.DISCORD), True),
+         ("games", "steam"), (*starters.STEAM, *starters.DISCORD), True),
     Pack("streamer", "core.pack_streamer", "core.pack_streamer_hint", "broadcast",
          ("obs_live", "stream_chat", "stream_standby"),
          ("stream_stats", "program", "alerts", "streamlabs_live", "lights", "youtube_live", "mixer"),
@@ -514,7 +514,7 @@ class Context:
         plugin = self.host.plugins.get(pid)
         if plugin:
             return i18n.t(plugin.name, plugin.folder / "locales" if plugin.folder else None)
-        folder = PLUGINS / pid / "locales"
+        folder = bundled(pid) / "locales"
         name = i18n.t(f"{pid}.name", folder) if folder.is_dir() else pid
         return pid.capitalize() if name == f"{pid}.name" else name
 

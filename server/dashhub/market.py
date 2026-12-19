@@ -7,7 +7,7 @@ import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 
-from .paths import BUNDLE, PLUGINS, USER_PLUGINS, read_json
+from .paths import BUNDLE, USER_PLUGINS, bundled, read_json
 
 # shortcut: placeholder domain, set the real marketplace address before the release that ships this.
 MARKET = os.environ.get("DASHHUB_MARKET", "https://dashhub.alexistb.com").rstrip("/")
@@ -35,7 +35,7 @@ def app_version(updates_state):
 def check_slug(slug):
     if not isinstance(slug, str) or not SLUG.fullmatch(slug):
         raise Refused("bad_name")
-    if (PLUGINS / slug).exists():
+    if bundled(slug).exists():
         raise Refused("builtin")
     return slug
 

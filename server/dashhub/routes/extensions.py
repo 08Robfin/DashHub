@@ -12,7 +12,7 @@ from aiohttp import web
 from yarl import URL
 
 from .. import market
-from ..paths import PLUGINS, USER_PLUGINS
+from ..paths import USER_PLUGINS, bundled
 from .base import _host
 
 routes = web.RouteTableDef()
@@ -47,7 +47,7 @@ async def market_info(req):
     if not isinstance(info, dict):
         raise web.HTTPBadGateway()
     info = copy.deepcopy(info)
-    builtin = (PLUGINS / slug).exists()
+    builtin = bundled(slug).exists()
     plugins = _host(req).plugins
     for dep in info.get("dependencies") or []:
         if dep.get("kind") == "extension":

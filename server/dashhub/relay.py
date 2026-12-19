@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from aiohttp import web
 
 from . import market
-from .paths import PLUGINS, USER_PLUGINS
+from .paths import USER_PLUGINS, bundled
 
 MAX_BYTES = 1_500_000
 IMAGES = {"image/png", "image/jpeg", "image/webp", "image/gif"}
@@ -20,8 +20,8 @@ IMAGES = {"image/png", "image/jpeg", "image/webp", "image/gif"}
 def asset_folder(pid, version):
     if not isinstance(pid, str) or not market.SLUG.fullmatch(pid):
         return None
-    if (PLUGINS / pid).is_dir():
-        return PLUGINS / pid
+    if bundled(pid).is_dir():
+        return bundled(pid)
     folder = USER_PLUGINS / pid
     return folder if version and folder.is_dir() and market.installed_tag(folder) == version else None
 

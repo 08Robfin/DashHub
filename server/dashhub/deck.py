@@ -171,8 +171,51 @@ def clean(cfg):
         auto["trigger"].setdefault("kind", "time")
         auto.setdefault("actions", [])
     migrate_http(cfg)
+    migrate_games(cfg)
     _apis(cfg)
     return cfg
+
+
+# ---- The game library, before 0.4.4 part of the Steam extension ----
+
+GAMES_ID = re.compile(r"^steam\.(library|programs|launch|stop)$")
+GAMES_PATH = re.compile(r"^steam(\.(?:playing|running_id|running|last_game|games)|_librar(?:y|ies))(?=\.|$)")
+GAMES_PATHS = ("path", "compare", "trend", "paths")
+TEMPLATE = re.compile(r"\{([\w.|]+)\}")
+STEAM_WORD = re.compile(r"\bsteam[._]")
+
+
+def _games_template(m):
+    return "{" + "|".join(GAMES_PATH.sub(r"games\1", path) for path in m.group(1).split("|")) + "}"
+
+
+def _games(node, name=None, paths=True):
+    """Only a whole id is renamed: in the fields that hold one and in {...} references, never inside other text."""
+    if not isinstance(node, (dict, list)):
+        return False
+    moved = False
+    for key, value in list(node.items() if isinstance(node, dict) else enumerate(node)):
+        field = key if isinstance(node, dict) else name
+        if isinstance(value, str):
+            text = GAMES_ID.sub(r"games.\1", value) if field in ("type", "do") else GAMES_PATH.sub(r"games\1", value) if paths and field in GAMES_PATHS else value
+            text = TEMPLATE.sub(_games_template, text)
+            if text != value:
+                node[key], moved = text, True
+        elif _games(value, field, paths):
+            moved = True
+    if moved and isinstance(node, dict) and node.get("requires") == "steam":
+        if not STEAM_WORD.search(json.dumps({k: v for k, v in node.items() if k != "requires"}, ensure_ascii=False)):
+            node["requires"] = "games"
+    return moved
+
+
+def migrate_games(cfg):
+    """The library widgets, the actions that start and stop a game and the readings about the game being played moved
+    from "steam" to "games". Friends stay with Steam."""
+    for key in ("pages", "sequences", "automations", "profiles"):
+        _games(cfg.get(key))
+    # An API's path is a path in its own answer, not a reading.
+    _games(cfg.get("apis"), paths=False)
 
 
 # ---- HTTP actions, before 0.3.1 ----

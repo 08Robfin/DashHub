@@ -2592,6 +2592,16 @@ kbd {
 	font-weight: 500;
 }
 
+.ext-member > .ext-detail {
+	padding: 0;
+	overflow: visible;
+}
+
+.ext-member + .ext-member {
+	padding-top: 20px;
+	border-top: 1px solid var(--line);
+}
+
 .agent-hooks {
 	display: grid;
 	gap: 12px;

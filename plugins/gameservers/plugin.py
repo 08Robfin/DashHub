@@ -200,6 +200,7 @@ class GameServers(Plugin):
     name = "gameservers.name"
     description = "gameservers.description"
     icon = "gamepad"
+    category = "games"
     on_demand = True
     interval = 30
     setup_help = "gameservers.servers_help"

@@ -164,6 +164,7 @@ class GameState(Plugin):
     name = "gamestate.name"
     description = "gamestate.description"
     icon = "gamepad"
+    category = "games"
     on_demand = True
     interval = 2
 

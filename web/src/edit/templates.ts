@@ -217,10 +217,10 @@ export const TEMPLATES: Template[] = [
 		actions: [pauseMusic(), notify(t("automate.tpl_live_note"))],
 	})),
 
-	automation("gamemode", "gaming", "steam", () => ({ trigger: watch([cond("steam.playing", "true")]), actions: [bright(100), pauseMusic()] })),
-	automation("gameover", "gaming", "steam", () => ({ trigger: watch([cond("steam.playing", "false")], 30), actions: [bright(70)] })),
+	automation("gamemode", "gaming", "steam", () => ({ trigger: watch([cond("games.playing", "true")]), actions: [bright(100), pauseMusic()] })),
+	automation("gameover", "gaming", "steam", () => ({ trigger: watch([cond("games.playing", "false")], 30), actions: [bright(70)] })),
 	automation("anygame", "gaming", "gamepad", () => ({ trigger: watch([cond("activity.category", "==", "gaming")]), actions: [bright(100), pauseMusic()] })),
-	sequence("launch", "gaming", "gamepad", () => [pauseMusic(), bright(100), { do: "steam.launch", game: "" }]),
+	sequence("launch", "gaming", "gamepad", () => [pauseMusic(), bright(100), { do: "games.launch", game: "" }]),
 	automation("squad", "gaming", "group", () => ({
 		trigger: watch([cond("steam.friends_in_game", ">=", "2")]),
 		cooldown: 1800,

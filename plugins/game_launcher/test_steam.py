@@ -246,6 +246,10 @@ class FakeSteam:
 class Host:
     def __init__(self):
         self.state, self.data, self.banners, self.http = {}, Path(os.environ["DASHHUB_DATA"]), [], None
+        self.plugins, self.off = {}, set()
+
+    def enabled(self, plugin):
+        return plugin.id not in self.off
 
     def set_state(self, key, value):
         self.state[key] = json.loads(json.dumps(value))
@@ -317,30 +321,34 @@ async def main():
 
     host = Host()
     host.http = aiohttp.ClientSession()
-    plugin = steam.Steam(host, HERE)
-    plugin.config = {"folder": str(root)}
+    plugin, games = steam.Steam(host, HERE), steam.Games(host, HERE)
+    host.plugins = {"games": games, "steam": plugin}
+    plugin.config, games.config = {"folder": str(root)}, {}
     if sys.platform == "win32":
         sys.modules["winreg"] = fake_winreg(RunningAppID=0)
-    await plugin.start()
-    await plugin.poll()
-    s = host.state["steam"]
-    assert s["found"] and s["games"] == 3 and s["playing"] is False and s["running"] == "" and s["api"] is False
-    assert s["friends_online"] == 0 and s["last_game"] == "Portal 2" and plugin.status() is None
-    assert [g["id"] for g in host.state["steam_library"]] == ["620", "1145360", "70"] and fake.calls == []
-    assert [p["widget"]["actions"][0]["game"] for p in plugin.presets if p.get("kind") == "button"] == ["620", "1145360"]
+    for p in (games, plugin):
+        await p.start()
+        await p.poll()
+    s, g = host.state["steam"], host.state["games"]
+    assert s == {"found": True, "api": False, "connected": False, "friends_online": 0, "friends_in_game": 0}, s
+    assert g == {"games": 3, "running": "", "running_id": "", "playing": False, "last_game": "Portal 2"}, g
+    assert plugin.status() is None and games.status() is None and games.found == {"steam"}
+    assert [g["id"] for g in host.state["games_library"]] == ["620", "1145360", "70"] and fake.calls == []
+    assert [p["widget"]["actions"][0] for p in games.presets] == [{"do": "games.launch", "game": "620"}, {"do": "games.launch", "game": "1145360"}]
+    assert [p["widget"].get("launcher") for p in plugin.presets] == ["steam", None], "Steam offers a library of its own games"
 
-    await plugin.launch("620")
-    await plugin.launch("hades")
+    await games.launch("620")
+    await games.launch("hades")
     assert opened == ["steam://rungameid/620", "steam://rungameid/1145360"]
     for bad in ("999", "620; rm -rf", ""):
         try:
-            await plugin.launch(bad)
+            await games.launch(bad)
             raise AssertionError("launched " + bad)
         except RuntimeError as e:
             assert "isn't installed" in str(e)
     assert len(opened) == 2
     try:
-        await plugin.end_game("620")
+        await games.end_game("620")
         raise AssertionError("stopped a game with no folder")
     except RuntimeError as e:
         assert "isn't running" in str(e)
@@ -355,40 +363,40 @@ async def main():
         assert steam.stop_game(folder) == 0
     finally:
         game.kill()
-    options = json.loads(await body(plugin._games_route))
+    options = json.loads(await body(games._games_route))
     assert [o["label"] for o in options] == ["Hades", "Half-Life", "Portal 2"]
 
-    assert await body(plugin._cover, id="620") == JPEG
-    await missing(plugin._cover, id="4000")
-    await missing(plugin._cover, id="../../outside")
+    assert await body(games._cover, id="620") == JPEG
+    await missing(games._cover, id="4000")
+    await missing(games._cover, id="../../outside")
     os.remove(root / "appcache" / "librarycache" / "70_library_600x900.jpg")
-    assert await body(plugin._cover, id="70") == b"wide" and not any(c[0] == "cdn" for c in fake.calls)
-    plugin.config["cdn"] = True
-    assert await body(plugin._cover, id="70") == b"cdn70" and ("cdn", "70") in fake.calls
+    assert await body(games._cover, id="70") == b"wide" and not any(c[0] == "cdn" for c in fake.calls)
+    games.config["cdn"] = True
+    assert await body(games._cover, id="70") == b"cdn70" and ("cdn", "70") in fake.calls
 
-    page = json.loads(await body(plugin._details, id="620", lang="fr"))
+    page = json.loads(await body(games._details, id="620", lang="fr"))
     trophies = {"done": 2, "total": 51, "list": [{"name": "New", "text": "b", "image": None, "done": True},
                 {"name": "Old", "text": "a", "image": None, "done": True}, {"name": "Todo", "text": "c", "image": None, "done": False}]}
     assert page == {"text": "A puzzle & more.", "genres": ["Action"], "released": "18 Apr 2011", "developer": "Valve", "score": 95,
                     "shots": [f"{url}/avatar/9.jpg"], "achievements": trophies}, page
     assert ("store", "620", "french") in fake.calls
-    await missing(plugin._details, id="4000")
+    await missing(games._details, id="4000")
     stores = len([c for c in fake.calls if c[0] == "store"])
-    await body(plugin._details, id="620", lang="fr")
+    await body(games._details, id="620", lang="fr")
     assert len([c for c in fake.calls if c[0] == "store"]) == stores
-    plugin.config["cdn"] = False
-    plugin.store.clear()
-    offline = json.loads(await body(plugin._details, id="620"))
+    games.config["cdn"] = False
+    games.store.clear()
+    offline = json.loads(await body(games._details, id="620"))
     assert offline["text"] == "Offline text." and offline["developer"] == "Valve" and len([c for c in fake.calls if c[0] == "store"]) == stores
     assert [a["image"] for a in offline["achievements"]["list"]] == [None, None, None]
-    plugin.config["cdn"] = True
+    games.config["cdn"] = True
 
     write(root / "registry.vdf", '"Registry" { "HKCU" { "Software" { "Valve" { "Steam" { "RunningAppID" "620" } } } } }')
     os.environ["HOME"] = str(home / "elsewhere")
     if sys.platform == "win32":
         sys.modules["winreg"] = fake_winreg(RunningAppID=620)
-    await plugin.poll()
-    s = host.state["steam"]
+    await games.poll()
+    s = host.state["games"]
     assert s["playing"] and s["running"] == "Portal 2" and s["running_id"] == "620"
 
     plugin.config.update(key=KEY, account="https://steamcommunity.com/id/me/", notify=True)
@@ -444,12 +452,22 @@ async def main():
     await plugin.configure()
     await plugin.poll()
     assert "isn't answering" in plugin.status().lower() and "127.0.0.1" not in plugin.status()
-    assert host.state["steam"]["games"] == 3
+    assert host.state["games"]["games"] == 3
 
     plugin.config = {"folder": str(home / "nothing")}
     await plugin.configure()
     await plugin.poll()
     assert host.state["steam"]["found"] is False and "wasn't found" in plugin.status().lower()
+    await games.poll()
+    assert host.state["games_library"] == [] and games.found == set()
+
+    plugin.config = {"folder": str(root)}
+    host.off = {"steam"}
+    await games.poll()
+    assert host.state["games_library"] == [] and "no launcher" in games.status().lower(), "Steam turned off leaves the library"
+    host.off = set()
+    await games.poll()
+    assert len(host.state["games_library"]) == 3
 
     await plugin.stop()
     await host.http.close()

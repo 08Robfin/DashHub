@@ -13,7 +13,7 @@ type Data = { libraries: Lib[]; games: Game[] };
 const SOURCES = ["steam", "shortcut", "epic", "gog", "xbox", "heroic", "lutris"];
 const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const pid = (p: Program) => `custom:${p.id}`;
-const coverRoute = (id: string) => `/p/steam/cover?id=${encodeURIComponent(id)}`;
+const coverRoute = (id: string) => `/p/games/cover?id=${encodeURIComponent(id)}`;
 
 // A cover just uploaded is one of DashHub's photos; once saved, the library keeps its own copy and serves it.
 function useCover(p: Program | undefined, fallback: string) {
@@ -29,7 +29,7 @@ function gamesOf(lib: Lib, games: Game[], programsOnly: boolean): Game[] {
 }
 
 export function GameLibrariesField({ field: f, value, set }: { field: Field & { programs?: boolean }; value: string[]; set: (v: string[]) => void }) {
-	const base = f.url ?? "/p/steam";
+	const base = f.url ?? "/p/games";
 	const [data, setData] = useState<Data | null>(null);
 	const [open, setOpen] = useState(false);
 	const load = () =>
@@ -56,15 +56,15 @@ export function GameLibrariesField({ field: f, value, set }: { field: Field & { 
 					})}
 				</span>
 			) : (
-				data && <span class="hint">{t("steam.no_library_yet")}</span>
+				data && <span class="hint">{t("games.no_library_yet")}</span>
 			)}
 			<div class="row">
 				<button type="button" class="btn" disabled={!data} onClick={() => setOpen(true)}>
 					<Icon name="layers" size={16} />
-					{t("steam.manage_libraries")}
+					{t("games.manage_libraries")}
 				</button>
 			</div>
-			{libs.length > 0 && <span class="hint">{f.help ?? t("steam.none_picked_means_all")}</span>}
+			{libs.length > 0 && <span class="hint">{f.help ?? t("games.none_picked_means_all")}</span>}
 			{open && data && (
 				<LibraryManager
 					base={base}
@@ -76,7 +76,7 @@ export function GameLibrariesField({ field: f, value, set }: { field: Field & { 
 						const kept = chosen.filter((id) => next.libraries.some((l) => l.id === id));
 						set(made && !kept.length && next.libraries.some((l) => l.id === made) ? [made] : kept);
 						setOpen(false);
-						say(t("steam.libraries_saved"));
+						say(t("games.libraries_saved"));
 					}}
 				/>
 			)}
@@ -94,7 +94,7 @@ function LibraryManager({ base, data, programsOnly, onClose, onSaved }: { base: 
 	const patch = (next: Partial<Lib>) => setLibs((all) => all.map((l) => (l.id === sel ? { ...l, ...next } : l)));
 	const create = () => {
 		const names = new Set(libs.map((l) => l.name));
-		const stem = t(programsOnly ? "steam.new_program_library_name" : "steam.new_library_name");
+		const stem = t(programsOnly ? "games.new_program_library_name" : "games.new_library_name");
 		let name = stem;
 		for (let n = 2; names.has(name); n++) name = `${stem} ${n}`;
 		const id = hex(4);
@@ -120,29 +120,29 @@ function LibraryManager({ base, data, programsOnly, onClose, onSaved }: { base: 
 	};
 	return (
 		<Modal
-			title={t("steam.manage_libraries")}
+			title={t("games.manage_libraries")}
 			wide
 			class="gl-modal"
 			onClose={onClose}
 			footer={
 				<>
-					{dirty && <span class="hint">{t("steam.unsaved_changes")}</span>}
+					{dirty && <span class="hint">{t("games.unsaved_changes")}</span>}
 					<button type="button" class="btn ghost" onClick={onClose}>
-						{t("steam.cancel")}
+						{t("games.cancel")}
 					</button>
 					<button type="button" class="btn primary" disabled={!dirty || saving} aria-busy={saving} onClick={save}>
 						<Icon name="check" size={16} />
-						{t("steam.save")}
+						{t("games.save")}
 					</button>
 				</>
 			}>
 			<div class="gl-layout">
-				<nav class="gl-list" aria-label={t("steam.libraries")}>
+				<nav class="gl-list" aria-label={t("games.libraries")}>
 					<ul>
 						{libs.map((l) => (
 							<li key={l.id}>
 								<button type="button" class={`gl-item${l.id === sel ? " on" : ""}`} aria-current={l.id === sel} onClick={() => setSel(l.id)}>
-									<span class="gl-item-name">{l.name || t("steam.new_library_name")}</span>
+									<span class="gl-item-name">{l.name || t("games.new_library_name")}</span>
 									<span class="gl-item-count">{gamesOf(l, data.games, programsOnly).filter((g) => !l.hidden.includes(g.id)).length}</span>
 								</button>
 							</li>
@@ -150,7 +150,7 @@ function LibraryManager({ base, data, programsOnly, onClose, onSaved }: { base: 
 					</ul>
 					<button type="button" class="btn dashed gl-new" onClick={create}>
 						<Icon name="plus" size={16} />
-						{t("steam.new_library")}
+						{t("games.new_library")}
 					</button>
 				</nav>
 				{lib ? (
@@ -158,10 +158,10 @@ function LibraryManager({ base, data, programsOnly, onClose, onSaved }: { base: 
 				) : (
 					<div class="gl-empty">
 						<Icon name={programsOnly ? "app" : "gamepad"} size={32} />
-						<p>{t(programsOnly ? "steam.no_program_library_yet_long" : "steam.no_library_yet_long")}</p>
+						<p>{t(programsOnly ? "games.no_program_library_yet_long" : "games.no_library_yet_long")}</p>
 						<button type="button" class="btn primary" onClick={create}>
 							<Icon name="plus" size={16} />
-							{t("steam.new_library")}
+							{t("games.new_library")}
 						</button>
 					</div>
 				)}
@@ -175,7 +175,7 @@ function LibraryEditor({ lib, games, programsOnly, patch, remove }: { lib: Lib; 
 	const [query, setQuery] = useState("");
 	const name = useRef<HTMLInputElement>(null);
 	useEffect(() => {
-		if (!lib.name || /\d$/.test(lib.name) || lib.name === t("steam.new_library_name") || lib.name === t("steam.new_program_library_name")) name.current?.select();
+		if (!lib.name || /\d$/.test(lib.name) || lib.name === t("games.new_library_name") || lib.name === t("games.new_program_library_name")) name.current?.select();
 	}, []);
 	const counts = useMemo(() => Object.fromEntries(SOURCES.map((s) => [s, games.filter((g) => g.source === s).length])), [games]);
 	const sources = SOURCES.filter((s) => counts[s] > 0 || lib.sources.includes(s));
@@ -201,15 +201,15 @@ function LibraryEditor({ lib, games, programsOnly, patch, remove }: { lib: Lib; 
 	return (
 		<div class="gl-edit">
 			<header class="gl-head">
-				<input ref={name} class="gl-name" aria-label={t("steam.library_name")} value={lib.name} maxLength={60} onInput={(e) => patch({ name: e.currentTarget.value })} />
-				<button type="button" class="mini danger" title={t("steam.delete_library")} aria-label={t("steam.delete_library")} onClick={remove}>
+				<input ref={name} class="gl-name" aria-label={t("games.library_name")} value={lib.name} maxLength={60} onInput={(e) => patch({ name: e.currentTarget.value })} />
+				<button type="button" class="mini danger" title={t("games.delete_library")} aria-label={t("games.delete_library")} onClick={remove}>
 					<Icon name="trash" size={16} />
 				</button>
 			</header>
 
 			{!programsOnly && (
 				<section class="gl-section">
-					<h3>{t("steam.games_from")}</h3>
+					<h3>{t("games.games_from")}</h3>
 					{sources.length ? (
 						<span class="chips">
 							{sources.map((s) => {
@@ -221,20 +221,20 @@ function LibraryEditor({ lib, games, programsOnly, patch, remove }: { lib: Lib; 
 										class={`chip${on ? " on" : ""}`}
 										aria-pressed={on}
 										onClick={() => patch({ sources: on ? lib.sources.filter((x) => x !== s) : SOURCES.filter((x) => x === s || lib.sources.includes(x)) })}>
-										{t(`steam.source_${s}`)}
+										{t(`games.source_${s}`)}
 										<span class="chip-sub">{counts[s]}</span>
 									</button>
 								);
 							})}
 						</span>
 					) : (
-						<p class="hint">{t("steam.no_launcher_found")}</p>
+						<p class="hint">{t("games.no_launcher_found")}</p>
 					)}
 				</section>
 			)}
 
 			<section class="gl-section">
-				<h3>{t("steam.programs")}</h3>
+				<h3>{t("games.programs")}</h3>
 				{lib.programs.length > 0 && (
 					<ul class="gl-programs">
 						{lib.programs.map((p) => (
@@ -245,16 +245,16 @@ function LibraryEditor({ lib, games, programsOnly, patch, remove }: { lib: Lib; 
 				<div class="row">
 					<button type="button" class="btn dashed" onClick={() => setPicking("new")}>
 						<Icon name="plus" size={16} />
-						{t("steam.add_program")}
+						{t("games.add_program")}
 					</button>
 				</div>
 			</section>
 
 			<section class="gl-section">
 				<div class="gl-games-head">
-					<h3>{t("steam.in_this_library")}</h3>
-					<span class="hint">{t("steam.n_shown_n_hidden", { shown: all.filter((g) => !hidden.has(g.id)).length, hidden: all.filter((g) => hidden.has(g.id)).length })}</span>
-					{all.length > 12 && <input type="search" class="gl-search" placeholder={t("steam.search_games")} aria-label={t("steam.search_games")} value={query} onInput={(e) => setQuery(e.currentTarget.value)} />}
+					<h3>{t("games.in_this_library")}</h3>
+					<span class="hint">{t("games.n_shown_n_hidden", { shown: all.filter((g) => !hidden.has(g.id)).length, hidden: all.filter((g) => hidden.has(g.id)).length })}</span>
+					{all.length > 12 && <input type="search" class="gl-search" placeholder={t("games.search_games")} aria-label={t("games.search_games")} value={query} onInput={(e) => setQuery(e.currentTarget.value)} />}
 				</div>
 				{all.length ? (
 					<ul class="gl-games">
@@ -266,11 +266,11 @@ function LibraryEditor({ lib, games, programsOnly, patch, remove }: { lib: Lib; 
 									<button
 										type="button"
 										class={`gl-game${off ? " off" : ""}`}
-										aria-label={t(off ? "steam.show_game" : "steam.hide_game", { name: g.name })}
-										title={t(off ? "steam.show_game" : "steam.hide_game", { name: g.name })}
+										aria-label={t(off ? "games.show_game" : "games.hide_game", { name: g.name })}
+										title={t(off ? "games.show_game" : "games.hide_game", { name: g.name })}
 										onClick={() => patch({ hidden: off ? lib.hidden.filter((x) => x !== g.id) : [...lib.hidden, g.id] })}>
 										<Art game={g} program={program} />
-										<span class="gl-game-name">{g.name || t("steam.program")}</span>
+										<span class="gl-game-name">{g.name || t("games.program")}</span>
 										<span class="gl-eye">
 											<Icon name={off ? "eye-off" : "eye"} size={14} />
 										</span>
@@ -278,10 +278,10 @@ function LibraryEditor({ lib, games, programsOnly, patch, remove }: { lib: Lib; 
 								</li>
 							);
 						})}
-						{!shown.length && <li class="hint">{t("steam.no_game_matches")}</li>}
+						{!shown.length && <li class="hint">{t("games.no_game_matches")}</li>}
 					</ul>
 				) : (
-					<p class="hint">{t(programsOnly ? "steam.empty_program_library" : "steam.empty_library")}</p>
+					<p class="hint">{t(programsOnly ? "games.empty_program_library" : "games.empty_library")}</p>
 				)}
 			</section>
 
@@ -295,7 +295,7 @@ function LibraryEditor({ lib, games, programsOnly, patch, remove }: { lib: Lib; 
 							{picking === "new" && (
 								<button type="button" class="btn ghost" onClick={addLink}>
 									<Icon name="globe" size={16} />
-									{t("steam.use_a_link")}
+									{t("games.use_a_link")}
 								</button>
 							)}
 							<button type="button" class="btn" onClick={browse}>
@@ -328,34 +328,34 @@ function ProgramRow({ p, set, choose, drop }: { p: Program; set: (next: Partial<
 	const [cover, fail] = useCover(p, "");
 	return (
 		<li class="gl-program">
-			<button type="button" class={`gl-cover${cover ? "" : " none"}`} disabled={!!busy} aria-busy={!!busy} title={t(cover ? "steam.change_cover" : "steam.add_cover")} aria-label={t(cover ? "steam.change_cover" : "steam.add_cover")} onClick={pick}>
+			<button type="button" class={`gl-cover${cover ? "" : " none"}`} disabled={!!busy} aria-busy={!!busy} title={t(cover ? "games.change_cover" : "games.add_cover")} aria-label={t(cover ? "games.change_cover" : "games.add_cover")} onClick={pick}>
 				{cover ? <img key={cover} src={cover} alt="" decoding="async" onError={fail} /> : p.path ? <AppBadge exe={p.path} name={p.name} process={p.process} /> : <Icon name="image" size={18} />}
 				<span class="gl-cover-hint">
 					<Icon name={busy ? "upload" : "image"} size={14} />
 				</span>
 			</button>
 			<div class="gl-program-text">
-				<input aria-label={t("steam.program_name")} placeholder={t("steam.program_name")} value={p.name} maxLength={120} onInput={(e) => set({ name: e.currentTarget.value })} />
+				<input aria-label={t("games.program_name")} placeholder={t("games.program_name")} value={p.name} maxLength={120} onInput={(e) => set({ name: e.currentTarget.value })} />
 				<div class="gl-target">
 					<input
 						ref={target}
-						aria-label={t("steam.program_target")}
-						placeholder={t("steam.program_target_hint")}
+						aria-label={t("games.program_target")}
+						placeholder={t("games.program_target_hint")}
 						value={p.path}
 						onInput={(e) => set({ path: e.currentTarget.value, process: "" })}
 					/>
-					<button type="button" class="mini" title={t("steam.choose_program")} aria-label={t("steam.choose_program")} onClick={choose}>
+					<button type="button" class="mini" title={t("games.choose_program")} aria-label={t("games.choose_program")} onClick={choose}>
 						<Icon name="app" size={16} />
 					</button>
 				</div>
 			</div>
 			<div class="gl-program-tools">
 				{cover && (
-					<button type="button" class="mini" title={t("steam.remove_cover")} aria-label={t("steam.remove_cover")} onClick={() => set({ cover: "" })}>
+					<button type="button" class="mini" title={t("games.remove_cover")} aria-label={t("games.remove_cover")} onClick={() => set({ cover: "" })}>
 						<Icon name="x" size={16} />
 					</button>
 				)}
-				<button type="button" class="mini danger" title={t("steam.remove_program")} aria-label={t("steam.remove_program")} onClick={drop}>
+				<button type="button" class="mini danger" title={t("games.remove_program")} aria-label={t("games.remove_program")} onClick={drop}>
 					<Icon name="trash" size={16} />
 				</button>
 			</div>

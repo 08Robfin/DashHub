@@ -7,6 +7,7 @@ import sqlite3
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import aiohttp
 from aiohttp import web
@@ -65,6 +66,14 @@ class Host:
 
     def kick(self, *_):
         pass
+
+    def enabled(self, plugin):
+        return True
+
+    def launchers(self, folder, *sources):
+        """The launcher extensions that are on, as the library finds them. The games added to Steam follow a Steam setting."""
+        steam_ext = SimpleNamespace(config={"folder": folder, "shortcuts": "shortcut" in sources})
+        self.plugins = {"games": getattr(self, "plugins", {}).get("games"), "steam": steam_ext, **{s: SimpleNamespace() for s in sources if s != "shortcut"}}
 
 
 async def get(route, **query):
@@ -148,11 +157,12 @@ async def main():
 
     host = Host()
     host.http = aiohttp.ClientSession()
-    plugin = steam.Steam(host, HERE)
-    plugin.config = {"folder": str(home / "no steam"), "cdn": False}
+    plugin = steam.Games(host, HERE)
+    plugin.config = {"cdn": False}
+    host.launchers(str(home / "no steam"), *steam.SOURCES)
     await plugin.start()
     await plugin.poll()
-    ids = {g["name"]: g["id"] for g in host.state["steam_library"]}
+    ids = {g["name"]: g["id"] for g in host.state["games_library"]}
     assert set(ids) == {"Skyward Ruins", "The Quiet Keep", "Tux Kart Deluxe", "Nowhere Game", "Coral Racers"}, ids
     page = lambda gid, lang="en": get(plugin._details, id=gid, lang=lang)
     body = lambda r: json.loads(r.body)
@@ -193,8 +203,8 @@ async def main():
     host.http = aiohttp.ClientSession()
     plugin.config["cdn"] = False
     plugin.images.clear()
-    again = steam.Steam(host, HERE)
-    again.config = {"folder": str(home / "no steam"), "cdn": False}
+    again = steam.Games(host, HERE)
+    again.config = {"cdn": False}
     await again.start()
     await again.poll()
     assert body(await get(again._details, id=ids["Coral Racers"], lang="en")) == {k: v for k, v in coral.items() if k != "shots"}
