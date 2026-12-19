@@ -92,6 +92,7 @@
   "discord.voice_grid": "Siatka: duży przycisk na osobę",
   "discord.voice_spotlight": "Wyróżnienie: osoba, która mówi, w dużym rozmiarze",
   "discord.voice_faces": "Twarze: tylko awatary",
+  "discord.show_names_under_avatars": "Pokazuj nazwy pod awatarami",
   "discord.chat_list": "Lista: nazwa nad każdą wiadomością",
   "discord.chat_cozy": "Czat: z awatarami, jak na Discordzie",
   "discord.chat_compact": "Kompaktowy: jeden wiersz na wiadomość",

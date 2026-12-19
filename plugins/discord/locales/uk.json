@@ -92,6 +92,7 @@
   "discord.voice_grid": "Сітка: велика плитка для кожного учасника",
   "discord.voice_spotlight": "У центрі уваги: той, хто говорить, великим планом",
   "discord.voice_faces": "Обличчя: лише аватари",
+  "discord.show_names_under_avatars": "Показувати імена під аватарами",
   "discord.chat_list": "Список: ім'я над кожним повідомленням",
   "discord.chat_cozy": "Чат: з аватарами, як у Discord",
   "discord.chat_compact": "Компактно: рядок на повідомлення",

@@ -92,6 +92,7 @@
   "discord.voice_grid": "Raster: een grote tegel per persoon",
   "discord.voice_spotlight": "Spotlight: wie er praat, groot",
   "discord.voice_faces": "Gezichten: alleen avatars",
+  "discord.show_names_under_avatars": "Namen onder de avatars tonen",
   "discord.chat_list": "Lijst: de naam boven elk bericht",
   "discord.chat_cozy": "Chat: met avatars, zoals in Discord",
   "discord.chat_compact": "Compact: één regel per bericht",
