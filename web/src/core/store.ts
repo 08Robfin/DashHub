@@ -669,6 +669,8 @@ export function connect(sounds = false) {
 
 // The PC drops a screen it has not heard from in 10 minutes, so an unchanged screen still says it every 4.
 function tellScreen() {
+	const hidden = signal(document.visibilityState !== "visible");
+	document.addEventListener("visibilitychange", () => (hidden.value = document.visibilityState !== "visible"));
 	let timer = 0,
 		body = "",
 		sent = "";
@@ -684,7 +686,7 @@ function tellScreen() {
 		const pages = shownPages.value,
 			page = pages[Math.min(pageIndex.value, pages.length - 1)];
 		if (!page) return;
-		body = JSON.stringify({ page: page.id, profile: effectiveProfile.value, asleep: asleep.value });
+		body = JSON.stringify({ page: page.id, profile: effectiveProfile.value, asleep: asleep.value, hidden: hidden.value });
 		clearTimeout(timer);
 		timer = window.setTimeout(() => body !== sent && tell(), 300);
 	});

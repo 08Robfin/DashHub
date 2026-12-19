@@ -417,7 +417,7 @@ function DevicesView({ w, volume = true }) {
         <span class="sp-text"><span class="sp-t" data-fit="0.8">${d.name}</span>
           <span class="sp-s" data-fit="0.8">${d.active ? t("spotify.playing_here") : d.restricted ? t("spotify.cant_be_controlled") : t("spotify.tap_to_play_here")}</span></span>
       </button>
-      ${volume && d.active && d.volume_ok && html`<${Volume} w=${w} level=${d.volume} />`}
+      ${volume && d.active && d.volume_ok && html`<${Volume} w=${w} level=${s.volume != null ? Math.round(s.volume * 100) : d.volume} />`}
     </li>`)}
   </ul>`;
 }

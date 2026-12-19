@@ -23,9 +23,10 @@ assert flow.profile_off("game") == {"client": [{"do": "flow.profile", "profile":
 
 DECK = {"pages": [{"id": "p1", "name": "Home"}, {"id": "p2", "name": "Music"}], "profiles": [{"id": "game", "name": "Gaming"}]}
 assert screens.clean({"page": "p2", "profile": "game", "asleep": False}, DECK) == {
-    "page": "p2", "page_name": "Music", "profile": "game", "profile_name": "Gaming", "asleep": False}
+    "page": "p2", "page_name": "Music", "profile": "game", "profile_name": "Gaming", "asleep": False, "hidden": False}
 assert screens.clean({"page": "gone", "profile": "gone", "asleep": True}, DECK) == {
-    "page": "", "page_name": "", "profile": "", "profile_name": "", "asleep": True}, "unknown ids read as none"
+    "page": "", "page_name": "", "profile": "", "profile_name": "", "asleep": True, "hidden": False}, "unknown ids read as none"
+assert screens.clean({"page": "p1", "profile": None, "asleep": False, "hidden": True}, DECK)["hidden"] is True
 assert screens.clean({"page": "p1", "profile": None, "asleep": False}, DECK)["profile"] == ""
 for bad in (None, [], {"page": "p1", "profile": None}, {"page": "p1", "profile": None, "asleep": "yes"}, {"page": 3, "profile": None, "asleep": False},
             {"page": "p1", "profile": 4, "asleep": False}, {"page": "x" * 81, "profile": None, "asleep": False}):
