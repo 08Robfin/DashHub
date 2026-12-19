@@ -59,5 +59,11 @@
   "network.testing_ping": "Измеряем пинг...",
   "network.testing_download": "Измеряем загрузку...",
   "network.testing_upload": "Измеряем отдачу...",
-  "network.ping": "Пинг"
+  "network.ping": "Пинг",
+  "network.service": "Состояние сервиса",
+  "network.service_name": "Название",
+  "network.service_name_help": "Показывается вместо адреса.",
+  "network.service_detail": "Подробность",
+  "network.service_detail_help": "Короткая заметка в строке состояния, например сервер за ним.",
+  "network.icon": "Значок"
 }

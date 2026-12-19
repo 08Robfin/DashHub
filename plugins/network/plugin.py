@@ -200,9 +200,13 @@ class Network(Plugin):
         dict(type="network.latency", may=[], label="network.latency", icon="pulse", w=2, h=2, fields=[ADDRESS]),
         dict(type="network.loss", may=[], label="network.packet_loss", icon="wifi", w=2, h=2, fields=[ADDRESS]),
         dict(type="network.speed", may=["network.speedtest"], label="network.speed_test", icon="speed", w=4, h=3, fields=[]),
+        dict(type="network.service", may=[], label="network.service", icon="globe", w=4, h=1, fields=[
+            ADDRESS, field("title", "network.service_name", help="network.service_name_help"),
+            field("note", "network.service_detail", help="network.service_detail_help"),
+            field("icon", "network.icon", kind="icon", default="globe")]),
     ]
 
-    stream_deck_support = {"network.monitor": "simple", "network.latency": "simple", "network.loss": "simple"}
+    stream_deck_support = {"network.monitor": "simple", "network.latency": "simple", "network.loss": "simple", "network.service": "simple"}
 
     async def start(self):
         self.targets, self.devices, self.wol, self.waits, self.lines = {}, {}, {}, {}, []
