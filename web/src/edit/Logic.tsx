@@ -94,7 +94,11 @@ export function summarize(a: Action): string {
 		.map((f) => {
 			const v = a[f.key];
 			if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) return "";
-			if (f.kind === "buttons") return (v as { label?: string }[]).map((b) => b?.label).filter(Boolean).join(" / ");
+			if (f.kind === "buttons")
+				return (v as { label?: string }[])
+					.map((b) => b?.label)
+					.filter(Boolean)
+					.join(" / ");
 			if (f.kind === "bool") return v ? f.label : "";
 			if (f.kind === "select" || f.kind === "variant") return f.choices?.find(([k]) => String(k) === String(v))?.[1] ?? show(v);
 			if (f.kind === "keys") return String(v).split("+").join(" + ");
@@ -107,7 +111,15 @@ export function summarize(a: Action): string {
 
 export const root: { add?: (id: string) => void } = {};
 
-export function ActionList({ actions, onChange, nested, inSequence, onSlider, currentSlider, children }: {
+export function ActionList({
+	actions,
+	onChange,
+	nested,
+	inSequence,
+	onSlider,
+	currentSlider,
+	children,
+}: {
 	actions: Action[];
 	onChange: (v: Action[]) => void;
 	nested?: boolean;
@@ -185,30 +197,44 @@ export function ActionList({ actions, onChange, nested, inSequence, onSlider, cu
 				<Modal
 					title={t(replacement ? "logic.replace_slider" : "editor.add_an_action")}
 					onClose={() => setPicking(false)}
-					footer={replacement && (
-						<>
-							<button type="button" class="btn ghost" autofocus onClick={() => setPicking(true)}>{t("profiles.cancel")}</button>
-							<button type="button" class="btn" onClick={() => {
-								onSlider?.(replacement);
-								setPicking(false);
-							}}>{t("editor.confirm")}</button>
-						</>
-					)}>
+					footer={
+						replacement && (
+							<>
+								<button type="button" class="btn ghost" autofocus onClick={() => setPicking(true)}>
+									{t("profiles.cancel")}
+								</button>
+								<button
+									type="button"
+									class="btn"
+									onClick={() => {
+										onSlider?.(replacement);
+										setPicking(false);
+									}}>
+									{t("editor.confirm")}
+								</button>
+							</>
+						)
+					}>
 					{replacement ? (
-						<p>{t("logic.replacing_the_slider_resets_its_settings", {
-							current: controlMeta.value.get(currentSlider ?? "")?.label ?? currentSlider,
-							next: controlMeta.value.get(replacement)?.label ?? replacement,
-						})}</p>
+						<p>
+							{t("logic.replacing_the_slider_resets_its_settings", {
+								current: controlMeta.value.get(currentSlider ?? "")?.label ?? currentSlider,
+								next: controlMeta.value.get(replacement)?.label ?? replacement,
+							})}
+						</p>
 					) : (
 						<Palette
 							autofocus
-							onSlider={onSlider && ((id) => {
-								if (currentSlider && currentSlider !== id) setPicking(id);
-								else {
-									onSlider(id);
-									setPicking(false);
-								}
-							})}
+							onSlider={
+								onSlider &&
+								((id) => {
+									if (currentSlider && currentSlider !== id) setPicking(id);
+									else {
+										onSlider(id);
+										setPicking(false);
+									}
+								})
+							}
 							onPick={(pick) => {
 								add(pick.id);
 								setPicking(false);
@@ -666,10 +692,17 @@ export function Gestures({ w, onChange, hold, confirms }: { w: Widget; onChange:
 				actions={w[key] ?? []}
 				onChange={(v) => onChange({ [key]: v, ...namedAfter(w, key, v) })}
 				currentSlider={slider?.control}
-				onSlider={canShowSlider ? (control) => {
-					const picked = controlMeta.value.get(control);
-					if (picked && slider?.control !== control) onChange({ holdSlider: { control, ...defaultsOf(picked.fields) } });
-				} : undefined}>
+				onSlider={
+					canShowSlider
+						? (control) => {
+								const picked = controlMeta.value.get(control);
+								if (picked && slider?.control !== control)
+									onChange({
+										holdSlider: { control, ...defaultsOf(picked.fields), design: slider?.design, direction: slider?.direction, showValue: slider?.showValue },
+									});
+							}
+						: undefined
+				}>
 				{slider?.control && (
 					<div class="act">
 						<div class="act-row">
@@ -677,7 +710,11 @@ export function Gestures({ w, onChange, hold, confirms }: { w: Widget; onChange:
 								<Icon name="sliders" size={16} />
 								<span class="act-name">{meta?.label ?? slider.control}</span>
 							</span>
-							<button type="button" class="mini danger" aria-label={t("editor.remove_name", { name: t("editor.slider") })} onClick={() => onChange({ holdSlider: undefined })}>
+							<button
+								type="button"
+								class="mini danger"
+								aria-label={t("editor.remove_name", { name: t("editor.slider") })}
+								onClick={() => onChange({ holdSlider: undefined })}>
 								<Icon name="trash" size={14} />
 							</button>
 						</div>

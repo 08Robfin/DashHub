@@ -199,7 +199,7 @@ def check_hold_slider(page, base):
     widget = {"id": "hold-slider-test", "type": "button", "label": "Slider test", "icon": "lightbulb",
               "x": 0, "y": 0, "w": 2, "h": 2,
               "actions": [{"do": "homeassistant.light", "light": "light.test"}],
-              "holdSlider": {"control": "homeassistant.brightness", "light": "light.test"}}
+              "holdSlider": {"control": "homeassistant.brightness", "light": "light.test", "design": "seg"}}
     fixture = {**before, "profiles": [], "pages": [
         {"id": "hold-slider-page", "name": "Slider test", "icon": "grid", "cols": 4, "rows": 2, "widgets": [widget]}
     ]}
@@ -248,7 +248,7 @@ def check_hold_slider(page, base):
             confirmation.get_by_role("button", name="Confirm", exact=True).click()
         assert saved.value.ok
         slider = saved.value.request.post_data_json["pages"][0]["widgets"][0]["holdSlider"]
-        assert slider["control"] == "homeassistant.level" and "light" not in slider, slider
+        assert slider["control"] == "homeassistant.level" and "light" not in slider and slider["design"] == "seg", slider
     finally:
         page.unroute(presses, press)
         assert page.request.put(writes, data=before).ok
