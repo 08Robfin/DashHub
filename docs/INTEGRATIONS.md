@@ -450,7 +450,7 @@ Lists the games installed on this PC and starts them in one tap: Steam's, the no
    3. In Steam, set your friends list to **Public** in your profile's privacy settings.
    4. Add the **Steam friends** widget.
 
-Your library is read from this PC, and nothing about it is sent. Only the editor on this PC can see a program's path or change a library. With a key, DashHub asks Steam about once a minute, while a Steam widget is on screen, for your friends and what they play. Covers missing on this PC come from Steam only if **Get missing covers from Steam** is on.
+Your library is read from this PC, and nothing about it is sent. Only the editor on this PC can see a program's path or change a library. With a key, DashHub asks Steam about once a minute, while a Steam widget is on screen, for your friends and what they play. Covers and game pages missing on this PC come from Steam's, GOG's or Microsoft's store only if **Get missing covers and game details online** is on: then a game from Epic, GOG, Xbox, Heroic, Lutris or one you added gets a page like Steam's, with its cover, description and screenshots, matched by name on Steam's store when no other store knows it. What they send is kept on this PC, so the pages still show offline. Epic's descriptions come from the catalog Epic's launcher or Heroic keeps on this PC.
 
 ## 3D printers (Klipper, OctoPrint, Bambu Lab)
 

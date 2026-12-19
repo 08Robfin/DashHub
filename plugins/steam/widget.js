@@ -9,7 +9,8 @@ function Cover({ game, cls }) {
     <span class=${`steam-cover ${game.fit === "logo" ? "logo" : ""} ${cls ?? ""}`} aria-hidden="true">
       ${game.fit === "logo" && html`<span class="steam-cover-mark">${(game.name || "?").slice(0, 1).toUpperCase()}</span>`}
       <span class="steam-cover-name">${game.name}</span>
-      <img src=${cover(game.id)} alt="" loading="lazy" decoding="async" onError=${(e) => e.currentTarget.remove()} />
+      <img src=${cover(game.id)} alt="" loading="lazy" decoding="async" onError=${(e) => e.currentTarget.remove()}
+        onLoad=${(e) => game.fit === "logo" && e.currentTarget.parentElement?.classList.toggle("logo", e.currentTarget.naturalHeight < e.currentTarget.naturalWidth * 1.2)} />
     </span>`;
 }
 

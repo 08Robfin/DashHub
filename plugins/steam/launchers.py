@@ -108,6 +108,12 @@ def grid_art(grid, appid):
     return None
 
 
+def epic_catalog_file():
+    if sys.platform != "win32":
+        return None
+    return Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "EpicGamesLauncher" / "Saved" / "Data" / "Catalog" / "catcache.bin"
+
+
 def epic_folders(home=None, platform=None):
     platform = platform or sys.platform
     if platform == "win32":
@@ -134,7 +140,7 @@ def epic_manifest(text):
         return None
     name = str(item.get("DisplayName") or "").strip() or app
     size = item.get("InstallSize")
-    return {"key": app, "name": name[:200], "dir": str(item.get("InstallLocation") or "") or None,
+    return {"key": app, "name": name[:200], "catalog": catalog, "dir": str(item.get("InstallLocation") or "") or None,
             "size": round(size / 1e9, 1) if isinstance(size, (int, float)) and size > 0 else 0,
             "state": "updating" if item.get("bIsIncompleteInstall") else "ready",
             "url": f"com.epicgames.launcher://apps/{quote(namespace, safe='')}%3A{quote(catalog, safe='')}%3A{quote(app, safe='')}?action=launch&silent=true"}

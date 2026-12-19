@@ -294,8 +294,11 @@
   line-height: 1.5;
 }
 
-.steam-about > .steam-meta {
+.steam-tags + .steam-meta {
   margin-top: -8px;
+}
+
+.steam-about > .steam-meta {
   font-size: calc(14px * var(--ts, 1));
 }
 

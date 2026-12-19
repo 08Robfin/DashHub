@@ -102,7 +102,7 @@ def parser_tests(home):
     assert launchers.grid_art(grid, 77).name == "77p.png" and launchers.grid_art(grid, 78) is None
 
     game = launchers.epic_manifest(epic_item("Fortnite", "Fortnite"))
-    assert game == {"key": "Fortnite", "name": "Fortnite", "dir": "C:\\Games\\Fortnite", "size": 25.0, "state": "ready",
+    assert game == {"key": "Fortnite", "name": "Fortnite", "catalog": "item1", "dir": "C:\\Games\\Fortnite", "size": 25.0, "state": "ready",
                     "url": "com.epicgames.launcher://apps/ns1%3Aitem1%3AFortnite?action=launch&silent=true"}, game
     assert launchers.epic_manifest(epic_item("DLC1", "Pack", MainGameAppName="Fortnite")) is None
     assert launchers.epic_manifest(epic_item("Addon", "Pack", AppCategories=["addons", "games"])) is None
