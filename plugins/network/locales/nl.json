@@ -47,7 +47,7 @@
   "network.upload_speed": "Uploadsnelheid",
   "network.upload": "Upload",
   "network.speed_every": "Snelheid automatisch testen",
-  "network.speed_every_help": "Voert in dit tempo zelf een snelheidstest uit, nooit vaker dan eens per uur. Elke test wisselt testgegevens uit met de snelheidstest van Cloudflare (speed.cloudflare.com), ongeveer 20 seconden lang, meer dan 1 GB op een zeer snelle verbinding. Die gegevens verlaten de pc en tellen mee in een beperkt abonnement, daarom staat het standaard uit.",
+  "network.speed_every_help": "Voert in dit tempo zelf een snelheidstest uit, nooit vaker dan eens per uur. Elke test wisselt testgegevens uit met de snelheidstest van Cloudflare (speed.cloudflare.com), ongeveer 10 seconden lang, meer dan 1 GB op een zeer snelle verbinding. Die gegevens verlaten de pc en tellen mee in een beperkt abonnement, daarom staat het standaard uit.",
   "network.never": "Nooit",
   "network.every_hour": "Elk uur",
   "network.every_6_hours": "Elke 6 uur",

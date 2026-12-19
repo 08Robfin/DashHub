@@ -155,6 +155,10 @@
   font-size: calc(13px * var(--ts, 1));
 }
 
+.net-speed > .net-speed-label {
+  overflow-wrap: anywhere;
+}
+
 .net-speed-error {
   color: var(--minus);
   font-size: calc(13px * var(--ts, 1));

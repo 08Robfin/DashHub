@@ -87,7 +87,7 @@ function Speed({ w }) {
         <span><span class="net-speed-label">${t("network.upload")}</span> ${rate(s.up)} Mb/s</span>
         <span><span class="net-speed-label">${t("network.ping")}</span> ${s.ping == null ? "-" : t("network.ms", { ms: Math.round(s.ping) })}</span>
       </div>
-      ${s.error ? html`<span class="net-speed-error">${s.error}</span>` : s.time ? html`<span class="net-speed-label">${s.time}</span>` : null}
+      ${s.error ? html`<span class="net-speed-error">${s.error}</span>` : s.time ? html`<span class="net-speed-label">${s.time}${s.server ? ` - ${s.server}` : ""}</span>` : null}
       <button class="net-speed-button" onClick=${start}>
         <${Icon} name="speed" size=${18} />
         <span>${t("network.speed_test")}</span>

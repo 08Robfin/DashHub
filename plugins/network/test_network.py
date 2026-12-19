@@ -133,7 +133,7 @@ async def speed_test():
         seen["down"].append(size)
         if seen["fail"]:
             return web.Response(status=429)
-        r = web.StreamResponse(headers={"Content-Length": str(size)})
+        r = web.StreamResponse(headers={"Content-Length": str(size), "colo": "CDG"})
         await r.prepare(req)
         try:
             for left in range(size, 0, -pace):
@@ -155,6 +155,10 @@ async def speed_test():
         return web.Response(text="ok")
 
     app = web.Application(client_max_size=10_000_000)
+    async def locations(req):
+        return web.json_response([{"iata": "CDG", "city": "Paris", "cca2": "FR"}])
+
+    app.router.add_get("/locations", locations)
     app.router.add_get("/__down", down)
     app.router.add_post("/__up", up)
     runner = web.AppRunner(app)
@@ -187,6 +191,7 @@ async def speed_test():
     await plugin.speed_task
     s = speed()
     assert not s["running"] and s["error"] is None and s["phase"] is None and s["live"] is None and s["percent"] is None
+    assert s["server"] == "Cloudflare Paris, FR (CDG)", s["server"]
     assert 4 < s["down"] < 20 and 4 < s["up"] < 20 and s["ping"] >= 0 and s["jitter"] >= 0, s
     assert seen["down"][:4] == [0] * 4 and seen["down"][4:6] == [20_000] * 2 and max(seen["down"]) >= 20_000 * 4 ** 2, seen["down"]
     assert len(seen["up"]) >= 4 and len(s["history"]) == 1, seen["up"]

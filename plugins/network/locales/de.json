@@ -47,7 +47,7 @@
   "network.upload_speed": "Upload-Geschwindigkeit",
   "network.upload": "Upload",
   "network.speed_every": "Geschwindigkeit automatisch testen",
-  "network.speed_every_help": "Startet in diesem Takt selbst einen Geschwindigkeitstest, höchstens einmal pro Stunde. Jeder Test tauscht Testdaten mit dem Geschwindigkeitstest von Cloudflare (speed.cloudflare.com) aus, etwa 20 Sekunden lang, bei einer sehr schnellen Verbindung über 1 GB. Diese Daten verlassen den PC und zählen bei einem begrenzten Tarif mit, deshalb ist es standardmäßig aus.",
+  "network.speed_every_help": "Startet in diesem Takt selbst einen Geschwindigkeitstest, höchstens einmal pro Stunde. Jeder Test tauscht Testdaten mit dem Geschwindigkeitstest von Cloudflare (speed.cloudflare.com) aus, etwa 10 Sekunden lang, bei einer sehr schnellen Verbindung über 1 GB. Diese Daten verlassen den PC und zählen bei einem begrenzten Tarif mit, deshalb ist es standardmäßig aus.",
   "network.never": "Nie",
   "network.every_hour": "Jede Stunde",
   "network.every_6_hours": "Alle 6 Stunden",

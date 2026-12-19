@@ -47,7 +47,7 @@
   "network.upload_speed": "Velocidade de upload",
   "network.upload": "Upload",
   "network.speed_every": "Testar a velocidade automaticamente",
-  "network.speed_every_help": "Faz um teste de velocidade sozinho nesse ritmo, nunca mais de uma vez por hora. Cada teste troca dados fictícios com o teste de velocidade da Cloudflare (speed.cloudflare.com), por cerca de 20 segundos, mais de 1 GB em uma conexão muito rápida. Esses dados saem do PC e contam em um plano limitado, por isso fica desativado por padrão.",
+  "network.speed_every_help": "Faz um teste de velocidade sozinho nesse ritmo, nunca mais de uma vez por hora. Cada teste troca dados fictícios com o teste de velocidade da Cloudflare (speed.cloudflare.com), por cerca de 10 segundos, mais de 1 GB em uma conexão muito rápida. Esses dados saem do PC e contam em um plano limitado, por isso fica desativado por padrão.",
   "network.never": "Nunca",
   "network.every_hour": "A cada hora",
   "network.every_6_hours": "A cada 6 horas",

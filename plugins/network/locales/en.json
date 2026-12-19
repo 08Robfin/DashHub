@@ -47,7 +47,7 @@
   "network.upload_speed": "Upload speed",
   "network.upload": "Upload",
   "network.speed_every": "Test the speed automatically",
-  "network.speed_every_help": "Runs a speed test on its own at this pace, never more than once an hour. Each test exchanges dummy data with Cloudflare's speed test (speed.cloudflare.com), for about 20 seconds, more than 1 GB on a very fast connection. That data leaves the PC and counts toward a capped plan, which is why it's off by default.",
+  "network.speed_every_help": "Runs a speed test on its own at this pace, never more than once an hour. Each test exchanges dummy data with Cloudflare's speed test (speed.cloudflare.com), for about 10 seconds, more than 1 GB on a very fast connection. That data leaves the PC and counts toward a capped plan, which is why it's off by default.",
   "network.never": "Never",
   "network.every_hour": "Every hour",
   "network.every_6_hours": "Every 6 hours",

@@ -28,11 +28,12 @@ TIME = re.compile(r"[=<]\s*(\d+(?:[.,]\d+)?)\s?[^\W\d_]{1,4}(?=\s|$)")
 SPEED = "https://speed.cloudflare.com"
 SPEED_HEADERS = {"User-Agent": "DashHub speed test"}
 SPEED_TIMEOUT = aiohttp.ClientTimeout(total=30)
-PING_SAMPLES = 10
+PING_SAMPLES = 6
+LOCATIONS = {}
 STREAMS = 4
-DOWN_SECONDS = 10
-UP_SECONDS = 8
-WARMUP = 2  # seconds of each phase left out of the result while TCP ramps up
+DOWN_SECONDS = 5
+UP_SECONDS = 4
+WARMUP = 1  # seconds of each phase left out of the result while TCP ramps up
 SAMPLE_EVERY = 0.5
 # Each stream asks for a bigger transfer while the last one took under GROW_UNDER seconds, so a slow line moves little data.
 START_SIZE = 100_000
@@ -417,7 +418,7 @@ class Network(Plugin):
     async def _speed_test(self, manual):
         total = 1 + DOWN_SECONDS + UP_SECONDS
         try:
-            ping, spread = await self._latency(100 / total)
+            ping, spread, colo = await self._latency(100 / total)
             down = await self._rate("download", False, DOWN_SECONDS, 100 / total, 100 * DOWN_SECONDS / total)
             up = await self._rate("upload", True, UP_SECONDS, 100 * (1 + DOWN_SECONDS) / total, 100 * UP_SECONDS / total)
         except (aiohttp.ClientError, asyncio.TimeoutError, OSError):
@@ -427,7 +428,7 @@ class Network(Plugin):
         else:
             at = time.time()
             point = {"time": time.strftime("%Y-%m-%d %H:%M", time.localtime(at)), "down": down, "up": up, "ping": ping}
-            self.speed = {**point, "jitter": spread, "at": at, "error": None, "history": (self.speed["history"] + [point])[-SPEED_KEEP:], **IDLE}
+            self.speed = {**point, "jitter": spread, "server": await self._server(colo), "at": at, "error": None, "history": (self.speed["history"] + [point])[-SPEED_KEEP:], **IDLE}
             await self.storage.set("speed", {k: v for k, v in self.speed.items() if k not in IDLE})
         self._publish_speed()
 
@@ -436,16 +437,30 @@ class Network(Plugin):
         self._publish_speed()
 
     async def _latency(self, span):
-        times = []
+        times, colo = [], None
         for i in range(PING_SAMPLES + 1):
             began = time.perf_counter()
             async with self.http.get(f"{SPEED}/__down", params={"bytes": "0"}, headers=SPEED_HEADERS, timeout=HTTP_TIMEOUT) as r:
                 r.raise_for_status()
+                colo = colo or r.headers.get("colo")
                 await r.read()
             if i:  # the first request also opens the connection, so it is left out
                 times.append((time.perf_counter() - began) * 1000)
                 self._progress("ping", None, span * i / PING_SAMPLES)
-        return round(sorted(times)[len(times) // 2], 1), jitter(times)
+        return round(sorted(times)[len(times) // 2], 1), jitter(times), colo
+
+    async def _server(self, colo):
+        if not colo:
+            return None
+        if not LOCATIONS:
+            try:
+                async with self.http.get(f"{SPEED}/locations", headers={**SPEED_HEADERS, "Origin": SPEED}, timeout=HTTP_TIMEOUT) as r:
+                    LOCATIONS.update({p["iata"]: p for p in await r.json(content_type=None)})
+            except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, KeyError, TypeError):
+                pass
+        place = LOCATIONS.get(colo) or {}
+        where = ", ".join(x for x in (place.get("city"), place.get("cca2")) if x)
+        return f"Cloudflare {where} ({colo})" if where else f"Cloudflare ({colo})"
 
     async def _transfer(self, size, upload, moved, deadline):
         if upload:

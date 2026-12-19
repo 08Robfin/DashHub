@@ -47,7 +47,7 @@
   "network.upload_speed": "上传速度",
   "network.upload": "上传",
   "network.speed_every": "自动测速",
-  "network.speed_every_help": "按此频率自动测速，最多每小时一次。每次测速都会与 Cloudflare 测速服务（speed.cloudflare.com）交换测试数据，持续约 20 秒，在极快的网络上可超过 1 GB。这些数据会离开电脑并计入有流量限制的套餐，因此默认关闭。",
+  "network.speed_every_help": "按此频率自动测速，最多每小时一次。每次测速都会与 Cloudflare 测速服务（speed.cloudflare.com）交换测试数据，持续约 10 秒，在极快的网络上可超过 1 GB。这些数据会离开电脑并计入有流量限制的套餐，因此默认关闭。",
   "network.never": "从不",
   "network.every_hour": "每小时",
   "network.every_6_hours": "每 6 小时",

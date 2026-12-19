@@ -47,7 +47,7 @@
   "network.upload_speed": "Yükleme hızı",
   "network.upload": "Yükleme",
   "network.speed_every": "Hızı otomatik test et",
-  "network.speed_every_help": "Bu sıklıkta kendi kendine hız testi yapar, en fazla saatte bir kez. Her test, Cloudflare hız testiyle (speed.cloudflare.com) sahte veri alışverişi yapar, yaklaşık 20 saniye boyunca, çok hızlı bir bağlantıda 1 GB'tan fazla. Bu veri bilgisayardan çıkar ve kotalı bir tarifeden düşer, bu yüzden varsayılan olarak kapalıdır.",
+  "network.speed_every_help": "Bu sıklıkta kendi kendine hız testi yapar, en fazla saatte bir kez. Her test, Cloudflare hız testiyle (speed.cloudflare.com) sahte veri alışverişi yapar, yaklaşık 10 saniye boyunca, çok hızlı bir bağlantıda 1 GB'tan fazla. Bu veri bilgisayardan çıkar ve kotalı bir tarifeden düşer, bu yüzden varsayılan olarak kapalıdır.",
   "network.never": "Asla",
   "network.every_hour": "Her saat",
   "network.every_6_hours": "6 saatte bir",
