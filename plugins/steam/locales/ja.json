@@ -74,7 +74,7 @@
   "steam.state_snooze": "スリープ",
   "steam.state_offline": "オフライン",
   "steam.other_launchers": "ライブラリのその他のゲーム",
-  "steam.other_launchers_help": "Steam のゲームと同じくこの PC から読み取ります。Epic Games、GOG、Xbox は Windows、Epic Games は macOS でも、Heroic はすべてのシステム、Lutris は Linux で使えます。Steam に追加は「非 Steam ゲームを追加」で追加したゲームです。",
+  "steam.other_launchers_help": "Steam のゲームと同じくこの PC から読み取ります。GOG と Xbox は Windows、Epic Games は Windows と macOS、Epic の新しいランチャーなら Linux でも、Heroic はすべてのシステム、Lutris は Linux で使えます。Steam に追加は「非 Steam ゲームを追加」で追加したゲームです。",
   "steam.source": "入手元",
   "steam.source_steam": "Steam",
   "steam.source_shortcut": "Steam に追加",

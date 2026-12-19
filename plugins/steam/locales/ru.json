@@ -74,7 +74,7 @@
   "steam.state_snooze": "Спит",
   "steam.state_offline": "Не в сети",
   "steam.other_launchers": "Другие игры в библиотеке",
-  "steam.other_launchers_help": "Читаются с этого ПК, как игры Steam. Epic Games, GOG и Xbox работают в Windows, Epic Games также в macOS, Heroic во всех системах, а Lutris в Linux. Добавленные в Steam это игры, добавленные через Добавить стороннюю игру.",
+  "steam.other_launchers_help": "Читаются с этого ПК, как игры Steam. GOG и Xbox работают в Windows, Epic Games в Windows и macOS, а с новым лаунчером Epic и в Linux, Heroic во всех системах, а Lutris в Linux. Добавленные в Steam это игры, добавленные через Добавить стороннюю игру.",
   "steam.source": "Источник",
   "steam.source_steam": "Steam",
   "steam.source_shortcut": "Добавленные в Steam",

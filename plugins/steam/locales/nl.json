@@ -74,7 +74,7 @@
   "steam.state_snooze": "Sluimert",
   "steam.state_offline": "Offline",
   "steam.other_launchers": "Andere games in de bibliotheek",
-  "steam.other_launchers_help": "Gelezen op deze pc, net als de Steam-games. Epic Games, GOG en Xbox werken op Windows, Epic Games ook op macOS, Heroic op elk systeem en Lutris op Linux. Toegevoegd aan Steam zijn de games die met Een niet-Steam-game toevoegen zijn toegevoegd.",
+  "steam.other_launchers_help": "Gelezen op deze pc, net als de Steam-games. GOG en Xbox werken op Windows, Epic Games op Windows en macOS en op Linux met de nieuwe launcher van Epic, Heroic op elk systeem en Lutris op Linux. Toegevoegd aan Steam zijn de games die met Een niet-Steam-game toevoegen zijn toegevoegd.",
   "steam.source": "Bron",
   "steam.source_steam": "Steam",
   "steam.source_shortcut": "Toegevoegd aan Steam",

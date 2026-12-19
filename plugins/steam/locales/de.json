@@ -74,7 +74,7 @@
   "steam.state_snooze": "Schlummert",
   "steam.state_offline": "Offline",
   "steam.other_launchers": "Weitere Spiele in der Bibliothek",
-  "steam.other_launchers_help": "Werden wie die Steam-Spiele auf diesem PC gelesen. Epic Games, GOG und Xbox funktionieren unter Windows, Epic Games auch unter macOS, Heroic auf allen Systemen und Lutris unter Linux. Zu Steam hinzugefügt sind die Spiele, die mit Nicht-Steam-Spiel hinzufügen eingetragen wurden.",
+  "steam.other_launchers_help": "Werden wie die Steam-Spiele auf diesem PC gelesen. GOG und Xbox funktionieren unter Windows, Epic Games unter Windows und macOS sowie mit dem neuen Epic-Launcher unter Linux, Heroic auf allen Systemen und Lutris unter Linux. Zu Steam hinzugefügt sind die Spiele, die mit Nicht-Steam-Spiel hinzufügen eingetragen wurden.",
   "steam.source": "Quelle",
   "steam.source_steam": "Steam",
   "steam.source_shortcut": "Zu Steam hinzugefügt",

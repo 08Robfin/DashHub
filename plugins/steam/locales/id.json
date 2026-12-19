@@ -74,7 +74,7 @@
   "steam.state_snooze": "Tidur",
   "steam.state_offline": "Offline",
   "steam.other_launchers": "Game lain di pustaka",
-  "steam.other_launchers_help": "Dibaca dari PC ini, seperti game Steam. Epic Games, GOG, dan Xbox berfungsi di Windows, Epic Games juga di macOS, Heroic di semua sistem, dan Lutris di Linux. Ditambahkan ke Steam adalah game yang ditambahkan lewat Tambahkan Game Non-Steam.",
+  "steam.other_launchers_help": "Dibaca dari PC ini, seperti game Steam. GOG dan Xbox berfungsi di Windows, Epic Games di Windows dan macOS serta di Linux dengan launcher baru Epic, Heroic di semua sistem, dan Lutris di Linux. Ditambahkan ke Steam adalah game yang ditambahkan lewat Tambahkan Game Non-Steam.",
   "steam.source": "Sumber",
   "steam.source_steam": "Steam",
   "steam.source_shortcut": "Ditambahkan ke Steam",

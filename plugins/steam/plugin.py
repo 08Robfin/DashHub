@@ -42,6 +42,7 @@ STORE_LANGUAGE = {
 AVATAR_HOSTS = (".steamstatic.com", ".akamaihd.net", ".steamcommunity.com")
 BAD = (aiohttp.ClientError, asyncio.TimeoutError, OSError, ValueError, TypeError, AttributeError, LookupError)
 MAX_MANIFEST, MAX_LOCALCONFIG, MAX_COVER, MAX_STORE = 1 << 20, 32 << 20, 4 << 20, 1 << 20
+MAX_EGL_LOG, MAX_EGL_CATALOG = 8 << 20, 64 << 20
 COVER_NAMES = ("library_600x900.jpg", "library_600x900_2x.jpg", "library_capsule.jpg")
 WIDE_NAMES = ("header.jpg",)
 # Steam tools, runtimes and redistributables: installed like games, but nothing to play
@@ -417,6 +418,24 @@ class Library:
                     add("shortcut", s["appid"], s, url=launchers.shortcut_url(s["appid"]),
                         cover=launchers.grid_art(config / "grid", s["appid"]), cover_base=config / "grid")
         if "epic" in sources:
+            newer = set()
+            # the rebuilt launcher leaves the old manifests behind when it moves the games over, so its list comes first
+            for data, images in launchers.eglv2_roots():
+                log = data / "installations.jsonl"
+                installs = self._read(log, MAX_EGL_LOG, launchers.eglv2_installs)
+                if not installs:
+                    installs = self._read(log.with_name(log.name + ".prev"), MAX_EGL_LOG, launchers.eglv2_installs) or []
+                catalog_file = data / "cache" / "prod" / "catalog-cache.json"
+                catalog = (self._read(catalog_file, MAX_EGL_CATALOG, launchers.eglv2_catalog) or {}) if installs else {}
+                for game in installs:
+                    item = catalog.get(game["catalog"])
+                    if game["key"] in newer or not launchers.epic_is_game(item) or not Path(game["dir"]).is_dir():
+                        continue
+                    newer.add(game["key"])
+                    if item and str(item.get("title") or "").strip():
+                        game = {**game, "name": str(item["title"]).strip()[:200]}
+                    add("epic", game["key"], game, url=game["url"], stop=Path(game["dir"]), catalog=game["catalog"],
+                        eglv2=str(catalog_file), cover=launchers.eglv2_cover(item, images), cover_base=images)
             for folder in launchers.epic_folders():
                 try:
                     files = sorted(folder.glob("*.item"))
@@ -424,7 +443,7 @@ class Library:
                     continue
                 for file in files:
                     game = self._read(file, MAX_MANIFEST, launchers.epic_manifest)
-                    if game:
+                    if game and game["key"] not in newer:
                         add("epic", game["key"], game, url=game["url"], stop=Path(game["dir"]) if game["dir"] else None, catalog=game["catalog"])
         if "gog" in sources:
             for gid, values in launchers.gog_registry().items():
@@ -963,9 +982,14 @@ class Steam(Plugin):
     def _local_page(self, how):
         if how.get("legendary"):
             return self.library._read(Path(how["legendary"]), MAX_LOCALCONFIG, lambda text: _json_then(text, details.epic_page))
-        if how.get("catalog") and (cache := launchers.epic_catalog_file()):
-            items = self.library._read(cache, 64 << 20, details.epic_catcache, binary=True) or {}
+        if how.get("eglv2"):
+            items = self.library._read(Path(how["eglv2"]), MAX_EGL_CATALOG, launchers.eglv2_catalog) or {}
             return details.epic_page(items.get(how["catalog"]))
+        if how.get("catalog"):
+            for cache in launchers.epic_catalog_files():
+                items = self.library._read(cache, MAX_EGL_CATALOG, details.epic_catcache, binary=True) or {}
+                if how["catalog"] in items:
+                    return details.epic_page(items[how["catalog"]])
         return None
 
     async def _online_page(self, gid, how, lang):

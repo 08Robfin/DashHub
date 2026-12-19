@@ -74,7 +74,7 @@
   "steam.state_snooze": "Uykuda",
   "steam.state_offline": "Çevrimdışı",
   "steam.other_launchers": "Kütüphanedeki diğer oyunlar",
-  "steam.other_launchers_help": "Steam oyunları gibi bu bilgisayardan okunur. Epic Games, GOG ve Xbox Windows'ta, Epic Games macOS'ta da, Heroic tüm sistemlerde ve Lutris Linux'ta çalışır. Steam'e eklenenler, Steam Dışı Bir Oyun Ekle ile eklenen oyunlardır.",
+  "steam.other_launchers_help": "Steam oyunları gibi bu bilgisayardan okunur. GOG ve Xbox Windows'ta, Epic Games Windows ve macOS'ta, Epic'in yeni başlatıcısıyla Linux'ta da, Heroic tüm sistemlerde ve Lutris Linux'ta çalışır. Steam'e eklenenler, Steam Dışı Bir Oyun Ekle ile eklenen oyunlardır.",
   "steam.source": "Kaynak",
   "steam.source_steam": "Steam",
   "steam.source_shortcut": "Steam'e eklenenler",

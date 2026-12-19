@@ -74,7 +74,7 @@
   "steam.state_snooze": "절전",
   "steam.state_offline": "오프라인",
   "steam.other_launchers": "라이브러리의 다른 게임",
-  "steam.other_launchers_help": "Steam 게임처럼 이 PC에서 읽습니다. Epic Games, GOG, Xbox는 Windows에서, Epic Games는 macOS에서도, Heroic은 모든 시스템에서, Lutris는 Linux에서 작동합니다. Steam에 추가됨은 비 Steam 게임 추가로 추가한 게임입니다.",
+  "steam.other_launchers_help": "Steam 게임처럼 이 PC에서 읽습니다. GOG와 Xbox는 Windows에서, Epic Games는 Windows와 macOS에서, Epic의 새 런처로는 Linux에서도, Heroic은 모든 시스템에서, Lutris는 Linux에서 작동합니다. Steam에 추가됨은 비 Steam 게임 추가로 추가한 게임입니다.",
   "steam.source": "출처",
   "steam.source_steam": "Steam",
   "steam.source_shortcut": "Steam에 추가됨",

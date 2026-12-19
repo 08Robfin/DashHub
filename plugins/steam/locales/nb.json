@@ -74,7 +74,7 @@
   "steam.state_snooze": "Slumre",
   "steam.state_offline": "Offline",
   "steam.other_launchers": "Andre spill i biblioteket",
-  "steam.other_launchers_help": "Leses fra denne PC-en, som Steam-spillene. Epic Games, GOG og Xbox fungerer på Windows, Epic Games også på macOS, Heroic på alle systemer og Lutris på Linux. Lagt til i Steam er spillene lagt til med Legg til et ikke-Steam-spill.",
+  "steam.other_launchers_help": "Leses fra denne PC-en, som Steam-spillene. GOG og Xbox fungerer på Windows, Epic Games på Windows og macOS og på Linux med Epics nye launcher, Heroic på alle systemer og Lutris på Linux. Lagt til i Steam er spillene lagt til med Legg til et ikke-Steam-spill.",
   "steam.source": "Kilde",
   "steam.source_steam": "Steam",
   "steam.source_shortcut": "Lagt til i Steam",

@@ -74,7 +74,7 @@
   "steam.state_snooze": "打盹",
   "steam.state_offline": "离线",
   "steam.other_launchers": "游戏库中的其他游戏",
-  "steam.other_launchers_help": "和 Steam 游戏一样从这台电脑读取。Epic Games、GOG 和 Xbox 适用于 Windows，Epic Games 也适用于 macOS，Heroic 适用于所有系统，Lutris 适用于 Linux。已添加到 Steam 指通过“添加非 Steam 游戏”添加的游戏。",
+  "steam.other_launchers_help": "和 Steam 游戏一样从这台电脑读取。GOG 和 Xbox 适用于 Windows，Epic Games 适用于 Windows 和 macOS，使用 Epic 新启动器时也适用于 Linux，Heroic 适用于所有系统，Lutris 适用于 Linux。已添加到 Steam 指通过“添加非 Steam 游戏”添加的游戏。",
   "steam.source": "来源",
   "steam.source_steam": "Steam",
   "steam.source_shortcut": "已添加到 Steam",

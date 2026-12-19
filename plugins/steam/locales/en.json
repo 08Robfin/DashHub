@@ -74,7 +74,7 @@
   "steam.state_snooze": "Snooze",
   "steam.state_offline": "Offline",
   "steam.other_launchers": "Other games in the library",
-  "steam.other_launchers_help": "Read from this PC, like Steam's games. Epic Games, GOG and Xbox work on Windows, Epic Games on macOS too, Heroic on every system and Lutris on Linux. Added to Steam means the games added with Add a Non-Steam Game.",
+  "steam.other_launchers_help": "Read from this PC, like Steam's games. GOG and Xbox work on Windows, Epic Games on Windows and macOS and on Linux with Epic's new launcher, Heroic on every system and Lutris on Linux. Added to Steam means the games added with Add a Non-Steam Game.",
   "steam.source": "From",
   "steam.source_steam": "Steam",
   "steam.source_shortcut": "Added to Steam",

@@ -143,6 +143,7 @@ async def main():
     launchers.lutris_folders = lambda: [lutris]
     launchers.xbox_folders = lambda: [home / "XboxGames"]
     launchers.epic_folders = lambda: []
+    launchers.eglv2_roots = lambda: []
     launchers.gog_registry = lambda: {}
 
     host = Host()

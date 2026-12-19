@@ -280,6 +280,7 @@ async def main():
     parser_tests(home / "parsers")
     root, epic, gog, xbox, script, marker = make_pc(home)
     launchers.epic_folders = lambda: [epic]
+    launchers.eglv2_roots = lambda: []
     launchers.gog_registry = lambda: gog
     launchers.xbox_folders = lambda: [xbox]
     opened, programs, appx = [], [], []

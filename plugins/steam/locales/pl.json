@@ -74,7 +74,7 @@
   "steam.state_snooze": "Drzemka",
   "steam.state_offline": "Offline",
   "steam.other_launchers": "Inne gry w bibliotece",
-  "steam.other_launchers_help": "Odczytywane z tego komputera, tak jak gry ze Steama. Epic Games, GOG i Xbox działają w Windows, Epic Games także w macOS, Heroic na każdym systemie, a Lutris w Linuksie. Dodane do Steama to gry dodane przez Dodaj grę spoza Steam.",
+  "steam.other_launchers_help": "Odczytywane z tego komputera, tak jak gry ze Steama. GOG i Xbox działają w Windows, Epic Games w Windows i macOS, a z nowym launcherem Epic także w Linuksie, Heroic na każdym systemie, a Lutris w Linuksie. Dodane do Steama to gry dodane przez Dodaj grę spoza Steam.",
   "steam.source": "Źródło",
   "steam.source_steam": "Steam",
   "steam.source_shortcut": "Dodane do Steama",

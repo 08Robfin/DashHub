@@ -108,10 +108,15 @@ def grid_art(grid, appid):
     return None
 
 
-def epic_catalog_file():
-    if sys.platform != "win32":
-        return None
-    return Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "EpicGamesLauncher" / "Saved" / "Data" / "Catalog" / "catcache.bin"
+def epic_catalog_files(home=None, platform=None):
+    """Where the classic Epic launcher keeps its catalog cache. Sources disagree on Windows, so both places are tried."""
+    platform = platform or sys.platform
+    if platform == "win32":
+        return [Path(os.environ.get("ProgramData") or r"C:\ProgramData") / "Epic" / "EpicGamesLauncher" / "Data" / "Catalog" / "catcache.bin",
+                Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "EpicGamesLauncher" / "Saved" / "Data" / "Catalog" / "catcache.bin"]
+    if platform == "darwin":
+        return [Path(home or Path.home()) / "Library" / "Application Support" / "Epic" / "EpicGamesLauncher" / "Data" / "Catalog" / "catcache.bin"]
+    return []
 
 
 def epic_folders(home=None, platform=None):
@@ -144,6 +149,99 @@ def epic_manifest(text):
             "size": round(size / 1e9, 1) if isinstance(size, (int, float)) and size > 0 else 0,
             "state": "updating" if item.get("bIsIncompleteInstall") else "ready",
             "url": f"com.epicgames.launcher://apps/{quote(namespace, safe='')}%3A{quote(catalog, safe='')}%3A{quote(app, safe='')}?action=launch&silent=true"}
+
+
+EGLV2 = "com.epicgames.eglv2"
+
+
+def eglv2_registry():
+    if sys.platform != "win32":
+        return None
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Epic Games\EpicGamesLauncher") as key:
+            return Path(str(winreg.QueryValueEx(key, "AppDataPath")[0]))
+    except (ImportError, OSError):
+        return None
+
+
+def eglv2_roots(home=None, platform=None):
+    """The data folders of the rebuilt Epic launcher (October 2026 preview), each with its folder of cached pictures."""
+    platform = platform or sys.platform
+    home = Path(home or Path.home())
+    if platform == "win32":
+        local = Path(os.environ.get("LOCALAPPDATA") or home / "AppData" / "Local") / EGLV2
+        found = [(p, p / "images") for p in (eglv2_registry(), local) if p]
+    elif platform == "darwin":
+        found = [(home / "Library" / "Application Support" / EGLV2, home / "Library" / "Caches" / EGLV2 / "images")]
+    else:
+        data = Path(os.environ.get("XDG_DATA_HOME") or home / ".local" / "share")
+        cache = Path(os.environ.get("XDG_CACHE_HOME") or home / ".cache")
+        flatpak = home / ".var" / "app" / EGLV2
+        found = [(data / EGLV2, cache / EGLV2 / "images"), (flatpak / "data" / EGLV2, flatpak / "cache" / EGLV2 / "images")]
+    seen, out = set(), []
+    for root, images in found:
+        if str(root) not in seen:
+            seen.add(str(root))
+            out.append((root, images))
+    return out
+
+
+def eglv2_installs(text):
+    """The installed games of the rebuilt Epic launcher. installations.jsonl is a log: the last line of an install is its state."""
+    last = {}
+    for line in text.splitlines():
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(entry, dict) or not isinstance(entry.get("installationId"), str):
+            continue
+        last.pop(entry["installationId"], None)
+        if not entry.get("deleted"):
+            last[entry["installationId"]] = entry
+    games = []
+    for entry in last.values():
+        app, namespace, item = (str(entry.get(k) or "") for k in ("artifactId", "namespace", "itemId"))
+        folder = str(entry.get("dir") or "")
+        if entry.get("parentInstallationId") or not folder or not all(EPIC_PART.fullmatch(p) for p in (app, namespace, item)):
+            continue
+        if not entry.get("complete") and not entry.get("version"):
+            continue
+        games.append({"key": app, "name": unquote_path(folder).replace("\\", "/").rstrip("/").rsplit("/", 1)[-1][:200] or app,
+                      "catalog": item, "dir": folder, "size": 0, "state": "ready" if entry.get("complete") else "updating",
+                      "url": f"com.epicgames.launcher://apps/{quote(namespace, safe='')}%3A{quote(item, safe='')}%3A{quote(app, safe='')}?action=launch&silent=true"})
+    return games
+
+
+def eglv2_catalog(text):
+    """catalog-cache.json of the rebuilt Epic launcher: the catalog items by item id."""
+    try:
+        items = json.loads(text).get("items")
+    except (ValueError, AttributeError):
+        return {}
+    if not isinstance(items, dict):
+        return {}
+    return {str(k): v["item"] for k, v in items.items() if isinstance(v, dict) and isinstance(v.get("item"), dict)}
+
+
+def epic_is_game(item):
+    categories = [str(c.get("path") if isinstance(c, dict) else c).lower() for c in (item or {}).get("categories") or []]
+    return not categories or "games" in categories
+
+
+def eglv2_cover(item, images):
+    """The tall cover the launcher already downloaded: named after the md5 the catalog gives for it."""
+    pictures = [i for i in (item or {}).get("keyImages") or [] if isinstance(i, dict)]
+    tall = [i for i in pictures if i.get("type") == "DieselGameBoxTall"]
+    for image in tall or [i for i in pictures if i.get("type") == "DieselGameBox"]:
+        md5 = str(image.get("md5") or "")
+        if re.fullmatch(r"[0-9a-f]{32}", md5):
+            for ext in (".jpg", ".png", ".webp", ""):
+                if (images / (md5 + ext)).is_file():
+                    return images / (md5 + ext)
+    return None
 
 
 def gog_info(text):
