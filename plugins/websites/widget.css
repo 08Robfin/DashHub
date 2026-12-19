@@ -38,12 +38,13 @@
 }
 
 .websites-big {
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   font-size: calc(22px * var(--ts, 1));
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -52,12 +53,10 @@
 }
 
 .websites-small {
-  flex: none;
-  overflow: hidden;
+  min-width: 0;
   color: var(--text-2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: calc(13px * var(--ts, 1));
+  text-wrap: balance;
 }
 
 .websites-list {
@@ -86,9 +85,7 @@
 .websites-name {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 .websites-ms {

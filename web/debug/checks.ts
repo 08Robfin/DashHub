@@ -50,12 +50,15 @@ export function check(root: ParentNode = document): Issue[] {
 				if (/^(img|svg|canvas|video|iframe)$/i.test(el.tagName) || ownText(el)) painted = true;
 				const s = getComputedStyle(el),
 					b = el.getBoundingClientRect();
+				const wide = el.scrollWidth > el.clientWidth + 1,
+					over = wide || el.scrollHeight > el.clientHeight + Math.max(2, parseFloat(s.fontSize) / 4);
+				if (el.hasAttribute("data-fit") && over) add("clipped-number", `${el.scrollWidth}x${el.scrollHeight} in ${el.clientWidth}x${el.clientHeight} at ${s.fontSize} ${name(el)}`);
+				else if (s.textOverflow === "ellipsis" && wide) add("truncated", name(el));
 				if (ownText(el)) {
 					const px = parseFloat(s.fontSize);
 					if (px < MIN_FONT) add("tiny-text", `${px.toFixed(1)}px ${name(el)}`);
 					if (!scrolls(el, tile) && (b.right > r.right + 2 || b.left < r.left - 2 || b.bottom > r.bottom + 2 || b.top < r.top - 2)) add("text-outside-tile", name(el));
-					if (cut(s) && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2))
-						add(s.textOverflow === "ellipsis" || s.webkitLineClamp !== "none" ? "truncated" : "clipped-text", name(el));
+					if (!el.hasAttribute("data-fit") && s.textOverflow !== "ellipsis" && cut(s) && over) add(s.webkitLineClamp !== "none" ? "truncated" : "clipped-text", name(el));
 				}
 				if (el.matches(INTERACTIVE) && !el.closest("[inert]") && (b.width < MIN_TARGET || b.height < MIN_TARGET))
 					add("small-target", `${Math.round(b.width)}x${Math.round(b.height)} ${name(el)}`);

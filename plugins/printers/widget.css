@@ -54,16 +54,31 @@ div.printers {
   stroke: var(--line);
 }
 
+.printers-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .printers-name,
-.printers-state,
+.printers-state {
+  max-width: 100%;
+  min-width: 0;
+  text-wrap: balance;
+}
+
 .printers-big,
 .printers-time,
 .printers-file,
 .printers-layer {
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.printers-file {
+  text-overflow: ellipsis;
 }
 
 .printers-name {
@@ -397,12 +412,11 @@ div.printers {
 }
 
 .printers-fact-value {
-  overflow: hidden;
   color: var(--text);
   font-variant-numeric: tabular-nums;
+  min-width: 0;
   text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 @media (prefers-reduced-motion: reduce) {

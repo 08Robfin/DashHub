@@ -39,9 +39,8 @@
 
 .wx-cond,
 .wx-more {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  text-wrap: balance;
 }
 
 .wx-more {
@@ -198,10 +197,9 @@
 }
 
 .wf-cond {
-  overflow: hidden;
   color: var(--text-2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  text-wrap: balance;
 }
 
 .wf-days .wf-rain,
@@ -294,9 +292,8 @@ div.wv {
 
 .wd-label span,
 .wd-note {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  text-wrap: balance;
 }
 
 .wd-value {
@@ -472,9 +469,8 @@ div.wv {
 }
 
 .wk-day {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  text-wrap: balance;
 }
 
 .wk-day::first-letter {
@@ -653,9 +649,8 @@ div.wv {
 
 .ww-dir,
 .ww-gust {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  text-wrap: balance;
 }
 
 @container (aspect-ratio < 1.6) {
@@ -760,10 +755,9 @@ div.wv {
 
 .ws-main,
 .ws-sub {
-  overflow: hidden;
+  min-width: 0;
   text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 .ws-main {
@@ -1045,11 +1039,10 @@ div.wv {
   display: flex;
   align-items: center;
   gap: 4px;
-  overflow: hidden;
   color: var(--text-2);
   font-size: calc(12px * var(--ts, 1));
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  text-wrap: balance;
 }
 
 @container (max-height: 100px) {
@@ -1112,9 +1105,8 @@ div.wv {
 
 .wp-head span,
 .wp-where {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  text-wrap: balance;
 }
 
 .wp-where {

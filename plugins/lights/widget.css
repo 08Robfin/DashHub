@@ -8,12 +8,13 @@
 }
 
 .lt-title {
+  flex: none;
   padding: 0 4px;
-  overflow: hidden;
   font-size: calc(15px * var(--ts, 1));
   font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .lt-rows {
@@ -76,9 +77,8 @@
 
 .lt-name,
 .lt-brand {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .lt-name {

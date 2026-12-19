@@ -3,6 +3,7 @@ import { editorColor, openNewTabLinks } from "./core/server";
 import { applyAccent, connect, editing, loadPlugins } from "./core/store";
 import { CommandPalette } from "./edit/CommandPalette";
 import { Editor } from "./edit/Editor";
+import "./core/fit";
 import "./styles/deck.css";
 import "./styles/edit.css";
 import "./widgets/charts";

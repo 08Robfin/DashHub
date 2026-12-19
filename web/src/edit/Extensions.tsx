@@ -279,6 +279,11 @@ function Detail({ p, server, onStore }: { p: PluginInfo; server?: ServerSide; on
 					</span>
 				</p>
 			) : null}
+			{local && p.id === "agents" && (
+				<section aria-label={t("hooks.agent_hooks")}>
+					<AgentHooks />
+				</section>
+			)}
 			<section class={p.enabled ? undefined : "ext-off"}>
 				<h4>{t("editor.what_it_adds")}</h4>
 				{provides.length ? (
@@ -382,12 +387,6 @@ function Detail({ p, server, onStore }: { p: PluginInfo; server?: ServerSide; on
 					</span>
 				</section>
 			) : null}
-			{local && p.id === "agents" && (
-				<section>
-					<h4>{t("hooks.agent_hooks")}</h4>
-					<AgentHooks />
-				</section>
-			)}
 			{local && p.removable && <Uninstall p={p} />}
 		</div>
 	);

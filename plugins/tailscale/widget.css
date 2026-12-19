@@ -11,13 +11,18 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
+  min-width: 0;
 }
 
 .tailscale-big {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   font-size: calc(22px * var(--ts, 1));
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 .tailscale-small {
@@ -67,9 +72,8 @@
 }
 
 .tailscale-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  text-wrap: balance;
 }
 
 .tailscale-os,

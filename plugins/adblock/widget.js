@@ -26,7 +26,7 @@ function Stats({ w }) {
         <span class="adblock-name">${t(s.kind === "adguard" ? "adblock.adguard" : "adblock.pihole")}</span>
       </div>
       <div class="adblock-main">
-        <span class="adblock-big">${s.paused ? t("adblock.paused") : `${number(s.percent, 1)} %`}</span>
+        <span class="adblock-big" data-fit>${s.paused ? t("adblock.paused") : `${number(s.percent, 1)} %`}</span>
         <span class="adblock-small">${s.paused
           ? (left ? t("adblock.back_in", { n: left }) : t("adblock.off_until_resumed"))
           : t("adblock.blocked_of", { blocked: number(s.blocked), total: number(s.total) })}</span>

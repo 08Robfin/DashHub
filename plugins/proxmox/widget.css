@@ -43,6 +43,9 @@
 }
 
 .proxmox-big {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   font-size: calc(22px * var(--ts, 1));
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -56,18 +59,19 @@
 }
 
 .proxmox-small {
-  overflow: hidden;
   color: var(--text-2);
   font-size: calc(13px * var(--ts, 1));
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  text-wrap: balance;
 }
 
 .proxmox-list {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 2px 24px;
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -80,6 +84,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 8px;
+  width: 100%;
   min-height: 28px;
   font-size: calc(14px * var(--ts, 1));
 }
@@ -90,9 +95,7 @@
 
 .proxmox-name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 .proxmox-num {

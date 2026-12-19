@@ -393,5 +393,7 @@
 	"hub.stack_every": "Zmieniaj co",
 	"hub.stack_empty": "Pusty stos",
 	"hub.stack_empty_hint": "Dodaj widżety w jego ustawieniach.",
-	"hub.stack_widget_n": "Widżet {n} z {total}"
+	"hub.stack_widget_n": "Widżet {n} z {total}",
+	"hub.text_fit": "Dopasuj tekst do widżetu",
+	"hub.text_fit_help": "Zmniejsza liczby i tytuły, aby mieściły się w widżecie. Wyłącz, aby zachować ustawiony rozmiar tekstu."
 }

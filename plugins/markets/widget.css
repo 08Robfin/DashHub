@@ -36,6 +36,7 @@
 
 .mk-row {
   display: grid;
+  flex: none;
   grid-template-columns: minmax(0, 1fr) minmax(32px, 22%) auto auto;
   align-items: center;
   gap: 10px;
@@ -49,10 +50,19 @@
   min-width: 0;
 }
 
-.mk-name > * {
+.mk-name > b {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.mk-name > span {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .mk-name b {
@@ -73,17 +83,19 @@
 }
 
 .mk-price {
+  min-width: 0;
+  overflow: hidden;
   color: var(--text);
   font-size: calc(14px * var(--ts, 1));
   text-align: right;
+  white-space: nowrap;
 }
 
 .mk-row .mk-wait {
   grid-column: 2 / -1;
-  overflow: hidden;
+  overflow-wrap: anywhere;
   text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 @container (max-width: 300px) {
@@ -98,7 +110,14 @@
 
 @container (max-width: 200px) {
   .mk-row {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .mk-price,
+  .mk-row .mk-wait {
+    grid-column: auto;
+    text-align: left;
   }
 
   .mk-row .mk-delta {

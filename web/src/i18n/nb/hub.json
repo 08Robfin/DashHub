@@ -393,5 +393,7 @@
 	"hub.stack_every": "Bytt hver",
 	"hub.stack_empty": "Tom stabel",
 	"hub.stack_empty_hint": "Legg til widgeter i innstillingene.",
-	"hub.stack_widget_n": "Widget {n} av {total}"
+	"hub.stack_widget_n": "Widget {n} av {total}",
+	"hub.text_fit": "Tilpass teksten til widgeten",
+	"hub.text_fit_help": "Gjør tall og titler mindre slik at de passer i widgeten. Slå av for å beholde teksten i den innstilte størrelsen."
 }

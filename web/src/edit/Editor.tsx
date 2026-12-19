@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
-import { allWidgets, BACKGROUND, BACKGROUND_PHOTO, INK, SHOW_WHEN, TEXT_SIZE, widgetFor } from "../core/registry";
+import { allWidgets, BACKGROUND, BACKGROUND_PHOTO, INK, SHOW_WHEN, TEXT_FIT, TEXT_SIZE, widgetFor } from "../core/registry";
 import { editorColor } from "../core/server";
 import {
 	accentOf,
@@ -440,6 +440,7 @@ const APPEARANCE = new Set([
 	"hours",
 	"design",
 	"textSize",
+	"textFit",
 	"look",
 ]);
 const BEHAVIOUR = new Set(["actions", "holdActions", "holdTime", "doubleActions", "confirm", "holdConfirm", "doubleConfirm", "leftActions", "rightActions", "rules", "cycle", "expand", "swipePages"]);
@@ -604,6 +605,7 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 	const all: Field[] = [
 		...(meta?.fields ?? []),
 		...(w.type === "text" ? [] : [TEXT_SIZE]),
+		TEXT_FIT,
 		BACKGROUND,
 		...(page.target ? [] : INK),
 		...(["gallery", "video", "web", "html"].includes(w.type) || page.target ? [] : BACKGROUND_PHOTO),

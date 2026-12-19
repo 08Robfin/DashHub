@@ -84,7 +84,7 @@ function Counts() {
     <div class="github-counts">
       ${items.filter(([, n]) => n != null).map(([icon, n, key, tone]) => html`
         <span key=${key} class=${`github-count${tone}`} title=${t(key)}>
-          <${Icon} name=${icon} size=${14} /><b>${count(n)}${key === "github.count_unread" && s.unread_more ? "+" : ""}</b>
+          <${Icon} name=${icon} size=${14} /><b data-fit>${count(n)}${key === "github.count_unread" && s.unread_more ? "+" : ""}</b>
         </span>`)}
     </div>`;
 }
@@ -277,7 +277,7 @@ function Activity({ w }) {
     <div class="github github-activity">
       <div class="github-activity-top">
         ${stats.map(([key, n]) => html`<span key=${key} class=${`github-count${key === "github.activity_streak" && n ? " lit" : ""}`}>
-          <b>${count(n)}</b>${t(key)}</span>`)}
+          <b data-fit>${count(n)}</b>${t(key)}</span>`)}
       </div>
       <svg class="github-heat" viewBox=${`0 0 ${cols * 12 - 2} ${7 * 12 - 2}`} preserveAspectRatio="xMidYMid meet"
         role="img" aria-label=${t("github.activity_year", { n: count(a.total) })}>

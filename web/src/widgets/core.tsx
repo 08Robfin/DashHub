@@ -350,8 +350,12 @@ function Slider({ w, data }: WidgetProps) {
 				}}>
 				<Icon name={muted ? "volume-off" : w.icon || "volume"} size={24} />
 			</button>
-			{w.label && <span class="slider-label">{w.label}</span>}
-			{(w.showValue !== false || muted) && <span class="slider-pct">{muted ? t("hub.muted") : pct}</span>}
+			{w.label && (
+				<span class="slider-label" data-fit="0.8">
+					{w.label}
+				</span>
+			)}
+			{(w.showValue !== false || muted) && <span class="slider-pct" data-fit>{muted ? t("hub.muted") : pct}</span>}
 		</div>
 	);
 }
@@ -409,7 +413,7 @@ function Clock({ w }: WidgetProps) {
 		const hour = now.toLocaleTimeString(locale(), { timeZone: zone, hour: "numeric", hour12: h12 });
 		return (
 			<div class="clock hour">
-				<span class="clock-time" aria-label={time}>
+				<span class="clock-time" aria-label={time} data-fit>
 					<span aria-hidden="true">{hour}</span>
 				</span>
 				<span class="clock-bar" aria-hidden="true">
@@ -424,7 +428,9 @@ function Clock({ w }: WidgetProps) {
 		return (
 			<div class="clock words">
 				<span class="clock-lead">{lead}</span>
-				<span class="clock-words">{said}</span>
+				<span class="clock-words" data-fit>
+					{said}
+				</span>
 				{foot}
 			</div>
 		);
@@ -450,7 +456,7 @@ function Clock({ w }: WidgetProps) {
 	const parts = time.split(":");
 	return (
 		<div class={`clock${w.seconds ? " secs" : ""}`}>
-			<span class="clock-time" aria-label={time}>
+			<span class="clock-time" aria-label={time} data-fit>
 				{parts.map((part, i) => (
 					<span key={i} class="clock-part" aria-hidden="true">
 						{i > 0 && <i>:</i>}
@@ -474,16 +480,16 @@ function WorldClock({ w }: WidgetProps) {
 				const at = wallTime(now, zone);
 				const days = Math.floor(at.minutes / 1440) - Math.floor(here.minutes / 1440);
 				const gap = at.minutes - here.minutes;
-				const shift = gap ? `${gap > 0 ? "+" : "-"}${Math.floor(Math.abs(gap) / 60)}${Math.abs(gap) % 60 ? `:${two(Math.abs(gap) % 60)}` : ""} h` : "";
+				const shift = gap ? `${gap > 0 ? "+" : "-"}${Math.floor(Math.abs(gap) / 60)}${Math.abs(gap) % 60 ? `:${two(Math.abs(gap) % 60)}` : ""}\u00a0h` : "";
 				const night = at.h < 7 || at.h >= 20;
 				return (
 					<div key={zone} class={`world-row${night ? " night" : ""}`}>
 						<Icon name={night ? "moon" : "sun"} size={18} />
-						<span class="world-city">
+						<span class="world-city" data-fit="0.75">
 							{cityOf(zone)}
 							<small>{[days ? t(days > 0 ? "hub.tomorrow" : "hub.yesterday") : "", shift].filter(Boolean).join(", ")}</small>
 						</span>
-						<span class="world-time">{now.toLocaleTimeString(locale(), { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: w.hours === "12" })}</span>
+						<span class="world-time" data-fit>{now.toLocaleTimeString(locale(), { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: w.hours === "12" })}</span>
 					</div>
 				);
 			})}
@@ -545,7 +551,6 @@ function Timer({ w }: WidgetProps) {
 	const shown = down ? Math.max(0, total - elapsed) : elapsed;
 	const name = w.label || (down ? t("hub.timer") : t("hub.stopwatch"));
 	const time = over ? t("hub.done") : span(shown);
-	const ref = useFit(true, over ? time : String(time.length), 1);
 	const start = (next: Run, seconds = total) => {
 		if (next.before === 0) playSound(w.startSound);
 		keep({ ...next, ends: down && next.since !== null ? next.since + (seconds - next.before) * 1000 : undefined });
@@ -569,7 +574,7 @@ function Timer({ w }: WidgetProps) {
 				<Icon name={over ? "check" : run ? "pause" : "play"} size={16} />
 				<span>{name}</span>
 			</span>
-			<span class="timer-time" ref={ref}>
+			<span class="timer-time" data-fit>
 				{over
 					? time
 					: time.split(":").map((part, i) => (
@@ -597,7 +602,6 @@ function Until({ w }: WidgetProps) {
 	const over = until > 0 && !left;
 	const time = over ? t("hub.done") : days ? t("hub.n_days_short", { n: days }) : span(left);
 	const rest = days ? t("hub.n_h_m", { h: Math.floor((left % 86400) / 3600), m: Math.floor((left % 3600) / 60) }) : "";
-	const ref = useFit(true, time, 1);
 	if (!until) return <Empty icon="calendar" title={name} hint={t("hub.pick_a_date_in_the_settings")} />;
 	return (
 		<div class={`key timer${over ? " on" : ""}`} role="timer" aria-label={`${name} · ${[time, rest].filter(Boolean).join(" ")}`}>
@@ -605,7 +609,7 @@ function Until({ w }: WidgetProps) {
 				<Icon name={over ? "check" : "calendar"} size={16} />
 				<span>{name}</span>
 			</span>
-			<span class="timer-time" ref={ref}>
+			<span class="timer-time" data-fit>
 				{over || days
 					? time
 					: time.split(":").map((part, i) => (
@@ -680,7 +684,6 @@ function Pomodoro({ w }: WidgetProps) {
 			? t("hub.focus_round", { n: phase.round, of: plan.filter((p) => p.kind === "work").length })
 			: t(phase.kind === "long" ? "hub.long_break" : "hub.short_break");
 	const time = span(left);
-	const ref = useFit(true, String(time.length), 1);
 	return (
 		<Key
 			active={run && phase.kind !== "work"}
@@ -692,7 +695,7 @@ function Pomodoro({ w }: WidgetProps) {
 				<Icon name={run ? "pause" : "play"} size={16} />
 				<span>{what}</span>
 			</span>
-			<span class="timer-time" ref={ref}>
+			<span class="timer-time" data-fit>
 				{time.split(":").map((part, i) => (
 					<span key={i}>
 						{i > 0 && <span class="timer-colon">:</span>}
@@ -704,41 +707,15 @@ function Pomodoro({ w }: WidgetProps) {
 	);
 }
 
-function useFit(on: boolean, text: string, min = 9) {
-	const ref = useRef<HTMLSpanElement>(null);
-	useLayoutEffect(() => {
-		const el = ref.current;
-		if (!el) return;
-		const fit = () => {
-			el.style.fontSize = "";
-			if (!on || el.scrollWidth <= el.clientWidth + 1) return;
-			const full = parseFloat(getComputedStyle(el).fontSize);
-			el.style.fontSize = `${Math.max(min, Math.floor(((full * el.clientWidth) / el.scrollWidth) * 10) / 10)}px`;
-		};
-		fit();
-		const watch = new ResizeObserver(fit);
-		watch.observe(el);
-		if (el.parentElement) watch.observe(el.parentElement);
-		document.fonts?.addEventListener("loadingdone", fit);
-		document.fonts?.ready.then(fit);
-		return () => {
-			watch.disconnect();
-			document.fonts?.removeEventListener("loadingdone", fit);
-		};
-	}, [on, text, min]);
-	return ref;
-}
-
 function Value({ w, data }: WidgetProps) {
 	const text = render(w.text ?? "", data ?? state.value) || "…";
-	const ref = useFit(w.fit !== false, text);
 	return (
 		<div class="value">
 			<span class="value-head">
 				{w.icon && <Icon name={w.icon} size={18} />}
 				<span>{w.label}</span>
 			</span>
-			<span class="value-text" ref={ref}>
+			<span class="value-text" data-fit={w.fit === false ? undefined : ""}>
 				{text}
 			</span>
 		</div>
@@ -800,7 +777,11 @@ function Graph({ w, data }: WidgetProps) {
 }
 
 function Text({ w, data }: WidgetProps) {
-	return <div class={`note note-${w.size ?? "m"} note-${w.align ?? "left"}`}>{render(w.text ?? "", data ?? state.value)}</div>;
+	return (
+		<div class={`note note-${w.size ?? "m"} note-${w.align ?? "left"}`} data-fit={w.size === "s" ? undefined : ""}>
+			{render(w.text ?? "", data ?? state.value)}
+		</div>
+	);
 }
 
 function Web({ w }: WidgetProps) {
@@ -985,7 +966,9 @@ function Rings({ w, data }: WidgetProps) {
 							</span>
 							<span class="rc-dial" aria-hidden="true">
 								{arc(CARD, "rc-arc")}
-								<span class="rc-value">{value}</span>
+								<span class="rc-value" data-fit>
+									{value}
+								</span>
 								{r.glyph && (
 									<span class="rc-glyph">
 										<Icon name={r.glyph} size={16} />
@@ -1000,8 +983,12 @@ function Rings({ w, data }: WidgetProps) {
 								<Icon name={r.icon} size={20} />
 							</span>
 							<span class="ring-text" aria-hidden="true">
-								<span class="ring-value">{value}</span>
-								<span class="ring-name">{r.name}</span>
+								<span class="ring-value" data-fit>
+									{value}
+								</span>
+								<span class="ring-name" data-fit="0.85">
+									{r.name}
+								</span>
 							</span>
 						</div>
 					);

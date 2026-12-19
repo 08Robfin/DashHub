@@ -46,7 +46,7 @@ function Room({ w, id, r }) {
       <div class="sonos-room-head">
         ${art ? html`<img class="sonos-art" src=${art} alt="" loading="lazy" />`
           : html`<span class="sonos-art sonos-art-icon"><${Icon} name=${r.group !== id || g?.members?.length > 1 ? "group" : "speaker"} size=${20} /></span>`}
-        <span class="sonos-room-text"><span class="sonos-room-name">${r.name}</span><span class="sonos-room-state">${line(id, r)}</span></span>
+        <span class="sonos-room-text"><span class="sonos-room-name" data-fit="0.8">${r.name}</span><span class="sonos-room-state" data-fit="0.8">${line(id, r)}</span></span>
         ${Object.keys(rooms()).length > 1 && html`<button class="sonos-round" aria-label=${t("sonos.play_room_with", { name: r.name })}
           onClick=${() => !editing.value && openSheet(GroupSheet, { w, id })}><${Icon} name="group" size=${20} /></button>`}
         ${g?.has && html`<button class="sonos-round" aria-label=${t(r.playing ? "sonos.pause" : "sonos.play")}

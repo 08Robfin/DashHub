@@ -393,5 +393,7 @@
 	"hub.stack_every": "전환 간격",
 	"hub.stack_empty": "빈 스택",
 	"hub.stack_empty_hint": "설정에서 위젯을 추가하세요.",
-	"hub.stack_widget_n": "위젯 {n}/{total}"
+	"hub.stack_widget_n": "위젯 {n}/{total}",
+	"hub.text_fit": "텍스트를 위젯에 맞추기",
+	"hub.text_fit_help": "숫자와 제목을 줄여 위젯에 맞춥니다. 끄면 설정한 크기를 그대로 유지합니다."
 }

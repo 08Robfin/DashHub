@@ -45,8 +45,8 @@ function Containers({ w }) {
       <div class="docker-in">
         <div class="docker-head">
           <span class="docker-led" aria-hidden="true"></span>
-          <span class="docker-big">${s.running}/${s.total}</span>
-          <span class="docker-small">${bad ? t("docker.n_need_a_look", { n: bad }) : t("docker.running")}</span>
+          <span class="docker-big" data-fit>${s.running}/${s.total}</span>
+          <span class="docker-small" data-fit>${bad ? t("docker.n_need_a_look", { n: bad }) : t("docker.running")}</span>
         </div>
         <ul class="docker-list">${rows.map((c) => html`<${Row} key=${c.id} c=${c} />`)}</ul>
       </div>

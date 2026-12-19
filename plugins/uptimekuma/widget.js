@@ -18,7 +18,7 @@ function Row({ m }) {
   return html`
     <li class=${`uptimekuma-row is-${m.status}`}>
       <span class="uptimekuma-dot" aria-hidden="true"></span>
-      <span class="uptimekuma-name">${m.name}</span>
+      <span class="uptimekuma-name" data-fit="0.8">${m.name}</span>
       <${Beats} history=${m.history} />
       <span class="uptimekuma-num">${note(m)}</span>
       <span class="uptimekuma-num uptimekuma-uptime">
@@ -39,7 +39,7 @@ function Status({ w }) {
     <div class=${`uptimekuma${down.length ? " is-bad" : ""}`} role="group" aria-label=${s.title || t("uptimekuma.name")}>
       <div class="uptimekuma-head">
         <span class="uptimekuma-led" aria-hidden="true"></span>
-        <span class="uptimekuma-big">${big}</span>
+        <span class="uptimekuma-big" data-fit>${big}</span>
         <span class="uptimekuma-small">${small}</span>
       </div>
       ${rows.length

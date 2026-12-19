@@ -17,22 +17,21 @@
 
 .pr-slide {
   flex: 1;
-  overflow: hidden;
+  min-width: 0;
   padding: 0 4px;
   font-size: calc(17px * var(--ts, 1));
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 .pr-app {
   display: block;
-  overflow: hidden;
   color: var(--text-2);
   font-size: calc(12px * var(--ts, 1));
   font-weight: 400;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .pr-timer,

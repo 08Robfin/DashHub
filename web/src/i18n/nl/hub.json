@@ -393,5 +393,7 @@
 	"hub.stack_every": "Wissel elke",
 	"hub.stack_empty": "Lege stapel",
 	"hub.stack_empty_hint": "Voeg widgets toe in de instellingen.",
-	"hub.stack_widget_n": "Widget {n} van {total}"
+	"hub.stack_widget_n": "Widget {n} van {total}",
+	"hub.text_fit": "Tekst aan de widget aanpassen",
+	"hub.text_fit_help": "Verkleint cijfers en titels zodat ze in de widget passen. Zet het uit om de tekst op de ingestelde grootte te houden."
 }

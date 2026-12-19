@@ -474,6 +474,10 @@ const { html, hooks, state, registerWidget, run, Key, t } = window.DashHub;
 
 Each tile is a CSS container: `@container (max-width: 200px) { … }` adapts a widget to its size. The sheet layout uses the classes `sheet-body`, `sheet-title` and `sheet-sub`.
 
+### Text that fits
+
+Text must adapt to the tile instead of being cut with an ellipsis. Put `data-fit` on any one-line value, number or short title that must never be cut: its font shrinks until the text fits, down to 45% of the stylesheet size. `data-fit="0.8"` sets a higher floor, for labels. The element needs `white-space: nowrap; overflow: hidden; min-width: 0` and a width that comes from its parent (a block, or a flex item with `min-width: 0`, never `flex: none`). Labels, buttons and captions wrap instead: `white-space: normal; overflow-wrap: break-word; text-wrap: balance`, with a 2-line `-webkit-line-clamp` only where the height is fixed. Keep `text-overflow: ellipsis` for unbounded user text in fixed rows, like usernames or file names.
+
 ## Shared code
 
 `plugins/_shared` holds code that several extensions use. The screens load every `.js` file there before any extension's `widget.js`, and every `.css` file. Its texts live in `plugins/_shared/locales`, with keys that start with `shared.`. They work in `t()` and as field labels in any extension.

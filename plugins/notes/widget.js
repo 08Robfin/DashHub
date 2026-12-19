@@ -49,7 +49,7 @@ function Note({ w, list }) {
   }
   return html`
     <${Key} class="nt-note" label=${t("notes.edit_the_note")} onPress=${edit}>
-      <span class="nt-head"><${Icon} name="note" size=${18} /><span>${titleOf(w, list)}</span></span>
+      <span class="nt-head"><${Icon} name="note" size=${18} /><span data-fit="0.8">${titleOf(w, list)}</span></span>
       <span class="nt-body">${list.note}</span>
     <//>`;
 }
@@ -72,7 +72,7 @@ function Checklist({ w, list }) {
   return html`
     <div class="nt">
       <span class="nt-head">
-        <${Icon} name="list" size=${18} /><span>${titleOf(w, list)}</span>
+        <${Icon} name="list" size=${18} /><span data-fit="0.8">${titleOf(w, list)}</span>
         ${list.left > 0 && html`<b class="nt-left">${list.left}</b>`}
         ${done && html`
           <${Key} class="nt-clear" label=${t("notes.clear_done_items")} onPress=${() => !editing.value && run(w, "notes.clear_done", { list: w.list ?? "" })}>

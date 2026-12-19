@@ -31,8 +31,8 @@ function Status({ w }) {
       onPress=${() => openSheet(Sheet, { w })} onHold=${() => run(w, "gameservers.check")}>
       <div class="gameservers-in">
         <div class="gameservers-head">
-          <span class="gameservers-big">${s.players}</span>
-          <span class="gameservers-small">${t("gameservers.players")}</span>
+          <span class="gameservers-big" data-fit>${s.players}</span>
+          <span class="gameservers-small" data-fit>${t("gameservers.players")}</span>
         </div>
         <ul class="gameservers-list">${s.servers.map((x) => html`<${Row} key=${x.id} s=${x} />`)}</ul>
       </div>

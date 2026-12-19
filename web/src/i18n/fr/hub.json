@@ -393,5 +393,7 @@
 	"hub.stack_every": "Changer toutes les",
 	"hub.stack_empty": "Pile vide",
 	"hub.stack_empty_hint": "Ajoute-lui des widgets dans ses réglages.",
-	"hub.stack_widget_n": "Widget {n} sur {total}"
+	"hub.stack_widget_n": "Widget {n} sur {total}",
+	"hub.text_fit": "Ajuster le texte au widget",
+	"hub.text_fit_help": "Réduit les nombres et les titres pour qu'ils tiennent dans le widget. Désactive-le pour garder le texte à sa taille réglée."
 }

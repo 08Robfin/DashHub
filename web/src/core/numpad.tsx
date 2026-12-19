@@ -171,7 +171,7 @@ export function NumpadLayer() {
 						</button>
 					</div>
 					<output class={`np-value${fresh && text ? " fresh" : ""}${pin ? " np-pin" : ""}`} aria-live="polite" aria-label={pin ? t("hub.pin_typed", { n: text.length }) : undefined}>
-						<span class="np-digits">{pin ? "•".repeat(text.length) || "\u00a0" : text || "0"}</span>
+						<span class="np-digits" data-fit>{pin ? "•".repeat(text.length) || "\u00a0" : text || "0"}</span>
 						{ask.unit && <span class="np-unit">{ask.unit}</span>}
 					</output>
 					<span class={`np-range${!pin && parsed != null && !fits ? " bad" : ""}`}>{range}</span>

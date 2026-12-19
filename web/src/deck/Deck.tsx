@@ -214,6 +214,7 @@ export function Tile({ w, box, machine }: { w: Widget; box?: Box; machine?: stri
 			class={`tile${shown ? "" : " gone"}${away && away.kind !== "server" ? " away" : ""}`}
 			data-type={w.type}
 			data-id={w.id}
+			data-nofit={w.textFit === false ? "" : undefined}
 			inert={!shown}
 			style={{ ...place(box ?? w), ...tileStyle(w) }}>
 			{away?.kind === "server" && (

@@ -393,5 +393,7 @@
 	"hub.stack_every": "切换间隔",
 	"hub.stack_empty": "空堆叠",
 	"hub.stack_empty_hint": "在它的设置中添加小组件。",
-	"hub.stack_widget_n": "第 {n} 个，共 {total} 个"
+	"hub.stack_widget_n": "第 {n} 个，共 {total} 个",
+	"hub.text_fit": "让文字适应小组件",
+	"hub.text_fit_help": "缩小数字和标题，使其适合小组件。关闭后文字保持设置的大小。"
 }

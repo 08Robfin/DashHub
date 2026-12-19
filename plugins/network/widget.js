@@ -48,7 +48,7 @@ function Stat({ w, text, bad }) {
   }
   return html`
     <div class=${`net-stat ${x?.status ?? "unknown"}`}>
-      <span class=${`net-big${x && bad(x) ? " bad" : ""}`}>${x ? text(x) : "-"}</span>
+      <span class=${`net-big${x && bad(x) ? " bad" : ""}`} data-fit>${x ? text(x) : "-"}</span>
       <span class="net-name">${w.target}</span>
     </div>`;
 }
@@ -70,7 +70,7 @@ function Speed({ w }) {
     return html`
       <div class="net-speed is-running">
         <span class="net-speed-phase" aria-live="polite">${t(PHASE[s.phase] ?? PHASE.ping)}</span>
-        <span class="net-big">${s.phase === "ping" ? "-" : rate(s.live)}<small> Mb/s</small></span>
+        <span class="net-big" data-fit>${s.phase === "ping" ? "-" : rate(s.live)}<small> Mb/s</small></span>
         <span class="net-speed-bar" role="progressbar" aria-label=${t(PHASE[s.phase] ?? PHASE.ping)}
           aria-valuemin="0" aria-valuemax="100" aria-valuenow=${percent}>
           <span style=${{ width: `${percent}%` }} />
@@ -81,13 +81,13 @@ function Speed({ w }) {
     <div class="net-speed">
       <div class="net-speed-main">
         <span class="net-speed-label">${t("network.download")}</span>
-        <span class="net-big">${rate(s.down)}<small> Mb/s</small></span>
+        <span class="net-big" data-fit>${rate(s.down)}<small> Mb/s</small></span>
       </div>
       <div class="net-speed-side">
         <span><span class="net-speed-label">${t("network.upload")}</span> ${rate(s.up)} Mb/s</span>
         <span><span class="net-speed-label">${t("network.ping")}</span> ${s.ping == null ? "-" : t("network.ms", { ms: Math.round(s.ping) })}</span>
       </div>
-      ${s.error ? html`<span class="net-speed-error">${s.error}</span>` : s.time ? html`<span class="net-speed-label">${s.time}${s.server ? ` - ${s.server}` : ""}</span>` : null}
+      ${s.error ? html`<span class="net-speed-error">${s.error}</span>` : s.time ? html`<span class="net-speed-label">${s.server ? html`<span class="net-speed-when">${s.time} - </span>${s.server}` : s.time}</span>` : null}
       <button class="net-speed-button" onClick=${start}>
         <${Icon} name="speed" size=${18} />
         <span>${t("network.speed_test")}</span>

@@ -19,9 +19,8 @@
 }
 
 .rss-head > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  text-wrap: balance;
 }
 
 .rss-head svg {
@@ -80,12 +79,11 @@
 }
 
 .rss-meta {
-  overflow: hidden;
   color: var(--text-2);
   font-size: calc(12px * var(--ts, 1));
   font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 @container (max-height: 150px) {

@@ -15,7 +15,7 @@ function Row({ w, s, playing }) {
     <li>
       <${Key} class="radio-row" label=${s.name} active=${playing} onPress=${() => toggle(w, s)}>
         <${Logo} s=${s} />
-        <span class="radio-text"><span class="radio-name">${s.name}</span><span class="radio-sub">${meta(s)}</span></span>
+        <span class="radio-text"><span class="radio-name" data-fit="0.8">${s.name}</span><span class="radio-sub" data-fit="0.8">${meta(s)}</span></span>
         ${playing && html`<${Icon} name="stop" size=${18} />`}
       <//>
     </li>`;
@@ -32,7 +32,7 @@ function Found({ w, s, playing, favorite }) {
     <li class=${`radio-found${playing ? " on" : ""}`}>
       <button class="radio-hit" aria-pressed=${playing} onClick=${() => toggle(w, s)}>
         <${Logo} s=${s} />
-        <span class="radio-text"><span class="radio-name">${s.name}</span><span class="radio-sub">${meta(s)}</span></span>
+        <span class="radio-text"><span class="radio-name" data-fit="0.8">${s.name}</span><span class="radio-sub" data-fit="0.8">${meta(s)}</span></span>
       </button>
       <button class=${`radio-star${favorite ? " on" : ""}`} aria-pressed=${favorite} onClick=${star}
         aria-label=${t(favorite ? "radio.remove_from_favorites" : "radio.add_to_favorites")}>
@@ -85,8 +85,8 @@ function Stations({ w }) {
       <div class=${`radio-now${now ? " on" : ""}`}>
         <${Logo} s=${now} />
         <span class="radio-text">
-          <span class="radio-name">${now ? now.name : t("radio.nothing_playing")}</span>
-          ${now && html`<span class="radio-sub">${s.title || meta(now)}</span>`}
+          <span class="radio-name" data-fit="0.8">${now ? now.name : t("radio.nothing_playing")}</span>
+          ${now && html`<span class="radio-sub" data-fit="0.8">${s.title || meta(now)}</span>`}
         </span>
         ${now && html`<${Key} class="radio-stop" label=${t("radio.stop")} onPress=${() => !editing.value && run(w, "radio.stop")}>
           <${Icon} name="stop" size=${20} /><//>`}

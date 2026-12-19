@@ -21,14 +21,14 @@ function Devices({ w }) {
   return html`
     <div class="tailscale" role="group" aria-label=${t("tailscale.summary", { online: s.online, total: s.total })}>
       <div class="tailscale-head">
-        <span class="tailscale-big">${s.online}/${s.total}</span>
+        <span class="tailscale-big" data-fit>${s.online}/${s.total}</span>
         <span class="tailscale-small">${t("tailscale.online")}</span>
       </div>
       <ul class="tailscale-list">
         ${rows.map((d) => html`
           <li key=${d.name + d.ip} class=${`tailscale-row${d.online ? " is-on" : ""}`}>
             <span class="tailscale-dot" aria-hidden="true"></span>
-            <span class="tailscale-name">${d.name}</span>
+            <span class="tailscale-name" data-fit="0.8">${d.name}</span>
             <span class="tailscale-os">${d.os}</span>
             <span class="tailscale-note">${note(d)}</span>
           </li>`)}

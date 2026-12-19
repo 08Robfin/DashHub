@@ -393,5 +393,7 @@
 	"hub.stack_every": "Cambia ogni",
 	"hub.stack_empty": "Pila vuota",
 	"hub.stack_empty_hint": "Aggiungi dei widget nelle sue impostazioni.",
-	"hub.stack_widget_n": "Widget {n} di {total}"
+	"hub.stack_widget_n": "Widget {n} di {total}",
+	"hub.text_fit": "Adatta il testo al widget",
+	"hub.text_fit_help": "Riduce numeri e titoli perché stiano nel widget. Disattivalo per mantenere il testo alla dimensione impostata."
 }

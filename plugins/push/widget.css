@@ -40,11 +40,17 @@
 }
 
 .push-title,
-.push-num,
 .push-sub {
+  min-width: 0;
+  text-wrap: balance;
+}
+
+.push-title,
+.push-sub {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .push-title {
@@ -66,6 +72,9 @@
 }
 
 .push-num {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
   font-size: calc(22px * var(--ts, 1));
   font-weight: 500;
   line-height: 1.15;
@@ -184,9 +193,7 @@
 
 .push-list li span {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 .push-list li b {

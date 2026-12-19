@@ -26,8 +26,7 @@
 }
 
 .slack-word {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .slack-count {
@@ -106,11 +105,18 @@
 }
 
 .slack-author,
-.slack-where,
-.slack-text {
+.slack-where {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.slack-text {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .slack-author {

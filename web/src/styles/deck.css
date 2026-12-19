@@ -582,10 +582,14 @@ button {
 	max-width: 100%;
 	overflow: hidden;
 	font-size: calc(13px * var(--ts, 1) * var(--ls, 1));
-	line-height: 1.2;
+	line-height: 1.15;
 	text-align: center;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	text-wrap: balance;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
 }
 
 @container (max-height: 74px) or (max-width: 74px) {
@@ -601,7 +605,7 @@ button {
 	}
 
 	.key-label {
-		display: block;
+		display: -webkit-box;
 		font-size: calc(15px * var(--ts, 1) * var(--ls, 1));
 	}
 }
@@ -1112,11 +1116,11 @@ button {
 
 .clock-date,
 .value-head {
-	overflow: hidden;
 	color: var(--text-2);
 	font-size: calc(13px * var(--ts, 1));
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+	text-wrap: balance;
 }
 
 .clock-date::first-letter {
@@ -1131,6 +1135,7 @@ button {
 }
 
 .value-text {
+	min-width: 0;
 	font-size: calc(clamp(18px, min(36cqh, 30cqw), 56px) * var(--ts, 1));
 	text-overflow: ellipsis;
 }
@@ -1148,12 +1153,21 @@ button {
 }
 
 .value-head > span {
+	min-width: 0;
 	overflow: hidden;
-	text-overflow: ellipsis;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
 }
 
 .value-head > .icon {
 	flex: none;
+}
+
+@container (max-width: 120px) {
+	:not(.timer) > .value-head > .icon {
+		display: none;
+	}
 }
 
 .clock-date .short,
@@ -1354,12 +1368,6 @@ button {
 	color: var(--text-2);
 }
 
-@container (max-width: 200px) {
-	.world-row > svg {
-		display: none;
-	}
-}
-
 .world-row + .world-row {
 	border-top: 1px solid var(--line);
 }
@@ -1377,22 +1385,69 @@ button {
 	color: var(--text);
 	font-size: calc(clamp(13px, calc(16cqh / var(--n)), 18px) * var(--ts, 1));
 	font-weight: 600;
-	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
 .world-city small {
+	white-space: normal;
+	overflow-wrap: anywhere;
 	color: var(--text-2);
 	font-size: max(11px, 0.75em);
 	font-weight: 400;
 }
 
 .world-time {
+	min-width: 0;
+	overflow: hidden;
 	color: var(--text);
+	white-space: nowrap;
 	font-size: calc(clamp(16px, min(calc(42cqh / var(--n)), 14cqw), 44px) * var(--ts, 1));
 	font-variant-numeric: tabular-nums;
 	font-weight: 500;
 	letter-spacing: -0.02em;
+}
+
+@container (max-width: 200px) {
+	.world-row > svg {
+		display: none;
+	}
+
+	.world {
+		padding-inline: 10px;
+	}
+
+	.world-row {
+		gap: 6px;
+	}
+
+	.world-city {
+		display: block;
+		text-overflow: ellipsis;
+	}
+
+	.world-city small {
+		display: block;
+	}
+}
+
+@container (max-width: 150px) {
+	.world-city small {
+		display: none;
+	}
+}
+
+@container (max-width: 120px) and (min-height: 150px) {
+	.world-row {
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: center;
+		gap: 0;
+	}
+
+	.world-city {
+		flex: none;
+		max-width: 100%;
+	}
 }
 
 .mixer {
@@ -1465,8 +1520,13 @@ button {
 	overflow: hidden;
 	color: var(--text);
 	font-size: calc(15px * var(--ts, 1));
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	line-height: 1.2;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	text-wrap: balance;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
 }
 
 .mixer-pct {
@@ -1525,6 +1585,12 @@ button {
 	}
 }
 
+@container (max-width: 150px) {
+	.mixer-name {
+		display: none;
+	}
+}
+
 .bars {
 	position: absolute;
 	inset: 0;
@@ -1543,18 +1609,16 @@ button {
 }
 
 .bar-label {
-	overflow: hidden;
 	color: var(--text-2);
 	font-size: calc(12px * var(--ts, 1));
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+	text-wrap: balance;
 }
 
 .bar-text {
 	justify-self: end;
-	overflow: hidden;
 	font-size: calc(13px * var(--ts, 1));
-	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
@@ -2596,6 +2660,9 @@ button {
 .stat-delta {
 	display: inline-flex;
 	flex: none;
+	max-width: 100%;
+	overflow: hidden;
+	white-space: nowrap;
 	align-items: center;
 	gap: 2px;
 	padding: 2px 7px 2px 4px;
@@ -2711,11 +2778,12 @@ button {
 }
 
 .pie-name {
-	overflow: hidden;
 	flex: 1;
+	min-width: 0;
 	color: var(--text);
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+	text-wrap: balance;
 }
 
 .pie-share {
@@ -2820,7 +2888,7 @@ button {
 	container-type: inline-size;
 }
 
-@container (max-width: 130px) {
+@container (max-width: 160px) {
 	.goal-dial {
 		max-width: 100%;
 	}
@@ -2853,6 +2921,8 @@ button {
 	inset: 0;
 	display: grid;
 	place-items: center;
+	overflow: hidden;
+	white-space: nowrap;
 	font-size: calc(clamp(10px, 22cqw, 16px) * var(--ts, 1));
 	font-variant-numeric: tabular-nums;
 }
@@ -2871,6 +2941,8 @@ button {
 }
 
 .goal-value {
+	min-width: 0;
+	overflow: hidden;
 	font-size: calc(clamp(16px, min(30cqh, 14cqw), 40px) * var(--ts, 1));
 	font-variant-numeric: tabular-nums;
 	font-weight: 500;
@@ -2978,8 +3050,9 @@ button {
 	font-size: calc(22px * var(--ts, 1));
 	font-weight: 500;
 	letter-spacing: -0.01em;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+	text-wrap: balance;
 }
 
 .sheet-sub {
@@ -3163,7 +3236,7 @@ button {
 		overflow: hidden;
 		font-size: calc(13px * var(--ts, 1));
 		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
+		-webkit-line-clamp: 3;
 	}
 }
 
@@ -3346,9 +3419,14 @@ button {
 }
 
 .rc-title {
+	min-width: 0;
 	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	text-wrap: balance;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
 }
 
 .rc-dial {
@@ -3377,6 +3455,9 @@ button {
 
 .rc-value {
 	grid-area: 1 / 1;
+	max-width: 100%;
+	min-width: 0;
+	overflow: hidden;
 	color: var(--text);
 	font-size: max(11px, calc(var(--d) * 0.22 * var(--ts, 1)));
 	font-weight: 500;
@@ -3474,9 +3555,9 @@ button {
 
 .pf-key span {
 	max-width: 100%;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+	text-wrap: balance;
 }
 
 .pf-options .pf-key {
@@ -3609,11 +3690,11 @@ button {
 }
 
 .kb-label {
-	overflow: hidden;
 	color: var(--text-2);
 	font-size: 12px;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	line-height: 1.25;
+	overflow-wrap: anywhere;
+	text-wrap: balance;
 }
 
 .kb-text {

@@ -67,7 +67,7 @@ function Range({ label, value, min = 0, max = 100, step = 1, show, onSet, compac
   const shown = local ?? value ?? min;
   return html`
     <label class="hm-range${compact ? " compact" : ""}">
-      ${label !== undefined && html`<span class="hm-range-head"><span>${label}</span><span>${show(shown)}</span></span>`}
+      ${label !== undefined && html`<span class="hm-range-head"><span data-fit="0.8">${label}</span><span>${show(shown)}</span></span>`}
       <input type="range" min=${min} max=${max} step=${step} value=${shown} aria-label=${label}
         style=${{ "--v": `${max > min ? ((shown - min) / (max - min)) * 100 : 0}%` }}
         onPointerDown=${(ev) => ev.stopPropagation()}
@@ -114,7 +114,7 @@ function Stepper({ c, onStep, big }) {
     <div class="hm-stepper${big ? " big" : ""}">
       ${!fixed && html`<button class="hm-round" aria-label=${t("shared.home_cooler")} onClick=${() => onStep(-1)}><${Icon} name="minus" size=${24} /></button>`}
       <span class="hm-target">
-        <span class="hm-target-now">${main}</span>
+        <span class="hm-target-now" data-fit>${main}</span>
         ${sub && html`<span class="hm-target-sub">${sub}</span>`}
       </span>
       ${!fixed && html`<button class="hm-round" aria-label=${t("shared.home_warmer")} onClick=${() => onStep(1)}><${Icon} name="plus" size=${24} /></button>`}
@@ -236,7 +236,7 @@ function Tile({ p, w }) {
   if (!tap) {
     const body = html`
       <span class="value-head"><${Icon} name=${w.icon || th.icon} size=${18} /><span>${name}</span></span>
-      <span class="value-text" style=${{ "--n": Math.max(4, text.length) }}>${text}</span>`;
+      <span class="value-text" data-fit style=${{ "--n": Math.max(4, text.length) }}>${text}</span>`;
     return hasControls(th) && w.tap !== "none"
       ? html`<button class="value hm-value${th.alert ? " hm-alert" : ""}" onClick=${sheet} aria-label=${`${name}, ${text}`}>${body}</button>`
       : html`<div class="value hm-value${th.alert ? " hm-alert" : ""}">${body}</div>`;
@@ -247,7 +247,7 @@ function Tile({ p, w }) {
       onHold=${() => onRelease(sheet)}>
       <${Icon} name=${w.icon || th.icon} size=${30} />
       <span class="key-label">${name}</span>
-      ${text && html`<span class="hm-state">${text}</span>`}
+      ${text && html`<span class="hm-state" data-fit="0.8">${text}</span>`}
       ${bar > 0 && html`<span class="hm-tile-bar" style=${{ "--lvl": `${Math.round(bar * 100)}%` }} />`}
     <//>`;
 }
@@ -263,8 +263,8 @@ function Chip({ p, w, k, tap = "auto" }) {
     <button class="hm-chip${th.on ? " on" : ""}${th.alert ? " alert" : ""}${th.online === false ? " hm-off" : ""}" aria-pressed=${Boolean(th.on)}
       aria-label=${text ? `${th.name}, ${text}` : th.name} ...${hold}>
       <${Icon} name=${th.icon} size=${20} />
-      <span class="hm-chip-name">${th.name}</span>
-      ${text && html`<span class="hm-chip-state">${text}</span>`}
+      <span class="hm-chip-name" data-fit="0.8">${th.name}</span>
+      ${text && html`<span class="hm-chip-state" data-fit="0.8">${text}</span>`}
     </button>`;
 }
 
@@ -305,7 +305,7 @@ function Room({ p, w }) {
     <div class="hm-room">
       <div class="hm-room-head">
         <button class="hm-room-name" onClick=${() => openSheet(RoomSheet, { p, w, rk })}>
-          <${Icon} name=${roomIcon(room.name)} size=${18} /><span>${w.name || room.name}</span>
+          <${Icon} name=${roomIcon(room.name)} size=${18} /><span data-fit="0.8">${w.name || room.name}</span>
         </button>
         <${Air} room=${room} />
       </div>
@@ -385,7 +385,7 @@ function Home({ p, w }) {
             <${Key} key=${rk} class="hm-room-tile${warn ? " alert" : ""}" active=${room.lit > 0} label=${room.name}
               onPress=${hold} onHold=${() => (room.assumed ? hold() : room.lights?.length && !editing.value && p.roomDo(w, rk, "toggle"))}>
               <span class="hm-room-tile-top"><${Icon} name=${roomIcon(room.name)} size=${22} />${warn && html`<${Icon} name="alert" size=${16} />`}</span>
-              <span class="hm-room-tile-name">${room.name}</span>
+              <span class="hm-room-tile-name" data-fit="0.8">${room.name}</span>
               <span class="hm-room-tile-sub">
                 ${room.temp !== undefined && html`<span>${degrees(room.temp)}</span>`}
                 ${room.lights?.length > 0 && html`<span><${Icon} name="lightbulb" size=${13} />${room.lit || 0}</span>`}
@@ -413,7 +413,7 @@ function Thermostat({ p, w }) {
   return html`
     <div class="hm-thermo${heat}">
       <button class="hm-thermo-name" onClick=${() => openSheet(Sheet, { p, w, key })} aria-label=${t("shared.home_controls_of", { name: w.name || th.name })}>
-        <${Icon} name="thermometer" size=${16} /><span>${w.name || th.name}</span><span class="hm-thermo-mode">${c.mode ?? th.text ?? ""}</span>
+        <${Icon} name="thermometer" size=${16} /><span data-fit="0.8">${w.name || th.name}</span><span class="hm-thermo-mode">${c.mode ?? th.text ?? ""}</span>
       </button>
       <${Stepper} c=${c} onStep=${(by) => live(p, w)("temp_step", key, by * (c.step || 0.5))} />
     </div>`;
@@ -431,8 +431,8 @@ function keysFor(p, w, kinds) {
 function ListHead({ icon, title, sub, children }) {
   return html`
     <div class="hm-list-head">
-      <${Icon} name=${icon} size=${18} /><span class="hm-list-title">${title}</span>
-      ${sub && html`<span class="hm-list-sub">${sub}</span>`}
+      <${Icon} name=${icon} size=${18} /><span class="hm-list-title" data-fit="0.8">${title}</span>
+      ${sub && html`<span class="hm-list-sub" data-fit="0.8">${sub}</span>`}
       <span class="hm-list-actions">${children}</span>
     </div>`;
 }
@@ -470,7 +470,7 @@ function LightRow({ p, w, k }) {
       </button>
       ${th.level
         ? html`<${Range} compact label=${th.name} value=${th.on ? th.level.value : 0} show=${pct} onSet=${(v) => go("level", k, v)} />`
-        : html`<span class="hm-line-name">${th.name}<small>${th.text}</small></span>`}
+        : html`<span class="hm-line-name" data-fit="0.8">${th.name}<small>${th.text}</small></span>`}
     </div>`;
 }
 
@@ -496,7 +496,7 @@ function CoverRow({ p, w, k }) {
   const go = (intent, value) => live(p, w)(intent, k, value);
   return html`
     <div class="hm-line hm-cover${th.on ? " on" : ""}">
-      <button class="hm-line-name" onClick=${() => openSheet(Sheet, { p, w, key: k })}>${th.name}<small>${th.text}</small></button>
+      <button class="hm-line-name" data-fit="0.8" onClick=${() => openSheet(Sheet, { p, w, key: k })}>${th.name}<small>${th.text}</small></button>
       ${th.level && w.slider !== false && html`<${Range} compact label=${th.name} value=${th.level.value} show=${pct} onSet=${(v) => go("level", v)} />`}
       <span class="hm-cover-btns">
         <${Button} round icon="chevron-up" text=${t("shared.home_open")} onClick=${() => go("open")} />
@@ -523,8 +523,8 @@ function Glance({ p, w, k }) {
   return html`
     <button class="hm-glance-cell${th.alert ? " alert" : ""}${th.on && th.kind !== "sensor" ? " on" : ""}" onClick=${() => openSheet(Sheet, { p, w, key: k })}>
       <${Icon} name=${th.icon} size=${20} />
-      <span class="hm-glance-value">${th.text}</span>
-      <span class="hm-glance-name">${th.name}</span>
+      <span class="hm-glance-value" data-fit>${th.text}</span>
+      <span class="hm-glance-name" data-fit="0.8">${th.name}</span>
     </button>`;
 }
 
@@ -544,7 +544,7 @@ function Scenes({ p, w }) {
             setRan(k);
             setTimeout(() => setRan(null), 1400);
           }}>
-            <${Icon} name=${ran === k ? "check" : th.icon} size=${22} /><span>${th.name}</span>
+            <${Icon} name=${ran === k ? "check" : th.icon} size=${22} /><span data-fit="0.8">${th.name}</span>
           </button>`;
       })}
     </div>`;
@@ -564,7 +564,7 @@ function Remote({ p, w }) {
       <div class="hm-remote-head">
         ${th.power && (th.assumed ? html`<${OnOff} go=${go} />` : html`<button class="hm-power${th.on ? " on" : ""}" aria-pressed=${Boolean(th.on)} aria-label=${t(th.on ? "shared.home_turn_off" : "shared.home_turn_on")}
           onClick=${() => go("toggle")}><${Icon} name="power" size=${22} /></button>`)}
-        <span class="hm-remote-name"><span>${w.name || th.name}</span><span class="hm-state">${th.text}</span></span>
+        <span class="hm-remote-name"><span data-fit="0.8">${w.name || th.name}</span><span class="hm-state" data-fit="0.8">${th.text}</span></span>
         <button class="hm-round" aria-label=${t("shared.home_all_controls")} onClick=${() => openSheet(Sheet, { p, w, key })}><${Icon} name="grid" size=${20} /></button>
       </div>
       <div class="hm-remote-pads">
@@ -606,7 +606,7 @@ function Alarm({ p, w }) {
     <div class="hm-alarm ${a.level ?? ""}">
       <button class="hm-alarm-state" onClick=${() => openSheet(Sheet, { p, w, key })}>
         <${Icon} name=${a.level === "armed" ? "shield" : a.level === "triggered" ? "siren" : "lock-open"} size=${28} />
-        <span><span class="hm-alarm-name">${w.name || th.name}</span><span class="hm-alarm-word">${th.text}</span></span>
+        <span><span class="hm-alarm-name" data-fit="0.8">${w.name || th.name}</span><span class="hm-alarm-word" data-fit="0.8">${th.text}</span></span>
       </button>
       <div class="hm-alarm-modes" data-noswipe>
         ${(th.commands ?? []).map(([intent, icon, text, on]) => html`<${Button} key=${intent} icon=${icon} text=${text} on=${on}
@@ -627,12 +627,12 @@ function Energy({ p, w }) {
     <div class="hm-energy">
       <div class="hm-energy-total">
         ${picked && html`<span class="hm-energy-now">${fmt(total, 0)}</span><small>W</small>`}
-        <span class="hm-list-sub">${w.name || t("shared.home_power_now")}</span>
+        <span class="hm-list-sub" data-fit="0.8">${w.name || t("shared.home_power_now")}</span>
       </div>
       <div class="hm-energy-list" data-noswipe>
         ${meters.map(([k, th]) => html`
           <button key=${k} class="hm-energy-item" onClick=${() => openSheet(Sheet, { p, w, key: k })}>
-            <span class="hm-energy-name">${th.name}</span><span>${fmt(th.watts, 0)} W</span>
+            <span class="hm-energy-name" data-fit="0.8">${th.name}</span><span>${fmt(th.watts, 0)} W</span>
             <span class="hm-bar"><span style=${{ width: `${(Math.max(0, th.watts) / top) * 100}%` }} /></span>
           </button>`)}
       </div>

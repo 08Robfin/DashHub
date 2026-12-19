@@ -8,13 +8,13 @@ function Controls({ w }) {
   const go = (what) => !editing.value && run(w, what, { app: w.app || "auto" });
   const Btn = ({ on, icon, label, what }) => html`
     <button class=${`mt-key${on ? " on" : ""}`} aria-pressed=${on === undefined ? null : on} onClick=${() => go(what)}>
-      <${Icon} name=${icon} size=${26} /><span>${label}</span>
+      <${Icon} name=${icon} size=${26} /><span data-fit="0.8">${label}</span>
     </button>`;
   return html`
     <div class="mt">
       <div class="mt-head">
         <span class=${`mt-dot${m.in_call ? " live" : ""}`} aria-hidden="true"></span>
-        <span class="mt-name">${m.in_call && app ? t(APPS[app]) : t("meetings.not_in_a_call")}</span>
+        <span class="mt-name" data-fit="0.8">${m.in_call && app ? t(APPS[app]) : t("meetings.not_in_a_call")}</span>
       </div>
       <div class="mt-keys">
         <${Btn} icon="mic" label=${t("meetings.mute_short")} what="meetings.mute" />

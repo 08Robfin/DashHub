@@ -20,10 +20,14 @@
 }
 
 .gameservers-big {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   font-size: calc(22px * var(--ts, 1));
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 .gameservers.is-bad .gameservers-big {
@@ -31,6 +35,8 @@
 }
 
 .gameservers-small {
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   color: var(--text-2);
   font-size: calc(13px * var(--ts, 1));

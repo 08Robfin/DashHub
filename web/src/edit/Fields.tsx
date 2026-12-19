@@ -481,7 +481,7 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
 			);
 			break;
 		case "select":
-			control = <Select id={id} value={String(value ?? "")} options={toOptions(f.choices)} onChange={set} />;
+			control = <Select id={id} value={String(value ?? "")} options={toOptions(f.choices)} onChange={set} custom={f.custom} />;
 			break;
 		case "variant":
 			control = <VariantField label={f.label} value={String(value ?? "")} choices={f.choices ?? []} set={set} />;

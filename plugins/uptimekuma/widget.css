@@ -43,12 +43,13 @@
 }
 
 .uptimekuma-big {
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   font-size: calc(22px * var(--ts, 1));
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -72,8 +73,10 @@
   min-height: 0;
   margin: 0;
   padding: 0;
-  overflow: hidden;
+  overflow-y: auto;
   list-style: none;
+  scrollbar-width: none;
+  touch-action: pan-y;
 }
 
 .uptimekuma-row {
@@ -86,9 +89,8 @@
 }
 
 .uptimekuma-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  text-wrap: balance;
 }
 
 .uptimekuma-num {

@@ -130,7 +130,7 @@ function Art({ item, size = 48, big }) {
 }
 
 function Mark({ title, sub, onBack, onTitle }) {
-  const head = html`<span class="sp-name">${title}</span>${sub != null && html`<span class="sp-count">${sub}</span>`}`;
+  const head = html`<span class="sp-name" data-fit="0.8">${title}</span>${sub != null && html`<span class="sp-count">${sub}</span>`}`;
   return html`<div class="sp-mark">
     ${onBack && html`<button class="sp-icon" aria-label=${t("spotify.back")} onClick=${onBack}><${Icon} name="chevron-left" size=${24} /></button>`}
     ${onTitle ? html`<button class="sp-title" onClick=${onTitle}>${head}<${Icon} name="chevron-right" size=${16} /></button>` : html`<span class="sp-title">${head}</span>`}
@@ -178,8 +178,8 @@ function Row({ w, item, within, editable, onOpen, index, playing }) {
       <button class="sp-hit" onClick=${tap} disabled=${item.local}>
         ${index != null ? html`<span class="sp-index">${index}</span>` : html`<${Art} item=${item} size=${44} />`}
         <span class="sp-text">
-          <span class="sp-t">${item.name}</span>
-          <span class="sp-s">${item.explicit && html`<span class="sp-e" aria-label=${t("spotify.explicit")}>E</span>`}${item.sub}</span>
+          <span class="sp-t" data-fit="0.8">${item.name}</span>
+          <span class="sp-s" data-fit="0.8">${item.explicit && html`<span class="sp-e" aria-label=${t("spotify.explicit")}>E</span>`}${item.sub}</span>
         </span>
         ${item.dur > 0 && html`<span class="sp-dur">${clock(item.dur)}</span>`}
         ${!song && html`<${Icon} name="chevron-right" size=${18} />`}
@@ -228,9 +228,9 @@ function Cards({ list, onPick, titles = true, fit = [] }) {
     ${list.items.map((item, i) => html`<button key=${item.uri + i} class="sp-card" onClick=${() => !editing.value && onPick(item)}
       aria-label=${[item.name, item.sub].filter(Boolean).join(", ")}>
       <${Art} item=${item} size=${160} />
-      ${titles && html`<span class="sp-t">${item.name}</span><span class="sp-s">${item.sub}</span>`}
+      ${titles && html`<span class="sp-t" data-fit="0.8">${item.name}</span><span class="sp-s" data-fit="0.8">${item.sub}</span>`}
     </button>`)}
-    ${list.more && html`<button class="sp-card sp-cardmore" onClick=${list.more}><${Icon} name="plus" size=${28} /><span class="sp-s">${t("spotify.show_more")}</span></button>`}
+    ${list.more && html`<button class="sp-card sp-cardmore" onClick=${list.more}><${Icon} name="plus" size=${28} /><span class="sp-s" data-fit="0.8">${t("spotify.show_more")}</span></button>`}
   </div>`;
 }
 
@@ -309,7 +309,7 @@ function AddView({ w, uri, done }) {
     ${blocked || html`<ul class="sp-rows">${own.map((p) => html`<li key=${p.uri} class=${`sp-row sp-pick${picked.includes(p.uri) ? " now" : ""}`}>
       <button class="sp-hit" role="checkbox" aria-checked=${picked.includes(p.uri)} onClick=${() => toggle(p.uri)}>
         <${Art} item=${p} size=${44} />
-        <span class="sp-text"><span class="sp-t">${p.name}</span><span class="sp-s">${p.count != null ? songs(p.count) : ""}</span></span>
+        <span class="sp-text"><span class="sp-t" data-fit="0.8">${p.name}</span><span class="sp-s" data-fit="0.8">${p.count != null ? songs(p.count) : ""}</span></span>
         <span class="sp-tick"><${Icon} name=${picked.includes(p.uri) ? "check" : "plus"} size=${20} /></span>
       </button></li>`)}
       ${list.more && html`<li><button class="sp-pill sp-moreload" onClick=${list.more}>${t("spotify.show_more")}</button></li>`}</ul>`}
@@ -335,7 +335,7 @@ function Results({ w, q, types, onOpen }) {
   return html`<div class="sp-results">
     ${best && html`<button class="sp-best" onClick=${() => !editing.value && (SONGS.includes(best.type) ? act(w, "play", { uri: best.uri }) : onOpen(best))}>
       <${Art} item=${best} size=${96} big />
-      <span class="sp-text"><span class="sp-t">${best.name}</span><span class="sp-s">${[t(ONE_LABEL[best.type] ?? TYPE_LABEL[best.type] ?? "spotify.song"), best.sub].filter(Boolean).join(" · ")}</span></span>
+      <span class="sp-text"><span class="sp-t" data-fit="0.8">${best.name}</span><span class="sp-s" data-fit="0.8">${[t(ONE_LABEL[best.type] ?? TYPE_LABEL[best.type] ?? "spotify.song"), best.sub].filter(Boolean).join(" · ")}</span></span>
     </button>`}
     ${groups.map(([k, items]) => html`<section key=${k}>
       <h4 class="sp-sub">${t(TYPE_LABEL[k])}</h4>
@@ -414,8 +414,8 @@ function DevicesView({ w, volume = true }) {
     ${devices.map((d) => html`<li key=${d.id} class=${`sp-row sp-device${d.active ? " now" : ""}`}>
       <button class="sp-hit" disabled=${d.restricted} aria-pressed=${d.active} onClick=${() => !d.active && act(w, "device", { device: d.id })}>
         <span class="sp-devicon"><${Icon} name=${DEVICE_ICON[d.type] ?? "speaker"} size=${24} /></span>
-        <span class="sp-text"><span class="sp-t">${d.name}</span>
-          <span class="sp-s">${d.active ? t("spotify.playing_here") : d.restricted ? t("spotify.cant_be_controlled") : t("spotify.tap_to_play_here")}</span></span>
+        <span class="sp-text"><span class="sp-t" data-fit="0.8">${d.name}</span>
+          <span class="sp-s" data-fit="0.8">${d.active ? t("spotify.playing_here") : d.restricted ? t("spotify.cant_be_controlled") : t("spotify.tap_to_play_here")}</span></span>
       </button>
       ${volume && d.active && d.volume_ok && html`<${Volume} w=${w} level=${d.volume} />`}
     </li>`)}
@@ -482,7 +482,7 @@ function OnePlaylist({ w }) {
   return html`<div class="sp-tile l-list">
     <div class="sp-mark">
       <button class="sp-title" onClick=${() => browse(w, { type: "playlist", uri: w.playlist, name: head?.name })}>
-        <span class="sp-name">${head?.name ?? t("spotify.playlist")}</span><${Icon} name="chevron-right" size=${16} />
+        <span class="sp-name" data-fit="0.8">${head?.name ?? t("spotify.playlist")}</span><${Icon} name="chevron-right" size=${16} />
       </button>
       <${Badge} />
       <button class="sp-icon on" aria-label=${t("spotify.play")} onClick=${() => act(w, "play", { uri: w.playlist })}><${Icon} name="play" size=${22} /></button>
@@ -512,8 +512,8 @@ function NextCard({ w }) {
   const next = data?.items?.[0];
   return html`<button class="sp-next" onClick=${() => !editing.value && browse(w, { type: "queue" })}>
     <span class="sp-kicker">${t("spotify.next_up")}<${Badge} /></span>
-    ${next ? html`<span class="sp-nextitem"><${Art} item=${next} size=${64} /><span class="sp-text"><span class="sp-t">${next.name}</span><span class="sp-s">${next.sub}</span></span></span>`
-      : html`<span class="sp-s">${data ? t("spotify.queue_is_empty") : "…"}</span>`}
+    ${next ? html`<span class="sp-nextitem"><${Art} item=${next} size=${64} /><span class="sp-text"><span class="sp-t" data-fit="0.8">${next.name}</span><span class="sp-s" data-fit="0.8">${next.sub}</span></span></span>`
+      : html`<span class="sp-s" data-fit="0.8">${data ? t("spotify.queue_is_empty") : "…"}</span>`}
   </button>`;
 }
 
@@ -575,8 +575,8 @@ function Jam({ w }) {
           ${jam.members.map((m, i) => html`<li key=${m.id} class="sp-row"><div class="sp-line">
             <span class="sp-hit sp-member">
               <${Art} item=${{ type: "artist", art: m.art }} size=${40} />
-              <span class="sp-text"><span class="sp-t">${m.name}</span>
-                <span class="sp-s">${[m.me && t("spotify.you"), i === 0 && t("spotify.jam_host")].filter(Boolean).join(" · ")}</span></span>
+              <span class="sp-text"><span class="sp-t" data-fit="0.8">${m.name}</span>
+                <span class="sp-s" data-fit="0.8">${[m.me && t("spotify.you"), i === 0 && t("spotify.jam_host")].filter(Boolean).join(" · ")}</span></span>
             </span>
             ${jam.owner && !m.me && html`<button class="sp-icon" aria-label=${t("spotify.jam_remove_name", { name: m.name })}
               onClick=${() => act(w, "jam_kick", { user: m.id })}><${Icon} name="user-unfollow" size=${20} /></button>`}
@@ -614,7 +614,7 @@ function Taste({ w }) {
         <p class="sp-identity">${stressed(data.identity)}</p>
         ${data.artists?.length > 0 && html`<ul class="sp-faces" aria-label=${t("spotify.taste_artists")}>
           ${data.artists.map((a) => html`<li key=${a.uri}><button class="sp-face" onClick=${() => act(w, "play", { uri: a.uri })}
-            aria-label=${t("spotify.play_name", { name: a.name })}><${Art} item=${a} size=${56} /><span class="sp-s">${a.name}</span></button></li>`)}
+            aria-label=${t("spotify.play_name", { name: a.name })}><${Art} item=${a} size=${56} /><span class="sp-s" data-fit="0.8">${a.name}</span></button></li>`)}
         </ul>`}
       </div>`;
   return html`<${Gate} w=${w}><div class="sp-tile">
@@ -649,12 +649,12 @@ function About({ w }) {
         <button class="sp-abouthead" onClick=${() => act(w, "reveal", { uri: song.uri })} aria-label=${t("spotify.show_name_in_spotify", { name: song.name })}>
           <${Art} item=${{ type: "track", art: song.art }} size=${72} />
           <span class="sp-text">
-            <span class="sp-t">${song.name}</span>
-            <span class="sp-s">${who?.name ?? s.artist}</span>
+            <span class="sp-t" data-fit="0.8">${song.name}</span>
+            <span class="sp-s" data-fit="0.8">${who?.name ?? s.artist}</span>
             <span class="sp-tags">
               ${song.explicit && html`<span class="sp-e" aria-label=${t("spotify.explicit")}>E</span>`}
               ${song.lossless && html`<span class="sp-tag">${t("spotify.lossless")}</span>`}
-              ${song.year && html`<span class="sp-s">${song.year}</span>`}
+              ${song.year && html`<span class="sp-s" data-fit="0.8">${song.year}</span>`}
             </span>
           </span>
         </button>
@@ -667,8 +667,8 @@ function About({ w }) {
         ${who && html`<button class="sp-aboutartist" onClick=${() => act(w, "reveal", { uri: who.uri })} aria-label=${t("spotify.show_name_in_spotify", { name: who.name })}>
           <${Art} item=${{ type: "artist", art: who.art }} size=${44} />
           <span class="sp-text">
-            <span class="sp-t">${who.name}${who.verified && html`<span class="sp-verified" aria-label=${t("spotify.verified")}><${Icon} name="check" size=${12} /></span>`}</span>
-            <span class="sp-s">${who.listeners != null ? t("spotify.monthly_listeners", { count: compact(who.listeners) }) : who.genres.join(", ")}</span>
+            <span class="sp-t" data-fit="0.8">${who.name}${who.verified && html`<span class="sp-verified" aria-label=${t("spotify.verified")}><${Icon} name="check" size=${12} /></span>`}</span>
+            <span class="sp-s" data-fit="0.8">${who.listeners != null ? t("spotify.monthly_listeners", { count: compact(who.listeners) }) : who.genres.join(", ")}</span>
           </span>
         </button>`}
         ${w.bio !== false && who?.bio && html`<p class="sp-bio">${who.bio}</p>`}

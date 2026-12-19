@@ -57,7 +57,7 @@ function Achievements({ a }) {
         ${a.list.map((x, i) => html`
           <li key=${i} class=${x.done ? "" : "locked"}>
             ${x.image ? html`<img src=${x.image} alt="" loading="lazy" referrerpolicy="no-referrer" onError=${(e) => e.currentTarget.remove()} />` : html`<${Icon} name="trophy" size=${26} />`}
-            <span><b>${x.name}</b><small>${x.text}</small></span>
+            <span><b data-fit="0.8">${x.name}</b><small>${x.text}</small></span>
           </li>`)}
       </ul>
     </section>`;
@@ -139,7 +139,7 @@ function Library({ w }) {
           ${g.state !== "ready" && html`
             <span class="steam-badge" title=${t(`steam.game_${g.state}`)}><${Icon} name="download" size=${14} /></span>
             ${g.progress != null && html`<span class="steam-bar"><i style=${{ width: `${g.progress * 100}%` }} /></span>`}`}
-          ${w.names && html`<span class="steam-card-name">${g.name}</span>`}
+          ${w.names && html`<span class="steam-card-name" data-fit="0.8">${g.name}</span>`}
         </button>`)}
     </div>`;
 }
@@ -169,7 +169,7 @@ function Friends({ w }) {
             <${Avatar} f=${f} />
             <span class="steam-friend-text">
               <b>${f.name}</b>
-              <small>${f.game ?? t(`steam.state_${f.state}`)}</small>
+              <small data-fit="0.8">${f.game ?? t(`steam.state_${f.state}`)}</small>
             </span>
           </li>`)}
       </ul>

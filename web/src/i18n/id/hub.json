@@ -393,5 +393,7 @@
 	"hub.stack_every": "Ganti setiap",
 	"hub.stack_empty": "Tumpukan kosong",
 	"hub.stack_empty_hint": "Tambahkan widget di pengaturannya.",
-	"hub.stack_widget_n": "Widget {n} dari {total}"
+	"hub.stack_widget_n": "Widget {n} dari {total}",
+	"hub.text_fit": "Sesuaikan teks dengan widget",
+	"hub.text_fit_help": "Mengecilkan angka dan judul agar muat di widget. Matikan untuk menjaga teks pada ukuran yang diatur."
 }

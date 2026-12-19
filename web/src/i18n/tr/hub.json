@@ -393,5 +393,7 @@
 	"hub.stack_every": "Değiştirme aralığı",
 	"hub.stack_empty": "Boş yığın",
 	"hub.stack_empty_hint": "Ayarlarından widget ekle.",
-	"hub.stack_widget_n": "Widget {n} / {total}"
+	"hub.stack_widget_n": "Widget {n} / {total}",
+	"hub.text_fit": "Metni widget'a sığdır",
+	"hub.text_fit_help": "Sayıları ve başlıkları widget'a sığacak şekilde küçültür. Metnin ayarlı boyutta kalması için kapat."
 }

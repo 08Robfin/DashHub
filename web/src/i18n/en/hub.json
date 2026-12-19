@@ -393,5 +393,7 @@
 	"hub.stack_every": "Change every",
 	"hub.stack_empty": "Empty stack",
 	"hub.stack_empty_hint": "Add widgets to it in its settings.",
-	"hub.stack_widget_n": "Widget {n} of {total}"
+	"hub.stack_widget_n": "Widget {n} of {total}",
+	"hub.text_fit": "Fit the text to the widget",
+	"hub.text_fit_help": "Shrinks numbers and titles so they fit the widget. Turn it off to keep the text at its set size."
 }

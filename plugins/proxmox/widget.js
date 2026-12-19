@@ -18,7 +18,7 @@ function Row({ g }) {
   return html`
     <li class=${`proxmox-row is-${mood(g)}`}>
       <span class="proxmox-dot" aria-hidden="true"></span>
-      <span class="proxmox-name">${g.name}</span>
+      <span class="proxmox-name" data-fit="0.8">${g.name}</span>
       <span class="proxmox-num">${g.status === "running" ? percent(g.cpu) : stateText(g)}</span>
       <span class="proxmox-num proxmox-mem">${g.status === "running" ? size(g.mem) : ""}</span>
     </li>`;
@@ -37,8 +37,8 @@ function Guests({ w }) {
       <div class="proxmox-in">
         <div class="proxmox-head">
           <span class="proxmox-led" aria-hidden="true"></span>
-          <span class="proxmox-big">${s.running}/${s.total}</span>
-          <span class="proxmox-small">${t("proxmox.running")}</span>
+          <span class="proxmox-big" data-fit>${s.running}/${s.total}</span>
+          <span class="proxmox-small" data-fit="0.8">${t("proxmox.running")}</span>
         </div>
         <ul class="proxmox-list">${rows.map((g) => html`<${Row} key=${g.id} g=${g} />`)}</ul>
       </div>
@@ -76,7 +76,7 @@ function Sheet({ w }) {
           <li key=${g.id} class=${`proxmox-card is-${mood(g)}`}>
             <div class="proxmox-card-top">
               <span class="proxmox-dot" aria-hidden="true"></span>
-              <span class="proxmox-name">${g.name}</span>
+              <span class="proxmox-name" data-fit="0.8">${g.name}</span>
               <span class="proxmox-num">${stateText(g)}</span>
             </div>
             <p class="proxmox-facts">

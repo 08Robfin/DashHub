@@ -143,6 +143,18 @@ export const TEXT_SIZE: Field = {
 	},
 };
 
+export const TEXT_FIT: Field = {
+	key: "textFit",
+	get label() {
+		return t("hub.text_fit");
+	},
+	get help() {
+		return t("hub.text_fit_help");
+	},
+	kind: "bool",
+	default: true,
+} as Field;
+
 const LIST: Field = { key: "path", label: "hub.list_variable", kind: "path", help: "hub.list_variable_help" };
 const LABEL_KEY = text("labelKey", "hub.label_field", { help: "hub.label_field_help" });
 const VALUE_KEY = text("valueKey", "hub.value_field", { help: "hub.value_field_help" });

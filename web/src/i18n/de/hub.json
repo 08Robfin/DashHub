@@ -393,5 +393,7 @@
 	"hub.stack_every": "Wechseln alle",
 	"hub.stack_empty": "Leerer Stapel",
 	"hub.stack_empty_hint": "Füge in seinen Einstellungen Widgets hinzu.",
-	"hub.stack_widget_n": "Widget {n} von {total}"
+	"hub.stack_widget_n": "Widget {n} von {total}",
+	"hub.text_fit": "Text an das Widget anpassen",
+	"hub.text_fit_help": "Verkleinert Zahlen und Titel, damit sie ins Widget passen. Schalte es aus, damit der Text in der eingestellten Größe bleibt."
 }

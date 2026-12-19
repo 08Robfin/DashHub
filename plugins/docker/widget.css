@@ -43,6 +43,9 @@
 }
 
 .docker-big {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   font-size: calc(22px * var(--ts, 1));
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -56,6 +59,8 @@
 }
 
 .docker-small {
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   color: var(--text-2);
   font-size: calc(13px * var(--ts, 1));

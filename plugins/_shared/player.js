@@ -131,8 +131,8 @@ function Art({ src, onClick, label }) {
 function Info({ m, w, source }) {
 	const meta = source?.details?.(m, w) ?? [];
 	return html` <div class="mp-info">
-		<span class="mp-title">${m.title || t("shared.player_untitled")}</span>
-		<span class="mp-artist">${m.artist}</span>
+		<span class="mp-title" data-fit="0.8">${m.title || t("shared.player_untitled")}</span>
+		<span class="mp-artist" data-fit="0.8">${m.artist}</span>
 		${meta.length > 0 && html`<span class="mp-meta">${meta.map((x, i) => html`${i > 0 && " · "}<span>${x}</span>`)}</span>`}
 	</div>`;
 }

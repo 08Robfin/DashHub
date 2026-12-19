@@ -41,11 +41,11 @@
 }
 
 .net-name {
-  overflow: hidden;
+  min-width: 0;
   color: var(--text);
   font-size: calc(14px * var(--ts, 1));
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .net-row.down .net-ms {
@@ -96,10 +96,14 @@
 }
 
 .net-big {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
   color: var(--plus);
   font-size: calc(clamp(18px, 22cqmin, 64px) * var(--ts, 1));
   font-weight: 600;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .net-stat.unknown .net-big {
@@ -123,9 +127,12 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;
   gap: 8px;
   padding: 12px 16px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  touch-action: pan-y;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
@@ -202,6 +209,18 @@
 
 .net-speed-button:active {
   transform: scale(0.98);
+}
+
+@container (max-height: 200px) {
+  .net-speed-when {
+    display: none;
+  }
+}
+
+@container (max-height: 120px) {
+  .net-speed-main > .net-speed-label {
+    display: none;
+  }
 }
 
 @container (max-height: 160px) {

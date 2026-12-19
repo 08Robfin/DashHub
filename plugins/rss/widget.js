@@ -26,7 +26,7 @@ function Headlines({ w }) {
   const title = w.feed ? rows[0].source : t("rss.headlines");
   return html`
     <div class="rss">
-      <span class="rss-head"><${Icon} name="bookmark" size=${18} /><span>${title}</span></span>
+      <span class="rss-head"><${Icon} name="bookmark" size=${18} /><span data-fit="0.8">${title}</span></span>
       <ul class="rss-list" data-noswipe>
         ${rows.map((r) => {
           const meta = [w.source !== false && !w.feed && r.source, ago(r.time)].filter(Boolean).join(" · ");

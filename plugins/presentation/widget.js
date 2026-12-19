@@ -28,7 +28,7 @@ function Remote({ w }) {
   return html`
     <div class="pr">
       <div class="pr-head">
-        <span class="pr-slide">
+        <span class="pr-slide" data-fit="0.8">
           ${p.slide ? t("presentation.slide_n_of_total", { n: p.slide, total: p.slides }) : t("presentation.slide_show")}
           ${APPS[p.app] && html`<span class="pr-app">${t(APPS[p.app])}</span>`}
         </span>
