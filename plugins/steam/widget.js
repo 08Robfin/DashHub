@@ -6,7 +6,8 @@ const day = (ts) => new Date(ts * 1000).toLocaleDateString(locale(), { day: "num
 
 function Cover({ game, cls }) {
   return html`
-    <span class=${`steam-cover ${game.source === "xbox" ? "logo" : ""} ${cls ?? ""}`} aria-hidden="true">
+    <span class=${`steam-cover ${game.fit === "logo" ? "logo" : ""} ${cls ?? ""}`} aria-hidden="true">
+      ${game.fit === "logo" && html`<span class="steam-cover-mark">${(game.name || "?").slice(0, 1).toUpperCase()}</span>`}
       <span class="steam-cover-name">${game.name}</span>
       <img src=${cover(game.id)} alt="" loading="lazy" decoding="async" onError=${(e) => e.currentTarget.remove()} />
     </span>`;
@@ -96,7 +97,7 @@ function GameSheet({ w, id, close }) {
               <${Icon} name="stop" size=${26} />${t("steam.stop")}
             </button>`
           : html`<button class="steam-play" onClick=${() => { launch(w, game); (close ?? closeSheet)(); }}>
-              <${Icon} name="play" size=${26} />${t("steam.play")}
+              <${Icon} name="play" size=${26} />${t(game.source === "custom" ? "steam.start" : "steam.play")}
             </button>`}
         <div class="steam-about">
           ${(page.score || page.genres?.length > 0) && html`
@@ -117,13 +118,32 @@ function GameSheet({ w, id, close }) {
     </div>`;
 }
 
+// The same choice as games_of in plugin.py: the libraries a widget names, all of them when it names none.
+function pick(w) {
+  const all = state.value.steam_library ?? [];
+  const programsOnly = w.type === "steam.programs";
+  if (!programsOnly && !w.mine) {
+    const picked = new Set((w.games ?? []).map((g) => String(g.value ?? g)));
+    return all.filter((g) => !picked.size || picked.has(String(g.id)));
+  }
+  const chosen = new Set((w.libraries ?? []).map(String));
+  const shown = new Set();
+  for (const lib of state.value.steam_libraries ?? []) {
+    if (chosen.size && !chosen.has(lib.id)) continue;
+    const own = new Set(lib.programs), hidden = new Set(lib.hidden);
+    for (const g of all) if (!hidden.has(g.id) && (own.has(g.id) || (!programsOnly && lib.sources.includes(g.source)))) shown.add(g.id);
+  }
+  return all.filter((g) => shown.has(g.id));
+}
+
 function Library({ w }) {
   const s = steam();
-  const picked = new Set((w.games ?? []).map((g) => String(g.value ?? g)));
-  const games = (state.value.steam_library ?? []).filter((g) => !picked.size || picked.has(String(g.id)))
-    .slice(0, Math.max(1, Number(w.count) || 12));
+  const programs = w.type === "steam.programs";
+  const games = pick(w).slice(0, Math.max(1, Number(w.count) || 12));
   const [grid, fit] = useCoverGrid(games.length, { ratio: 1.5, min: 72, ideal: 120, scroll: w.layout === "shelf" ? "horizontal" : "vertical", cover: ".steam-cover" });
   if (!s) return html`<${Empty} icon="gamepad" title=${t("steam.steam_is_off")} hint=${t("steam.turn_it_on_in_extensions")} />`;
+  if (programs && !games.length) return html`<${Empty} icon="app" title=${t("steam.no_programs_yet")} hint=${t("steam.add_programs_in_settings")} />`;
+  if (w.mine && !games.length) return html`<${Empty} icon="gamepad" title=${t("steam.nothing_in_these_libraries")} hint=${t("steam.add_games_in_settings")} />`;
   if (!s.found && !games.length) return html`<${Empty} icon="gamepad" title=${t("steam.no_steam_here")} hint=${t("steam.see_extensions")} />`;
   if (!games.length) return html`<${Empty} icon="gamepad" title=${t("steam.no_games_installed")} />`;
   const tap = (g) => {
@@ -132,7 +152,7 @@ function Library({ w }) {
     else openSheet(GameSheet, { w, id: g.id });
   };
   return html`
-    <div class=${`steam-grid${w.names ? " names" : ""}`} ref=${grid} style=${fit} role="group" aria-label=${t("steam.library")}>
+    <div class=${`steam-grid${w.names ? " names" : ""}`} ref=${grid} style=${fit} role="group" aria-label=${t(programs ? "steam.program_library" : "steam.library")}>
       ${games.map((g) => html`
         <button key=${g.id} class=${`steam-card${s.running_id === g.id ? " on" : ""}`} aria-label=${g.name}
           aria-disabled=${w.tap === "none"} onClick=${() => tap(g)}>
@@ -178,4 +198,5 @@ function Friends({ w }) {
 }
 
 registerWidget("steam.library", Library);
+registerWidget("steam.programs", Library);
 registerWidget("steam.friends", Friends);

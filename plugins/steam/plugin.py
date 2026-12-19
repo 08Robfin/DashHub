@@ -5,7 +5,8 @@ localconfig.vdf when they were last played, and Steam's library cache their cove
 steam://rungameid/<appid> to the system, as a click on a Steam link would.
 
 The same library also lists the games Steam doesn't sell: the non-Steam games added to Steam, those of Epic Games, GOG and
-Xbox, and the ones the user types in the settings (launchers.py).
+Xbox (launchers.py), and the programs the user adds to the libraries they compose in the editor. A widget then shows
+every game, or only those of the libraries it names.
 """
 
 import asyncio
@@ -24,8 +25,9 @@ import aiohttp
 import psutil
 from aiohttp import web
 
-from dashhub import keyart, xdg
+from dashhub import keyart, photos, xdg
 from dashhub.api import Plugin, action, button, field, preset
+from dashhub.paths import read_json, write_json
 
 from . import launchers
 
@@ -48,9 +50,9 @@ FRIENDS_EVERY, LIST_EVERY = 60, 900
 PERSONA = {0: "offline", 1: "online", 2: "busy", 3: "away", 4: "snooze", 5: "online", 6: "online"}
 STEAMID = re.compile(r"7656119\d{10}")
 PRIVATE_METHODS = ("ISteamUser/GetFriendList", "IPlayerService/GetRecentlyPlayedGames")
-SOURCES = ("shortcut", "epic", "gog", "xbox")
+SOURCES = ("shortcut", "epic", "gog", "xbox", "heroic", "lutris")
 # when two sources list the same game, the first one here is kept
-RANK = {"steam": 0, "custom": 1, "shortcut": 2, "epic": 3, "gog": 4, "xbox": 5}
+RANK = {"steam": 0, "custom": 1, "shortcut": 2, "epic": 3, "gog": 4, "xbox": 5, "heroic": 6, "lutris": 7}
 
 
 def parse_vdf(text):
@@ -272,6 +274,19 @@ def stop_game(folder, exact=False):
     return found
 
 
+def stop_named(name):
+    """Ends the processes with this name, the one the app picker gave for a program started from a shortcut."""
+    name, found = name.casefold(), 0
+    for proc in psutil.process_iter(["name"]):
+        if proc.pid != os.getpid() and (proc.info["name"] or "").casefold() == name:
+            try:
+                proc.terminate()
+                found += 1
+            except psutil.Error:
+                pass
+    return found
+
+
 def running_from_registry_vdf(text):
     tree, _ = parse_vdf(text)
     return str(integer(dig(tree, "Registry", "HKCU", "Software", "Valve", "Steam", "RunningAppID")))
@@ -375,15 +390,16 @@ class Library:
             del self.files[key]
         return sorted(games.values(), key=lambda g: (-g["last"], g["name"].casefold()))
 
-    def others(self, root, sources, rows):
+    def others(self, root, sources, libraries, covers):
         """The games of the other sources, and for each how to start, stop and show it. Ids carry their source, so a
         number alone always stays a Steam app id."""
         games, how = [], {}
 
-        def add(source, key, game, **info):
+        def add(source, key, game, fit=None, **info):
             gid = f"{source}:{key}"
             games.append({"id": gid, "name": game["name"], "last": game.get("last", 0), "size": game.get("size", 0),
-                          "state": game.get("state", "ready"), "progress": None, "minutes": 0, "source": source})
+                          "state": game.get("state", "ready"), "progress": None, "minutes": game.get("minutes", 0), "source": source,
+                          **({"fit": fit} if fit else {})})
             how[gid] = info
 
         if "shortcut" in sources and root is not None:
@@ -428,15 +444,36 @@ class Library:
                         continue
                     name = app["name"] or self._read(content / "MicrosoftGame.config", MAX_MANIFEST, launchers.game_config_name) or folder.name
                     logo = next((p for p in (launchers.logo_file(content, l) for l in app["logos"]) if p), None)
-                    add("xbox", app["family"], {"name": name}, appx=f"{app['family']}!{app['app']}", stop=content, cover=logo, cover_base=content)
-        for game in launchers.custom_games(rows):
-            target = game["target"]
-            uri = launchers.is_uri(target)
-            cover = game["cover"]
-            local = None if not cover or cover.startswith("https://") else launchers.expand(cover)
-            add("custom", game["key"], game, url=target if uri else None, program=None if uri else launchers.expand(target),
-                stop=None if uri else launchers.expand(target), exact=True, cover=local, cover_base=local.parent if local else None,
-                cover_url=cover if cover and cover.startswith("https://") else None)
+                    add("xbox", app["family"], {"name": name}, fit="logo", appx=f"{app['family']}!{app['app']}", stop=content,
+                        cover=logo, cover_base=content)
+        if "heroic" in sources:
+            for top in launchers.heroic_folders():
+                found = (self._read(top / "legendaryConfig" / "legendary" / "installed.json", MAX_LOCALCONFIG, launchers.heroic_epic) or []) \
+                    + (self._read(top / "sideload_apps" / "library.json", MAX_LOCALCONFIG, launchers.heroic_sideload) or [])
+                gog = top / "gog_store" / "installed.json"
+                if gog.is_file():
+                    titles = top / "gog_store" / "library.json"
+                    found += self._read(gog, MAX_LOCALCONFIG, lambda text: launchers.heroic_gog(
+                        text, titles.read_text("utf-8", errors="replace") if titles.is_file() and titles.stat().st_size <= MAX_LOCALCONFIG else "")) or []
+                for game in found:
+                    add("heroic", f"{game['runner']}.{game['key']}", game, url=launchers.heroic_url(game["key"], game["runner"]),
+                        stop=Path(game["dir"]) if game["dir"] and Path(game["dir"]).is_absolute() else None)
+        if "lutris" in sources:
+            for top in launchers.lutris_folders():
+                db = top / "pga.db"
+                if not db.is_file():
+                    continue
+                for game in launchers.lutris_games(db):
+                    add("lutris", game["key"], game, url=f"lutris:rungameid/{game['key']}", stop=Path(game["dir"]) if game["dir"] else None,
+                        cover=launchers.lutris_art(top, game["slug"]), cover_base=top)
+        for lib in libraries:
+            for program in lib["programs"]:
+                target = program["path"]
+                uri = launchers.is_uri(target)
+                path = None if uri else launchers.expand(target)
+                cover = Path(covers) / program["cover"] if program["cover"] else None
+                add("custom", program["id"], program, fit=None if cover else "logo", url=target if uri else None, program=path,
+                    stop=path, exact=True, process=program["process"], cover=cover, cover_base=covers, icon=None if cover or uri else (str(path), program["process"]))
         return games, how
 
     def cache(self, root, appid):
@@ -504,13 +541,24 @@ def open_url(url):
 
 
 def start_program(path, args="", cwd=None):
-    path = Path(path)
+    """Starts a program the way the PC's own launcher would: a shortcut, an .exe, a .desktop entry, a macOS app or a script."""
+    path, extra = Path(path), shlex.split(args) if args else []
+    folder = str(cwd) if cwd and Path(cwd).is_dir() else str(path.parent)
     if sys.platform == "win32":
-        os.startfile(str(path), arguments=args, cwd=str(cwd) if cwd else None)
+        os.startfile(str(path), arguments=args, cwd=folder)
+    elif sys.platform == "darwin" and path.suffix == ".app" and path.is_dir():
+        xdg.spawn(["/usr/bin/open", "-a", str(path), *(["--args", *extra] if extra else [])])
+    elif path.suffix == ".desktop" and path.is_file() and sys.platform != "darwin":
+        entry = xdg.read_entry(str(path))
+        if entry is None:
+            raise OSError(str(path))
+        if extra or not xdg.which("gio"):
+            xdg.spawn(xdg.exec_args(entry, extra), cwd=entry.get("Path") or None)
+        else:
+            xdg.spawn(["gio", "launch", str(path)])
     elif path.is_file() and os.access(path, os.X_OK):
-        xdg.spawn([str(path), *shlex.split(args)], cwd=str(cwd) if cwd and Path(cwd).is_dir() else str(path.parent))
+        xdg.spawn([str(path), *extra], cwd=folder)
     else:
-        # a .desktop file, a macOS app or a document: what a double click would do
         open_url(str(path))
 
 
@@ -527,9 +575,11 @@ def merge(steam_games, others):
     seen, out = {}, []
     for game in sorted([{**g, "source": "steam"} for g in steam_games] + others, key=lambda g: RANK[g["source"]]):
         key = same_name(game["name"])
-        if key and key in seen:
-            continue
-        seen[key] = True
+        # a program the user added to a library is theirs to keep, whatever else has the same name
+        if game["source"] != "custom":
+            if key and key in seen:
+                continue
+            seen[key] = True
         out.append(game)
     return sorted(out, key=lambda g: (-g["last"], g["name"].casefold()))
 
@@ -569,9 +619,8 @@ class Steam(Plugin):
         field("cdn", "steam.covers_from_steam", kind="bool", default=True, help="steam.covers_from_steam_help"),
         field("folder", "steam.steam_folder", help="steam.steam_folder_help", advanced=True),
         field("sources", "steam.other_launchers", kind="multi", default=list(SOURCES), help="steam.other_launchers_help", choices=[
-            ["shortcut", "steam.source_shortcut"], ["epic", "steam.source_epic"], ["gog", "steam.source_gog"], ["xbox", "steam.source_xbox"]]),
-        field("custom", "steam.your_games", kind="entries", default=[], help="steam.your_games_help", choices=[
-            ["name", "steam.your_game_name"], ["target", "steam.your_game_target"], ["cover", "steam.your_game_cover"]]),
+            ["shortcut", "steam.source_shortcut"], ["epic", "steam.source_epic"], ["gog", "steam.source_gog"], ["xbox", "steam.source_xbox"],
+            ["heroic", "steam.source_heroic"], ["lutris", "steam.source_lutris"]]),
     ]
     widgets = [
         dict(type="steam.library", may=["steam.launch", "steam.stop"], needs=[], label="steam.library", icon="steam", w=8, h=4, fields=[
@@ -581,13 +630,24 @@ class Steam(Plugin):
             field("layout", "steam.layout", kind="variant", default="grid", choices=[
                 ["grid", "steam.layout_grid"], ["shelf", "steam.layout_shelf"]]),
             field("names", "steam.show_names", kind="bool", default=False),
-            field("games", "steam.game", kind="remote", url="/p/steam/games", multi=True, default=[]),
+            field("mine", "steam.use_my_libraries", kind="bool", default=False, help="steam.use_my_libraries_help"),
+            field("libraries", "steam.libraries", kind="gamelibs", url="/p/steam", default=[], when="mine"),
+            field("games", "steam.game", kind="remote", url="/p/steam/games", multi=True, default=[], when="mine=false"),
+        ]),
+        dict(type="steam.programs", may=["steam.launch", "steam.stop"], needs=[], label="steam.program_library", icon="app", w=8, h=4, fields=[
+            field("tap", "steam.on_tap", kind="select", default="launch", choices=[
+                ["sheet", "steam.show_the_program"], ["launch", "steam.start_the_program"], ["none", "steam.nothing"]], help="steam.on_tap_help"),
+            field("count", "steam.programs_shown", kind="range", default=12, min=1, max=60, step=1),
+            field("layout", "steam.layout", kind="variant", default="grid", choices=[
+                ["grid", "steam.layout_grid"], ["shelf", "steam.layout_shelf"]]),
+            field("names", "steam.show_names", kind="bool", default=True),
+            field("libraries", "steam.libraries", kind="gamelibs", url="/p/steam", programs=True, default=[], help="steam.program_libraries_help"),
         ]),
         dict(type="steam.friends", may=[], needs=["key"], label="steam.friends", icon="group", w=4, h=4, fields=[
             field("offline", "steam.show_offline_friends", kind="bool", default=False),
         ]),
     ]
-    stream_deck_support = {"steam.library": "keys", "steam.friends": "simple"}
+    stream_deck_support = {"steam.library": "keys", "steam.programs": "keys", "steam.friends": "simple"}
     base_presets = [
         preset("steam.friends_online", "group", "value", text="{steam.friends_online}", label="steam.friends_online", icon="group"),
     ]
@@ -602,6 +662,7 @@ class Steam(Plugin):
         self.root = None
         self.games = []
         self.how = {}
+        self.libraries = launchers.clean_libraries(read_json(self._libraries_file, []))
         self.running = ""
         self.problem = None
         self.api_problem = None
@@ -647,9 +708,17 @@ class Steam(Plugin):
             self.api_problem, self.friends, self.recent = None, [], []
         self._publish()
 
+    @property
+    def _libraries_file(self):
+        return self.data_dir / "steam-libraries.json"
+
+    @property
+    def _covers(self):
+        return self.data_dir / "steam-covers"
+
     def _scan(self, root):
         sources = self.config.get("sources")
-        others, how = self.library.others(root, SOURCES if sources is None else sources, self.config.get("custom") or [])
+        others, how = self.library.others(root, SOURCES if sources is None else sources, self.libraries, self._covers)
         steam_games = self.library.scan(root) if root is not None else []
         games = merge(steam_games, others)
         kept = {g["id"] for g in games}
@@ -767,12 +836,50 @@ class Steam(Plugin):
             "last_game": self.games[0]["name"] if self.games and self.games[0]["last"] else "",
         })
         self.publish(self.games, part="library")
+        self.publish([{"id": lib["id"], "name": lib["name"], "sources": lib["sources"], "hidden": lib["hidden"],
+                       "programs": [f"custom:{p['id']}" for p in lib["programs"]]} for lib in self.libraries], part="libraries")
         self.publish(self.friends, part="friends")
         self.publish(self.recent, part="recent")
 
     def routes(self):
         return [("GET", "games", self._games_route), ("GET", "cover", self._cover), ("GET", "avatar", self._avatar),
-                ("GET", "details", self._details)]
+                ("GET", "details", self._details), ("GET", "libraries", self._libraries_route), ("POST", "libraries", self._save_libraries)]
+
+    async def _libraries_route(self, req):
+        # a program's path is only for the editor on this PC
+        if req["role"] != "admin":
+            raise web.HTTPForbidden()
+        return web.json_response({"libraries": self.libraries, "games": self.games})
+
+    async def _save_libraries(self, req):
+        if req["role"] != "admin":
+            raise web.HTTPForbidden()
+        try:
+            body = await req.json()
+        except ValueError:
+            raise web.HTTPBadRequest() from None
+        libraries = launchers.clean_libraries(body.get("libraries") if isinstance(body, dict) else None)
+        await asyncio.to_thread(self._keep_covers, libraries)
+        await asyncio.to_thread(write_json, self._libraries_file, libraries)
+        self.libraries = libraries
+        await self.poll()
+        return web.json_response({"libraries": self.libraries, "games": self.games})
+
+    def _keep_covers(self, libraries):
+        """A cover is uploaded as one of DashHub's photos, which go once no page uses them: the library keeps its own copy."""
+        wanted = {p["cover"] for lib in libraries for p in lib["programs"] if p["cover"]}
+        self._covers.mkdir(parents=True, exist_ok=True)
+        for name in wanted:
+            mine = self._covers / name
+            if not mine.is_file() and (found := photos.find(name)):
+                mine.write_bytes(found.read_bytes())
+        for path in self._covers.iterdir():
+            if path.name not in wanted:
+                path.unlink(missing_ok=True)
+        for lib in libraries:
+            for p in lib["programs"]:
+                if p["cover"] and not (self._covers / p["cover"]).is_file():
+                    p["cover"] = ""
 
     async def _games_route(self, req):
         mixed = len({g["source"] for g in self.games}) > 1
@@ -812,10 +919,13 @@ class Steam(Plugin):
                     return web.Response(body=await asyncio.to_thread(path.read_bytes), content_type=launchers.image_type(path), headers=headers)
             except OSError:
                 pass
-        if how.get("cover_url"):
-            body = await self._image(how["cover_url"], ("custom", how["cover_url"]))
-            if body:
-                return web.Response(body=body[0], content_type=body[1], headers=headers)
+        if how.get("icon"):
+            from dashhub.apps import app_icon
+
+            data = await asyncio.to_thread(app_icon, *how["icon"])
+            if data:
+                kind = "image/svg+xml" if b"<svg" in data[:2048] else "image/jpeg" if data[:3] == b"\xff\xd8\xff" else "image/png"
+                return web.Response(body=data, content_type=kind, headers=headers)
         raise web.HTTPNotFound()
 
     async def _page(self, req):
@@ -925,7 +1035,10 @@ class Steam(Plugin):
         how = self.how.get(match["id"])
         folder = how.get("stop") if how is not None else self.library.dirs.get(match["id"])
         exact = bool(how and how.get("exact"))
-        if not folder or not await asyncio.to_thread(stop_game, folder, exact):
+        if how and how.get("process"):
+            if not await asyncio.to_thread(stop_named, how["process"]):
+                raise RuntimeError(self.t("steam.game_not_running"))
+        elif not folder or not await asyncio.to_thread(stop_game, folder, exact):
             raise RuntimeError(self.t("steam.game_not_running"))
         asyncio.get_running_loop().call_later(3, self.refresh)
 
@@ -944,6 +1057,17 @@ class Steam(Plugin):
     def _deck_url(self, route, sid):
         return f"http://127.0.0.1:{self.host.settings['port']}/p/steam/{route}?id={quote(str(sid), safe='')}"
 
+    def games_of(self, w):
+        """What a library widget shows: the games of the libraries it names, or every game, or the ones it picked."""
+        library = self.host.state.get("steam_library") or []
+        chosen = {str(x) for x in w.get("libraries") or []}
+        if w.get("type") == "steam.programs":
+            return launchers.pick(library, self.libraries, chosen, programs_only=True)
+        if w.get("mine"):
+            return launchers.pick(library, self.libraries, chosen)
+        picked = {str(g.get("value", g)) if isinstance(g, dict) else str(g) for g in w.get("games") or []}
+        return [g for g in library if not picked or g["id"] in picked]
+
     def stream_deck(self, w, wide, high):
         s, keys = self.host.state.get("steam") or {}, wide * high
         if w.get("type") == "steam.friends":
@@ -956,10 +1080,9 @@ class Steam(Plugin):
             return {"faces": [keyart.member({"name": f["name"], "avatar": self._deck_url("avatar", f["id"]) if f.get("avatar") else None,
                                              "speaking": f["state"] == "in_game"}) for f in shown]
                     + ([keyart.big(f"+{len(friends) - len(shown)}")] if len(shown) < len(friends) else [])}
-        picked = {str(g.get("value", g)) if isinstance(g, dict) else str(g) for g in w.get("games") or []}
-        games = [g for g in self.host.state.get("steam_library") or [] if not picked or g["id"] in picked][:max(1, int(keyart.number(w.get("count")) or 12))]
+        games = self.games_of(w)[:max(1, int(keyart.number(w.get("count")) or 12))]
         if not games:
-            return keyart.away("steam" if not s.get("found") else "gamepad")
+            return keyart.away("app" if w.get("type") == "steam.programs" else "steam" if not s.get("found") else "gamepad")
         faces = []
         for g in games[:keys]:
             running, src = g["id"] == s.get("running_id"), keyart.image(self._deck_url("cover", g["id"]))

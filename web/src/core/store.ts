@@ -106,6 +106,7 @@ export type Field = {
 	error?: string;
 	icons?: Record<string, string>;
 	recommend?: string;
+	programs?: boolean;
 };
 export type Meta = {
 	id: string;

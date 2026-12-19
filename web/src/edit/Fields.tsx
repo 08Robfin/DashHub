@@ -9,6 +9,7 @@ import { keyLabels, LABEL_SPOTS, MAX_LABELS, storeLabels, type KeyLabel } from "
 import { editorPlugins } from "./catalog";
 import { CodeField } from "./Code";
 import { DevicesField } from "./DevicesField";
+import { GameLibrariesField } from "./GameLibraries";
 import { ActionList, States } from "./Logic";
 import { VideosField, VideoStatus } from "./VideoFields";
 import { fuzzy } from "./search";
@@ -343,7 +344,7 @@ export function Fields({ fields: all, values, onChange }: { fields: Field[]; val
 	);
 }
 
-function AppBadge({ exe, name, process }: { exe?: string; name: string; process?: string }) {
+export function AppBadge({ exe, name, process }: { exe?: string; name: string; process?: string }) {
 	const [failed, setFailed] = useState(false);
 	useEffect(() => setFailed(false), [exe, process]);
 	return (
@@ -438,6 +439,7 @@ function FieldRow({ field: f, values, onChange }: { field: Field; values: Values
 	if (f.kind === "labels") return <LabelsField field={f} values={values} onChange={onChange} />;
 	if (f.kind === "control") return <ControlField value={value ?? ""} values={values} onChange={onChange} />;
 	if (f.kind === "videostatus") return <VideoStatus />;
+	if (f.kind === "gamelibs") return <GameLibrariesField field={f} value={Array.isArray(value) ? value : []} set={set} />;
 	if (f.kind === "devices") {
 		return (
 			<>
@@ -1209,7 +1211,7 @@ export function KeysField({ id, value, set }: { id: string; value: string; set: 
 
 type AppTab = "running" | "installed";
 
-function AppPicker({
+export function AppPicker({
 	value,
 	open = true,
 	initialTab = "running",
@@ -1757,7 +1759,7 @@ export async function uploadPhoto(file: File): Promise<string> {
 	return name;
 }
 
-function usePhotoUpload(multiple: boolean, onAdd: (names: string[]) => void) {
+export function usePhotoUpload(multiple: boolean, onAdd: (names: string[]) => void) {
 	const [busy, setBusy] = useState<[number, number] | null>(null);
 	const input = useRef<HTMLInputElement>(null);
 	const add = async (files: File[]) => {

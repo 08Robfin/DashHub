@@ -26,6 +26,19 @@
   filter: none;
 }
 
+.steam-cover-mark {
+  position: absolute;
+  inset: 14% 18% auto;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 22%;
+  background: color-mix(in oklab, var(--accent) 45%, var(--raise));
+  color: var(--on-accent);
+  font-size: calc(34px * var(--ts, 1));
+  font-weight: 600;
+}
+
 .steam-cover.logo .steam-cover-name {
   align-self: end;
   padding-bottom: 12%;

@@ -437,19 +437,20 @@ DashHub needs Kodi 18 or later.
 
 ## Steam
 
-Lists the games installed on this PC and starts them in one tap: Steam's, the non-Steam games added to Steam, those of Epic Games, GOG and Xbox, and any game you add yourself. With a Steam key, it also shows which friends are online and what they play.
+Lists the games installed on this PC and starts them in one tap: Steam's, the non-Steam games added to Steam, those of Epic Games, GOG, Xbox, Heroic and Lutris, and any program you add yourself. With a Steam key, it also shows which friends are online and what they play.
 
 1. Turn on **Steam** in **Editor → Extensions**. DashHub finds Steam by itself (if it doesn't, set **Steam folder** under the advanced settings).
 2. Add the **Game library** widget, or a ready-made button for a recently played game.
-   - **Other games in the library** picks the other sources. Epic Games, GOG and Xbox (PC Game Pass and the Microsoft Store) are read on Windows, Epic Games on macOS too. Their covers come from the launcher's files when it keeps one: the art you set in Steam for a non-Steam game, the logo of an Xbox game. The others show their name.
-   - **Your games** adds a game DashHub doesn't find: its name, its program, a shortcut to it or a link that starts it in its launcher (such as one from Heroic, Lutris, Battle.net or the EA app), and a cover if you want one, an image on this PC or an https link.
-3. For friends:
+   - **Other games in the library** picks the other sources. Epic Games, GOG and Xbox (PC Game Pass and the Microsoft Store) are read on Windows, Epic Games on macOS too, Heroic (its Epic, GOG and added games) on every system and Lutris on Linux. Covers come from the launcher's files when it keeps one: the art you set in Steam for a non-Steam game, the logo of an Xbox game, Lutris's cover. The others show their name.
+   - **Use my libraries** shows only the libraries you pick. **Manage libraries** opens a window where you make them: give each a name, pick the launchers whose games it holds, add programs (an app of this PC, a file you browse to, or a link that starts a game in its launcher, such as one from Battle.net or the EA app) with a cover you upload, and hide the games you don't want. One widget can hold Steam, Epic and a few programs, another only your programs.
+3. The **Program library** widget, in **Essentials**, shows only the programs of the libraries you pick, or of every library.
+4. For friends:
    1. Open steamcommunity.com/dev/apikey, type `localhost` as the domain name, agree to the terms and click **Register**. Copy the key into DashHub.
    2. Enter your Steam profile link (or your custom name) in DashHub.
    3. In Steam, set your friends list to **Public** in your profile's privacy settings.
    4. Add the **Steam friends** widget.
 
-Your library is read from this PC, and nothing about it is sent. A cover you give as an https link is downloaded by DashHub from that address. With a key, DashHub asks Steam about once a minute, while a Steam widget is on screen, for your friends and what they play. Covers missing on this PC come from Steam only if **Get missing covers from Steam** is on.
+Your library is read from this PC, and nothing about it is sent. Only the editor on this PC can see a program's path or change a library. With a key, DashHub asks Steam about once a minute, while a Steam widget is on screen, for your friends and what they play. Covers missing on this PC come from Steam only if **Get missing covers from Steam** is on.
 
 ## 3D printers (Klipper, OctoPrint, Bambu Lab)
 

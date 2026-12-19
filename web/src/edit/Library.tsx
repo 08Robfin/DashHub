@@ -117,6 +117,7 @@ const HOME: Record<string, [string, string]> = {
 	rings: ["windows", "system.stats"],
 	web: ["websites", "websites.status"],
 	html: ["websites", "web"],
+	"steam.programs": ["core", "button"],
 };
 
 export function useCategories(): Category[] {
@@ -163,7 +164,7 @@ export function useCategories(): Category[] {
 		for (const from of all)
 			for (const item of from.items.filter((i) => HOME[i.base.type])) {
 				const [id, after] = HOME[item.base.type];
-				const home = rest.find((c) => c.id === id);
+				const home = id === "core" ? core : rest.find((c) => c.id === id);
 				if (!home || home === from) continue;
 				const at = home.items.map((i) => i.key === after || i.base.type === after || i.base.type === item.base.type).lastIndexOf(true);
 				home.items.splice(at < 0 ? home.items.length : at + 1, 0, { ...item, from: home.name, source: from === core ? home.name : item.source });

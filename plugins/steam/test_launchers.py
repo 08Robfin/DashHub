@@ -62,6 +62,19 @@ APPX = '''<?xml version="1.0" encoding="utf-8"?>
 GAME_CONFIG = '''<?xml version="1.0"?><Game configVersion="1"><ShellVisuals DefaultDisplayName="Forza Horizon 5" /></Game>'''
 
 
+def lutris_db(folder):
+    import sqlite3
+
+    folder.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(folder / "pga.db")
+    con.execute("CREATE TABLE games (id INTEGER, name TEXT, slug TEXT, runner TEXT, installed INTEGER, lastplayed INTEGER, playtime REAL, directory TEXT)")
+    con.executemany("INSERT INTO games VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [(3, "SuperTux", "supertux", "linux", 1, 1700000400, 2.5, "/games/supertux"),
+                                                                        (4, "Removed", "removed", "wine", 0, 0, 0, "")])
+    con.commit()
+    con.close()
+    return folder / "pga.db"
+
+
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data) if isinstance(data, bytes) else path.write_text(data, "utf-8")
@@ -129,12 +142,44 @@ def parser_tests(home):
     assert launchers.logo_file(home / "xbox", "Assets\\Square150.png").name == "Square150.scale-200.png"
     assert launchers.logo_file(home / "xbox", "Assets\\Nope.png") is None
 
-    rows = [{"name": "Minecraft", "target": "C:\\Games\\Minecraft.lnk", "cover": "https://example.com/mc.png"},
-            {"name": "Minecraft", "target": "C:\\Games\\Minecraft.lnk"}, {"name": "No target", "target": " "},
-            {"name": "", "target": '"/opt/games/Celeste/Celeste"'}, "junk"]
-    games = launchers.custom_games(rows)
-    assert [g["name"] for g in games] == ["Minecraft", "Celeste"] and games[0]["cover"] == "https://example.com/mc.png"
-    assert games[0]["key"] == launchers.custom_id("Minecraft", "C:\\Games\\Minecraft.lnk") and len(games[0]["key"]) == 12
+    libs = launchers.clean_libraries([
+        {"id": "0123abcd", "name": "  Mix  ", "sources": ["epic", "steam", "bogus"], "hidden": ["epic:Sugar", "", 5],
+         "programs": [{"id": "aaaaaaaaaaaa", "name": "Solitaire", "path": "/opt/sol", "process": "sol", "cover": "0123456789abcdef01234567.png"},
+                      {"id": "aaaaaaaaaaaa", "name": "", "path": '"C:\\Games\\Celeste.exe"', "cover": "../../x.png"},
+                      {"name": "Empty", "path": " "}, "junk"]},
+        {"id": "0123abcd", "name": "", "sources": "steam", "programs": None}, "junk"])
+    assert [(l["name"], l["sources"], l["hidden"]) for l in libs] == [("Mix", ["steam", "epic"], ["epic:Sugar"]), ("Library", [], [])], libs
+    assert libs[0]["id"] == "0123abcd" and libs[1]["id"] != "0123abcd" and len(libs[1]["id"]) == 8
+    one, two = libs[0]["programs"]
+    assert one == {"id": "aaaaaaaaaaaa", "name": "Solitaire", "path": "/opt/sol", "process": "sol", "cover": "0123456789abcdef01234567.png"}
+    assert two["id"] != "aaaaaaaaaaaa" and two["name"] == "Celeste" and two["cover"] == ""
+    assert len(launchers.clean_libraries([{"programs": [{"path": "x"}] * 300}] * 60)) == 50
+    games = [{"id": "620", "source": "steam"}, {"id": "epic:Sugar", "source": "epic"}, {"id": "epic:B", "source": "epic"},
+             {"id": "gog:1", "source": "gog"}, {"id": "custom:aaaaaaaaaaaa", "source": "custom"}, {"id": f"custom:{two['id']}", "source": "custom"}]
+    ids = lambda found: [g["id"] for g in found]
+    assert ids(launchers.pick(games, libs)) == ["620", "epic:B", "custom:aaaaaaaaaaaa", f"custom:{two['id']}"]
+    assert ids(launchers.pick(games, libs, {libs[1]["id"]})) == []
+    assert ids(launchers.pick(games, libs, programs_only=True)) == ["custom:aaaaaaaaaaaa", f"custom:{two['id']}"]
+
+    heroic = home / "heroic"
+    write(heroic / "installed.json", json.dumps({"Quail": {"title": "Rocket League", "install_path": "/games/rl", "install_size": 20e9},
+                                                "Dlc": {"title": "Pack", "is_dlc": True}, "bad id!": {"title": "x"}}))
+    assert launchers.heroic_epic((heroic / "installed.json").read_text()) == [
+        {"key": "Quail", "name": "Rocket League", "dir": "/games/rl", "runner": "legendary", "size": 20.0}]
+    assert launchers.heroic_gog(json.dumps({"installed": [{"appName": "1453375253", "install_path": "/games/Shovel Knight"}, {"appName": "x"}]}),
+                                json.dumps({"games": [{"app_name": "1453375253", "title": "Shovel Knight: Treasure Trove"}]})) == [
+        {"key": "1453375253", "name": "Shovel Knight: Treasure Trove", "dir": "/games/Shovel Knight", "runner": "gog", "size": 0}]
+    assert launchers.heroic_gog(json.dumps({"installed": [{"appName": "7", "install_path": "C:\\GOG\\Keep"}]}), "")[0]["name"] == "Keep"
+    assert launchers.heroic_sideload(json.dumps({"games": [{"app_name": "abc", "title": "itch game", "folder_name": "/g"}, {"app_name": "x"}]}))[0]["runner"] == "sideload"
+    assert launchers.heroic_epic("{") == [] and launchers.heroic_gog("[]", "") == []
+    assert launchers.heroic_url("Quail", "legendary") == "heroic://launch?appName=Quail&runner=legendary"
+    assert [p.name for p in launchers.heroic_folders(home, "linux")] == ["heroic", "heroic"] and launchers.lutris_folders(home, "win32") == []
+    db = lutris_db(home / "lutris")
+    assert launchers.lutris_games(db) == [{"key": "3", "name": "SuperTux", "slug": "supertux", "dir": "/games/supertux", "last": 1700000400,
+                                           "minutes": 150, "size": 0}]
+    assert launchers.lutris_games(home / "nothing.db") == []
+    write(home / "lutris" / "banners" / "supertux.jpg", b"banner")
+    assert launchers.lutris_art(home / "lutris", "supertux").name == "supertux.jpg" and launchers.lutris_art(home / "lutris", "../x") is None
     assert launchers.is_uri("heroic://launch/legendary/Fortnite") and launchers.is_uri("steam://rungameid/10")
     assert not launchers.is_uri("C:\\Games\\a.exe") and not launchers.is_uri("C:/Games/a.exe") and not launchers.is_uri("/usr/bin/x")
     assert launchers.image_type("a.PNG") == "image/png" and launchers.image_type("a.exe") is None
@@ -144,6 +189,7 @@ def parser_tests(home):
 class Host:
     def __init__(self):
         self.state, self.banners, self.http, self.settings = {}, [], None, {"port": 9000}
+        self.data = Path(os.environ["DASHHUB_DATA"])
 
     def set_state(self, key, value):
         self.state[key] = json.loads(json.dumps(value))
@@ -155,8 +201,17 @@ class Host:
         pass
 
 
+class Req(dict):
+    def __init__(self, role="control", body=None, **query):
+        super().__init__(role=role)
+        self.remote, self.query, self.body = "192.168.1.20", query, body
+
+    async def json(self):
+        return self.body
+
+
 def ask(**query):
-    return SimpleNamespace(remote="192.168.1.20", query=query)
+    return Req(**query)
 
 
 async def body(route, **query):
@@ -233,55 +288,100 @@ async def main():
     real_start = steam.start_program
     steam.start_program = lambda *a: programs.append(a)
 
+    heroic = home / "heroic"
+    write(heroic / "legendaryConfig" / "legendary" / "installed.json", json.dumps({"Quail": {"title": "Rocket League", "install_path": str(home / "rl")}}))
+    lutris = home / "lutris"
+    lutris_db(lutris)
+    write(lutris / "coverart" / "supertux.jpg", b"tux")
+    launchers.heroic_folders = lambda: [heroic]
+    launchers.lutris_folders = lambda: [lutris]
+    from dashhub import apps, photos
+    apps.app_icon = lambda path, process: b"\x89PNGicon" if path.endswith("Portal2.exe") else None
+
     host = Host()
     plugin = steam.Steam(host, HERE)
-    rows = [{"name": "Solitaire", "target": str(script), "cover": str(home / "My Games" / "solitaire.png")},
-            {"name": "Minecraft", "target": "minecraft://", "cover": "https://example.com/mc.png"},
-            {"name": "Portal 2", "target": "C:\\Portal2.exe"}]
-    plugin.config = {"folder": str(root), "custom": rows}
+    plugin.config = {"folder": str(root)}
     await plugin.start()
     await plugin.poll()
+    assert host.state["steam_libraries"] == [] and not any(g["source"] == "custom" for g in host.state["steam_library"])
+
+    photo = "0123456789abcdef01234567.png"
+    write(photos.FOLDER / photo, PNG + b"own")
+    sent = [{"id": "0123abcd", "name": "Mix", "sources": ["steam", "epic", "heroic"], "hidden": ["epic:Sugar"],
+             "programs": [{"id": "aaaaaaaaaaaa", "name": "Solitaire", "path": str(script), "process": "", "cover": photo},
+                          {"id": "bbbbbbbbbbbb", "name": "Minecraft", "path": "minecraft://", "process": "", "cover": ""}]},
+            {"id": "4567cdef", "name": "Programs", "sources": [], "hidden": [],
+             "programs": [{"id": "cccccccccccc", "name": "Portal 2", "path": "C:\\Portal2.exe", "process": "", "cover": ""}]}]
+    for role, route in (("control", plugin._save_libraries), ("view", plugin._libraries_route)):
+        try:
+            await route(Req(role=role, body={"libraries": sent}))
+            raise AssertionError("a screen changed or read the libraries")
+        except web.HTTPForbidden:
+            pass
+    try:
+        await plugin._save_libraries(Req(role="admin", body=None))
+    except web.HTTPBadRequest:
+        pass
+    back = json.loads((await plugin._save_libraries(Req(role="admin", body={"libraries": sent}))).body)
+    assert back["libraries"] == sent and json.loads(plugin._libraries_file.read_text()) == sent
+    assert (plugin._covers / photo).read_bytes() == PNG + b"own"
+    photos.find(photo).unlink()
+    assert json.loads((await plugin._libraries_route(Req(role="admin"))).body)["libraries"] == sent
+    assert host.state["steam_libraries"] == [
+        {"id": "0123abcd", "name": "Mix", "sources": ["steam", "epic", "heroic"], "hidden": ["epic:Sugar"], "programs": ["custom:aaaaaaaaaaaa", "custom:bbbbbbbbbbbb"]},
+        {"id": "4567cdef", "name": "Programs", "sources": [], "hidden": [], "programs": ["custom:cccccccccccc"]}]
+
     library = host.state["steam_library"]
     shortcut, celeste = f"shortcut:{2**32 - 100}", "shortcut:301"
-    solitaire, minecraft = f"custom:{launchers.custom_id('Solitaire', str(script))}", f"custom:{launchers.custom_id('Minecraft', 'minecraft://')}"
+    solitaire, minecraft, portal = "custom:aaaaaaaaaaaa", "custom:bbbbbbbbbbbb", "custom:cccccccccccc"
     family = "Microsoft.624F8B84B80_8wekyb3d8bbwe"
     assert [(g["id"], g["source"]) for g in library] == [
-        (shortcut, "shortcut"), ("620", "steam"), ("shortcut:300", "shortcut"), (celeste, "shortcut"),
+        (shortcut, "shortcut"), ("lutris:3", "lutris"), ("620", "steam"), ("shortcut:300", "shortcut"), (celeste, "shortcut"),
         ("xbox:Microsoft.SunriseBaseGame_8wekyb3d8bbwe", "xbox"), ("epic:Sugar", "epic"), ("xbox:" + family, "xbox"),
-        (minecraft, "custom"), (solitaire, "custom"), ("gog:1207658924", "gog")], [(g["id"], g["name"]) for g in library]
-    names = {g["id"]: g["name"] for g in library}
-    assert names["xbox:Microsoft.SunriseBaseGame_8wekyb3d8bbwe"] == "Forza Horizon 5" and names["epic:Sugar"] == "Hades II"
+        (minecraft, "custom"), (portal, "custom"), ("heroic:legendary.Quail", "heroic"), (solitaire, "custom"), ("gog:1207658924", "gog")], \
+        [(g["id"], g["name"]) for g in library]
+    by = {g["id"]: g for g in library}
+    assert by["xbox:Microsoft.SunriseBaseGame_8wekyb3d8bbwe"]["name"] == "Forza Horizon 5" and by["epic:Sugar"]["name"] == "Hades II"
+    assert by["lutris:3"]["minutes"] == 150 and by["lutris:3"]["last"] == 1700000400 and by[portal]["name"] == "Portal 2"
+    assert by["xbox:" + family]["fit"] == "logo" and by[minecraft]["fit"] == "logo" and "fit" not in by[solitaire]
     assert library[0]["last"] == 1700000500 and library[0]["state"] == "ready" and library[0]["minutes"] == 0
     s = host.state["steam"]
-    assert s["found"] and s["games"] == 10 and s["last_game"] == "Heroic: Fortnite"
+    assert s["found"] and s["games"] == 13 and s["last_game"] == "Heroic: Fortnite"
     assert "flatpak" not in json.dumps(host.state) and str(script) not in json.dumps(host.state)
+
+    ids = lambda w: [g["id"] for g in plugin.games_of(w)]
+    assert ids({"type": "steam.library"}) == [g["id"] for g in library]
+    assert ids({"type": "steam.library", "games": [{"value": "620"}]}) == ["620"]
+    assert ids({"type": "steam.library", "mine": True, "libraries": ["0123abcd"]}) == ["620", minecraft, "heroic:legendary.Quail", solitaire]
+    assert ids({"type": "steam.library", "mine": True}) == ["620", minecraft, portal, "heroic:legendary.Quail", solitaire]
+    assert ids({"type": "steam.programs"}) == [minecraft, portal, solitaire]
+    assert ids({"type": "steam.programs", "libraries": ["4567cdef"]}) == [portal]
+    faces = plugin.stream_deck({"type": "steam.programs", "libraries": ["4567cdef"]}, 2, 1)["faces"]
+    assert len(faces) == 1 and faces[0]["do"] == [{"do": "steam.launch", "game": portal}]
+    assert plugin.stream_deck({"type": "steam.programs", "libraries": ["nope"]}, 2, 1) == steam.keyart.away("app")
 
     options = json.loads(await body(plugin._games_route))
     assert options[0] == {"value": "620", "label": "Portal 2", "icon": "gamepad", "group": "Steam"}
-    assert {o["group"] for o in options} == {"Steam", "Added in DashHub", "Added to Steam", "Epic Games", "GOG", "Xbox"}
+    assert {o["group"] for o in options} == {"Steam", "Added in DashHub", "Added to Steam", "Epic Games", "GOG", "Xbox", "Heroic", "Lutris"}
 
     assert await body(plugin._cover, id=shortcut) == PNG
     assert await body(plugin._cover, id="xbox:" + family) == PNG + b"halo"
     assert await body(plugin._cover, id=solitaire) == PNG + b"own"
-    await missing(plugin._cover, id=celeste)
-    await missing(plugin._cover, id="epic:Sugar")
-    await missing(plugin._cover, id="shortcut:999")
-    fetched = []
-
-    async def image(url, key):
-        fetched.append((url, key))
-        return b"mc", "image/png"
-
-    plugin._image = image
-    assert await body(plugin._cover, id=minecraft) == b"mc" and fetched == [("https://example.com/mc.png", ("custom", "https://example.com/mc.png"))]
+    assert await body(plugin._cover, id=portal) == b"\x89PNGicon"
+    assert await body(plugin._cover, id="lutris:3") == b"tux"
+    for nothing in (celeste, "epic:Sugar", "shortcut:999", minecraft, "heroic:legendary.Quail"):
+        await missing(plugin._cover, id=nothing)
     assert json.loads(await body(plugin._details, id=shortcut)) == {}
 
     await plugin.launch(shortcut)
     await plugin.launch("epic:Sugar")
     await plugin.launch("hades ii")
     await plugin.launch(minecraft)
-    assert opened == [launchers.shortcut_url(2**32 - 100), launchers.epic_manifest(epic_item("Sugar", "x"))["url"],
-                      launchers.epic_manifest(epic_item("Sugar", "x"))["url"], "minecraft://"], opened
+    await plugin.launch("heroic:legendary.Quail")
+    await plugin.launch("lutris:3")
+    epic_url = launchers.epic_manifest(epic_item("Sugar", "x"))["url"]
+    assert opened == [launchers.shortcut_url(2**32 - 100), epic_url, epic_url, "minecraft://",
+                      "heroic://launch?appName=Quail&runner=legendary", "lutris:rungameid/3"], opened
     await plugin.launch("xbox:" + family)
     assert appx == [family + "!Game"]
     await plugin.launch("gog:1207658924")
@@ -289,6 +389,7 @@ async def main():
     assert programs == [(gog_dir / "Witcher.exe", "", gog_dir)], programs
     await plugin.launch(solitaire)
     assert programs[-1] == (script, "", script.parent)
+    await refused(plugin.launch(portal), "isn't on this PC")
     for bad in ("epic:Fortnite", "custom:nope", "620; rm", "xbox:../x"):
         await refused(plugin.launch(bad), "isn't installed")
     (gog_dir / "Witcher.exe").unlink()
@@ -305,22 +406,34 @@ async def main():
         assert marker.read_text().strip() == str(script.parent)
         await plugin.end_game(solitaire)
         await refused(plugin.end_game(solitaire), "isn't running")
+        named = subprocess.Popen(["sleep", "30"])
+        try:
+            time.sleep(0.3)
+            assert steam.stop_named("sleep") >= 1
+            named.wait(timeout=10)
+        finally:
+            named.kill()
 
     assert plugin._deck_url("cover", shortcut).endswith(f"/p/steam/cover?id=shortcut%3A{2**32 - 100}")
 
     plugin.config["sources"] = []
     await plugin.poll()
-    assert [g["source"] for g in host.state["steam_library"]] == ["steam", "custom", "custom"]
+    assert [g["source"] for g in host.state["steam_library"]] == ["steam", "custom", "custom", "custom"]
     plugin.config["sources"] = ["gog"]
     await plugin.poll()
-    assert sorted(g["source"] for g in host.state["steam_library"]) == ["custom", "custom", "gog", "steam"]
+    assert sorted(g["source"] for g in host.state["steam_library"]) == ["custom", "custom", "custom", "gog", "steam"]
 
-    plugin.config = {"folder": str(home / "no steam"), "custom": rows[:1]}
+    plugin.config = {"folder": str(home / "no steam")}
     await plugin.poll()
     s = host.state["steam"]
-    assert not s["found"] and s["games"] == 6 and "wasn't found" in plugin.status()
+    assert not s["found"] and s["games"] == 10 and "wasn't found" in plugin.status()
     await refused(plugin.launch("620"), "isn't installed")
     plugin.config = {"folder": str(home / "no steam"), "sources": []}
+    await plugin.poll()
+    await refused(plugin.launch("620"), "isn't installed")
+    sent[0]["programs"][0]["cover"] = ""
+    await plugin._save_libraries(Req(role="admin", body={"libraries": []}))
+    assert not list(plugin._covers.iterdir())
     await plugin.poll()
     await refused(plugin.launch("620"), "wasn't found")
     await plugin.stop()

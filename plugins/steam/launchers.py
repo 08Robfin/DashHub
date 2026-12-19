@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import struct
 import sys
 import xml.etree.ElementTree as ElementTree
@@ -203,6 +204,110 @@ def gog_launch(game):
     return None
 
 
+def heroic_folders(home=None, platform=None):
+    home, platform = Path(home or Path.home()), platform or sys.platform
+    if platform == "win32":
+        return [Path(os.environ.get("APPDATA") or home / "AppData" / "Roaming") / "heroic"]
+    if platform == "darwin":
+        return [home / "Library" / "Application Support" / "heroic"]
+    return [home / ".config" / "heroic", home / ".var" / "app" / "com.heroicgameslauncher.hgl" / "config" / "heroic"]
+
+
+def heroic_url(app, runner):
+    return f"heroic://launch?appName={quote(app, safe='')}&runner={runner}"
+
+
+def heroic_epic(text):
+    """The Epic games Heroic installed, from legendary's installed.json."""
+    try:
+        found = json.loads(text)
+    except ValueError:
+        return []
+    out = []
+    for app, item in (found.items() if isinstance(found, dict) else []):
+        if not isinstance(item, dict) or item.get("is_dlc") or not EPIC_PART.fullmatch(str(app)):
+            continue
+        size = item.get("install_size")
+        out.append({"key": str(app), "name": (str(item.get("title") or "").strip() or str(app))[:200],
+                    "dir": str(item.get("install_path") or "") or None, "runner": "legendary",
+                    "size": round(size / 1e9, 1) if isinstance(size, (int, float)) and size > 0 else 0})
+    return out
+
+
+def heroic_gog(installed, library):
+    """The GOG games Heroic installed: installed.json lists them, library.json names them."""
+    try:
+        found, names = json.loads(installed), json.loads(library) if library else {}
+    except ValueError:
+        return []
+    titles = {str(g.get("app_name")): str(g.get("title") or "") for g in (names.get("games") or []) if isinstance(g, dict)} \
+        if isinstance(names, dict) else {}
+    out = []
+    for item in (found.get("installed") or []) if isinstance(found, dict) else []:
+        app = str(item.get("appName") or "") if isinstance(item, dict) else ""
+        if not app.isdigit() or item.get("is_dlc"):
+            continue
+        folder = str(item.get("install_path") or "")
+        name = titles.get(app) or Path(folder.replace("\\", "/")).name or app
+        out.append({"key": app, "name": name.strip()[:200], "dir": folder or None, "runner": "gog", "size": 0})
+    return out
+
+
+def heroic_sideload(text):
+    """The programs added to Heroic by hand."""
+    try:
+        found = json.loads(text)
+    except ValueError:
+        return []
+    out = []
+    for item in (found.get("games") or []) if isinstance(found, dict) else []:
+        if isinstance(item, dict) and EPIC_PART.fullmatch(str(item.get("app_name") or "")) and item.get("title"):
+            out.append({"key": str(item["app_name"]), "name": str(item["title"]).strip()[:200], "dir": str(item.get("folder_name") or "") or None,
+                        "runner": "sideload", "size": 0})
+    return out
+
+
+def lutris_folders(home=None, platform=None):
+    home, platform = Path(home or Path.home()), platform or sys.platform
+    if platform in ("win32", "darwin"):
+        return []
+    return [home / ".local" / "share" / "lutris", home / ".var" / "app" / "net.lutris.Lutris" / "data" / "lutris"]
+
+
+def lutris_games(db):
+    """The installed games of Lutris, read from its database without writing to it."""
+    import sqlite3
+
+    try:
+        con = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True, timeout=1)
+    except sqlite3.Error:
+        return []
+    try:
+        rows = con.execute("SELECT id, name, slug, lastplayed, playtime, directory FROM games WHERE installed = 1").fetchall()
+    except sqlite3.Error:
+        return []
+    finally:
+        con.close()
+    out = []
+    for gid, name, slug, last, hours, folder in rows:
+        if not isinstance(gid, int) or not name:
+            continue
+        out.append({"key": str(gid), "name": str(name).strip()[:200], "slug": str(slug or ""), "dir": str(folder or "") or None,
+                    "last": int(last or 0), "minutes": int(round(float(hours or 0) * 60)), "size": 0})
+    return out
+
+
+def lutris_art(folder, slug):
+    if not re.fullmatch(r"[a-z0-9-]{1,120}", slug or ""):
+        return None
+    for sub in ("coverart", "banners"):
+        for ext in (".jpg", ".png"):
+            path = Path(folder) / sub / f"{slug}{ext}"
+            if path.is_file():
+                return path
+    return None
+
+
 CROCKFORD = "0123456789abcdefghjkmnpqrstvwxyz"
 
 
@@ -287,26 +392,55 @@ def logo_file(content, logo):
     return scaled[-1] if scaled else None
 
 
-def custom_id(name, target):
-    return hashlib.sha1(f"{name}\x00{target}".encode("utf-8")).hexdigest()[:12]
+LIBRARY_SOURCES = ("steam", "shortcut", "epic", "gog", "xbox", "heroic", "lutris")
+PHOTO = re.compile(r"[0-9a-f]{24}\.(?:webp|jpg|png|gif)")
+MAX_LIBRARIES, MAX_PROGRAMS, MAX_HIDDEN = 50, 200, 2000
 
 
-def custom_games(rows):
-    """The games the user typed in the settings: a name, a program, a shortcut or a launch link, and an optional cover."""
-    out, seen = [], set()
-    for row in rows or []:
-        if not isinstance(row, dict):
+def clean_libraries(raw):
+    """The libraries as the editor sends them, kept in the one shape DashHub reads back: a name, the launchers whose games
+    it holds, the programs added to it and the games hidden from it."""
+    out, ids, pids = [], set(), set()
+    for lib in raw if isinstance(raw, list) else []:
+        if not isinstance(lib, dict) or len(out) >= MAX_LIBRARIES:
             continue
-        name, target, cover = (str(row.get(k) or "").strip() for k in ("name", "target", "cover"))
-        if not target:
-            continue
-        name = name or Path(unquote_path(target)).stem or target
-        gid = custom_id(name, target)
-        if gid in seen:
-            continue
-        seen.add(gid)
-        out.append({"key": gid, "name": name[:200], "target": target, "cover": cover or None})
+        lid = str(lib.get("id") or "")
+        if not re.fullmatch(r"[0-9a-f]{8}", lid) or lid in ids:
+            lid = secrets.token_hex(4)
+        ids.add(lid)
+        programs = []
+        for program in lib.get("programs") if isinstance(lib.get("programs"), list) else []:
+            if not isinstance(program, dict) or len(programs) >= MAX_PROGRAMS:
+                continue
+            path = str(program.get("path") or "").strip()[:1000]
+            if not path:
+                continue
+            pid = str(program.get("id") or "")
+            if not re.fullmatch(r"[0-9a-f]{12}", pid) or pid in pids:
+                pid = secrets.token_hex(6)
+            pids.add(pid)
+            cover = str(program.get("cover") or "")
+            name = str(program.get("name") or "").strip() or Path(unquote_path(path).replace("\\", "/")).stem or path
+            programs.append({"id": pid, "name": name[:120], "path": path, "process": str(program.get("process") or "")[:200],
+                             "cover": cover if PHOTO.fullmatch(cover) else ""})
+        sources = lib.get("sources") if isinstance(lib.get("sources"), list) else []
+        hidden = lib.get("hidden") if isinstance(lib.get("hidden"), list) else []
+        out.append({"id": lid, "name": str(lib.get("name") or "").strip()[:60] or "Library",
+                    "sources": [s for s in LIBRARY_SOURCES if s in sources], "programs": programs,
+                    "hidden": sorted({h[:200] for h in hidden if isinstance(h, str) and h})[:MAX_HIDDEN]})
     return out
+
+
+def pick(games, libraries, chosen=(), programs_only=False):
+    """The games a widget shows from the libraries it names, all of them when it names none, in the order of games."""
+    libs = [lib for lib in libraries if not chosen or lib["id"] in chosen]
+    shown = set()
+    for lib in libs:
+        own = {f"custom:{p['id']}" if isinstance(p, dict) else p for p in lib["programs"]}
+        hidden = set(lib["hidden"])
+        shown |= {g["id"] for g in games if g["id"] not in hidden
+                  and (g["id"] in own or (not programs_only and g["source"] in lib["sources"]))}
+    return [g for g in games if g["id"] in shown]
 
 
 def is_uri(target):
