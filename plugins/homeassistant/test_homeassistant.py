@@ -22,7 +22,8 @@ spec.loader.exec_module(ha)
 from dashhub import logic  # noqa: E402
 
 TOKEN = "secret-long-lived-token"
-CODE = "4321"
+# Use a long fixture so a feed timestamp cannot accidentally contain it.
+CODE = "432197052836"
 JPEG = b"\xff\xd8camera-frame"
 PNG = b"\x89PNGcover"
 
