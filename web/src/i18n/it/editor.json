@@ -580,5 +580,12 @@
 	"editor.stack_back": "Torna alla pila",
 	"editor.stack_make": "Crea una pila",
 	"editor.stack_make_hint": "Crea una pila per mettere altri widget nello stesso posto",
-	"editor.stack_child_condition": "In una pila, un widget la cui condizione non è vera viene saltato."
+	"editor.stack_child_condition": "In una pila, un widget la cui condizione non è vera viene saltato.",
+	"editor.space_goes_to": "Il suo spazio va a",
+	"editor.space_auto": "Automatico",
+	"editor.space_left": "Il widget a sinistra",
+	"editor.space_right": "Il widget a destra",
+	"editor.space_above": "Il widget sopra",
+	"editor.space_below": "Il widget sotto",
+	"editor.space_goes_to_help": "Automatico prova prima a sinistra, poi a destra, sopra e sotto. Se il lato scelto non ha un widget della stessa altezza o larghezza, vale Automatico."
 }

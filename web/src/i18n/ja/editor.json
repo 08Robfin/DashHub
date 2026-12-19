@@ -580,5 +580,12 @@
 	"editor.stack_back": "スタックに戻る",
 	"editor.stack_make": "スタックにする",
 	"editor.stack_make_hint": "スタックにして、同じ場所に別のウィジェットを重ねる",
-	"editor.stack_child_condition": "スタックでは、条件を満たさないウィジェットは飛ばされます。"
+	"editor.stack_child_condition": "スタックでは、条件を満たさないウィジェットは飛ばされます。",
+	"editor.space_goes_to": "空いた場所を使うウィジェット",
+	"editor.space_auto": "自動",
+	"editor.space_left": "左のウィジェット",
+	"editor.space_right": "右のウィジェット",
+	"editor.space_above": "上のウィジェット",
+	"editor.space_below": "下のウィジェット",
+	"editor.space_goes_to_help": "自動では左、右、上、下の順に探します。選んだ側に高さや幅が同じウィジェットがない場合は自動になります。"
 }

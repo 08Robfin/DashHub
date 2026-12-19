@@ -179,6 +179,22 @@ export const SHOW_WHEN: Field = {
 	kind: "condition",
 };
 
+export const GIVE_TO = {
+	...choice(
+		"giveTo",
+		"editor.space_goes_to",
+		[
+			["", "editor.space_auto"],
+			["left", "editor.space_left"],
+			["right", "editor.space_right"],
+			["above", "editor.space_above"],
+			["below", "editor.space_below"],
+		],
+		""
+	),
+	help: "editor.space_goes_to_help",
+};
+
 const HTML_EXAMPLE = `<div style="display:grid;place-content:center;height:100%;text-align:center">
   <b id="time" style="font:500 40px system-ui"></b>
   <span id="song" style="color:var(--text-2)"></span>
@@ -766,7 +782,7 @@ export const CORE_WIDGETS: WidgetMeta[] = [
 	},
 ];
 
-const translateField = (f: Field): Field => ({
+export const translateField = (f: Field): Field => ({
 	...f,
 	label: t(f.label),
 	...(f.help && { help: t(f.help) }),

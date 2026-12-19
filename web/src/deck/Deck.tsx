@@ -105,6 +105,8 @@ export function place(b: Box) {
 	return { gridColumn: `${b.x + 1} / span ${b.w}`, gridRow: `${b.y + 1} / span ${b.h}` };
 }
 
+const SIDES = ["left", "right", "above", "below"];
+
 export function arrange(widgets: Widget[], shown: (w: Widget) => boolean): Map<string, Box> {
 	const boxes = new Map<string, Box>(widgets.map((w) => [w.id, { x: w.x, y: w.y, w: w.w, h: w.h }]));
 	const visible = widgets.filter(shown);
@@ -118,11 +120,13 @@ export function arrange(widgets: Widget[], shown: (w: Widget) => boolean): Map<s
 				b.x === g.x && b.w === g.w && b.y + b.h === g.y,
 				b.x === g.x && b.w === g.w && g.y + g.h === b.y,
 			].indexOf(true);
+		const chosen = SIDES.indexOf(gone.giveTo);
 		let best: Widget | null = null;
 		let rank = 4;
 		for (const v of visible) {
 			const r = side(boxes.get(v.id)!);
-			if (r >= 0 && r < rank) [best, rank] = [v, r];
+			const score = r === chosen ? -1 : r;
+			if (r >= 0 && score < rank) [best, rank] = [v, score];
 		}
 		if (best) {
 			const b = boxes.get(best.id)!;

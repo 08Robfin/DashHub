@@ -580,5 +580,12 @@
 	"editor.stack_back": "Yığına dön",
 	"editor.stack_make": "Yığın oluştur",
 	"editor.stack_make_hint": "Aynı yere başka widget'lar koymak için yığın oluştur",
-	"editor.stack_child_condition": "Bir yığında koşulu sağlanmayan widget atlanır."
+	"editor.stack_child_condition": "Bir yığında koşulu sağlanmayan widget atlanır.",
+	"editor.space_goes_to": "Yerini alan",
+	"editor.space_auto": "Otomatik",
+	"editor.space_left": "Soldaki widget",
+	"editor.space_right": "Sağdaki widget",
+	"editor.space_above": "Üstteki widget",
+	"editor.space_below": "Alttaki widget",
+	"editor.space_goes_to_help": "Otomatik önce solu, sonra sağı, üstü ve altı dener. Seçilen tarafta aynı yükseklikte veya genişlikte bir widget yoksa Otomatik geçerli olur."
 }
