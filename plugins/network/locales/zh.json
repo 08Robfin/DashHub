@@ -59,5 +59,11 @@
   "network.testing_ping": "正在测试延迟...",
   "network.testing_download": "正在测试下载...",
   "network.testing_upload": "正在测试上传...",
-  "network.ping": "延迟"
+  "network.ping": "延迟",
+  "network.service": "服务状态",
+  "network.service_name": "名称",
+  "network.service_name_help": "代替地址显示。",
+  "network.service_detail": "详情",
+  "network.service_detail_help": "状态行上的简短备注，例如背后的服务器。",
+  "network.icon": "图标"
 }

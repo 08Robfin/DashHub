@@ -59,5 +59,11 @@
   "network.testing_ping": "Menguji ping...",
   "network.testing_download": "Menguji unduhan...",
   "network.testing_upload": "Menguji unggahan...",
-  "network.ping": "Ping"
+  "network.ping": "Ping",
+  "network.service": "Status layanan",
+  "network.service_name": "Nama",
+  "network.service_name_help": "Ditampilkan sebagai ganti alamat.",
+  "network.service_detail": "Detail",
+  "network.service_detail_help": "Catatan singkat di baris status, misalnya server di belakangnya.",
+  "network.icon": "Ikon"
 }

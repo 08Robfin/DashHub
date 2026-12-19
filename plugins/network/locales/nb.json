@@ -59,5 +59,11 @@
   "network.testing_ping": "Tester ping...",
   "network.testing_download": "Tester nedlasting...",
   "network.testing_upload": "Tester opplasting...",
-  "network.ping": "Ping"
+  "network.ping": "Ping",
+  "network.service": "Tjenestestatus",
+  "network.service_name": "Navn",
+  "network.service_name_help": "Vises i stedet for adressen.",
+  "network.service_detail": "Detalj",
+  "network.service_detail_help": "En kort merknad på statuslinjen, som serveren bak.",
+  "network.icon": "Ikon"
 }

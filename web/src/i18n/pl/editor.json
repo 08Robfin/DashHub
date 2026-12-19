@@ -580,5 +580,12 @@
 	"editor.stack_back": "Wróć do stosu",
 	"editor.stack_make": "Utwórz stos",
 	"editor.stack_make_hint": "Utwórz stos, aby umieścić inne widżety w tym samym miejscu",
-	"editor.stack_child_condition": "W stosie widżet, którego warunek nie jest spełniony, jest pomijany."
+	"editor.stack_child_condition": "W stosie widżet, którego warunek nie jest spełniony, jest pomijany.",
+	"editor.space_goes_to": "Jego miejsce zajmuje",
+	"editor.space_auto": "Automatycznie",
+	"editor.space_left": "Widżet po lewej",
+	"editor.space_right": "Widżet po prawej",
+	"editor.space_above": "Widżet powyżej",
+	"editor.space_below": "Widżet poniżej",
+	"editor.space_goes_to_help": "Automatycznie sprawdza najpierw lewą stronę, potem prawą, górę i dół. Jeśli po wybranej stronie nie ma widżetu o tej samej wysokości lub szerokości, działa tryb automatyczny."
 }

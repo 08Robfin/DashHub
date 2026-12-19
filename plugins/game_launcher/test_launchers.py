@@ -419,7 +419,7 @@ async def main():
             if marker.exists():
                 break
             time.sleep(0.1)
-        assert marker.read_text().strip() == str(script.parent)
+        assert Path(marker.read_text().strip()).resolve() == script.parent.resolve()
         await plugin.end_game(solitaire)
         await refused(plugin.end_game(solitaire), "isn't running")
         named = subprocess.Popen(["sleep", "30"])

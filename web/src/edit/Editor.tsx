@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { lang, locale, t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { Boot, Logo } from "../core/logo";
-import { allWidgets, BACKGROUND, BACKGROUND_PHOTO, INK, SHOW_WHEN, TEXT_FIT, TEXT_SIZE, widgetFor } from "../core/registry";
+import { allWidgets, BACKGROUND, BACKGROUND_PHOTO, GIVE_TO, INK, SHOW_WHEN, TEXT_FIT, TEXT_SIZE, translateField, widgetFor } from "../core/registry";
 import { editorColor } from "../core/server";
 import {
 	accentOf,
@@ -779,8 +779,8 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 					{(w.machine === "profile" || (!w.machine && !page.machine)) && !shared && <span class="hint">{autoLine()}</span>}
 				</Section>
 			)}
-			<Section title={t("editor.conditional_display")} closed={!(w.showWhen?.path || w.showWhen?.conds?.length)}>
-				<Fields fields={[SHOW_WHEN]} values={w} onChange={(patch) => patchWidget(w.id, patch)} />
+			<Section title={t("editor.conditional_display")} closed={!(w.showWhen?.path || w.showWhen?.conds?.length || w.giveTo)}>
+				<Fields fields={stack || page.target ? [SHOW_WHEN] : [SHOW_WHEN, translateField(GIVE_TO)]} values={w} onChange={(patch) => patchWidget(w.id, patch)} />
 				<span class="hint">{t(stack ? "editor.stack_child_condition" : "logic.when_its_hidden_on_the_hub")}</span>
 			</Section>
 			{!stack && (

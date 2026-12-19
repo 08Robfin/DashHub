@@ -59,5 +59,11 @@
   "network.testing_ping": "Ping ölçülüyor...",
   "network.testing_download": "İndirme ölçülüyor...",
   "network.testing_upload": "Yükleme ölçülüyor...",
-  "network.ping": "Ping"
+  "network.ping": "Ping",
+  "network.service": "Hizmet durumu",
+  "network.service_name": "Ad",
+  "network.service_name_help": "Adresin yerine gösterilir.",
+  "network.service_detail": "Ayrıntı",
+  "network.service_detail_help": "Durum satırında kısa bir not, örneğin arkasındaki sunucu.",
+  "network.icon": "Simge"
 }

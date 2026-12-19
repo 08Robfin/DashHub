@@ -59,5 +59,11 @@
   "network.testing_ping": "Misuro il ping...",
   "network.testing_download": "Misuro il download...",
   "network.testing_upload": "Misuro l'upload...",
-  "network.ping": "Ping"
+  "network.ping": "Ping",
+  "network.service": "Stato del servizio",
+  "network.service_name": "Nome",
+  "network.service_name_help": "Mostrato al posto dell'indirizzo.",
+  "network.service_detail": "Dettaglio",
+  "network.service_detail_help": "Una breve nota nella riga di stato, come il server dietro.",
+  "network.icon": "Icona"
 }

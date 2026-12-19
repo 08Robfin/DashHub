@@ -580,5 +580,12 @@
 	"editor.stack_back": "스택으로 돌아가기",
 	"editor.stack_make": "스택 만들기",
 	"editor.stack_make_hint": "스택을 만들어 같은 자리에 다른 위젯을 넣기",
-	"editor.stack_child_condition": "스택에서는 조건을 만족하지 않는 위젯을 건너뜁니다."
+	"editor.stack_child_condition": "스택에서는 조건을 만족하지 않는 위젯을 건너뜁니다.",
+	"editor.space_goes_to": "빈 공간을 차지할 위젯",
+	"editor.space_auto": "자동",
+	"editor.space_left": "왼쪽 위젯",
+	"editor.space_right": "오른쪽 위젯",
+	"editor.space_above": "위쪽 위젯",
+	"editor.space_below": "아래쪽 위젯",
+	"editor.space_goes_to_help": "자동은 왼쪽, 오른쪽, 위, 아래 순서로 찾습니다. 선택한 쪽에 높이나 너비가 같은 위젯이 없으면 자동으로 정합니다."
 }

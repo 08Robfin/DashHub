@@ -59,5 +59,11 @@
   "network.testing_ping": "핑 측정 중...",
   "network.testing_download": "다운로드 측정 중...",
   "network.testing_upload": "업로드 측정 중...",
-  "network.ping": "핑"
+  "network.ping": "핑",
+  "network.service": "서비스 상태",
+  "network.service_name": "이름",
+  "network.service_name_help": "주소 대신 표시됩니다.",
+  "network.service_detail": "세부 정보",
+  "network.service_detail_help": "상태 줄에 표시할 짧은 메모. 뒤에 있는 서버 이름 등.",
+  "network.icon": "아이콘"
 }

@@ -580,5 +580,12 @@
 	"editor.stack_back": "Zurück zum Stapel",
 	"editor.stack_make": "Stapel erstellen",
 	"editor.stack_make_hint": "Einen Stapel erstellen, um weitere Widgets an denselben Platz zu legen",
-	"editor.stack_child_condition": "In einem Stapel wird ein Widget übersprungen, dessen Bedingung nicht erfüllt ist."
+	"editor.stack_child_condition": "In einem Stapel wird ein Widget übersprungen, dessen Bedingung nicht erfüllt ist.",
+	"editor.space_goes_to": "Sein Platz geht an",
+	"editor.space_auto": "Automatisch",
+	"editor.space_left": "Das Widget links",
+	"editor.space_right": "Das Widget rechts",
+	"editor.space_above": "Das Widget darüber",
+	"editor.space_below": "Das Widget darunter",
+	"editor.space_goes_to_help": "Automatisch versucht zuerst links, dann rechts, oben und unten. Hat die gewählte Seite kein Widget gleicher Höhe oder Breite, gilt Automatisch."
 }

@@ -580,5 +580,12 @@
 	"editor.stack_back": "返回堆叠",
 	"editor.stack_make": "创建堆叠",
 	"editor.stack_make_hint": "创建堆叠，在同一位置放入其他小组件",
-	"editor.stack_child_condition": "在堆叠中，条件不成立的小组件会被跳过。"
+	"editor.stack_child_condition": "在堆叠中，条件不成立的小组件会被跳过。",
+	"editor.space_goes_to": "空出的位置交给",
+	"editor.space_auto": "自动",
+	"editor.space_left": "左侧的小组件",
+	"editor.space_right": "右侧的小组件",
+	"editor.space_above": "上方的小组件",
+	"editor.space_below": "下方的小组件",
+	"editor.space_goes_to_help": "自动会依次尝试左、右、上、下。如果所选一侧没有高度或宽度相同的小组件，则改为自动。"
 }

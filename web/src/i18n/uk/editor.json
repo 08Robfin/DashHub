@@ -580,5 +580,12 @@
 	"editor.stack_back": "Назад до стосу",
 	"editor.stack_make": "Створити стос",
 	"editor.stack_make_hint": "Створити стос, щоб покласти інші віджети на те саме місце",
-	"editor.stack_child_condition": "У стосі віджет із невиконаною умовою пропускається."
+	"editor.stack_child_condition": "У стосі віджет із невиконаною умовою пропускається.",
+	"editor.space_goes_to": "Його місце займає",
+	"editor.space_auto": "Автоматично",
+	"editor.space_left": "Віджет ліворуч",
+	"editor.space_right": "Віджет праворуч",
+	"editor.space_above": "Віджет зверху",
+	"editor.space_below": "Віджет знизу",
+	"editor.space_goes_to_help": "Автоматично: спершу ліворуч, потім праворуч, зверху й знизу. Якщо на вибраному боці немає віджета тієї ж висоти чи ширини, вибір робиться автоматично."
 }

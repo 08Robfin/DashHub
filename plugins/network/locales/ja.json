@@ -59,5 +59,11 @@
   "network.testing_ping": "Ping を測定中...",
   "network.testing_download": "ダウンロードを測定中...",
   "network.testing_upload": "アップロードを測定中...",
-  "network.ping": "Ping"
+  "network.ping": "Ping",
+  "network.service": "サービスの状態",
+  "network.service_name": "名前",
+  "network.service_name_help": "アドレスの代わりに表示されます。",
+  "network.service_detail": "詳細",
+  "network.service_detail_help": "状態の行に出る短いメモ。裏で動くサーバー名など。",
+  "network.icon": "アイコン"
 }

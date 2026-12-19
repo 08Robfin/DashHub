@@ -580,5 +580,12 @@
 	"editor.stack_back": "Terug naar de stapel",
 	"editor.stack_make": "Stapel maken",
 	"editor.stack_make_hint": "Een stapel maken om andere widgets op dezelfde plek te zetten",
-	"editor.stack_child_condition": "In een stapel wordt een widget overgeslagen als de voorwaarde niet klopt."
+	"editor.stack_child_condition": "In een stapel wordt een widget overgeslagen als de voorwaarde niet klopt.",
+	"editor.space_goes_to": "De ruimte gaat naar",
+	"editor.space_auto": "Automatisch",
+	"editor.space_left": "De widget links",
+	"editor.space_right": "De widget rechts",
+	"editor.space_above": "De widget erboven",
+	"editor.space_below": "De widget eronder",
+	"editor.space_goes_to_help": "Automatisch probeert eerst links, dan rechts, boven en onder. Heeft de gekozen kant geen widget met dezelfde hoogte of breedte, dan geldt Automatisch."
 }

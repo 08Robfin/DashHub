@@ -580,5 +580,12 @@
 	"editor.stack_back": "Tilbake til stabelen",
 	"editor.stack_make": "Lag en stabel",
 	"editor.stack_make_hint": "Lag en stabel for å legge andre widgeter på samme plass",
-	"editor.stack_child_condition": "I en stabel hoppes en widget over når betingelsen ikke er oppfylt."
+	"editor.stack_child_condition": "I en stabel hoppes en widget over når betingelsen ikke er oppfylt.",
+	"editor.space_goes_to": "Plassen går til",
+	"editor.space_auto": "Automatisk",
+	"editor.space_left": "Widgeten til venstre",
+	"editor.space_right": "Widgeten til høyre",
+	"editor.space_above": "Widgeten over",
+	"editor.space_below": "Widgeten under",
+	"editor.space_goes_to_help": "Automatisk prøver først venstre, så høyre, over og under. Har den valgte siden ingen widget med samme høyde eller bredde, gjelder Automatisk."
 }

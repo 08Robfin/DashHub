@@ -580,5 +580,12 @@
 	"editor.stack_back": "Kembali ke tumpukan",
 	"editor.stack_make": "Buat tumpukan",
 	"editor.stack_make_hint": "Buat tumpukan untuk menaruh widget lain di tempat yang sama",
-	"editor.stack_child_condition": "Dalam tumpukan, widget yang syaratnya tidak terpenuhi dilewati."
+	"editor.stack_child_condition": "Dalam tumpukan, widget yang syaratnya tidak terpenuhi dilewati.",
+	"editor.space_goes_to": "Ruangnya diberikan ke",
+	"editor.space_auto": "Otomatis",
+	"editor.space_left": "Widget di kiri",
+	"editor.space_right": "Widget di kanan",
+	"editor.space_above": "Widget di atas",
+	"editor.space_below": "Widget di bawah",
+	"editor.space_goes_to_help": "Otomatis mencoba kiri dulu, lalu kanan, atas, dan bawah. Jika sisi yang dipilih tidak punya widget dengan tinggi atau lebar yang sama, Otomatis yang dipakai."
 }

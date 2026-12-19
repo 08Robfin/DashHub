@@ -580,5 +580,12 @@
 	"editor.stack_back": "Back to the stack",
 	"editor.stack_make": "Make a stack",
 	"editor.stack_make_hint": "Make a stack to put other widgets in the same place",
-	"editor.stack_child_condition": "In a stack, a widget whose condition doesn't hold is skipped."
+	"editor.stack_child_condition": "In a stack, a widget whose condition doesn't hold is skipped.",
+	"editor.space_goes_to": "Its space goes to",
+	"editor.space_auto": "Automatic",
+	"editor.space_left": "The widget on the left",
+	"editor.space_right": "The widget on the right",
+	"editor.space_above": "The widget above",
+	"editor.space_below": "The widget below",
+	"editor.space_goes_to_help": "Automatic tries left first, then right, above and below. If the side you pick has no widget of the same height or width, Automatic decides."
 }

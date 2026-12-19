@@ -580,5 +580,12 @@
 	"editor.stack_back": "Revenir à la pile",
 	"editor.stack_make": "Créer une pile",
 	"editor.stack_make_hint": "Créer une pile pour mettre d'autres widgets à la même place",
-	"editor.stack_child_condition": "Dans une pile, un widget dont la condition n'est pas remplie est sauté."
+	"editor.stack_child_condition": "Dans une pile, un widget dont la condition n'est pas remplie est sauté.",
+	"editor.space_goes_to": "Sa place revient à",
+	"editor.space_auto": "Automatique",
+	"editor.space_left": "Au widget de gauche",
+	"editor.space_right": "Au widget de droite",
+	"editor.space_above": "Au widget du dessus",
+	"editor.space_below": "Au widget du dessous",
+	"editor.space_goes_to_help": "Automatique essaie d'abord la gauche, puis la droite, le dessus et le dessous. Si le côté choisi n'a pas de widget de même hauteur ou largeur, le choix automatique s'applique."
 }

@@ -59,5 +59,11 @@
   "network.testing_ping": "Ping meten...",
   "network.testing_download": "Download meten...",
   "network.testing_upload": "Upload meten...",
-  "network.ping": "Ping"
+  "network.ping": "Ping",
+  "network.service": "Dienststatus",
+  "network.service_name": "Naam",
+  "network.service_name_help": "Wordt getoond in plaats van het adres.",
+  "network.service_detail": "Detail",
+  "network.service_detail_help": "Een korte notitie op de statusregel, zoals de server erachter.",
+  "network.icon": "Pictogram"
 }
