@@ -3,6 +3,8 @@
   "radio.description": "在电脑或 Google 音箱上收听网络电台。在数千个电台中搜索，并把喜欢的电台放在手边。",
   "radio.output": "播放位置",
   "radio.output_help": "电台的播放位置：这台电脑，或其他扩展（如 Google Home）提供的音箱。你的搜索内容和收听的电台会发送到免费的网络电台目录 radio-browser.info，声音直接来自电台。",
+  "radio.favorite_stations": "收藏的电台",
+  "radio.favorite_stations_help": "保留在小组件中的电台,每个屏幕上都一样。搜索即可添加,点按电台即可移除。每个屏幕仍可用搜索中的星标添加或移除电台。",
   "radio.the_extensions_output": "扩展中设置的输出",
   "radio.this_pc": "这台电脑",
   "radio.stations": "电台",

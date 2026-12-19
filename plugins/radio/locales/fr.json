@@ -3,6 +3,8 @@
   "radio.description": "Écoute la radio sur Internet sur le PC ou sur une enceinte Google. Cherche parmi des milliers de stations et garde tes favorites sous la main.",
   "radio.output": "Lire sur",
   "radio.output_help": "Où joue la radio : sur ce PC, sur un écran de ton hub (un Nest Hub qui affiche DashHub, une vieille tablette) ou sur une enceinte d'une autre extension comme Google Home. Tes recherches et les stations que tu écoutes passent par radio-browser.info, un annuaire gratuit de radios en ligne, et le son vient directement de la station.",
+  "radio.favorite_stations": "Stations favorites",
+  "radio.favorite_stations_help": "Les stations gardées dans le widget, les mêmes sur chaque écran. Cherche pour en ajouter, touche une station pour la retirer. Chaque écran peut toujours en ajouter ou en retirer avec l'étoile de sa recherche.",
   "radio.the_extensions_output": "La sortie choisie dans l'extension",
   "radio.this_pc": "Ce PC",
   "radio.stations": "Stations de radio",

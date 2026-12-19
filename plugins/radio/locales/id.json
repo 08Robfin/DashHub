@@ -3,6 +3,8 @@
   "radio.description": "Dengarkan radio internet di PC atau di speaker Google. Cari di antara ribuan stasiun dan simpan favorit Anda agar mudah dijangkau.",
   "radio.output": "Putar di",
   "radio.output_help": "Tempat radio diputar: PC ini, atau speaker dari ekstensi lain seperti Google Home. Pencarian Anda dan stasiun yang Anda putar dikirim ke radio-browser.info, direktori radio internet gratis, dan suaranya datang langsung dari stasiun.",
+  "radio.favorite_stations": "Stasiun favorit",
+  "radio.favorite_stations_help": "Stasiun yang disimpan di widget, sama di setiap layar. Cari untuk menambah, ketuk stasiun untuk menghapusnya. Setiap layar tetap bisa menambah atau menghapus stasiun dengan bintang di pencariannya.",
   "radio.the_extensions_output": "Output yang diatur di ekstensi",
   "radio.this_pc": "PC ini",
   "radio.stations": "Stasiun radio",

@@ -3,6 +3,8 @@
   "radio.description": "Słuchaj radia internetowego na komputerze lub na głośniku Google. Przeszukuj tysiące stacji i miej ulubione pod ręką.",
   "radio.output": "Odtwarzaj na",
   "radio.output_help": "Gdzie gra radio: na tym komputerze lub na głośniku z innego rozszerzenia, na przykład Google Home. Twoje wyszukiwania i słuchane stacje trafiają do radio-browser.info, darmowego katalogu radia internetowego, a dźwięk płynie prosto od stacji.",
+  "radio.favorite_stations": "Ulubione stacje",
+  "radio.favorite_stations_help": "Stacje zachowane w widżecie, takie same na każdym ekranie. Wyszukaj, aby dodać, dotknij stacji, aby ją usunąć. Każdy ekran nadal może dodawać i usuwać stacje gwiazdką w wyszukiwaniu.",
   "radio.the_extensions_output": "Wyjście ustawione w rozszerzeniu",
   "radio.this_pc": "Ten komputer",
   "radio.stations": "Stacje radiowe",

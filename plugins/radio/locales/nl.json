@@ -3,6 +3,8 @@
   "radio.description": "Luister internetradio op de pc of op een Google-speaker. Zoek tussen duizenden zenders en houd je favorieten bij de hand.",
   "radio.output": "Afspelen op",
   "radio.output_help": "Waar de radio speelt: op deze pc of op een speaker van een andere extensie, zoals Google Home. Wat je zoekt en de zenders die je afspeelt gaan naar radio-browser.info, een gratis gids van internetradio's. Het geluid komt van de zender zelf.",
+  "radio.favorite_stations": "Favoriete zenders",
+  "radio.favorite_stations_help": "De zenders die in de widget blijven, op elk scherm dezelfde. Zoek om er een toe te voegen, tik op een zender om hem te verwijderen. Elk scherm kan zenders nog steeds toevoegen of verwijderen met de ster in de zoekopdracht.",
   "radio.the_extensions_output": "De uitvoer uit de extensie",
   "radio.this_pc": "Deze pc",
   "radio.stations": "Radiozenders",

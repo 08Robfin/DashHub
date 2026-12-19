@@ -119,7 +119,18 @@
 }
 
 .radio .empty-state {
+  position: relative;
+  inset: auto;
   flex: 1;
+  min-height: 0;
+  margin-bottom: 44px;
+  padding: 0 4px;
+}
+
+@container (max-height: 290px) {
+  .radio .es-icon {
+    display: none;
+  }
 }
 
 .key.radio-search {

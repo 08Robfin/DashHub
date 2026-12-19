@@ -3,6 +3,8 @@
   "radio.description": "İnternet radyosunu bilgisayarda ya da bir Google hoparlöründe dinle. Binlerce istasyon arasında ara, favorilerini elinin altında tut.",
   "radio.output": "Çalınacak yer",
   "radio.output_help": "Radyonun çaldığı yer: bu bilgisayar ya da Google Home gibi başka bir eklentinin hoparlörü. Aramaların ve dinlediğin istasyonlar, ücretsiz bir internet radyosu dizini olan radio-browser.info'ya gider. Ses doğrudan istasyondan gelir.",
+  "radio.favorite_stations": "Favori istasyonlar",
+  "radio.favorite_stations_help": "Widget'ta tutulan istasyonlar, her ekranda aynıdır. Eklemek için arayın, kaldırmak için bir istasyona dokunun. Her ekran yine de aramadaki yıldızla istasyon ekleyip kaldırabilir.",
   "radio.the_extensions_output": "Eklentide seçilen çıkış",
   "radio.this_pc": "Bu bilgisayar",
   "radio.stations": "Radyo istasyonları",

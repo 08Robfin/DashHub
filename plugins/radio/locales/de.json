@@ -3,6 +3,8 @@
   "radio.description": "Hör Internetradio auf dem PC oder einem Google-Lautsprecher. Durchsuche tausende Sender und behalte deine Favoriten griffbereit.",
   "radio.output": "Abspielen auf",
   "radio.output_help": "Wo das Radio läuft: auf diesem PC oder auf einem Lautsprecher einer anderen Erweiterung wie Google Home. Deine Suchen und die Sender, die du hörst, gehen an radio-browser.info, ein freies Verzeichnis von Internetradios. Der Ton kommt direkt vom Sender.",
+  "radio.favorite_stations": "Lieblingssender",
+  "radio.favorite_stations_help": "Die Sender, die im Widget bleiben, auf jedem Bildschirm dieselben. Suche, um einen hinzuzufügen, tippe auf einen Sender, um ihn zu entfernen. Jeder Bildschirm kann weiterhin Sender mit dem Stern in seiner Suche hinzufügen oder entfernen.",
   "radio.the_extensions_output": "Die Ausgabe aus der Erweiterung",
   "radio.this_pc": "Dieser PC",
   "radio.stations": "Radiosender",

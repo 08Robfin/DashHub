@@ -121,6 +121,11 @@ class Host:
     def kick(self, *_):
         self.kicked += 1
 
+    async def set_config(self, plugin_id, values):
+        plugin = self.plugins[plugin_id]
+        plugin.config.update(values)
+        await plugin.configure()
+
     def notify(self, app, title, *_, **__):
         self.banners.append(title)
 
@@ -209,7 +214,9 @@ async def main():
     http.routes[base + "/json/stations/search"] = lambda url, params: Response([FIP, JAZZ] if params.get("name") != "none" else [])
     http.routes[base + "/json/url/fip"] = Response({"ok": True, "url": "https://fip.example/live.aac"})
     http.routes[base + "/json/stations/byuuid/jazz"] = Response([JAZZ])
+    host.plugins["radio"] = plugin
     await plugin.start()
+    assert plugin.config["favorites"] == [], "an empty list seeds the setting"
     state = lambda: host.state["radio"]  # noqa: E731
     assert state()["playing"] is False and state()["favorites"] == []
 
@@ -229,6 +236,19 @@ async def main():
     assert "name" not in [c for c in http.calls if c[0].endswith("/search")][-1][1]
     await plugin.favorite("jazz")
     assert [s["id"] for s in plugin.storage.data["favorites"]] == ["fip"]
+    assert plugin.config["favorites"] == [{"value": "fip", "label": "FIP"}], "a star updates the setting"
+
+    plugin.seen.clear()
+    await host.set_config("radio", {"favorites": [{"value": "jazz", "label": "Jazz"}, {"value": "fip", "label": "FIP"}, {"value": "gone", "label": "?"}]})
+    assert [s["id"] for s in state()["favorites"]] == ["jazz", "fip", "gone"], "the setting sets the list and its order, an unreachable directory keeps a stub"
+    assert [s["id"] for s in plugin.storage.data["favorites"]] == ["jazz", "fip", "gone"]
+    await host.set_config("radio", {"favorites": "jazz"})
+    assert [s["id"] for s in state()["favorites"]] == ["jazz", "fip", "gone"], "a value that is not a list never wipes the favorites"
+    assert plugin.config["favorites"] == plugin._chosen()
+    await host.set_config("radio", {"favorites": ["fip", {"value": "jazz"}]})
+    assert [s["id"] for s in state()["favorites"]] == ["fip", "jazz"], "bare ids are accepted"
+    await host.set_config("radio", {"favorites": [{"value": "fip", "label": "FIP"}]})
+    assert [s["id"] for s in state()["favorites"]] == ["fip"]
 
     await plugin.play("fip")
     assert started[-1]["url"] == "https://fip.example/live.aac" and state()["playing"] and state()["on"] == {"fip": True}

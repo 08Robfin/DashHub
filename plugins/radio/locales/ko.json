@@ -3,6 +3,8 @@
   "radio.description": "PC나 Google 스피커에서 인터넷 라디오를 들으세요. 수천 개의 방송국을 검색하고 즐겨찾기를 바로 꺼내 들을 수 있습니다.",
   "radio.output": "재생 위치",
   "radio.output_help": "라디오가 재생되는 곳입니다. 이 PC나 Google Home 같은 다른 확장 프로그램의 스피커를 고를 수 있습니다. 검색어와 재생한 방송국은 무료 인터넷 라디오 목록인 radio-browser.info로 전송되며, 소리는 방송국에서 바로 옵니다.",
+  "radio.favorite_stations": "즐겨찾는 방송국",
+  "radio.favorite_stations_help": "위젯에 보관하는 방송국으로, 모든 화면에서 같습니다. 검색해서 추가하고, 방송국을 누르면 뺄 수 있습니다. 각 화면에서도 검색 결과의 별로 방송국을 추가하거나 뺄 수 있습니다.",
   "radio.the_extensions_output": "확장 프로그램에서 정한 출력",
   "radio.this_pc": "이 PC",
   "radio.stations": "라디오 방송국",

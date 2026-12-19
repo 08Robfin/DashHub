@@ -81,7 +81,11 @@ class Radio(Plugin):
     icon = "broadcast"
     interval = 30
     on_demand = True
-    settings = [field("output", "radio.output", kind="remote", url="/p/radio/outputs", default="pc", quick=True, help="radio.output_help")]
+    settings = [
+        field("favorites", "radio.favorite_stations", kind="remote", multi=True, url="/p/radio/stations?q={query}", min_chars=0, quick=True,
+              help="radio.favorite_stations_help"),
+        field("output", "radio.output", kind="remote", url="/p/radio/outputs", default="pc", quick=True, help="radio.output_help"),
+    ]
     widgets = [dict(type="radio.stations", may=["radio.play", "radio.stop", "radio.favorite"], label="radio.stations",
                     icon="broadcast", w=4, h=4)]
 
@@ -89,6 +93,38 @@ class Radio(Plugin):
         self.servers, self.seen, self.handle = [], {}, None
         self.current = self.where = self.url = self.title = None
         self.favorites = [station(s) for s in await self.storage.get("favorites", [])]
+        await self._sync()
+        self._publish()
+
+    async def configure(self):
+        await self._sync()
+
+    def _chosen(self):
+        return [{"value": s["id"], "label": s["name"]} for s in self.favorites]
+
+    async def _sync(self):
+        # The setting and the stars on the screens edit the same list, so a list saved before the setting existed seeds it.
+        chosen = self.config.get("favorites")
+        if not isinstance(chosen, list):
+            self.config["favorites"] = self._chosen()
+            return
+        wanted = {}
+        for o in chosen:
+            sid, label = (o.get("value"), o.get("label")) if isinstance(o, dict) else (o, "")
+            if sid and isinstance(sid, (str, int)):
+                wanted.setdefault(str(sid), str(label or ""))
+        if list(wanted)[:MAX_FAVORITES] == [s["id"] for s in self.favorites]:
+            return
+        found = []
+        for sid, label in list(wanted.items())[:MAX_FAVORITES]:
+            try:
+                found.append(await self._station(sid))
+            except ValueError as e:
+                print(f"radio: can't keep {sid}: {e}", flush=True)
+            except RuntimeError:
+                found.append(station({"id": sid, "name": label}))
+        self.favorites = found
+        await self.storage.set("favorites", found)
         self._publish()
 
     async def stop(self):
@@ -270,3 +306,4 @@ class Radio(Plugin):
             self.favorites = [*self.favorites, await self._station(sid)]
         await self.storage.set("favorites", self.favorites)
         self._publish()
+        await self.host.set_config("radio", {"favorites": self._chosen()})

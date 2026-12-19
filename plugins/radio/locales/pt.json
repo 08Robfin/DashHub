@@ -3,6 +3,8 @@
   "radio.description": "Ouça rádio pela internet no PC ou em uma caixa de som Google. Pesquise entre milhares de estações e deixe suas favoritas à mão.",
   "radio.output": "Tocar em",
   "radio.output_help": "Onde a rádio toca: neste PC ou em uma caixa de som de outra extensão, como o Google Home. O que você pesquisa e as estações que você ouve passam pelo radio-browser.info, um diretório gratuito de rádios online, e o som vem da própria estação.",
+  "radio.favorite_stations": "Estações favoritas",
+  "radio.favorite_stations_help": "As estações guardadas no widget, as mesmas em cada ecrã. Pesquise para adicionar, toque numa estação para a remover. Cada ecrã continua a poder adicionar ou remover estações com a estrela da pesquisa.",
   "radio.the_extensions_output": "A saída escolhida na extensão",
   "radio.this_pc": "Este PC",
   "radio.stations": "Estações de rádio",

@@ -3,6 +3,8 @@
   "radio.description": "Hør på nettradio på PC-en eller på en Google-høyttaler. Søk blant tusenvis av stasjoner og ha favorittene lett tilgjengelig.",
   "radio.output": "Spill på",
   "radio.output_help": "Hvor radioen spiller: på denne PC-en eller på en høyttaler fra en annen utvidelse, som Google Home. Det du søker etter og stasjonene du spiller, går til radio-browser.info, en gratis katalog over nettradioer. Lyden kommer rett fra stasjonen.",
+  "radio.favorite_stations": "Favorittstasjoner",
+  "radio.favorite_stations_help": "Stasjonene som blir i widgeten, de samme på alle skjermer. Søk for å legge til, trykk på en stasjon for å fjerne den. Hver skjerm kan fortsatt legge til eller fjerne stasjoner med stjernen i søket.",
   "radio.the_extensions_output": "Utgangen som er valgt i utvidelsen",
   "radio.this_pc": "Denne PC-en",
   "radio.stations": "Radiostasjoner",
