@@ -182,7 +182,7 @@ A button lights up from the live state with `rules`. The first state whose condi
 
 Operators: `true`, `false`, `==`, `!=`, `>`, `<`, `>=`, `<=`, `contains`. Useful state paths: `system.cpu`, `system.ram`, `system.focus` (the app in front), `media.playing`, `windows.muted`, `windows.mic_muted`, `discord.mute`, `discord.deaf`, `discord.channel` (true during a call), `obs.streaming`, `obs.recording`, `spotify.playing`, `vars.<name>` for variables set with `flow.set`. With command access, `GET /api/events` streams the whole state.
 
-`showWhen` hides a widget while its condition is false, and a neighbour of the same height or width takes its space: `"showWhen": { "path": "discord.channel", "op": "true" }`.
+`showWhen` hides a widget while its condition is false, and a neighbour of the same height or width takes its space: `"showWhen": { "path": "discord.channel", "op": "true" }`. For several conditions, give it `conds` and `join` instead: `"showWhen": { "join": "or", "conds": [{ "path": "obs.streaming", "op": "true" }, { "path": "obs.recording", "op": "true" }] }`.
 
 A sequence is a named action list several buttons can call:
 

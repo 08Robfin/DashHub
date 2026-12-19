@@ -86,7 +86,7 @@ function Stack({ w }: WidgetProps) {
 			<div ref={slot} key={child.id} class="stack-slot" style={{ "--from": current?.id === child.id ? current.from : 0 }}>
 				<Tile w={child} machine={page?.machine} />
 			</div>
-			{shown.length > 1 && (
+			{mode !== "first" && shown.length > 1 && (
 				<span class="gl-dots stack-dots" aria-hidden="true">
 					{shown.map((c, i) => (
 						<i key={c.id} class={i === at ? "on" : ""} />

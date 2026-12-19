@@ -575,7 +575,7 @@ class StreamDecks:
 
     def visible(self, w):
         rule = w.get("showWhen") or {}
-        return not rule.get("path") or logic.test(self.host.state, rule["path"], rule.get("op") or "true", rule.get("value"))
+        return not (rule.get("path") or rule.get("conds")) or logic.test_all(self.host.state, [rule])
 
     def grid(self):
         return self.deck.get("streamdeck") or {}

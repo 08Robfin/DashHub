@@ -325,6 +325,7 @@ export function CondList({
 	onEditVision,
 	flat,
 	inGroup,
+	optional,
 }: {
 	conds: Cond[];
 	join?: string;
@@ -333,6 +334,7 @@ export function CondList({
 	onEditVision?: (index: number) => ComponentChildren;
 	flat?: boolean;
 	inGroup?: boolean;
+	optional?: boolean;
 }) {
 	const j = join === "or" ? "or" : "and";
 	const other = j === "or" ? "and" : "or";
@@ -421,7 +423,7 @@ export function CondList({
 						<div class="cond-path">
 							{grip(c)}
 							<VariableSelect value={c.path ?? ""} onChange={(path) => set(i, { path })} />
-							{(conds.length > 1 || inGroup) && removeBtn(i)}
+							{(conds.length > 1 || inGroup || optional) && removeBtn(i)}
 						</div>
 						<div class="cond-test">
 							<Select value={c.op ?? "true"} options={ops().map(([value, label]) => ({ value, label }))} onChange={(op) => set(i, { op })} />

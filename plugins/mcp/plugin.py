@@ -44,7 +44,7 @@ CORE = {
     "rings": (4, 2, "metrics [cpu, ram, gpu, disk], design ring|card"),
     "web": (6, 4, "url, zoom, reload (minutes), interactive"),
     "stack": (4, 4, "mode swipe|rotate|first (first: the first child whose showWhen holds), every (seconds, for rotate), "
-                    "children [widgets without x, y, w, h, each with an optional showWhen {path, op, value}]"),
+                    "children [widgets without x, y, w, h, each with an optional showWhen {path, op, value} or {conds, join}]"),
 }
 
 GUIDE = """DashHub turns a spare screen into a touch deck for this PC. This server lets you read that deck, use it and rebuild it.

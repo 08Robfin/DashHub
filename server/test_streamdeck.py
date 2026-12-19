@@ -102,6 +102,9 @@ async def main():
     decks = streamdeck.StreamDecks(host)
     sim = decks.sim
     decks.saved = {"sim": True}
+    both = [{"path": "test.live"}, {"path": "test.cpu", "op": ">", "value": "5"}]
+    assert decks.visible({"showWhen": {"join": "or", "conds": both}}) and not decks.visible({"showWhen": {"conds": both}}), "a key shows on several conditions"
+    assert decks.visible({"showWhen": {"path": "test.live", "op": "false"}}) and decks.visible({"showWhen": {"conds": []}}), "one condition, or none"
 
     async def settle(want, seconds=3):
         for _ in range(int(seconds / 0.02)):

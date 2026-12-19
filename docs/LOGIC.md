@@ -155,7 +155,7 @@ A button shows up to 4 texts at once. Each one has its own variables, position, 
 
 ## Conditional display
 
-`showWhen` (a condition, as above) hides the item on the Hub while it's false. Its space doesn't stay empty: a visible neighbour that shares a whole edge with it takes it over. DashHub looks left then right first (same row, same height), then above then below (same column, same width). With no such neighbour, the space stays empty. The saved deck doesn't change: only the display adapts.
+`showWhen` (a condition, or several with `conds` and `join` as above) hides the item on the Hub while it's false. Its space doesn't stay empty: a visible neighbour that shares a whole edge with it takes it over. DashHub looks left then right first (same row, same height), then above then below (same column, same width). A stack whose widgets are all hidden counts as hidden too. With no such neighbour, the space stays empty. The saved deck doesn't change: only the display adapts.
 
 An example from the default pages: the Leave key only shows during a voice call (`discord.channel` is true). Outside a call, the Headset key on its left widens.
 

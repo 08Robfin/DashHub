@@ -35,7 +35,7 @@ import { Extensions, QuickSettings } from "./Extensions";
 import { ExtensionUpdates } from "./ExtensionUpdates";
 import { Fields } from "./Fields";
 import { Library } from "./Library";
-import { Gestures, States } from "./Logic";
+import { condsText, Gestures, States } from "./Logic";
 import { autoLine } from "./machines";
 import {
 	addPage,
@@ -533,6 +533,7 @@ function StackChildren({ page, stack }: { page: Page; stack: Widget }) {
 	const types = allWidgets().filter((m) => m.type !== "stack" && m.type !== "dial");
 	const row = (c: Widget, i: number) => {
 		const name = nameOf(c);
+		const when = c.showWhen ? condsText([c.showWhen]) || (c.showWhen.conds?.length ? t("logic.condition_to_pick") : "") : "";
 		return (
 			<li key={c.id} class="stack-row">
 				<button type="button" class="pickrow" onClick={() => (selected.value = c.id)}>
@@ -541,7 +542,7 @@ function StackChildren({ page, stack }: { page: Page; stack: Widget }) {
 					</span>
 					<span class="picker-text">
 						<span>{name}</span>
-						<span class="picker-sub">{t(c.showWhen?.path ? "editor.stack_when" : "editor.stack_always", { path: c.showWhen?.path ?? "" })}</span>
+						<span class="picker-sub">{t(when ? "editor.stack_when" : "editor.stack_always", { path: when })}</span>
 					</span>
 				</button>
 				<button
@@ -778,7 +779,7 @@ function WidgetPanel({ page, w }: { page: Page; w: Widget }) {
 					{(w.machine === "profile" || (!w.machine && !page.machine)) && !shared && <span class="hint">{autoLine()}</span>}
 				</Section>
 			)}
-			<Section title={t("editor.conditional_display")} closed={!w.showWhen?.path}>
+			<Section title={t("editor.conditional_display")} closed={!(w.showWhen?.path || w.showWhen?.conds?.length)}>
 				<Fields fields={[SHOW_WHEN]} values={w} onChange={(patch) => patchWidget(w.id, patch)} />
 				<span class="hint">{t(stack ? "editor.stack_child_condition" : "logic.when_its_hidden_on_the_hub")}</span>
 			</Section>
