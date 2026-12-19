@@ -118,7 +118,6 @@
     <string name="scan_again_hint">For a new PC, or after removing this device on the PC.</string>
     <string name="forget_pairing">Forget this PC</string>
     <string name="forget_help">This device stops sending its status to that PC. Remove the device in DashHub on the PC to end its access there too.</string>
-    <string name="app_section">App</string>
     <string name="language">Language</string>
     <string name="language_device">Device language</string>
     <string name="language_hint">The app follows the device language unless you pick one here.</string>
@@ -186,7 +185,6 @@
     <string name="update_install">Download and install</string>
     <string name="update_downloading">Downloading and verifying the update…</string>
     <string name="update_install_failed">Couldn’t prepare this update. Try again.</string>
-    <string name="update_panel_notice">Companion %1$s is available in app settings.</string>
     <string name="apps_search">Search apps</string>
     <string name="apps_settings">Companion settings</string>
     <string name="apps_none">No apps match your search.</string>
@@ -209,4 +207,22 @@
     <string name="apps_move_earlier">Move earlier</string>
     <string name="apps_move_later">Move later</string>
     <plurals name="apps_folder_description"><item quantity="one">%1$s folder, %2$d app</item><item quantity="other">%1$s folder, %2$d apps</item></plurals>
+    <string name="settings_title">Settings</string>
+    <string name="screen_summary">Brightness, size, full screen</string>
+    <string name="standby_summary">Dimming, clock, screen off</string>
+    <string name="battery_summary">Protection, cooling, charge limit</string>
+    <string name="device_summary">How you use it, launch, permissions</string>
+    <string name="connection_summary">Pairing, address, cable</string>
+    <string name="about">About</string>
+    <string name="about_summary">Language, updates, suggestions</string>
+    <string name="apps_title">Apps</string>
+    <string name="apps_hint">Opens your other apps, even when the PC is off.</string>
+    <string name="open_apps">Open apps</string>
+    <string name="standby_idle">When idle</string>
+    <string name="standby_offline">When the PC is unavailable</string>
+    <string name="charge_limit_title">Charge limit</string>
+    <string name="advanced">Advanced</string>
+    <string name="update_title">Update available</string>
+    <string name="update_body">Version %1$s is ready to install. Your pairing and settings stay as they are.</string>
+    <string name="update_later">Later</string>
 </resources>

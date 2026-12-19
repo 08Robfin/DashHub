@@ -118,7 +118,6 @@
     <string name="scan_again_hint">新しい PC を使うときや、PC でこのデバイスを削除した後に使います。</string>
     <string name="forget_pairing">この PC を削除</string>
     <string name="forget_help">このデバイスはその PC に状態を送信しなくなります。PC 側のアクセスも終了するには、PC の DashHub でこのデバイスを削除してください。</string>
-    <string name="app_section">アプリ</string>
     <string name="language">言語</string>
     <string name="language_device">デバイスの言語</string>
     <string name="language_hint">ここで言語を選ばない限り、アプリはデバイスの言語に従います。</string>
@@ -186,7 +185,6 @@
     <string name="update_install">ダウンロードしてインストール</string>
     <string name="update_downloading">アップデートをダウンロードして検証しています…</string>
     <string name="update_install_failed">このアップデートを準備できませんでした。もう一度お試しください。</string>
-    <string name="update_panel_notice">Companion %1$s をアプリの設定から入手できます。</string>
     <string name="apps_search">アプリを検索</string>
     <string name="apps_settings">Companion の設定</string>
     <string name="apps_none">検索に一致するアプリはありません。</string>
@@ -209,4 +207,22 @@
     <string name="apps_move_earlier">前に移動</string>
     <string name="apps_move_later">後ろに移動</string>
     <plurals name="apps_folder_description"><item quantity="other">フォルダ %1$s、%2$d 個のアプリ</item></plurals>
+    <string name="settings_title">設定</string>
+    <string name="screen_summary">明るさ、サイズ、全画面</string>
+    <string name="standby_summary">減光、時計、画面オフ</string>
+    <string name="battery_summary">保護、冷却、充電上限</string>
+    <string name="device_summary">使い方、起動、権限</string>
+    <string name="connection_summary">ペア設定、アドレス、ケーブル</string>
+    <string name="about">このアプリについて</string>
+    <string name="about_summary">言語、アップデート、提案</string>
+    <string name="apps_title">アプリ</string>
+    <string name="apps_hint">PC の電源が切れていても、ほかのアプリを開けます。</string>
+    <string name="open_apps">アプリを開く</string>
+    <string name="standby_idle">操作がないとき</string>
+    <string name="standby_offline">PC に接続できないとき</string>
+    <string name="charge_limit_title">充電上限</string>
+    <string name="advanced">詳細設定</string>
+    <string name="update_title">アップデートがあります</string>
+    <string name="update_body">バージョン %1$s をインストールできます。ペア設定と設定はそのまま残ります。</string>
+    <string name="update_later">後で</string>
 </resources>

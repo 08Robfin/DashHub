@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { t } from "../core/i18n";
 import { Icon } from "../core/icons";
 import { KeyboardLayer } from "../core/keyboard";
-import { resolve, test, testAll } from "../core/logic";
+import { resolve, testAll } from "../core/logic";
 import { Boot } from "../core/logo";
 import { NumpadLayer } from "../core/numpad";
 import { activeProfile, eligible, followAll, hidesNav, lingering, pick, watches } from "../core/profiles";
@@ -136,8 +136,10 @@ export function arrange(widgets: Widget[], shown: (w: Widget) => boolean): Map<s
 
 export function isShown(w: Widget): boolean {
 	if (!editing.value && w.requires && !enabledPlugins.value.has(w.requires)) return false;
+	// A stack with nothing to show gives its place to its neighbours, like a hidden widget.
+	if (w.type === "stack" && !editing.value && !(Array.isArray(w.children) && w.children.some(isShown))) return false;
 	const rule = w.showWhen;
-	return !rule?.path || test(state.value, rule.path, rule.op ?? "true", rule.value);
+	return !(rule?.path || rule?.conds?.length) || testAll(state.value, [rule]);
 }
 
 export function tileStyle(w: Widget) {

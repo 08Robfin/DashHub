@@ -5329,14 +5329,22 @@ a.btn {
 	margin: 0 0 4px 4px;
 }
 
-.studio-empty .api-examples {
+.studio-empty .row {
+	flex-wrap: wrap;
 	justify-content: center;
 	width: 100%;
+}
+
+.studio-empty .api-examples {
+	flex-basis: 100%;
+	justify-content: center;
 	margin-top: 8px;
 }
 
 .studio-empty .api-examples .label {
-	width: 100%;
+	flex-basis: 100%;
+	max-width: none;
+	margin: 0 0 4px;
 	text-align: center;
 }
 

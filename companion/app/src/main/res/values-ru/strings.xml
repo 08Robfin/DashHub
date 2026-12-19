@@ -118,7 +118,6 @@
     <string name="scan_again_hint">Для нового ПК или после удаления этого устройства на ПК.</string>
     <string name="forget_pairing">Забыть этот ПК</string>
     <string name="forget_help">Это устройство перестанет отправлять свой статус этому ПК. Удалите устройство в DashHub на ПК, чтобы закрыть ему доступ и там.</string>
-    <string name="app_section">Приложение</string>
     <string name="language">Язык</string>
     <string name="language_device">Язык устройства</string>
     <string name="language_hint">Приложение использует язык устройства, если вы не выберете другой здесь.</string>
@@ -186,7 +185,6 @@
     <string name="update_install">Скачать и установить</string>
     <string name="update_downloading">Скачивание и проверка обновления…</string>
     <string name="update_install_failed">Не удалось подготовить обновление. Повторите попытку.</string>
-    <string name="update_panel_notice">Companion %1$s доступен в настройках приложения.</string>
     <string name="apps_search">Поиск приложений</string>
     <string name="apps_settings">Настройки Companion</string>
     <string name="apps_none">Нет приложений, подходящих под запрос.</string>
@@ -209,4 +207,22 @@
     <string name="apps_move_earlier">Переместить раньше</string>
     <string name="apps_move_later">Переместить дальше</string>
     <plurals name="apps_folder_description"><item quantity="one">Папка %1$s, %2$d приложение</item><item quantity="few">Папка %1$s, %2$d приложения</item><item quantity="many">Папка %1$s, %2$d приложений</item><item quantity="other">Папка %1$s, %2$d приложения</item></plurals>
+    <string name="settings_title">Настройки</string>
+    <string name="screen_summary">Яркость, размер, полный экран</string>
+    <string name="standby_summary">Затемнение, часы, выключение экрана</string>
+    <string name="battery_summary">Защита, охлаждение, предел заряда</string>
+    <string name="device_summary">Режим, запуск, разрешения</string>
+    <string name="connection_summary">Сопряжение, адрес, кабель</string>
+    <string name="about">О приложении</string>
+    <string name="about_summary">Язык, обновления, предложения</string>
+    <string name="apps_title">Приложения</string>
+    <string name="apps_hint">Открывает другие приложения, даже когда ПК выключен.</string>
+    <string name="open_apps">Открыть приложения</string>
+    <string name="standby_idle">В простое</string>
+    <string name="standby_offline">Когда ПК недоступен</string>
+    <string name="charge_limit_title">Предел заряда</string>
+    <string name="advanced">Дополнительно</string>
+    <string name="update_title">Доступно обновление</string>
+    <string name="update_body">Версия %1$s готова к установке. Сопряжение и настройки останутся как есть.</string>
+    <string name="update_later">Позже</string>
 </resources>

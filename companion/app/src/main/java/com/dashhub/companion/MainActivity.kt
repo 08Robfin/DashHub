@@ -12,7 +12,11 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.RippleDrawable
+import android.graphics.drawable.StateListDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -29,6 +33,7 @@ import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -81,6 +86,12 @@ class MainActivity : AppCompatActivity() {
             onBackPressedDispatcher.onBackPressed()
         }
     }
+    private val pageBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = openPage(null)
+    }
+    private var page: Page? = null
+    private var shownPage: Page? = null
+    private var homeScroll = 0
     private var focusSettings = false
     private var pairing = false
     private var pairingError = 0
@@ -91,17 +102,25 @@ class MainActivity : AppCompatActivity() {
     private var stale = false
     private val scrolls = mutableListOf<ScrollView>()
     private var settingsAnchor: View? = null
-    private var statusDot: View? = null
-    private var statusText: TextView? = null
+    private val statusViews = mutableListOf<Pair<View, TextView>>()
     private var suggestionDraft = ""
     private var suggestionSending = false
     private val updates by lazy { CompanionUpdates.get(this) }
-    private var updateButton: MaterialButton? = null
-    private var updateStatus: TextView? = null
+    private val updateViews = mutableListOf<Pair<TextView, MaterialButton>>()
+    private var updateCard: View? = null
     private var installFailed = false
     private var resumed = false
+    private var leaving = false
 
     private enum class Link { CHECKING, LIVE, OFFLINE, REVOKED }
+    private enum class Page(@StringRes val title: Int, @StringRes val summary: Int, @DrawableRes val icon: Int) {
+        SCREEN(R.string.display, R.string.screen_summary, R.drawable.ic_brightness),
+        STANDBY(R.string.standby_title, R.string.standby_summary, R.drawable.ic_standby),
+        BATTERY(R.string.battery_title, R.string.battery_summary, R.drawable.ic_battery),
+        DEVICE(R.string.usage_device_title, R.string.device_summary, R.drawable.ic_device),
+        CONNECTION(R.string.connection, R.string.connection_summary, R.drawable.ic_wifi),
+        ABOUT(R.string.about, R.string.about_summary, R.drawable.ic_info),
+    }
     private enum class Step { DONE, NOW, LATER }
 
     private val scan = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -130,10 +149,13 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         onBackPressedDispatcher.addCallback(this, homeBack)
+        onBackPressedDispatcher.addCallback(this, pageBack)
         showSettings = savedInstanceState?.getBoolean("settings") ?: (intent.action == SETTINGS_ACTION)
+        page = savedInstanceState?.getString("page")?.let { name -> Page.entries.firstOrNull { it.name == name } }
         focusSettings = savedInstanceState == null && intent.action == SETTINGS_ACTION
         render()
         if (savedInstanceState != null || routeUsb(intent) || intent.action == SETTINGS_ACTION) return
+        if (intent.action == UPDATE_ACTION && updates.takeInstallRequest()) return updateAction()
         if (!askPermissions(thenOpen = true)) openOnLaunch()
     }
 
@@ -145,6 +167,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("settings", showSettings)
+        outState.putString("page", page?.name)
         super.onSaveInstanceState(outState)
     }
 
@@ -152,10 +175,11 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (routeUsb(intent)) return
-        if (intent.action == SETTINGS_ACTION) {
-            showSettings = true
-            focusSettings = true
-            render()
+        if (intent.action == SETTINGS_ACTION) showSettingsList()
+        else if (intent.action == UPDATE_ACTION) {
+            if (!updates.takeInstallRequest()) return
+            openPage(null)
+            updateAction()
         } else if ((intent.hasCategory(Intent.CATEGORY_HOME) || (intent.hasCategory(Intent.CATEGORY_LAUNCHER) && autoOpen()))
             && configured() && !restorePanel()) render()
     }
@@ -167,12 +191,17 @@ class MainActivity : AppCompatActivity() {
         render()
         grantNext()
         startLive()
-        updates.check { if (resumed) paintUpdate() }
+        updates.check {
+            if (!resumed) return@check
+            paintUpdate()
+            if (!leaving) offerUpdate(updates) { updateAction() }
+        }
         paintUpdate()
     }
 
     override fun onPause() {
         resumed = false
+        leaving = false
         live++
         pendingSave?.run()
         handler.removeCallbacksAndMessages(null)
@@ -256,9 +285,7 @@ class MainActivity : AppCompatActivity() {
         val tracker = if (usb) LiveUsbPanel.actions else receipts
         if (tracker.alreadyHandled(command)) return
         val opened = if (command.kind == OPEN_COMPANION_SETTINGS) {
-            showSettings = true
-            focusSettings = true
-            render()
+            showSettingsList()
             true
         } else runCatching { startActivity(Intent(Settings.ACTION_SETTINGS)) }.isSuccess
         val receipt = tracker.record(command, opened)
@@ -288,49 +315,75 @@ class MainActivity : AppCompatActivity() {
     // Layout
 
     private fun render() {
-        val kept = scrolls.map { it.scrollY }
-        scrolls.clear()
-        settingsAnchor = null
-        statusDot = null
-        statusText = null
-        updateButton = null
-        updateStatus = null
         val expanded = isExpandedPanel(resources.configuration.screenWidthDp, resources.configuration.fontScale)
         val ready = ready()
-        val head = header(ready)
-        val body = Capped(this, dp(640)).apply { setPadding(dp(16), dp(8), dp(16), dp(32)) }
-        if (ready) settings(body) else {
-            steps(body)
-            if (showSettings) settings(body)
-            else body.addView(textButton(R.string.settings_first) { showSettings = true; render() }, wrap(top = 12))
+        val split = expanded && ready
+        val detail = if (split) page ?: Page.SCREEN else page
+        if (shownPage == null && scrolls.size == 1) homeScroll = scrolls[0].scrollY
+        val kept = when {
+            detail == shownPage -> scrolls.map { it.scrollY }
+            detail == null -> listOf(homeScroll)
+            split && scrolls.size == 2 -> listOf(scrolls[0].scrollY, 0)
+            else -> emptyList()
         }
+        shownPage = detail
+        scrolls.clear()
+        settingsAnchor = null
+        statusViews.clear()
+        updateViews.clear()
+        updateCard = null
+        pageBack.isEnabled = page != null && !split
         val root = LinearLayout(this).apply {
             orientation = if (expanded) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             setBackgroundColor(color(M.attr.colorSurface))
         }
-        val bodyFrame = FrameLayout(this).apply { addView(body, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_HORIZONTAL)) }
-        if (expanded) {
-            head.minimumHeight = resources.displayMetrics.heightPixels
-            root.addView(scroll(head), LinearLayout.LayoutParams(0, -1, 2f))
-            root.addView(scroll(bodyFrame), LinearLayout.LayoutParams(0, -1, 3f))
-        } else {
-            val stack = column()
-            stack.addView(head)
-            stack.addView(bodyFrame)
-            root.addView(scroll(stack), LinearLayout.LayoutParams(-1, -1))
+        val fits = mutableListOf<Triple<View, Boolean, Boolean>>()
+        // Only the setup header runs under the status bar, everything else scrolls below it.
+        val underBar = !ready && (detail == null || expanded)
+        fun pane(content: View) = FrameLayout(this).apply { addView(content, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_HORIZONTAL)) }
+        when {
+            split -> {
+                val left = pane(home(detail))
+                val right = pane(pageView(detail!!, back = false))
+                fits += Triple(left, false, true)
+                fits += Triple(right, false, true)
+                root.addView(scroll(left), LinearLayout.LayoutParams(0, -1, 2f))
+                root.addView(scroll(right), LinearLayout.LayoutParams(0, -1, 3f))
+            }
+            detail != null && !expanded || ready -> {
+                val single = pane(if (detail != null) pageView(detail, back = true) else home(null))
+                fits += Triple(single, false, true)
+                root.addView(scroll(single), LinearLayout.LayoutParams(-1, -1))
+            }
+            else -> {
+                val head = setupHead()
+                val body = pane(detail?.let { pageView(it, back = true) } ?: setupBody())
+                fits += Triple(head, true, false)
+                if (expanded) {
+                    head.minimumHeight = resources.displayMetrics.heightPixels
+                    fits += Triple(body, true, true)
+                    root.addView(scroll(head), LinearLayout.LayoutParams(0, -1, 2f))
+                    root.addView(scroll(body), LinearLayout.LayoutParams(0, -1, 3f))
+                } else {
+                    fits += Triple(body, false, true)
+                    root.addView(scroll(column().apply { addView(head); addView(body) }), LinearLayout.LayoutParams(-1, -1))
+                }
+            }
         }
-        val headTop = head.paddingTop
-        val bodyTop = bodyFrame.paddingTop
+        val base = fits.map { it.first.paddingTop to it.first.paddingBottom }
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
-            view.setPadding(safe.left, 0, safe.right, 0)
-            head.setPadding(head.paddingLeft, headTop + safe.top, head.paddingRight, head.paddingBottom)
-            if (expanded) bodyFrame.setPadding(0, bodyTop + safe.top, 0, safe.bottom)
-            else bodyFrame.setPadding(0, 0, 0, safe.bottom)
+            view.setPadding(safe.left, if (underBar) 0 else safe.top, safe.right, 0)
+            fits.forEachIndexed { index, (fit, top, bottom) ->
+                fit.setPadding(fit.paddingLeft, base[index].first + if (top) safe.top else 0,
+                    fit.paddingRight, base[index].second + if (bottom) safe.bottom else 0)
+            }
             insets
         }
         setContentView(root)
         ViewCompat.requestApplyInsets(root)
+        paintStatus()
+        paintUpdate()
         root.post {
             if (focusSettings && settingsAnchor != null) {
                 focusSettings = false
@@ -342,41 +395,189 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun header(ready: Boolean) = column().apply {
-        setBackgroundColor(color(M.attr.colorSurfaceContainer))
-        setPadding(dp(20), dp(16), dp(20), dp(24))
-        addView(brand())
-        if (!ready) {
-            addView(text(getString(R.string.setup_title), M.style.TextAppearance_Material3_HeadlineMedium), full(top = 24))
-            addView(text(getString(R.string.setup_intro), M.style.TextAppearance_Material3_BodyLarge, muted = true), full(top = 8))
-            addView(meter(1 + (if (configured()) 1 else 0) + (if (store.usageMode() != null) 1 else 0), 4), full(top = 20))
-            return@apply
-        }
-        addView(text(getString(R.string.dashboard_ready), M.style.TextAppearance_Material3_HeadlineMedium), full(top = 24))
-        val status = LinearLayout(this@MainActivity).apply { gravity = Gravity.TOP }
-        statusDot = View(this@MainActivity)
-        status.addView(statusDot, LinearLayout.LayoutParams(dp(10), dp(10)).apply { topMargin = dp(6); marginEnd = dp(10) })
-        statusText = text("", M.style.TextAppearance_Material3_BodyMedium, muted = true).apply {
-            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-        }
-        status.addView(statusText, LinearLayout.LayoutParams(0, -2, 1f))
-        addView(status, full(top = 10))
-        paintStatus()
+    private fun openPage(next: Page?) {
+        page = next
+        render()
+    }
+
+    private fun showSettingsList() {
+        showSettings = true
+        focusSettings = true
+        if (!isExpandedPanel(resources.configuration.screenWidthDp, resources.configuration.fontScale)) page = null
+        render()
+    }
+
+    private fun home(selected: Page?) = Capped(this, dp(640)).apply {
+        setPadding(dp(16), dp(16), dp(16), dp(32))
+        addView(brand(), full())
+        addView(deck(), full(top = 20))
+        addView(updateBanner(), full(top = 12))
+        addView(navRow(R.drawable.ic_apps, getString(R.string.apps_title), getString(R.string.apps_hint), null) { openApps() }.apply {
+            background = pressable(color(M.attr.colorSurfaceContainer), 24)
+        }, full(top = 12))
+        if (store.usageMode() == UsageMode.DEDICATED && store.suggestHome() && !isHomeApp()) addView(column().apply {
+            background = rounded(color(M.attr.colorSurfaceContainer), 24)
+            setPadding(dp(16), dp(16), dp(16), dp(12))
+            addView(text(getString(R.string.usage_home_optional), M.style.TextAppearance_Material3_BodyMedium, muted = true), full())
+            addView(tonalButton(R.string.tablet_choose) { enableDedicated() }, wrap(top = 8))
+        }, full(top = 12))
+        settingsList(this, selected)
+    }
+
+    private fun deck() = column().apply {
+        val ink = color(M.attr.colorOnPrimaryContainer)
+        val card = color(M.attr.colorPrimaryContainer)
+        background = rounded(card, 28)
+        setPadding(dp(20), dp(20), dp(20), dp(20))
+        addView(text(getString(R.string.dashboard_ready), M.style.TextAppearance_Material3_HeadlineSmall).apply {
+            setTextColor(ink)
+            ViewCompat.setAccessibilityHeading(this, true)
+        }, full())
+        addView(statusLine(ink), full(top = 8))
         addView(filledButton(R.string.open_dashboard, R.drawable.ic_open) {
             store.dismissHome()
             restorePanel()
-        }, full(top = 22))
-        if (store.usageMode() == UsageMode.DEDICATED && store.suggestHome() && !isHomeApp()) {
-            addView(text(getString(R.string.usage_home_optional), M.style.TextAppearance_Material3_BodyMedium, muted = true), full(top = 16))
-            addView(tonalButton(R.string.tablet_choose) { enableDedicated() }, wrap(top = 8))
+        }.apply {
+            backgroundTintList = ColorStateList.valueOf(ink)
+            setTextColor(card)
+            iconTint = ColorStateList.valueOf(card)
+            rippleColor = ColorStateList.valueOf(card and 0x33FFFFFF)
+            minHeight = dp(56)
+        }, full(top = 20))
+    }
+
+    private fun statusLine(ink: Int) = LinearLayout(this).apply {
+        gravity = Gravity.TOP
+        val dot = View(context)
+        addView(dot, LinearLayout.LayoutParams(dp(10), dp(10)).apply { topMargin = dp(6); marginEnd = dp(10) })
+        val label = text("", M.style.TextAppearance_Material3_BodyMedium).apply {
+            setTextColor(ink)
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        addView(label, LinearLayout.LayoutParams(0, -2, 1f))
+        statusViews += dot to label
+    }
+
+    private fun updateBanner() = column().apply {
+        background = rounded(color(M.attr.colorSurfaceContainerHigh), 24)
+        setPadding(dp(16), dp(16), dp(16), dp(8))
+        visibility = View.GONE
+        val line = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        line.addView(well(R.drawable.ic_update, true))
+        val status = text("", M.style.TextAppearance_Material3_BodyLarge).apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        line.addView(status, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(14) })
+        addView(line, full())
+        val button = textButton(R.string.update_install) { updateAction() }
+        addView(button, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.END; topMargin = dp(4) })
+        updateCard = this
+        updateViews += status to button
+    }
+
+    private fun settingsList(body: LinearLayout, selected: Page?) {
+        val title = label(R.string.settings_title)
+        body.addView(title, full(top = 28, bottom = 8))
+        settingsAnchor = title
+        val rows = column()
+        Page.entries.forEach { item ->
+            if (rows.childCount > 0) divider(rows)
+            val current = item == selected
+            rows.addView(navRow(item.icon, getString(item.title), getString(item.summary), current) { openPage(item) }.apply {
+                background = if (current) rounded(color(M.attr.colorSecondaryContainer), 0) else pressable(Color.TRANSPARENT, 0)
+            }, full())
+        }
+        body.addView(MaterialCardView(this).apply {
+            radius = dp(24).toFloat()
+            cardElevation = 0f
+            strokeWidth = 0
+            setCardBackgroundColor(color(M.attr.colorSurfaceContainer))
+            addView(rows)
+        }, full())
+    }
+
+    private fun navRow(@DrawableRes icon: Int, title: String, hint: String, selected: Boolean?, click: () -> Unit) = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(72)
+        setPadding(dp(16), dp(12), dp(12), dp(12))
+        addView(well(icon, selected == true))
+        val labels = column()
+        labels.addView(text(title, if (selected == null) M.style.TextAppearance_Material3_TitleMedium else M.style.TextAppearance_Material3_BodyLarge).apply {
+            if (selected == true) setTextColor(color(M.attr.colorOnSecondaryContainer))
+        })
+        labels.addView(text(hint, M.style.TextAppearance_Material3_BodyMedium, muted = selected != true).apply {
+            if (selected == true) setTextColor(color(M.attr.colorOnSecondaryContainer))
+        }, full(top = 2))
+        addView(labels, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(16); marginEnd = dp(8) })
+        addView(ImageView(context).apply {
+            setImageResource(R.drawable.ic_chevron)
+            imageTintList = ColorStateList.valueOf(color(M.attr.colorOnSurfaceVariant))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(dp(24), dp(24)))
+        isSelected = selected == true
+        setOnClickListener { click() }
+    }
+
+    private fun well(@DrawableRes icon: Int, strong: Boolean) = FrameLayout(this).apply {
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        background = rounded(color(if (strong) A.attr.colorPrimary else M.attr.colorSurfaceContainerHighest), 20)
+        addView(ImageView(context).apply {
+            setImageResource(icon)
+            imageTintList = ColorStateList.valueOf(color(if (strong) M.attr.colorOnPrimary else M.attr.colorOnSurfaceVariant))
+        }, FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER))
+        layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+    }
+
+    private fun pageView(shown: Page, back: Boolean) = Capped(this, dp(640)).apply {
+        setPadding(dp(16), dp(8), dp(16), dp(32))
+        ViewCompat.setAccessibilityPaneTitle(this, getString(shown.title))
+        val bar = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(64)
+        }
+        if (back) bar.addView(ImageButton(context).apply {
+            setImageResource(R.drawable.ic_back)
+            imageTintList = ColorStateList.valueOf(color(M.attr.colorOnSurface))
+            background = pressable(Color.TRANSPARENT, 24)
+            contentDescription = getString(A.string.abc_action_bar_up_description)
+            setOnClickListener { openPage(null) }
+        }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(8) })
+        bar.addView(text(getString(shown.title), M.style.TextAppearance_Material3_HeadlineSmall).apply {
+            ViewCompat.setAccessibilityHeading(this, true)
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { if (!back) marginStart = dp(4) })
+        addView(bar, full())
+        val prefs = store.read()
+        when (shown) {
+            Page.SCREEN -> screenPage(this, prefs)
+            Page.STANDBY -> standbyPage(this, prefs)
+            Page.BATTERY -> batteryPage(this, prefs)
+            Page.DEVICE -> devicePage(this, prefs)
+            Page.CONNECTION -> connectionPage(this)
+            Page.ABOUT -> aboutPage(this)
         }
     }
 
+    private fun setupHead() = column().apply {
+        setBackgroundColor(color(M.attr.colorSurfaceContainer))
+        setPadding(dp(20), dp(16), dp(20), dp(24))
+        addView(brand())
+        addView(text(getString(R.string.setup_title), M.style.TextAppearance_Material3_HeadlineMedium), full(top = 24))
+        addView(text(getString(R.string.setup_intro), M.style.TextAppearance_Material3_BodyLarge, muted = true), full(top = 8))
+        addView(meter(1 + (if (configured()) 1 else 0) + (if (store.usageMode() != null) 1 else 0), 4), full(top = 20))
+    }
+
+    private fun setupBody() = Capped(this, dp(640)).apply {
+        setPadding(dp(16), dp(8), dp(16), dp(32))
+        steps(this)
+        if (showSettings) settingsList(this, null)
+        else addView(textButton(R.string.settings_first) { showSettings = true; render() }, wrap(top = 12))
+        addView(textButton(R.string.open_apps, R.drawable.ic_apps) { openApps() }, wrap(top = if (showSettings) 12 else 0))
+    }
+
     private fun paintStatus() {
-        val view = statusText ?: return
         val usb = LiveUsbPanel.url != null
         val paired = remote() != null
-        view.text = when {
+        val message = when {
             usb -> getString(R.string.status_usb)
             !paired -> getString(R.string.status_address, host())
             link == Link.LIVE -> getString(R.string.status_live, host())
@@ -389,7 +590,10 @@ class MainActivity : AppCompatActivity() {
             paired && link != Link.CHECKING -> color(A.attr.colorError)
             else -> color(M.attr.colorOutline)
         }
-        statusDot?.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(tone) }
+        statusViews.forEach { (dot, label) ->
+            label.text = message
+            dot.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(tone) }
+        }
     }
 
     private fun brand() = LinearLayout(this).apply {
@@ -512,12 +716,10 @@ class MainActivity : AppCompatActivity() {
         askPermissions()
     }
 
-    // Settings, saved as soon as they change
+    // Settings pages, saved as soon as they change
 
-    private fun settings(body: LinearLayout) {
-        val prefs = store.read()
-        val display = group(body, R.string.display)
-        settingsAnchor = display.parent.parent as View
+    private fun screenPage(body: LinearLayout, prefs: JSONObject) {
+        val display = group(body, null)
         switchRow(display, R.string.immersive, R.string.immersive_hint, "fullScreen", prefs)
         val awake = listOf("system" to R.string.android_timeout, "charging" to R.string.charging, "always" to R.string.always)
         choiceRow(display, R.string.stay_awake, awake.map { getString(it.second) }, awake.indexOfFirst { it.first == prefs.optString("awake") },
@@ -526,29 +728,28 @@ class MainActivity : AppCompatActivity() {
         val percent = java.text.NumberFormat.getPercentInstance(androidx.core.os.ConfigurationCompat.getLocales(resources.configuration)[0] ?: java.util.Locale.getDefault())
         choiceRow(display, R.string.dashboard_size, ZOOM_LEVELS.map { percent.format(it / 100.0) }, ZOOM_LEVELS.indexOf(prefs.optInt("zoom")),
             { R.string.dashboard_size_hint }) { save("zoom", ZOOM_LEVELS[it]) }
+    }
 
-        val standby = group(body, R.string.standby_title)
+    private fun standbyPage(body: LinearLayout, prefs: JSONObject) {
+        val idle = group(body, R.string.standby_idle)
         val minutes = intArrayOf(0, 1, 3, 5, 15, 30, 60)
-        choiceRow(standby, R.string.dim_after, minutes.map { if (it == 0) getString(R.string.never) else resources.getQuantityString(R.plurals.minutes, it, it) },
+        choiceRow(idle, R.string.dim_after, minutes.map { if (it == 0) getString(R.string.never) else resources.getQuantityString(R.plurals.minutes, it, it) },
             minutes.indexOf(prefs.optInt("idleMinutes")), { R.string.dim_after_hint }) { save("idleMinutes", minutes[it]) }
-        sliderRow(standby, R.string.idle_brightness, R.string.idle_brightness_hint, "idleBrightness", prefs, 1, 20, 1)
+        sliderRow(idle, R.string.idle_brightness, R.string.idle_brightness_hint, "idleBrightness", prefs, 1, 20, 1)
         val styles = listOf("black", "clock")
-        choiceRow(standby, R.string.standby_display, listOf(getString(R.string.oled_black), getString(R.string.moving_clock)),
+        choiceRow(idle, R.string.standby_display, listOf(getString(R.string.oled_black), getString(R.string.moving_clock)),
             styles.indexOf(prefs.optString("idleStyle")), { if (it == 1) R.string.idle_clock_hint else R.string.idle_black_hint }) { save("idleStyle", styles[it]) }
-        switchRow(standby, R.string.dim_when_offline, R.string.dim_offline_hint, "dimOffline", prefs)
-        switchRow(standby, R.string.sleep_offline, R.string.sleep_offline_hint, "sleepOffline", prefs)
-        switchRow(standby, R.string.sleep_idle, R.string.sleep_idle_hint, "sleepIdle", prefs)
-        switchRow(standby, R.string.oled_protection, R.string.oled_hint, "oled", prefs)
+        switchRow(idle, R.string.sleep_idle, R.string.sleep_idle_hint, "sleepIdle", prefs)
+        switchRow(idle, R.string.oled_protection, R.string.oled_hint, "oled", prefs)
+        val offline = group(body, R.string.standby_offline)
+        switchRow(offline, R.string.dim_when_offline, R.string.dim_offline_hint, "dimOffline", prefs)
+        switchRow(offline, R.string.sleep_offline, R.string.sleep_offline_hint, "sleepOffline", prefs)
+    }
 
-        val battery = group(body, R.string.battery_title)
-        lateinit var floor: View
-        switchRow(battery, R.string.battery_protection, R.string.battery_hint, "batteryProtection", prefs) { floor.visibility = if (it) View.VISIBLE else View.GONE }
-        floor = sliderRow(battery, R.string.battery_floor, R.string.battery_floor_hint, "batteryFloor", prefs, 5, 95, 5)
-        floor.visibility = if (prefs.optBoolean("batteryProtection")) View.VISIBLE else View.GONE
-        switchRow(battery, R.string.thermal_protection, R.string.thermal_protection_hint, "thermalProtection", prefs)
-        val batteryHealth = BatteryHealth.get(this)
-        val reading = batteryHealth.read()
-        val summary = column().apply { setPadding(dp(16), dp(12), dp(16), dp(12)) }
+    private fun batteryPage(body: LinearLayout, prefs: JSONObject) {
+        val battery = group(body, null)
+        val reading = BatteryHealth.get(this).read()
+        val summary = row(battery).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.NO_GRAVITY }
         val temp = reading.temperatureDeciC?.let { getString(R.string.battery_temp_value, it / 10.0) } ?: getString(R.string.battery_data_unavailable)
         val state = when (reading.status) {
             android.os.BatteryManager.BATTERY_STATUS_CHARGING -> R.string.battery_state_charging
@@ -557,10 +758,17 @@ class MainActivity : AppCompatActivity() {
             android.os.BatteryManager.BATTERY_STATUS_DISCHARGING -> R.string.battery_state_discharging
             else -> R.string.battery_data_unavailable
         }
-        summary.addView(text(temp + " · " + getString(state), M.style.TextAppearance_Material3_BodyMedium))
+        summary.addView(text(temp + " · " + getString(state), M.style.TextAppearance_Material3_BodyLarge))
         if (reading.plugged == true && (reading.level ?: 0) >= 95) {
-            summary.addView(text(getString(R.string.battery_high_charge_notice), M.style.TextAppearance_Material3_BodySmall, muted = true), full(top = 8))
+            summary.addView(text(getString(R.string.battery_high_charge_notice), M.style.TextAppearance_Material3_BodyMedium, muted = true), full(top = 4))
         }
+        lateinit var floor: View
+        switchRow(battery, R.string.battery_protection, R.string.battery_hint, "batteryProtection", prefs) { floor.visibility = if (it) View.VISIBLE else View.GONE }
+        floor = sliderRow(battery, R.string.battery_floor, R.string.battery_floor_hint, "batteryFloor", prefs, 5, 95, 5)
+        floor.visibility = if (prefs.optBoolean("batteryProtection")) View.VISIBLE else View.GONE
+        switchRow(battery, R.string.thermal_protection, R.string.thermal_protection_hint, "thermalProtection", prefs)
+
+        val limit = group(body, R.string.charge_limit_title)
         val guide = when (chargeGuide(Build.MANUFACTURER)) {
             "samsung" -> R.string.charge_guide_samsung
             "google" -> R.string.charge_guide_google
@@ -569,55 +777,62 @@ class MainActivity : AppCompatActivity() {
             "sony" -> R.string.charge_guide_sony
             else -> R.string.charge_guide_generic
         }
-        summary.addView(text(getString(guide), M.style.TextAppearance_Material3_BodyMedium, muted = true), full(top = 8))
-        summary.addView(text(getString(R.string.charge_limit_disclaimer), M.style.TextAppearance_Material3_BodySmall, muted = true), full(top = 8))
-        battery.addView(summary, full())
-        actionRow(battery, R.string.open_battery_settings, null) {
+        actionRow(limit, R.string.open_battery_settings, guide) {
             if (!runCatching { startActivity(Intent("android.intent.action.POWER_USAGE_SUMMARY")) }.isSuccess)
                 runCatching { startActivity(Intent(Settings.ACTION_SETTINGS)) }
         }
-        actionRow(battery, R.string.external_charge_options, R.string.external_charge_options_hint) { configureChargePlug() }
-        actionRow(battery, R.string.advanced_charge_options, R.string.advanced_charge_options_hint) {
+        footnote(body, R.string.charge_limit_disclaimer)
+
+        val advanced = group(body, R.string.advanced)
+        actionRow(advanced, R.string.external_charge_options, R.string.external_charge_options_hint) { configureChargePlug() }
+        actionRow(advanced, R.string.advanced_charge_options, R.string.advanced_charge_options_hint) {
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/d4rken-org/amply"))) }
         }
+    }
 
+    private fun devicePage(body: LinearLayout, prefs: JSONObject) {
         if (ready()) {
-            val usage = group(body, R.string.usage_device_title)
-            val choices = column().apply { setPadding(dp(16), dp(4), dp(16), dp(16)) }
-            modeChoices(choices, store.usageMode())
-            usage.addView(choices, full())
+            body.addView(label(R.string.step_usage), full(top = 8, bottom = 0))
+            modeChoices(body, store.usageMode())
+            val usage = group(body, null)
             switchRow(usage, R.string.auto_open, R.string.auto_open_hint, "autoOpen", prefs)
             switchRow(usage, R.string.pin_dashboard, R.string.pin_hint, "pinScreen", prefs)
             switchRow(usage, R.string.phone_sensors, R.string.phone_sensors_hint, "sensors", prefs)
             if (isHomeApp()) actionRow(usage, R.string.tablet_disable, R.string.tablet_disable_hint) { disableDedicated() }
             else actionRow(usage, R.string.tablet_choose, R.string.tablet_hint) { enableDedicated() }
         }
+        val access = group(body, R.string.permissions_title)
+        permissions().forEach { permissionRow(access, it.title, it.hint, it.granted, it.grant) }
+    }
 
-        val app = group(body, R.string.app_section)
+    private fun connectionPage(body: LinearLayout) {
+        val connection = group(body, null)
+        row(connection).addView(statusLine(color(M.attr.colorOnSurface)), full())
+        actionRow(connection, R.string.scan_again, R.string.scan_again_hint) { openScanner() }
+        actionRow(connection, R.string.enter_address, null) { askAddress() }
+        actionRow(connection, R.string.usb_question, null) { usbHelp() }
+        if (store.session() != null) actionRow(connection, R.string.forget_pairing, R.string.forget_help) { forget() }
+    }
+
+    private fun aboutPage(body: LinearLayout) {
+        val app = group(body, null)
         val languages = listOf("") + LANGUAGES
         choiceRow(app, R.string.language, languages.map { if (it.isEmpty()) getString(R.string.language_device) else languageName(it) },
             languages.indexOf(appLanguage()).coerceAtLeast(0), { R.string.language_hint }) { setAppLanguage(languages[it]) }
-        permissions().forEach { permissionRow(app, it.title, it.hint, it.granted, it.grant) }
-        val update = row(app)
-        val details = column()
-        updateStatus = text("", M.style.TextAppearance_Material3_BodySmall, muted = true).apply {
+        val update = row(app).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.NO_GRAVITY }
+        update.addView(text(getString(R.string.update_version, BuildConfig.VERSION_NAME), M.style.TextAppearance_Material3_BodyLarge))
+        val status = text("", M.style.TextAppearance_Material3_BodyMedium, muted = true).apply {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
-        details.addView(text(getString(R.string.update_version, BuildConfig.VERSION_NAME), M.style.TextAppearance_Material3_BodyMedium))
-        details.addView(updateStatus)
-        updateButton = textButton(R.string.update_check) { updateAction() }
-        details.addView(updateButton, wrap().apply { marginStart = -dp(12) })
-        update.addView(details, full())
-        paintUpdate()
-
-        if (configured()) {
-            val connection = group(body, R.string.connection)
-            actionRow(connection, R.string.scan_again, R.string.scan_again_hint) { openScanner() }
-            actionRow(connection, R.string.enter_address, null) { askAddress() }
-            actionRow(connection, R.string.usb_question, null) { usbHelp() }
-            if (store.session() != null) actionRow(connection, R.string.forget_pairing, R.string.forget_help) { forget() }
-        }
+        update.addView(status, full(top = 2))
+        val button = textButton(R.string.update_check) { updateAction() }
+        update.addView(button, wrap().apply { marginStart = -dp(12) })
+        updateViews += status to button
         suggestionSettings(body)
+    }
+
+    private fun openApps() {
+        startActivity(Intent(this, AppDrawerActivity::class.java))
     }
 
     private fun paintUpdate() {
@@ -631,10 +846,13 @@ class MainActivity : AppCompatActivity() {
             updates.result != null -> getString(R.string.update_current)
             else -> ""
         }
-        updateStatus?.text = message
-        updateStatus?.visibility = if (message.isEmpty()) View.GONE else View.VISIBLE
-        updateButton?.isEnabled = !updates.checking && !updates.downloading
-        updateButton?.setText(if (available == null) R.string.update_check else R.string.update_install)
+        updateViews.forEach { (status, button) ->
+            status.text = message
+            status.visibility = if (message.isEmpty()) View.GONE else View.VISIBLE
+            button.isEnabled = !updates.checking && !updates.downloading
+            button.setText(if (available == null) R.string.update_check else R.string.update_install)
+        }
+        updateCard?.visibility = if (available != null) View.VISIBLE else View.GONE
     }
 
     private fun canInstallPackages() = Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()
@@ -741,6 +959,7 @@ class MainActivity : AppCompatActivity() {
         }
         val field = TextInputLayout(this, null, M.attr.textInputOutlinedStyle).apply {
             hint = getString(R.string.suggestion_hint)
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             isCounterEnabled = true
             counterMaxLength = SuggestionClient.MAX_LENGTH
             addView(input)
@@ -775,15 +994,22 @@ class MainActivity : AppCompatActivity() {
         section.addView(content, full())
     }
 
-    private fun group(body: LinearLayout, @StringRes title: Int): LinearLayout {
-        val section = column()
-        section.addView(text(getString(title), M.style.TextAppearance_Material3_LabelLarge).apply {
-            setTextColor(color(A.attr.colorPrimary))
+    private fun label(@StringRes title: Int) = text(getString(title), M.style.TextAppearance_Material3_LabelLarge).apply {
+        setTextColor(color(A.attr.colorPrimary))
+        setPadding(dp(4), 0, dp(4), 0)
+        ViewCompat.setAccessibilityHeading(this, true)
+    }
+
+    private fun footnote(body: LinearLayout, @StringRes message: Int) =
+        body.addView(text(getString(message), M.style.TextAppearance_Material3_BodySmall, muted = true).apply {
             setPadding(dp(4), 0, dp(4), 0)
-            ViewCompat.setAccessibilityHeading(this, true)
-        }, full(bottom = 8))
+        }, full(top = 8))
+
+    private fun group(body: LinearLayout, @StringRes title: Int?): LinearLayout {
+        val section = column()
+        if (title != null) section.addView(label(title), full(bottom = 8))
         val card = MaterialCardView(this).apply {
-            radius = dp(20).toFloat()
+            radius = dp(24).toFloat()
             cardElevation = 0f
             strokeWidth = 0
             setCardBackgroundColor(color(M.attr.colorSurfaceContainer))
@@ -791,7 +1017,7 @@ class MainActivity : AppCompatActivity() {
         val rows = column()
         card.addView(rows)
         section.addView(card)
-        body.addView(section, full(top = 28))
+        body.addView(section, full(top = if (body.childCount <= 1) 8 else 28))
         return rows
     }
 
@@ -1172,6 +1398,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun restorePanel(): Boolean {
         if (LiveUsbPanel.url != null) {
+            leaving = true
             startActivity(Intent(this, PanelActivity::class.java).putExtra(RESTORE_USB, true))
             return true
         }
@@ -1182,6 +1409,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openPanel(address: String, ticket: String? = null) {
+        leaving = true
         startActivity(Intent(this, PanelActivity::class.java).putExtra(PANEL_URL, address).apply {
             if (ticket != null) putExtra(COMPANION_TICKET, ticket)
         })
@@ -1244,6 +1472,14 @@ class MainActivity : AppCompatActivity() {
         Snackbar.make(anchor, message, Snackbar.LENGTH_SHORT).show()
     }
 
+    private fun pressable(fill: Int, radius: Int): Drawable {
+        val mask = rounded(Color.WHITE, radius)
+        val ring = StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_focused), rounded(Color.TRANSPARENT, radius, color(A.attr.colorPrimary), 2))
+        }
+        return LayerDrawable(arrayOf(RippleDrawable(ColorStateList.valueOf(color(A.attr.colorControlHighlight)), rounded(fill, radius), mask), ring))
+    }
+
     private fun ripple() = TypedValue().let {
         theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true)
         getDrawable(it.resourceId)
@@ -1268,3 +1504,4 @@ class MainActivity : AppCompatActivity() {
 }
 
 internal const val SETTINGS_ACTION = "com.dashhub.companion.SETTINGS"
+internal const val UPDATE_ACTION = "com.dashhub.companion.UPDATE"

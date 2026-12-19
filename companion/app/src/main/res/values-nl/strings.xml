@@ -118,7 +118,6 @@
     <string name="scan_again_hint">Voor een nieuwe pc, of nadat je dit apparaat op de pc hebt verwijderd.</string>
     <string name="forget_pairing">Deze pc vergeten</string>
     <string name="forget_help">Dit apparaat stuurt zijn status niet meer naar die pc. Verwijder het apparaat in DashHub op de pc om ook daar de toegang te beëindigen.</string>
-    <string name="app_section">App</string>
     <string name="language">Taal</string>
     <string name="language_device">Apparaattaal</string>
     <string name="language_hint">De app volgt de apparaattaal, tenzij je hier een taal kiest.</string>
@@ -186,7 +185,6 @@
     <string name="update_install">Downloaden en installeren</string>
     <string name="update_downloading">Update downloaden en controleren…</string>
     <string name="update_install_failed">Kan deze update niet voorbereiden. Probeer het opnieuw.</string>
-    <string name="update_panel_notice">Companion %1$s is beschikbaar in de app-instellingen.</string>
     <string name="apps_search">Apps zoeken</string>
     <string name="apps_settings">Companion-instellingen</string>
     <string name="apps_none">Geen apps gevonden voor deze zoekopdracht.</string>
@@ -209,4 +207,22 @@
     <string name="apps_move_earlier">Naar voren</string>
     <string name="apps_move_later">Naar achteren</string>
     <plurals name="apps_folder_description"><item quantity="one">Map %1$s, %2$d app</item><item quantity="other">Map %1$s, %2$d apps</item></plurals>
+    <string name="settings_title">Instellingen</string>
+    <string name="screen_summary">Helderheid, grootte, volledig scherm</string>
+    <string name="standby_summary">Dimmen, klok, scherm uit</string>
+    <string name="battery_summary">Bescherming, koeling, laadlimiet</string>
+    <string name="device_summary">Gebruik, opstarten, rechten</string>
+    <string name="connection_summary">Koppelen, adres, kabel</string>
+    <string name="about">Over</string>
+    <string name="about_summary">Taal, updates, suggesties</string>
+    <string name="apps_title">Apps</string>
+    <string name="apps_hint">Opent je andere apps, ook als de pc uit staat.</string>
+    <string name="open_apps">Apps openen</string>
+    <string name="standby_idle">Bij inactiviteit</string>
+    <string name="standby_offline">Als de pc niet bereikbaar is</string>
+    <string name="charge_limit_title">Laadlimiet</string>
+    <string name="advanced">Geavanceerd</string>
+    <string name="update_title">Update beschikbaar</string>
+    <string name="update_body">Versie %1$s staat klaar om te installeren. Je koppeling en instellingen blijven zoals ze zijn.</string>
+    <string name="update_later">Later</string>
 </resources>

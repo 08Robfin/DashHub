@@ -118,7 +118,6 @@
     <string name="scan_again_hint">Para um novo PC ou depois de remover este dispositivo no PC.</string>
     <string name="forget_pairing">Esquecer este PC</string>
     <string name="forget_help">Este dispositivo para de enviar o status dele para esse PC. Remova o dispositivo no DashHub do PC para encerrar o acesso dele por lá também.</string>
-    <string name="app_section">App</string>
     <string name="language">Idioma</string>
     <string name="language_device">Idioma do dispositivo</string>
     <string name="language_hint">O app segue o idioma do dispositivo, a menos que você escolha um aqui.</string>
@@ -186,7 +185,6 @@
     <string name="update_install">Baixar e instalar</string>
     <string name="update_downloading">Baixando e verificando a atualização…</string>
     <string name="update_install_failed">Não foi possível preparar esta atualização. Tente de novo.</string>
-    <string name="update_panel_notice">O Companion %1$s está disponível nas configurações do app.</string>
     <string name="apps_search">Pesquisar apps</string>
     <string name="apps_settings">Configurações do Companion</string>
     <string name="apps_none">Nenhum app corresponde à pesquisa.</string>
@@ -209,4 +207,22 @@
     <string name="apps_move_earlier">Mover para antes</string>
     <string name="apps_move_later">Mover para depois</string>
     <plurals name="apps_folder_description"><item quantity="one">Pasta %1$s, %2$d app</item><item quantity="many">Pasta %1$s, %2$d apps</item><item quantity="other">Pasta %1$s, %2$d apps</item></plurals>
+    <string name="settings_title">Configurações</string>
+    <string name="screen_summary">Brilho, tamanho, tela cheia</string>
+    <string name="standby_summary">Escurecimento, relógio, tela desligada</string>
+    <string name="battery_summary">Proteção, resfriamento, limite de carga</string>
+    <string name="device_summary">Uso, abertura, permissões</string>
+    <string name="connection_summary">Pareamento, endereço, cabo</string>
+    <string name="about">Sobre</string>
+    <string name="about_summary">Idioma, atualizações, sugestões</string>
+    <string name="apps_title">Apps</string>
+    <string name="apps_hint">Abre seus outros apps, mesmo com o PC desligado.</string>
+    <string name="open_apps">Abrir apps</string>
+    <string name="standby_idle">Em repouso</string>
+    <string name="standby_offline">Quando o PC não está disponível</string>
+    <string name="charge_limit_title">Limite de carga</string>
+    <string name="advanced">Avançado</string>
+    <string name="update_title">Atualização disponível</string>
+    <string name="update_body">A versão %1$s está pronta para instalar. Seu pareamento e suas configurações continuam iguais.</string>
+    <string name="update_later">Depois</string>
 </resources>

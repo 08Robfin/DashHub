@@ -118,7 +118,6 @@
     <string name="scan_again_hint">Для нового ПК або після видалення цього пристрою на ПК.</string>
     <string name="forget_pairing">Забути цей ПК</string>
     <string name="forget_help">Цей пристрій перестане надсилати свій стан цьому ПК. Видаліть пристрій у DashHub на ПК, щоб закрити йому доступ і там.</string>
-    <string name="app_section">Застосунок</string>
     <string name="language">Мова</string>
     <string name="language_device">Мова пристрою</string>
     <string name="language_hint">Застосунок використовує мову пристрою, якщо ви не виберете іншу тут.</string>
@@ -186,7 +185,6 @@
     <string name="update_install">Завантажити й установити</string>
     <string name="update_downloading">Завантаження та перевірка оновлення…</string>
     <string name="update_install_failed">Не вдалося підготувати оновлення. Спробуйте ще раз.</string>
-    <string name="update_panel_notice">Companion %1$s доступний у налаштуваннях застосунку.</string>
     <string name="apps_search">Пошук застосунків</string>
     <string name="apps_settings">Налаштування Companion</string>
     <string name="apps_none">Немає застосунків за цим запитом.</string>
@@ -209,4 +207,22 @@
     <string name="apps_move_earlier">Перемістити раніше</string>
     <string name="apps_move_later">Перемістити далі</string>
     <plurals name="apps_folder_description"><item quantity="one">Папка %1$s, %2$d застосунок</item><item quantity="few">Папка %1$s, %2$d застосунки</item><item quantity="many">Папка %1$s, %2$d застосунків</item><item quantity="other">Папка %1$s, %2$d застосунку</item></plurals>
+    <string name="settings_title">Налаштування</string>
+    <string name="screen_summary">Яскравість, розмір, повний екран</string>
+    <string name="standby_summary">Затемнення, годинник, вимкнення екрана</string>
+    <string name="battery_summary">Захист, охолодження, межа заряду</string>
+    <string name="device_summary">Режим, запуск, дозволи</string>
+    <string name="connection_summary">Сполучення, адреса, кабель</string>
+    <string name="about">Про застосунок</string>
+    <string name="about_summary">Мова, оновлення, пропозиції</string>
+    <string name="apps_title">Застосунки</string>
+    <string name="apps_hint">Відкриває інші застосунки, навіть коли ПК вимкнено.</string>
+    <string name="open_apps">Відкрити застосунки</string>
+    <string name="standby_idle">У простої</string>
+    <string name="standby_offline">Коли ПК недоступний</string>
+    <string name="charge_limit_title">Межа заряду</string>
+    <string name="advanced">Додатково</string>
+    <string name="update_title">Доступне оновлення</string>
+    <string name="update_body">Версія %1$s готова до встановлення. Сполучення й налаштування залишаться без змін.</string>
+    <string name="update_later">Пізніше</string>
 </resources>

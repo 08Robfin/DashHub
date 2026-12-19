@@ -118,7 +118,6 @@
     <string name="scan_again_hint">Untuk PC baru, atau setelah perangkat ini dihapus di PC.</string>
     <string name="forget_pairing">Lupakan PC ini</string>
     <string name="forget_help">Perangkat ini berhenti mengirim statusnya ke PC tersebut. Hapus perangkat di DashHub pada PC untuk mengakhiri aksesnya di sana juga.</string>
-    <string name="app_section">Aplikasi</string>
     <string name="language">Bahasa</string>
     <string name="language_device">Bahasa perangkat</string>
     <string name="language_hint">Aplikasi mengikuti bahasa perangkat, kecuali jika Anda memilih bahasa lain di sini.</string>
@@ -186,7 +185,6 @@
     <string name="update_install">Download dan instal</string>
     <string name="update_downloading">Mendownload dan memverifikasi pembaruan…</string>
     <string name="update_install_failed">Pembaruan ini tidak dapat disiapkan. Coba lagi.</string>
-    <string name="update_panel_notice">Companion %1$s tersedia di pengaturan aplikasi.</string>
     <string name="apps_search">Cari aplikasi</string>
     <string name="apps_settings">Pengaturan Companion</string>
     <string name="apps_none">Tidak ada aplikasi yang cocok dengan pencarian Anda.</string>
@@ -209,4 +207,22 @@
     <string name="apps_move_earlier">Pindahkan ke depan</string>
     <string name="apps_move_later">Pindahkan ke belakang</string>
     <plurals name="apps_folder_description"><item quantity="other">Folder %1$s, %2$d aplikasi</item></plurals>
+    <string name="settings_title">Pengaturan</string>
+    <string name="screen_summary">Kecerahan, ukuran, layar penuh</string>
+    <string name="standby_summary">Peredupan, jam, layar mati</string>
+    <string name="battery_summary">Perlindungan, pendinginan, batas pengisian</string>
+    <string name="device_summary">Cara pakai, saat dibuka, izin</string>
+    <string name="connection_summary">Penyandingan, alamat, kabel</string>
+    <string name="about">Tentang</string>
+    <string name="about_summary">Bahasa, pembaruan, saran</string>
+    <string name="apps_title">Aplikasi</string>
+    <string name="apps_hint">Membuka aplikasi lain Anda, bahkan saat PC mati.</string>
+    <string name="open_apps">Buka aplikasi</string>
+    <string name="standby_idle">Saat diam</string>
+    <string name="standby_offline">Saat PC tidak tersedia</string>
+    <string name="charge_limit_title">Batas pengisian</string>
+    <string name="advanced">Lanjutan</string>
+    <string name="update_title">Pembaruan tersedia</string>
+    <string name="update_body">Versi %1$s siap dipasang. Penyandingan dan pengaturan Anda tetap seperti semula.</string>
+    <string name="update_later">Nanti</string>
 </resources>

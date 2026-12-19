@@ -10,7 +10,7 @@ import { editorPlugins } from "./catalog";
 import { CodeField } from "./Code";
 import { DevicesField } from "./DevicesField";
 import { GameLibrariesField } from "./GameLibraries";
-import { ActionList, States } from "./Logic";
+import { ActionList, CondList, States, type Cond } from "./Logic";
 import { VideosField, VideoStatus } from "./VideoFields";
 import { fuzzy } from "./search";
 import { SoundManager } from "./SoundManager";
@@ -253,18 +253,6 @@ const linked = (text: string) =>
 			part
 		)
 	);
-
-const ops = (): [string, string][] => [
-	["true", t("editor.is_true")],
-	["false", t("editor.is_false")],
-	["==", t("editor.equals")],
-	["!=", t("editor.is_not")],
-	[">", t("editor.is_greater_than")],
-	["<", t("editor.is_less_than")],
-	[">=", t("editor.is_at_least")],
-	["<=", t("editor.is_at_most")],
-	["contains", t("editor.contains")],
-];
 
 const TILE_COLORS: [string, string][] = [
 	["", "editor.default"],
@@ -987,31 +975,12 @@ function RemoteList({ field, value, values, set }: { field: Field; value: Option
 	);
 }
 
-function ConditionField({ value, set }: { value?: { path?: string; op?: string; value?: string }; set: (v: unknown) => void }) {
-	const rule = value ?? {};
-	const patch = (p: Values) => set({ op: "true", ...rule, ...p });
+function ConditionField({ value, set }: { value?: Cond; set: (v: unknown) => void }) {
+	const conds = value?.conds ?? (value?.path ? [value] : []);
 	return (
 		<>
-			<VariableSelect
-				value={rule.path ?? ""}
-				placeholder={t("editor.always_shown")}
-				onChange={(path) => (path ? patch({ path }) : set(undefined))}
-				extra={[{ value: "", label: t("editor.always_shown") }]}
-			/>
-			{rule.path && (
-				<span class="row">
-					<Select value={rule.op ?? "true"} options={toOptions(ops())} onChange={(op) => patch({ op })} />
-					{!["true", "false"].includes(rule.op ?? "true") && (
-						<input
-							value={rule.value ?? ""}
-							placeholder={t("editor.value")}
-							aria-label={t("editor.value_to_compare")}
-							onInput={(e) => patch({ value: e.currentTarget.value })}
-						/>
-					)}
-				</span>
-			)}
-			{rule.path && <span class="hint">{t("editor.right_now_value_the_item_fades", { value: formatValue(resolve(state.value, rule.path), rule.path) })}</span>}
+			{!conds.length && <span class="hint">{t("editor.always_shown")}</span>}
+			<CondList optional conds={conds} join={value?.join} onChange={(next, join) => set(next.length ? { conds: next, join } : undefined)} />
 		</>
 	);
 }
